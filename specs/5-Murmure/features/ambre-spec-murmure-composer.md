@@ -25,7 +25,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-195` | `INV` | A draft MUST be kept per channel while the user moves between channels. | this spec section 3 | `ambre_murmure::ui::view::tests::each_channel_keeps_its_own_draft` -- a draft typed in one channel is there when the user comes back from another | none | verified |
 | `MURMURE-525` | `INV` | A draft MUST be kept per thread, apart from the draft of its channel. | this spec section 3; `MURMURE-195` | `ambre_murmure::ui::view::tests::a_thread_keeps_its_own_draft_apart_from_the_channels` -- the thread's draft is not the channel's, and another thread opens on an empty one | none | verified |
 | `MURMURE-530` | `INV` | A thread's draft MUST survive the thread closing and opening again. | this spec section 3; `MURMURE-525` | `ambre_murmure::ui::view::tests::a_threads_draft_survives_the_thread_closing` -- the region dropped and built again shows the draft, and the field does not take the keys | none | verified |
-| `MURMURE-196` | `OBS` | The composer MUST show no permanent formatting toolbar. | this spec section 3 | `ambre_murmure::ui::view::tests::the_band_holds_a_field_and_no_toolbar` -- the band paints its fill, the field and its outline, and no other shape, under a list cut to the band's top | none | verified |
+| `MURMURE-196` | `OBS` | The composer MUST show no permanent formatting toolbar. | this spec section 3 | `ambre_murmure::ui::view::tests::the_band_holds_a_rounded_frame_and_no_toolbar` -- the band paints its fill and one rounded frame, and no button and no toolbar, under a list cut to the band's top | none | verified |
 | `MURMURE-210` | `INV` | A draft MUST survive a reload of the page. | this spec section 3; `ambre-spec-launcher.md` | `ambre_murmure::ui::view::tests::a_draft_comes_back_after_a_reload` -- a page typed into, then a page built over the same rows, shows the draft with its marks and takes no focus; `ambre_murmure::ui::drafts::tests::a_reload_reads_back_the_users_rows`; `::a_row_keeps_the_draft_whole` | none | verified |
 | `MURMURE-211` | `INV` | A draft MUST NOT leave the device before it is sent. | this spec section 3; `ZK-007` | `ambre_murmure::ui::view::tests::a_draft_comes_back_after_a_reload` -- no command the page sends while the draft is typed carries its text | none | verified |
 | `MURMURE-214` | `INV` | Eviction from the local store MUST NOT drop a draft. | this spec section 3; `RESID-009` | `ambre_logic::persistence::wasm_tests::drafts_outlive_an_eviction` -- wasm tier, a real browser database: drafts sit in a store of their own, which an eviction of documents leaves whole | none | verified |
@@ -33,6 +33,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-431` | `INV` | A formatting chord of the composer MUST take the chord Prose binds to the same mark, and put the mark on the selection or take it off. | this spec section 3; `UI-THREAD-019` | `ambre_murmure::ui::markers::tests::a_chord_names_its_style` -- `b`, `i` and `e` name bold, italic and code; `::a_chord_puts_a_style_on_or_takes_it_off` -- a chord takes off a mark covering the whole selection; `ambre_murmure::ui::view::tests::a_chord_puts_its_style_on_the_selection` -- the chord reaches the draft, and none changes an empty selection; `ambre_app::shell::murmure_regions::a_style_takes_the_chord_prose_binds_to_its_mark` -- each chord is the one Prose binds | none | verified |
 | `MURMURE-432` | `OBS` | A selection in the composer MUST show the Prose format bar, with the Murmure marks alone. | this spec section 3; `MURMURE-194`; `CHROME-105` | `ambre_murmure::ui::view::tests::a_selection_shows_the_format_bar_and_a_press_toggles_its_style` -- a selection hands the bar over, a press on its own region's bar toggles the style, and the bar leaves with the selection; `ambre_murmure::ui::markers::tests::a_control_shows_how_much_of_the_selection_its_style_covers` -- the pressed state of each control; `ambre_murmure::tests::chrome_relay::the_format_bar_shows_the_murmure_marks_and_a_press_toggles_one` -- the DOM belt, one region's press and close; `ambre_app::shell::murmure_regions::the_format_bar_shows_the_prose_controls_of_the_murmure_marks` -- each control is Prose's, in Prose's order | none | verified |
 | `MURMURE-544` | `OBS` | The box under a thread's composer MUST name Alt+Enter at the desktop width, and only there. | this spec section 3; `MURMURE-534`; `CHROME-057` | `ambre_murmure::ui::view::tests::the_box_names_its_chord_at_the_desktop_width_only` -- the desktop width adds one run of the chord's glyphs, and a narrow window drops it; `ambre_app::shell::murmure_regions::the_canvas_reads_the_desktop_width_as_the_stylesheet_does` -- the host reads a desktop at 1025 pixels and not at 1024, where the stylesheet shows and hides a chord | none | verified |
+| `MURMURE-747` | `OBS` | The composer of a channel MUST draw its field in a rounded frame that reads `Message #name` while the draft is empty. | this spec section 3, the frame | `ambre_murmure::ui::composer::tests::an_empty_channel_reads_message_and_its_name` -- `Message #name` in English and in French; `ambre_murmure::ui::view::tests::the_band_holds_a_rounded_frame_and_no_toolbar` -- one rounded frame on the surface ink under the strong line, and the hint in the faint ink | none | verified |
+| `MURMURE-748` | `OBS` | Under its field, the composer of a channel MUST show the attach, emoji and mention controls, and the send control at the right end. | this spec section 3, the frame; `MURMURE-196` | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: attach, emoji, mention, then send at the right end, over the foot of the frame | none | verified |
+| `MURMURE-749` | `INV` | Each control of the composer MUST carry an accessible name and take the keyboard focus. | this spec section 3, the frame; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: each control is a button with its name that takes the focus | none | verified |
 
 ### 1.2 Type Markdown
 
@@ -92,10 +95,20 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-575` | `FRAME` | A key that types text MUST NOT be said by the composer. | this spec section 3 | `ambre_murmure::ui::view::tests::the_keys_on_the_draft_are_said_once_they_land` -- a typed draft adds nothing to what was said | none | verified |
 | `MURMURE-576` | `POST` | A line move in the composer MUST say the line the field draws, so a draft wrapped on the screen says its wrapped line. | this spec section 3; `CANVAS-083` | `ambre_murmure::ui::read_aloud::tests::a_line_move_says_the_line_drawn` -- the line drawn over the text between breaks, and the breaks with no layout or a line off the text; `ambre_murmure::ui::view::tests::a_line_move_on_a_wrapped_draft_says_the_line_drawn` -- Home on a draft of no break, wider than the field, says less than the draft | none | verified |
 
+### 1.8 Press a control of the composer
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-750` | `POST` | A press on attach MUST open the file picker, and each file picked MUST join the draft as a dropped file does. | this spec section 3, the frame; `features/ambre-spec-murmure-attachments.md` | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: attach clicks the file field; `::a_file_picked_by_attach_joins_the_files_of_the_draft` -- a file picked reaches the channel's region as a drop does | none | verified |
+| `MURMURE-751` | `POST` | A press on emoji MUST open the emoji picker on the composer. | this spec section 3, the frame; `features/ambre-spec-murmure-emoji.md` | `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: the picker opens on the composer of the channel | none | verified |
+| `MURMURE-752` | `POST` | A press on mention MUST type `@` at the caret and give the composer the keys. | this spec section 3, the frame; `features/ambre-spec-murmure-mentions.md` | `ambre_murmure::ui::view::tests::mention_types_an_at_and_send_sends_as_enter_does` -- `@` at the caret, the keys and the `@` list; `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: the press reaches the channel's region alone | none | verified |
+| `MURMURE-753` | `POST` | A press on send MUST send the draft as Enter does. | this spec section 3, the frame; `MURMURE-199`; `MURMURE-201` | `ambre_murmure::ui::view::tests::mention_types_an_at_and_send_sends_as_enter_does` -- the draft leaves at the wall clock, and an empty one sends nothing; `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: the press reaches the channel's region | none | verified |
+| `MURMURE-755` | `FRAME` | A press on attach, emoji or mention MUST NOT send the draft. | this spec section 3, the frame; `MURMURE-753` | `ambre_murmure::ui::view::tests::mention_types_an_at_and_send_sends_as_enter_does` -- a mention sends nothing; `ambre_app::shell::murmure_regions::the_composer_controls_name_themselves_and_reach_their_pickers` -- wasm tier: no press of attach, emoji or mention sends a command | none | verified |
+
 * **Budget.** a keystroke holds the input rows of `ambre-spec-budgets.md section 1`, as in Prose.
 * **Boundary.** none: a draft stays in the client until it is sent, and a sent message is sealed
   like any delta (`ZK-001`).
-* **Verification.** 45 `verified`. The host tier drives the view with the events the page sends: a
+* **Verification.** 53 `verified`. The host tier drives the view with the events the page sends: a
   press, a tap, text, keys, a paste. The marks are built, drawn in the field and sent, and the
   format bar shows. The host tier holds a stored draft over a store in memory. The wasm tier holds
   its store in a real browser database.
@@ -143,6 +156,22 @@ content. It takes its keys, its input method and its clipboard events from the p
 selection, or takes it off a selection it covers whole. A selection shows the format bar Prose
 shows, with the controls of the set alone (`MURMURE-432`). A press toggles its mark as the chord
 does. The bar leaves with the selection, so nothing stays on screen (`MURMURE-196`).
+
+**The frame.** The composer of a channel draws its field in a rounded frame, on the surface ink
+and under the strong line (`MURMURE-747`). An empty draft reads `Message #name`, the name of the
+channel. A row of four controls closes the frame (`MURMURE-748`).
+
+| Control | A press |
+|---|---|
+| attach | opens the file picker of the browser, and each file picked uploads as a drop does (`MURMURE-750`) |
+| emoji | opens the emoji picker on the composer, as its chord does (`MURMURE-751`) |
+| mention | types `@` at the caret, so the mention list opens, and gives the composer the keys (`MURMURE-752`) |
+| send | sends the draft as Enter does, so an empty draft sends nothing (`MURMURE-753`) |
+
+The field is canvas content (`MURMURE-430`). The four controls are DOM buttons over the canvas,
+at the foot of the frame the field leaves them. So each one carries its name and takes the
+focus (`MURMURE-749`). None of them formats, so the composer still shows no formatting toolbar
+(`MURMURE-196`). The thread's composer keeps its box, and lays no control yet.
 
 **A draft read aloud.** The pipe holds no text, so the composer says what a key did in the polite
 live region (`MURMURE-571` to `MURMURE-574`). The screen reader echoes a typed key itself
@@ -219,6 +248,7 @@ changed text.
 | `Ctrl+Z`, `Ctrl+Shift+Z` | undo or redo the last edit of the draft |
 | `Ctrl+B`, `Ctrl+I`, `Ctrl+E` | bold, italic, inline code, as in Prose |
 | a selection | the format bar of Prose, with the Murmure marks |
+| attach, emoji, mention, send | the file picker, the emoji picker, `@` at the caret, the send |
 
 ---
 

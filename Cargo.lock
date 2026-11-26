@@ -428,6 +428,7 @@ dependencies = [
  "ambre-crdt",
  "ambre-draw",
  "criterion",
+ "icondata",
  "js-sys",
  "leptos",
  "loro",
