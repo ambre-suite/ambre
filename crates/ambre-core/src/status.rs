@@ -311,7 +311,7 @@ pub enum UnreadableCause {
 /// Why a request the user's action asked for failed. The relay's own answer
 /// carries its status and the refusal code its body named. Every other case
 /// is named without a status, so no code stands for an answer that never came.
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
 pub enum ApiFailure {
     /// The relay refused the request with `status`. `code` is the refusal
     /// code its body named, when the status may carry one.
@@ -337,7 +337,7 @@ pub enum ApiFailure {
 /// Why a step of the Sync worker failed on this device, before or after the
 /// relay answered. The worker logs the detail it met. The bus carries the
 /// kind alone, and the view makes its words (`BUS-046`).
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
 pub enum LocalFailure {
     /// The session holds no access token or no refresh token: nobody is
     /// signed in.
@@ -423,99 +423,6 @@ pub enum LocalFailure {
     /// link receipt proves, and the owner has not confirmed its erasure. The
     /// removal posts nothing until the owner does (`SYNC-333`).
     ThreadsUnproven,
-}
-
-impl fmt::Display for LocalFailure {
-    /// The words a person reads for the failure.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotSignedIn => f.write_str("you are not signed in"),
-            Self::SessionLocked => f.write_str("the session is locked"),
-            Self::NoRelay => f.write_str("no relay is reachable from this session"),
-            Self::DocumentNotOpen => f.write_str("the document is not open"),
-            Self::NotOnRelay => f.write_str("the document is not on the relay yet"),
-            Self::OwnRowMissing => f.write_str("your member entry was not found"),
-            Self::Malformed => f.write_str("the relay served a key that does not decode"),
-            Self::KeyOutOfReach => f.write_str("the bytes name a key this device does not hold"),
-            Self::Unanchored => f.write_str("the channel entry carries no anchor"),
-            Self::NoDigest => f.write_str("an entry of the log does not encode"),
-            Self::TooManyMembers => f.write_str("a direct message holds too many members"),
-            Self::MemberUnsigned => f.write_str("a member has no signing key"),
-            Self::PinMismatch(user) => {
-                write!(f, "the key of {user} is not the one you verified")
-            }
-            Self::WrongDocument => f.write_str("the relay created another document"),
-            Self::BlobMismatch => f.write_str("the file is not the one its address names"),
-            Self::NoMetaDocument => f.write_str("the channel names no meta document"),
-            Self::EditPending => f.write_str("an edit still waits for the relay"),
-            Self::UserNotFound => f.write_str("no user has that email"),
-            Self::InviteeChanged => f.write_str("the invitee changed since you confirmed them"),
-            Self::MemberGone => f.write_str("the member is no longer in the document"),
-            Self::ChannelNotOpen => f.write_str("the channel is not open"),
-            Self::AlreadyMember => f.write_str("they are already a member of the channel"),
-            Self::NoticeFailed => f.write_str("the notice of the new member did not write"),
-            Self::NameRefused => f.write_str("the name could not be changed"),
-            Self::LogUnsettled => f.write_str("the members of the channel are being checked"),
-            Self::EditRefused => f.write_str("the relay refused an edit of this copy"),
-            Self::Crypto => f.write_str("a key operation failed"),
-            Self::Encode => f.write_str("the request did not encode"),
-            Self::UnexpectedAnswer => f.write_str("the relay answered something unexpected"),
-            Self::LogDiverged => {
-                f.write_str("the relay served members that do not extend the ones you checked")
-            }
-            Self::TooManyChannelDocuments => {
-                f.write_str("the channel holds more documents than one removal can cap")
-            }
-            Self::ChannelDocumentHidden => f.write_str("the relay hid a document of the channel"),
-            Self::KeyReplaced(user) => {
-                write!(
-                    f,
-                    "the relay served another key for {user} than the members signed"
-                )
-            }
-            Self::ThreadsUnproven => {
-                f.write_str("a thread of the channel has no proof: confirm its erasure first")
-            }
-        }
-    }
-}
-
-/// The debug form is the words of [`fmt::Display`]: one table of words, which
-/// the Main instance carries once (`ambre-spec-budgets.md section 5`).
-impl fmt::Debug for LocalFailure {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
-    }
-}
-
-impl fmt::Display for ApiFailure {
-    /// The words a person reads for the failure.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Relay {
-                code: Some(code), ..
-            } => write!(f, "the relay refused the request ({code})"),
-            Self::Relay { status, code: None } => {
-                write!(f, "the relay refused the request (HTTP {status})")
-            }
-            Self::NoAnswer => f.write_str("the relay did not answer"),
-            Self::Unreadable {
-                cause: UnreadableCause::Malformed,
-            } => f.write_str("the relay's answer did not read"),
-            Self::Unreadable {
-                cause: UnreadableCause::UnknownWord,
-            } => f.write_str("the relay is newer than this build"),
-            Self::Local(cause) => cause.fmt(f),
-        }
-    }
-}
-
-/// The debug form is the words of [`fmt::Display`]: one table of words, which
-/// the Main instance carries once (`ambre-spec-budgets.md section 5`).
-impl fmt::Debug for ApiFailure {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
-    }
 }
 
 impl ApiFailure {

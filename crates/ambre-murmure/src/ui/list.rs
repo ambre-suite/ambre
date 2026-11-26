@@ -63,13 +63,18 @@ pub const FROM_THREAD: ambre_commands::TitleWords =
     ambre_commands::words!("Replied in a thread", "A r\u{e9}pondu dans un fil");
 
 /// What the control of a list read higher up reads (`MURMURE-505`).
-pub const JUMP_TO_LATEST: &str = "Jump to latest";
+pub const JUMP_TO_LATEST: ambre_commands::TitleWords =
+    ambre_commands::words!("Jump to latest", "Aller au plus r\u{e9}cent");
 
 /// What a screen reader hears when that control shows (`MURMURE-509`).
-pub const JUMP_HINT: &str = "Newer messages below. Press End to jump to latest.";
+pub const JUMP_HINT: ambre_commands::TitleWords = ambre_commands::words!(
+    "Newer messages below. Press End to jump to latest.",
+    "Messages plus r\u{e9}cents en dessous. Appuyez sur Fin pour aller au plus r\u{e9}cent."
+);
 
 /// The name a member shows before the view knows theirs.
-pub const UNKNOWN_MEMBER: &str = "A member";
+pub const UNKNOWN_MEMBER: ambre_commands::TitleWords =
+    ambre_commands::words!("A member", "Un membre");
 
 /// What a call message says while its call runs, before who is in it.
 pub const CALL_LIVE: ambre_commands::TitleWords =
@@ -472,7 +477,7 @@ impl<'a> Row<'a> {
         let name = |user| {
             name_of(user)
                 .map(ambre_core::Validated::into_string)
-                .unwrap_or_else(|| UNKNOWN_MEMBER.to_owned())
+                .unwrap_or_else(|| ambre_commands::shown(&UNKNOWN_MEMBER).to_owned())
         };
         let header = (header == Header::Opens).then(|| HeaderWords {
             author: name(message.author),
@@ -480,7 +485,11 @@ impl<'a> Row<'a> {
         });
         let (body, ink, marks) = match message.notice {
             Some(Notice::MemberAdded { member }) => {
-                let body = format!("{} joined the conversation", name(member));
+                let body = ambre_commands::trf!(
+                    "{} joined the conversation",
+                    "{} a rejoint la conversation",
+                    name(member)
+                );
                 (body, BodyInk::Muted, Vec::new())
             }
             None if message.deleted == Deletion::Deleted => (
@@ -551,7 +560,7 @@ impl<'a> Row<'a> {
         };
         let author = name_of(message.author)
             .map(ambre_core::Validated::into_string)
-            .unwrap_or_else(|| UNKNOWN_MEMBER.to_owned());
+            .unwrap_or_else(|| ambre_commands::shown(&UNKNOWN_MEMBER).to_owned());
         let time = time_of(message.ts);
         let words = self.words(&name_of, &time_of);
         let mut heard = match words.replies {
@@ -1370,12 +1379,15 @@ pub(crate) mod tests {
         .words(|_| None, |_| String::new());
         assert_eq!(
             unknown.body,
-            format!("{UNKNOWN_MEMBER} joined the conversation")
+            format!(
+                "{} joined the conversation",
+                ambre_commands::shown(&UNKNOWN_MEMBER)
+            )
         );
         assert_eq!(
             unknown.header,
             Some(HeaderWords {
-                author: UNKNOWN_MEMBER.to_owned(),
+                author: ambre_commands::shown(&UNKNOWN_MEMBER).to_owned(),
                 time: String::new(),
             })
         );

@@ -567,7 +567,10 @@ impl MurmureView {
             } => match self.composer.uploads_mut().uploaded(id, content_hash) {
                 None => return Some(ev),
                 Some(Uploaded::Failed { name, .. }) => {
-                    (self.reads.warn)(&format!("{name} could not be attached"));
+                    (self.reads.warn)(&ambre_commands::trf!(
+                        "{name} could not be attached",
+                        "{name} n'a pas pu \u{ea}tre joint"
+                    ));
                 }
                 Some(Uploaded::Ready(_)) => {}
             },
@@ -583,7 +586,10 @@ impl MurmureView {
                 let upload = self.composer.uploads_mut().failed(id);
                 let fetch = self.fetching.borrow_mut().remove(&id).is_some();
                 if let Some(Uploaded::Failed { name, .. }) = &upload {
-                    (self.reads.warn)(&format!("{name} could not be attached"));
+                    (self.reads.warn)(&ambre_commands::trf!(
+                        "{name} could not be attached",
+                        "{name} n'a pas pu \u{ea}tre joint"
+                    ));
                 }
                 if upload.is_none() && !fetch {
                     return Some(ev);
@@ -1497,7 +1503,7 @@ impl MurmureView {
         if higher_up && !shown_before {
             // The control shows: End reaches it from the keyboard
             // (`MURMURE-509`).
-            (self.reads.announce)(JUMP_HINT);
+            (self.reads.announce)(ambre_commands::shown(&JUMP_HINT));
         }
         let rest = AtLatest::from_bool(at_bottom && latest_shown);
         self.hear_latest(self.list_of(pane), list, rest);
@@ -3407,8 +3413,8 @@ mod tests {
             Instant::<PageLoad>::new(20.0),
         );
         frame_at(&mut page.view, Instant::<PageLoad>::new(20.0));
-        assert_eq!(*page.said.borrow(), [JUMP_HINT]);
-        assert!(JUMP_HINT.contains("End"));
+        assert_eq!(*page.said.borrow(), [ambre_commands::shown(&JUMP_HINT)]);
+        assert!(ambre_commands::shown(&JUMP_HINT).contains("End"));
         assert!(key(
             &mut page,
             Key::End,
@@ -3423,7 +3429,13 @@ mod tests {
             Instant::<PageLoad>::new(40.0),
         );
         frame_at(&mut page.view, Instant::<PageLoad>::new(40.0));
-        assert_eq!(*page.said.borrow(), [JUMP_HINT, JUMP_HINT]);
+        assert_eq!(
+            *page.said.borrow(),
+            [
+                ambre_commands::shown(&JUMP_HINT),
+                ambre_commands::shown(&JUMP_HINT)
+            ]
+        );
     }
 
     /// The thread's list takes the keys the channel's list takes, and says
@@ -3491,7 +3503,7 @@ mod tests {
         );
         assert_eq!(
             page.said.borrow().last().map(String::as_str),
-            Some(JUMP_HINT)
+            Some(ambre_commands::shown(&JUMP_HINT))
         );
         assert!(press(&mut view, Key::End, Instant::<PageLoad>::new(40.0)));
         assert_eq!(

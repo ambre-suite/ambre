@@ -492,8 +492,8 @@ impl Paper {
         match self {
             Self::A4 => "A4",
             Self::A5 => "A5",
-            Self::Letter => "Letter",
-            Self::Legal => "Legal",
+            Self::Letter => ambre_commands::tr!("Letter", "Lettre US"),
+            Self::Legal => ambre_commands::tr!("Legal", "L\u{e9}gal US"),
             Self::Other => ambre_commands::tr!("Custom", "Personnalis\u{e9}"),
         }
     }

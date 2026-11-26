@@ -249,6 +249,7 @@ dependencies = [
 name = "ambre-commands"
 version = "0.1.0"
 dependencies = [
+ "ambre-client-core",
  "ambre-core",
 ]
 

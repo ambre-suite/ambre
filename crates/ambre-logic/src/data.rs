@@ -871,7 +871,7 @@ impl LogicState {
         // relay altered, or one no key of the chain opens. The picture goes
         // out from its thumbnail, counted in the report.
         if self.deck_fetch_owed(document_id, id).is_some() {
-            tracing::debug!("Logic: a deck export's stored file failed: {failure}");
+            tracing::debug!("Logic: a deck export's stored file failed: {failure:?}");
             self.answer_deck_fetch(document_id, id, None);
             return;
         }
@@ -882,7 +882,7 @@ impl LogicState {
         // A picture the Sync worker did not store or serve: the reason stays
         // here, and the document holds the failure by its kind alone.
         if let DocState::Prose(state) = &mut doc.state {
-            tracing::debug!("Logic: a Prose picture request failed: {failure}");
+            tracing::debug!("Logic: a Prose picture request failed: {failure:?}");
             if let Some(outcome) = state.handle_media_error(id) {
                 self.dispatch_prose_media(document_id, outcome);
             }

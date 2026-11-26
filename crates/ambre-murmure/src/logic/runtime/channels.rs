@@ -738,12 +738,8 @@ impl<D> Runtime<D> {
     }
 
     /// Tell the view a channel could not open. Nothing of it is held.
-    pub(crate) fn channel_open_failed(
-        &self,
-        channel_id: Id<Channel>,
-        cause: &dyn std::fmt::Display,
-    ) {
-        tracing::warn!("Logic: channel {channel_id} failed to open: {cause}");
+    pub(crate) fn channel_open_failed(&self, channel_id: Id<Channel>, cause: &dyn std::fmt::Debug) {
+        tracing::warn!("Logic: channel {channel_id} failed to open: {cause:?}");
         self.emit(UiEvent::Channel {
             channel_id,
             event: MurmureEvent::OpenFailed,
@@ -987,7 +983,7 @@ impl<D> Runtime<D> {
             // A document a removal reads for its threads fails the removal:
             // its threads stay unknown (`SYNC-321`).
             if channel.is_swept(document_id) {
-                tracing::warn!("Logic: {document_id} failed to open for a removal: {cause}");
+                tracing::warn!("Logic: {document_id} failed to open for a removal: {cause:?}");
                 channel.end_sweep();
                 self.sweep_failed(channel_id);
                 return true;
@@ -1009,7 +1005,7 @@ impl<D> Runtime<D> {
             // An older segment is given up, so the view can ask again. A live
             // document of an open channel keeps what it holds.
             channel.cancel_older(document_id);
-            tracing::warn!("Logic: channel document {document_id} failed to open: {cause}");
+            tracing::warn!("Logic: channel document {document_id} failed to open: {cause:?}");
             if let Some(event) = band {
                 self.emit(UiEvent::Channel { channel_id, event });
             }
@@ -1037,7 +1033,7 @@ impl<D> Runtime<D> {
             self.end_opening(channel_id, &cause);
             return true;
         };
-        tracing::warn!("Logic: closing segment {document_id} given up: {cause}");
+        tracing::warn!("Logic: closing segment {document_id} given up: {cause:?}");
         self.forget_murmure_session(document_id);
         self.ask(SyncCommand::CloseDocument { document_id });
         let asked = asked.into_iter().filter(|id| *id != document_id).collect();
@@ -1163,7 +1159,7 @@ impl<D> Runtime<D> {
 
     /// Drop an opening that failed, end the session of each document it asked
     /// for, and tell the view.
-    fn end_opening(&mut self, channel_id: Id<Channel>, cause: &dyn std::fmt::Display) {
+    fn end_opening(&mut self, channel_id: Id<Channel>, cause: &dyn std::fmt::Debug) {
         if let Some(Some(opening)) = self.opening.remove(&channel_id) {
             for document_id in opening.document_ids() {
                 self.forget_murmure_session(document_id);

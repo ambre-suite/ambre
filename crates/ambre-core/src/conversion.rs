@@ -107,7 +107,7 @@ impl fmt::Debug for ConverterRefusal {
 }
 
 /// Why a conversion stopped after it read the request, or never started.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum StopCause {
     /// The converter module is not loaded, and this conversion waits on it.
     ConverterUnavailable,
@@ -151,43 +151,4 @@ pub enum StopCause {
     /// The document refused a write midway, and the conversion took back
     /// what it had written.
     WriteRefused,
-}
-
-impl fmt::Display for StopCause {
-    /// The words a person reads for the stop.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::ConverterUnavailable => f.write_str("the converter is not loaded"),
-            Self::ConverterBusy => {
-                f.write_str("the converter is still loading: try again in a moment")
-            }
-            Self::ConverterRefused(refusal) => refusal.fmt(f),
-            Self::ConverterStopped => f.write_str("the converter stopped"),
-            Self::FileRefused(refusal) => refusal.fmt(f),
-            Self::ConverterAnswered => f.write_str("the converter answered no file"),
-            Self::OtherFamily => f.write_str("the converter loaded serves another format"),
-            Self::Misrouted => f.write_str("this file is converted elsewhere"),
-            Self::NotInBuild => f.write_str("this build cannot write that format"),
-            Self::NotAvailable => f.write_str("that format is not available yet"),
-            Self::FontsLoading => f.write_str("the fonts are still loading"),
-            Self::NothingToConvert => f.write_str("there is nothing to convert"),
-            Self::SourceGone => f.write_str("what was to be converted no longer exists"),
-            Self::DocumentUnreadable => f.write_str("the document could not be read"),
-            Self::FormUnreadable => f.write_str("the document did not encode for the converter"),
-            Self::SealFailed => f.write_str("the file could not be encrypted"),
-            Self::PastBound => f.write_str("the file passes a safety limit"),
-            Self::UploadFailed(failure) => write!(f, "a media upload failed: {failure}"),
-            Self::WriteRefused => {
-                f.write_str("the document refused the import, and nothing of it was kept")
-            }
-        }
-    }
-}
-
-/// The debug form is the words of [`fmt::Display`]: one table of words, which
-/// the Main instance carries once (`ambre-spec-budgets.md section 5`).
-impl fmt::Debug for StopCause {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
-    }
 }

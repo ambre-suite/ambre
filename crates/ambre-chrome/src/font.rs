@@ -38,12 +38,13 @@ impl FamilyChoice {
         self.family
             .as_ref()
             .and_then(FontFamily::picker_label)
-            .unwrap_or(DEFAULT_LABEL)
+            .unwrap_or(ambre_commands::shown(&DEFAULT_LABEL))
     }
 }
 
 /// The label of the entry that names no family.
-const DEFAULT_LABEL: &str = "Default";
+const DEFAULT_LABEL: ambre_commands::TitleWords =
+    ambre_commands::words!("Default", "Par d\u{e9}faut");
 
 /// The font families offered by the picker, in the order it lists them.
 pub const FONT_FAMILIES: &[FamilyChoice] = &[

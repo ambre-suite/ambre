@@ -5478,7 +5478,7 @@ mod tests {
             let failure = refused_invite_by_id(&logged, &owner, &bob, signing, exchange).await;
             assert!(
                 matches!(failure, LocalFailure::KeyReplaced(user) if user == bob.author.user_id),
-                "{case}: {failure}"
+                "{case}: {failure:?}"
             );
         }
 
@@ -5518,7 +5518,7 @@ mod tests {
             let failure = refused_invite_by_id(&logged, &owner, &bob, signing, exchange).await;
             assert!(
                 matches!(failure, LocalFailure::KeyReplaced(user) if user == bob.author.user_id),
-                "{case}: {failure}"
+                "{case}: {failure:?}"
             );
         }
 

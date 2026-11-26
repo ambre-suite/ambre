@@ -786,8 +786,10 @@ pub enum MurmureExport {}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MurmureConstruct {}
 
-impl ambre_bus::interop::Construct for MurmureConstruct {
-    fn label(self) -> &'static str {
+impl ambre_bus::interop::Construct for MurmureConstruct {}
+
+impl ambre_commands::interop::ConstructWords for MurmureConstruct {
+    fn words(self) -> ambre_commands::TitleWords {
         match self {}
     }
 }

@@ -1085,11 +1085,31 @@ impl StatusFigures {
 pub fn status_figures(count: &WordCount) -> StatusFigures {
     let plural = |n: u32, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
     StatusFigures {
-        words: plural(count.words.get(), "word", "words"),
-        characters: plural(count.characters.get(), "character", "characters"),
-        with_spaces: format!("{} with spaces", count.characters_with_spaces),
-        paragraphs: plural(count.paragraphs.get(), "paragraph", "paragraphs"),
-        pages: plural(count.pages.get(), "page", "pages"),
+        words: plural(
+            count.words.get(),
+            ambre_commands::tr!("word", "mot"),
+            ambre_commands::tr!("words", "mots"),
+        ),
+        characters: plural(
+            count.characters.get(),
+            ambre_commands::tr!("character", "caract\u{e8}re"),
+            ambre_commands::tr!("characters", "caract\u{e8}res"),
+        ),
+        with_spaces: ambre_commands::trf!(
+            "{} with spaces",
+            "{} avec espaces",
+            count.characters_with_spaces
+        ),
+        paragraphs: plural(
+            count.paragraphs.get(),
+            ambre_commands::tr!("paragraph", "paragraphe"),
+            ambre_commands::tr!("paragraphs", "paragraphes"),
+        ),
+        pages: plural(
+            count.pages.get(),
+            ambre_commands::tr!("page", "page"),
+            ambre_commands::tr!("pages", "pages"),
+        ),
     }
 }
 
