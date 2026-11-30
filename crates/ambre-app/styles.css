@@ -1048,7 +1048,7 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    font-size: 15.5px;
+    font-size: var(--font-subheading);
     font-weight: 700;
     white-space: nowrap;
     color: var(--text);
@@ -1106,7 +1106,7 @@ body {
     border: 0;
     border-radius: var(--radius-md);
     background: var(--success);
-    color: #ffffff;
+    color: var(--photo-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
