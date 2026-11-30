@@ -74,6 +74,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-355` | `INV` | A job of a workflow that pushes no image MUST NOT hold the right to sign an attestation. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a workflow that grants `id-token` or `attestations` write to every job, a job that holds either and pushes no image, and a job that pushes an image without both. The tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 | `SRV-356` | `INV` | The chart test of a release MUST verify the provenance of each image by its digest, against the commit and the workflow of the release, before it pulls any image. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a release with no job that runs `just chart-test-release`, a chart pushed before that job, a step of it that loads an image, and a recipe that loads or pulls an image before `scripts/image_provenance.py pull`. The tests of `scripts/test_image_provenance.py` plant each one, and hold that one refusal pulls no image and that a tag with no digest fails before any call | none | verified |
 | `SRV-357` | `INV` | Each image a release publishes MUST pass `gh attestation verify` against the repository, the release workflow, the tag and the commit of that release. | this spec section 3; `SRV-354`; `SRV-356` | not built | unbuilt -- lands with the `The relay images carry their provenance` Story (`ambre-roadmap.md` MVP). The `chart-test` job of `.github/workflows/release.yml` runs the verification on a tag push alone, and no tag has run it yet | unimplemented |
+| `SRV-376` | `INV` | The chart test of a release MUST load each verified image into its cluster from an archive that `docker save` wrote for the one platform of the release. | this spec section 3; `SRV-356` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, refuses a recipe `chart-test-release` that loads an image by its name with `kind load docker-image`, that runs `pull` with no `--archives`, or that loads no archive with `kind load image-archive`. The `Archive` tests of `scripts/test_image_provenance.py` hold that `pull` pulls, tags and saves each image for `linux/amd64`, falls back to a plain save on an engine without that flag, and fails when both saves fail | none | verified |
 
 ### 1.2 A request is classified and limited
 
@@ -220,7 +221,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 147 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 148 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -570,6 +571,12 @@ that pushes an image holds that token (`SRV-355`).
 release workflow, the tag and the commit. It pulls no image before every image passes (`SRV-356`),
 and the chart of the release waits for it. An operator runs the same check on `ambre-images.txt`
 with `scripts/image_provenance.py verify`.
+
+**The chart test loads an archive, never a name.** Under the containerd image store of Docker, a
+pulled image is the index of the registry. That index also names the provenance manifest of the
+build, and the pull fetches none of its blobs. A load by name exports the whole index, and the
+import on the node fails on a missing blob. So `pull` saves each image for the one platform of the
+release, and kind imports that archive (`SRV-376`).
 
 **One address serves the page and TURN.** A host with one address has one port 443, and TURN over
 TCP needs that port on networks that open nothing else (`CALL-042`). The compose file puts one TLS
