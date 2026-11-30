@@ -21,6 +21,7 @@ pub mod cover;
 pub mod docfile;
 /// The name and the bytes of a file an import reads or an export writes.
 pub mod export_file;
+pub mod invite_link;
 pub mod locale;
 /// The typed catalogue of the user settings, and the boot hint.
 pub mod settings;

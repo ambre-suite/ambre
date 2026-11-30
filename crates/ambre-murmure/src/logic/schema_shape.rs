@@ -662,7 +662,7 @@ fn the_scaffold_a_build_writes_is_the_scaffold_frozen_for_its_version() {
 /// The canonical document of the version a step leaves: that version's
 /// layout, holding what the step rewrites. Each step reads its own, so a step
 /// added later never moves what an earlier one writes. Version 1 leaves a
-/// space with no mark, the one container its step concerns (`MURMURE-755`).
+/// space with no mark, the one container its step concerns (`MURMURE-818`).
 fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
     assert_eq!(
         from.get(),

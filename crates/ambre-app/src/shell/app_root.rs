@@ -17,7 +17,7 @@ use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::{
     ChannelHeader, ChannelList, ChannelMentionConfirm, DeleteConfirm, EmojiPicker, InviteControl,
     KeyList, MarkBarPanel, MemberList, MentionPanel, MessageSearch, MurmureRelay, PhoneTabs,
-    SpaceActions, SpaceList,
+    SpaceActions, SpaceList, SpaceScreen,
 };
 
 /// The table the command palette searches: the booted application's whole
@@ -130,6 +130,12 @@ pub(crate) fn MurmureShell(
                 </Show>
             </Panel>
         </AppShell>
+        // The screen that creates or joins a space, outside the sidebar a phone hides.
+        <SpaceScreen
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
         // The view stamps the deletion: the Logic thread reads no clock.
         <DeleteConfirm
             relay=relay

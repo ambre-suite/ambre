@@ -499,7 +499,7 @@ pub(crate) mod tests {
     }
 
     /// Creates the space `name` on `page` through the screen of the switcher, on the colour
-    /// `colour` of its palette (`MURMURE-752`).
+    /// `colour` of its palette (`MURMURE-815`).
     async fn create_space(page: &Page, name: &str, colour: &str) {
         let (name, colour) = (
             Value::String(name.to_owned()),
@@ -1045,7 +1045,7 @@ pub(crate) mod tests {
 
     /// The shots of the space switcher, taken in the state `channel`: the open switcher of the
     /// app beside the open switcher of the mockup. A phone opens it from its channel list, on a
-    /// sheet, as the mockup does (`MURMURE-742`).
+    /// sheet, as the mockup does (`MURMURE-805`).
     async fn switcher_shots(c: &Cast, mockup: &Browser, dir: &Path, written: &mut Vec<String>) {
         for device in &DEVICES {
             for theme in THEMES {
@@ -1100,7 +1100,7 @@ pub(crate) mod tests {
     }
 
     /// Opens the screen that creates or joins a space from the last row of the switcher
-    /// (`MURMURE-741`), empty.
+    /// (`MURMURE-804`), empty.
     async fn open_screen(page: &Page) {
         close_overlays(page).await;
         open_switcher(page).await;
@@ -1170,7 +1170,7 @@ pub(crate) mod tests {
     }
 
     /// The shots of the screen that creates or joins a space, in each state of `#seg-sj`.
-    /// Each state takes each device and each theme (`MURMURE-749` to `MURMURE-759`).
+    /// Each state takes each device and each theme (`MURMURE-812` to `MURMURE-822`).
     /// Created shows the new space with its switcher open on a desktop, and its channel list on
     /// a phone, as the mockup does.
     async fn screen_shots(c: &Cast, mockup: &Browser, dir: &Path, written: &mut Vec<String>) {

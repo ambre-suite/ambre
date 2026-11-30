@@ -15,20 +15,32 @@ use super::{INVITE_TO_SPACE, MurmureRelay, NEW_CHANNEL, PromptControl, UNNAMED_S
 use crate::message::LogicCommand;
 use crate::ui::commands::SHOW_SPACE;
 use crate::ui::space_screen::{
-    JoinOutcome, JoinRefusal, LinkReading, PendingJoin, SpaceDraft, join_fragment, shown_pin,
+    JoinOutcome, JoinRefusal, LinkReading, PendingJoin, SpaceDraft, held_in, join_fragment,
+    shown_pin,
 };
-use crate::{SpaceActivity, SpaceHead, SpaceRanks};
+use crate::{ShownMark, SpaceActivity, SpaceHead, SpaceRanks};
+use ambre_core::{Css, Px, Validated};
 
-/// The key the page keeps a join under across its reload (`MURMURE-757`).
-const PENDING_JOIN_KEY: &str = "ambre.murmure.join";
-
-/// The mark of a space: its initials on its colour (`MURMURE-739`).
-fn mark_view(initials: String, colour: SpaceColour) -> impl IntoView {
+/// The mark of a space: its initials on its colour, a question mark for a space whose name
+/// gives none (`MURMURE-802`).
+fn mark_view(mark: ShownMark) -> impl IntoView {
+    let initials = mark
+        .initials
+        .map_or_else(|| "?".to_owned(), Validated::into_string);
     view! {
-        <span class="murmure-space-mark" data-colour=colour.word() aria-hidden="true">
+        <span class="murmure-space-mark" data-colour=mark.colour.word() aria-hidden="true">
             {initials}
         </span>
     }
+}
+
+/// Where the list of spaces hangs: under the switcher, as wide as it, in the coordinates of
+/// the window.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct MenuPlace {
+    top: Px<Css>,
+    left: Px<Css>,
+    width: Px<Css>,
 }
 
 /// The name a head shows: its own, or the words of a space with none.
@@ -40,9 +52,9 @@ fn head_name(head: &SpaceHead) -> String {
 }
 
 /// The top of the sidebar (the Murmure spaces spec, the Murmure layout spec). The switcher names the space shown with its mark (`MURMURE-711`,
-/// `MURMURE-739`). Its list shows each space with its mark, a tick, a dot and a chord
-/// (`MURMURE-740`); a choice shows that space and opens nothing (`MURMURE-712`). Its last row
-/// opens the screen (`MURMURE-741`). `now` stamps a creation, and `send` carries what the relay
+/// `MURMURE-802`). Its list shows each space with its mark, a tick, a dot and a chord
+/// (`MURMURE-803`); a choice shows that space and opens nothing (`MURMURE-712`). Its last row
+/// opens the screen (`MURMURE-804`). `now` stamps a creation, and `send` carries what the relay
 /// answers.
 #[component]
 pub fn SpaceList(
@@ -55,9 +67,9 @@ pub fn SpaceList(
     let shown = relay.shown_space();
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
     let button_ref = NodeRef::<leptos::html::Button>::new();
-    // The sidebar scrolls, so it would clip a list hung inside it: the list is fixed to the
-    // window, under the switcher, at the place the switcher reads as it opens.
-    let place = RwSignal::new(String::new());
+    // The sidebar scrolls, so it would clip a list hung inside it. The list is fixed to the
+    // window instead, under the place the switcher reads as it opens.
+    let place = RwSignal::new(MenuPlace::default());
     let menu_ref = NodeRef::<leptos::html::Div>::new();
     // An opened list takes the focus, so the keys reach it (`CHROME-026`).
     Effect::new(move |_| {
@@ -81,7 +93,7 @@ pub fn SpaceList(
             |head| (Some(head.shown_mark()), head_name(&head)),
         );
         view! {
-            {mark.map(|m| mark_view(m.initials, m.colour))}
+            {mark.map(mark_view)}
             <span class="murmure-space-button-name">{name}</span>
             <span class="murmure-i-chevron" aria-hidden="true"></span>
         }
@@ -110,7 +122,7 @@ pub fn SpaceList(
                         aria-checked=if picked { "true" } else { "false" }
                         on:click=pick
                     >
-                        {mark_view(mark.initials, mark.colour)}
+                        {mark_view(mark)}
                         <span class="murmure-space-row-name">{name}</span>
                         {picked.then(|| view! { <span class="murmure-space-tick" aria-hidden="true"></span> })}
                         {(head.activity == SpaceActivity::Active && !picked).then(|| view! {
@@ -122,7 +134,6 @@ pub fn SpaceList(
             })
             .collect_view()
     };
-    let screen = relay.space_screen;
     view! {
         <section class="murmure-spaces" aria-label=ambre_commands::tr!("Spaces", "Espaces")>
             <div class="murmure-space-switch">
@@ -136,12 +147,11 @@ pub fn SpaceList(
                     on:click=move |_| {
                         if let Some(el) = button_ref.get_untracked() {
                             let r = el.get_bounding_client_rect();
-                            place.set(format!(
-                                "--menu-top:{}px;--menu-left:{}px;--menu-width:{}px",
-                                r.bottom(),
-                                r.left(),
-                                r.width()
-                            ));
+                            place.set(MenuPlace {
+                                top: Px::<Css>::new(r.bottom() as f32),
+                                left: Px::<Css>::new(r.left() as f32),
+                                width: Px::<Css>::new(r.width() as f32),
+                            });
                         }
                         open.update(|o| *o = o.toggled());
                     }
@@ -152,7 +162,9 @@ pub fn SpaceList(
                     <div class="murmure-space-backdrop" on:pointerdown=move |_| close()></div>
                     <div
                         class="murmure-space-menu"
-                        style=move || place.get()
+                        style:--menu-top=move || format!("{}px", place.get().top.get())
+                        style:--menu-left=move || format!("{}px", place.get().left.get())
+                        style:--menu-width=move || format!("{}px", place.get().width.get())
                         role="menu"
                         aria-label=ambre_commands::tr!("Spaces", "Espaces")
                         node_ref=menu_ref
@@ -180,7 +192,6 @@ pub fn SpaceList(
                     </div>
                 </Show>
             </div>
-            <SpaceScreen relay=relay send=send now=now open=screen />
             <EmptySpace relay=relay send=send now=now head=head_shown />
         </section>
     }
@@ -188,7 +199,7 @@ pub fn SpaceList(
 
 /// The controls of a space with channels, after its channel list. An owner or an editor
 /// creates a public channel (`MURMURE-584`), and an owner invites another user (`MURMURE-585`).
-/// A space with no channel holds them in its box instead (`MURMURE-758`).
+/// A space with no channel holds them in its box instead (`MURMURE-821`).
 #[component]
 pub fn SpaceActions(
     relay: MurmureRelay,
@@ -228,7 +239,7 @@ fn controls(
 }
 
 /// The box of a space with no channel: it says so, and holds the two controls
-/// (`MURMURE-758`).
+/// (`MURMURE-821`).
 #[component]
 fn EmptySpace(
     relay: MurmureRelay,
@@ -260,15 +271,18 @@ fn EmptySpace(
 }
 
 /// The screen that creates or joins a space: a dialog on a desktop, the whole view on a phone
-/// (`MURMURE-749`, `MURMURE-759`). Create stores the name and the mark, and shows the new space
-/// (`MURMURE-752`). Join reloads the page on the pin of the link (`MURMURE-756`).
+/// (`MURMURE-812`, `MURMURE-822`). Create stores the name and the mark, and shows the new space
+/// (`MURMURE-815`). Join reloads the page on the pin of the link (`MURMURE-819`).
+///
+/// The shell mounts it outside the sidebar. A phone hides the sidebar while it shows a
+/// channel, and a dialog inside a hidden region would not show.
 #[component]
-fn SpaceScreen(
+pub fn SpaceScreen(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
     now: Callback<(), Instant<Authored>>,
-    open: RwSignal<ambre_chrome::Openness>,
 ) -> impl IntoView {
+    let open = relay.space_screen;
     let draft = relay.space_draft;
     let close = move |_| open.set(ambre_chrome::Openness::Closed);
     let create = move |ev: leptos::ev::SubmitEvent| {
@@ -284,7 +298,7 @@ fn SpaceScreen(
     let join = move |ev: leptos::ev::SubmitEvent| {
         ev.prevent_default();
         match draft.with_untracked(SpaceDraft::reading) {
-            LinkReading::Whole(pin) => relay.follow_join(&join_fragment(&pin)),
+            LinkReading::Whole(pin) => relay.follow_join(&pin),
             LinkReading::Cut | LinkReading::NoPin => {
                 draft.update(|d| d.refusal = Some(JoinRefusal::Cut));
             }
@@ -497,14 +511,14 @@ fn colour_label(colour: SpaceColour) -> &'static str {
 }
 
 impl MurmureRelay {
-    /// Opens the screen that creates or joins a space, empty (`MURMURE-741`).
+    /// Opens the screen that creates or joins a space, empty (`MURMURE-804`).
     pub fn open_space_screen(&self) {
         self.space_draft.set(SpaceDraft::default());
         self.space_screen.set(ambre_chrome::Openness::Open);
     }
 
     /// Whether the space the sidebar shows holds no channel: none joined, none to join
-    /// (`MURMURE-758`).
+    /// (`MURMURE-821`).
     pub fn shown_space_is_empty(&self) -> Memo<bool> {
         let (sidebar, shown) = (self.sidebar, self.shown_space());
         Memo::new(move |_| {
@@ -520,7 +534,7 @@ impl MurmureRelay {
     }
 
     /// Create a space named `name` and marked `mark`, with the user as its owner, and show it
-    /// once the sidebar lists it (`MURMURE-752`).
+    /// once the sidebar lists it (`MURMURE-815`).
     pub fn create_marked_space(
         &self,
         name: ambre_core::Validated<ambre_core::Name>,
@@ -537,37 +551,32 @@ impl MurmureRelay {
         }
     }
 
-    /// Follows a join: the page notes the spaces it holds, then reloads on `fragment`. Its boot
-    /// then reads the pin as a followed link does (`MURMURE-756`, `SYNC-236`). The address
-    /// keeps the path of the page, so a pasted link never leads the page elsewhere.
-    pub fn follow_join(&self, fragment: &str) {
+    /// Follows a join: the page reloads on the pin of the link, and on the spaces it holds. Its
+    /// boot then reads the pin as a followed link does (`MURMURE-819`, `SYNC-236`). The
+    /// address keeps the path of the page, so a pasted link never leads the page elsewhere.
+    pub fn follow_join(&self, pin: &ambre_core::FixedBytes<ambre_core::InviterPin>) {
         let held = self.sidebar.with_untracked(crate::Sidebar::opened_spaces);
         let Some(window) = leptos::web_sys::window() else {
             return;
         };
-        if let Ok(Some(storage)) = window.session_storage() {
-            let _ = storage.set_item(PENDING_JOIN_KEY, &PendingJoin::new(held).kept());
-        }
         let location = window.location();
-        let _ = location.set_hash(fragment);
+        let _ = location.set_hash(&join_fragment(pin, &PendingJoin::new(held)));
         let _ = location.reload();
     }
 
-    /// The join the page followed before its reload, taken once (`MURMURE-757`).
+    /// The join the address of the page carries, taken once at the mount of the sidebar
+    /// (`MURMURE-820`).
     pub fn take_pending_join(&self) {
-        let Some(storage) =
-            leptos::web_sys::window().and_then(|w| w.session_storage().ok().flatten())
-        else {
-            return;
-        };
-        if let Ok(Some(kept)) = storage.get_item(PENDING_JOIN_KEY) {
-            let _ = storage.remove_item(PENDING_JOIN_KEY);
-            self.pending_join.set(Some(PendingJoin::of_kept(&kept)));
+        let joined = leptos::web_sys::window()
+            .and_then(|w| w.location().hash().ok())
+            .and_then(|fragment| held_in(&fragment));
+        if joined.is_some() {
+            self.pending_join.set(joined);
         }
     }
 
     /// What a pending join learnt: a new space shows, or the screen says the invite no longer
-    /// opens one (`MURMURE-757`).
+    /// opens one (`MURMURE-820`).
     pub(super) fn settle_join(&self, step: impl FnOnce(&mut PendingJoin) -> JoinOutcome) {
         let outcome = self
             .pending_join
@@ -576,10 +585,12 @@ impl MurmureRelay {
         match outcome {
             Some(JoinOutcome::Opened(space)) => {
                 self.pending_join.set(None);
+                forget_held();
                 self.space.set(Some(space));
             }
             Some(JoinOutcome::NoLongerOpens) => {
                 self.pending_join.set(None);
+                forget_held();
                 let link = leptos::web_sys::window()
                     .and_then(|w| w.location().href().ok())
                     .unwrap_or_default();
@@ -592,5 +603,25 @@ impl MurmureRelay {
             }
             Some(JoinOutcome::Waiting) | None => {}
         }
+    }
+}
+
+/// Takes the held spaces out of the address once the join settled, so a reload checks
+/// nothing again. The pin stays, as a followed link leaves it.
+fn forget_held() {
+    let Some(window) = leptos::web_sys::window() else {
+        return;
+    };
+    let location = window.location();
+    let (Ok(path), Ok(fragment)) = (location.pathname(), location.hash()) else {
+        return;
+    };
+    let pin = fragment.split('&').next().unwrap_or_default().to_owned();
+    if let Ok(history) = window.history() {
+        let _ = history.replace_state_with_url(
+            &leptos::wasm_bindgen::JsValue::NULL,
+            "",
+            Some(&format!("{path}{pin}")),
+        );
     }
 }

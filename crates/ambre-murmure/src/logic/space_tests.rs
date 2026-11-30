@@ -433,7 +433,7 @@ fn unlisting_a_channel_removes_its_entry_and_leaves_the_others() {
     assert_eq!(space.version(), before, "an absent entry writes nothing");
 }
 
-// --- MURMURE-752, MURMURE-755 ---
+// --- MURMURE-815, MURMURE-818 ---
 
 /// A space created with a mark stores its initials and its colour in the `space` map. A peer
 /// that opens it reads the same mark. A space created with no mark writes no mark key: an
@@ -487,7 +487,8 @@ fn the_initials_of_a_mark_take_one_or_two_letters() {
     assert!(Validated::<SpaceInitials>::parse("").is_err());
     assert!(Validated::<SpaceInitials>::parse("abc").is_err());
     assert!(Validated::<SpaceInitials>::parse("a!").is_err());
-    let of = |name| SpaceInitials::of_name(name).map(|i| i.as_str().to_owned());
+    let of =
+        |name| SpaceInitials::of_name(&crate::logic::fit_name(name)).map(|i| i.as_str().to_owned());
     assert_eq!(of("Open Collective").as_deref(), Some("OC"));
     assert_eq!(of("Family").as_deref(), Some("FA"));
     assert_eq!(of("!!"), None);

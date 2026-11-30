@@ -793,7 +793,7 @@ ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit(text) 
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::Error | assoc | String	generic	an error that echoes the refused colour text
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::try_from(text) | param | String	newtype-inner	the colour text of the source that the fallible constructor of TokenColour parses into its channels
 ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);16]	generic	the codec of a struct that is no newtype: the Palette field name of each typed colour, which the generated Rust module spells and the compiler matches back
-ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);16]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
+ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);27]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
 ambre-canvas | src/tokens.rs | crate::tokens | Effects::vars() | ret | [(&'static str,&dyn fmt::Display);4]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed effect, written into the generated stylesheet
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.css | field | String	free-text	a whole generated file: the stylesheet or the Rust module
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.rust | field | String	free-text	a whole generated file: the stylesheet or the Rust module
@@ -1392,7 +1392,6 @@ ambre-murmure | src/chrome/mod.rs | crate::chrome | member_view(choose) | param 
 ambre-murmure | src/chrome/mod.rs | crate::chrome | panel_label() | ret | &'static str	free-text	text, label or user content
 ambre-murmure | src/chrome/mod.rs | crate::chrome | segments() | ret | String	free-text	text, label or user content
 ambre-murmure | src/chrome/mod.rs | crate::chrome | MurmureRelay::create_channel(name) | param | String	free-text	the text of the new channel field as the DOM hands it, blank included; a Name parses from it inside
-ambre-murmure | src/chrome/mod.rs | crate::chrome | MurmureRelay::create_space(name) | param | String	free-text	the text of the new space field as the DOM hands it, blank included; a Name parses from it inside
 ambre-murmure | src/chrome/mod.rs | crate::chrome | MurmureRelay::invite_to_space(email) | param | String	free-text	the text of the invite field as the DOM hands it, blank included; the Email is built from it inside, trimmed
 ambre-murmure | src/chrome/mod.rs | crate::chrome | PromptControl(on_submit) | param | Callback<String,Option<LogicCommand>>	free-text	the callable a submit hands the text of its field to, as the DOM hands it
 ambre-murmure | src/chrome/mod.rs | crate::chrome | name_typed(text) | param | &str	free-text	the text of a name field as the DOM hands it; a Name parses from it inside
@@ -4562,9 +4561,9 @@ ambre-murmure | src/ui/call_volumes.rs | crate::ui::call_volumes | slider_of_gai
 ambre-murmure | src/ui/call_volumes.rs | crate::ui::call_volumes | slider_of_volume() | ret | String	generic	the value text of a range input for a typed volume, which volume_from_slider reads back
 ambre-murmure | src/ui/call_volumes.rs | crate::ui::call_volumes | level(samples) | param | &[f32]	math	the terms inside a formula: the waveform samples whose root mean square the level is, each a dimensionless amplitude in -1..=1, as an analyser node hands them out
 ambre-app | src/call_volumes.rs | crate::call_volumes | METER_WINDOW | const | u32	foreign-api	the fftSize of the analyser of the meter, a power of two that set_fft_size alone reads
-ambre-app | src/route.rs | crate::route | INVITER_FIELD | const | &str	generic	the field name of the link fragment that carries the inviter's pin, which invite_fragment writes and inviter_in reads back
-ambre-app | src/route.rs | crate::route | invite_fragment() | ret | String	generic	the codec of the link fragment: the text of a typed FixedBytes<InviterPin>, which inviter_in parses back
-ambre-app | src/route.rs | crate::route | inviter_in(fragment) | param | &str	generic	the codec of the link fragment: the raw text of location.hash, parsed into FixedBytes<InviterPin> at once
+ambre-client-core | src/invite_link.rs | crate::invite_link | INVITER_FIELD | const | &str	generic	the field name of the link fragment that carries the inviter's pin, which invite_fragment writes and inviter_in reads back
+ambre-client-core | src/invite_link.rs | crate::invite_link | invite_fragment() | ret | String	generic	the codec of the link fragment: the text of a typed FixedBytes<InviterPin>, which inviter_in parses back
+ambre-client-core | src/invite_link.rs | crate::invite_link | inviter_in(fragment) | param | &str	generic	the codec of the link fragment: the raw text of location.hash, parsed into FixedBytes<InviterPin> at once
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | Slider(text) | param | String	free-text	the visible label of a slider of the volumes: a member's display name or the gain
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | Slider(name) | param | String	free-text	the accessible name of a slider of the volumes, which a screen reader speaks
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | Slider(value) | param | Signal<String>	generic	the value text of a range input, which slider_of_volume or slider_of_gain spells
@@ -5088,3 +5087,26 @@ ambre-sync | src/erasure.rs | crate::erasure | holds() | ret | bool	generic	pred
 ambre-sync | src/erasure.rs | crate::erasure | linked() | ret | bool	generic	predicate answer: whether a link receipt proves the thread, selects no mode
 ambre-chrome | src/color.rs | crate::color | INLINE | const | [(ambre_commands::TitleWords,&str,Rgb);7]	free-text	the name and the CSS text of each inline swatch a person reads and picks
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
+ambre-app | src/shell/app_root.rs | crate::shell::app_root | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
+ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit() | ret | Result<String,InitialsRefused>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-bus | src/app/murmure.rs | crate::app::murmure | SpaceColour::of_word(word) | param | &str	newtype-inner	the stored word of a fieldless enum, parsed back into the colour by its own associated function
+ambre-bus | src/app/murmure.rs | crate::app::murmure | SpaceColour::word() | ret | &'static str	newtype-inner	the word a fieldless enum stores in the space document and the stylesheet reads, its own representation
+ambre-chrome | src/header.rs | crate::header | CommandSearch(label) | param | Option<&'static str>	free-text	the words of the search field a person reads, which no code matches back
+ambre-client-core | src/invite_link.rs | crate::invite_link | pin_field(fragment) | param | &str	generic	the codec of the link fragment: the raw text of a fragment, parsed into a PinField at once
+ambre-murmure | src/chrome/mod.rs | crate::chrome | EntryKind::word() | ret | &'static str	newtype-inner	the word of a fieldless enum that the stylesheet reads off a data attribute to draw the icon
+ambre-murmure | src/chrome/mod.rs | crate::chrome | avatar_view(name) | param | &str	free-text	the display name or label an avatar draws the initials of, which no code matches back
+ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | MurmureRelay::shown_space_is_empty() | ret | Memo<bool>	generic	predicate result, a memo of whether the space shown holds no channel
+ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | colour_label() | ret | &'static str	free-text	the closed set's display label
+ambre-murmure | src/chrome/spaces.rs | crate::chrome::spaces | head_name() | ret | String	free-text	the name of a space a person reads in the switcher, or the words of a space with none
+ambre-murmure | src/logic/schema.rs | crate::logic::schema | space_mark_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | HELD_FIELD | const | &str	generic	the field name of the fragment of a join that lists the spaces held, which join_fragment writes and held_in reads back
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.initials | field | Option<String>	free-text	the initials a person types, which parse into Validated<SpaceInitials> only at the create
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.link | field | String	free-text	the invite link a person pastes, read into a PinField by read_link
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft.name | field | String	free-text	the name a person types, which parses into Validated<Name> only at the create
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft::can_join() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | SpaceDraft::set_link(link) | param | String	free-text	the invite link a person pastes
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | held_in(fragment) | param | &str	generic	the codec of the fragment of a join: the raw text of location.hash, parsed into a PendingJoin at once
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | join_fragment() | ret | String	generic	the codec of the fragment of a join: the text of a typed pin and of the held space ids, which held_in parses back
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | read_link(link) | param | &str	generic	the codec of a pasted link: the raw text a person pasted, parsed into a LinkReading at once
+ambre-murmure | src/ui/space_screen.rs | crate::ui::space_screen | shown_pin() | ret | String	free-text	the start of a pin in groups of four, which a person reads and no code parses back

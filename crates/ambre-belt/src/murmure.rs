@@ -96,7 +96,7 @@ pub(crate) mod tests {
         invitee: &str,
         invitee_page: &Page,
     ) {
-        prompt(page, ".murmure-spaces", "murmure-new-space", space).await;
+        prompt(page, "body", "murmure-new-space", space).await;
         // A channel asked for at once waits for its space to reach the relay
         // (`SYNC-189`), so one request opens it.
         prompt(page, ".murmure-space", "murmure-new-channel", channel).await;
@@ -373,7 +373,7 @@ pub(crate) mod tests {
         read_latest(&bob_page, CHANNEL, "First words").await;
     }
 
-    /// `MURMURE-756`, `MURMURE-757`: Bob pastes the link Ada sent into the screen that creates
+    /// `MURMURE-819`, `MURMURE-820`: Bob pastes the link Ada sent into the screen that creates
     /// or joins a space. The join reloads Murmure on its pin, and the space shows in the
     /// switcher with its channel to read. A whole link whose pin names no inviter opens no new
     /// space, and the screen then says that the invite no longer opens a space.
@@ -387,7 +387,7 @@ pub(crate) mod tests {
         let (ada, bob) = (user(), user());
         let ada_page = murmure(Arc::clone(&relay), &ada).await;
         let bob_page = murmure(Arc::clone(&relay), &bob).await;
-        prompt(&ada_page, ".murmure-spaces", "murmure-new-space", "Belt").await;
+        prompt(&ada_page, "body", "murmure-new-space", "Belt").await;
         prompt(
             &ada_page,
             ".murmure-space",
@@ -2457,7 +2457,7 @@ pub(crate) mod tests {
         let relay = Arc::new(Relay::start().await);
         let ada = user();
         let ada_page = murmure(Arc::clone(&relay), &ada).await;
-        prompt(&ada_page, ".murmure-spaces", "murmure-new-space", "Belt").await;
+        prompt(&ada_page, "body", "murmure-new-space", "Belt").await;
         prompt(
             &ada_page,
             ".murmure-space",
@@ -4346,7 +4346,7 @@ pub(crate) mod tests {
     )]
     async fn an_idle_channel_draws_nothing_and_holds_its_last_frame() {
         let page = murmure(Arc::new(Relay::start().await), &user()).await;
-        prompt(&page, ".murmure-spaces", "murmure-new-space", "Idle").await;
+        prompt(&page, "body", "murmure-new-space", "Idle").await;
         prompt(&page, ".murmure-space", "murmure-new-channel", "quiet").await;
         open(&page, "quiet").await;
         send(&page, CHANNEL, "Still life").await;

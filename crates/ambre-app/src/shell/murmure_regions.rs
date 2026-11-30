@@ -2177,12 +2177,12 @@ async fn a_folded_group_keeps_the_channel_shown_and_counts_the_rest() {
 }
 
 /// The top of the sidebar holds the space switcher, which names the space shown with its mark
-/// (`MURMURE-711`, `MURMURE-739`). With no mark stored, the mark takes the initials of the name.
+/// (`MURMURE-711`, `MURMURE-802`). With no mark stored, the mark takes the initials of the name.
 /// The switcher is a button that carries its expanded state (`MURMURE-714`). Its list shows
-/// each space with its mark, a tick, a dot and its chord (`MURMURE-740`).
+/// each space with its mark, a tick, a dot and its chord (`MURMURE-803`).
 ///
 /// A choice shows that space and sends nothing (`MURMURE-712`, `MURMURE-713`). Its last row opens the screen of a
-/// space (`MURMURE-741`). Neither opening sends anything (`MURMURE-760`).
+/// space (`MURMURE-804`). Neither opening sends anything (`MURMURE-823`).
 #[wasm_bindgen_test]
 async fn the_space_switcher_names_the_space_and_lists_each_one() {
     let acme = Acme::new();
@@ -2297,11 +2297,11 @@ async fn the_space_switcher_names_the_space_and_lists_each_one() {
     assert_eq!(frame.relay.space.get_untracked(), Some(acme.space));
 }
 
-/// The sidebar draws the look of the mockup. A group heads in capitals (`MURMURE-743`). A public
+/// The sidebar draws the look of the mockup. A group heads in capitals (`MURMURE-806`). A public
 /// channel starts with a hash, a private one with a lock, a direct message with an avatar
-/// (`MURMURE-744`). Activity sets a name in bold (`MURMURE-745`). The mentions sit on a badge of
-/// the mention colour, the rest in a plain count (`MURMURE-746`). The channel shown sits on the
-/// surface, raised above the sunken ground of the sidebar (`MURMURE-747`).
+/// (`MURMURE-807`). Activity sets a name in bold (`MURMURE-808`). The mentions sit on a badge of
+/// the mention colour, the rest in a plain count (`MURMURE-809`). The channel shown sits on the
+/// surface, raised above the sunken ground of the sidebar (`MURMURE-810`).
 #[wasm_bindgen_test]
 async fn the_sidebar_draws_the_look_of_the_mockup() {
     let acme = Acme::new();
@@ -2389,11 +2389,11 @@ async fn the_sidebar_draws_the_look_of_the_mockup() {
 }
 
 /// The screen that creates or joins a space shows the create above the join
-/// (`MURMURE-749`). Blank fields keep their buttons off (`MURMURE-751`). The initials follow the
-/// name until the user types their own (`MURMURE-750`). A create sends the name, the initials
-/// and the colour, then shows the new space (`MURMURE-752`). A link cut short says so
-/// and joins nothing (`MURMURE-753`), and a whole link shows the pin it carries
-/// (`MURMURE-754`). Typing sends nothing (`MURMURE-761`).
+/// (`MURMURE-812`). Blank fields keep their buttons off (`MURMURE-814`). The initials follow the
+/// name until the user types their own (`MURMURE-813`). A create sends the name, the initials
+/// and the colour, then shows the new space (`MURMURE-815`). A link cut short says so
+/// and joins nothing (`MURMURE-816`), and a whole link shows the pin it carries
+/// (`MURMURE-817`). Typing sends nothing (`MURMURE-824`).
 #[wasm_bindgen_test]
 async fn the_screen_creates_a_space_and_reads_a_link() {
     let acme = Acme::new();
@@ -2438,7 +2438,7 @@ async fn the_screen_creates_a_space_and_reads_a_link() {
     );
     assert!(
         frame.sent.get_untracked().is_empty(),
-        "typing sends nothing (`MURMURE-761`)"
+        "typing sends nothing (`MURMURE-824`)"
     );
     let form: web_sys::HtmlFormElement = frame
         .query("form.murmure-new-space")
@@ -2505,7 +2505,7 @@ async fn the_screen_creates_a_space_and_reads_a_link() {
 }
 
 /// A space with no channel says so in its sidebar. Its box holds the controls that create a
-/// channel and invite people, as its owner may (`MURMURE-758`). A space with channels holds them
+/// channel and invite people, as its owner may (`MURMURE-821`). A space with channels holds them
 /// after its channel list instead.
 #[wasm_bindgen_test]
 async fn an_empty_space_says_so_and_offers_its_controls() {
@@ -2567,7 +2567,7 @@ async fn an_empty_space_says_so_and_offers_its_controls() {
 }
 
 /// Under the phone width, the switcher opens its spaces on a sheet from the bottom edge
-/// (`MURMURE-742`). The screen takes the whole view, with a way back (`MURMURE-759`).
+/// (`MURMURE-805`). The screen takes the whole view, with a way back (`MURMURE-822`).
 #[wasm_bindgen_test]
 async fn a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view() {
     let acme = Acme::new();
@@ -2703,7 +2703,7 @@ async fn a_live_call_shows_its_mark_its_count_and_its_faces_on_the_channel_shown
 }
 
 /// Under the entry of the channel shown, a live call the page is not in reads that a call is
-/// in progress. The line counts the time since its call message (`MURMURE-748`). Each face
+/// in progress. The line counts the time since its call message (`MURMURE-811`). Each face
 /// takes the identity colour of its member. Another channel shows no such line.
 #[wasm_bindgen_test]
 async fn the_channel_shown_reads_since_when_its_call_runs() {

@@ -296,7 +296,7 @@ pub struct DirectMember {
 }
 
 /// The rule of the initials of a space mark: one or two letters or digits, kept in capitals
-/// (`MURMURE-752`).
+/// (`MURMURE-815`).
 pub enum SpaceInitials {}
 
 /// Why a text makes no initials of a space mark.
@@ -319,7 +319,6 @@ impl std::fmt::Display for InitialsRefused {
 
 impl Rule for SpaceInitials {
     type Error = InitialsRefused;
-    const LOGGED_AS: Option<&'static str> = Some("SpaceInitials");
 
     fn admit(text: String) -> Result<String, InitialsRefused> {
         let kept: String = text.trim().chars().flat_map(char::to_uppercase).collect();
@@ -336,8 +335,11 @@ impl SpaceInitials {
     /// The initials a name of a space gives: the first letter of its first two words, or the
     /// first two letters of a single word. A name with no letter gives none.
     #[must_use]
-    pub fn of_name(name: &str) -> Option<ambre_core::Validated<Self>> {
+    pub fn of_name(
+        name: &ambre_core::Validated<ambre_core::Name>,
+    ) -> Option<ambre_core::Validated<Self>> {
         let mut words = name
+            .as_str()
             .split_whitespace()
             .map(|w| {
                 w.chars()
@@ -358,7 +360,7 @@ impl SpaceInitials {
     }
 }
 
-/// The colour of a space mark: one of the palette of the switcher (`MURMURE-752`). The
+/// The colour of a space mark: one of the palette of the switcher (`MURMURE-815`). The
 /// stylesheet holds each colour, so a theme never recolours a mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum SpaceColour {
@@ -429,7 +431,7 @@ impl SpaceColour {
 }
 
 /// The mark of a space: its initials on its colour, which the switcher shows before its name
-/// (`MURMURE-739`).
+/// (`MURMURE-802`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpaceMark {
     pub initials: ambre_core::Validated<SpaceInitials>,

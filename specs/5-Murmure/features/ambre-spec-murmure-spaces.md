@@ -92,22 +92,22 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-749` | `OBS` | The screen MUST show the way to create a space above the way to join one. | this spec section 3, one screen to create or join | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
-| `MURMURE-754` | `OBS` | Given a whole link, the screen MUST show the pin of the inviter it carries before the join. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_murmure::ui::space_screen::tests::a_link_reads_no_pin_cut_or_whole`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
-| `MURMURE-758` | `OBS` | The sidebar of a space with no channel MUST say so, and offer to create a channel and to invite people, as the role allows. | this spec section 3, one screen to create or join; `MURMURE-584`, `MURMURE-585` | `ambre_app::shell::murmure_regions::an_empty_space_says_so_and_offers_its_controls` -- wasm tier | none | verified |
-| `MURMURE-759` | `OBS` | Under the phone width, the screen MUST take the whole view, with a way back. | this spec section 3, one screen to create or join; `features/ambre-spec-murmure-layout.md`, `MURMURE-160` | `ambre_app::shell::murmure_regions::a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view` -- wasm tier | none | verified |
+| `MURMURE-812` | `OBS` | The screen MUST show the way to create a space above the way to join one. | this spec section 3, one screen to create or join | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-817` | `OBS` | Given a whole link, the screen MUST show the pin of the inviter it carries before the join. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_murmure::ui::space_screen::tests::a_link_reads_no_pin_cut_or_whole`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-821` | `OBS` | The sidebar of a space with no channel MUST say so, and offer to create a channel and to invite people, as the role allows. | this spec section 3, one screen to create or join; `MURMURE-584`, `MURMURE-585` | `ambre_app::shell::murmure_regions::an_empty_space_says_so_and_offers_its_controls` -- wasm tier | none | verified |
+| `MURMURE-822` | `OBS` | Under the phone width, the screen MUST take the whole view, with a way back. | this spec section 3, one screen to create or join; `features/ambre-spec-murmure-layout.md`, `MURMURE-160` | `ambre_app::shell::murmure_regions::a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view` -- wasm tier | none | verified |
 
 ### 1.9 Create or join from the screen
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-750` | `POST` | The initials of a new space MUST follow its name until the user types initials of their own. | this spec section 3, one screen to create or join | `ambre_murmure::ui::space_screen::tests::the_initials_follow_the_name_until_the_user_types_their_own`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
-| `MURMURE-751` | `FAIL` | Given a blank name, the create button MUST stay off, and given a blank link, the join button MUST stay off. | this spec section 3, one screen to create or join; `MURMURE-583` | `ambre_murmure::ui::space_screen::tests::a_blank_name_or_link_keeps_its_button_off`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
-| `MURMURE-752` | `POST` | Creating a space from the screen MUST store its initials and its colour in the space document, and show the new space. | this spec section 3, one screen to create or join; `MURMURE-583`, `MURMURE-755` | `ambre_murmure::logic::space_tests::a_marked_space_stores_its_initials_and_its_colour_for_every_member`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier, the command carries the mark and the space shows | none | verified |
-| `MURMURE-753` | `FAIL` | Given a link whose pin is cut short, the screen MUST say so and join nothing. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_murmure::ui::space_screen::tests::a_link_reads_no_pin_cut_or_whole`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier, nothing is sent | none | verified |
-| `MURMURE-756` | `POST` | A join MUST open Murmure at the link, as following the link does. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_belt::murmure::tests::a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not` -- browser tier, the joined space shows and its channel reads | none | verified |
-| `MURMURE-757` | `FAIL` | Given a joined link after which the user holds no new space, the screen MUST say that the invite no longer opens a space. | this spec section 3, one screen to create or join | `ambre_murmure::ui::space_screen::tests::a_join_after_which_no_new_space_opens_says_so`; `ambre_belt::murmure::tests::a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not` -- browser tier | none | verified |
-| `MURMURE-761` | `FRAME` | Typing in the screen MUST NOT send anything: only a press of create or of join acts. | this spec section 3, one screen to create or join | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier: the typed name, initials, colour and link send nothing | none | verified |
+| `MURMURE-813` | `POST` | The initials of a new space MUST follow its name until the user types initials of their own. | this spec section 3, one screen to create or join | `ambre_murmure::ui::space_screen::tests::the_initials_follow_the_name_until_the_user_types_their_own`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-814` | `FAIL` | Given a blank name, the create button MUST stay off, and given a blank link, the join button MUST stay off. | this spec section 3, one screen to create or join; `MURMURE-583` | `ambre_murmure::ui::space_screen::tests::a_blank_name_or_link_keeps_its_button_off`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-815` | `POST` | Creating a space from the screen MUST store its initials and its colour in the space document, and show the new space. | this spec section 3, one screen to create or join; `MURMURE-583`, `MURMURE-818` | `ambre_murmure::logic::space_tests::a_marked_space_stores_its_initials_and_its_colour_for_every_member`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier, the command carries the mark and the space shows | none | verified |
+| `MURMURE-816` | `FAIL` | Given a link whose pin is cut short, the screen MUST say so and join nothing. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_murmure::ui::space_screen::tests::a_link_reads_no_pin_cut_or_whole`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier, nothing is sent | none | verified |
+| `MURMURE-819` | `POST` | A join MUST open Murmure at the link, as following the link does. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_belt::murmure::tests::a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not` -- browser tier, the joined space shows and its channel reads | none | verified |
+| `MURMURE-820` | `FAIL` | Given a joined link after which the user holds no new space, the screen MUST say that the invite no longer opens a space. | this spec section 3, one screen to create or join | `ambre_murmure::ui::space_screen::tests::a_join_after_which_no_new_space_opens_says_so`; `ambre_belt::murmure::tests::a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not` -- browser tier | none | verified |
+| `MURMURE-824` | `FRAME` | Typing in the screen MUST NOT send anything: only a press of create or of join acts. | this spec section 3, one screen to create or join | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier: the typed name, initials, colour and link send nothing | none | verified |
 
 * **Budget.** a leave costs one rotation per public channel, bounded by the space leave row of
   `ambre-spec-budgets.md section 1`. Each member who stays costs one exchange for all those
@@ -220,21 +220,21 @@ leaves first hands the owner role to the first editor by id, or else the first v
 (`MURMURE-258`).
 
 **One screen to create or join.** The last row of the switcher opens both ways, create above
-join (`MURMURE-749`). Create takes a name, initials that follow the name until the user types
-their own (`MURMURE-750`), and a colour. A blank field keeps its button off (`MURMURE-751`).
-The space document keeps the mark, so every member reads it (`MURMURE-752`). Typing sends
-nothing (`MURMURE-761`).
+join (`MURMURE-812`). Create takes a name, initials that follow the name until the user types
+their own (`MURMURE-813`), and a colour. A blank field keeps its button off (`MURMURE-814`).
+The space document keeps the mark, so every member reads it (`MURMURE-815`). Typing sends
+nothing (`MURMURE-824`).
 
 The new space shows at once. Its sidebar says it has no channel, and offers the controls its role
-allows (`MURMURE-758`). The content keeps its channel, as a switch of space does (`MURMURE-713`).
+allows (`MURMURE-821`). The content keeps its channel, as a switch of space does (`MURMURE-713`).
 
 Join takes the link the owner sent, whose end carries the pin of the inviter (`SYNC-236`). A cut
-pin says so and joins nothing (`MURMURE-753`). A whole pin shows before the join (`MURMURE-754`).
-The join opens Murmure at the link, as following it does (`MURMURE-756`).
+pin says so and joins nothing (`MURMURE-816`). A whole pin shows before the join (`MURMURE-817`).
+The join opens Murmure at the link, as following it does (`MURMURE-819`).
 
 The page cannot read which space a pin opens. So it notes the spaces it held, and a join that
-adds none says that the invite no longer opens a space (`MURMURE-757`). On a phone the screen
-takes the whole view, with a way back (`MURMURE-759`).
+adds none says that the invite no longer opens a space (`MURMURE-820`). On a phone the screen
+takes the whole view, with a way back (`MURMURE-822`).
 
 **Code.** `ambre-murmure` holds the space document and its catalogue. `ambre-logic` opens a space
 and lists a channel. `ambre-sync` seals, unseals and wraps the keys. The relay registers a channel

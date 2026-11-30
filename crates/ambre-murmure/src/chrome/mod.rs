@@ -50,7 +50,7 @@ pub use crate::ui::notices::{
 use ambre_core::Flag as _;
 
 mod spaces;
-pub use spaces::{SpaceActions, SpaceList};
+pub use spaces::{SpaceActions, SpaceList, SpaceScreen};
 
 /// Surface a root the seek could not reach as a toast (the Murmure threads
 /// spec). A channel or a space that could not open is told the same way
@@ -431,13 +431,13 @@ pub struct MurmureRelay {
     /// The tab of the bar of the phone (`MURMURE-717`).
     pub tab: RwSignal<PhoneTab>,
     /// When the open call message of each channel was written, which the line under the entry
-    /// of the channel shown counts from (`MURMURE-748`).
+    /// of the channel shown counts from (`MURMURE-811`).
     pub call_starts: RwSignal<HashMap<Id<Channel>, Instant<Authored>>>,
-    /// The screen that creates or joins a space shows (`MURMURE-741`).
+    /// The screen that creates or joins a space shows (`MURMURE-804`).
     pub space_screen: RwSignal<ambre_chrome::Openness>,
-    /// What that screen holds while it is open (`MURMURE-749`).
+    /// What that screen holds while it is open (`MURMURE-812`).
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
-    /// A join the page followed, until a new space opens or none does (`MURMURE-757`).
+    /// A join the page followed, until a new space opens or none does (`MURMURE-820`).
     pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
 }
 
@@ -1137,7 +1137,7 @@ impl MurmureRelay {
                 Vec::new()
             }
             // The call message of a live call: the sidebar reads since when it runs
-            // (`MURMURE-748`).
+            // (`MURMURE-811`).
             UiEvent::Channel {
                 channel_id,
                 event: MurmureEvent::Messages { messages, .. },
@@ -1340,13 +1340,13 @@ impl MurmureRelay {
 
     /// The identity colour of the member whose display name is `name`, read in the members of
     /// the open spaces. A direct message names its members by display name alone, so a name
-    /// the page cannot match takes none (`MURMURE-744`).
-    pub fn colour_of_name(&self, name: &str) -> Option<ambre_core::Rgb> {
+    /// the page cannot match takes none (`MURMURE-807`).
+    pub fn colour_of_name(&self, name: &Validated<Name>) -> Option<ambre_core::Rgb> {
         self.members.with(|spaces| {
             spaces
                 .values()
                 .flatten()
-                .find(|member| member.display_name.as_str() == name)
+                .find(|member| member.display_name.as_str() == name.as_str())
                 .map(|member| ambre_draw::peer_rgb(&member.user_id))
         })
     }
@@ -1732,7 +1732,7 @@ impl CommandHandler for MurmureHandler {
 /// `MURMURE-164`). An entry shows the mark of its channel, or its counts
 /// once known (`MURMURE-165`). Selecting one goes through the relay, and
 /// `send` carries what the relay answers. `in_call` names the channel of the
-/// call the page is in, whose entry shows no line under it (`MURMURE-748`).
+/// call the page is in, whose entry shows no line under it (`MURMURE-811`).
 #[component]
 pub fn ChannelList(
     relay: MurmureRelay,
@@ -2371,7 +2371,7 @@ impl GroupWords {
 }
 
 /// What starts an entry: a hash, a lock, or the avatar of the other member
-/// (`MURMURE-744`).
+/// (`MURMURE-807`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum EntryKind {
     Public,
@@ -2455,16 +2455,20 @@ fn section_view(
     }
 }
 
-/// The avatar of a member: the initials on the identity colour (`MURMURE-744`,
+/// The avatar of a member: the initials on the identity colour (`MURMURE-807`,
 /// `MURMURE-690`). A direct message reads the colour of the member of that name.
-fn avatar_view<F>(name: &str, colour: F, class: &'static str) -> impl IntoView + use<F>
+fn avatar_view<F>(
+    name: &str,
+    colour: F,
+    class: StaticKey<ambre_core::CssClasses>,
+) -> impl IntoView + use<F>
 where
     F: Fn() -> Option<ambre_core::Rgb> + Send + Sync + 'static,
 {
     let initials = ambre_chrome::avatar_initials(name);
     view! {
         <span
-            class=format!("ambre-avatar {class}")
+            class=format!("ambre-avatar {}", class.as_str())
             aria-hidden="true"
             style:background=move || colour().map(|c| c.to_string())
         >
@@ -2483,10 +2487,11 @@ fn entry_view(
 ) -> impl IntoView {
     let channel = entry.channel;
     let current = move || (relay.pane.get().shown_channel() == Some(channel)).then_some("page");
+    let named = entry.name.clone();
     let name = entry
         .name
         .map_or_else(|| unnamed.to_owned(), Validated::into_string);
-    // An entry with activity sets its name in bold (`MURMURE-745`).
+    // An entry with activity sets its name in bold (`MURMURE-808`).
     let active = if entry.activity == Activity::None {
         "false"
     } else {
@@ -2498,7 +2503,7 @@ fn entry_view(
             Some(view! { <span class="murmure-mark" aria-label="New messages"></span> }.into_any())
         }
         // The mentions take the badge of the mention colour, the rest a plain count
-        // (`MURMURE-746`).
+        // (`MURMURE-809`).
         Activity::Count { messages, mentions } => Some(
             view! {
                 {(mentions.get() > 0).then(|| view! {
@@ -2513,11 +2518,11 @@ fn entry_view(
     };
     let start = match kind {
         EntryKind::Direct => {
-            let peer = name.clone();
+            let peer = named;
             avatar_view(
                 &name,
-                move || relay.colour_of_name(&peer),
-                "murmure-entry-avatar",
+                move || peer.as_ref().and_then(|peer| relay.colour_of_name(peer)),
+                StaticKey::new("murmure-entry-avatar"),
             )
             .into_any()
         }
@@ -2540,7 +2545,11 @@ fn entry_view(
                     let name = relay.member_name(*member);
                     let text = name.as_ref().map_or("", Validated::as_str).to_owned();
                     let colour = ambre_draw::peer_rgb(member);
-                    avatar_view(&text, move || Some(colour), "murmure-call-face")
+                    avatar_view(
+                        &text,
+                        move || Some(colour),
+                        StaticKey::new("murmure-call-face"),
+                    )
                 })
                 .collect_view();
             view! { <span class="murmure-call-faces">{faces}</span> }
@@ -2554,7 +2563,7 @@ fn entry_view(
         })
     };
     // Under the entry of the channel shown, a live call the page is not in reads since
-    // when it runs (`MURMURE-748`).
+    // when it runs (`MURMURE-811`).
     let since = move || {
         let shown = relay.pane.get().shown_channel() == Some(channel);
         let live = relay.calls.with(|c| c.of(channel).is_some());
@@ -2583,7 +2592,7 @@ fn entry_view(
     }
 }
 
-/// The line under the entry of the channel shown while a call runs there (`MURMURE-748`).
+/// The line under the entry of the channel shown while a call runs there (`MURMURE-811`).
 /// It counts the time since the call message, and ticks each second.
 #[component]
 fn CallSince(at: Instant<Authored>) -> impl IntoView {
@@ -2613,18 +2622,14 @@ fn CallSince(at: Instant<Authored>) -> impl IntoView {
 
 /// The instant of the page clock, as the view stamps a creation.
 fn js_now() -> Instant<Authored> {
+    let ms = leptos::web_sys::window()
+        .and_then(|w| w.performance())
+        .map_or(0.0, |p| p.time_origin() + p.now());
     #[expect(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
         reason = "the page clock counts whole milliseconds since 1970, far under the bound of a u64"
     )]
-    let ms = js_sys_now() as u64;
+    let ms = ms as u64;
     Instant::<Authored>::new(ms)
-}
-
-/// The milliseconds of the page clock.
-fn js_sys_now() -> f64 {
-    leptos::web_sys::window()
-        .and_then(|w| w.performance())
-        .map_or(0.0, |p| p.time_origin() + p.now())
 }

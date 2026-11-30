@@ -22,7 +22,8 @@ use ambre_core::index::Pos;
 use ambre_core::{Point, Px, View};
 use ambre_murmure::chrome::{
     ChannelMentionConfirm, DeleteConfirm, EmojiPicker, KeyList, MarkBarPanel, MentionPanel,
-    MurmureHandler, MurmureRelay, Notice, PageVisibility, SearchBox, SpaceList, coverage,
+    MurmureHandler, MurmureRelay, Notice, PageVisibility, SearchBox, SpaceList, SpaceScreen,
+    coverage,
 };
 use ambre_murmure::message::{
     CatalogueEntry, ChannelMatches, DirectMessageEvent, HeldReply, HeldSend, MemberView, MessageAt,
@@ -1889,7 +1890,10 @@ impl Spaces {
         document().body().unwrap().append_child(&root).unwrap();
         let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
         let handle = leptos::mount::mount_to(mount, move || {
-            view! { <SpaceList relay=relay send=send now=Callback::new(|()| Spaces::NOW) /> }
+            view! {
+                <SpaceList relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
+                <SpaceScreen relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
+            }
         });
         Self {
             root,

@@ -94,15 +94,15 @@ pub struct SpaceHead {
     /// opens, so no control shows before the role is known.
     pub role: Option<Role>,
     /// The mark the space document holds, absent until a writer set it
-    /// (`MURMURE-755`).
+    /// (`MURMURE-818`).
     pub mark: Option<ambre_bus::SpaceMark>,
     /// Whether a channel of the space the user joined has activity
-    /// (`MURMURE-740`).
+    /// (`MURMURE-803`).
     pub activity: SpaceActivity,
 }
 
 /// Whether a space holds activity past the read cursors of the user: the dot
-/// of its row in the switcher (`MURMURE-740`).
+/// of its row in the switcher (`MURMURE-803`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpaceActivity {
     /// No joined channel of the space has activity.
@@ -112,11 +112,12 @@ pub enum SpaceActivity {
 }
 
 /// The mark a row of the switcher draws: the initials, and the colour of the
-/// tile under them (`MURMURE-739`).
+/// tile under them (`MURMURE-802`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShownMark {
-    /// One or two capitals, or a question mark for a space with no name.
-    pub initials: String,
+    /// One or two capitals, none for a space whose name gives none: the tile shows a
+    /// question mark.
+    pub initials: Option<ambre_core::Validated<ambre_bus::SpaceInitials>>,
     pub colour: ambre_bus::SpaceColour,
 }
 
@@ -138,15 +139,14 @@ impl SpaceHead {
     pub fn shown_mark(&self) -> ShownMark {
         match &self.mark {
             Some(mark) => ShownMark {
-                initials: mark.initials.as_str().to_owned(),
+                initials: Some(mark.initials.clone()),
                 colour: mark.colour,
             },
             None => ShownMark {
                 initials: self
                     .name
                     .as_ref()
-                    .and_then(|name| ambre_bus::SpaceInitials::of_name(name.as_str()))
-                    .map_or_else(|| "?".to_owned(), |i| i.as_str().to_owned()),
+                    .and_then(ambre_bus::SpaceInitials::of_name),
                 colour: ambre_bus::SpaceColour::of_space(self.space),
             },
         }
@@ -462,7 +462,7 @@ impl Sidebar {
     }
 
     /// The spaces whose catalogue the page holds: those that opened. A join
-    /// notes them before its reload (`MURMURE-757`).
+    /// notes them before its reload (`MURMURE-820`).
     pub fn opened_spaces(&self) -> Vec<Id<Space>> {
         self.spaces
             .iter()
@@ -1806,7 +1806,7 @@ mod tests {
         assert_eq!(labels, ["Channels", "Direct messages", "Search"]);
     }
 
-    /// `MURMURE-739`, `MURMURE-740`: a head shows the mark its space document holds. Else it
+    /// `MURMURE-802`, `MURMURE-803`: a head shows the mark its space document holds. Else it
     /// shows the initials of its name, on the colour of its identifier. A space whose joined
     /// channel has activity lights its dot; a direct message lights none.
     #[test]
@@ -1834,14 +1834,14 @@ mod tests {
         assert_eq!(
             head(&sidebar, north).shown_mark(),
             ShownMark {
-                initials: "NS".to_owned(),
+                initials: ambre_core::Validated::<ambre_bus::SpaceInitials>::parse("NS").ok(),
                 colour: ambre_bus::SpaceColour::Amber
             }
         );
         assert_eq!(
             head(&sidebar, south).shown_mark(),
             ShownMark {
-                initials: "?".to_owned(),
+                initials: None,
                 colour: ambre_bus::SpaceColour::of_space(south)
             },
             "a space with no name and no mark"
@@ -1852,7 +1852,14 @@ mod tests {
             Vec::new(),
             Vec::new(),
         );
-        assert_eq!(head(&sidebar, south).shown_mark().initials, "FA");
+        assert_eq!(
+            head(&sidebar, south)
+                .shown_mark()
+                .initials
+                .map(|i| i.as_str().to_owned())
+                .as_deref(),
+            Some("FA")
+        );
         let answer = |channel_id, active| ChannelActivity {
             channel_id,
             active,

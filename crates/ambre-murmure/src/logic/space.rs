@@ -79,7 +79,7 @@ impl SpaceState {
     }
 
     /// Create a new space document, named `name` and marked `mark`, as
-    /// [`SpaceState::create`] does (`MURMURE-752`).
+    /// [`SpaceState::create`] does (`MURMURE-815`).
     ///
     /// # Errors
     /// [`MurmureError::Crdt`] when Loro refuses a write.
@@ -208,7 +208,7 @@ impl SpaceState {
     }
 
     /// The mark of the space: its initials on its colour, absent until a writer set both
-    /// (`MURMURE-752`, `MURMURE-755`). A word no build wrote reads as no mark.
+    /// (`MURMURE-815`, `MURMURE-818`). A word no build wrote reads as no mark.
     pub fn mark(&self) -> Option<SpaceMark> {
         let map = crate::logic::schema::space(&self.doc);
         let initials = schema::string(&map, SpaceKey::Initials)
