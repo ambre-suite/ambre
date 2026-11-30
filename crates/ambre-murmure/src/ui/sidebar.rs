@@ -93,6 +93,31 @@ pub struct SpaceHead {
     /// The role of the user on the space document. Absent until the space
     /// opens, so no control shows before the role is known.
     pub role: Option<Role>,
+    /// The mark the space document holds, absent until a writer set it
+    /// (`MURMURE-755`).
+    pub mark: Option<ambre_bus::SpaceMark>,
+    /// Whether a channel of the space the user joined has activity
+    /// (`MURMURE-740`).
+    pub activity: SpaceActivity,
+}
+
+/// Whether a space holds activity past the read cursors of the user: the dot
+/// of its row in the switcher (`MURMURE-740`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpaceActivity {
+    /// No joined channel of the space has activity.
+    Quiet,
+    /// At least one joined channel of the space has activity.
+    Active,
+}
+
+/// The mark a row of the switcher draws: the initials, and the colour of the
+/// tile under them (`MURMURE-739`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownMark {
+    /// One or two capitals, or a question mark for a space with no name.
+    pub initials: String,
+    pub colour: ambre_bus::SpaceColour,
 }
 
 impl SpaceHead {
@@ -106,6 +131,26 @@ impl SpaceHead {
     pub fn is_owner(&self) -> bool {
         self.role == Some(Role::Owner)
     }
+
+    /// The mark to draw: the one the space document holds. Else the initials of
+    /// the name, on the colour the identifier gives on every device.
+    #[must_use]
+    pub fn shown_mark(&self) -> ShownMark {
+        match &self.mark {
+            Some(mark) => ShownMark {
+                initials: mark.initials.as_str().to_owned(),
+                colour: mark.colour,
+            },
+            None => ShownMark {
+                initials: self
+                    .name
+                    .as_ref()
+                    .and_then(|name| ambre_bus::SpaceInitials::of_name(name.as_str()))
+                    .map_or_else(|| "?".to_owned(), |i| i.as_str().to_owned()),
+                colour: ambre_bus::SpaceColour::of_space(self.space),
+            },
+        }
+    }
 }
 
 /// The catalogue of one open space.
@@ -116,6 +161,8 @@ struct Catalogue {
     channels: Vec<CatalogueEntry>,
     /// The role of the user on the space document.
     role: Option<Role>,
+    /// The mark of the space document, absent until a writer set it.
+    mark: Option<ambre_bus::SpaceMark>,
 }
 
 /// The state the sidebar is drawn from.
@@ -209,8 +256,10 @@ impl Sidebar {
         if !self.spaces.contains(&space) {
             self.spaces.push(space);
         }
-        // A catalogue changes without its role: the role stays.
-        let role = self.catalogues.get(&space).and_then(|c| c.role);
+        // A catalogue changes without its role and its mark: both stay.
+        let kept = self.catalogues.get(&space);
+        let role = kept.and_then(|c| c.role);
+        let mark = kept.and_then(|c| c.mark.clone());
         self.catalogues.insert(
             space,
             Catalogue {
@@ -218,8 +267,34 @@ impl Sidebar {
                 categories,
                 channels,
                 role,
+                mark,
             },
         );
+    }
+
+    /// Take the mark the space document holds. A space with no catalogue yet
+    /// takes it with its catalogue.
+    pub fn set_mark(&mut self, space: Id<Space>, mark: Option<ambre_bus::SpaceMark>) {
+        if let Some(catalogue) = self.catalogues.get_mut(&space) {
+            catalogue.mark = mark;
+        }
+    }
+
+    /// Whether a channel of `space` the user joined has activity: a direct
+    /// message belongs to no space, so it lights none.
+    fn space_activity(&self, space: Id<Space>) -> SpaceActivity {
+        let active = self.members.iter().any(|m| {
+            matches!(m.place, ChannelPlace::Public(s) | ChannelPlace::Private(s) if s == space)
+                && self
+                    .activity
+                    .get(&m.channel_id)
+                    .is_some_and(|a| *a != Activity::None)
+        });
+        if active {
+            SpaceActivity::Active
+        } else {
+            SpaceActivity::Quiet
+        }
     }
 
     /// Take the role of the user on an open space. A space with no catalogue
@@ -241,6 +316,8 @@ impl Sidebar {
                     space,
                     name: catalogue.and_then(|c| c.name.clone()),
                     role: catalogue.and_then(|c| c.role),
+                    mark: catalogue.and_then(|c| c.mark.clone()),
+                    activity: self.space_activity(space),
                 }
             })
             .collect()
@@ -382,6 +459,16 @@ impl Sidebar {
             .iter()
             .find(|m| m.channel_id == channel)
             .map(|m| m.place)
+    }
+
+    /// The spaces whose catalogue the page holds: those that opened. A join
+    /// notes them before its reload (`MURMURE-757`).
+    pub fn opened_spaces(&self) -> Vec<Id<Space>> {
+        self.spaces
+            .iter()
+            .copied()
+            .filter(|space| self.catalogues.contains_key(space))
+            .collect()
     }
 
     /// The spaces of the user, in the order the sidebar draws them.
@@ -1717,5 +1804,73 @@ mod tests {
         assert!(PhoneTab::Channels.keeps(SidebarGroup::ToJoin));
         let labels: Vec<&str> = PhoneTab::ALL.iter().map(|t| t.label()).collect();
         assert_eq!(labels, ["Channels", "Direct messages", "Search"]);
+    }
+
+    /// `MURMURE-739`, `MURMURE-740`: a head shows the mark its space document holds. Else it
+    /// shows the initials of its name, on the colour of its identifier. A space whose joined
+    /// channel has activity lights its dot; a direct message lights none.
+    #[test]
+    fn a_space_head_shows_its_mark_and_a_dot_while_a_channel_of_it_has_activity() {
+        let (mut sidebar, [north, south], [n_pub, _, _, _, direct, _]) = two_spaces();
+        sidebar.set_catalogue(
+            north,
+            Some(crate::logic::fit_name("North Studio")),
+            Vec::new(),
+            vec![listed(n_pub, "north", None, 0)],
+        );
+        let mark = ambre_bus::SpaceMark {
+            initials: ambre_core::Validated::<ambre_bus::SpaceInitials>::parse("ns")
+                .expect("initials"),
+            colour: ambre_bus::SpaceColour::Amber,
+        };
+        sidebar.set_mark(north, Some(mark));
+        let head = |sidebar: &Sidebar, space| {
+            sidebar
+                .space_heads()
+                .into_iter()
+                .find(|h| h.space == space)
+                .expect("a head")
+        };
+        assert_eq!(
+            head(&sidebar, north).shown_mark(),
+            ShownMark {
+                initials: "NS".to_owned(),
+                colour: ambre_bus::SpaceColour::Amber
+            }
+        );
+        assert_eq!(
+            head(&sidebar, south).shown_mark(),
+            ShownMark {
+                initials: "?".to_owned(),
+                colour: ambre_bus::SpaceColour::of_space(south)
+            },
+            "a space with no name and no mark"
+        );
+        sidebar.set_catalogue(
+            south,
+            Some(crate::logic::fit_name("Family")),
+            Vec::new(),
+            Vec::new(),
+        );
+        assert_eq!(head(&sidebar, south).shown_mark().initials, "FA");
+        let answer = |channel_id, active| ChannelActivity {
+            channel_id,
+            active,
+            unread: None,
+            mentions: None,
+        };
+        sidebar.set_activity(&[answer(direct, ambre_bus::Activity::Active)]);
+        assert_eq!(head(&sidebar, north).activity, SpaceActivity::Quiet);
+        assert_eq!(head(&sidebar, south).activity, SpaceActivity::Quiet);
+        sidebar.set_activity(&[answer(n_pub, ambre_bus::Activity::Active)]);
+        assert_eq!(head(&sidebar, north).activity, SpaceActivity::Active);
+        assert_eq!(head(&sidebar, south).activity, SpaceActivity::Quiet);
+        sidebar.set_catalogue(north, None, Vec::new(), Vec::new());
+        assert_eq!(
+            head(&sidebar, north).mark,
+            sidebar.space_heads()[0].mark.clone(),
+            "a new catalogue keeps the mark"
+        );
+        assert!(head(&sidebar, north).mark.is_some());
     }
 }

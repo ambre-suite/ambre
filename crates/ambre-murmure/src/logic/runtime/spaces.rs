@@ -67,12 +67,13 @@ impl<D> Runtime<D> {
         &mut self,
         space_id: Id<Space>,
         name: &Validated<Name>,
+        mark: &ambre_bus::SpaceMark,
         now: Instant<Authored>,
     ) {
         if self.spaces.contains_key(&space_id) || self.space_opening.contains_key(&space_id) {
             return;
         }
-        let state = match SpaceState::create(space_id, name, now) {
+        let state = match SpaceState::create_marked(space_id, name, Some(mark), now) {
             Ok(state) => state,
             Err(error) => return self.space_open_failed(space_id, &error),
         };
@@ -365,6 +366,7 @@ impl<D> Runtime<D> {
             space_id,
             event: SpaceEvent::Catalogue {
                 name: space.state.name(),
+                mark: space.state.mark(),
                 role: space.role,
                 categories: space.state.categories(),
                 channels,

@@ -8,7 +8,7 @@
 //! (`MURMURE-157`).
 
 use crate::message::{CatalogPosition, CatalogueEntry, CategoryView};
-use ambre_bus::{Authored, ChannelTopic, Instant, Rank, SealedChannelKey};
+use ambre_bus::{Authored, ChannelTopic, Instant, Rank, SealedChannelKey, SpaceMark};
 use ambre_core::id::{Category, Channel, Document, Id, Space};
 use ambre_core::{
     DeltaBytes, LoroPayloadRef, Name, Payload, PeerEntryBytes, SnapshotBytes, Validated,
@@ -41,10 +41,19 @@ pub struct SpaceState {
     /// The PeerID this session writes the document under. `None` until the
     /// Sync worker issues it, and nothing is written before (`AUTHOR-029`).
     session: Option<Session>,
-    /// The name and the creation time of a space created here, written again
-    /// under its PeerID once the session lands. `None` for a space the relay
-    /// served.
-    created: Option<(Validated<Name>, Instant<Authored>)>,
+    /// The name, the mark and the creation time of a space created here,
+    /// written again under its PeerID once the session lands. `None` for a
+    /// space the relay served.
+    created: Option<Created>,
+}
+
+/// What a space created here writes, once and again under its PeerID.
+#[derive(Debug, Clone)]
+struct Created {
+    name: Validated<Name>,
+    /// Absent for a space created with no mark, which writes no mark key (`MURMURE-018`).
+    mark: Option<SpaceMark>,
+    now: Instant<Authored>,
 }
 
 impl SpaceState {
@@ -66,13 +75,32 @@ impl SpaceState {
         name: &Validated<Name>,
         now: Instant<Authored>,
     ) -> Result<Self, MurmureError> {
+        Self::create_marked(space_id, name, None, now)
+    }
+
+    /// Create a new space document, named `name` and marked `mark`, as
+    /// [`SpaceState::create`] does (`MURMURE-752`).
+    ///
+    /// # Errors
+    /// [`MurmureError::Crdt`] when Loro refuses a write.
+    pub fn create_marked(
+        space_id: Id<Space>,
+        name: &Validated<Name>,
+        mark: Option<&SpaceMark>,
+        now: Instant<Authored>,
+    ) -> Result<Self, MurmureError> {
         let doc = LoroDoc::new();
-        write_created(&doc, space_id, name, now)?;
+        let created = Created {
+            name: name.clone(),
+            mark: mark.cloned(),
+            now,
+        };
+        write_created(&doc, space_id, &created)?;
         Ok(Self {
             space_id,
             doc,
             session: None,
-            created: Some((name.clone(), now)),
+            created: Some(created),
         })
     }
 
@@ -133,13 +161,13 @@ impl SpaceState {
         if self.session.map(Session::peer) == Some(peer) {
             return Ok(None);
         }
-        let Some((name, now)) = &self.created else {
+        let Some(created) = &self.created else {
             self.session = Some(Session::adopt(&self.doc, peer, entry)?);
             return Ok(None);
         };
         let doc = LoroDoc::new();
         let mut session = Session::adopt(&doc, peer, entry)?;
-        write_created(&doc, self.space_id, name, *now)?;
+        write_created(&doc, self.space_id, created)?;
         let first = session.export(&doc)?;
         self.doc = doc;
         self.session = Some(session);
@@ -177,6 +205,17 @@ impl SpaceState {
     /// The name of the space, absent when it has none or one past the cap.
     pub fn name(&self) -> Option<ambre_core::Validated<ambre_core::Name>> {
         schema::name(&crate::logic::schema::space(&self.doc), SpaceKey::Name)
+    }
+
+    /// The mark of the space: its initials on its colour, absent until a writer set both
+    /// (`MURMURE-752`, `MURMURE-755`). A word no build wrote reads as no mark.
+    pub fn mark(&self) -> Option<SpaceMark> {
+        let map = crate::logic::schema::space(&self.doc);
+        let initials = schema::string(&map, SpaceKey::Initials)
+            .and_then(|text| Validated::<ambre_bus::SpaceInitials>::parse(text).ok())?;
+        let colour = schema::string(&map, SpaceKey::Colour)
+            .and_then(|word| ambre_bus::SpaceColour::of_word(&word))?;
+        Some(SpaceMark { initials, colour })
     }
 
     /// Every operation of the document, as one Loro update: the first
@@ -439,12 +478,16 @@ impl SpaceState {
 fn write_created(
     doc: &LoroDoc,
     space_id: Id<Space>,
-    name: &Validated<Name>,
-    now: Instant<Authored>,
+    created: &Created,
 ) -> Result<(), MurmureError> {
-    schema::write_space_header(doc, space_id, now)?;
-    if !ambre_core::name_is_empty(name) {
-        crate::logic::schema::space(doc).insert(SpaceKey::Name, name.as_str())?;
+    schema::write_space_header(doc, space_id, created.now)?;
+    let space = crate::logic::schema::space(doc);
+    if !ambre_core::name_is_empty(&created.name) {
+        space.insert(SpaceKey::Name, created.name.as_str())?;
+    }
+    if let Some(mark) = &created.mark {
+        space.insert(SpaceKey::Initials, mark.initials.as_str())?;
+        space.insert(SpaceKey::Colour, mark.colour.word())?;
     }
     doc.commit();
     Ok(())

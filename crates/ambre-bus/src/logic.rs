@@ -222,6 +222,8 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
     CreateSpace {
         space_id: Id<Space>,
         name: ambre_core::Validated<ambre_core::Name>,
+        /// The initials and the colour the user chose (the Murmure spaces spec).
+        mark: crate::SpaceMark,
         /// The instant of the creation, stamped by the view.
         now: Instant<Authored>,
     },
@@ -370,10 +372,12 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
             Self::CreateSpace {
                 space_id,
                 name,
+                mark,
                 now,
             } => LogicCommand::CreateSpace {
                 space_id,
                 name,
+                mark,
                 now,
             },
             Self::OpenSpace { space_id } => LogicCommand::OpenSpace { space_id },

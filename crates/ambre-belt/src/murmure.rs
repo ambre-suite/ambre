@@ -46,7 +46,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 "the Murmure sidebar",
-                "return !!document.querySelector('.murmure-new-space-toggle');",
+                "return !!document.querySelector('.murmure-space-button');",
                 BOOT,
             )
             .await;
@@ -147,7 +147,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 "the Murmure sidebar",
-                "return !!document.querySelector('.murmure-new-space-toggle');",
+                "return !!document.querySelector('.murmure-space-button');",
                 BOOT,
             )
             .await;
@@ -371,6 +371,77 @@ pub(crate) mod tests {
             .await;
         open(&bob_page, "general").await;
         read_latest(&bob_page, CHANNEL, "First words").await;
+    }
+
+    /// `MURMURE-756`, `MURMURE-757`: Bob pastes the link Ada sent into the screen that creates
+    /// or joins a space. The join reloads Murmure on its pin, and the space shows in the
+    /// switcher with its channel to read. A whole link whose pin names no inviter opens no new
+    /// space, and the screen then says that the invite no longer opens a space.
+    #[tokio::test(flavor = "multi_thread")]
+    #[cfg_attr(
+        not(feature = "browser"),
+        ignore = "needs a build, chromedriver and the services; run just test-browser"
+    )]
+    async fn a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not() {
+        let relay = Arc::new(Relay::start().await);
+        let (ada, bob) = (user(), user());
+        let ada_page = murmure(Arc::clone(&relay), &ada).await;
+        let bob_page = murmure(Arc::clone(&relay), &bob).await;
+        prompt(&ada_page, ".murmure-spaces", "murmure-new-space", "Belt").await;
+        prompt(
+            &ada_page,
+            ".murmure-space",
+            "murmure-new-channel",
+            "general",
+        )
+        .await;
+        open(&ada_page, "general").await;
+        let link = invite_into_space(&ada_page, &bob).await;
+        send(&ada_page, CHANNEL, "First words").await;
+
+        let join = |link: String| {
+            let page = &bob_page;
+            async move {
+                page.browser
+                    .wait_for(
+                        "a join from the screen",
+                        &format!(
+                            "const f = document.querySelector('.murmure-join-space-field'); \
+                             if (!f) return false; f.value = {}; \
+                             f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                             document.querySelector('form.murmure-join-space').requestSubmit(); \
+                             return true;",
+                            Value::String(link)
+                        ),
+                        STEP,
+                    )
+                    .await;
+            }
+        };
+        join(format!("{}{link}", bob_page.origin)).await;
+        bob_page
+            .browser
+            .wait_for(
+                "the joined space in the switcher",
+                "return document.querySelector('.murmure-space-button-name')?.textContent === 'Belt';",
+                BOOT,
+            )
+            .await;
+        open(&bob_page, "general").await;
+        read_latest(&bob_page, CHANNEL, "First words").await;
+
+        let stray = format!("{}/murmure#inviter={}", bob_page.origin, "5c".repeat(32));
+        join(stray).await;
+        bob_page
+            .browser
+            .wait_for(
+                "the screen says the invite no longer opens a space",
+                "const n = document.querySelector( \
+                   'dialog.murmure-space-screen[open] .murmure-join-note[data-tone=\"refused\"]'); \
+                 return !!n && n.textContent.includes('This invite no longer opens a space.');",
+                BOOT,
+            )
+            .await;
     }
 
     /// Goes back from the shown channel to the channel list, as the control
@@ -3471,7 +3542,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 "the Murmure sidebar",
-                "return !!document.querySelector('.murmure-new-space-toggle');",
+                "return !!document.querySelector('.murmure-space-button');",
                 BOOT,
             )
             .await;

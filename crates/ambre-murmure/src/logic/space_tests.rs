@@ -432,3 +432,71 @@ fn unlisting_a_channel_removes_its_entry_and_leaves_the_others() {
     assert_eq!(space.unlist_channel(gone.channel_id()), Ok(None));
     assert_eq!(space.version(), before, "an absent entry writes nothing");
 }
+
+// --- MURMURE-752, MURMURE-755 ---
+
+/// A space created with a mark stores its initials and its colour in the `space` map. A peer
+/// that opens it reads the same mark. A space created with no mark writes no mark key: an
+/// unset property is an absent key.
+#[test]
+fn a_marked_space_stores_its_initials_and_its_colour_for_every_member() {
+    let space_id = Id::<Space>::mint();
+    let mark = ambre_bus::SpaceMark {
+        initials: Validated::<ambre_bus::SpaceInitials>::parse("ns").expect("initials"),
+        colour: ambre_bus::SpaceColour::Amber,
+    };
+    let space = SpaceState::create_marked(
+        space_id,
+        &crate::logic::fit_name("North Studio"),
+        Some(&mark),
+        NOW,
+    )
+    .expect("create");
+    assert_eq!(space.mark(), Some(mark.clone()), "the mark reads at once");
+    let space = space.identify();
+    let first = space.export_all().expect("export");
+    let reopened = SpaceState::open(space_id, &[(&first).into()]).expect("open");
+    assert_eq!(reopened.mark(), Some(mark));
+    let map = crate::logic::schema::space(reopened.doc());
+    assert_eq!(
+        crate::logic::schema::string(&map, crate::logic::schema::SpaceKey::Colour).as_deref(),
+        Some("amber")
+    );
+    assert_eq!(
+        crate::logic::schema::string(&map, crate::logic::schema::SpaceKey::Initials).as_deref(),
+        Some("NS")
+    );
+
+    let plain = SpaceState::create(Id::<Space>::mint(), &crate::logic::fit_name("Acme"), NOW)
+        .expect("create");
+    assert_eq!(plain.mark(), None);
+    let map = crate::logic::schema::space(plain.doc());
+    assert!(!map.contains(crate::logic::schema::SpaceKey::Initials));
+    assert!(!map.contains(crate::logic::schema::SpaceKey::Colour));
+}
+
+/// The initials of a mark are one or two letters or digits, kept in capitals. A name gives
+/// its own. The colour of an unmarked space is the same on every device.
+#[test]
+fn the_initials_of_a_mark_take_one_or_two_letters() {
+    use ambre_bus::SpaceInitials;
+    assert_eq!(
+        Validated::<SpaceInitials>::parse(" ab ").map(|i| i.as_str().to_owned()),
+        Ok("AB".to_owned())
+    );
+    assert!(Validated::<SpaceInitials>::parse("").is_err());
+    assert!(Validated::<SpaceInitials>::parse("abc").is_err());
+    assert!(Validated::<SpaceInitials>::parse("a!").is_err());
+    let of = |name| SpaceInitials::of_name(name).map(|i| i.as_str().to_owned());
+    assert_eq!(of("Open Collective").as_deref(), Some("OC"));
+    assert_eq!(of("Family").as_deref(), Some("FA"));
+    assert_eq!(of("!!"), None);
+    let space = Id::<Space>::mint();
+    assert_eq!(
+        ambre_bus::SpaceColour::of_space(space),
+        ambre_bus::SpaceColour::of_space(space)
+    );
+    for colour in ambre_bus::SpaceColour::ALL {
+        assert_eq!(ambre_bus::SpaceColour::of_word(colour.word()), Some(colour));
+    }
+}
