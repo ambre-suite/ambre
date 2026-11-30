@@ -141,10 +141,10 @@ pub struct PageReads {
     /// last frame. The channel's composer uploads them (`MURMURE-132`).
     pub take_files: Rc<dyn Fn() -> Vec<PickedFile>>,
     /// Take what a press on a control of the composer asked of the region:
-    /// a mention or a send (`MURMURE-752`, `MURMURE-753`).
+    /// a mention or a send (`MURMURE-775`, `MURMURE-776`).
     pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,
     /// The name of a channel, `None` when the page knows none. An empty
-    /// composer names its channel (`MURMURE-747`).
+    /// composer names its channel (`MURMURE-770`).
     pub channel_name: Rc<dyn Fn(Id<Channel>) -> Option<ambre_core::Validated<ambre_core::Name>>>,
     /// Hand the page a file a click on its chip fetched: an image opens at
     /// full size, any other file is saved.
@@ -1309,7 +1309,7 @@ impl MurmureView {
             self.dirty = Repaint::Due;
         }
         // A press on mention types `@` and gives the composer the keys; one
-        // on send sends as Enter does (`MURMURE-752`, `MURMURE-753`).
+        // on send sends as Enter does (`MURMURE-775`, `MURMURE-776`).
         if let Some(press) = (self.reads.take_bar)(self.region)
             && let Some(of) = self.writes_in()
         {
@@ -1499,7 +1499,7 @@ impl MurmureView {
             cache: text_cache,
             palette,
         };
-        // An empty composer of a channel names it (`MURMURE-747`).
+        // An empty composer of a channel names it (`MURMURE-770`).
         let name = match writes_in {
             Some(DraftOf::Channel(channel)) => (self.reads.channel_name)(channel),
             Some(DraftOf::Thread(..)) | None => None,
@@ -1840,6 +1840,14 @@ impl MurmureView {
     /// thread's composer names its chord only then (`MURMURE-544`).
     pub fn set_width(&mut self, width: WindowWidth) {
         if self.composer.show_chords(width) {
+            self.dirty = Repaint::Due;
+        }
+    }
+
+    /// The stylesheet sets the margins of a channel's frame at this width
+    /// (`MURMURE-771`).
+    pub fn set_margins(&mut self, margins: crate::ui::composer::FrameMargins) {
+        if self.composer.set_margins(margins) {
             self.dirty = Repaint::Due;
         }
     }
@@ -2221,7 +2229,7 @@ mod tests {
         /// (`MURMURE-654`, `MURMURE-668`).
         presses: Rc<RefCell<Vec<crate::ui::call_videos::CallPress>>>,
         /// A press on a control of the composer, for the region it names
-        /// (`MURMURE-752`, `MURMURE-753`).
+        /// (`MURMURE-775`, `MURMURE-776`).
         bar: Rc<RefCell<Option<(Region, BarPress)>>>,
     }
 
@@ -4729,7 +4737,7 @@ mod tests {
         );
     }
 
-    /// `MURMURE-196`, `MURMURE-747`: the band paints its fill, then one
+    /// `MURMURE-196`, `MURMURE-770`: the band paints its fill, then one
     /// rounded frame. The frame lies on the surface ink, under the strong
     /// line. No other shape shows: no button and no toolbar. The frame stops over the margin under
     /// it, and its foot holds no shape, for the controls the page lays there.
@@ -5610,8 +5618,12 @@ mod tests {
         let mut surface = RecordingSurface::new();
         page.view
             .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        // A channel names who types in the row of its controls, and a
+        // thread in the strip over its field. Both use the muted ink, above
+        // the box of a thread.
         let top = f64::from(400.0 - page.view.composer().band().get());
-        let field = top + f64::from(FONT_UI.get() + SPACE_4);
+        let under = f64::from(400.0 - crate::ui::composer::ALSO_HEIGHT.get());
+        let ink = page.view.theme.palette().header_text;
         surface
             .ops()
             .iter()
@@ -5619,10 +5631,11 @@ mod tests {
                 ambre_draw::testing::DrawOp::Glyphs {
                     glyph_count,
                     transform,
-                    ..
+                    color,
                 } => {
                     let y = transform.translation().y;
-                    (y >= top && y < field).then_some(glyph_count.get() as usize)
+                    (y >= top && y < under && *color == Some(ink))
+                        .then_some(glyph_count.get() as usize)
                 }
                 _ => None,
             })
@@ -6269,7 +6282,7 @@ mod tests {
         (page, bob, carol)
     }
 
-    /// `MURMURE-752`, `MURMURE-753`, `MURMURE-755`: a press on mention types
+    /// `MURMURE-775`, `MURMURE-776`, `MURMURE-778`: a press on mention types
     /// `@` at the caret, gives the composer the keys and opens the `@` list,
     /// and sends nothing. A press on send then sends the draft as Enter does,
     /// and a second one on the empty draft sends nothing.
@@ -6685,7 +6698,7 @@ mod tests {
             .paint_content(&mut surface, &mut font_cx, &mut cache, None);
         let ink = crate::ui::look::margin_ink(page.view.theme.palette());
         let top = f64::from(400.0 - page.view.composer().band().get());
-        let edge = f64::from(crate::ui::composer::FIELD_LEFT.get());
+        let edge = f64::from(page.view.composer().field_left().get());
         let indent = edge + f64::from(crate::ui::look::BLOCK_INDENT.get());
         surface
             .count(|op| {
@@ -6800,7 +6813,7 @@ mod tests {
         let [block @ .., (_, after)] = lines.as_slice() else {
             panic!("the draft's lines, got {lines:?}");
         };
-        let edge = f64::from(crate::ui::composer::FIELD_LEFT.get());
+        let edge = f64::from(page.view.composer().field_left().get());
         let indent = edge + f64::from(crate::ui::look::BLOCK_INDENT.get());
         assert!(block.len() >= 2, "the quote wraps, got {block:?}");
         assert!(

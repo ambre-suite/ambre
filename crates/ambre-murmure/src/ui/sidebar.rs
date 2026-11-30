@@ -365,7 +365,7 @@ impl Sidebar {
     }
 
     /// The topic the catalogue of a space lists for a public channel, if any
-    /// (`MURMURE-738`).
+    /// (`MURMURE-761`).
     pub fn topic_of(
         &self,
         channel: Id<Channel>,

@@ -89,11 +89,11 @@ pub fn panel_label(pane: MurmurePane) -> &'static str {
 
 /// The header of the current channel, in the command bar of the shell
 /// (`MURMURE-428`). It reads `#` and the name in bold, then the topic the
-/// space lists (`MURMURE-737`, `MURMURE-738`). The controls close it: the
+/// space lists (`MURMURE-760`, `MURMURE-761`). The controls close it: the
 /// call controls the page passes, then the members and the search
-/// (`MURMURE-742`). Its back control goes to the pane before, and touches
+/// (`MURMURE-765`). Its back control goes to the pane before, and touches
 /// nothing but the pane (`MURMURE-168`, `MURMURE-169`). The stylesheet hides
-/// it for a channel beside the sidebar (`MURMURE-746`).
+/// it for a channel beside the sidebar (`MURMURE-769`).
 #[component]
 pub fn ChannelHeader(
     /// The pane the user is in.
@@ -427,7 +427,7 @@ pub struct MurmureRelay {
     /// it.
     pressed_mark: RwSignal<Option<(Region, TextStyle)>>,
     /// What a press on a control of a composer asked, until its region takes
-    /// it (`MURMURE-752`, `MURMURE-753`).
+    /// it (`MURMURE-775`, `MURMURE-776`).
     pressed_bar: RwSignal<Option<(Region, crate::ui::composer::BarPress)>>,
     /// The other members who watch each open channel, as the Logic thread
     /// last heard them (`MURMURE-126`). A channel nobody watches has no entry.
@@ -664,7 +664,7 @@ impl MurmureRelay {
     }
 
     /// A press on mention or send in the composer of `region`, which the
-    /// region takes on its next frame (`MURMURE-752`, `MURMURE-753`).
+    /// region takes on its next frame (`MURMURE-775`, `MURMURE-776`).
     pub fn press_bar(&self, region: Region, press: crate::ui::composer::BarPress) {
         self.pressed_bar.set(Some((region, press)));
     }
@@ -680,7 +680,7 @@ impl MurmureRelay {
     }
 
     /// The name the sidebar shows for `channel`, read once: the composer
-    /// names its channel while empty (`MURMURE-747`).
+    /// names its channel while empty (`MURMURE-770`).
     pub fn name_of(&self, channel: Id<Channel>) -> Option<Validated<Name>> {
         self.sidebar.with_untracked(|s| s.name_of(channel))
     }
@@ -827,7 +827,7 @@ impl MurmureRelay {
     }
 
     /// The search control of the channel header: an open box closes, a closed
-    /// one opens (`MURMURE-743`).
+    /// one opens (`MURMURE-766`).
     pub fn toggle_search(&self) {
         if self
             .search
@@ -1054,7 +1054,7 @@ impl MurmureRelay {
     }
 
     /// The topic the space lists for the channel the pane shows, if any
-    /// (`MURMURE-738`).
+    /// (`MURMURE-761`).
     pub fn channel_topic(&self) -> Signal<Option<Validated<ambre_bus::ChannelTopic>>> {
         let (sidebar, pane) = (self.sidebar, self.pane);
         Signal::derive(move || {

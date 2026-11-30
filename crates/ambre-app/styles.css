@@ -30,6 +30,11 @@
     /* 1 at the desktop width, where a chord shows. The host reads it for the
        canvas, so no width lives outside this sheet. */
     --desktop: 0;
+    /* The margins of the frame of a Murmure channel's composer: on its sides
+       and under it. The host hands them to the canvas, and the controls of
+       the composer sit by them. */
+    --composer-side: 10px;
+    --composer-under: 18px;
 }
 
 /* Native form controls: tint the checked fill with the accent, and render the
@@ -1090,7 +1095,7 @@ body {
     border-radius: var(--radius-md);
 }
 
-/* The join of a call that runs in the channel (MURMURE-739). Two classes
+/* The join of a call that runs in the channel (MURMURE-762). Two classes
    outweigh the plain button of the command bar. */
 .murmure-channel-header .murmure-call-join {
     display: inline-flex;
@@ -1116,16 +1121,16 @@ body {
     white-space: nowrap;
 }
 
-/* The controls of the channel's composer (MURMURE-748), over the row the
+/* The controls of the channel's composer (MURMURE-771), over the row the
    canvas frame leaves at its foot. The edges follow the frame of
-   `ambre_murmure::ui::composer`: a side margin of 16 px, a margin of 14 px
-   under it, its 1 px line, then an inset of 12 px on the left, 10 px on the
-   right and 7 px under the row. */
+   `ambre_murmure::ui::composer`: the margins of the tokens, its 1 px line,
+   then an inset of 12 px on the left, 10 px on the right and 7 px under the
+   row. */
 .murmure-composer-bar {
     position: absolute;
-    left: 29px;
-    right: 27px;
-    bottom: 22px;
+    left: calc(var(--composer-side) + 13px);
+    right: calc(var(--composer-side) + 11px);
+    bottom: calc(var(--composer-under) + 8px);
     height: var(--control);
     display: flex;
     align-items: center;
@@ -1154,9 +1159,9 @@ body {
 }
 
 /* A phone keeps the way back, the name, the join as the phone and its
-   count, and the members (MURMURE-745). The narrow layout is the base, so
+   count, and the members (MURMURE-768). The narrow layout is the base, so
    the wider widths show the rest. A channel shows no way back beside the
-   sidebar (MURMURE-746); a thread keeps it at every width. */
+   sidebar (MURMURE-769); a thread keeps it at every width. */
 .murmure-channel-header[data-pane="channel"] .murmure-back,
 .murmure-channel-header .murmure-channel-topic,
 .murmure-channel-header .murmure-search-toggle,
@@ -1197,6 +1202,11 @@ body {
 }
 
 @media (min-width: 600px) {
+    :root {
+        --composer-side: 16px;
+        --composer-under: 14px;
+    }
+
     .murmure-channel-header .murmure-channel-topic,
     .murmure-channel-header .murmure-channel-sep {
         display: block;

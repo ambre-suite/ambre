@@ -1419,6 +1419,7 @@ ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::paint(typin
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::restore() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::selected() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::show_chords() | ret | bool	generic	state flag/predicate
+ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::set_margins() | ret | bool	generic	a fact the view reads: whether the margins changed, so a frame repaints
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::take_said() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::take_typed() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | Composer::text(text) | param | &str	free-text	text, label or user content
