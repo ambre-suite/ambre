@@ -119,7 +119,7 @@ fn list_of(messages: Vec<MessageView>) -> MessageList {
     list
 }
 
-/// `MURMURE-737`: two messages in a tall viewport paint from its top, and
+/// `MURMURE-747`: two messages in a tall viewport paint from its top, and
 /// the foot of the viewport stays empty.
 #[test]
 fn a_short_list_paints_from_the_top_of_the_viewport() {
@@ -136,7 +136,7 @@ fn a_short_list_paints_from_the_top_of_the_viewport() {
     assert_eq!(painted.latest_shown, OnScreen::Shown);
 }
 
-/// `MURMURE-738`: a row that opens a group draws the author's initials in
+/// `MURMURE-748`: a row that opens a group draws the author's initials in
 /// white, on the author's peer colour. A row that joins it draws none.
 #[test]
 fn a_header_draws_the_initials_of_its_author_on_the_peer_colour() {
@@ -163,7 +163,7 @@ fn a_header_draws_the_initials_of_its_author_on_the_peer_colour() {
     );
 }
 
-/// `MURMURE-739`: the divider reads `Today`, `Yesterday` or the date, and
+/// `MURMURE-749`: the divider reads `Today`, `Yesterday` or the date, and
 /// stands above the first message of each day alone.
 #[test]
 fn a_divider_names_the_day_above_its_first_message() {

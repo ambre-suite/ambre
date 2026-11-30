@@ -71,7 +71,7 @@ pub struct PageReads {
     /// A time, in the reader's language and zone (`MURMURE-418`).
     pub time_of: Rc<dyn Fn(Instant<Authored>) -> String>,
     /// The day of an instant in the reader's zone, which a day divider
-    /// names (`MURMURE-739`).
+    /// names (`MURMURE-749`).
     pub day_of: Rc<dyn Fn(Instant<Authored>) -> crate::ui::paint::Day>,
     /// The page's monotonic clock: the wheel and the pictures read it.
     pub now: Rc<dyn Fn() -> Instant<PageLoad>>,
@@ -3805,7 +3805,7 @@ mod tests {
         };
         assert_eq!(page.acted.borrow().as_slice(), [Some(target)]);
         // A short list starts at the top: the foot of the region is empty
-        // (`MURMURE-737`).
+        // (`MURMURE-747`).
         let below = shown(&page.view)
             .rows
             .last()

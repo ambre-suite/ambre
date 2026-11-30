@@ -318,7 +318,7 @@ impl LocalTime {
 }
 
 /// The day of an instant in the reader's zone: its local midnight, and its
-/// date as the reader's language writes it (`MURMURE-739`).
+/// date as the reader's language writes it (`MURMURE-749`).
 pub struct LocalDay(js_sys::Function);
 
 impl LocalDay {

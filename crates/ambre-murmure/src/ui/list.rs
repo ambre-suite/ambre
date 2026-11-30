@@ -54,7 +54,7 @@ pub const DELETED: ambre_commands::TitleWords = ambre_commands::words!(
 pub const EDITED: &str = "(edited)";
 
 /// What the line above the first unread message reads (`MURMURE-184`,
-/// `MURMURE-740`).
+/// `MURMURE-750`).
 pub const UNREAD_LINE: ambre_commands::TitleWords = ambre_commands::words!("New", "Nouveau");
 
 /// What the line under a reply also sent to the channel reads
@@ -374,9 +374,9 @@ pub struct HeaderWords {
     pub author: String,
     /// The time the group's first message was sent, as the reader shows it.
     pub time: String,
-    /// The author, whose peer colour the avatar takes (`MURMURE-738`).
+    /// The author, whose peer colour the avatar takes (`MURMURE-748`).
     pub who: Id<User>,
-    /// The initials the avatar shows (`MURMURE-738`).
+    /// The initials the avatar shows (`MURMURE-748`).
     pub initials: String,
 }
 
@@ -683,7 +683,7 @@ impl<'a> Row<'a> {
                 }
             });
         // The pills run from the most chosen; a tie keeps emoji order
-        // (`MURMURE-741`).
+        // (`MURMURE-751`).
         let mut reactions = reactions;
         reactions.sort_by_key(|r| std::cmp::Reverse(r.users.len()));
         RowWords {
@@ -969,7 +969,7 @@ fn at_bottom(
 ) -> Window {
     let mut shown = from_bottom(count, height, &mut *tall);
     shown.reverse();
-    // Rows that fill less than the viewport start at its top (`MURMURE-737`).
+    // Rows that fill less than the viewport start at its top (`MURMURE-747`).
     let lift = match shown.first() {
         Some(&(first, top)) if first == Pos::<ListRow>::ZERO && top > Px::<View>::ZERO => top,
         _ => Px::<View>::ZERO,
@@ -1734,7 +1734,7 @@ pub(crate) mod tests {
         assert_eq!(
             tops(&short),
             [(0, 0.0), (1, 20.0)],
-            "a short list starts at the top (MURMURE-737)"
+            "a short list starts at the top (MURMURE-747)"
         );
         let unanchored = window(Len::<ListRow>::new(2), px(100.0), None, |_| px(20.0));
         assert_eq!(tops(&unanchored), [(0, 0.0), (1, 20.0)]);

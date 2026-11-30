@@ -228,7 +228,7 @@ impl Painted {
 }
 
 /// The day of a message in the reader's zone, as the page names it
-/// (`MURMURE-739`).
+/// (`MURMURE-749`).
 ///
 /// `Debug` prints the start alone.
 #[derive(Clone, PartialEq, Eq)]
@@ -250,7 +250,7 @@ impl std::fmt::Debug for Day {
 }
 
 /// The reader's clock and calendar, which the day dividers and the age of a
-/// last reply read (`MURMURE-739`, `MURMURE-742`).
+/// last reply read (`MURMURE-749`, `MURMURE-742`).
 #[derive(Clone, Copy)]
 pub struct Calendar<'a> {
     /// The wall clock at this paint.
@@ -293,7 +293,7 @@ pub struct Shown<'a> {
 
 /// The left edge of the avatars and of the dividers: the mockup's gutter.
 const EDGE: Px<View> = SPACE_8;
-/// The side of an avatar beside a header (`MURMURE-738`).
+/// The side of an avatar beside a header (`MURMURE-748`).
 const AVATAR: Px<View> = Px::<View>::new(36.0);
 /// The corner of an avatar beside a header.
 const AVATAR_CORNER: Px<Surface> = Px::<Surface>::new(10.0);
@@ -442,7 +442,7 @@ fn fill_rounded<S: DrawSurface>(
 }
 
 /// Paint the face of `face` in `rect`: its initials on its peer colour
-/// (`MURMURE-738`).
+/// (`MURMURE-748`).
 fn draw_face<S: DrawSurface>(
     surface: &mut S,
     font_cx: &mut FontContext,
@@ -479,7 +479,7 @@ fn draw_face<S: DrawSurface>(
 /// or both.
 #[derive(Debug, Clone, PartialEq, Default)]
 struct Above {
-    /// The label of the day divider, `None` inside a day (`MURMURE-739`).
+    /// The label of the day divider, `None` inside a day (`MURMURE-749`).
     day: Option<String>,
     /// The unread separator: the first unread message follows
     /// (`MURMURE-184`).
@@ -500,7 +500,7 @@ ambre_core::define_flag! {
 }
 
 /// The words of the divider of `day`: today, yesterday or its date
-/// (`MURMURE-739`).
+/// (`MURMURE-749`).
 fn day_label(day: &Day, today: &Day, yesterday: &Day) -> String {
     if day.start == today.start {
         ambre_commands::tr!("Today", "Aujourd'hui").to_owned()
@@ -1139,7 +1139,7 @@ impl Hit<'_, '_> {
 
 /// The box of each reaction pill of a row, from the top-left of the first,
 /// and the height they take. The pills run left to right and wrap past
-/// `width` (`MURMURE-741`).
+/// `width` (`MURMURE-751`).
 fn pill_boxes(
     font_cx: &mut FontContext,
     cache: &mut TextCache,
@@ -1174,7 +1174,7 @@ fn pill_boxes(
 }
 
 /// Paint the reaction pills of a row, their top-left at `at`. A pill that
-/// holds `me` takes the accent (`MURMURE-741`).
+/// holds `me` takes the accent (`MURMURE-751`).
 fn draw_pills<S: DrawSurface>(
     pen: Pen<'_, S>,
     row: &RowWords,
@@ -1642,7 +1642,7 @@ fn draw_card<S: DrawSurface>(
 }
 
 /// Paint the day divider whose label tops at `y`: the label in the middle,
-/// a rule on each side of it (`MURMURE-739`).
+/// a rule on each side of it (`MURMURE-749`).
 fn draw_day<S: DrawSurface>(
     surface: &mut S,
     font_cx: &mut FontContext,
@@ -1688,7 +1688,7 @@ fn draw_day<S: DrawSurface>(
 }
 
 /// Paint the unread separator whose label tops at `y`: a rule across the
-/// list in the mention ink, `New` at its right end (`MURMURE-740`).
+/// list in the mention ink, `New` at its right end (`MURMURE-750`).
 fn draw_new<S: DrawSurface>(
     surface: &mut S,
     font_cx: &mut FontContext,
@@ -2441,7 +2441,7 @@ pub(crate) mod tests {
     /// The reactions of a message paint as one pill each under its body,
     /// the most chosen first, the member's own in the accent. The row grows
     /// to hold them. A click on a pill names it; a deleted message shows
-    /// none (`MURMURE-741`).
+    /// none (`MURMURE-751`).
     #[test]
     fn the_reactions_paint_as_chips_under_the_body() {
         use crate::message::Reaction;
@@ -2906,7 +2906,7 @@ pub(crate) mod tests {
         let (surface, painted) = paint_above(&list, unread, 600.0);
         assert_eq!(painted.laid_out.get(), 2);
         assert_eq!(painted.line_shown, OnScreen::Shown);
-        // The separator reads `New` in the mention ink (`MURMURE-740`).
+        // The separator reads `New` in the mention ink (`MURMURE-750`).
         let line = runs(&surface, inks().mention);
         let [(line_y, glyphs)] = line.as_slice() else {
             panic!("one run of the line, got {line:?}");
