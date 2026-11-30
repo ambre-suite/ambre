@@ -296,7 +296,7 @@ pub struct DirectMember {
 }
 
 /// The rule of the initials of a space mark: one or two letters or digits, kept in capitals
-/// (`MURMURE-815`).
+/// (`MURMURE-757`).
 pub enum SpaceInitials {}
 
 /// Why a text makes no initials of a space mark.
@@ -360,7 +360,7 @@ impl SpaceInitials {
     }
 }
 
-/// The colour of a space mark: one of the palette of the switcher (`MURMURE-815`). The
+/// The colour of a space mark: one of the palette of the switcher (`MURMURE-757`). The
 /// stylesheet holds each colour, so a theme never recolours a mark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum SpaceColour {
@@ -431,7 +431,7 @@ impl SpaceColour {
 }
 
 /// The mark of a space: its initials on its colour, which the switcher shows before its name
-/// (`MURMURE-802`).
+/// (`MURMURE-744`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpaceMark {
     pub initials: ambre_core::Validated<SpaceInitials>,

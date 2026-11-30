@@ -433,7 +433,7 @@ fn unlisting_a_channel_removes_its_entry_and_leaves_the_others() {
     assert_eq!(space.version(), before, "an absent entry writes nothing");
 }
 
-// --- MURMURE-815, MURMURE-818 ---
+// --- MURMURE-757, MURMURE-760 ---
 
 /// A space created with a mark stores its initials and its colour in the `space` map. A peer
 /// that opens it reads the same mark. A space created with no mark writes no mark key: an

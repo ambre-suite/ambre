@@ -431,13 +431,13 @@ pub struct MurmureRelay {
     /// The tab of the bar of the phone (`MURMURE-717`).
     pub tab: RwSignal<PhoneTab>,
     /// When the open call message of each channel was written, which the line under the entry
-    /// of the channel shown counts from (`MURMURE-811`).
+    /// of the channel shown counts from (`MURMURE-753`).
     pub call_starts: RwSignal<HashMap<Id<Channel>, Instant<Authored>>>,
-    /// The screen that creates or joins a space shows (`MURMURE-804`).
+    /// The screen that creates or joins a space shows (`MURMURE-746`).
     pub space_screen: RwSignal<ambre_chrome::Openness>,
-    /// What that screen holds while it is open (`MURMURE-812`).
+    /// What that screen holds while it is open (`MURMURE-754`).
     pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
-    /// A join the page followed, until a new space opens or none does (`MURMURE-820`).
+    /// A join the page followed, until a new space opens or none does (`MURMURE-762`).
     pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
 }
 
@@ -1137,7 +1137,7 @@ impl MurmureRelay {
                 Vec::new()
             }
             // The call message of a live call: the sidebar reads since when it runs
-            // (`MURMURE-811`).
+            // (`MURMURE-753`).
             UiEvent::Channel {
                 channel_id,
                 event: MurmureEvent::Messages { messages, .. },
@@ -1340,7 +1340,7 @@ impl MurmureRelay {
 
     /// The identity colour of the member whose display name is `name`, read in the members of
     /// the open spaces. A direct message names its members by display name alone, so a name
-    /// the page cannot match takes none (`MURMURE-807`).
+    /// the page cannot match takes none (`MURMURE-749`).
     pub fn colour_of_name(&self, name: &Validated<Name>) -> Option<ambre_core::Rgb> {
         self.members.with(|spaces| {
             spaces
@@ -1732,7 +1732,7 @@ impl CommandHandler for MurmureHandler {
 /// `MURMURE-164`). An entry shows the mark of its channel, or its counts
 /// once known (`MURMURE-165`). Selecting one goes through the relay, and
 /// `send` carries what the relay answers. `in_call` names the channel of the
-/// call the page is in, whose entry shows no line under it (`MURMURE-811`).
+/// call the page is in, whose entry shows no line under it (`MURMURE-753`).
 #[component]
 pub fn ChannelList(
     relay: MurmureRelay,
@@ -2371,7 +2371,7 @@ impl GroupWords {
 }
 
 /// What starts an entry: a hash, a lock, or the avatar of the other member
-/// (`MURMURE-807`).
+/// (`MURMURE-749`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum EntryKind {
     Public,
@@ -2455,7 +2455,7 @@ fn section_view(
     }
 }
 
-/// The avatar of a member: the initials on the identity colour (`MURMURE-807`,
+/// The avatar of a member: the initials on the identity colour (`MURMURE-749`,
 /// `MURMURE-690`). A direct message reads the colour of the member of that name.
 fn avatar_view<F>(
     name: &str,
@@ -2491,7 +2491,7 @@ fn entry_view(
     let name = entry
         .name
         .map_or_else(|| unnamed.to_owned(), Validated::into_string);
-    // An entry with activity sets its name in bold (`MURMURE-808`).
+    // An entry with activity sets its name in bold (`MURMURE-750`).
     let active = if entry.activity == Activity::None {
         "false"
     } else {
@@ -2503,7 +2503,7 @@ fn entry_view(
             Some(view! { <span class="murmure-mark" aria-label="New messages"></span> }.into_any())
         }
         // The mentions take the badge of the mention colour, the rest a plain count
-        // (`MURMURE-809`).
+        // (`MURMURE-751`).
         Activity::Count { messages, mentions } => Some(
             view! {
                 {(mentions.get() > 0).then(|| view! {
@@ -2563,7 +2563,7 @@ fn entry_view(
         })
     };
     // Under the entry of the channel shown, a live call the page is not in reads since
-    // when it runs (`MURMURE-811`).
+    // when it runs (`MURMURE-753`).
     let since = move || {
         let shown = relay.pane.get().shown_channel() == Some(channel);
         let live = relay.calls.with(|c| c.of(channel).is_some());
@@ -2592,7 +2592,7 @@ fn entry_view(
     }
 }
 
-/// The line under the entry of the channel shown while a call runs there (`MURMURE-811`).
+/// The line under the entry of the channel shown while a call runs there (`MURMURE-753`).
 /// It counts the time since the call message, and ticks each second.
 #[component]
 fn CallSince(at: Instant<Authored>) -> impl IntoView {

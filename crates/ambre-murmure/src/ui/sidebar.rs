@@ -94,15 +94,15 @@ pub struct SpaceHead {
     /// opens, so no control shows before the role is known.
     pub role: Option<Role>,
     /// The mark the space document holds, absent until a writer set it
-    /// (`MURMURE-818`).
+    /// (`MURMURE-760`).
     pub mark: Option<ambre_bus::SpaceMark>,
     /// Whether a channel of the space the user joined has activity
-    /// (`MURMURE-803`).
+    /// (`MURMURE-745`).
     pub activity: SpaceActivity,
 }
 
 /// Whether a space holds activity past the read cursors of the user: the dot
-/// of its row in the switcher (`MURMURE-803`).
+/// of its row in the switcher (`MURMURE-745`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpaceActivity {
     /// No joined channel of the space has activity.
@@ -112,7 +112,7 @@ pub enum SpaceActivity {
 }
 
 /// The mark a row of the switcher draws: the initials, and the colour of the
-/// tile under them (`MURMURE-802`).
+/// tile under them (`MURMURE-744`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShownMark {
     /// One or two capitals, none for a space whose name gives none: the tile shows a
@@ -462,7 +462,7 @@ impl Sidebar {
     }
 
     /// The spaces whose catalogue the page holds: those that opened. A join
-    /// notes them before its reload (`MURMURE-820`).
+    /// notes them before its reload (`MURMURE-762`).
     pub fn opened_spaces(&self) -> Vec<Id<Space>> {
         self.spaces
             .iter()
@@ -1806,7 +1806,7 @@ mod tests {
         assert_eq!(labels, ["Channels", "Direct messages", "Search"]);
     }
 
-    /// `MURMURE-802`, `MURMURE-803`: a head shows the mark its space document holds. Else it
+    /// `MURMURE-744`, `MURMURE-745`: a head shows the mark its space document holds. Else it
     /// shows the initials of its name, on the colour of its identifier. A space whose joined
     /// channel has activity lights its dot; a direct message lights none.
     #[test]
