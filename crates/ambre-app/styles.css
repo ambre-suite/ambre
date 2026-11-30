@@ -1350,8 +1350,7 @@ body {
 }
 
 .murmure-sj-link input {
-    font-family: ui-monospace, monospace;
-    font-size: var(--font-ui);
+    font-size: var(--font-small);
 }
 
 .murmure-sj-link[data-refused="true"] input {
