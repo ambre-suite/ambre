@@ -50,12 +50,12 @@ ignore = [
     # `--cfg curve25519_dalek_backend="unstable_avx512"` on nightly selects.
     # No `.cargo/config.toml`, justfile recipe, CI workflow, build script or
     # RUSTFLAGS of the workspace sets that cfg, and wasm32 has no AVX-512.
-    # No fixed 4.x exists. The 5.x copy is on 5.1, the fixed line, and `allow`
-    # scopes the ignore to the two 2.x dependents, so a new path to an
-    # affected copy still fails. Closes when the workspace moves to
-    # ed25519-dalek 3 and x25519-dalek 3 (roadmap: "One curve25519-dalek,
-    # on its fixed line").
-    { id = "RUSTSEC-2026-0620", expiry = "2027-01-31", reason = "AVX-512 backend only; no build of the workspace selects it", allow = ["ed25519-dalek@2.2.0", "x25519-dalek@2.0.1"] },
+    # No fixed 4.x exists. The 5.x copy is on 5.1, the fixed line. The pinned
+    # cargo-deny takes no `expiry` or `allow` here, so the ignore covers every
+    # path and lapses by hand: remove it by 2027-01-31, when the workspace
+    # moves to ed25519-dalek 3 and x25519-dalek 3 (roadmap: "One
+    # curve25519-dalek, on its fixed line").
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend only; no build of the workspace selects it" },
     # Nothing else. The h2 0.3 / rustls-webpki 0.101 advisories that the legacy
     # AWS client stack used to drag in were fixed rather than ignored: the SDK's
     # default `rustls` feature is off (root `Cargo.toml`), leaving only the
