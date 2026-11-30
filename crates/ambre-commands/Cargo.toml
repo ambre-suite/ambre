@@ -8,9 +8,11 @@ description = "Shared command registry: CommandId/Command/CommandState/CommandSo
 [dependencies]
 # The leaf of the UI-thread crate graph: depended on by every app AND by
 # ambre-chrome, it must stay framework-agnostic. Pure data + pure functions,
-# fully testable on the host. It reaches `ambre-core` alone, for the choices
-# the bus carries too (`ambre-spec-architecture.md`).
+# fully testable on the host. It reaches `ambre-core`, for the choices the bus
+# carries too, and `ambre-client-core`, whose failures and reports it renders
+# in the interface language (`ambre-spec-architecture.md`).
 ambre-core = { path = "../ambre-core" }
+ambre-client-core = { path = "../ambre-client-core" }
 
 [lints]
 workspace = true

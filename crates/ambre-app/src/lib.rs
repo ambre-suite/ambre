@@ -465,9 +465,13 @@ impl ChromeStatus {
     /// "still loading".
     fn label(self) -> &'static str {
         match (self.hydrating, self.connected) {
-            (true, _) => "Syncing",
-            (false, ambre_core::LinkState::Connected) => "Synced",
-            (false, ambre_core::LinkState::Disconnected) => "Offline",
+            (true, _) => ambre_chrome::commands::tr!("Syncing", "Synchronisation"),
+            (false, ambre_core::LinkState::Connected) => {
+                ambre_chrome::commands::tr!("Synced", "Synchronis\u{e9}")
+            }
+            (false, ambre_core::LinkState::Disconnected) => {
+                ambre_chrome::commands::tr!("Offline", "Hors ligne")
+            }
         }
     }
 
@@ -493,7 +497,10 @@ impl ChromeStatus {
             return None;
         }
         self.hydrating = false;
-        Some("The document could not open.")
+        Some(ambre_chrome::commands::tr!(
+            "The document could not open.",
+            "Le document n'a pas pu s'ouvrir."
+        ))
     }
 }
 
@@ -1442,7 +1449,10 @@ pub fn main() {
         // A launcher command past the outbox's bound did not leave. Say so,
         // since the user meets a click that did nothing (`BUS-018`).
         if relay_tx.take_refusal() {
-            toasts.error("The document is busy, and an action did not go through. Try it again.");
+            toasts.error(ambre_chrome::commands::tr!(
+                "The document is busy, and an action did not go through. Try it again.",
+                "Le document est occup\u{e9}, et une action n'a pas abouti. R\u{e9}essayez."
+            ));
         }
 
         // Raise what the view could not show on the board.

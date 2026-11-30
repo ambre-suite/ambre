@@ -426,6 +426,12 @@
   the two make about 10 945 600. No cut was tried first. The owner of the project raised the
   ceiling for these two security fixes, by the Main ceiling has room for the thread receipts
   Story (`ambre-roadmap.md`).
+* **The ceiling of Main went up to 10 985 000 on 2026-11-30.** The words outside the views read the
+  interface language, and the failures of the core and the conversion reports are written once, in
+  `ambre-commands`. Over `main` at `7906aad`, they took Main from 10 945 625 to 10 981 107 raw bytes.
+  Brotli went from 2 950 119 to 2 959 741. The cut tried first wrote the report sentence once and not
+  once per application, 5 026 raw bytes. By the Main ceiling has room for the last words of the
+  interface Story (`ambre-roadmap.md`).
 * **The figures of the cfg.** `just size` on the session container, over `main` at `f2f601d`, by
   the Win back room in Main Story (`ambre-roadmap.md`).
 

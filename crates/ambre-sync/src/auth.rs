@@ -1562,7 +1562,7 @@ mod tests {
             ambre_bus::PassphraseVerdict::Other,
             "a stale seal blames the passphrase"
         );
-        assert!(AuthFailure::StaleReseal.to_string().contains("Try again"));
+        assert_eq!(format!("{:?}", AuthFailure::StaleReseal), "StaleReseal");
 
         let transport = Scripted::new([
             Ok((200, sealed_under_current(&seed))),

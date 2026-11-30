@@ -13,6 +13,10 @@
 // renderer, or Leptos -- it is the leaf of the UI-thread crate graph.
 // ============================================================================
 
+/// The words of a failure, in the interface language.
+pub mod failure;
+/// The words of an import or an export, in the interface language.
+pub mod interop;
 mod keybinding;
 mod mode;
 

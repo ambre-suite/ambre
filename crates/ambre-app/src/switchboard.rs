@@ -526,7 +526,7 @@ impl Switchboard {
             // until the page reloads onto the new client (`SYNC-137`).
             UiEvent::UpdateRequired => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Warning,
-                "A new version of Ambre is available. Reload the page to keep syncing.",
+                ambre_chrome::commands::tr!("A new version of Ambre is available. Reload the page to keep syncing.", "Une nouvelle version d'Ambre est disponible. Rechargez la page pour continuer la synchronisation."),
             ))),
             UiEvent::Rest { evt, .. } => self.rest(evt, shown, roster, &mut effects),
             UiEvent::SettingsChanged { settings } => effects.push(Effect::ApplySettings(settings)),
@@ -550,8 +550,8 @@ impl Switchboard {
                 let passphrase =
                     cause.passphrase_verdict() == ambre_bus::PassphraseVerdict::Refused;
                 let toast = match (&face, passphrase) {
-                    (None, _) => Some(Notice::new(ToastKind::Error, cause.to_string())),
-                    (Some(_), true) => Some(Notice::visual(ToastKind::Error, cause.to_string())),
+                    (None, _) => Some(Notice::new(ToastKind::Error, ambre_chrome::commands::failure::auth(cause))),
+                    (Some(_), true) => Some(Notice::visual(ToastKind::Error, ambre_chrome::commands::failure::auth(cause))),
                     (Some(_), false) => None,
                 };
                 effects.extend(face);
@@ -589,8 +589,11 @@ impl Switchboard {
                     effects.push(Effect::Notice(match cause {
                         ambre_bus::OpenFailure::KeyUnsigned => Notice::new(
                             ToastKind::Error,
+                            ambre_chrome::commands::tr!(
                             "Security fault: the relay served a key no member of this \
                              document signed. The document stays closed.",
+                                "Faille de s\u{e9}curit\u{e9}\u{a0}: le relais a servi une cl\u{e9} qu'aucun membre de ce document n'a sign\u{e9}e. Le document reste ferm\u{e9}."
+                            ),
                         ),
                         ambre_bus::OpenFailure::KeyNotReceived
                         | ambre_bus::OpenFailure::Transient
@@ -606,7 +609,7 @@ impl Switchboard {
             UiEvent::DocumentShared { .. } => {
                 effects.push(Effect::Notice(Notice::new(
                     ToastKind::Info,
-                    "A document was shared with you",
+                    ambre_chrome::commands::tr!("A document was shared with you", "Un document a \u{e9}t\u{e9} partag\u{e9} avec vous"),
                 )));
                 effects.push(Effect::Send(list_documents()));
             }
@@ -614,7 +617,7 @@ impl Switchboard {
             // warning toast so the share action gives feedback.
             UiEvent::ApiError { failure, .. } => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Warning,
-                failure.to_string(),
+                ambre_chrome::commands::failure::api(failure),
             ))),
             // A revocation left members whose key does not read: they lost
             // the document, and the user who revoked reads who (`SYNC-043`).
@@ -710,7 +713,7 @@ impl Switchboard {
                 effects.push(Effect::CloseKeys);
                 effects.push(Effect::Notice(Notice::new(
                     ToastKind::Success,
-                    "Passphrase changed. Unlock with the new one from now on.",
+                    ambre_chrome::commands::tr!("Passphrase changed. Unlock with the new one from now on.", "Phrase de passe modifi\u{e9}e. D\u{e9}verrouillez d\u{e9}sormais avec la nouvelle."),
                 )));
             }
             // A seal refused as weak reopens its prompt, which says why
@@ -740,8 +743,11 @@ impl Switchboard {
             // the user trusts (`DOCFILE-016`).
             RestEvent::DocFileOpenFailed => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Error,
+                ambre_chrome::commands::tr!(
                 "That file did not open. The passphrase may be wrong, \
                  or the file may be damaged.",
+                    "Ce fichier ne s'est pas ouvert. La phrase de passe est peut-\u{ea}tre fausse, ou le fichier endommag\u{e9}."
+                ),
             ))),
             // Share dialog: the current member list landed -> render it.
             RestEvent::DocumentMembers { members, .. } => {
@@ -831,7 +837,7 @@ impl Switchboard {
             RestEvent::RevocationComplete { document_id } => {
                 effects.push(Effect::Notice(Notice::new(
                     ToastKind::Success,
-                    "Member revoked",
+                    ambre_chrome::commands::tr!("Member revoked", "Membre r\u{e9}voqu\u{e9}"),
                 )));
                 effects.push(Effect::Send(list_members(*document_id)));
             }
@@ -884,35 +890,65 @@ fn sync_warning_notice(code: SyncWarningCode) -> Notice {
             return Notice::new(ToastKind::Error, words.into_string());
         }
         SyncWarningCode::QuarantineOverflow => {
-            "Syncing is catching up - some changes are taking longer to arrive."
+            ambre_chrome::commands::tr!(
+                "Syncing is catching up - some changes are taking longer to arrive.",
+                "La synchronisation rattrape son retard\u{a0}: certaines modifications mettent plus de temps \u{e0} arriver."
+            )
         }
-        SyncWarningCode::DecryptFailed => "A remote change could not be read and was skipped.",
+        SyncWarningCode::DecryptFailed => ambre_chrome::commands::tr!(
+            "A remote change could not be read and was skipped.",
+            "Une modification distante n'a pas pu \u{ea}tre lue et a \u{e9}t\u{e9} ignor\u{e9}e."
+        ),
         SyncWarningCode::SignatureRefused => {
-            "A remote change carried no valid signature and was skipped."
+            ambre_chrome::commands::tr!(
+                "A remote change carried no valid signature and was skipped.",
+                "Une modification distante ne portait aucune signature valide et a \u{e9}t\u{e9} ignor\u{e9}e."
+            )
         }
         SyncWarningCode::KeyNotHeld => {
-            "A remote change uses a key this device does not hold yet and was skipped."
+            ambre_chrome::commands::tr!(
+                "A remote change uses a key this device does not hold yet and was skipped.",
+                "Une modification distante utilise une cl\u{e9} que cet appareil n'a pas encore et a \u{e9}t\u{e9} ignor\u{e9}e."
+            )
         }
         SyncWarningCode::WriterRefused => {
-            "A remote change came from someone who may not edit this document and was skipped."
+            ambre_chrome::commands::tr!(
+                "A remote change came from someone who may not edit this document and was skipped.",
+                "Une modification distante vient d'une personne qui ne peut pas modifier ce document et a \u{e9}t\u{e9} ignor\u{e9}e."
+            )
         }
         SyncWarningCode::DocumentUnreadable => {
-            "Some changes were made by a different version of Ambre and cannot be shown here."
+            ambre_chrome::commands::tr!(
+                "Some changes were made by a different version of Ambre and cannot be shown here.",
+                "Certaines modifications viennent d'une autre version d'Ambre et ne peuvent pas s'afficher ici."
+            )
         }
         SyncWarningCode::LocalStoreFull => {
-            "This device is out of storage. Editing is paused until your changes are saved."
+            ambre_chrome::commands::tr!(
+                "This device is out of storage. Editing is paused until your changes are saved.",
+                "Cet appareil n'a plus d'espace de stockage. La modification est suspendue jusqu'\u{e0} l'enregistrement de vos changements."
+            )
         }
-        SyncWarningCode::UpdateRefused => "A change could not be sent: its document is not open.",
+        SyncWarningCode::UpdateRefused => ambre_chrome::commands::tr!(
+            "A change could not be sent: its document is not open.",
+            "Une modification n'a pas pu \u{ea}tre envoy\u{e9}e\u{a0}: son document n'est pas ouvert."
+        ),
         SyncWarningCode::EditRefused => {
-            "The server refused a change. Reopen the document before editing it again."
+            ambre_chrome::commands::tr!(
+                "The server refused a change. Reopen the document before editing it again.",
+                "Le serveur a refus\u{e9} une modification. Rouvrez le document avant de le modifier \u{e0} nouveau."
+            )
         }
         SyncWarningCode::WriterBehindLog => {
             "A member is still writing as if a removal had not happened. A person \
              removed from this document may read those changes."
         }
         SyncWarningCode::LogEntryWithheld => {
-            "The server may be hiding a change of members from this device. Your new \
-             changes stay on this device until the member list shows that change."
+            ambre_chrome::commands::tr!(
+                "The server may be hiding a change of members from this device. Your new \
+             changes stay on this device until the member list shows that change.",
+                "Le serveur cache peut-\u{ea}tre un changement de membres \u{e0} cet appareil. Vos nouvelles modifications restent sur cet appareil jusqu'\u{e0} ce que la liste des membres montre ce changement."
+            )
         }
     };
     Notice::new(ToastKind::Warning, text)
@@ -971,9 +1007,18 @@ impl BusyNotice {
         Some(match load {
             Load::Behind => Notice::new(
                 ToastKind::Warning,
-                "The document is catching up. Your edit is queued.",
+                ambre_chrome::commands::tr!(
+                    "The document is catching up. Your edit is queued.",
+                    "Le document rattrape son retard. Votre modification est en attente."
+                ),
             ),
-            Load::Current => Notice::new(ToastKind::Info, "The document is up to date."),
+            Load::Current => Notice::new(
+                ToastKind::Info,
+                ambre_chrome::commands::tr!(
+                    "The document is up to date.",
+                    "Le document est \u{e0} jour."
+                ),
+            ),
         })
     }
 }
@@ -1039,6 +1084,20 @@ impl Roster for ambre_murmure::chrome::MurmureRelay {
 
 #[cfg(test)]
 mod tests {
+    /// `SETTINGS-054`: a notice of the shell shows in the interface language
+    /// of the page: a sync warning reads French.
+    #[test]
+    fn a_sync_warning_reads_the_interface_language() {
+        use ambre_bus::sync_warning::SyncWarningCode;
+        use ambre_chrome::commands::{Locale, show_locale};
+        show_locale(Locale::Fr);
+        let french = super::sync_warning_notice(SyncWarningCode::DecryptFailed).text;
+        show_locale(Locale::En);
+        let english = super::sync_warning_notice(SyncWarningCode::DecryptFailed).text;
+        assert!(french.starts_with("Une modification distante"), "{french}");
+        assert!(english.starts_with("A remote change"), "{english}");
+    }
+
     use super::{
         AccountForm, BusyNotice, Destination, Effect, Load, Notice, Page, PerfCadence, Roster,
         Shown, Switchboard, Target, ViewFanOut, destination, pin_read,
@@ -2495,7 +2554,7 @@ mod tests {
             let effects = switchboard.service(&ev, form, &nobody());
             assert!(
                 matches!(effects.first(), Some(Effect::Refused(shown)) if *shown == cause),
-                "{cause}"
+                "{cause:?}"
             );
         }
     }
@@ -2560,7 +2619,7 @@ mod tests {
             switchboard.service(&ev, gated, &nobody()).first(),
             Some(Effect::RefuseKeys(refused)) if *refused == cause
         ));
-        let words = cause.to_string();
+        let words = ambre_chrome::commands::failure::auth(&cause);
         let shown = switchboard.service(&ev, on(None), &nobody());
         assert_eq!(shown.len(), 1, "one toast with no gate shown");
         assert_eq!(
@@ -2605,7 +2664,7 @@ mod tests {
                 ),
                 "{cause:?}: the face does not read it"
             );
-            let words = cause.to_string();
+            let words = ambre_chrome::commands::failure::auth(&cause);
             let toasts: Vec<_> = effects.iter().filter_map(notice).collect();
             let expected = if toasted {
                 vec![(Tone::Error, words.as_str())]

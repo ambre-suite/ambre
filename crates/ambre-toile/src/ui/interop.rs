@@ -104,9 +104,12 @@ mod message_tests {
 
     #[test]
     fn a_clean_import_reports_its_count() {
-        assert_eq!(carried(1).sentence().as_deref(), Some("Imported 1 element"));
         assert_eq!(
-            carried(12).sentence().as_deref(),
+            ambre_commands::interop::sentence(&carried(1)).as_deref(),
+            Some("Imported 1 element")
+        );
+        assert_eq!(
+            ambre_commands::interop::sentence(&carried(12)).as_deref(),
             Some("Imported 12 elements")
         );
     }
@@ -117,7 +120,7 @@ mod message_tests {
         report.record(ToileConstruct::NonSolidPaint, Outcome::Dropped);
         report.record(ToileConstruct::NestedSvg, Outcome::Dropped);
         assert_eq!(
-            report.sentence().as_deref(),
+            ambre_commands::interop::sentence(&report).as_deref(),
             Some("Imported 3 elements; dropped: gradient or pattern paint, nested SVG")
         );
     }
@@ -139,7 +142,7 @@ mod message_tests {
             report.record(construct, Outcome::Dropped);
         }
         assert_eq!(
-            report.sentence().as_deref(),
+            ambre_commands::interop::sentence(&report).as_deref(),
             Some("Imported 1 element; dropped: text, group, connector, and 4 more")
         );
     }

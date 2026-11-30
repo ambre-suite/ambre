@@ -315,7 +315,7 @@ fn color_popover(
                                 }
                             }
                         />
-                        "Custom..."
+                        {ambre_commands::tr!("Custom...", "Personnalis\u{e9}e...")}
                     </label>
                     // Opacity slider, for a packing with an alpha: drives the
                     // alpha channel while preserving the current RGB channels.
@@ -343,7 +343,7 @@ fn color_popover(
                                             alpha_drag.call(DRAG_DEBOUNCE, move || on_pick.run(Some(picked)));
                                         }
                                     />
-                                    "Opacity"
+                                    {ambre_commands::tr!("Opacity", "Opacit\u{e9}")}
                                 </label>
                             }
                         })}

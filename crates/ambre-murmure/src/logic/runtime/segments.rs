@@ -105,7 +105,7 @@ impl<D> Runtime<D> {
         failure: ambre_bus::ApiFailure,
     ) {
         self.closing_segments.remove(&channel_id);
-        tracing::warn!("Logic: close of {closing} on {channel_id} failed: {failure}");
+        tracing::warn!("Logic: close of {closing} on {channel_id} failed: {failure:?}");
         if let Some(channel) = self.channels.get_mut(&channel_id) {
             channel.close_refused();
         }
@@ -201,7 +201,7 @@ impl<D> Runtime<D> {
         end: ambre_core::FinalizeEnd,
         failure: ambre_bus::ApiFailure,
     ) {
-        tracing::warn!("Logic: finalization of {segment} on {channel_id} failed: {failure}");
+        tracing::warn!("Logic: finalization of {segment} on {channel_id} failed: {failure:?}");
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             return;
         };
@@ -266,7 +266,7 @@ impl<D> Runtime<D> {
         segment: Id<Segment>,
         failure: ambre_bus::ApiFailure,
     ) {
-        tracing::warn!("Logic: fold of {segment} on {channel_id} failed: {failure}");
+        tracing::warn!("Logic: fold of {segment} on {channel_id} failed: {failure:?}");
         if let Some(channel) = self.channels.get_mut(&channel_id) {
             channel.fold_failed(segment);
         }
@@ -524,7 +524,7 @@ impl<D> Runtime<D> {
         amendments: Id<Document>,
         failure: ambre_bus::ApiFailure,
     ) {
-        tracing::warn!("Logic: amendments of {segment} on {channel_id} failed: {failure}");
+        tracing::warn!("Logic: amendments of {segment} on {channel_id} failed: {failure:?}");
         if let Some(channel) = self.channels.get_mut(&channel_id)
             && channel.amendments_failed(segment, amendments)
         {

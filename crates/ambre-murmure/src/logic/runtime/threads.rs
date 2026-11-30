@@ -200,7 +200,7 @@ impl<D> Runtime<D> {
         thread: Id<Document>,
         failure: ambre_bus::ApiFailure,
     ) {
-        tracing::warn!("Logic: thread of {root} on {channel_id} failed: {failure}");
+        tracing::warn!("Logic: thread of {root} on {channel_id} failed: {failure:?}");
         if let Some(channel) = self.channels.get_mut(&channel_id)
             && channel.thread_failed(root, thread)
         {

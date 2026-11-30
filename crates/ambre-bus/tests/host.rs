@@ -1037,8 +1037,8 @@ fn a_key_no_member_signed_crosses_the_bus_as_its_own_failure() {
     let waiting = postcard::to_allocvec(&failed(OpenFailure::KeyNotReceived)).expect("encode");
     assert_ne!(bytes, waiting);
     assert_ne!(
-        OpenFailure::KeyUnsigned.to_string(),
-        OpenFailure::KeyNotReceived.to_string()
+        format!("{:?}", OpenFailure::KeyUnsigned),
+        format!("{:?}", OpenFailure::KeyNotReceived)
     );
 }
 

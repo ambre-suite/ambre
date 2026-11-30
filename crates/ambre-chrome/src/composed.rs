@@ -8,7 +8,7 @@ use leptos::prelude::IntoView;
 
 /// What an unnamed document shows. No creatable kind's word, so the
 /// placeholder never reads as the kind (`CHROME-079`).
-const UNTITLED: &str = "Untitled";
+const UNTITLED: ambre_commands::TitleWords = ambre_commands::words!("Untitled", "Sans titre");
 
 /// The tab of a page with no document open.
 const BRAND: &str = "Ambre";
@@ -53,7 +53,7 @@ impl ComposedName {
     pub fn or_placeholder(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> Self {
         match name.map(|n| n.as_str().trim()) {
             Some(n) if !n.is_empty() => Self(n.to_owned()),
-            _ => Self(UNTITLED.to_owned()),
+            _ => Self(ambre_commands::shown(&UNTITLED).to_owned()),
         }
     }
 
@@ -123,7 +123,7 @@ mod tests {
     fn only_a_missing_or_blank_name_is_the_placeholder() {
         let shown = |name: Option<&Validated<Name>>| ComposedName::or_placeholder(name).0;
         assert_eq!(shown(Some(&name(" Budget "))), "Budget");
-        assert_eq!(shown(Some(&name(" "))), UNTITLED);
-        assert_eq!(shown(None), UNTITLED);
+        assert_eq!(shown(Some(&name(" "))), ambre_commands::shown(&UNTITLED));
+        assert_eq!(shown(None), ambre_commands::shown(&UNTITLED));
     }
 }

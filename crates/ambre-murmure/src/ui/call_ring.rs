@@ -276,7 +276,7 @@ pub fn decline_command(
 pub fn ring_title(caller: Option<&Validated<Name>>) -> String {
     caller.map_or_else(
         || ambre_commands::tr!("Incoming call", "Appel entrant").to_owned(),
-        |name| format!("{} is calling", name.as_str()),
+        |name| ambre_commands::trf!("{} is calling", "{} appelle", name.as_str()),
     )
 }
 

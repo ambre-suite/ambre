@@ -1089,7 +1089,10 @@ impl ToileView {
             return;
         }
         if self.outbox.flush() == SendOutcome::Disconnected {
-            self.signal_fatal("Logic thread disconnected");
+            self.signal_fatal(ambre_commands::tr!(
+                "Logic thread disconnected",
+                "Fil logique d\u{e9}connect\u{e9}"
+            ));
             return;
         }
         if self
@@ -1448,7 +1451,7 @@ impl ToileView {
             // correct. The walk drew an unreadable register with the default
             // style, and redrawing it would produce the same pixels again.
             ToileEvent::DocumentRefused(refusal) => {
-                tracing::warn!("Toile: document refused: {refusal}");
+                tracing::warn!("Toile: document refused: {refusal:?}");
             }
             ToileEvent::UndecodableRecords => {
                 tracing::warn!("Toile: a register could not be decoded");
@@ -4071,13 +4074,18 @@ impl ToileView {
         loop {
             match self.from_logic.try_recv() {
                 Ok(UiEvent::Viewport { event, .. }) => self.dispatch(event),
-                Ok(UiEvent::FatalError { cause }) => self.signal_fatal(&cause.to_string()),
+                Ok(UiEvent::FatalError { cause }) => {
+                    self.signal_fatal(ambre_commands::failure::fatal(cause))
+                }
                 // Other UiEvent variants (session, CRUD, connection) are not yet
                 // consumed by the Toile view; ignore them for now.
                 Ok(_) => {}
                 Err(ambre_bus::conduit::TryRecvError::Empty) => break,
                 Err(ambre_bus::conduit::TryRecvError::Disconnected) => {
-                    self.signal_fatal("Logic thread disconnected");
+                    self.signal_fatal(ambre_commands::tr!(
+                        "Logic thread disconnected",
+                        "Fil logique d\u{e9}connect\u{e9}"
+                    ));
                     break;
                 }
             }

@@ -767,7 +767,7 @@ pub fn paint_jump<S: DrawSurface>(
     let layout = shape(
         font_cx,
         cache,
-        JUMP_TO_LATEST,
+        ambre_commands::shown(&JUMP_TO_LATEST),
         FONT_UI,
         width.max(Px::<View>::new(1.0)),
         ambre_canvas::Weight::Bold,
@@ -788,7 +788,7 @@ pub fn paint_jump<S: DrawSurface>(
     draw(
         surface,
         layout,
-        JUMP_TO_LATEST,
+        ambre_commands::shown(&JUMP_TO_LATEST),
         ambre_core::Point::new(x + SPACE_8, y + SPACE_4),
         palette.selection,
     );

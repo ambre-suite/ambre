@@ -1308,11 +1308,13 @@ impl KeyPlace {
     /// The words the list shows for the place.
     pub fn words(self) -> &'static str {
         match self {
-            Self::Anywhere => "Anywhere",
-            Self::List => "The message list",
-            Self::ThreadList => "The list of a thread",
-            Self::Composer => "The composer",
-            Self::ThreadComposer => "The composer of a thread",
+            Self::Anywhere => ambre_commands::tr!("Anywhere", "Partout"),
+            Self::List => ambre_commands::tr!("The message list", "La liste des messages"),
+            Self::ThreadList => ambre_commands::tr!("The list of a thread", "La liste d'un fil"),
+            Self::Composer => ambre_commands::tr!("The composer", "La zone de saisie"),
+            Self::ThreadComposer => {
+                ambre_commands::tr!("The composer of a thread", "La zone de saisie d'un fil")
+            }
         }
     }
 }
@@ -1323,12 +1325,16 @@ pub struct RegionKey {
     /// The key and its modifiers.
     pub keys: KeyBinding,
     /// What it does.
-    pub action: &'static str,
+    pub action: ambre_commands::TitleWords,
     /// Where it acts.
     pub place: KeyPlace,
 }
 
-const fn region_key(keys: KeyBinding, action: &'static str, place: KeyPlace) -> RegionKey {
+const fn region_key(
+    keys: KeyBinding,
+    action: ambre_commands::TitleWords,
+    place: KeyPlace,
+) -> RegionKey {
     RegionKey {
         keys,
         action,
@@ -1344,50 +1350,66 @@ pub const EMOJI_KEY: KeyBinding = KeyBinding::primary(KeyChar::new(';'));
 pub const REGION_KEYS: &[RegionKey] = &[
     region_key(
         KeyBinding::shift(Key::PageUp),
-        "Jump to the first unread message",
+        ambre_commands::words!(
+            "Jump to the first unread message",
+            "Aller au premier message non lu"
+        ),
         KeyPlace::List,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Escape),
-        "Mark the channel read",
+        ambre_commands::words!("Mark the channel read", "Marquer le canal comme lu"),
         KeyPlace::List,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Escape),
-        "Close the thread",
+        ambre_commands::words!("Close the thread", "Fermer le fil"),
         KeyPlace::ThreadList,
     ),
     region_key(
         KeyBinding::shift(Key::F(FunctionKey::F10)),
-        "Open the actions of the focused message",
+        ambre_commands::words!(
+            "Open the actions of the focused message",
+            "Ouvrir les actions du message s\u{e9}lectionn\u{e9}"
+        ),
         KeyPlace::List,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Enter),
-        "Send",
+        ambre_commands::words!("Send", "Envoyer"),
         KeyPlace::Composer,
     ),
     region_key(
         KeyBinding::shift(Key::Enter),
-        "Break the line",
+        ambre_commands::words!("Break the line", "Aller \u{e0} la ligne"),
         KeyPlace::Composer,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::ArrowUp),
-        "Edit your last message, from an empty composer",
+        ambre_commands::words!(
+            "Edit your last message, from an empty composer",
+            "Modifier votre dernier message, depuis une zone de saisie vide"
+        ),
         KeyPlace::Composer,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Escape),
-        "Cancel the edit",
+        ambre_commands::words!("Cancel the edit", "Annuler la modification"),
         KeyPlace::Composer,
     ),
     // Unshifted on a QWERTY and on a French keyboard alike, and a chord no
     // browser services.
-    region_key(EMOJI_KEY, "Insert an emoji", KeyPlace::Composer),
+    region_key(
+        EMOJI_KEY,
+        ambre_commands::words!("Insert an emoji", "Ins\u{e9}rer un emoji"),
+        KeyPlace::Composer,
+    ),
     region_key(
         KeyBinding::new(ModifierKeys::ALT, Key::Enter),
-        "Also send the reply to the channel",
+        ambre_commands::words!(
+            "Also send the reply to the channel",
+            "Envoyer aussi la r\u{e9}ponse dans le canal"
+        ),
         KeyPlace::ThreadComposer,
     ),
 ];
@@ -1415,7 +1437,7 @@ pub fn key_list(locale: &Locale) -> Vec<KeyRow> {
     });
     let region = REGION_KEYS.iter().map(|key| KeyRow {
         keys: key.keys,
-        action: key.action.to_owned(),
+        action: key.action.pick(locale).into_string(),
         place: key.place,
     });
     chords.chain(region).collect()
