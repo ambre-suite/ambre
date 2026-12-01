@@ -109,7 +109,7 @@ which the token file darkens on purpose for contrast. The dark theme differs whe
 | dark `border_strong` | `#5a5145` | `#453e35` | control borders |
 | `success` (light, dark) | `#2b9d6a`, `#4ad295` | `#2f8f5b`, `#4fbf83` | the sync dot |
 | canvas `selection` (light) | `#b06f0a` | `#b4530b` | the cell and shape selection |
-| chrome font | `system-ui` (`styles.css:18`) | Noto Sans; Noto Serif for the page; JetBrains Mono for the formula bar and the chords | all chrome text |
+| chrome font | `system-ui` (`styles.css:18`) | Noto Sans; JetBrains Mono for the formula bar and the chords | answered: out of scope, see below |
 | chrome size | 13 px | 14 px | all chrome text |
 
 The surface of every popover differs. The Ambre menu, the context menu and the palette lay on
@@ -117,7 +117,9 @@ The surface of every popover differs. The Ambre menu, the context menu and the p
 `.pop` and the palette on `--surface` (`#ffffff`).
 
 The stylesheet states that the chrome loads no web face (`styles.css:16`). The font gap is
-recorded; whether the chrome takes Noto Sans is the owner's call against that decision.
+answered: on 2026-12-01 the owner ruled that the chrome keeps `system-ui` and loads no web face.
+Noto Sans and JetBrains Mono of the mockup are out of scope; a monospace text of the chrome takes
+the system face. The 14 px size, the dark accent, the tokens and the popover surfaces stay in scope.
 
 ### 3.2 Header (desktop)
 
@@ -179,7 +181,7 @@ Pairs: `<app>-desktop-palette-<theme>`.
 
 ### 3.6 Context menu
 
-Pairs: `<app>-desktop-context-<theme>`, `trame-phone-context-<theme>`, `toile-phone-context-<theme>`.
+Pairs: `<app>-desktop-context-<theme>`, trame-phone-context-<theme>, toile-phone-context-<theme>.
 
 | Element | Mockup | App |
 | :--- | :--- | :--- |
@@ -229,7 +231,7 @@ Pairs: `<app>-phone-<state>-<theme>`.
 
 ## 4. Prose
 
-Pairs: `prose-desktop-none-light`, `prose-desktop-selection-light`, and their dark twins.
+Pairs: prose-desktop-none-light, prose-desktop-selection-light, and their dark twins.
 
 | Element | Mockup | App |
 | :--- | :--- | :--- |
@@ -245,11 +247,11 @@ Pairs: `prose-desktop-none-light`, `prose-desktop-selection-light`, and their da
 
 ## 5. Trame
 
-Pairs: `trame-desktop-none-light`, `trame-desktop-selection-light`, and their dark twins.
+Pairs: trame-desktop-none-light, trame-desktop-selection-light, and their dark twins.
 
 | Element | Mockup | App |
 | :--- | :--- | :--- |
-| formula bar | 32 px: the name box, 78 px, then an italic `fx`, then the content, in JetBrains Mono 12.5 px | 28 px: the name box, then the content, in the chrome face |
+| formula bar | 32 px: the name box, 78 px, then an italic `fx`, then the content, in JetBrains Mono 12.5 px; the face is out of scope (section 3.1) | 28 px: the name box, then the content, in the chrome face |
 | grid | columns of 92 px, rows of 26 px, row headers of 40 px | columns of 80 px, rows of 20 px, row headers of 50 px |
 | range bar | Bold, Fill, `Format` with a chevron, a separator, Merge, Sort; centred above the range | Bold, Fill, `General` with a chevron, Merge, two sorts; at the left, over the column headers |
 | panel, cursor on one cell | `Sheet "Expenses"`, `nothing selected`. Sheet: Name, Tab colour. Freeze: Rows, Columns. Workbook: Locale, Calculation | `B2`, `1 cell`. Sheet: Name, Freeze. Cells: the cell controls |
@@ -258,7 +260,7 @@ Pairs: `trame-desktop-none-light`, `trame-desktop-selection-light`, and their da
 
 ## 6. Toile
 
-Pairs: `toile-desktop-none-light`, `toile-desktop-selection-light`, and their dark twins.
+Pairs: toile-desktop-none-light, toile-desktop-selection-light, and their dark twins.
 
 | Element | Mockup | App |
 | :--- | :--- | :--- |
@@ -270,10 +272,10 @@ Pairs: `toile-desktop-none-light`, `toile-desktop-selection-light`, and their da
 
 ## 7. Conflicts between the two mockups
 
-`research/mockups/murmure-calls.html` draws the chrome of Prose in its `bubble` and `present`
+research/mockups/murmure-calls.html draws the chrome of Prose in its `bubble` and `present`
 states. Where it differs from `shared-chrome.html`, the conflict stays open for the owner.
 
-| Element | `shared-chrome.html` | `murmure-calls.html` |
+| Element | `shared-chrome.html` | murmure-calls.html |
 | :--- | :--- | :--- |
 | logo | `Ambre` and a chevron | `Ambre . Prose`, the name of the application in grey, no chevron |
 | search | `Search for a command`, 300 px | `Search or go to...`, 340 px |
@@ -288,12 +290,22 @@ states. Where it differs from `shared-chrome.html`, the conflict stays open for 
 
 The shared token values are identical in both files: no colour conflicts.
 
+**Resolution.** The owner ruled on 2026-12-01:
+
+| Region | Authoritative mockup |
+| :--- | :--- |
+| the views of Murmure, among them the call bubble and the follow banner it draws over another application | murmure-calls.html |
+| the shared chrome of Prose, Trame and Toile: the logo, the search, the header right, the status bar, the panel, the page, the creation bar | `shared-chrome.html` |
+
+Every row of section 10 takes its shared chrome from `shared-chrome.html`, so no proposed row
+contradicts the resolution.
+
 ## 8. Verdict on the three open MVP rows
 
 | Row | Verdict | Evidence |
 | :--- | :--- | :--- |
 | The context panel, bar and menu | partly done | Every row its done clause names reads `verified` except `CHROME-168`, `CHROME-212` and `CHROME-213`, which read `unimplemented`. The shots agree: on a phone the panel sheet covers the content and replaces no keyboard, and the Prose bar is no bar over the keyboard. Trame's docked toolbar has left. `ACTION_COMMANDS` still lists the comment (`crates/ambre-prose/src/view/panel.rs:202`); the mockup draws Comment in the Actions section, so keeping it matches the mockup |
-| Panel states with and without a selection | done, the tick missing | `CHROME-246` to `CHROME-253` and `TRAME-FEAT-027` read `verified`. The shots show the Trame sections change with the shape of the selection, a range bar over B2:D5, and the Toile position, frames section and swatches. The content still differs from the mockup; section 10 proposes stories for that |
+| Panel states with and without a selection | done; ticked on this branch | `CHROME-246` to `CHROME-253` and `TRAME-FEAT-027` read `verified`. The shots show the Trame sections change with the shape of the selection, a range bar over B2:D5, and the Toile position, frames section and swatches. The content still differs from the mockup; section 10 proposes stories for that |
 | A font the panel names reaches the text | not started | No row states the map, the load or the layout after the load. No face of the map (Gelasio, Carlito, Caladea, Liberation) is in the tree. The Prose panel names `Inter` while the canvas draws its sans |
 
 ## 9. Not covered by the mockup
@@ -359,9 +371,9 @@ application, not its panel or its bar.
 
 | Pair | What it shows |
 | :--- | :--- |
-| `target/chrome-shots/prose-desktop-selection-light.pair.png` | the page, the bar and the panel of a selection |
-| `target/chrome-shots/prose-desktop-file-light.pair.png` | the Ambre menu: a list of every command against nine file rows |
-| `target/chrome-shots/trame-desktop-context-light.pair.png` | the context menu at the top left, over the header |
-| `target/chrome-shots/toile-desktop-none-light.pair.png` | the board panel, the status bar wrapped, the twelve modes |
-| `target/chrome-shots/prose-phone-none-light.pair.png` | the phone with the panel sheet always open |
-| `target/chrome-shots/prose-desktop-none-dark.pair.png` | the dark accent, the dark page |
+| target/chrome-shots/prose-desktop-selection-light.pair.png | the page, the bar and the panel of a selection |
+| target/chrome-shots/prose-desktop-file-light.pair.png | the Ambre menu: a list of every command against nine file rows |
+| target/chrome-shots/trame-desktop-context-light.pair.png | the context menu at the top left, over the header |
+| target/chrome-shots/toile-desktop-none-light.pair.png | the board panel, the status bar wrapped, the twelve modes |
+| target/chrome-shots/prose-phone-none-light.pair.png | the phone with the panel sheet always open |
+| target/chrome-shots/prose-desktop-none-dark.pair.png | the dark accent, the dark page |
