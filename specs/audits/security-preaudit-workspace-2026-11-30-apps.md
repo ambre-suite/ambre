@@ -21,10 +21,10 @@ Counted on 2026-11-30, from the sections below.
 
 | Severity | Count | Findings |
 | :-- | :-- | :-- |
-| high | 0 | |
-| medium | 2 | W408, W409 |
-| low | 8 | W410, W411, W412, W415, W416, W417, W418, W419 |
-| info | 2 | W413, W414 |
+| high | 1 | W420 |
+| medium | 8 | W408, W409, W421, W422, W423, W424, W429, W430 |
+| low | 14 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433 |
+| info | 4 | W413, W414, W428, W434 |
 
 ## Scope 1: the Murmure author check, and the lead on reactions aliasing
 
@@ -419,17 +419,402 @@ and no `BroadcastChannel` in the client. The HTTP cache of the browser was not a
 - **The boot read before the unlock.** It reads the boot hint and the reader locale alone. The
   hint names no user and no document, as the reader took it from the type description.
 
+## Scope 5: the document logic of Murmure
+
+One reader read this scope. The author of this addendum read again the code of W420, W424 and
+the two snapshot checks of W422 and W423. The reader fetched Loro 1.13.6 from crates.io too.
+
+**Files read whole:** `ambre-murmure/src/logic/delta.rs`, `reaction.rs`, `schema.rs`,
+`sequence.rs`, `opening.rs`, `mention.rs`; `logic/channel/confirming.rs`, `folding.rs`,
+`threading.rs`, `sweeping.rs`, `closing.rs`, `finalizing.rs`.
+
+**Read in part:** `logic/channel.rs` (405 to 594, 950 to 972, 1625 to 1914, 2040 to 2424),
+`logic/channel/amending.rs` (240 to 671), `logic/space.rs` (92 to 108, 208 to 216),
+`logic/attachment.rs` (1 to 80); the contract rows of the Murmure specs these findings cite;
+`loro-internal` 1.13.6: `loro.rs` (718 to 848), `oplog.rs` (225 to 287),
+`state/list_state.rs` (585 to 630), `state/richtext_state.rs` (888 to 893).
+
+**The state of `W400` and `W401`.** Both are fixed on the documents pass D traced: the segment,
+the thread and the amendments document. `W401` is open on a second path, the `meta` document of
+a channel and the document of a space, which W420 holds. W408 holds what is left of `W400`. The
+reader confirmed one step W408 left open: Loro accepts a change whose dependencies it lacks as
+pending, and returns no error (`loro.rs:750-766`).
+
+**The fold check.** `check_fold` is no check of a delta. A fold is a snapshot a member uploads
+under a lease of the relay, and `check_fold` is the comparison a confirmer runs. W422 and W423
+hold its two gaps.
+
+### W420 -- high -- One signed delta on the `meta` document makes a channel unopenable, or drops every late edit and delete
+
+- **Where:** `crates/ambre-murmure/src/logic/channel.rs:1781-1789` (`apply_signed`, the `meta`
+  branch); `crates/ambre-murmure/src/logic/opening.rs:168-186`;
+  `crates/ambre-murmure/src/logic/delta.rs:1107-1112` (`binary_by`), `:953-976`
+  (`import_kept`); `crates/ambre-murmure/src/logic/schema.rs:654-682` (`admit_with`);
+  `crates/ambre-murmure/src/logic/channel.rs:2125-2150` (`live_segments`);
+  `crates/ambre-murmure/src/logic/channel/amending.rs:592-605`;
+  `crates/ambre-murmure/src/logic/channel/folding.rs:397-431` (`settle_folds`);
+  `crates/ambre-murmure/src/logic/space.rs:97-106`, `:213-216`.
+- **Rule:** `MURMURE-679`. Its statement names "a document", and the code holds it for three
+  kinds alone. `MURMURE-079` and `MURMURE-022` follow. This is the shape of `W401`, on the two
+  documents its fix left out.
+- **Path:**
+  1. Mallory is a member of the channel. Every client writes `meta`: a close, a finalization
+     and a fold each mark it. She signs one binary Loro update under her own PeerID.
+  2. `apply_signed` checks the PeerID of the update and the PeerID claim, then imports. It
+     reads no operation. The clients that hold the channel open keep working.
+  3. The update does one of three things.
+     - It changes `header.kind`, deletes `header.channel_id`, or raises the schema version of
+       the `meta` root. Each later open fails in `admit_with`.
+     - It deletes the active entry of `segments`, or marks it `final`. `live_segments` answers
+       `NoActiveSegment`, and each later open fails. A delete of the final entries hides the
+       history instead.
+     - It sets the `folded` key of a segment entry to the amendments document that entry
+       names. `live_amendments` then answers `None` to each later opener, which loads the final
+       snapshot with no fold.
+  4. A snapshot of `meta` taken later carries the write, so the effect outlives the delta.
+- **Impact:** one writer ends a channel for every later opener. With the third write, every
+  edit and every delete written after the lock is gone for them, so a message its author
+  deleted reads again. The clients that were open see another channel than the new ones. The
+  space document takes the same writes, with the same effect on a space.
+- **Not verified:** that the relay grants each member of a channel the writing role on `meta`.
+  The read of `settle_folds` on the clients that are open, and the route of a space delta
+  through `ambre-logic`, stand on one reader.
+- **Fix:** check `meta` and the space document per operation, as the three other kinds are.
+  The header and the version close after the creating delta. The `segments` list takes no
+  delete, a state moves forward alone, and `folded` takes the amendments of its own entry
+  alone, once the relay recorded the fold.
+
+### W421 -- medium -- Any member names any document as the thread of any message, for good
+
+- **Where:** `crates/ambre-murmure/src/logic/delta.rs:274-279`, `:726-739` (`thread_set`),
+  `:745-756` (`receipt_set`), `:462-477` (the `threads` root of an amendments document);
+  `crates/ambre-murmure/src/logic/channel/threading.rs:193-228` (`reply_target`), `:415-426`.
+- **Rule:** `MURMURE-255`, `MURMURE-108`, `MURMURE-733`.
+- **Path, direct:**
+  1. Mallory signs one delta with one map insert per message of the active segment. Each sets
+     `thread` to a random document identifier, on a message that names none.
+  2. `thread_set` accepts any value that reads as a document identifier. It asks for no receipt.
+  3. For a locked segment she writes the same in the `threads` root of its amendments.
+  4. A later reply finds a thread named. The named document does not exist, no branch creates
+     another, and the check refuses a second value at every receiver.
+- **Path, on a thread that exists:** the check runs when a delta arrives, and Loro may apply the
+  delta later. Mallory plants a change that sets `thread` while the message names none. The
+  change depends on an operation the receivers lack, so Loro holds it as pending. Once an
+  honest first reply linked the true thread, she sends the dependency. Her value wins the map
+  register, and no check runs again.
+- **Not verified:** that Loro accepts a declared Lamport stamp above the stamps of its
+  dependencies; what the client shows for a thread that does not open; what the relay erases
+  for a thread the removal census sets apart.
+- **Impact:** threads are dead on every message she touches. With the second path, the replies
+  of a thread that exists leave the view of every member.
+- **Fix:** accept a `thread` write on the message of another member only with a receipt the
+  receiver verifies, or let a value the relay linked replace one it did not. Refuse a signed
+  delta that Loro reports as pending, or check it again when it applies.
+
+### W422 -- medium -- The snapshot check compares deep values, so marks and container identities pass unseen
+
+- **Where:** `crates/ambre-murmure/src/logic/channel/confirming.rs:70-82`;
+  `crates/ambre-murmure/src/logic/channel/folding.rs:333-336`; `loro-internal` 1.13.6,
+  `state/richtext_state.rs:888-893` (the value of a text is its plain string).
+- **Rule:** `MURMURE-071`, `MURMURE-072`, `MURMURE-012`.
+- **Path:**
+  1. Mallory takes the finalize lease or the fold lease of a segment.
+  2. She uploads a snapshot with the honest version vector and the honest plain values. A body
+     of Alice carries other marks: a link to another address, a mention added or removed.
+  3. An honest confirmer passes the two version checks, finds the deep values equal, and
+     answers `Match`. The relay then purges the deltas (`SRV-118`).
+- **Not verified:** no such snapshot was built. It takes a state encoded by hand.
+- **Impact:** a message of Alice keeps her name and her text, and links elsewhere or mentions
+  people she did not mention, for every later opener. Honest members confirmed it.
+- **Fix:** compare what a reader reads: per message, the text with its attributes, and the
+  identifier of each container.
+
+### W423 -- medium -- A snapshot whose header names a fold the confirmer does not hold is never a mismatch
+
+- **Where:** `crates/ambre-murmure/src/logic/channel/confirming.rs:46-50`;
+  `crates/ambre-murmure/src/logic/channel/folding.rs:321-332`.
+- **Rule:** `MURMURE-072` (a snapshot at odds with the deltas is reported), `MURMURE-075`.
+- **Path:**
+  1. Mallory holds the finalize lease of a segment. No fold is due.
+  2. She uploads a snapshot of any content, whose header names a random amendments document
+     as folded.
+  3. Each honest client reads the header first, and skips the two version checks and the value
+     comparison. `check_fold` holds no such amendments and answers `Unchecked`. Nobody reports.
+  4. A second account of Mallory confirms, and the relay purges the deltas.
+- **Not verified:** what the relay does between the commit and the confirmation.
+- **Impact:** a forged final segment, with messages dropped or text changed, is what every later
+  opener reads, and no honest client ever objects. Without the header, the same forgery meets
+  the reports of honest clients.
+- **Fix:** answer `Mismatch` when the header names other amendments than `meta` names for the
+  segment, or when no fold lease was granted.
+
+### W424 -- medium -- One refused or pending delta makes honest clients report every honest snapshot of a segment
+
+- **Where:** `crates/ambre-murmure/src/logic/opening.rs:188-194` (`note_range` runs before any
+  verdict); `crates/ambre-murmure/src/logic/channel.rs:1811-1814`, `:1835-1836`;
+  `crates/ambre-murmure/src/logic/sequence.rs:138-146`, `:153-171`;
+  `crates/ambre-murmure/src/logic/channel/confirming.rs:59-69`.
+- **Rule:** `MURMURE-071`, `MURMURE-072`; on the relay, `SRV-133` and `SRV-200`.
+- **Path:**
+  1. Mallory sends one delta to the active segment that the check refuses, with change
+     counters far above what her PeerID wrote. The relay numbers it, and it stays in the log.
+  2. A client that opens the channel later notes the range of the delta before the verdict.
+     The check then refuses the delta, and the noted range stays.
+  3. A delta the check accepts, whose dependencies never come, does the same to the clients
+     that are open: Loro holds it as pending, and the range is noted.
+  4. The segment closes, and an honest member uploads the final snapshot. `check_snapshot`
+     finds a relayed range the snapshot does not hold, and answers `Mismatch`.
+  5. The relay drops the pending snapshot and clears the finalization. The next snapshot meets
+     the same verdict.
+- **Not verified:** the relay rows, read by their text alone; whether the confirmation of a
+  client that was open lands first.
+- **Impact:** honest clients veto honest finalizations. The segment stays closing, and no later
+  close of the channel is allowed. The close that a key rotation owes cannot happen.
+- **Fix:** note a range only for the operations the document imported, on the open path and on
+  the live path.
+
+### W425 -- low -- The author check is quadratic in the operations of one delta
+
+- **Where:** `crates/ambre-murmure/src/logic/delta.rs:249-254` (five lists), `:260`, `:266`,
+  `:300-303`, `:389` (a `contains` per operation), `:640-654` (`held_elsewhere` walks the whole
+  list per new identifier).
+- **Rule:** `MURMURE-226`, and the budget that row cites.
+- **Path:** Mallory signs one delta that inserts N message maps. Each operation scans the
+  lists. A delta built to be refused on its last operation costs the same and shows nothing.
+  Each later opener pays it again until a snapshot covers it.
+- **Impact:** the Logic thread of each receiver stalls. The frame bound of the relay alone
+  bounds N, and that bound was not read.
+- **Fix:** hold the created containers in a set, build the held identifiers once per delta,
+  and cap the operations of one delta.
+
+### W426 -- low -- A reaction key is validated neither at the check nor at the read
+
+- **Where:** `crates/ambre-murmure/src/logic/delta.rs:803-814` (`reaction_allowed`);
+  `crates/ambre-murmure/src/logic/reaction.rs:46-49`, `:63-86`.
+- **Rule:** `MURMURE-092`, `MURMURE-006` (a reaction is keyed by its emoji).
+- **Path:** Mallory writes entries under her own identifier and any text, in any number and of
+  any length, in the `reactions` map of any message. The check reads the writer part of the key
+  alone, and the read turns each entry into a reaction.
+- **Impact:** free text shows as reaction chips on the message of another member. Thousands of
+  entries are read and sorted on each remote delta of the segment.
+- **Fix:** test the emoji in the check and in the read, and cap the entries per member and
+  message.
+
+### W427 -- low -- A message is accepted at any place of the list, with any time
+
+- **Where:** `crates/ambre-murmure/src/logic/delta.rs:358-374` (the position of the insert is not
+  read); `crates/ambre-murmure/src/logic/channel.rs:2231-2238`, `:2271`.
+- **Rule:** `MURMURE-080` (a message is appended).
+- **Path:** Mallory inserts a message of her own between two old messages, with an old time.
+  Every client accepts it, and it reads as said then. Pass D noted the missing position rule.
+- **Impact:** a member forges an earlier statement of her own. The name is hers, so she acts
+  as no other member.
+- **Fix:** refuse an insert that is not at the end of the list the receiver holds, concurrent
+  appends apart. Or mark a message whose place and number disagree.
+
+### W428 -- info -- A lead on Loro: a planted pending change may roll back the delta of another member
+
+- **Where:** `loro-internal` 1.13.6, `loro.rs:768-802`, `state/list_state.rs:590-626`,
+  `oplog.rs:227-267`; `crates/ambre-murmure/src/logic/delta.rs:358-374`.
+- **The lead:** Mallory plants a change that passes the check, with a list position past the
+  end, and makes it depend on the next operation of Alice. When that delta of Alice arrives,
+  Loro applies it, releases the pending change, fails to apply the state, and rolls back both.
+- **Not verified:** that a position past the end reaches that error. The tracker holds an
+  assertion on the same path, and a panic there would trap the Logic thread from one delta.
+  One test with a hostile JSON update settles it. The Loro import on forged bytes stays
+  uncovered, as the blind pass left it.
+
+### Checked and found sound
+
+- **The author check, per operation.** Scope 1 lists it. The reader confirmed each item, and
+  that the check and the import read one parsed update, so no second parse differs.
+- **Amendments.** An entry names a message the locked segment holds once, of the signer. Only
+  the user that created an entry writes in it. The header must name its segment.
+- **Thread documents.** The header must name the channel, the segment and the root that names
+  the thread. `Rules::Thread` runs the same check, so no member writes as another in a thread.
+- **Fresh link receipts.** A member writes its own key, of a thread the document names, with a
+  value that reads as a signature. No entry is removed. The verification of a receipt is the
+  Sync worker's, and it was not read.
+- **Mentions.** A mention is read from the marks of a body, and the body belongs to its author.
+- **Frame parsing of `sequence.rs`.** Every length is checked before it is used.
+- **Peer data.** No `unwrap`, `expect` or index reads peer data in the files read.
+
+## Scope 6: `ambre-logic`, and its role gate
+
+One reader read this scope. The author of this addendum read again the code of W429 and W430.
+
+In this tree, `channels.rs`, `spaces.rs`, `direct.rs`, `unopened.rs` and `view_load.rs` of
+`ambre-logic` are test modules (`lib.rs:43-86`). The production logic of Murmure lives in
+`ambre-murmure/src/logic/runtime/`, which scope 5 did not read.
+
+**Files read whole, production part:** `lib.rs` (1 to 1578), `dispatch.rs` (1 to 1078),
+`data.rs`, `app.rs`, `replay.rs`, `waiting.rs`, `residency.rs`, `snapshot_check.rs`,
+`send_window.rs`, `seal_queue.rs`, `store_ledger.rs`, `persistence.rs`, `converter_thread.rs`,
+`converting.rs`, `pictures.rs`, `settings_flow.rs`; the code of `settings.rs` and
+`deck_export.rs`.
+
+### W429 -- medium -- A document the relay names as the settings document takes the settings marker and every setting
+
+- **Where:** `crates/ambre-logic/src/settings.rs:305-330` (`SettingsDoc::adopt_session`),
+  `:482-491`, `:599-606`; `crates/ambre-logic/src/settings_flow.rs:57-85` (`settings_found`),
+  `:96-111` (`settings_identified`), `:170-176`; `crates/ambre-sync/src/updates.rs:724`.
+- **Rule:** `SETTINGS-030`, which reads `verified`, and `SETTINGS-018`. Section 3 of
+  `ambre-spec-user-settings.md` names this very case: the relay points a new phone at a
+  document that is no settings document, and that document must stay unchanged.
+- **Path:**
+  1. A device holds no settings document yet. The relay answers that the settings document is
+     W, a workbook the user shares with others.
+  2. `settings_found` builds a session over an empty document, keeps W as the settings
+     document of the device, and asks the Sync worker to open W.
+  3. The Sync worker issues the session identity before it fetches anything. So the identity
+     reaches Logic while the document is still empty.
+  4. `adopt_session` reads an empty document as a new one. It writes the marker
+     `meta.kind = "settings"` and the registry entry, and arms the send window.
+  5. One second later, the window sends these operations into W. No kind check sits there.
+  6. The content of W arrives. The kind still reads as settings, because the marker is a local
+     operation. Each later setting is written into W.
+- **Not verified:** whether the Sync worker refuses to open W under the settings type. The
+  relay is the attacker, so the type it stores is its own. A device that holds a local copy of
+  W reads it as foreign and refuses: the defect is the empty case.
+- **Impact:** the theme, the language and the panel choices of the user land as operations in
+  a document its members read. On that device W opens as no document again, its local copy
+  and unsent deltas are replaced, and a sign-out erases it. The test of `SETTINGS-030` imports
+  the foreign content before the identity, an order a new device never meets.
+- **Fix:** write the marker only where this client creates the document, or once the replay is
+  done. Send nothing while the kind, read from served content, is not the settings kind.
+
+### W430 -- medium -- A writer lifts the PeerID claim of `AUTHOR-032` with one write to the registry key
+
+- **Where:** `crates/ambre-crdt/src/session.rs:57-68` (`peer_unclaimed`);
+  `crates/ambre-logic/src/lib.rs:543-576`; `crates/ambre-logic/src/data.rs:1157-1197`
+  (`apply_signed`), `:1277-1342`.
+- **Rule:** `AUTHOR-032`, and section 6 of `ambre-spec-op-authorship.md`: a collision search
+  buys a refused delta, and no operation under the PeerID of another member. `AUTHOR-011`
+  binds the sender alone: no receiver of Trame, Toile or Prose enforces it.
+- **Relation to `W102`:** this is the fix of `W102`, bypassed. The cost stays that of `W102`:
+  a second preimage of a PeerID of 64 bits.
+- **Path:**
+  1. The session of Alice registered PeerID P. The last editor of the registry key P is P.
+  2. Mallory, a writer, sends an honest delta under her own PeerID that writes the key P. The
+     bytes of the entry of Alice serve, so P still resolves to Alice. The author check of
+     Trame, Toile and Prose reads the PeerID of each operation alone, so the delta passes.
+  3. The last editor of the key is now Mallory, and `peer_unclaimed` answers true for any nonce.
+  4. The delta of Mallory under P, with the nonce of her collision, passes both checks.
+- **Not verified:** what `get_last_editor` answers, taken from the documentation of Loro.
+- **Impact:** that of `W102`. Operations of Mallory sit under the PeerID of Alice, and read as
+  hers once a snapshot folds them. Murmure is not concerned: its check refuses a write to the
+  registry key of another PeerID.
+- **Fix:** refuse on receipt a delta in which a peer writes another registry key than its own.
+  Or keep, per document, the first PeerID and nonce pair seen, outside a map a peer can write.
+
+### W431 -- low -- The claim verdict is read before a queued replay lands
+
+- **Where:** `crates/ambre-logic/src/data.rs:1165-1167` against `:1191` and `:1354`;
+  `:1287-1310`; `crates/ambre-logic/src/replay.rs:26-36`.
+- **Rule:** `AUTHOR-007`, `AUTHOR-032`.
+- **Path:** a first batch holds the first delta of Alice, past the first slice of the replay.
+  A live delta of Mallory under the same PeerID arrives. The verdict reads a document that
+  holds no entry of Alice yet, and accepts. A peer that took both in one batch refuses.
+- **Impact:** two peers disagree, and the claim check sleeps during a long replay. The path
+  matters under the collision of `W102` alone.
+- **Fix:** settle the replay before the verdict.
+
+### W432 -- low -- The role gate opens by default, reads a role the relay states, and never refreshes
+
+- **Where:** `crates/ambre-logic/src/data.rs:277-283` (the one gate);
+  `crates/ambre-logic/src/lib.rs:691-695` (a document starts as owner);
+  `crates/ambre-logic/src/dispatch.rs:752-764`; `crates/ambre-sync/src/updates.rs:1233-1234`.
+- **Rule:** `BUS-007`, `BUS-008`, `SYNC-016`. The bus spec calls the gate a comfort, never a
+  security rule.
+- **Facts:**
+  - The Sync worker reads the role from the members answer of the relay, not from the walked
+    membership log.
+  - Each document starts as owner. An edit of a viewer made before the role arrives passes the
+    gate, is written to the local document, and is sent. The later role rolls nothing back,
+    and each open sends the edit again.
+  - A role change during a session reaches the Murmure runtime alone.
+  - An unknown role is refused: the gate admits owner and editor alone.
+  - The channel commands of Murmure carry no gate on the Logic side. Whether a channel may
+    hold a viewer was not verified.
+- **Impact:** none on other peers was found: the writers come from the log in the Sync worker,
+  so a peer refuses what a viewer sends. The viewer sees local edits that never land.
+- **Fix:** derive the role from the walked log, hold an edit until the role is known, and
+  forward a role change to the open documents.
+
+The gate, command by command, read on 2026-11-30. `Gated` counts the commands that change the
+shared document and sit behind `data.rs:277`. No such command was found outside the gate.
+
+| Family | Commands | Gated | Not gated, and why |
+| :-- | :-- | :-- | :-- |
+| Trame | 73 | 60, and an import | 13: scroll, selection, reads, a copy, a find, an export |
+| Toile | 57 | 39, and an import | 18: slide moves, the viewport, reads, a copy, presence, an export |
+| Prose | 90 | 74, and an import | 16: the cursor, counts, a find, spelling reads, an export |
+| Murmure | 23 | none | no role gate reads its predicate |
+| Relay requests | 32 | none | the relay is the authority (`BUS-009`) |
+
+A new command of Trame, Toile or Prose is gated by default. The handlers of the commands
+listed as not gated were not all read.
+
+### W433 -- low -- The snapshot check runs whole on the Logic thread
+
+- **Where:** `crates/ambre-logic/src/snapshot_check.rs:28-89`, `:114-125`, `:151`;
+  `crates/ambre-logic/src/data.rs:1613-1641`.
+- **Rule:** `AUTHOR-016` and `AUTHOR-018` hold. No budget row was found for the check.
+- **Facts:** each pending snapshot is imported whole into a fresh document, and the history of
+  each common peer is exported on both sides, in one call. A writer that uploads snapshots
+  makes each holder pay. Line 151 takes a range that panics when its start passes its end, and
+  rests on the order in which Loro returns operations.
+- **Not verified:** whether the Sync worker bounds how often a pending snapshot arrives. The
+  check compares operations and never the state section of the snapshot.
+- **Fix:** slice the check across passes, and guard the range.
+
+### W434 -- info -- The seal of a local row binds its document, not its kind or its version
+
+- **Where:** `crates/ambre-sync/src/local_store.rs:16-21`.
+- **Fact:** the additional data of a row is the document identifier alone. A party that writes
+  the storage of the profile swaps a snapshot row and a delta row of one document, or serves
+  an old row again. A row moved to another document does not open.
+
+### Checked and found sound
+
+- **`P50`.** Fixed: a clear `.ambre` file lands under a fresh document identifier
+  (`ambre-app/src/platform.rs:1050-1056`).
+- **`W102`, step 4.** The compare exists. `authored_by` reads the header of the blob before any
+  import: an update alone, each PeerID equal to the one the Sync worker derived. A refused
+  delta imports nothing. W430 and W431 hold the two ways around the claim check beside it.
+- **`W101` and `W203`, on the Logic side.** `check_snapshot` never imports into the live
+  document, and answers `Unchecked` on any gap. An adopted snapshot takes no check in Logic:
+  Logic trusts the verdict of the Sync worker whole.
+- **`W201`, on the Logic side.** Logic verifies none of the role, the user of a signed delta
+  and the sender of a presence sample. The authorship of an operation rests on none of them.
+- **The gate.** It sits before each side path of a command. A command for a document that is
+  not held is dropped.
+- **`replay.rs`, `send_window.rs`, `seal_queue.rs`.** A slice always takes one delta. A merge
+  drops nothing. A write that waits for its seal holds no clear text, and a failed seal drops
+  the write.
+- **The store.** Each row parser checks its length. The inviter, the kept log and the settings
+  name are keyed by user, and written once.
+- **The converter thread.** Jobs in flight and waiting commands are bounded. A late answer of
+  a lost thread is dropped, as is an answer of the wrong kind. `P66` is unchanged.
+- **Pictures.** The header size is held to 4 096 per edge before any decode.
+- **Logs and panics.** No `unwrap`, `expect` or index in the production part read. Logs print
+  lengths and identifiers, never payload bytes.
+
 ## Not read
 
 This list is the scope of the pass, less the sections above. Each item carries no verdict.
 
 - **Applications:** all of `ambre-trame`, `ambre-toile`, `ambre-prose`, `ambre-canvas` and
   `ambre-draw`.
-- **Murmure:** every file but `logic/delta.rs` and the cited range of `logic/channel.rs`. That
-  leaves the runtime, threading, closing, finalizing, confirming, mentions, search, watchers, the
-  UI, the fold check and the confirmation of unproven threads (`MURMURE-737` to `MURMURE-741`).
-- **Bus and threads:** `ambre-bus`, `ambre-chrome`, `ambre-commands`, `ambre-client-core`, and
-  `ambre-logic` with its role gate.
+- **Murmure:** the runtime (`logic/runtime/`), `logic/members.rs`, `style.rs`, `search.rs`,
+  `watchers.rs`, `session.rs`, `channel/relocating.rs`, the unread ranges of `logic/channel.rs`
+  and `channel/amending.rs`, `message/mod.rs`, the chrome and the UI. So the routes of a
+  channel, a space and a direct message, and what a view renders, carry no verdict.
+- **Bus and threads:** `ambre-bus`, `ambre-chrome`, `ambre-commands`, `ambre-client-core`.
+  In `ambre-logic`: `fixtures.rs`, `bin/`, the test modules, and the handlers of the commands
+  the gate lets through.
+- **`ambre-sync` and the relay,** beyond the cited lines: how a signer resolves to a user, the
+  verification of a link receipt, the report of a mismatch, the role the relay grants on `meta`.
 - **`ambre-crdt`:** the test modules, and `history/rich.rs` outside the cited ranges.
 - **The clipboard:** `ambre-prose-form/src/clip.rs`, the HTML reader and writer of the converter
   module, `ambre-prose/src/logic/clipboard/html_paste.rs` and `table_paste.rs`, the paste of the
