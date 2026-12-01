@@ -299,10 +299,12 @@ pub(crate) mod tests {
         Twenty,
     }
 
-    /// Signs each member of the crowd in and brings it into the space. The seed does it before
-    /// the call starts: a live call paints the sidebar again, which closes the invite form.
-    async fn enrol_crowd(c: &Cast) -> Vec<Page> {
-        let mut pages = Vec::new();
+    /// Signs each member of the crowd in and invites it into the space, and answers the link of
+    /// each invite. The seed does it before the call starts: a live call paints the sidebar
+    /// again, which closes the invite form. Each browser closes once its member followed the
+    /// link, so the seed keeps five browsers open, not twenty-one.
+    async fn enrol_crowd(c: &Cast) -> Vec<(&'static str, String)> {
+        let mut links = Vec::new();
         for name in CROWD {
             let page = murmure(Arc::clone(&c.relay), name).await;
             // The toast of the last invite leaves first, so the next one is the one awaited.
@@ -316,7 +318,8 @@ pub(crate) mod tests {
                 .await;
             let link = invite_into_space(&c.me, name).await;
             follow(&page, &link).await;
-            pages.push(page);
+            drop(page);
+            links.push((name, link));
         }
         c.me.browser
             .script(
@@ -324,7 +327,7 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
-        pages
+        links
     }
 
     /// Joins the live call of the shown channel from its call message.
@@ -381,7 +384,7 @@ pub(crate) mod tests {
     /// Seeds the space of the mockup in the order of the mockup's `#design`. The root comes
     /// first, with its reactions and its thread, then two messages of Karim. The call and the
     /// mention land past the user's read cursor. The user shows `#general` at the end.
-    async fn seed(c: &Cast, crowd: Crowd) -> Vec<Page> {
+    async fn seed(c: &Cast, crowd: Crowd) -> Vec<(&'static str, String)> {
         let n = &c.names;
         create_space(&c.me, SPACE, "amber").await;
         for channel in CHANNELS {
@@ -1344,14 +1347,18 @@ pub(crate) mod tests {
     /// call of twenty. The crowd then hangs up, so the scene shows the call of four.
     async fn twenty_shots(
         c: &Cast,
-        crowd: &[Page],
+        crowd: &[(&'static str, String)],
         mockup: &Browser,
         dir: &Path,
         written: &mut Vec<String>,
     ) {
-        for page in crowd {
-            open(page, "design").await;
-            join_call(page).await;
+        let mut pages = Vec::new();
+        for (name, link) in crowd {
+            let page = murmure(Arc::clone(&c.relay), name).await;
+            follow(&page, link).await;
+            open(&page, "design").await;
+            join_call(&page).await;
+            pages.push(page);
         }
         c.me.browser
             .wait_for(
@@ -1375,7 +1382,7 @@ pub(crate) mod tests {
             }
         }
         emulate(&c.me.browser, &DEVICES[0], "light").await;
-        for page in crowd {
+        for page in &pages {
             click_header(page, ".murmure-call-hang-up").await;
         }
         c.me.browser
