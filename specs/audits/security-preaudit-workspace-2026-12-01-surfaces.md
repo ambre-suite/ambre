@@ -20,6 +20,19 @@ cited by its identifier in one line, and is not reported again.
 
 Counted on 2026-12-01, from the sections below.
 
+The findings run from `W461` to `W481`. No finding is high. No finding breaks a seal, a
+signature or the zero-knowledge boundary. The medium findings fall in three groups:
+
+- **A foreign file or a paste sizes a write.** A pasted table (`W461`) and an imported file
+  (`W466`, `W467`) each write without a bound, and the commit reaches every member.
+- **A peer sizes the work of an honest member.** An export walk (`W462`), an export grid (`W464`),
+  the attachments of a message (`W474`) and a path on the canvas (`W480`) each cost what a writer
+  chooses.
+- **A peer passes for another member.** A display name takes any character (`W473`).
+
+The second group has the cause of the story "A document state a peer writes is read within
+budget, held by fuzzing" of the consolidated report.
+
 | Step | High | Medium | Low | Info |
 | :-- | :-- | :-- | :-- | :-- |
 | 1. Prose | 0 | 2 | 0 | 1 |
@@ -28,6 +41,8 @@ Counted on 2026-12-01, from the sections below.
 | 4. Murmure UI | 0 | 2 | 4 | 1 |
 | 5. Bus and gated handlers | 0 | 0 | 0 | 0 |
 | 6. Residency, canvas and drawing | 0 | 1 | 0 | 0 |
+| 7. Content security policy | 0 | 0 | 0 | 1 |
+| **Total** | **0** | **8** | **9** | **4** |
 
 ## Step 1: Prose
 
@@ -472,3 +487,66 @@ container.
   (`render/atlas.rs:662`, `:696`).
 - **Malformed path:** a segment before a `MoveTo` is skipped, not passed to `lyon`
   (`surface.rs:667-688`).
+
+## Step 7: the content security policy of the page
+
+**Read:** `scripts/trunk_post_build.py` (1 to 60, 280 to 445); `crates/ambre-app/index.html` (by
+search for the order of the meta, the scripts and the styles).
+
+### W481 -- info -- The policy of a worker opens every connection, and `'self'` admits what the object store serves
+
+- **Where:** `scripts/trunk_post_build.py:343-358` (`worker_policy`: no `connect-src` and no
+  `default-src`), `:309-334` (`policy`: `script-src 'self'` and `worker-src 'self'`).
+- **Fact:** the Sync worker holds the keys and may connect to any origin. The comment states why:
+  the build does not know the origin of the object store. So the policy does not hold the
+  exfiltration of a key by a script that runs in the worker. `W629` is the same gap on the side of
+  the relay. Where the object store answers under the page origin (`W601`), `'self'` also admits
+  the bytes a member uploads as a script or a worker source. An injection point is still needed:
+  none was found.
+- **Fix:** write the origin of the object store into `connect-src` at install, as the install
+  writes the link key. Serve the object store under an origin of its own, as the story of `W601`
+  states.
+
+### Checked and found sound
+
+- **Page policy:** no `unsafe-inline` and no `unsafe-eval`. `wasm-unsafe-eval` admits the compile
+  of a module alone. Each inline script and style is admitted by its SHA-256 digest
+  (`trunk_post_build.py:425-445`). `object-src`, `base-uri` and `form-action` are `'none'`.
+- **Place of the meta:** the policy meta is the second element of the head, before every script
+  and style (`index.html:12`).
+- **Frames:** `frame-src` names single hosts as `https` origins, and a wildcard fails the build
+  (`trunk_post_build.py:291-306`). Every answer carries `frame-ancestors 'none'` (`:337`, `:396`).
+- **Workers:** every worker comes from the page origin, never from `blob:` (`:27-32`, `:327`).
+
+## Not read
+
+This list is the scope of the pass, less the sections above. Each item carries no verdict.
+
+- **Prose:** the writers of Word and ODT, which take the form of `W462`; `mint_row` and
+  `write_region`; `conversion.rs`, `pictures.rs`, `text.rs`, `blocks.rs`, `marks.rs`, `lists.rs`
+  outside the cited ranges; all of `view/`.
+- **Trame:** `formula/compile.rs`, `shift.rs`, `render.rs` and the date, lookup, statistics and
+  finance functions; conditional formats, validation, names, charts and comments; `message/`,
+  `render/`, `ui/` and `chrome/`; whether a later stage of the index caps the lines.
+- **Toile:** the test modules of `import.rs`, `file_jobs.rs` (273 to 434) and of each interop file;
+  `docfile.rs` and `showcase.rs` of `interop/`; the XML escaping of the PPTX writer of
+  `ambre-pptx`; the resolver of `usvg` for an external `href`; the PDF module; whether Sync checks
+  a fetched blob against its content hash; `create_element_inner` and `create_connector_inner`.
+- **Murmure UI:** `ui/view.rs` outside the ranges of step 4, which leaves most of the key and
+  pointer handlers; the rest of `list.rs`, `sidebar.rs`, `composer.rs`, `paint.rs` and
+  `chrome/mod.rs`; `commands.rs`, `markers.rs`, `select.rs`, `emoji.rs`, `ui/pictures.rs`;
+  `logic/members.rs`; the caps of the logic side on text length, mentions, matches, typing lists
+  and attachments.
+- **Bus and threads:** the other files of `ambre-bus`; `ambre-client-core` `locale.rs`,
+  `settings.rs`, `cover.rs`; `ambre-chrome` and `ambre-commands`; `ambre-logic` `fixtures.rs`,
+  `bin/` and the test modules.
+- **Canvas and drawing:** `editor.rs`, `text_cache.rs`, `text_input.rs`, `view.rs` and the rest of
+  `renderer.rs`, `surface.rs` and `host.rs` of `ambre-canvas`; all of `ambre-draw` but a search of
+  `list.rs`, so the 40 `unwrap` and index sites of the text code still carry no verdict.
+- **Third-party sources:** `lyon`, `wgpu`, `kurbo`, `usvg`, `html5ever` and `loro-internal`, its
+  binary import included. None of them is in the container.
+- **Left by the consolidated report and not in this brief:** the test modules of `ambre-sync` and
+  `ambre-server`, and the unread ranges of `updates.rs`, `lib.rs`, `websocket.rs` and
+  `channels.rs`.
+- **Out of scope by the brief:** `ambre-call`, the call media of `ambre-murmure` and
+  `ambre-canvas`, and `ambre-sfu`.
