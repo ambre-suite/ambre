@@ -38,6 +38,7 @@ the application, Murmure, bus and CRDT crates.
 | Deploy, chart, release workflow | 2 (`W601`, `W602`) | 3 (`W609`, `W610`, `W611`) | 7 (`W619` to `W625`) | 10 |
 | **Total, first round** | **3** | **9** | **14** | **20** |
 | Second round, step 1: the rest of the Sync worker | 0 | 3 (`W626`, `W627`, `W628`) | 7 (`W629` to `W635`) | 6 |
+| Second round, step 2: the primitives of `ambre-crypto` | 0 | 0 | 1 (`W636`) | 2 |
 
 No finding breaks the sealed envelope, the wrap or the signature primitives. The three high findings
 are a key the relay installs on an open document (`W600`), a script any writer runs in the origin
@@ -829,6 +830,51 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
 - The local store key is derived per request from the seed and never stored.
 - No `unwrap`, `expect` or raw index on bytes of the relay in the ranges read; the counts saturate.
 
+### Step 2: the primitives of `ambre-crypto`
+
+Read whole, by the lead: `aead.rs`, `signature.rs`, `passphrase.rs`, `envelope.rs` and
+`keys/recovery.rs`, with `split_anchored` of `keys.rs` and the lock entries of their crates.
+
+#### W636 -- low -- The work memory of Argon2id is freed with no wipe
+
+- **Where:** `crates/ambre-crypto/src/passphrase.rs:113`-`:124` (`argon2id` calls
+  `hash_password_into`, which allocates its 64 MiB of blocks); `Cargo.toml:110` (`argon2` with no
+  feature); `Cargo.lock`, where `argon2` 0.5.3 holds no `zeroize` dependency.
+- **Rule:** `ZK-019`. The spec admits the working state of a primitive on the stack, and names the
+  BLAKE2b state. It says nothing of 64 MiB of heap.
+- **Path:** a person unlocks, then signs out. The blocks of the last derivation stay in the freed
+  heap of the worker, and a wasm memory never shrinks. The user key is a hash of the last blocks,
+  so a read of that memory rebuilds the key that opens the sealed seed. Not verified: that the
+  `zeroize` feature of the crate wipes the blocks.
+- **Impact:** hygiene alone. The reader of that memory is a debugger, a crash dump or a device
+  image, not a script of another origin. A sign-out is the moment the spec promises that nothing
+  of the session stays.
+- **Fix:** turn on the `zeroize` feature of the crate, or allocate the blocks through
+  `hash_password_into_with_memory` and wipe them in the Secret module.
+
+#### Info, step 2
+
+- `crates/ambre-crypto/src/signature.rs:28`-`:45`: the signed message of an envelope opens with a
+  length prefix and carries no domain text of its own. Every other transcript opens with a domain
+  text, so no two read as one another today. The margin is the first four bytes.
+- `crates/ambre-crypto/src/keys/recovery.rs:68`-`:95`: the reader of the recovery words scans the
+  list for each word, so its time follows the index of the word. No remote party measures it.
+
+#### Checked and found sound, step 2
+
+- The seal: a 24-byte nonce drawn per seal, the additional data passed whole, one error for every
+  failed open.
+- The row seal of the local store: a layout byte, exact slices, no index that can fail.
+- A wrapped key opens only at 32 or 64 bytes, and a key with no anchor grants nothing to an open.
+- The envelope opens in the order signature, commitment, cipher, and its debug form prints the
+  length alone.
+- Signatures: strict verification everywhere, and each field framed by its length.
+- The passphrase: Argon2id version 0x13, 64 MiB, 3 passes, 1 lane, checked at compile time; the
+  output is built in place inside a wiped type; the sealing key takes only a passphrase the floor
+  admitted.
+- The recovery words: 24 words, the checksum compared before the seed leaves the function, and no
+  reallocation of the text that holds them.
+
 ## Not read
 
 - **Third-party defaults**, which three findings rest on: Garage 2.3 keeping an unsigned content
@@ -848,9 +894,10 @@ of `websocket.rs`, `http.rs` and `auth.rs`; `lib.rs` from line 930; `rekey.rs`,
   `kept.rs` 1-159 and 890-1045; `channels.rs` outside 221-304 and 700-860; `sharing.rs` 1344-1440
   and 2069-2196; `withheld.rs` outside 150-260 and 319-348. Also not verified: the fetch defaults
   of the HTTP client crate, and the browser rules on mixed content and private networks (`W629`).
-- **`ambre-crypto` and `ambre-core`:** `aead.rs`, `signature.rs`, `passphrase.rs`, `envelope.rs`,
-  `keys/recovery.rs`; `strength.rs` outside its diff; `secret.rs`, `static_key.rs`, `encoded.rs`
-  and `provider.rs` by diff alone; `zoom.rs`, `color.rs`, `status.rs`, `mode.rs`.
+- **`ambre-crypto` and `ambre-core`:** `strength.rs` outside its diff; `random.rs` beyond its one
+  function; the source of the `argon2`, `chacha20poly1305` and `ed25519-dalek` crates, which the
+  container does not hold; `secret.rs`, `static_key.rs`, `encoded.rs` and `provider.rs` by diff
+  alone; `zoom.rs`, `color.rs`, `status.rs`, `mode.rs`.
 - **Deploy and scripts:** most of `scripts/chart.py`; `scripts/trunk_post_build.py` outside the
   headers, so the content security policy of the page was not audited; every script test;
   `scripts/garage_init.py`; the job bodies of `ci.yml` beyond permissions, actions, caches and the
