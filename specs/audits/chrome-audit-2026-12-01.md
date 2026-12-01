@@ -43,6 +43,7 @@ no shot takes it.
 | desktop | `selection` | the panel of the selection, the context bar | yes |
 | desktop | `panel-closed` | the rail of the collapsed panel | none |
 | desktop | `file` | the Ambre menu | none |
+| desktop | `file-export` | the Ambre menu with its Export submenu open, added on 2026-12-01 | none |
 | desktop | `account` | the avatar menu | none |
 | desktop | `zoom` | the zoom menu of the status bar | none |
 | desktop | `palette` | the command palette | none |
@@ -50,18 +51,19 @@ no shot takes it.
 | phone | `none` | the content, the insert button, the pinch chip | none |
 | phone | `selection` | Prose: the text bar over the keyboard; Trame and Toile: the quick sheet | yes |
 | phone | `file`, `account` | the two menus | none |
+| phone | `file-export` | the Export submenu as a nested sheet, added on 2026-12-01 | none |
 | phone | `doc-sheet` | the sheet of the document, from the properties icon | none |
 | phone | `insert-sheet` | the insert sheet, from the insert button | none |
 | phone | `format-sheet` | the sheet of the selection | yes |
 | phone | `context` | Trame and Toile: the context menu as a bottom sheet, from a long press | yes |
 
-Each state runs in the light and the dark theme: 94 pairs in all. A pair is
+Each state runs in the light and the dark theme: 106 pairs in all, as of the run of 2026-12-01 with `file-export`. A pair is
 `target/chrome-shots/<app>-<device>-<state>-<theme>.pair.png`, the app on the left. Beside it lie
 the app shot, the mockup render and a JSON file of measured boxes and fonts. An app shot named
 `.app-closest-<state>.png` shows the closest state the app reaches, because no control reaches the
 state of the mockup.
 
-The pairs are 73 MB, so none is committed. `just chrome-shots` writes them again in about seven
+The pairs are 84 MB, so none is committed. `just chrome-shots` writes them again in about seven
 minutes once the services run.
 
 ## 2. Text size: viewport or density
@@ -140,13 +142,14 @@ them either way: no element of `.ambre-header` draws a peer.
 
 ### 3.3 Ambre menu and avatar menu
 
-Pairs: `<app>-desktop-file-<theme>`, `<app>-desktop-account-<theme>`, `<app>-phone-file-<theme>`,
+Pairs: `<app>-desktop-file-<theme>`, `<app>-desktop-file-export-<theme>`, `<app>-desktop-account-<theme>`, `<app>-phone-file-<theme>`, `<app>-phone-file-export-<theme>`,
 `<app>-phone-account-<theme>`.
 
 | Element | Mockup | App |
 | :--- | :--- | :--- |
-| Ambre menu items | Ambre home; New document with a submenu; Import... `Ctrl O`; Export with its formats; Print `Ctrl P`; Version history; Rename `F2`; Keyboard shortcuts `Ctrl /`; Help. The phone adds Search for a command | All documents; Search for a command; every import and export command of the application, one row each; Undo and Redo; Find and Replace in Trame and Toile; About Ambre (`app_root.rs:434` to `:461`) |
+| Ambre menu items | Ambre home; New document with a submenu; Import... `Ctrl O`, one picker for every format; Export with a submenu, the state `file-export`; Print `Ctrl P`; Version history; Rename `F2`; Keyboard shortcuts `Ctrl /`; Help. The phone adds Search for a command | All documents; Search for a command; every import and export command of the application, one row each; Undo and Redo; Find and Replace in Trame and Toile; About Ambre (`app_root.rs:434` to `:461`) |
 | Ambre menu size | 230 x 353 px, an icon per row | 220 x 685 px in Prose, two icons in the list |
+| Export submenu | one row per format, the name and the extension, an ellipsis where an options dialog opens; on a phone a nested sheet | no submenu: each export is a row of the Ambre menu, so the `file-export` shot shows the plain menu |
 | avatar menu | the name and the address; Settings `Ctrl ,`; Theme with its value; Sign out | the name; Dark theme; a language list; Toile adds three pointer choices (`app_root.rs:313`) |
 
 ### 3.4 Status bar and zoom menu
@@ -367,6 +370,7 @@ ruling below.
 | the panel head | the collapse button alone | The context panel frame |
 | the status bar statistics | only those the mockup draws | The status bar and zoom menu |
 | the zoom ladder | the ladder of the mockup; 300, 600 and 800 leave | The status bar and zoom menu |
+| import and export | one `Import...` picker for every format; Export as a submenu of formats, each with its extension, added to the mockup as `file-export`; the formats the mockup omits stay as rows | The Ambre and avatar menus |
 
 ## 11. Limits of the seed
 
