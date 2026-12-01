@@ -441,6 +441,19 @@ impl Sidebar {
         })
     }
 
+    /// The topic the catalogue of a space lists for a public channel, if any
+    /// (`MURMURE-778`).
+    pub fn topic_of(
+        &self,
+        channel: Id<Channel>,
+    ) -> Option<ambre_core::Validated<ambre_bus::ChannelTopic>> {
+        self.catalogues
+            .values()
+            .flat_map(|c| &c.channels)
+            .find(|e| e.channel_id == channel)
+            .and_then(|e| e.topic.clone())
+    }
+
     /// The space whose members a public channel shows: the place the listing
     /// gave a joined one, else the catalogue that lists it. A private channel
     /// or a direct message has members of its own, so it shows none.

@@ -206,16 +206,16 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-777` | `OBS` | In the band, the video region MUST lay its tiles on the ground of the stage, each tile rounded, as tall as the band past its margins and 200 pixels wide at most, centred across the band, the own tile at its right end on the foot of the row. | this spec section 3, the look of a call; `MURMURE-684` | `ambre_murmure::ui::call_videos::tests::the_band_lays_rounded_tiles_on_the_stage` | none | verified |
-| `MURMURE-778` | `OBS` | Each tile MUST name its member on a chip at the left of its foot, and the own tile MUST read `You` on a chip at the right of its foot. The chips MUST paint over the picture of the tile. | this spec section 3, the look of a call; `MURMURE-651` | `ambre_murmure::ui::call_videos::tests::each_tile_names_its_member_on_a_chip_over_its_picture`; structural -- `ambre_app::host::AppView::paint_overlay` draws the videos, then the marks of the view | none | verified |
-| `MURMURE-779` | `OBS` | A tile without video MUST show the initials of its member in white, on a round face of the peer colour of the member, in the middle of the tile. | this spec section 3, the look of a call; `MURMURE-651`; `PRESENCE-006` | `ambre_murmure::ui::call_videos::tests::a_tile_without_video_shows_its_initials_on_a_round_face` | none | verified |
-| `MURMURE-780` | `OBS` | The outline of a speaker MUST be a ring of the success ink around its tile, inside a faint halo of that ink. | this spec section 3, the look of a call; `MURMURE-653` | `ambre_murmure::ui::call_videos::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the ring on the frame of the tile, and the halo around it | none | verified |
-| `MURMURE-781` | `OBS` | The mark of a mute on the own tile MUST be a square of the error ink at the top left of the tile, with a microphone struck out in white. | this spec section 3, the look of a call; `MURMURE-685` | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
-| `MURMURE-782` | `OBS` | During a call, the header of the channel of the call MUST hold the call controls on one pill of a faint tint of the success ink: the time since the call started beside a live dot, mute, the camera, the share, the fill, the people with the count of the participants, and `Leave` on the ground of an error. | this spec section 3, the look of a call; `MURMURE-603` | `ambre_app::shell::murmure_regions::the_header_groups_the_call_on_one_pill` -- wasm tier: the order, the time, the count and the ground of `Leave` | none | verified |
-| `MURMURE-783` | `OBS` | In the fill grid, the tiles MUST fill the region past its margins in cells of one size, the last row from its left, and the own tile MUST take the strong line. | this spec section 3, the look of a call; `MURMURE-686` | `ambre_murmure::ui::call_videos::tests::the_fill_grid_fills_the_region_from_the_left_of_its_last_row` | none | verified |
-| `MURMURE-784` | `OBS` | Past one page, the band and the fill grid MUST show a round arrow at each side they turn to, and at their foot a dot per page, the page shown in the accent, beside the rank of the participants of the page among all of them. | this spec section 3, the look of a call; `MURMURE-654` | `ambre_murmure::ui::call_videos::tests::the_pages_show_round_arrows_and_dots_with_the_rank_of_the_page` | none | verified |
-| `MURMURE-785` | `OBS` | In the scene, the screen MUST sit in a rounded frame, with a chip at the left of its foot that names whose screen it is. | this spec section 3, the look of a call; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_scene_frames_the_screen_and_names_whose_it_is` | none | verified |
-| `MURMURE-786` | `OBS` | On a desktop, the strip of the scene MUST be 176 pixels wide at the right of the screen, its tiles of one size down its height, the own tile last. | this spec section 3, the look of a call; `MURMURE-652`; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_strip_of_the_scene_takes_its_tiles_down_its_height` | none | verified |
+| `MURMURE-796` | `OBS` | In the band, the video region MUST lay its tiles on the ground of the stage, each tile rounded, as tall as the band past its margins and 200 pixels wide at most, centred across the band, the own tile at its right end on the foot of the row. | this spec section 3, the look of a call; `MURMURE-684` | `ambre_murmure::ui::call_videos::tests::the_band_lays_rounded_tiles_on_the_stage` | none | verified |
+| `MURMURE-797` | `OBS` | Each tile MUST name its member on a chip at the left of its foot, and the own tile MUST read `You` on a chip at the right of its foot. The chips MUST paint over the picture of the tile. | this spec section 3, the look of a call; `MURMURE-651` | `ambre_murmure::ui::call_videos::tests::each_tile_names_its_member_on_a_chip_over_its_picture`; structural -- `ambre_app::host::AppView::paint_overlay` draws the videos, then the marks of the view, and the overlay pass of the render runtime draws each quad pushed after the first picture over the pictures | none | verified |
+| `MURMURE-798` | `OBS` | A tile without video MUST show the initials of its member in white, on a round face of the peer colour of the member, in the middle of the tile. | this spec section 3, the look of a call; `MURMURE-651`; `PRESENCE-006` | `ambre_murmure::ui::call_videos::tests::a_tile_without_video_shows_its_initials_on_a_round_face` | none | verified |
+| `MURMURE-799` | `OBS` | The outline of a speaker MUST be a ring of the success ink around its tile, inside a faint halo of that ink. | this spec section 3, the look of a call; `MURMURE-653` | `ambre_murmure::ui::call_videos::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the ring on the frame of the tile, and the halo around it | none | verified |
+| `MURMURE-800` | `OBS` | The mark of a mute on the own tile MUST be a square of the error ink at the top left of the tile, with a microphone struck out in white. | this spec section 3, the look of a call; `MURMURE-685` | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
+| `MURMURE-801` | `OBS` | During a call, the header of the channel of the call MUST hold the call controls on one pill of a faint tint of the success ink: the time since the call started beside a live dot, mute, the camera, the share, the fill, the people with the count of the participants, and `Leave` on the ground of an error. | this spec section 3, the look of a call; `MURMURE-603` | `ambre_app::shell::murmure_regions::the_header_groups_the_call_on_one_pill` -- wasm tier: the order, the time, the count and the ground of `Leave` | none | verified |
+| `MURMURE-802` | `OBS` | In the fill grid, the tiles MUST fill the region past its margins in cells of one size, the last row from its left, and the own tile MUST take the strong line. | this spec section 3, the look of a call; `MURMURE-686` | `ambre_murmure::ui::call_videos::tests::the_fill_grid_fills_the_region_from_the_left_of_its_last_row` | none | verified |
+| `MURMURE-803` | `OBS` | Past one page, the band and the fill grid MUST show a round arrow at each side they turn to, and at their foot a dot per page, the page shown in the accent, beside the rank of the participants of the page among all of them. | this spec section 3, the look of a call; `MURMURE-654` | `ambre_murmure::ui::call_videos::tests::the_pages_show_round_arrows_and_dots_with_the_rank_of_the_page` | none | verified |
+| `MURMURE-804` | `OBS` | In the scene, the screen MUST sit in a rounded frame, with a chip at the left of its foot that names whose screen it is. | this spec section 3, the look of a call; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_scene_frames_the_screen_and_names_whose_it_is` | none | verified |
+| `MURMURE-805` | `OBS` | On a desktop, the strip of the scene MUST be 176 pixels wide at the right of the screen, its tiles of one size down its height, the own tile last. | this spec section 3, the look of a call; `MURMURE-652`; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_strip_of_the_scene_takes_its_tiles_down_its_height` | none | verified |
 
 * **Budget.** the interval between two asks of who is in a call is the call roster row of
   `ambre-spec-budgets.md section 1`. The time a call rings is the call ring row. The call rows of
@@ -618,19 +618,19 @@ lies on a stage, a ground of its own token, a shade apart from the sunken ground
 
 | Element | Look |
 |---|---|
-| band | 204 pixels tall; tiles 200 pixels wide at most, centred; the own tile 150 by 94 at the right end, on the foot of the row (`MURMURE-777`) |
-| tile | rounded corners on the sunken ground; a chip at its foot names its member, `You` at the right on the own tile (`MURMURE-778`) |
-| no video | the initials in white on a round face of the peer colour (`MURMURE-779`) |
-| speaker | a ring of the success ink inside a faint halo of it (`MURMURE-780`) |
-| mute | a square of the error ink with a microphone struck out, at the top left of the own tile (`MURMURE-781`) |
-| fill grid | cells of one size that fill the region, the last row from its left, the own tile on the strong line (`MURMURE-783`) |
-| pages | a round arrow at each side, and dots at the foot beside `1-9 of 20` (`MURMURE-784`) |
-| scene | the screen in a rounded frame, a chip that names whose screen it is, and a strip 176 pixels wide (`MURMURE-785`, `MURMURE-786`) |
+| band | 204 pixels tall; tiles 200 pixels wide at most, centred; the own tile 150 by 94 at the right end, on the foot of the row (`MURMURE-796`) |
+| tile | rounded corners on the sunken ground; a chip at its foot names its member, `You` at the right on the own tile (`MURMURE-797`) |
+| no video | the initials in white on a round face of the peer colour (`MURMURE-798`) |
+| speaker | a ring of the success ink inside a faint halo of it (`MURMURE-799`) |
+| mute | a square of the error ink with a microphone struck out, at the top left of the own tile (`MURMURE-800`) |
+| fill grid | cells of one size that fill the region, the last row from its left, the own tile on the strong line (`MURMURE-802`) |
+| pages | a round arrow at each side, and dots at the foot beside `1-9 of 20` (`MURMURE-803`) |
+| scene | the screen in a rounded frame, a chip that names whose screen it is, and a strip 176 pixels wide (`MURMURE-804`, `MURMURE-805`) |
 
 The render runtime draws each picture over the ground of its tile. The chips, the marks and the
-rings paint after the pictures, so a picture hides none of them (`MURMURE-778`).
+rings paint after the pictures, so a picture hides none of them (`MURMURE-797`).
 
-The header holds the controls of a call on one pill (`MURMURE-782`). It reads the time since the
+The header holds the controls of a call on one pill (`MURMURE-801`). It reads the time since the
 call started beside a live dot. Mute, the camera, the share, the fill and the people with their
 count follow. A red `Leave` ends it, and hangs up as the hang up of the bubble does. The pages and
 the devices stay beside the pill.

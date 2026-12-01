@@ -2485,7 +2485,7 @@ mod tests {
             .find(|t| t.voice == Voice::Speaks)
             .map(|t| t.frame);
         assert_eq!(outlined, speaker.into_iter().collect::<Vec<_>>());
-        // `MURMURE-780`: a faint halo of the success ink rings the ring.
+        // `MURMURE-799`: a faint halo of the success ink rings the ring.
         let halo = success.with_alpha(HALO_OPACITY.get());
         let haloed = surface.ops().iter().any(|op| {
             matches!(op, DrawOp::StrokePath { color: Some(c), bounds, .. }
@@ -2625,7 +2625,7 @@ mod tests {
             .any(|op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == color))
     }
 
-    /// `MURMURE-777`: the band lays its tiles on the stage, centred across it. Each is as tall
+    /// `MURMURE-796`: the band lays its tiles on the stage, centred across it. Each is as tall
     /// as the band past its margins, and 200 pixels wide at most. Each tile is rounded on the
     /// sunken ground. The own tile sits at the right end, on the foot of the row.
     #[test]
@@ -2673,7 +2673,7 @@ mod tests {
         assert_eq!(grounds, placed.tiles.len(), "one rounded ground per tile");
     }
 
-    /// `MURMURE-778`: each tile names its member on a chip at the left of its foot. The own
+    /// `MURMURE-797`: each tile names its member on a chip at the left of its foot. The own
     /// tile says "You" on a chip at the right of its foot. The chips paint over the pictures,
     /// never under them.
     #[test]
@@ -2735,7 +2735,7 @@ mod tests {
         }
     }
 
-    /// `MURMURE-779`: a tile without video shows the initials of its member in white. They sit
+    /// `MURMURE-798`: a tile without video shows the initials of its member in white. They sit
     /// on a round face of the peer colour of the member, in the middle of the tile.
     #[test]
     fn a_tile_without_video_shows_its_initials_on_a_round_face() {
@@ -2777,7 +2777,7 @@ mod tests {
         assert_eq!(initials, placed.tiles.len(), "the initials in white");
     }
 
-    /// `MURMURE-783`: the fill grid fills the region past its margins, the cells of one size,
+    /// `MURMURE-802`: the fill grid fills the region past its margins, the cells of one size,
     /// the last row from its left. The own tile takes the strong line.
     #[test]
     fn the_fill_grid_fills_the_region_from_the_left_of_its_last_row() {
@@ -2805,7 +2805,7 @@ mod tests {
         assert!(strong, "the own tile takes the strong line");
     }
 
-    /// `MURMURE-784`: past one page, the grid shows a round arrow at each side it turns to. Its
+    /// `MURMURE-803`: past one page, the grid shows a round arrow at each side it turns to. Its
     /// foot holds a dot per page, the page shown in the accent. The rank of the participants of
     /// the page sits beside the dots.
     #[test]
@@ -2843,7 +2843,7 @@ mod tests {
         assert_eq!(place(at, &shown).indicator, None, "one page shows no dots");
     }
 
-    /// `MURMURE-785`: the scene sets the screen in a rounded frame, and a chip at the left of
+    /// `MURMURE-804`: the scene sets the screen in a rounded frame, and a chip at the left of
     /// its foot names whose screen it is.
     #[test]
     fn the_scene_frames_the_screen_and_names_whose_it_is() {
@@ -2882,7 +2882,7 @@ mod tests {
         assert!(fills_path(under.ops(), chrome.surface), "on the surface");
     }
 
-    /// `MURMURE-786`: on a desktop, the strip of the scene is 176 pixels wide at the right of
+    /// `MURMURE-805`: on a desktop, the strip of the scene is 176 pixels wide at the right of
     /// the screen. Its tiles take one size down its height, the own tile last.
     #[test]
     fn the_strip_of_the_scene_takes_its_tiles_down_its_height() {

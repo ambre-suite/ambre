@@ -91,25 +91,26 @@ pub fn panel_label(pane: MurmurePane) -> &'static str {
 }
 
 /// The header of the current channel, in the command bar of the shell
-/// (`MURMURE-428`). Its back control goes to the pane before, and touches
-/// nothing but the pane (`MURMURE-168`, `MURMURE-169`). A public channel of
-/// a space shows a control that opens the member list of that space beside it.
+/// (`MURMURE-428`). It reads `#` and the name in bold, then the topic the
+/// space lists (`MURMURE-777`, `MURMURE-778`). The controls close it: the
+/// call controls the page passes, then the members and the search
+/// (`MURMURE-782`). Its back control goes to the pane before, and touches
+/// nothing but the pane (`MURMURE-168`, `MURMURE-169`). The stylesheet hides
+/// it for a channel beside the sidebar (`MURMURE-786`).
 #[component]
 pub fn ChannelHeader(
     /// The pane the user is in.
     pane: RwSignal<MurmurePane>,
-    /// The name of the current channel, once its engine has read it.
-    #[prop(into)]
-    name: Signal<Option<Validated<Name>>>,
-    /// Whether the current channel shows the members of its space.
-    #[prop(into)]
-    has_members: Signal<bool>,
+    /// The name, the topic and the search box of the current channel.
+    relay: MurmureRelay,
     /// The controls the header holds beside the name: the call controls of the page.
     #[prop(optional)]
     children: Option<Children>,
 ) -> impl IntoView {
+    let (name, topic) = (relay.channel_name(), relay.channel_topic());
+    let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
     let members_open = move || matches!(pane.get(), MurmurePane::Members { .. });
-    let toggle_members = move |_| {
+    let toggle_members = move |()| {
         pane.update(|p| {
             *p = match *p {
                 MurmurePane::Members { channel } => MurmurePane::channel(channel),
@@ -120,28 +121,65 @@ pub fn ChannelHeader(
             }
         })
     };
+    // The pane names what the header shows, so the stylesheet hides the back
+    // control of a channel beside the sidebar.
+    let shown = move || match pane.get() {
+        MurmurePane::Channel { .. } => "channel",
+        MurmurePane::ChannelList => "list",
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } => "panel",
+    };
+    let search_open = Signal::derive(move || relay.search.with(|s| s.open));
+    let search_tip = crate::ui::commands::COMMANDS
+        .iter()
+        .find(|c| c.id == crate::ui::commands::SEARCH)
+        .map(|command| Signal::stored(ambre_chrome::CommandTip::of(command)));
     view! {
-        <div class="murmure-channel-header">
+        <div class="murmure-channel-header" data-pane=shown>
             <Show when=move || pane.get() != MurmurePane::ChannelList>
-                <button
-                    class="icon murmure-back"
-                    aria-label=ambre_commands::tr!("Back", "Retour")
-                    on:click=move |_| pane.update(|p| *p = p.back())
-                >
-                    "\u{2039}"
-                </button>
+                <ambre_chrome::IconButton
+                    icon=icondata::LuChevronLeft
+                    label=Signal::stored(ambre_commands::tr!("Back", "Retour").to_owned())
+                    look=ambre_chrome::IconLook::Ghost
+                    size=ambre_chrome::ControlSize::Large
+                    class="murmure-back"
+                    on_press=Callback::new(move |()| pane.update(|p| *p = p.back()))
+                />
             </Show>
-            <span class="murmure-channel-name">{move || name.get().map(Validated::into_string).unwrap_or_default()}</span>
-            <Show when=move || has_members.get()>
-                <button
-                    class="murmure-members-toggle"
-                    aria-pressed=move || ambre_chrome::Pressed::from_bool(members_open()).aria()
-                    on:click=toggle_members
-                >
-                    {ambre_commands::tr!("Members", "Membres")}
-                </button>
-            </Show>
-            {children.map(|children| children())}
+            <h2 class="murmure-channel-title">
+                <Show when=move || hashed.get()>
+                    <span class="murmure-channel-hash" aria-hidden="true">"#"</span>
+                </Show>
+                <span class="murmure-channel-name">{move || name.get().map(Validated::into_string).unwrap_or_default()}</span>
+            </h2>
+            {move || topic.get().map(|topic| view! {
+                <span class="murmure-channel-topic">{topic.into_string()}</span>
+            })}
+            <div class="murmure-channel-tools">
+                {children.map(|children| children())}
+                <span class="murmure-channel-sep" aria-hidden="true"></span>
+                <Show when=move || has_members.get()>
+                    <ambre_chrome::IconButton
+                        icon=icondata::LuUsers
+                        label=Signal::stored(ambre_commands::tr!("Members", "Membres").to_owned())
+                        look=ambre_chrome::IconLook::Ghost
+                        size=ambre_chrome::ControlSize::Large
+                        class="murmure-members-toggle"
+                        pressed=Some(Signal::derive(move || ambre_chrome::Pressed::from_bool(members_open())))
+                        on_press=Callback::new(toggle_members)
+                    />
+                </Show>
+                {search_tip.map(|tip| view! {
+                    <ambre_chrome::IconButton
+                        icon=icondata::LuSearch
+                        tip=tip
+                        look=ambre_chrome::IconLook::Ghost
+                        size=ambre_chrome::ControlSize::Large
+                        class="murmure-search-toggle"
+                        expanded=Some(search_open)
+                        on_press=Callback::new(move |()| relay.toggle_search())
+                    />
+                })}
+            </div>
         </div>
     }
 }
@@ -395,6 +433,9 @@ pub struct MurmureRelay {
     /// The style a press on the format bar asked for, until its region takes
     /// it.
     pressed_mark: RwSignal<Option<(Region, TextStyle)>>,
+    /// What a press on a control of a composer asked, until its region takes
+    /// it (`MURMURE-792`, `MURMURE-793`).
+    pressed_bar: RwSignal<Option<(Region, crate::ui::composer::BarPress)>>,
     /// The other members who watch each open channel, as the Logic thread
     /// last heard them (`MURMURE-126`). A channel nobody watches has no entry.
     watching: RwSignal<HashMap<Id<Channel>, HashSet<Id<User>>>>,
@@ -581,6 +622,7 @@ impl MurmureRelay {
             picked: RwSignal::new(None),
             mark_bar: RwSignal::new(None),
             pressed_mark: RwSignal::new(None),
+            pressed_bar: RwSignal::new(None),
             watching: RwSignal::new(HashMap::new()),
             target: RwSignal::new(None),
             deleting: RwSignal::new(None),
@@ -647,6 +689,28 @@ impl MurmureRelay {
         self.dropped_files
             .try_update_untracked(std::mem::take)
             .unwrap_or_default()
+    }
+
+    /// A press on mention or send in the composer of `region`, which the
+    /// region takes on its next frame (`MURMURE-792`, `MURMURE-793`).
+    pub fn press_bar(&self, region: Region, press: crate::ui::composer::BarPress) {
+        self.pressed_bar.set(Some((region, press)));
+    }
+
+    /// The press on a control of the composer of `region`, taken once.
+    pub fn take_bar(&self, region: Region) -> Option<crate::ui::composer::BarPress> {
+        let (pressed, press) = self.pressed_bar.get_untracked()?;
+        if pressed != region {
+            return None;
+        }
+        self.pressed_bar.set(None);
+        Some(press)
+    }
+
+    /// The name the sidebar shows for `channel`, read once: the composer
+    /// names its channel while empty (`MURMURE-787`).
+    pub fn name_of(&self, channel: Id<Channel>) -> Option<Validated<Name>> {
+        self.sidebar.with_untracked(|s| s.name_of(channel))
     }
 
     /// Open the emoji picker on the composer of `region` (`MURMURE-139`).
@@ -799,6 +863,19 @@ impl MurmureRelay {
     /// Close the search box, and forget its query and its answer.
     pub fn close_search(&self) {
         self.search.set(SearchBox::default());
+    }
+
+    /// The search control of the channel header: an open box closes, a closed
+    /// one opens (`MURMURE-783`).
+    pub fn toggle_search(&self) {
+        if self
+            .search
+            .with_untracked(|s| s.open == ambre_chrome::Openness::Open)
+        {
+            self.close_search();
+        } else {
+            self.open_search();
+        }
     }
 
     /// Type `query` in the search box, and return the search it calls for.
@@ -1012,6 +1089,27 @@ impl MurmureRelay {
         Signal::derive(move || {
             let channel = pane.get().shown_channel()?;
             sidebar.with(|s| s.name_of(channel))
+        })
+    }
+
+    /// The topic the space lists for the channel the pane shows, if any
+    /// (`MURMURE-778`).
+    pub fn channel_topic(&self) -> Signal<Option<Validated<ambre_bus::ChannelTopic>>> {
+        let (sidebar, pane) = (self.sidebar, self.pane);
+        Signal::derive(move || {
+            let channel = pane.get().shown_channel()?;
+            sidebar.with(|s| s.topic_of(channel))
+        })
+    }
+
+    /// Whether the channel the pane shows is a channel of a space, which the
+    /// header names after a `#`. A direct message is named by its members.
+    pub fn shows_space_channel(&self) -> Signal<bool> {
+        let (sidebar, pane) = (self.sidebar, self.pane);
+        Signal::derive(move || {
+            pane.get()
+                .shown_channel()
+                .is_some_and(|channel| sidebar.with(|s| !s.is_direct(channel)))
         })
     }
 
