@@ -41,6 +41,8 @@ the application, Murmure, bus and CRDT crates.
 | Second round, step 2: the primitives of `ambre-crypto` | 0 | 0 | 1 (`W636`) | 2 |
 | Second round, step 3: the rest of the relay | 0 | 1 (`W637`) | 6 (`W638` to `W643`) | 4 |
 | Second round, step 4: the specs that bind the code | 0 | 0 | 0 | 0 |
+| Second round, step 5: the third-party defaults | 0 | 0 | 0 | 1 |
+| **Total, both rounds** | **3** | **13** | **28** | **33** |
 
 No finding breaks the sealed envelope, the wrap or the signature primitives. The three high findings
 are a key the relay installs on an open document (`W600`), a script any writer runs in the origin
@@ -1050,12 +1052,42 @@ One statement holds by its letter and reads further than the code goes. The spec
 erased thread that it "loses its history". `W604` shows that the erasure itself is lost when its
 signer leaves, so the thread is neither erased nor present.
 
+### Step 5: the third-party defaults behind `W601`, `W602` and `W611`
+
+Checked on 2026-12-01 against the documentation and the published source of each product, by web
+search. No image was pulled or run, so each line names its source and its limit.
+
+- **`W611`, confirmed.** The Caddy documentation of the global options and of the API states that
+  the admin endpoint listens on `localhost:2019` by default, and that `admin off` disables it.
+- **`W601`, confirmed in its two premises.** The object test suite published with Garage 2.3.0
+  puts an object under a content type and asserts the same type on the get. Garage pull request
+  745 states that the signature check no longer requires the content type to be signed. Not
+  checked: whether a browser that receives the HTML answer runs it, which is the default for a
+  top-level navigation to `text/html`.
+- **`W602`, supported, not confirmed at the source.** The advisories of CVE-2020-26262 state that
+  coturn refuses loopback peers by default since 4.5.2, and name no other range refused by
+  default. The coturn setup guide of Synapse and a published hardening guide both add the private
+  ranges by hand through `denied-peer-ip`. No primary text stating the full default list was
+  found.
+- **A note for `W602` and `W611`.** One summary of that CVE reports that an IPv4-mapped IPv6
+  address passed the loopback refusal until coturn 4.9.0. The compose stack pins 4.7.0. If the
+  report holds, a call participant also reaches the loopback listeners of the host through
+  TURN: the relay on port 3000, the store, and the admin endpoint of `W611`. The first round
+  wrote that `W611` is not reachable through `W602`; that sentence then falls. Not verified: the
+  report rests on one secondary source.
+
+#### Info, step 5
+
+- The fix of `W602` should deny the IPv4-mapped forms of each range as well, and the pinned
+  coturn should move to a release that carries the later fix.
+
 ## Not read
 
-- **Third-party defaults**, which three findings rest on: Garage 2.3 keeping an unsigned content
-  type (`W601`), the peers coturn 4.7.0 refuses by default (`W602`), the admin listener of Caddy
-  2.10 (`W611`). Also whether `docker compose up` runs an exited one-shot again (`W622`), and
-  whether the client build of the image equals the build of the runner (`W610`).
+- **Third-party defaults.** Step 5 of the second round confirmed the premises of `W601` and
+  `W611` from the documentation and the tests of each product, and found support for `W602`
+  with no primary statement of the full list of peers coturn 4.7.0 refuses. No image was run.
+  Still open: whether `docker compose up` runs an exited one-shot again (`W622`), and whether the
+  client build of the image equals the build of the runner (`W610`).
 - **`ambre-server`:** every test module; `routes/tests.rs`. After the second round:
   `routes/orgs.rs` 1-100; `db/orgs.rs` outside its guards and 225-465; `db/limit.rs`;
   `db/documents.rs` outside the delete; `routes/share.rs` outside 56-190, 385-600 and 640-877;
