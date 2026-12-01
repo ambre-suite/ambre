@@ -141,10 +141,10 @@ pub struct PageReads {
     /// last frame. The channel's composer uploads them (`MURMURE-132`).
     pub take_files: Rc<dyn Fn() -> Vec<PickedFile>>,
     /// Take what a press on a control of the composer asked of the region:
-    /// a mention or a send (`MURMURE-775`, `MURMURE-776`).
+    /// a mention or a send (`MURMURE-792`, `MURMURE-793`).
     pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,
     /// The name of a channel, `None` when the page knows none. An empty
-    /// composer names its channel (`MURMURE-770`).
+    /// composer names its channel (`MURMURE-787`).
     pub channel_name: Rc<dyn Fn(Id<Channel>) -> Option<ambre_core::Validated<ambre_core::Name>>>,
     /// Hand the page a file a click on its chip fetched: an image opens at
     /// full size, any other file is saved.
@@ -1309,7 +1309,7 @@ impl MurmureView {
             self.dirty = Repaint::Due;
         }
         // A press on mention types `@` and gives the composer the keys; one
-        // on send sends as Enter does (`MURMURE-775`, `MURMURE-776`).
+        // on send sends as Enter does (`MURMURE-792`, `MURMURE-793`).
         if let Some(press) = (self.reads.take_bar)(self.region)
             && let Some(of) = self.writes_in()
         {
@@ -1499,7 +1499,7 @@ impl MurmureView {
             cache: text_cache,
             palette,
         };
-        // An empty composer of a channel names it (`MURMURE-770`).
+        // An empty composer of a channel names it (`MURMURE-787`).
         let name = match writes_in {
             Some(DraftOf::Channel(channel)) => (self.reads.channel_name)(channel),
             Some(DraftOf::Thread(..)) | None => None,
@@ -1845,7 +1845,7 @@ impl MurmureView {
     }
 
     /// The stylesheet sets the margins of a channel's frame at this width
-    /// (`MURMURE-771`).
+    /// (`MURMURE-788`).
     pub fn set_margins(&mut self, margins: crate::ui::composer::FrameMargins) {
         if self.composer.set_margins(margins) {
             self.dirty = Repaint::Due;
@@ -2229,7 +2229,7 @@ mod tests {
         /// (`MURMURE-654`, `MURMURE-668`).
         presses: Rc<RefCell<Vec<crate::ui::call_videos::CallPress>>>,
         /// A press on a control of the composer, for the region it names
-        /// (`MURMURE-775`, `MURMURE-776`).
+        /// (`MURMURE-792`, `MURMURE-793`).
         bar: Rc<RefCell<Option<(Region, BarPress)>>>,
     }
 
@@ -4737,7 +4737,7 @@ mod tests {
         );
     }
 
-    /// `MURMURE-196`, `MURMURE-770`: the band paints its fill, then one
+    /// `MURMURE-196`, `MURMURE-787`: the band paints its fill, then one
     /// rounded frame. The frame lies on the surface ink, under the strong
     /// line. No other shape shows: no button and no toolbar. The frame stops over the margin under
     /// it, and its foot holds no shape, for the controls the page lays there.
@@ -6282,7 +6282,7 @@ mod tests {
         (page, bob, carol)
     }
 
-    /// `MURMURE-775`, `MURMURE-776`, `MURMURE-778`: a press on mention types
+    /// `MURMURE-792`, `MURMURE-793`, `MURMURE-795`: a press on mention types
     /// `@` at the caret, gives the composer the keys and opens the `@` list,
     /// and sends nothing. A press on send then sends the draft as Enter does,
     /// and a second one on the empty draft sends nothing.

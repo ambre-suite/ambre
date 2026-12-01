@@ -4,9 +4,9 @@
 //! drives the inline editor every application shares, fed by the page's input
 //! pipe (`MURMURE-430`). Each channel keeps its own draft while the member
 //! moves between channels (`MURMURE-195`). A channel draws its field in a
-//! rounded frame (`MURMURE-770`). The frame leaves a row at its foot for the
+//! rounded frame (`MURMURE-787`). The frame leaves a row at its foot for the
 //! controls the page lays over the canvas: attach, emoji, mention and send
-//! (`MURMURE-771`). None of them formats, so no toolbar shows (`MURMURE-196`).
+//! (`MURMURE-788`). None of them formats, so no toolbar shows (`MURMURE-196`).
 //!
 //! The editor applies its edits at paint, where the font context lives. So
 //! Enter only asks to send, and the next paint reads the draft once every key
@@ -76,7 +76,7 @@ pub const COMPOSER_HINT: ambre_commands::TitleWords =
     ambre_commands::words!("Write a message", "\u{c9}crire un message");
 
 /// The words an empty composer of a channel shows: `Message #name`
-/// (`MURMURE-770`).
+/// (`MURMURE-787`).
 pub fn channel_hint(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> String {
     match name {
         Some(name) => {
@@ -88,7 +88,7 @@ pub fn channel_hint(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> S
 }
 
 /// What a press on a control of the composer asks of its region
-/// (`MURMURE-775`, `MURMURE-776`). Attach and emoji open a picker of the page,
+/// (`MURMURE-792`, `MURMURE-793`). Attach and emoji open a picker of the page,
 /// and need nothing of the region.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarPress {
@@ -99,7 +99,7 @@ pub enum BarPress {
 }
 
 /// The margins of the frame of a channel's field, which the stylesheet sets
-/// per width and lays the controls of the page by (`MURMURE-771`). The host
+/// per width and lays the controls of the page by (`MURMURE-788`). The host
 /// reads them from its tokens, so no width lives outside the sheet.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FrameMargins {
@@ -119,7 +119,7 @@ impl Default for FrameMargins {
     }
 }
 
-/// The margin over the frame, while nobody types (`MURMURE-770`).
+/// The margin over the frame, while nobody types (`MURMURE-787`).
 const FRAME_ABOVE: Px<View> = SPACE_3;
 
 /// The width of the attach, emoji and mention controls, with their gaps:
@@ -141,7 +141,7 @@ const TEXT_RIGHT: Px<View> = Px::<View>::new(SPACE_5.get() + 1.0);
 /// From the frame's top edge to the text, its line included.
 const TEXT_TOP: Px<View> = SPACE_5;
 
-/// The row of the controls at the foot of the frame (`MURMURE-771`). The
+/// The row of the controls at the foot of the frame (`MURMURE-788`). The
 /// three lengths are its height, the gap above it, and the frame under it.
 pub const BAR_HEIGHT: Px<View> = SPACE_14;
 const BAR_ABOVE: Px<View> = SPACE_3;
@@ -179,7 +179,7 @@ pub const UPLOADING: &str = "uploading";
 /// The side of the box.
 const BOX_SIZE: Px<View> = FONT_UI;
 
-/// What an empty composer of a channel reads, and its ink (`MURMURE-770`).
+/// What an empty composer of a channel reads, and its ink (`MURMURE-787`).
 #[derive(Debug, Clone, Copy)]
 pub struct Hint<'a> {
     /// The words: `Message #name`.
@@ -654,7 +654,7 @@ pub struct Composer {
     /// The width of the window: as wide as a desktop, the box names its
     /// chord (`MURMURE-544`).
     width: WindowWidth,
-    /// The margins of a channel's frame at this width (`MURMURE-771`).
+    /// The margins of a channel's frame at this width (`MURMURE-788`).
     margins: FrameMargins,
     /// The mentions each draft carries (`MURMURE-552`).
     marks: HashMap<DraftOf, Marks>,
@@ -723,7 +723,7 @@ impl Composer {
     }
 
     /// The send control was pressed: the next paint sends the draft `of`, as
-    /// Enter does, so an empty one sends nothing (`MURMURE-776`).
+    /// Enter does, so an empty one sends nothing (`MURMURE-793`).
     pub fn ask_send(&mut self, of: DraftOf) {
         self.send = Some(of);
     }
@@ -1886,7 +1886,7 @@ impl Composer {
         let (inner, left, right) = match shown {
             DraftOf::Channel(_) => {
                 // The rounded frame, on the surface ink and under the strong
-                // line, its foot left to the controls (`MURMURE-770`).
+                // line, its foot left to the controls (`MURMURE-787`).
                 let frame = rect(
                     margins.side,
                     top,
@@ -2066,7 +2066,7 @@ impl Composer {
 mod tests {
     use super::*;
 
-    /// `MURMURE-770`: an empty composer of a channel reads `Message #name` in
+    /// `MURMURE-787`: an empty composer of a channel reads `Message #name` in
     /// the language of the page, and the words of old with no name known.
     #[test]
     fn an_empty_channel_reads_message_and_its_name() {

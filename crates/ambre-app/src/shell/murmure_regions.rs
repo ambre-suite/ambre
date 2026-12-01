@@ -2702,8 +2702,8 @@ impl Frame {
     }
 }
 
-/// The channel header of the mockup (`MURMURE-760`, `MURMURE-761`, `MURMURE-765`,
-/// `MURMURE-767`, `MURMURE-769`). It reads `#` and the name in bold, then the topic in a
+/// The channel header of the mockup (`MURMURE-777`, `MURMURE-778`, `MURMURE-782`,
+/// `MURMURE-784`, `MURMURE-786`). It reads `#` and the name in bold, then the topic in a
 /// muted ink, on the ground of the page. The members and the search close it, each a named
 /// button that takes the focus. Beside the sidebar of a tablet or a desktop a channel shows no
 /// back control, and a thread keeps one.
@@ -2780,9 +2780,9 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
 }
 
 /// A call runs in the shown channel, and the page is in none. The header shows the join in
-/// place of the call button: a green pill, `Join` and the count (`MURMURE-762`). Under the
+/// place of the call button: a green pill, `Join` and the count (`MURMURE-779`). Under the
 /// phone width the header keeps the back control, the name, the pill with its count alone and
-/// the members (`MURMURE-768`). The call that ends gives the button back.
+/// the members (`MURMURE-785`). The call that ends gives the button back.
 #[wasm_bindgen_test]
 async fn a_live_call_offers_a_join_that_counts_its_members() {
     let acme = Acme::new();
@@ -2832,7 +2832,7 @@ async fn a_live_call_offers_a_join_that_counts_its_members() {
 }
 
 /// The search control opens the search box of the command bar, and a second press closes it
-/// (`MURMURE-766`). Neither press sends a command, so no read cursor moves (`MURMURE-777`).
+/// (`MURMURE-783`). Neither press sends a command, so no read cursor moves (`MURMURE-794`).
 #[wasm_bindgen_test]
 async fn the_search_control_opens_the_box_and_closes_it() {
     let acme = Acme::new();
@@ -2853,8 +2853,8 @@ async fn the_search_control_opens_the_box_and_closes_it() {
     assert_eq!(frame.sent.get_untracked().len(), before, "nothing is sent");
 }
 
-/// The controls of the channel's composer (`MURMURE-771`, `MURMURE-772`, `MURMURE-773`,
-/// `MURMURE-774`, `MURMURE-778`). Attach, emoji and mention come first, then send at the right
+/// The controls of the channel's composer (`MURMURE-788`, `MURMURE-789`, `MURMURE-790`,
+/// `MURMURE-791`, `MURMURE-795`). Attach, emoji and mention come first, then send at the right
 /// end. Each is a named button that takes the focus. Attach opens the file picker, emoji the emoji picker
 /// of the channel's composer, and mention and send reach the channel's region. No press sends
 /// a command. The channel list shows no control.
@@ -2951,7 +2951,7 @@ async fn the_composer_controls_name_themselves_and_reach_their_pickers() {
     assert!(frame.query(".murmure-composer-bar").is_none());
 }
 
-/// A file picked by attach reaches the channel's region as a dropped file does (`MURMURE-773`).
+/// A file picked by attach reaches the channel's region as a dropped file does (`MURMURE-790`).
 #[wasm_bindgen_test]
 async fn a_file_picked_by_attach_joins_the_files_of_the_draft() {
     let acme = Acme::new();

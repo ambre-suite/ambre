@@ -349,9 +349,9 @@ impl CallControls {
 pub enum CallOffer {
     /// No call runs in the channel: the call button starts one (`MURMURE-599`).
     Start,
-    /// A call runs in the channel: the join, with the count of its members (`MURMURE-762`).
+    /// A call runs in the channel: the join, with the count of its members (`MURMURE-779`).
     /// Its press starts a call, and the relay seats a start in the live call of its channel
-    /// (`MURMURE-763`, `MURMURE-594`).
+    /// (`MURMURE-780`, `MURMURE-594`).
     Join(ambre_core::Count<crate::ui::sidebar::Seated>),
 }
 
@@ -368,7 +368,7 @@ impl CallOffer {
 mod tests {
     use super::*;
 
-    /// `MURMURE-762`, `MURMURE-763`: a channel with no call offers the call button. A live call
+    /// `MURMURE-779`, `MURMURE-780`: a channel with no call offers the call button. A live call
     /// offers the join, which counts its members, and a call that ended gives the button back.
     #[test]
     fn a_live_call_offers_a_join_that_counts_its_members() {
