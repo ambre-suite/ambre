@@ -2,16 +2,18 @@
 
 > Consolidates [`security-preaudit-workspace-2026-11-30-apps.md`](security-preaudit-workspace-2026-11-30-apps.md)
 > (`W408` to `W460`) and [`security-preaudit-workspace-2026-11-30-relay.md`](security-preaudit-workspace-2026-11-30-relay.md)
-> (`W600` to `W643`, two rounds). Each finding keeps its identifier, its evidence and its path in
-> its addendum. This file restates none of them.
+> (`W600` to `W643`, two rounds), and the third pass on the input surfaces,
+> [`security-preaudit-workspace-2026-12-01-surfaces.md`](security-preaudit-workspace-2026-12-01-surfaces.md)
+> (`W461` to `W481`). Each finding keeps its identifier, its evidence and its path in its addendum.
+> This file restates none of them.
 
 This report serves the MVP Story "A security pre-audit of the workspace outside the call path". It
-counts the findings of the two addenda, groups them by cause into stories of `ambre-roadmap.md`,
+counts the findings of the three addenda, groups them by cause into stories of `ambre-roadmap.md`,
 records the decisions of the owner, and lists what no reader covered. It fixes nothing and ticks no
 box.
 
-Tree of both addenda: `ccr-cd7c4606-wmq4hy` at `1808a33`. Nothing was built or run: every finding
-comes from a read of the code.
+Tree of the first two addenda: `ccr-cd7c4606-wmq4hy` at `1808a33`. Tree of the third: the same
+branch at `f95c5cb`. Nothing was built or run: every finding comes from a read of the code.
 
 ## Summary
 
@@ -19,7 +21,8 @@ comes from a read of the code.
 | :-- | :-- | :-- | :-- | :-- |
 | Applications (`W408` to `W460`) | 8 | 14 | 22 | 9 |
 | Relay, both rounds (`W600` to `W643`) | 3 | 13 | 28 | 0 |
-| **Total** | **11** | **27** | **50** | **9** |
+| Input surfaces (`W461` to `W481`) | 0 | 8 | 9 | 4 |
+| **Total** | **11** | **35** | **59** | **13** |
 
 The relay addendum also lists 33 notes with no identifier. They carry no story; each stays in its
 addendum. `W602` is high on a cloud host and medium elsewhere, and counts as high here.
@@ -38,6 +41,10 @@ in four groups:
   origin of the page (`W601`), and the TURN server relays into the private networks of the host
   (`W602`).
 
+The third addendum holds no high finding. Its medium findings add to two causes below: a paste, an
+import, an export, a message or a canvas path that a peer sizes (`W461`, `W462`, `W464`, `W466`,
+`W467`, `W474`, `W480`), and a display name that passes for another member (`W473`).
+
 ## Causes that repeat
 
 The count of this pre-audit is close to that of each earlier pass. Fixed one by one, the findings
@@ -47,7 +54,7 @@ own that fixes the cause:
 1. **A peer sizes an allocation or a walk.** A formula, a path outline, a mark span, a merged
    region, a removed container and a glyph each let a peer exhaust the Logic or the UI thread. The
    fuzz targets feed decoders alone and catch a panic, not a cost. The story "A document state a
-   peer writes is read within budget, held by fuzzing" holds 18 findings, four of them high.
+   peer writes is read within budget, held by fuzzing" holds 29 findings, four of them high.
 2. **An author is a text the writer fills.** Murmure alone checks an operation against its
    signer. The story "Every application checks each operation against its signer" makes that check
    one layer for every application.
@@ -71,12 +78,12 @@ writing, and each of its high findings is a contract row that reads `verified`.
 
 | Story | Findings | Highest |
 | :-- | :-- | :-- |
-| A document state a peer writes is read within budget, held by fuzzing | `W409`, `W410`, `W435`, `W436`, `W437`, `W438`, `W440`, `W441`, `W445`, `W446`, `W447`, `W452`, `W453`, `W455`, `W456`, `W457`, `W458`, `W460` | high |
+| A document state a peer writes is read within budget, held by fuzzing | `W409`, `W410`, `W435`, `W436`, `W437`, `W438`, `W440`, `W441`, `W445`, `W446`, `W447`, `W452`, `W453`, `W455`, `W456`, `W457`, `W458`, `W460`, `W461`, `W462`, `W464`, `W466`, `W467`, `W468`, `W470`, `W471`, `W474`, `W476`, `W480` | high |
 | Every application checks each operation against its signer | `W411`, `W430`, `W431`, `W442`, `W454` | high |
 | Every path that installs or seals under a key runs the checks of an open | `W600`, `W606`, `W613`, `W616`, `W627`, `W628` | high |
 | One signed delta on a meta document breaks no channel | `W420` | high |
 | A catalogue entry opens only the channel it names | `W448` | high |
-| The object store answers under an origin of its own | `W601` | high |
+| The object store answers under an origin of its own | `W601`, `W481` | high |
 | The TURN server and the web server of the stack reach no private address | `W602`, `W611` | high |
 | A confirmed snapshot is the blob its confirmer read | `W607`, `W608`, `W632`, `W633` | medium |
 | A sign-out leaves nothing that a later user of the device resumes or reads | `W415`, `W416`, `W417`, `W419`, `W451`, `W626` | medium |
@@ -86,8 +93,9 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | The settings marker and the role gate hold against the relay | `W429`, `W432`, `W434`, `W444` | medium |
 | An embed consent names the host the browser loads and the account that gave it | `W418`, `W443` | medium |
 | A deployment proves the client it serves | `W609`, `W610`, `W619`, `W620` | medium |
+| A name in Murmure passes for no other member, mention or message | `W473`, `W475`, `W477`, `W478`, `W479` | medium |
 | A secret leaves no unwiped copy | `W459`, `W636` | low |
-| A paste and an export carry no payload of another origin | `W412`, `W413`, `W414`, `W439` | low |
+| A paste and an export carry no payload of another origin | `W412`, `W413`, `W414`, `W439`, `W463`, `W465`, `W469`, `W472` | low |
 | The self-hosting stack holds its secrets, its proxies and its link key | `W621`, `W622`, `W623`, `W624`, `W625` | low |
 | The Sync worker takes no address, clock or count from the relay unchecked | `W612`, `W629`, `W630`, `W631`, `W634`, `W635` | low |
 | A sign-in state holds one provider and one person | `W614`, `W615`, `W617` | low |
@@ -123,6 +131,14 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | `W449` | medium | apps | A "not found" of the relay makes a member sign that amendments were folded | A thread name and its erasure hold against a hostile writer and the relay |
 | `W452` | medium | apps | A merged region over a ragged table lists rows times columns | A document state a peer writes is read within budget, held by fuzzing |
 | `W458` | medium | apps | A glyph wider than the atlas takes a place past its edge, and the upload panics the UI thread | A document state a peer writes is read within budget, held by fuzzing |
+| `W461` | medium | surfaces | A pasted HTML table of empty rows mints 64 cells for each four bytes | A document state a peer writes is read within budget, held by fuzzing |
+| `W462` | medium | surfaces | The export walk of Prose recurses once per nested list item or cell | A document state a peer writes is read within budget, held by fuzzing |
+| `W464` | medium | surfaces | One far cell sizes the dense grid of a CSV export and the pages of a PDF export | A document state a peer writes is read within budget, held by fuzzing |
+| `W466` | medium | surfaces | An imported file adds any count of connectors | A document state a peer writes is read within budget, held by fuzzing |
+| `W467` | medium | surfaces | An import rebuilds every group once per group and once per frame | A document state a peer writes is read within budget, held by fuzzing |
+| `W473` | medium | surfaces | A display name takes any character, and passes for another member or for a message | A name in Murmure passes for no other member, mention or message |
+| `W474` | medium | surfaces | One message with many picture attachments makes each viewer fetch and decode them all | A document state a peer writes is read within budget, held by fuzzing |
+| `W480` | medium | surfaces | The canvas tessellates a path of any size or value, and grows its GPU buffers with no cap | A document state a peer writes is read within budget, held by fuzzing |
 | `W603` | medium | relay | An owner deletes one document of a channel, and every later removal of that channel fails | A member route takes only the document it is meant for |
 | `W604` | medium | relay | The relay keeps the first erasure of a thread name and drops a later one in silence | A thread name and its erasure hold against a hostile writer and the relay |
 | `W605` | medium | relay | A writer names threads faster than an owner can erase them, and its revoke never completes | A thread name and its erasure hold against a hostile writer and the relay |
@@ -158,6 +174,15 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | `W455` | low | apps | Each read of a block walks its whole chain of parents | A document state a peer writes is read within budget, held by fuzzing |
 | `W456` | low | apps | Four walks are quadratic on counts a peer chooses | A document state a peer writes is read within budget, held by fuzzing |
 | `W459` | low | apps | The passphrase prompt of a sealed file keeps the passphrase in plain signals | A secret leaves no unwiped copy |
+| `W465` | low | surfaces | The XLSX export writes any Excel formula that a peer stores behind the verbatim marker | A paste and an export carry no payload of another origin |
+| `W468` | low | surfaces | The pictures of one import share no decode budget, on the Logic thread | A document state a peer writes is read within budget, held by fuzzing |
+| `W469` | low | surfaces | An export embeds the stored thumbnail bytes that the board never showed | A paste and an export carry no payload of another origin |
+| `W470` | low | surfaces | The deck import takes a rotation that is not finite | A document state a peer writes is read within budget, held by fuzzing |
+| `W471` | low | surfaces | The media cache evicts no entry that is still loading | A document state a peer writes is read within budget, held by fuzzing |
+| `W475` | low | surfaces | The text of a link can name another address than its target | A name in Murmure passes for no other member, mention or message |
+| `W476` | low | surfaces | The mention lookup of a row is quadratic, on each paint | A document state a peer writes is read within budget, held by fuzzing |
+| `W477` | low | surfaces | A member named `channel` reads as the `@channel` mention | A name in Murmure passes for no other member, mention or message |
+| `W478` | low | surfaces | The name of a member comes from the first space that lists the member | A name in Murmure passes for no other member, mention or message |
 | `W612` | low | relay | A light subscription takes its writers and its key from the relay | The Sync worker takes no address, clock or count from the relay unchecked |
 | `W613` | low | relay | A departure signs after the log the relay serves | Every path that installs or seals under a key runs the checks of an open |
 | `W614` | low | relay | A sign-in state names no provider, and its take is two commands | A sign-in state holds one provider and one person |
@@ -195,6 +220,10 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | `W451` | info | apps | The sign-out of the Murmure runtime leaves the pending `meta` asks | A sign-out leaves nothing that a later user of the device resumes or reads |
 | `W457` | info | apps | A stored picture size is not held to the display bound, and each reader writes repairs | A document state a peer writes is read within budget, held by fuzzing |
 | `W460` | info | apps | A few client log lines print a text a peer wrote | A document state a peer writes is read within budget, held by fuzzing |
+| `W463` | info | surfaces | A plaintext `.ambre` file carries the whole history of the document | A paste and an export carry no payload of another origin |
+| `W472` | info | surfaces | A JPEG keeps its metadata, the place of the photograph included | A paste and an export carry no payload of another origin |
+| `W479` | info | surfaces | A body can fake the marker of an edit | A name in Murmure passes for no other member, mention or message |
+| `W481` | info | surfaces | The policy of a worker opens every connection, and `'self'` admits what the object store serves | The object store answers under an origin of its own |
 
 ## The self-hosting stack
 
@@ -221,21 +250,19 @@ story schedules them.
 
 ## Coverage left
 
-The "Not read" sections of both addenda are long. They carry no verdict, and they are the scope
-left to the MVP Story "A security pre-audit of the workspace outside the call path". The parts
-with the most exposure are the surfaces that read foreign bytes or bytes a peer writes:
+The third addendum read the surfaces that the first two left: the pastes, imports and exports of
+the three editors, the Murmure UI, the bus and the gated handlers, the canvas, residency and the
+content security policy. Its section "Not read" is the scope still left to the MVP Story "A
+security pre-audit of the workspace outside the call path". The parts with the most exposure are:
 
-- the paste and the exports of Trame, the imports and exports of Toile, and the HTML paste, the
-  converter and the export escaping of Prose;
-- the Murmure UI that renders names and search results, and the bodies of `ambre-bus`;
-- the handlers of the commands the role gate of `ambre-logic` lets through;
-- the tessellation of `ambre-canvas` and `ambre-draw` on coordinates that are not finite;
-- `ambre-logic/src/residency.rs`, and the binary import of `loro-internal`;
+- the writers of Word and ODT in Prose, which take the form of `W462`;
+- the formula compiler and the functions of Trame, and its conditional formats and charts;
+- the key and pointer handlers of the Murmure UI, and the caps of its logic side;
+- the text code of `ambre-draw`, whose `unwrap` and index sites carry no verdict;
+- the third-party sources `lyon`, `wgpu`, `usvg`, `html5ever` and the binary import of
+  `loro-internal`;
 - the test modules of `ambre-sync` and `ambre-server`, and the unread ranges of `updates.rs`,
-  `lib.rs`, `websocket.rs` and `channels.rs`;
-- the content security policy of the page (`scripts/trunk_post_build.py`).
-
-A third pass on these surfaces waits for the owner's decision.
+  `lib.rs`, `websocket.rs` and `channels.rs`.
 
 ## Disclosure after the first release
 
