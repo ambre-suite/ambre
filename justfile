@@ -1005,7 +1005,8 @@ chart-test:
 
 # `SRV-356`: the chart test of a release, on a kind cluster of its own. It
 # verifies the provenance of each image of LIST by its digest, against the tag
-# REF and the commit SHA, then pulls it, then installs the chart. The
+# REF and the commit SHA, then pulls it and saves it for one platform, then
+# loads each archive into kind (`SRV-376`), then installs the chart. The
 # released client signs in by no bare name (`ZK-045`), so the browser tier
 # stays on `just chart-test`. The released web image pins no link key: its pod
 # patches the fresh key of the test Secret into a copy of the client
@@ -1014,12 +1015,14 @@ chart-test:
 chart-test-release LIST REF SHA:
     #!/usr/bin/env bash
     set -euo pipefail
-    python3 scripts/image_provenance.py pull "{{LIST}}" --source-ref "{{REF}}" --source-digest "{{SHA}}"
+    archives=target/release-images
+    rm -rf "$archives"
+    python3 scripts/image_provenance.py pull "{{LIST}}" --source-ref "{{REF}}" --source-digest "{{SHA}}" --archives "$archives"
     kube="--context kind-ambre-chart"
     kind delete cluster --name ambre-chart
     kind create cluster --name ambre-chart --config deploy/chart/test/kind.yaml --wait 180s
     trap 'status=$?; [ $status -eq 0 ] || { kubectl $kube get pods -o wide; kubectl $kube describe pods | tail -n 80; }; kind delete cluster --name ambre-chart; exit $status' EXIT
-    kind load docker-image --name ambre-chart ambre-relay:local ambre-sfu:local ambre-web:local ambre-init:local
+    for archive in "$archives"/ambre-relay.tar "$archives"/ambre-sfu.tar "$archives"/ambre-web.tar "$archives"/ambre-init.tar; do kind load image-archive --name ambre-chart "$archive"; done
     sh deploy/chart/secret.sh ambre-test | kubectl $kube apply -f -
     helm --kube-context kind-ambre-chart install ambre deploy/chart/ambre -f deploy/chart/test/values.yaml --wait --timeout 15m
     for _ in $(seq 60); do curl -skf -o /dev/null https://localhost/api/auth/config && break; sleep 5; done

@@ -21,14 +21,27 @@ fails on each of these:
 * a release whose chart test does not verify the images, or a chart pushed
   before that test passes (`SRV-356`);
 * a chart test of a release that loads or pulls an image before the
-  verification of `pull`, or pulls one outside it (`SRV-356`).
+  verification of `pull`, or pulls one outside it (`SRV-356`);
+* a chart test of a release that loads an image into kind by its name, or
+  loads no archive of `pull` (`SRV-376`).
 
 `verify LIST --source-ref REF --source-digest SHA` verifies each image of LIST,
 one `registry/repository/name@sha256:...` per line, as `ambre-images.txt` on a
-release lists them. `pull` with the same arguments verifies every image first,
-then pulls each one by its digest and tags it `ambre-<name>:local`, the name
-the values of the chart test read. A line that names a tag and no digest fails
-before any call: a tag moves, a digest does not.
+release lists them. `pull` with the same arguments and `--archives DIR`
+verifies every image first, then pulls each one by its digest and tags it
+`ambre-<name>:local`, the name the values of the chart test read. It then
+writes each one into `DIR/ambre-<name>.tar` with `docker save`, for the
+platform of the release alone, and the recipe hands each archive to
+`kind load image-archive`. A line that names a tag and no digest fails before
+any call: a tag moves, a digest does not.
+
+Why an archive, and why one platform (`SRV-376`): under the containerd image
+store of Docker, a pulled image is the index of the registry. That index also
+names the provenance manifest of `docker/build-push-action`, whose blobs the
+pull never fetches. `kind load docker-image` then exports the whole index, and
+the import on the node fails on a missing blob. `docker save --platform` writes
+the one manifest the pull fetched. An engine older than that flag has no such
+store, so a plain `docker save` is its fallback.
 
 The verification is `gh attestation verify`, against this repository, the
 release workflow, the ref and the commit of the release. It reads the bundle
@@ -67,6 +80,12 @@ RECIPE = "chart-test-release"
 PULL = "scripts/image_provenance.py pull"
 # The steps of a recipe that put an image on the cluster or on the runner.
 LOADS = ("kind load", "docker pull", "helm install", "helm --kube-context")
+# The one load of the recipe: the archives that `pull` writes (`SRV-376`).
+LOAD_ARCHIVE = "kind load image-archive"
+LOAD_BY_NAME = "kind load docker-image"
+# The platform of the runner that builds each image of the release: the images
+# job names no other, so the archive holds this manifest alone.
+PLATFORM = "linux/amd64"
 SIGNING = ("id-token", "attestations")
 
 IMAGE = re.compile(r"^(?P<repo>[a-z0-9.-]+(?::[0-9]+)?(?:/[a-z0-9._-]+)+?)/(?P<name>[a-z0-9-]+)@sha256:[0-9a-f]{64}$")
@@ -196,6 +215,12 @@ def check_install(release: dict, justfile: str) -> list[str]:
             faults.append(f"justfile: `{RECIPE}` pulls an image outside `{PULL}`")
         elif any(load in line for load in LOADS) and (verify is None or i < verify):
             faults.append(f"justfile: `{RECIPE}` loads an image before `{PULL}` verifies it")
+        if LOAD_BY_NAME in line:
+            faults.append(f"justfile: `{RECIPE}` loads an image by its name, not from the archive of `{PULL}`")
+    if verify is not None and "--archives" not in body[verify]:
+        faults.append(f"justfile: `{RECIPE}` runs `{PULL}` with no `--archives`")
+    if not any(LOAD_ARCHIVE in line for line in body):
+        faults.append(f"justfile: `{RECIPE}` loads no archive with `{LOAD_ARCHIVE}`")
     return faults
 
 
@@ -259,13 +284,26 @@ def verify(refs: list[tuple[str, str]], source_ref: str, source_digest: str, run
     return 1 if failed else 0
 
 
-def pull(refs: list[tuple[str, str]], source_ref: str, source_digest: str, run: Run) -> int:
-    """Pulls each image by its digest, once every image of the list verifies."""
+def save_commands(name: str, archive: Path) -> list[list[str]]:
+    """The `docker save` of one tagged image, then its fallback on an older engine."""
+    return [
+        ["docker", "save", "--platform", PLATFORM, "-o", str(archive), name],
+        ["docker", "save", "-o", str(archive), name],
+    ]
+
+
+def pull(refs: list[tuple[str, str]], source_ref: str, source_digest: str, archives: Path, run: Run) -> int:
+    """Pulls each image by its digest and saves its archive, once every image verifies."""
     if verify(refs, source_ref, source_digest, run) != 0:
         return 1
+    archives.mkdir(parents=True, exist_ok=True)
     for ref, name in refs:
-        if run(["docker", "pull", ref]) != 0 or run(["docker", "tag", ref, f"ambre-{name}:local"]) != 0:
+        local = f"ambre-{name}:local"
+        if run(["docker", "pull", "--platform", PLATFORM, ref]) != 0 or run(["docker", "tag", ref, local]) != 0:
             print(f"image-provenance: {ref} did not pull", file=sys.stderr)
+            return 1
+        if not any(run(cmd) == 0 for cmd in save_commands(local, archives / f"ambre-{name}.tar")):
+            print(f"image-provenance: {ref} did not save", file=sys.stderr)
             return 1
     return 0
 
@@ -278,10 +316,11 @@ def system(cmd: list[str]) -> int:
 def main(argv: list[str], run: Run = system) -> int:
     if argv[:1] == ["check"]:
         return check()
-    if argv[:1] in (["verify"], ["pull"]) and len(argv) == 6 and argv[2] == "--source-ref" and argv[4] == "--source-digest":
-        refs = images(Path(argv[1]).read_text())
-        act = verify if argv[0] == "verify" else pull
-        return act(refs, argv[3], argv[5], run)
+    sourced = len(argv) >= 6 and argv[2] == "--source-ref" and argv[4] == "--source-digest"
+    if argv[:1] == ["verify"] and sourced and len(argv) == 6:
+        return verify(images(Path(argv[1]).read_text()), argv[3], argv[5], run)
+    if argv[:1] == ["pull"] and sourced and len(argv) == 8 and argv[6] == "--archives":
+        return pull(images(Path(argv[1]).read_text()), argv[3], argv[5], Path(argv[7]), run)
     print(__doc__, file=sys.stderr)
     return 2
 
