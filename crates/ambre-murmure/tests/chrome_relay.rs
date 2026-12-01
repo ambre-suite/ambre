@@ -22,7 +22,7 @@ use ambre_core::index::Pos;
 use ambre_core::{Point, Px, View};
 use ambre_murmure::chrome::{
     ChannelMentionConfirm, DeleteConfirm, EmojiPicker, KeyList, MarkBarPanel, MentionPanel,
-    MurmureHandler, MurmureRelay, Notice, PageVisibility, SearchBox, SpaceList,
+    MurmureHandler, MurmureRelay, Notice, PageVisibility, SearchBox, SpaceList, SpaceScreen,
     UnprovenThreadsConfirm, coverage,
 };
 use ambre_murmure::message::{
@@ -484,6 +484,7 @@ fn a_space_with(
         space_id: space,
         event: SpaceEvent::Catalogue {
             name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Acme").unwrap()),
+            mark: None,
             role: Role::Viewer,
             categories: Vec::new(),
             channels: vec![CatalogueEntry {
@@ -1956,7 +1957,10 @@ impl Spaces {
         document().body().unwrap().append_child(&root).unwrap();
         let mount: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
         let handle = leptos::mount::mount_to(mount, move || {
-            view! { <SpaceList relay=relay send=send now=Callback::new(|()| Spaces::NOW) /> }
+            view! {
+                <SpaceList relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
+                <SpaceScreen relay=relay send=send now=Callback::new(|()| Spaces::NOW) />
+            }
         });
         Self {
             root,
@@ -1972,6 +1976,7 @@ impl Spaces {
             space_id: space,
             event: SpaceEvent::Catalogue {
                 name: Some(ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap()),
+                mark: None,
                 role,
                 categories: Vec::new(),
                 channels: Vec::new(),
@@ -1987,20 +1992,46 @@ impl Spaces {
             .map(|el| el.dyn_into().unwrap())
     }
 
-    fn names(&self) -> Vec<String> {
-        let list = self
-            .root
-            .query_selector_all(".murmure-space-switch .ambre-select-option > span:first-of-type")
-            .unwrap();
-        (0..list.length())
-            .filter_map(|i| list.item(i)?.text_content())
-            .collect()
-    }
-
-    /// The names of the spaces the switcher lists (`MURMURE-711`).
+    /// The names of the spaces the switcher lists (`MURMURE-711`): the list opens, is read,
+    /// and closes.
     async fn listed(&self) -> Vec<String> {
         settle().await;
-        self.names()
+        let button = self.find(".murmure-space-button").unwrap();
+        button.click();
+        settle().await;
+        let list = self
+            .root
+            .query_selector_all(".murmure-space-row-name")
+            .unwrap();
+        let names = (0..list.length())
+            .filter_map(|i| list.item(i)?.text_content())
+            .collect();
+        button.click();
+        settle().await;
+        names
+    }
+
+    /// Types `text` into the name field of the screen that creates a space, and submits its
+    /// form, as Enter does.
+    async fn create(&self, text: &str) {
+        self.relay.open_space_screen();
+        settle().await;
+        let field: web_sys::HtmlInputElement = self
+            .find(".murmure-new-space-field")
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        field.set_value(text);
+        field
+            .dispatch_event(&web_sys::Event::new("input").unwrap())
+            .unwrap();
+        let form: web_sys::HtmlFormElement = self
+            .find("form.murmure-new-space")
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        form.request_submit().unwrap();
+        settle().await;
     }
 
     /// Opens the control of `class`, types `text` and submits it.
@@ -2035,46 +2066,39 @@ impl Drop for Spaces {
 
 /// The sidebar offers a signed-in user a control that creates a space, and
 /// the new space shows once the Logic thread lists it (`MURMURE-583`). A
-/// blank name sends nothing and keeps the form open.
+/// blank name sends nothing and keeps the screen open.
 #[wasm_bindgen_test]
 async fn a_space_created_from_the_sidebar_shows_in_it() {
     let owner = Owner::new();
     let spaces = Spaces::mount(&owner);
-    assert!(spaces.names().is_empty());
+    assert!(spaces.listed().await.is_empty());
 
-    spaces.submit("murmure-new-space", "   ").await;
+    spaces.create("   ").await;
     assert!(spaces.take().is_empty(), "a blank name creates nothing");
-    assert!(spaces.find(".murmure-new-space-field").is_some());
+    assert_eq!(
+        spaces.relay.space_screen.get_untracked(),
+        ambre_chrome::Openness::Open
+    );
 
-    let field: web_sys::HtmlInputElement = spaces
-        .find(".murmure-new-space-field")
-        .unwrap()
-        .dyn_into()
-        .unwrap();
-    field.set_value("Acme");
-    field
-        .dispatch_event(&web_sys::Event::new("input").unwrap())
-        .unwrap();
-    spaces
-        .find(".murmure-new-space button[type=submit]")
-        .unwrap()
-        .click();
-    settle().await;
+    spaces.create("Acme").await;
     let sent = spaces.take();
-    let (space_id, name, now) = match sent.as_slice() {
+    let (space_id, name, mark, now) = match sent.as_slice() {
         [
             LogicCommand::CreateSpace {
                 space_id,
                 name,
+                mark,
                 now,
             },
-        ] => Some((*space_id, name.clone(), *now)),
+        ] => Some((*space_id, name.clone(), mark.clone(), *now)),
         _ => None,
     }
     .expect("one space created");
     assert_eq!((name.as_str(), now), ("Acme", Spaces::NOW));
-    assert!(
-        spaces.find(".murmure-new-space-field").is_none(),
+    assert_eq!(mark.initials.as_str(), "AC");
+    assert_eq!(
+        spaces.relay.space_screen.get_untracked(),
+        ambre_chrome::Openness::Closed,
         "a sent form closes"
     );
 

@@ -88,12 +88,33 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-304` | `POST` | A client that finds an expired segment MUST remove it from the `segments` list, and show where the history now starts. | this spec section 3; `MURMURE-219` | not built | unbuilt -- lands with the `Space retention` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-317` | `FRAME` | Setting the retention MUST NOT change a key or a membership. | this spec section 3 | not built | unbuilt -- lands with the `Space retention` Story (`ambre-roadmap.md` E5) | unimplemented |
 
+### 1.8 The screen of a space
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-764` | `OBS` | The screen MUST show the way to create a space above the way to join one. | this spec section 3, one screen to create or join | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-769` | `OBS` | Given a whole link, the screen MUST show the pin of the inviter it carries before the join. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_murmure::ui::space_screen::tests::a_link_reads_no_pin_cut_or_whole`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-773` | `OBS` | The sidebar of a space with no channel MUST say so, and offer to create a channel and to invite people, as the role allows. | this spec section 3, one screen to create or join; `MURMURE-584`, `MURMURE-585` | `ambre_app::shell::murmure_regions::an_empty_space_says_so_and_offers_its_controls` -- wasm tier | none | verified |
+| `MURMURE-774` | `OBS` | Under the phone width, the screen MUST take the whole view, with a way back. | this spec section 3, one screen to create or join; `features/ambre-spec-murmure-layout.md`, `MURMURE-160` | `ambre_app::shell::murmure_regions::a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view` -- wasm tier | none | verified |
+
+### 1.9 Create or join from the screen
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-765` | `POST` | The initials of a new space MUST follow its name until the user types initials of their own. | this spec section 3, one screen to create or join | `ambre_murmure::ui::space_screen::tests::the_initials_follow_the_name_until_the_user_types_their_own`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-766` | `FAIL` | Given a blank name, the create button MUST stay off, and given a blank link, the join button MUST stay off. | this spec section 3, one screen to create or join; `MURMURE-583` | `ambre_murmure::ui::space_screen::tests::a_blank_name_or_link_keeps_its_button_off`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
+| `MURMURE-767` | `POST` | Creating a space from the screen MUST store its initials and its colour in the space document, and show the new space. | this spec section 3, one screen to create or join; `MURMURE-583`, `MURMURE-770` | `ambre_murmure::logic::space_tests::a_marked_space_stores_its_initials_and_its_colour_for_every_member`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier, the command carries the mark and the space shows | none | verified |
+| `MURMURE-768` | `FAIL` | Given a link whose pin is cut short, the screen MUST say so and join nothing. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_murmure::ui::space_screen::tests::a_link_reads_no_pin_cut_or_whole`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier, nothing is sent | none | verified |
+| `MURMURE-771` | `POST` | A join MUST open Murmure at the link, as following the link does. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_belt::murmure::tests::a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not` -- browser tier, the joined space shows and its channel reads | none | verified |
+| `MURMURE-772` | `FAIL` | Given a joined link after which the user holds no new space, the screen MUST say that the invite no longer opens a space. | this spec section 3, one screen to create or join | `ambre_murmure::ui::space_screen::tests::a_join_after_which_no_new_space_opens_says_so`; `ambre_belt::murmure::tests::a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not` -- browser tier | none | verified |
+| `MURMURE-776` | `FRAME` | Typing in the screen MUST NOT send anything: only a press of create or of join acts. | this spec section 3, one screen to create or join | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier: the typed name, initials, colour and link send nothing | none | verified |
+
 * **Budget.** a leave costs one rotation per public channel, bounded by the space leave row of
   `ambre-spec-budgets.md section 1`. Each member who stays costs one exchange for all those
   rotations (`MURMURE-671`).
 * **Boundary.** the catalogue and every key in it are sealed with the space document (`ZK-001`).
   The relay holds the public flag and the space of each channel (`ZK-015`).
-* **Verification.** 36 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
+* **Verification.** 47 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
   and the relay's database tier hold a new space, the catalogue and a signed self-join. The relay's
   database tier holds the leave and the delete, and the wasm tier the controls of the sidebar. The
   Sync worker and the Logic thread hold the key rotation on a leave. The guest and the retention are
@@ -198,6 +219,23 @@ admin therefore re-keys exactly the channels whose entry names an older space ke
 leaves first hands the owner role to the first editor by id, or else the first viewer
 (`MURMURE-258`).
 
+**One screen to create or join.** The last row of the switcher opens both ways, create above
+join (`MURMURE-764`). Create takes a name, initials that follow the name until the user types
+their own (`MURMURE-765`), and a colour. A blank field keeps its button off (`MURMURE-766`).
+The space document keeps the mark, so every member reads it (`MURMURE-767`). Typing sends
+nothing (`MURMURE-776`).
+
+The new space shows at once. Its sidebar says it has no channel, and offers the controls its role
+allows (`MURMURE-773`). The content keeps its channel, as a switch of space does (`MURMURE-713`).
+
+Join takes the link the owner sent, whose end carries the pin of the inviter (`SYNC-236`). A cut
+pin says so and joins nothing (`MURMURE-768`). A whole pin shows before the join (`MURMURE-769`).
+The join opens Murmure at the link, as following it does (`MURMURE-771`).
+
+The page cannot read which space a pin opens. So it notes the spaces it held, and a join that
+adds none says that the invite no longer opens a space (`MURMURE-772`). On a phone the screen
+takes the whole view, with a way back (`MURMURE-774`).
+
 **Code.** `ambre-murmure` holds the space document and its catalogue. `ambre-logic` opens a space
 and lists a channel. `ambre-sync` seals, unseals and wraps the keys. The relay registers a channel
 and accepts a self-join.
@@ -208,7 +246,7 @@ and accepts a self-join.
 
 | Trigger | Behaviour |
 |---|---|
-| create a space, from the sidebar | a new space, with its creator as owner, listed in the sidebar |
+| create or join a space, the last row of the switcher | one screen: a new space by name and mark, with its creator as owner, or a join by the invite link |
 | create a public channel, from the space in the sidebar | an owner or an editor lists a new channel, which opens at once |
 | invite a user into a space, from the space in the sidebar | the owner names an email, and the user joins the space document once the key check passes. The owner sends the invitee the link the invite copies, and the invitee opens Murmure from it (`ambre-spec-membership.md`, `SYNC-235`) |
 | the catalogue of a space | the public channels, grouped by category, joined ones marked |

@@ -28,19 +28,24 @@ pub fn CommandSearch(
     command: &'static Command,
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
+    /// The words of an application whose palette goes to more than commands, in place of
+    /// [`SEARCH_LABEL`].
+    #[prop(optional_no_strip)]
+    label: Option<&'static str>,
 ) -> impl IntoView {
     let id = command.id;
+    let label = label.unwrap_or_else(|| ambre_commands::shown(&SEARCH_LABEL));
     view! {
         <button
             class="ambre-command-search"
-            aria-label=ambre_commands::shown(&SEARCH_LABEL)
+            aria-label=label
             aria-haspopup="dialog"
             aria-keyshortcuts=command.chord().map(|c| c.to_string())
             data-reach=Reach::Command(id).marker()
             on:click=move |_| on_command.run(id)
         >
             <leptos_icons::Icon icon=icondata::LuSearch />
-            <span class="ambre-command-search-label">{ambre_commands::shown(&SEARCH_LABEL)}</span>
+            <span class="ambre-command-search-label">{label}</span>
             {command.chord().map(|binding| view! { <crate::Kbd binding=binding /> })}
         </button>
     }

@@ -361,6 +361,19 @@ fn root_reading(
         {
             Some(format!("named {:?}", reader.space.name()?.as_str()))
         }
+        (Root::Space, DocumentKind::Space)
+            if key.and_then(SpaceKey::parse) == Some(SpaceKey::Initials) =>
+        {
+            Some(format!(
+                "marked {:?}",
+                reader.space.mark()?.initials.as_str()
+            ))
+        }
+        (Root::Space, DocumentKind::Space)
+            if key.and_then(SpaceKey::parse) == Some(SpaceKey::Colour) =>
+        {
+            Some(format!("marked on {:?}", reader.space.mark()?.colour))
+        }
         (Root::Categories, DocumentKind::Space) => category_reading(reader, stored),
         (Root::Catalogue, DocumentKind::Space) => catalogue_reading(reader, stored),
         _ => None,

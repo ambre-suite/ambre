@@ -53,5 +53,6 @@ pub use logic::watchers::{Sample, TICK_PERIOD, TYPING_EXPIRY, TYPING_REFRESH, Wa
 pub use ui::layout::{MessageRef, MurmurePane, Region};
 pub use ui::sidebar::{
     Activity, DrawnSection, Folding, Folds, HiddenMark, Kept, LiveCall, LiveCalls, PhoneTab,
-    Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceHead, SpaceRanks, fold,
+    ShownMark, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceActivity, SpaceHead,
+    SpaceRanks, fold,
 };

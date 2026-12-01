@@ -26,6 +26,7 @@ pub mod failure;
 /// The interop vocabulary every application shares: the formats, the outcomes,
 /// the reports and the answers of an import or an export.
 pub mod interop;
+pub mod invite_link;
 pub mod locale;
 /// The typed catalogue of the user settings, and the boot hint.
 pub mod settings;

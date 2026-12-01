@@ -470,12 +470,17 @@ pub(crate) fn amended(state: &ChannelState) -> (Id<Segment>, Id<Document>) {
     (segment, amendments)
 }
 
-/// A space that reaches every key the schema declares: a name, a category,
-/// and a listed channel with a topic and a category.
+/// A space that reaches every key the schema declares: a name, a mark, a
+/// category, and a listed channel with a topic and a category.
 pub(crate) fn space_of_every_key(channel: &ChannelState) -> SpaceState {
-    let mut space = SpaceState::create(
+    let mark = ambre_bus::SpaceMark {
+        initials: ambre_core::Validated::<ambre_bus::SpaceInitials>::parse("AC").expect("initials"),
+        colour: ambre_bus::SpaceColour::Teal,
+    };
+    let mut space = SpaceState::create_marked(
         Id::<Space>::mint(),
         &crate::logic::fit_name("Acme"),
+        Some(&mark),
         Instant::<Authored>::new(1_700_000_000_000),
     )
     .expect("create");
@@ -670,7 +675,8 @@ fn the_scaffold_a_build_writes_is_the_scaffold_frozen_for_its_version() {
 
 /// The canonical document of the version a step leaves: that version's
 /// layout, holding what the step rewrites. Each step reads its own, so a step
-/// added later never moves what an earlier one writes.
+/// added later never moves what an earlier one writes. Version 2 leaves a
+/// space with no mark, the one container its step concerns (`MURMURE-770`).
 fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
     match from.get() {
         // A version 1 segment: one root, its thread and its one receipt.
@@ -705,6 +711,27 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             .expect("a thread");
             root.insert(MessageKey::Receipt, SCENARIO_RECEIPT.to_hex())
                 .expect("a receipt");
+            doc.commit();
+            doc
+        }
+        2 => {
+            let space = SpaceState::create(
+                Id::<Space>::from_bytes([0x5A; 16]),
+                &crate::logic::fit_name("Acme"),
+                Instant::<Authored>::new(1_700_000_000_000),
+            )
+            .expect("create");
+            let doc = LoroDoc::new();
+            doc.import(
+                &space
+                    .doc()
+                    .export(ExportMode::Snapshot)
+                    .expect("a snapshot"),
+            )
+            .expect("the snapshot imports");
+            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64)
+                .expect("version 2");
             doc.commit();
             doc
         }

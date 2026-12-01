@@ -78,10 +78,33 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-717` | `POST` | A press on a tab MUST show its view in place of the channel list. | this spec section 3, the phone | `ambre_murmure::ui::sidebar::tests::a_tab_shows_its_view_in_place_of_the_list`; `ambre_app::shell::murmure_regions::the_bar_of_tabs_shows_on_the_phone_list_alone` -- wasm tier | none | verified |
 | `MURMURE-718` | `FRAME` | A press on a tab MUST NOT move a read cursor, nor write into a channel. | this spec section 3, the phone | `ambre_app::shell::murmure_regions::the_bar_of_tabs_shows_on_the_phone_list_alone` -- wasm tier: a tab sends nothing | none | verified |
 
+### 1.7 Draw the header and the sidebar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-752` | `OBS` | The header of a Murmure page MUST name Murmure after the Ambre mark. | this spec section 3, the look of the sidebar; `ambre-spec-shell.md section 2` | `ambre_app::shell::app_root::tests::a_murmure_header_names_murmure_and_goes_to_a_channel` -- wasm tier, a Toile header names no application | none | verified |
+| `MURMURE-753` | `OBS` | The search field of a Murmure header MUST read that it searches and goes to a channel. | this spec section 3, the look of the sidebar; `MURMURE-172` | `ambre_app::shell::app_root::tests::a_murmure_header_names_murmure_and_goes_to_a_channel` -- wasm tier, the words and the accessible name of the field | none | verified |
+| `MURMURE-754` | `OBS` | The space switcher MUST show the mark of the space shown before its name: its initials on its colour. | this spec section 3, the look of the sidebar; `MURMURE-711` | `ambre_murmure::ui::sidebar::tests::a_space_head_shows_its_mark_and_a_dot_while_a_channel_of_it_has_activity`; `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier | none | verified |
+| `MURMURE-755` | `OBS` | The open switcher MUST list each space with its mark, a tick on the space shown, a dot on another space with activity, and its chord. | this spec section 3, the look of the sidebar; `MURMURE-711`, `MURMURE-165` | `ambre_murmure::ui::sidebar::tests::a_space_head_shows_its_mark_and_a_dot_while_a_channel_of_it_has_activity`; `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier: the mark, the tick, the dot and the chord | none | verified |
+| `MURMURE-757` | `OBS` | Under the phone width, the switcher MUST head the channel list, and open the spaces on a sheet from the bottom edge. | this spec section 3, the look of the sidebar; `MURMURE-160` | `ambre_app::shell::murmure_regions::a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view` -- wasm tier, at 390 px | none | verified |
+| `MURMURE-758` | `OBS` | The head of a group MUST read its title in capitals. | this spec section 3, the look of the sidebar; `MURMURE-720` | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier | none | verified |
+| `MURMURE-759` | `OBS` | A public channel MUST show a hash before its name, a private channel a lock, and a direct message the avatar of its other member. | this spec section 3, the look of the sidebar; `MURMURE-163` | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier | none | verified |
+| `MURMURE-760` | `OBS` | A channel with activity MUST show its name in bold. | this spec section 3, the look of the sidebar; `MURMURE-165` | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier | none | verified |
+| `MURMURE-761` | `OBS` | The mentions of a channel MUST show on a badge of the mention colour, and its unread messages past them as a plain count. | this spec section 3, the look of the sidebar; `MURMURE-165` | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier, the badge on the mention token | none | verified |
+| `MURMURE-762` | `OBS` | The entry of the channel the view shows MUST sit on the surface colour, raised above the ground of the sidebar. | this spec section 3, the look of the sidebar | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier, the surface on the sunken ground and a shadow | none | verified |
+| `MURMURE-763` | `OBS` | Under the entry of the channel shown, a live call the page is not in MUST show that a call is in progress, and the time since it started. | this spec section 3, the look of the sidebar; `MURMURE-689` | `ambre_app::shell::murmure_regions::the_channel_shown_reads_since_when_its_call_runs` -- wasm tier | none | verified |
+
+### 1.8 Open the screen of a space
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-756` | `POST` | The last row of the open switcher MUST open the screen that creates or joins a space. | this spec section 3, the look of the sidebar; `features/ambre-spec-murmure-spaces.md section 4` | `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier | none | verified |
+| `MURMURE-775` | `FRAME` | Opening the list of spaces or the screen of a space MUST NOT send anything, show another space or move a read cursor. | this spec section 3, the look of the sidebar; `MURMURE-713` | `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier: the list and the screen open and send nothing | none | verified |
+
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 32 `verified`, 5 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 45 `verified`, 5 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -135,6 +158,30 @@ every space of the user (`MURMURE-711`). The sidebar groups the categories, the 
 and the channels to join of that space alone (`MURMURE-163`). The direct messages belong to no
 space, so every space shows them all. A choice in the switcher, or its chord, shows another space
 (`MURMURE-712`). The channel the view shows stays, and nothing opens or joins (`MURMURE-713`).
+
+**The look of the sidebar.** The header names Murmure after the Ambre mark (`MURMURE-752`). Its
+search field reads that it searches and goes to, since the palette lists the channels first
+(`MURMURE-753`). The switcher shows the mark of the space shown: its initials on its colour
+(`MURMURE-754`). Open, it lists each space with its mark, a tick, a dot and its chord
+(`MURMURE-755`).
+
+Its last row opens the screen that creates or joins a space (`MURMURE-756`). Neither opening
+sends anything (`MURMURE-775`).
+
+On a phone the switcher heads the channel list. Its spaces open on a sheet from the bottom edge,
+within reach of the thumb (`MURMURE-757`).
+
+Each group heads with its title in capitals (`MURMURE-758`). An entry starts with a hash, a lock
+or the avatar of the other member (`MURMURE-759`). Activity sets the name in bold
+(`MURMURE-760`). The mentions take a badge of the mention colour, the rest a plain count
+(`MURMURE-761`). The channel shown sits on the surface, above the sunken ground (`MURMURE-762`).
+Under it, a call the page is not in reads the time since its call message (`MURMURE-763`).
+
+| The mockup draws | The sidebar draws | Why |
+|---|---|---|
+| Followed threads, Unread and Bookmarks | nothing | no view behind them: `Followed threads` and `The personal sidebar` (`ambre-roadmap.md` V1) |
+| `Ctrl 1` to `Ctrl 9` | `Alt+Shift+1` to `Alt+Shift+9` | the browser takes `Ctrl` and a digit (`ambre-spec-murmure-keyboard.md section 5`) |
+| a forum icon | no forum | the `Forum channels` Story (`ambre-roadmap.md` V1) |
 
 **The rows of the shell.** Murmure fills the grid of `ambre-spec-chrome.md section 2` as below.
 

@@ -29,7 +29,7 @@ use ambre_core::crdt::CrdtName as _;
 ///
 /// Raise it in the commit that changes a key or a value type, and append the
 /// new section to `schema/shapes.txt`.
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(2);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
 
 pub(crate) use ambre_crdt::Fields;
 
@@ -105,6 +105,10 @@ ambre_core::crdt_names! {
     /// The keys of the `space` root.
     pub(crate) enum SpaceKey: FieldKey {
         Name = "name",
+        /// The initials of the mark of the space (`MURMURE-770`).
+        Initials = "initials",
+        /// The colour of the mark of the space, a word of `SpaceColour`.
+        Colour = "colour",
     }
 }
 
@@ -301,17 +305,26 @@ pub(crate) fn fields_of<K: ambre_core::crdt::FieldKey>(
 ///
 /// A document with no version reads as 0 (`SCHEMA-005`). No Murmure document
 /// was ever written without one, so the walk finds no step from 0 and
-/// refuses it. Version 1 is the first layout.
+/// refuses it. Version 1 is the first layout. Version 2 adds the fresh
+/// link receipts of a thread. Version 3 adds the mark of a space, two keys
+/// of its `space` map (`MURMURE-770`).
 ///
 /// A step writes no operation (`MURMURE-566`). Each member signs its own
 /// writes, and the check refuses a change under any other identity, so a
 /// migration's writes would never travel. A later step therefore reads the
 /// document as it is and keeps its stamp.
-pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
-    from: Version::new(1),
-    to: Version::new(2),
-    apply: fresh_receipts_v2,
-}];
+pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
+    SchemaMigration {
+        from: Version::new(1),
+        to: Version::new(2),
+        apply: fresh_receipts_v2,
+    },
+    SchemaMigration {
+        from: Version::new(2),
+        to: Version::new(3),
+        apply: space_mark_v3,
+    },
+];
 
 /// Version 1 to 2: a segment and an amendments document may hold the
 /// `thread_receipts` root (`MURMURE-739`).
@@ -319,6 +332,15 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
 /// The step writes nothing. A version 1 document holds no such root, and its
 /// one `thread_receipt` per root reads as a set of one.
 fn fresh_receipts_v2(_doc: &LoroDoc) -> Result<(), String> {
+    Ok(())
+}
+
+/// Version 2 to 3: the `space` map may carry the mark of the space
+/// (`MURMURE-770`).
+///
+/// The step writes nothing (`MURMURE-566`). An older space holds no mark. An
+/// absent mark draws the initials of the name, as version 2 drew no mark.
+fn space_mark_v3(_doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 

@@ -336,7 +336,7 @@ async fn run(plan: &Plan) -> Outcome {
             murmure::space_with_channel(first, SPACE, CHANNEL, second, second_page).await
         }
         _ => {
-            murmure::prompt(first, ".murmure-spaces", "murmure-new-space", SPACE).await;
+            murmure::prompt(first, "body", "murmure-new-space", SPACE).await;
             murmure::prompt(first, ".murmure-space", "murmure-new-channel", CHANNEL).await;
             murmure::open(first, CHANNEL).await;
         }

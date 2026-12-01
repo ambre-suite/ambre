@@ -81,6 +81,16 @@ pub struct ChromePalette {
     pub info: Color,
     pub on_accent: Color,
     pub mention: Color,
+    pub mark_amber: Color,
+    pub mark_brick: Color,
+    pub mark_rose: Color,
+    pub mark_violet: Color,
+    pub mark_blue: Color,
+    pub mark_ocean: Color,
+    pub mark_teal: Color,
+    pub mark_green: Color,
+    pub mark_ochre: Color,
+    pub mark_slate: Color,
 }
 
 pub const CHROME_LIGHT: ChromePalette = ChromePalette {
@@ -101,6 +111,16 @@ pub const CHROME_LIGHT: ChromePalette = ChromePalette {
     info: Color::from_rgba8(36, 103, 192, 255),
     on_accent: Color::from_rgba8(255, 255, 255, 255),
     mention: Color::from_rgba8(194, 58, 120, 255),
+    mark_amber: Color::from_rgba8(180, 83, 11, 255),
+    mark_brick: Color::from_rgba8(168, 67, 47, 255),
+    mark_rose: Color::from_rgba8(194, 58, 120, 255),
+    mark_violet: Color::from_rgba8(138, 79, 209, 255),
+    mark_blue: Color::from_rgba8(47, 111, 214, 255),
+    mark_ocean: Color::from_rgba8(31, 122, 154, 255),
+    mark_teal: Color::from_rgba8(19, 138, 134, 255),
+    mark_green: Color::from_rgba8(63, 138, 47, 255),
+    mark_ochre: Color::from_rgba8(143, 106, 0, 255),
+    mark_slate: Color::from_rgba8(91, 100, 114, 255),
 };
 
 pub const CHROME_DARK: ChromePalette = ChromePalette {
@@ -121,6 +141,16 @@ pub const CHROME_DARK: ChromePalette = ChromePalette {
     info: Color::from_rgba8(90, 154, 224, 255),
     on_accent: Color::from_rgba8(27, 27, 29, 255),
     mention: Color::from_rgba8(236, 106, 166, 255),
+    mark_amber: Color::from_rgba8(180, 83, 11, 255),
+    mark_brick: Color::from_rgba8(168, 67, 47, 255),
+    mark_rose: Color::from_rgba8(194, 58, 120, 255),
+    mark_violet: Color::from_rgba8(138, 79, 209, 255),
+    mark_blue: Color::from_rgba8(47, 111, 214, 255),
+    mark_ocean: Color::from_rgba8(31, 122, 154, 255),
+    mark_teal: Color::from_rgba8(19, 138, 134, 255),
+    mark_green: Color::from_rgba8(63, 138, 47, 255),
+    mark_ochre: Color::from_rgba8(143, 106, 0, 255),
+    mark_slate: Color::from_rgba8(91, 100, 114, 255),
 };
 
 pub const SPACE_1: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(2.0);

@@ -969,6 +969,8 @@ pub enum SpaceEvent {
     Catalogue {
         /// Absent when the space has no name.
         name: Option<ambre_core::Validated<ambre_core::Name>>,
+        /// Absent until a writer set the mark of the space (`MURMURE-770`).
+        mark: Option<ambre_bus::SpaceMark>,
         /// The role the relay gives this user on the space document. It
         /// decides which controls of the space the sidebar offers.
         role: ambre_bus::Role,
