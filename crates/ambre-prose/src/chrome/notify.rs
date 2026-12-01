@@ -24,7 +24,7 @@ pub fn notify_event<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
     match event {
         // The shared sentence (`INTEROP-007`, `INTEROP-011`).
         ProseEvent::Interop(interop) => {
-            if let Some(message) = interop.message() {
+            if let Some(message) = ambre_commands::interop::message(interop) {
                 if interop.is_warning() {
                     toasts.warning(message);
                 } else {

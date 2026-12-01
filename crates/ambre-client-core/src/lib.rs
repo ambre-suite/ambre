@@ -21,6 +21,11 @@ pub mod cover;
 pub mod docfile;
 /// The name and the bytes of a file an import reads or an export writes.
 pub mod export_file;
+/// Why a sign-in, an open or a worker failed, as typed values.
+pub mod failure;
+/// The interop vocabulary every application shares: the formats, the outcomes,
+/// the reports and the answers of an import or an export.
+pub mod interop;
 pub mod invite_link;
 pub mod locale;
 /// The typed catalogue of the user settings, and the boot hint.

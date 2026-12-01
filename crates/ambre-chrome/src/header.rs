@@ -14,7 +14,8 @@ use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
 
 /// The words the search field shows, and its accessible name.
-pub const SEARCH_LABEL: &str = "Search for a command";
+pub const SEARCH_LABEL: ambre_commands::TitleWords =
+    ambre_commands::words!("Search for a command", "Rechercher une commande");
 
 /// The field in the centre of the header that opens the command palette
 /// (`CHROME-239`). It is no search engine of its own. A press runs
@@ -33,7 +34,7 @@ pub fn CommandSearch(
     label: Option<&'static str>,
 ) -> impl IntoView {
     let id = command.id;
-    let label = label.unwrap_or(SEARCH_LABEL);
+    let label = label.unwrap_or_else(|| ambre_commands::shown(&SEARCH_LABEL));
     view! {
         <button
             class="ambre-command-search"

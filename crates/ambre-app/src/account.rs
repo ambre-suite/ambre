@@ -224,7 +224,7 @@ fn refusal_line(keys: KeysSignals, local: RwSignal<Option<FieldRefusal>>) -> imp
         None => keys
             .refusal
             .get()
-            .map(|cause| cause.to_string())
+            .map(|cause| ambre_chrome::commands::failure::auth(&cause))
             .unwrap_or_default(),
     };
     view! { <p class="ambre-keys-refusal" role="alert">{text}</p> }
@@ -306,8 +306,11 @@ fn change_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
         <form class="ambre-keys ambre-keys-change" on:submit=submit>
             <h2>{ambre_chrome::commands::tr!("Change your passphrase", "Changez votre phrase de passe")}</h2>
             <p class="ambre-keys-note">
+                {ambre_chrome::commands::tr!(
                 "Type your current passphrase, then choose a new one. Your recovery words \
-                 stay the same."
+                 stay the same.",
+                    "Saisissez votre phrase de passe actuelle, puis choisissez-en une nouvelle. Vos mots de r\u{e9}cup\u{e9}ration restent les m\u{ea}mes."
+                )}
             </p>
             <input node_ref=current class="ambre-keys-current" type="password"
                 aria-label=ambre_chrome::commands::tr!("Current passphrase", "Phrase de passe actuelle") placeholder=ambre_chrome::commands::tr!("Current passphrase", "Phrase de passe actuelle")
@@ -351,9 +354,12 @@ fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl In
         <div class="ambre-keys ambre-keys-words">
             <h2>{ambre_chrome::commands::tr!("Your recovery words", "Vos mots de r\u{e9}cup\u{e9}ration")}</h2>
             <p class="ambre-keys-note">
+                {ambre_chrome::commands::tr!(
                 "Write these 24 words down, in order, and keep them offline. They are the \
                  only way back into your account if you forget your passphrase. Ambre shows \
-                 them once, and cannot show them again."
+                 them once, and cannot show them again.",
+                    "Notez ces 24 mots, dans l'ordre, et gardez-les hors ligne. Ils sont le seul moyen de revenir dans votre compte si vous oubliez votre phrase de passe. Ambre les affiche une fois, et ne peut plus les afficher ensuite."
+                )}
             </p>
             <ol node_ref=list class="ambre-recovery-words" aria-label="Recovery words"></ol>
             <div class="ambre-keys-actions">
@@ -693,10 +699,12 @@ mod tests {
                     .unwrap()
                     .text_content()
                     .unwrap(),
-                cause.to_string()
+                ambre_chrome::commands::failure::auth(&cause)
             );
         }
-        assert!(AuthFailure::StaleReseal.to_string().contains("Try again"));
+        assert!(
+            ambre_chrome::commands::failure::auth(&AuthFailure::StaleReseal).contains("Try again")
+        );
 
         // No current passphrase, or two new ones that differ, send nothing.
         fill(
@@ -775,7 +783,7 @@ mod tests {
                 .unwrap()
                 .text_content()
                 .unwrap(),
-            cause.to_string()
+            ambre_chrome::commands::failure::auth(&cause)
         );
 
         // A refusal with no form shown belongs to another flow.

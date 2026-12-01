@@ -203,7 +203,7 @@ impl<D> Runtime<D> {
     pub fn space_document_failed(
         &mut self,
         document_id: Id<Document>,
-        cause: &dyn std::fmt::Display,
+        cause: &dyn std::fmt::Debug,
     ) -> bool {
         let space_id = Id::<Space>::from_document(document_id);
         if self.space_opening.remove(&space_id).is_none() && !self.spaces.contains_key(&space_id) {
@@ -214,8 +214,8 @@ impl<D> Runtime<D> {
         true
     }
 
-    fn space_open_failed(&self, space_id: Id<Space>, cause: &dyn std::fmt::Display) {
-        tracing::warn!("Logic: space {space_id} failed to open: {cause}");
+    fn space_open_failed(&self, space_id: Id<Space>, cause: &dyn std::fmt::Debug) {
+        tracing::warn!("Logic: space {space_id} failed to open: {cause:?}");
         self.emit(UiEvent::Space {
             space_id,
             event: SpaceEvent::OpenFailed,
@@ -404,9 +404,9 @@ impl<D> Runtime<D> {
         &self,
         space_id: Id<Space>,
         channel_id: Id<Channel>,
-        cause: &dyn std::fmt::Display,
+        cause: &dyn std::fmt::Debug,
     ) {
-        tracing::warn!("Logic: channel {channel_id} of space {space_id}: {cause}");
+        tracing::warn!("Logic: channel {channel_id} of space {space_id}: {cause:?}");
         self.emit(UiEvent::Space {
             space_id,
             event: SpaceEvent::ChannelFailed { channel_id },

@@ -236,8 +236,8 @@ struct ChromeColors {
     info: OpaqueColour,
     /// Text and icons drawn on an accent ground.
     on_accent: OpaqueColour,
-    /// The ground of a badge that counts the mentions of the user
-    /// (the Murmure layout spec).
+    /// The ink of a mention: its chip, its badge and the unread separator of
+    /// a message list.
     mention: OpaqueColour,
     /// The grounds of the mark of a space, one per colour of the switcher
     /// palette (the Murmure layout spec). White initials read on each, in both themes.

@@ -35,7 +35,8 @@ Tokens(
             error:     "#cc4444",
             info:      "#2467c0",
             on_accent: "#ffffff",
-            // The mention colour of the Murmure calls mockup.
+            // The mention ink of the Murmure calls mockup
+            // (`research/mockups/murmure-calls.html`).
             mention:   "#c23a78",
             // The palette of the space marks of the Murmure calls mockup
             // (`research/mockups/murmure-calls.html`), the same in both themes.

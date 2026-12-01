@@ -722,7 +722,7 @@ mod tests {
             count(r, ToileConstruct::FreehandStroke, Outcome::Approximated),
             1
         );
-        let sentence = r.sentence().expect("the report speaks");
+        let sentence = ambre_commands::interop::sentence(r).expect("the report speaks");
         assert!(sentence.contains("sticky note"), "{sentence}");
         assert!(sentence.contains("freehand stroke"), "{sentence}");
         let items = &export.deck.slides.first().expect("a slide").items;

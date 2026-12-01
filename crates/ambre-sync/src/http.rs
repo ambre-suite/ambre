@@ -1101,7 +1101,7 @@ impl HttpError {
 impl std::fmt::Display for HttpError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Local(cause) => cause.fmt(f),
+            Self::Local(cause) => std::fmt::Debug::fmt(cause, f),
             Self::NoAnswer {
                 method,
                 url,
@@ -1178,7 +1178,7 @@ impl Failed {
 
 impl std::fmt::Display for Failed {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.failure.fmt(f)
+        std::fmt::Debug::fmt(&self.failure, f)
     }
 }
 
@@ -2700,14 +2700,15 @@ mod tests {
     use super::scripted::{Scripted, renewed, session};
     use super::*;
 
-    /// A URL prints its kind and its text, and a failure its text alone.
+    /// A URL prints its kind and its text, and a failure its variant: the log
+    /// reads technical text, and the view makes the words.
     #[test]
     fn a_url_and_a_failure_print_what_a_log_reads() {
         let url = Url::<RelayHost>::new("https://relay.test".to_owned());
         assert_eq!(format!("{url:?}"), r#"RelayHost("https://relay.test")"#);
         assert_eq!(
             Failed::local(ambre_core::LocalFailure::NoRelay).to_string(),
-            "no relay is reachable from this session"
+            "Local(NoRelay)"
         );
     }
 

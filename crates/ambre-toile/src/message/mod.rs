@@ -1390,52 +1390,120 @@ pub enum ToileConstruct {
     Deck(ambre_pptx::report::DeckConstruct),
 }
 
-impl ambre_bus::interop::Construct for ToileConstruct {
-    fn label(self) -> &'static str {
+impl ambre_bus::interop::Construct for ToileConstruct {}
+
+/// The words a person reads for a construct of a Toile report, in the
+/// interface language (`SETTINGS-052`).
+impl ambre_commands::interop::ConstructWords for ToileConstruct {
+    fn words(self) -> ambre_commands::TitleWords {
         match self {
-            Self::Element => "element",
-            Self::StickyNote => "sticky note",
-            Self::Group => "group",
-            Self::Frame => "frame",
-            Self::Embed => "embed",
-            Self::EmbeddedDocument => "embedded document",
-            Self::FreehandStroke => "freehand stroke",
-            Self::Connector => "connector",
-            Self::Picture => "picture",
-            Self::Text => "text",
-            Self::UndecodedPicture => "GIF or WebP picture",
-            Self::NestedSvg => "nested SVG",
-            Self::NonSolidPaint => "gradient or pattern paint",
-            Self::SpeakerNotes => "speaker notes",
-            Self::ConnectorLabel => "connector label",
-            Self::VectorPath => "vector path",
-            Self::Card => "card",
-            Self::Table => "table",
-            Self::Widget => "widget",
-            Self::UnknownElement => "unknown element",
-            Self::Effect => "shadow or blur",
-            Self::Rotation => "rotation",
-            Self::ComponentLink => "component link",
-            Self::TextFormatting => "text formatting",
-            Self::ForeignShape => "shape with no board counterpart",
-            Self::Page => "page",
-            Self::TextAlignment => "text alignment",
-            Self::Deck(construct) => construct.label(),
+            Self::Element => ambre_commands::words!("element", "\u{e9}l\u{e9}ment"),
+            Self::StickyNote => ambre_commands::words!("sticky note", "note adh\u{e9}sive"),
+            Self::Group => ambre_commands::words!("group", "groupe"),
+            Self::Frame => ambre_commands::words!("frame", "cadre"),
+            Self::Embed => ambre_commands::words!("embed", "int\u{e9}gration"),
+            Self::EmbeddedDocument => {
+                ambre_commands::words!("embedded document", "document int\u{e9}gr\u{e9}")
+            }
+            Self::FreehandStroke => {
+                ambre_commands::words!("freehand stroke", "trait \u{e0} main lev\u{e9}e")
+            }
+            Self::Connector => ambre_commands::words!("connector", "connecteur"),
+            Self::Picture => ambre_commands::words!("picture", "image"),
+            Self::Text => ambre_commands::words!("text", "texte"),
+            Self::UndecodedPicture => {
+                ambre_commands::words!("GIF or WebP picture", "image GIF ou WebP")
+            }
+            Self::NestedSvg => ambre_commands::words!("nested SVG", "SVG imbriqu\u{e9}"),
+            Self::NonSolidPaint => ambre_commands::words!(
+                "gradient or pattern paint",
+                "peinture en d\u{e9}grad\u{e9} ou \u{e0} motif"
+            ),
+            Self::SpeakerNotes => ambre_commands::words!("speaker notes", "notes de l'orateur"),
+            Self::ConnectorLabel => {
+                ambre_commands::words!("connector label", "\u{e9}tiquette de connecteur")
+            }
+            Self::VectorPath => ambre_commands::words!("vector path", "trac\u{e9} vectoriel"),
+            Self::Card => ambre_commands::words!("card", "carte"),
+            Self::Table => ambre_commands::words!("table", "tableau"),
+            Self::Widget => ambre_commands::words!("widget", "widget"),
+            Self::UnknownElement => {
+                ambre_commands::words!("unknown element", "\u{e9}l\u{e9}ment inconnu")
+            }
+            Self::Effect => ambre_commands::words!("shadow or blur", "ombre ou flou"),
+            Self::Rotation => ambre_commands::words!("rotation", "rotation"),
+            Self::ComponentLink => ambre_commands::words!("component link", "lien de composant"),
+            Self::TextFormatting => {
+                ambre_commands::words!("text formatting", "mise en forme du texte")
+            }
+            Self::ForeignShape => ambre_commands::words!(
+                "shape with no board counterpart",
+                "forme sans \u{e9}quivalent sur le tableau"
+            ),
+            Self::Page => ambre_commands::words!("page", "page"),
+            Self::TextAlignment => ambre_commands::words!("text alignment", "alignement du texte"),
+            Self::Deck(construct) => deck_words(construct),
         }
     }
 
-    fn plural(self) -> &'static str {
+    fn plural_words(self) -> ambre_commands::TitleWords {
         match self {
-            Self::Element => "elements",
-            Self::Card => "cards",
-            Self::Table => "tables",
-            Self::Widget => "widgets",
-            Self::UnknownElement => "unknown elements",
-            Self::Rotation => "rotations",
-            Self::ComponentLink => "component links",
-            Self::ForeignShape => "shapes with no board counterpart",
-            Self::Page => "pages",
-            other => other.label(),
+            Self::Element => ambre_commands::words!("elements", "\u{e9}l\u{e9}ments"),
+            Self::Card => ambre_commands::words!("cards", "cartes"),
+            Self::Table => ambre_commands::words!("tables", "tableaux"),
+            Self::Widget => ambre_commands::words!("widgets", "widgets"),
+            Self::UnknownElement => {
+                ambre_commands::words!("unknown elements", "\u{e9}l\u{e9}ments inconnus")
+            }
+            Self::Rotation => ambre_commands::words!("rotations", "rotations"),
+            Self::ComponentLink => ambre_commands::words!("component links", "liens de composant"),
+            Self::ForeignShape => ambre_commands::words!(
+                "shapes with no board counterpart",
+                "formes sans \u{e9}quivalent sur le tableau"
+            ),
+            Self::Page => ambre_commands::words!("pages", "pages"),
+            other => other.words(),
+        }
+    }
+}
+
+/// The words of one construct of a PowerPoint deck.
+const fn deck_words(c: ambre_pptx::report::DeckConstruct) -> ambre_commands::TitleWords {
+    match c {
+        ambre_pptx::report::DeckConstruct::SmartArt => {
+            ambre_commands::words!("SmartArt diagram", "diagramme SmartArt")
+        }
+        ambre_pptx::report::DeckConstruct::Chart => ambre_commands::words!("chart", "graphique"),
+        ambre_pptx::report::DeckConstruct::Table => ambre_commands::words!("table", "tableau"),
+        ambre_pptx::report::DeckConstruct::Video => ambre_commands::words!("video", "vid\u{e9}o"),
+        ambre_pptx::report::DeckConstruct::Audio => {
+            ambre_commands::words!("audio clip", "clip audio")
+        }
+        ambre_pptx::report::DeckConstruct::Animation => {
+            ambre_commands::words!("slide animation", "animation de diapositive")
+        }
+        ambre_pptx::report::DeckConstruct::Transition => {
+            ambre_commands::words!("slide transition", "transition de diapositive")
+        }
+        ambre_pptx::report::DeckConstruct::EmbeddedObject => {
+            ambre_commands::words!("embedded object", "objet int\u{e9}gr\u{e9}")
+        }
+        ambre_pptx::report::DeckConstruct::Group => ambre_commands::words!("group", "groupe"),
+        ambre_pptx::report::DeckConstruct::RichText => {
+            ambre_commands::words!("text of several styles", "texte de plusieurs styles")
+        }
+        ambre_pptx::report::DeckConstruct::NonSolidFill => ambre_commands::words!(
+            "gradient, pattern or picture fill",
+            "remplissage en d\u{e9}grad\u{e9}, \u{e0} motif ou par image"
+        ),
+        ambre_pptx::report::DeckConstruct::PresetShape => {
+            ambre_commands::words!("shape outline", "contour de forme")
+        }
+        ambre_pptx::report::DeckConstruct::UnreadPicture => {
+            ambre_commands::words!("picture in an unread format", "image dans un format non lu")
+        }
+        ambre_pptx::report::DeckConstruct::Ink => {
+            ambre_commands::words!("ink drawing", "dessin \u{e0} l'encre")
         }
     }
 }
@@ -3405,7 +3473,7 @@ mod tests {
             ambre_bus::interop::Direction::Import,
             ambre_bus::interop::InteropError::Stopped(ambre_core::StopCause::PastBound),
         ));
-        assert!(format!("{failed:?}").contains("Stopped(the file passes a safety limit)"));
+        assert!(format!("{failed:?}").contains("Stopped(PastBound)"));
         assert_eq!(format!("{:?}", ToileError::WriteFailed), "WriteFailed");
         assert_eq!(format!("{:?}", ToileCommand::Undo), "Undo");
     }

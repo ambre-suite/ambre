@@ -54,23 +54,30 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just,trunk@0.22.1
+      # Each build of the digest checks that its link key slot is empty
+      # (`ZK-057`, `scripts/client_digest.py`).
       - run: just reproducible
+      # The notes of the release: the client digest, then what an install
+      # built from an earlier commit must change (`deploy/RELEASE_NOTES.md`).
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           digest=$(cat target/client-digest/ambre-client.digest)
-          printf 'Client digest (BLAKE2b-256 of the manifest): `%s`\n\nRebuild: `just reproducible %s`. Check a deployment: `b2sum -l 256 -c ambre-client.manifest` in a copy of the files it serves.\n' "$digest" "$TAG" > notes.md
+          printf 'Client digest (BLAKE2b-256 of the manifest): `%s`\n\nRebuild: `just reproducible %s`.\n\n' "$digest" "$TAG" > notes.md
+          cat deploy/RELEASE_NOTES.md >> notes.md
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md \
             target/client-digest/ambre-client.manifest target/client-digest/ambre-client.digest
 
   # The images of the release, one job per target of `deploy/Dockerfile`. The
   # client is a release build: no sign-in by bare name (`ZK-045`), no embed
   # site and no issuer of its own, since a published image serves any host.
+  # Each target builds cold, with no layer cache, as the CI `selfhost` job
+  # does, so the job holds the timeout of that job.
   images:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: read
       packages: write

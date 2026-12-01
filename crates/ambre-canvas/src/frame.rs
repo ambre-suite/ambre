@@ -232,7 +232,10 @@ pub fn paint_fatal(
 ) {
     const TITLE: Color = Color::from_rgba8(0xe0, 0x5a, 0x5a, 255);
     const BODY: Color = Color::from_rgba8(0x9a, 0xa0, 0xa6, 255);
-    const TITLE_TEXT: &str = "Ambre encountered a fatal error and must reload.";
+    let title_text = ambre_commands::tr!(
+        "Ambre encountered a fatal error and must reload.",
+        "Ambre a rencontr\u{e9} une erreur fatale et doit recharger la page."
+    );
 
     let (width, height) = (size.width.get(), size.height.get());
     surface.fill_rect(
@@ -244,12 +247,12 @@ pub fn paint_fatal(
     let x = (f64::from(width) - f64::from(column.get())) / 2.0;
     let heading = FONT_HEADING;
     let body = FONT_BODY;
-    let title_h = f64::from(text_height(font_cx, cache, TITLE_TEXT, heading, column).get());
+    let title_h = f64::from(text_height(font_cx, cache, title_text, heading, column).get());
     let body_h = f64::from(text_height(font_cx, cache, message, body, column).get());
     let gap = 16.0;
     let title_y = (f64::from(height) - (title_h + gap + body_h)) / 2.0;
     let lines = [
-        (TITLE_TEXT, heading, title_y, TITLE),
+        (title_text, heading, title_y, TITLE),
         (message, body, title_y + title_h + gap, BODY),
     ];
     for (text, size, y, color) in lines {

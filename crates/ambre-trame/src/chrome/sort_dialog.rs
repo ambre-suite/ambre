@@ -162,7 +162,7 @@ pub fn SortDialog(
                                     >
                                         {cols.get_value().into_iter().map(|(rel, label)| view! {
                                             <option value=rel.get().to_string() selected=rel == key.col>
-                                                {format!("Column {label}")}
+                                                {ambre_commands::trf!("Column {label}", "Colonne {label}")}
                                             </option>
                                         }).collect::<Vec<_>>()}
                                     </select>
