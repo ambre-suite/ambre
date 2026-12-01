@@ -40,46 +40,50 @@ in four groups:
 
 ## Causes that repeat
 
-1. **A fix closed only the path its test drives.** `W420`, `W430`, `W435` and `W436` each reopen a
-   finding of an earlier pass on a path its fix left out. A fix of this report names every path of
-   its cause, not the path of its scenario.
-2. **An author or a target is a text the writer or the relay fills.** `W442`, `W454`, `W429` and
-   `W448` trust a field. `W603` and `W637` trust that a document named by a member route is the one
-   the route serves.
-3. **A read of peer state has no bound.** `W409`, `W437`, `W441`, `W452`, `W453`, `W458` and `W630`
-   each let a peer size an allocation or a walk.
-4. **A verdict depends on what one client holds.** `W408` and `W421` to `W424` read the local copy,
-   so two honest clients disagree.
-5. **A key or a session outlives its holder.** `W626`, `W627` and `W628` each leave a key or a seed
-   with a member who no longer has a right to it.
+The count of this pre-audit is close to that of each earlier pass. Fixed one by one, the findings
+come back on the paths each fix left out. Three causes hold most of them, and each is a story of its
+own that fixes the cause:
+
+1. **A peer sizes an allocation or a walk.** A formula, a path outline, a mark span, a merged
+   region, a removed container and a glyph each let a peer exhaust the Logic or the UI thread. The
+   fuzz targets feed decoders alone and catch a panic, not a cost. The story "A document state a
+   peer writes is read within budget, held by fuzzing" holds 18 findings, four of them high.
+2. **An author is a text the writer fills.** Murmure alone checks an operation against its
+   signer. The story "Every application checks each operation against its signer" makes that check
+   one layer for every application.
+3. **A key path skips the checks of an open.** A rotation fetched while closed, a snapshot seal
+   and a retried rotation each install or use a key outside the open (`W600`, `W627`, `W628`), as
+   `W200` to `W202` did before. The story "Every path that installs or seals under a key runs the
+   checks of an open" makes one entry point and a gate.
+
+Two other causes repeat: a verdict that depends on what one client holds (`W408`, `W421` to
+`W424`), and a target a member route trusts (`W603`, `W637`). A fix of this report names every path
+of its cause, not the path of its scenario.
 
 ## Stories
 
-The owner put every security story in MVP. This departs from the rule of `ambre-roadmap.md`
-section 1, under which only a high finding that breaks the zero-knowledge boundary or lets one
-member act as another is MVP. The stories sit in the section "Foundations: security and zero
+On 2026-12-01 the owner ruled that a known security finding is fixed in the milestone in
+progress, whatever its severity, and that no release ships with one open (`ambre-roadmap.md`
+section 1). A finding published in this repository is disclosed. Every story below is therefore
+MVP. The stories sit in the section "Foundations: security and zero
 knowledge" of `ambre-roadmap.md`. A story closes when each of its findings is fixed or answered in
 writing, and each of its high findings is a contract row that reads `verified`.
 
 | Story | Findings | Highest |
 | :-- | :-- | :-- |
-| A rotation fetched for a closed document runs the checks of an open | `W600` | high |
+| A document state a peer writes is read within budget, held by fuzzing | `W409`, `W410`, `W435`, `W436`, `W437`, `W438`, `W440`, `W441`, `W445`, `W446`, `W447`, `W452`, `W453`, `W455`, `W456`, `W457`, `W458`, `W460` | high |
+| Every application checks each operation against its signer | `W411`, `W430`, `W431`, `W442`, `W454` | high |
+| Every path that installs or seals under a key runs the checks of an open | `W600`, `W606`, `W613`, `W616`, `W627`, `W628` | high |
 | One signed delta on a meta document breaks no channel | `W420` | high |
 | A catalogue entry opens only the channel it names | `W448` | high |
-| The author of a comment, a reply, a reaction or a suggestion is its signer | `W442`, `W454` | high |
-| Trame bounds what a formula of a peer costs | `W435`, `W436`, `W437`, `W438`, `W440` | high |
-| Toile bounds what a drawing of a peer costs | `W441`, `W445`, `W446`, `W447` | high |
-| Prose bounds what a document of a peer costs | `W452`, `W453`, `W455`, `W456`, `W457` | high |
 | The object store answers under an origin of its own | `W601` | high |
 | The TURN server and the web server of the stack reach no private address | `W602`, `W611` | high |
-| A revoke and its rotation hold against a relay that omits or replays | `W606`, `W613`, `W616`, `W628` | medium |
-| A snapshot upload meets the checks of an edit | `W607`, `W608`, `W627`, `W632`, `W633` | medium |
+| A confirmed snapshot is the blob its confirmer read | `W607`, `W608`, `W632`, `W633` | medium |
 | A sign-out leaves nothing that a later user of the device resumes or reads | `W415`, `W416`, `W417`, `W419`, `W451`, `W626` | medium |
 | A member route takes only the document it is meant for | `W603`, `W637` | medium |
 | A thread name and its erasure hold against a hostile writer and the relay | `W421`, `W449`, `W450`, `W604`, `W605`, `W638` | medium |
 | The Murmure checks read what every peer holds | `W408`, `W422`, `W423`, `W424`, `W425`, `W426`, `W427`, `W428`, `W433` | medium |
-| The settings marker and the PeerID claim hold against a writer and the relay | `W429`, `W430`, `W431`, `W432`, `W434`, `W444` | medium |
-| The undo mirror and the glyph atlas bound what a peer costs | `W409`, `W410`, `W411`, `W458`, `W460` | medium |
+| The settings marker and the role gate hold against the relay | `W429`, `W432`, `W434`, `W444` | medium |
 | An embed consent names the host the browser loads and the account that gave it | `W418`, `W443` | medium |
 | A deployment proves the client it serves | `W609`, `W610`, `W619`, `W620` | medium |
 | A secret leaves no unwiped copy | `W459`, `W636` | low |
@@ -95,45 +99,45 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | Finding | Severity | Addendum | Title | Story |
 | :-- | :-- | :-- | :-- | :-- |
 | `W420` | high | apps | One signed delta on the `meta` document makes a channel unopenable, or drops every late edit and delete | One signed delta on a meta document breaks no channel |
-| `W435` | high | apps | A brace in a quoted sheet name switches off the bound guard of the formula parser | Trame bounds what a formula of a peer costs |
-| `W436` | high | apps | `REPLACE`, and `SUBSTITUTE` with an instance, build a text with no bound | Trame bounds what a formula of a peer costs |
-| `W441` | high | apps | A stored path outline is parsed with no bound, and one arc of a few dozen bytes exhausts the Logic thread | Toile bounds what a drawing of a peer costs |
-| `W442` | high | apps | The author of a comment and the owner of a reaction are texts the writer chooses | The author of a comment, a reply, a reaction or a suggestion is its signer |
+| `W435` | high | apps | A brace in a quoted sheet name switches off the bound guard of the formula parser | A document state a peer writes is read within budget, held by fuzzing |
+| `W436` | high | apps | `REPLACE`, and `SUBSTITUTE` with an instance, build a text with no bound | A document state a peer writes is read within budget, held by fuzzing |
+| `W441` | high | apps | A stored path outline is parsed with no bound, and one arc of a few dozen bytes exhausts the Logic thread | A document state a peer writes is read within budget, held by fuzzing |
+| `W442` | high | apps | The author of a comment and the owner of a reaction are texts the writer chooses | Every application checks each operation against its signer |
 | `W448` | high | apps | A catalogue entry in any open space takes over the open of any channel | A catalogue entry opens only the channel it names |
-| `W453` | high | apps | A cross-reference mark is copied once per character it covers, label included | Prose bounds what a document of a peer costs |
-| `W454` | high | apps | The author of a comment reply and of a suggestion is read from fields the writer fills | The author of a comment, a reply, a reaction or a suggestion is its signer |
-| `W600` | high | relay | A rotation fetched while a document is closed runs no check, and its key lands once the document opens | A rotation fetched for a closed document runs the checks of an open |
+| `W453` | high | apps | A cross-reference mark is copied once per character it covers, label included | A document state a peer writes is read within budget, held by fuzzing |
+| `W454` | high | apps | The author of a comment reply and of a suggestion is read from fields the writer fills | Every application checks each operation against its signer |
+| `W600` | high | relay | A rotation fetched while a document is closed runs no check, and its key lands once the document opens | Every path that installs or seals under a key runs the checks of an open |
 | `W601` | high | relay | The install serves the object store under the origin of the page, with none of the page headers | The object store answers under an origin of its own |
 | `W602` | high | relay | The TURN server of the compose stack relays to any address that is not loopback | The TURN server and the web server of the stack reach no private address |
 | `W408` | medium | apps | The check of a message identifier reads the receiver's copy, so the relay and one writer make every peer refuse a member's message | The Murmure checks read what every peer holds |
-| `W409` | medium | apps | The mirror of the undo history copies by recursion each container a peer removes | The undo mirror and the glyph atlas bound what a peer costs |
+| `W409` | medium | apps | The mirror of the undo history copies by recursion each container a peer removes | A document state a peer writes is read within budget, held by fuzzing |
 | `W421` | medium | apps | Any member names any document as the thread of any message, for good | A thread name and its erasure hold against a hostile writer and the relay |
 | `W422` | medium | apps | The snapshot check compares deep values, so marks and container identities pass unseen | The Murmure checks read what every peer holds |
 | `W423` | medium | apps | A snapshot whose header names a fold the confirmer does not hold is never a mismatch | The Murmure checks read what every peer holds |
 | `W424` | medium | apps | One refused or pending delta makes honest clients report every honest snapshot of a segment | The Murmure checks read what every peer holds |
-| `W429` | medium | apps | A document the relay names as the settings document takes the settings marker and every setting | The settings marker and the PeerID claim hold against a writer and the relay |
-| `W430` | medium | apps | A writer lifts the PeerID claim of `AUTHOR-032` with one write to the registry key | The settings marker and the PeerID claim hold against a writer and the relay |
-| `W437` | medium | apps | The settle walk holds a quadratic stack of frames on formulas that each sum the cells below | Trame bounds what a formula of a peer costs |
-| `W438` | medium | apps | A reseed costs the cells fed times the range dependencies registered | Trame bounds what a formula of a peer costs |
+| `W429` | medium | apps | A document the relay names as the settings document takes the settings marker and every setting | The settings marker and the role gate hold against the relay |
+| `W430` | medium | apps | A writer lifts the PeerID claim of `AUTHOR-032` with one write to the registry key | Every application checks each operation against its signer |
+| `W437` | medium | apps | The settle walk holds a quadratic stack of frames on formulas that each sum the cells below | A document state a peer writes is read within budget, held by fuzzing |
+| `W438` | medium | apps | A reseed costs the cells fed times the range dependencies registered | A document state a peer writes is read within budget, held by fuzzing |
 | `W443` | medium | apps | The consent to an embed is keyed on a host the browser does not load | An embed consent names the host the browser loads and the account that gave it |
 | `W449` | medium | apps | A "not found" of the relay makes a member sign that amendments were folded | A thread name and its erasure hold against a hostile writer and the relay |
-| `W452` | medium | apps | A merged region over a ragged table lists rows times columns | Prose bounds what a document of a peer costs |
-| `W458` | medium | apps | A glyph wider than the atlas takes a place past its edge, and the upload panics the UI thread | The undo mirror and the glyph atlas bound what a peer costs |
+| `W452` | medium | apps | A merged region over a ragged table lists rows times columns | A document state a peer writes is read within budget, held by fuzzing |
+| `W458` | medium | apps | A glyph wider than the atlas takes a place past its edge, and the upload panics the UI thread | A document state a peer writes is read within budget, held by fuzzing |
 | `W603` | medium | relay | An owner deletes one document of a channel, and every later removal of that channel fails | A member route takes only the document it is meant for |
 | `W604` | medium | relay | The relay keeps the first erasure of a thread name and drops a later one in silence | A thread name and its erasure hold against a hostile writer and the relay |
 | `W605` | medium | relay | A writer names threads faster than an owner can erase them, and its revoke never completes | A thread name and its erasure hold against a hostile writer and the relay |
-| `W606` | medium | relay | A revoke whose target row the relay omits signs no entry, rotates, and reports the removal done | A revoke and its rotation hold against a relay that omits or replays |
-| `W607` | medium | relay | The guard on snapshot confirmers reads one direction of the binding | A snapshot upload meets the checks of an edit |
-| `W608` | medium | relay | Two upload links for one snapshot identifier reopen the swap of a confirmed snapshot | A snapshot upload meets the checks of an edit |
+| `W606` | medium | relay | A revoke whose target row the relay omits signs no entry, rotates, and reports the removal done | Every path that installs or seals under a key runs the checks of an open |
+| `W607` | medium | relay | The guard on snapshot confirmers reads one direction of the binding | A confirmed snapshot is the blob its confirmer read |
+| `W608` | medium | relay | Two upload links for one snapshot identifier reopen the swap of a confirmed snapshot | A confirmed snapshot is the blob its confirmer read |
 | `W609` | medium | relay | The audit of a deployment never reads the bytes a browser runs | A deployment proves the client it serves |
 | `W610` | medium | relay | No gate compares the client inside the released web image with the published manifest | A deployment proves the client it serves |
 | `W611` | medium | relay | The compose web server keeps its admin interface on the loopback of the host | The TURN server and the web server of the stack reach no private address |
 | `W626` | medium | relay | A renewal in flight at a sign-out writes the kept session back, seed included | A sign-out leaves nothing that a later user of the device resumes or reads |
-| `W627` | medium | relay | A snapshot is sealed under the current key while the edits it folds are held back from that key | A snapshot upload meets the checks of an edit |
-| `W628` | medium | relay | A rotation that is tried again wraps the same new key for each member set it read | A revoke and its rotation hold against a relay that omits or replays |
+| `W627` | medium | relay | A snapshot is sealed under the current key while the edits it folds are held back from that key | Every path that installs or seals under a key runs the checks of an open |
+| `W628` | medium | relay | A rotation that is tried again wraps the same new key for each member set it read | Every path that installs or seals under a key runs the checks of an open |
 | `W637` | medium | relay | Any member leaves one grouped document, and that document refuses every delta for good | A member route takes only the document it is meant for |
-| `W410` | low | apps | Two walks of the mirror are quadratic on a diff a peer writes | The undo mirror and the glyph atlas bound what a peer costs |
-| `W411` | low | apps | The undo of a creation removes what peers wrote inside, and its redo writes it back under the undoer | The undo mirror and the glyph atlas bound what a peer costs |
+| `W410` | low | apps | Two walks of the mirror are quadratic on a diff a peer writes | A document state a peer writes is read within budget, held by fuzzing |
+| `W411` | low | apps | The undo of a creation removes what peers wrote inside, and its redo writes it back under the undoer | Every application checks each operation against its signer |
 | `W412` | low | apps | Bytes of the private clipboard type from any page are pasted as a payload of Ambre | A paste and an export carry no payload of another origin |
 | `W415` | low | apps | The pins of key verification are stored in the clear, and the pin of a contact belongs to no account | A sign-out leaves nothing that a later user of the device resumes or reads |
 | `W416` | low | apps | After a sign-out the profile still names the account, its documents and its contacts | A sign-out leaves nothing that a later user of the device resumes or reads |
@@ -143,22 +147,22 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | `W425` | low | apps | The author check is quadratic in the operations of one delta | The Murmure checks read what every peer holds |
 | `W426` | low | apps | A reaction key is validated neither at the check nor at the read | The Murmure checks read what every peer holds |
 | `W427` | low | apps | A message is accepted at any place of the list, with any time | The Murmure checks read what every peer holds |
-| `W431` | low | apps | The claim verdict is read before a queued replay lands | The settings marker and the PeerID claim hold against a writer and the relay |
-| `W432` | low | apps | The role gate opens by default, reads a role the relay states, and never refreshes | The settings marker and the PeerID claim hold against a writer and the relay |
+| `W431` | low | apps | The claim verdict is read before a queued replay lands | Every application checks each operation against its signer |
+| `W432` | low | apps | The role gate opens by default, reads a role the relay states, and never refreshes | The settings marker and the role gate hold against the relay |
 | `W433` | low | apps | The snapshot check runs whole on the Logic thread | The Murmure checks read what every peer holds |
 | `W439` | low | apps | The CSV export writes the text of a peer that a desktop spreadsheet reads as a formula | A paste and an export carry no payload of another origin |
-| `W444` | low | apps | Any editor rewrites the schema version register, and each local restore is then refused | The settings marker and the PeerID claim hold against a writer and the relay |
-| `W445` | low | apps | Stroke samples and style lengths of a peer are read with no bound | Toile bounds what a drawing of a peer costs |
-| `W446` | low | apps | Two costs per frame that a peer sizes | Toile bounds what a drawing of a peer costs |
+| `W444` | low | apps | Any editor rewrites the schema version register, and each local restore is then refused | The settings marker and the role gate hold against the relay |
+| `W445` | low | apps | Stroke samples and style lengths of a peer are read with no bound | A document state a peer writes is read within budget, held by fuzzing |
+| `W446` | low | apps | Two costs per frame that a peer sizes | A document state a peer writes is read within budget, held by fuzzing |
 | `W450` | low | apps | An answer of the relay makes each space admin sign the removal of catalogue entries | A thread name and its erasure hold against a hostile writer and the relay |
-| `W455` | low | apps | Each read of a block walks its whole chain of parents | Prose bounds what a document of a peer costs |
-| `W456` | low | apps | Four walks are quadratic on counts a peer chooses | Prose bounds what a document of a peer costs |
+| `W455` | low | apps | Each read of a block walks its whole chain of parents | A document state a peer writes is read within budget, held by fuzzing |
+| `W456` | low | apps | Four walks are quadratic on counts a peer chooses | A document state a peer writes is read within budget, held by fuzzing |
 | `W459` | low | apps | The passphrase prompt of a sealed file keeps the passphrase in plain signals | A secret leaves no unwiped copy |
 | `W612` | low | relay | A light subscription takes its writers and its key from the relay | The Sync worker takes no address, clock or count from the relay unchecked |
-| `W613` | low | relay | A departure signs after the log the relay serves | A revoke and its rotation hold against a relay that omits or replays |
+| `W613` | low | relay | A departure signs after the log the relay serves | Every path that installs or seals under a key runs the checks of an open |
 | `W614` | low | relay | A sign-in state names no provider, and its take is two commands | A sign-in state holds one provider and one person |
 | `W615` | low | relay | A provider that sends no address signs in one person only | A sign-in state holds one provider and one person |
-| `W616` | low | relay | A rotation rewrites the inviter of each row, so a reclaim tells the wrong member or none | A revoke and its rotation hold against a relay that omits or replays |
+| `W616` | low | relay | A rotation rewrites the inviter of each row, so a reclaim tells the wrong member or none | Every path that installs or seals under a key runs the checks of an open |
 | `W617` | low | relay | The rate window of an address holds one IPv6 address | A sign-in state holds one provider and one person |
 | `W618` | low | relay | A failed index write repeats the object put | The relay bounds its hot tail and its closing segments |
 | `W619` | low | relay | The chart of a release carries no provenance, and the provenance gate reads one way to push | A deployment proves the client it serves |
@@ -171,8 +175,8 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | `W629` | low | relay | A presigned link is any address the relay names | The Sync worker takes no address, clock or count from the relay unchecked |
 | `W630` | low | relay | Frames the relay pushes start work and state with no bound | The Sync worker takes no address, clock or count from the relay unchecked |
 | `W631` | low | relay | Each log line of the worker leaves a mark and a measure that nothing clears | The Sync worker takes no address, clock or count from the relay unchecked |
-| `W632` | low | relay | An upload that meets an address already held confirms a blob it never read | A snapshot upload meets the checks of an edit |
-| `W633` | low | relay | The relay names the snapshot identifier an author confirms and adopts | A snapshot upload meets the checks of an edit |
+| `W632` | low | relay | An upload that meets an address already held confirms a blob it never read | A confirmed snapshot is the blob its confirmer read |
+| `W633` | low | relay | The relay names the snapshot identifier an author confirms and adopts | A confirmed snapshot is the blob its confirmer read |
 | `W634` | low | relay | The relay sets the author clock to any value | The Sync worker takes no address, clock or count from the relay unchecked |
 | `W635` | low | relay | The rows of one document share one additional data at rest | The Sync worker takes no address, clock or count from the relay unchecked |
 | `W636` | low | relay | The work memory of Argon2id is freed with no wipe | A secret leaves no unwiped copy |
@@ -185,12 +189,12 @@ writing, and each of its high findings is a contract row that reads `verified`.
 | `W413` | info | apps | The ownership token of the clipboard is neither secret nor hard to guess | A paste and an export carry no payload of another origin |
 | `W414` | info | apps | Text pasted into a sheet is written as formulas | A paste and an export carry no payload of another origin |
 | `W428` | info | apps | A lead on Loro: a planted pending change may roll back the delta of another member | The Murmure checks read what every peer holds |
-| `W434` | info | apps | The seal of a local row binds its document, not its kind or its version | The settings marker and the PeerID claim hold against a writer and the relay |
-| `W440` | info | apps | `REPLACE` adds two counts a peer chooses, unchecked | Trame bounds what a formula of a peer costs |
-| `W447` | info | apps | A paste takes any count of elements, and a peer text reaches a client log | Toile bounds what a drawing of a peer costs |
+| `W434` | info | apps | The seal of a local row binds its document, not its kind or its version | The settings marker and the role gate hold against the relay |
+| `W440` | info | apps | `REPLACE` adds two counts a peer chooses, unchecked | A document state a peer writes is read within budget, held by fuzzing |
+| `W447` | info | apps | A paste takes any count of elements, and a peer text reaches a client log | A document state a peer writes is read within budget, held by fuzzing |
 | `W451` | info | apps | The sign-out of the Murmure runtime leaves the pending `meta` asks | A sign-out leaves nothing that a later user of the device resumes or reads |
-| `W457` | info | apps | A stored picture size is not held to the display bound, and each reader writes repairs | Prose bounds what a document of a peer costs |
-| `W460` | info | apps | A few client log lines print a text a peer wrote | The undo mirror and the glyph atlas bound what a peer costs |
+| `W457` | info | apps | A stored picture size is not held to the display bound, and each reader writes repairs | A document state a peer writes is read within budget, held by fuzzing |
+| `W460` | info | apps | A few client log lines print a text a peer wrote | A document state a peer writes is read within budget, held by fuzzing |
 
 ## The self-hosting stack
 
@@ -232,3 +236,9 @@ with the most exposure are the surfaces that read foreign bytes or bytes a peer 
 - the content security policy of the page (`scripts/trunk_post_build.py`).
 
 A third pass on these surfaces waits for the owner's decision.
+
+## Disclosure after the first release
+
+No release has shipped, so this report exposes no user. After the first release, an audit
+published before its fix discloses a flaw that users run. The story "An audit published after a
+release names no open finding" keeps each later audit private until its findings are fixed.
