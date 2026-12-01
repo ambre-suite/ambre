@@ -432,6 +432,14 @@
   Brotli went from 2 950 119 to 2 959 741. The cut tried first wrote the report sentence once and not
   once per application, 5 026 raw bytes. By the Main ceiling has room for the last words of the
   interface Story (`ambre-roadmap.md`).
+* **The ceiling of Main went up to 11 160 000 on 2026-12-01.** Wave 1 of Murmure draws the mockup: the
+  timeline and the call card, the header and the sidebar, and the channel header and the composer.
+  Before wave 1, Main measures 10 981 119 raw bytes. The timeline adds 18 796, the sidebar 102 543,
+  and the header and the composer about 23 000: about 11 128 000 in all.
+
+  The cut tried first folded the reactive closures of the space screen and the space list into
+  views driven by state. That cut saved 2 330 raw bytes and was dropped. By the Main ceiling has
+  room for Murmure wave 1 Story (`ambre-roadmap.md`).
 * **The figures of the cfg.** `just size` on the session container, over `main` at `f2f601d`, by
   the Win back room in Main Story (`ambre-roadmap.md`).
 
