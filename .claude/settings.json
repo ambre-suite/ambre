@@ -2,7 +2,26 @@
   "permissions": {
     "allow": [
       "Bash(go install github.com/zricethezav/gitleaks/v8@v8.28.0)",
-      "Bash(gitleaks detect:*)"
+      "Bash(gitleaks detect:*)",
+      "Bash(git push -u origin story/*)",
+      "Bash(git push -u origin audit/*)",
+      "Bash(git push -u origin fix/*)",
+      "Bash(git push -u origin ci/*)",
+      "Bash(git push -u origin ccr-*)",
+      "Bash(git push origin story/*)",
+      "Bash(git push origin audit/*)",
+      "Bash(git push origin fix/*)",
+      "Bash(git push origin ci/*)",
+      "Bash(git push origin ccr-*)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push * --delete*)",
+      "Bash(git push * :*)"
     ]
   }
 }
