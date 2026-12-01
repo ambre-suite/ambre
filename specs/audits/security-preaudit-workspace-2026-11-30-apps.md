@@ -21,10 +21,10 @@ Counted on 2026-11-30, from the sections below.
 
 | Severity | Count | Findings |
 | :-- | :-- | :-- |
-| high | 5 | W420, W435, W436, W441, W442 |
-| medium | 11 | W408, W409, W421, W422, W423, W424, W429, W430, W437, W438, W443 |
-| low | 18 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433, W439, W444, W445, W446 |
-| info | 6 | W413, W414, W428, W434, W440, W447 |
+| high | 8 | W420, W435, W436, W441, W442, W448, W453, W454 |
+| medium | 13 | W408, W409, W421, W422, W423, W424, W429, W430, W437, W438, W443, W449, W452 |
+| low | 21 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433, W439, W444, W445, W446, W450, W455, W456 |
+| info | 8 | W413, W414, W428, W434, W440, W447, W451, W457 |
 
 ## Scope 1: the Murmure author check, and the lead on reactions aliasing
 
@@ -1123,11 +1123,279 @@ gate, and W443 is a way around that gate.
   coordinate bounds.
 - **A failed import.** It is reported and never panics.
 
+## Scope 9: the runtime and the UI of Murmure, outside the call media
+
+One reader read this scope, in part. The author of this addendum read again the code of W448,
+its steps in the Sync worker included, and of W449.
+
+**Files read whole:** `ambre-murmure/src/logic/runtime/mod.rs`, `channels.rs`, `spaces.rs`,
+`removals.rs`, `unopened.rs`; `logic/watchers.rs`, `search.rs`, `mention.rs`, `style.rs`,
+`space.rs`; `ui/drafts.rs`, `pictures.rs`, `uploads.rs`, `read_aloud.rs`.
+
+**Read in part:** `logic/runtime/segments.rs` (1 to 345), `threads.rs` (205 to 419);
+`chrome/mod.rs` (780 to 1240); `ui/paint.rs` (641 to 670); in `ambre-sync`, `channels.rs` (20
+to 360), `key_vouch.rs` (355 to 495), `membership_log.rs` (640 to 700), `websocket.rs` (1585 to
+1650, 2095 to 2126).
+
+### W448 -- high -- A catalogue entry in any open space takes over the open of any channel
+
+- **Where:** `crates/ambre-murmure/src/logic/runtime/spaces.rs:814-822` (`listing`),
+  `:295-321` (`mark_listed_channels`), `:266-289` (`apply_space_remote`);
+  `crates/ambre-murmure/src/logic/runtime/channels.rs:321-343` (`open_channel`), `:1054-1071`
+  (`end_rooted_outside`); `crates/ambre-sync/src/channels.rs:297-319` (`pin_catalogue`);
+  `crates/ambre-sync/src/key_vouch.rs:472-489`;
+  `crates/ambre-sync/src/membership_log.rs:675-686` (`root_of`);
+  `crates/ambre-sync/src/websocket.rs:1621-1626`.
+- **Rule:** `MURMURE-014` (the catalogue MUST list public channels alone) holds at the local
+  write alone. `SYNC-231`, `SYNC-233` and `SYNC-299` are the rows whose refusal the attacker
+  triggers. No row binds a channel to the one space that may list it.
+- **Path:**
+  1. Mallory is an editor of space S2. The victim holds S2 open, and is a member of channel
+     X: a direct message, a private channel, or a public channel of another space.
+  2. Mallory sends one signed delta on the document of S2. It adds a catalogue entry for X,
+     with key bytes of her choice. A space document takes the PeerID check alone (W420).
+  3. `mark_listed_channels` tells the Sync worker that S2 lists X, for each open channel.
+     For a later open, `listing` answers the first open space that holds an entry for X.
+     Neither reads the sealed type of X, nor the space its header names.
+  4. The Sync worker pins the catalogue entry under the key of S2, which Mallory holds. An
+     entry that does not unseal, or that seals another key, makes every key of X read as off
+     the catalogue. Every open of every document of X then fails closed.
+  5. The Sync worker also walks the log of X under S2. When the creator of X is no writer of
+     S2, the log reads as rooted outside its space, and the open fails.
+  6. `end_rooted_outside` ends the channel, open or closed, and erases each local copy.
+  7. The entry is CRDT state. It acts again at each delta of S2 and at each open of X.
+- **Not verified:** the body of the handler that computes the root before
+  `websocket.rs:1621`. A second risk stays untraced: once the log of a private channel walks
+  under the rule of a public one, a self-join entry may become valid in it.
+- **Impact:** an editor of one space makes a direct message, a private channel or a channel
+  of another space unopenable for each user who shares that space with her, and erases their
+  local copies. A member removed from a channel keeps this power while she edits a space.
+- **Fix:** honour a catalogue entry for X only when the sealed `meta` of X reads public and
+  its header names that space. Until `meta` is admitted, bind on the space under which this
+  user joined or created X. Refuse a channel that two spaces list. Add a row that holds
+  `MURMURE-014` at the read.
+
+### W449 -- medium -- A "not found" of the relay makes a member sign that amendments were folded
+
+- **Where:** `crates/ambre-murmure/src/logic/runtime/segments.rs:304-331` (`document_gone`);
+  `crates/ambre-murmure/src/logic/channel/folding.rs:375-386` (`amendments_gone`), `:351-364`
+  (`mark_folded`); `crates/ambre-murmure/src/logic/channel/amending.rs:593-599`;
+  `crates/ambre-sync/src/websocket.rs:2112-2123`.
+- **Rule:** `MURMURE-483` and `SYNC-167` state the honest case. No row asks for a proof of
+  the fold.
+- **Path:**
+  1. A segment is locked, and its amendments document holds edits and deletes written after
+     the lock. No fold happened.
+  2. A malicious relay answers "not found" for that document to one writer that holds it.
+  3. `document_gone` calls `amendments_gone`, which marks the amendments as folded in `meta`,
+     under the session of that member. The runtime sends the mark as a signed delta. Nothing
+     checks that a fold snapshot exists.
+  4. Each later opener reads the mark, opens no amendments, and loads the final snapshot
+     with no fold.
+- **Impact:** the relay forges no content, and it still rolls a locked segment back to its
+  state at the lock. A message its author deleted reads again, for every session that opens
+  later. W420 reaches the same state from a writer, with no relay.
+- **Fix:** read the `meta` mark as a claim. An opener accepts it only when the segment it
+  loaded carries the same amendments in its own header. `amendments_gone` writes the mark only
+  after it checked such a snapshot.
+
+### W450 -- low -- An answer of the relay makes each space admin sign the removal of catalogue entries
+
+- **Where:** `crates/ambre-murmure/src/logic/runtime/spaces.rs:552-567` (`check_catalogue`),
+  `:571-597` (`space_channels`); `crates/ambre-murmure/src/logic/space.rs:285-297`.
+- **Rule:** `MURMURE-466` asks for this very act, and trusts the list of the relay.
+- **Path:** the client of an admin opens a space and asks the relay for its channels. The
+  relay answers an empty list, or leaves chosen channels out. The client removes each missing
+  entry, sealed channel key included, in signed deltas. No path lists the channel again.
+- **Impact:** the relay turns a refusal to serve into a lasting loss that a member signed.
+  A public channel leaves the catalogue, and no member can join it alone. A relay can already
+  deny service, so the rating is low.
+- **Fix:** remove an entry on evidence a member signed: a deletion in the log of the channel,
+  or the delete answer of its owner. Otherwise keep the entry, and mark it unavailable locally.
+
+### W451 -- info -- The sign-out of the Murmure runtime leaves the pending `meta` asks
+
+- **Where:** `crates/ambre-murmure/src/logic/runtime/mod.rs:291-331`, and `:159`, `:277`.
+- **Fact:** `logout` clears each map of the session but `meta_asks`. A join ask of the user
+  that signed out may be answered in the next session. The function that settles the asks
+  sits in the call files, and was not read, so the effect is not proven. The page reload of a
+  sign-out ends the thread in the normal case.
+
+### Checked and found sound
+
+- **Link schemes.** Checked at the local entry, at the read, at the decode of a draft and at
+  the click. The shape of `P49` does not exist in Murmure.
+- **The DOM.** The files read hold no `inner_html` and no attribute built from a peer string.
+  Bodies are painted on the canvas.
+- **Search.** It reads memory alone, sends nothing to the Sync worker, and persists nothing.
+- **Drafts.** Sealed at rest, keyed by user, deleted at a sign-out and at the loss of a channel.
+- **Read aloud.** It speaks the local draft alone, through the live region.
+- **Watchers and typing.** A fixed sample, a strict decode, dated by the local tick alone.
+- **Pictures and attachments.** The header bound holds before a decode. Only raster types
+  open in a tab, and the download name goes through the export filename rule.
+- **Notifications.** The title holds the channel or peer name, and goes to the local
+  notification interface alone (`MURMURE-143`).
+- **Logs.** Identifiers and error kinds alone, in the files read.
+- **Removals.** A removal leaves with the documents the sealed `meta` names.
+
+## Scope 10: `ambre-prose`
+
+One reader read this scope, in part. The author of this addendum read again the code of W452,
+W453 and W454.
+
+**Files read whole, production part:** `ambre-prose/src/doc.rs`, `comment.rs`, `suggest.rs`,
+`note.rs`, `lib.rs`, `link.rs`, `mark.rs`, `xref.rs`, `numbering.rs`; `layout/pass.rs` (1 to
+1200), `place.rs`, `geometry.rs`, `measure.rs`; `logic/tables.rs` (1 to 1000), `sweep.rs`,
+`comments.rs`, `suggestions.rs`, `presence.rs`, `xrefs.rs`; `logic/clipboard/html_write.rs`,
+`table_paste.rs`, `mod.rs` (16 to 435).
+
+**Read in part:** `logic/mod.rs` (1 to 1600), `logic/roots.rs`, `logic/derived.rs`,
+`picture.rs` (1 to 529), `band.rs`, `chrome/mod.rs` (225 to 524), `input.rs` (440 to 519),
+`message/mod.rs` (2300 to 2470), `logic/print.rs` (196 to 295), `ui.rs` (1022 to 1055).
+
+**The state of `P36`.** Fixed: the layout walk and each tree walk read keep a stack of their
+own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
+
+### W452 -- medium -- A merged region over a ragged table lists rows times columns
+
+- **Where:** `crates/ambre-prose/src/logic/tables.rs:39-53` (`Grid::read`), `:95-99`
+  (`rect_of`), `:783-810` (`validate_tables`); `crates/ambre-prose/src/layout/pass.rs:933-937`
+  (`table_metrics`, the `covered` set); `crates/ambre-bus/src/app/grid.rs:68-73`.
+- **Rule:** no row found that bounds the read of a table. `PROSE-FEAT-044` (one cell per
+  column) is held by the commands alone. This is the shape of `P35`, in Prose.
+- **Path:**
+  1. Mallory, an editor, signs a delta with one table of R rows. The first row has one cell,
+     and the last row has C cells. The tree takes R + C + 1 nodes.
+  2. She writes one merge record: its anchor is the lone cell of the first row, and its
+     extent is the last cell of the last row.
+  3. On each peer, `rect_of` resolves both corners and spans a rectangle of R by C positions.
+  4. `validate_tables` walks every position of the rectangle, at this import and at each
+     later one. The next layout collects every position into a hash set.
+  5. With R and C at 5 000, the set holds 25 million entries. At 15 000 it asks for several
+     gigabytes, and the instance traps.
+- **Not verified:** the byte size of such a delta, and whether a frame bound upstream caps
+  it. Nothing was run. The write is some tens of thousands of nodes, so the rating is medium.
+- **Impact:** the Logic thread runs out of memory at each open, for every member. Before
+  that, each remote keystroke costs R times C steps.
+- **Fix:** in `rect_of`, refuse a region whose rectangle live cells do not back whole, and
+  cap its area. Build the covered set from the cells that exist.
+
+### W453 -- high -- A cross-reference mark is copied once per character it covers, label included
+
+- **Where:** `crates/ambre-prose/src/doc.rs:1895-1936` (`anchors`, the clone at `:1923-1931`);
+  `crates/ambre-prose/src/xref.rs:60-77` (`decode`), `:96-98`, `:118-135` (`resolve_all`);
+  `crates/ambre-prose/src/logic/xrefs.rs:79-84`; `crates/ambre-prose/src/logic/derived.rs:150`;
+  `crates/ambre-prose/src/ui.rs:1041-1052` (the view asks for a count 500 ms after a change).
+- **Rule:** `PROSE-FEAT-072` fixes the form of the record alone. No row bounds the label, nor
+  the span a `ref` mark covers. The honest writer marks one carrier character.
+- **Path:**
+  1. Mallory writes a paragraph of N characters, and marks all of it with the key `ref`. The
+     value is a record of the custom text kind, with a label of L bytes.
+  2. The view of each reader asks for a word count. `count_words` resolves the
+     cross-references, and `anchors` reads one span of N characters with that mark.
+  3. `anchors` pushes one anchor per character, each with a clone of the value. `resolve_all`
+     clones each label once more into the event.
+  4. N and L at 30 000 make a write of about 90 KB, and ask for about 1.8 GB.
+- **Not verified:** what sets the change flag of the view, so whether the count runs right
+  after an open with no edit. Whether Loro bounds the value of a mark. Nothing was run. If
+  the count does not run after an open, the rating drops to medium.
+- **Impact:** one small signed write makes the Logic thread of each reader run out of memory
+  at the next count. The count is no mutating command, so a viewer is hit too. The PDF export
+  walks the same anchors.
+- **Fix:** emit one anchor per run, or per carrier character alone, and share the value.
+  Refuse a record or a label past a small cap in `decode`.
+
+### W454 -- high -- The author of a comment reply and of a suggestion is read from fields the writer fills
+
+- **Where:** `crates/ambre-prose/src/comment.rs:105-120` (`read_reply`);
+  `crates/ambre-prose/src/suggest.rs:60-64` (`owner`), `:212-223` (`pending`);
+  `crates/ambre-prose/src/chrome/mod.rs:326-333`;
+  `crates/ambre-prose/src/logic/comments.rs:304-327`;
+  `crates/ambre-prose/src/logic/suggestions.rs:389-411`.
+- **Rule:** `PROSE-FEAT-077` (the author of a reply MUST be stamped from the session
+  identity). Its mechanism covers the honest write alone. Section 6 of
+  `ambre-spec-prose-comments.md` states that the stamp leaves nothing to forge. `AUTHOR-012`
+  and `AUTHOR-013` bind each operation to its signer, and no reader here uses them. This is
+  the defect of W442, in Prose.
+- **Path:**
+  1. Mallory, an editor, signs a delta that pushes a reply map onto a thread. Its `author`
+     reads "Alice", and its `user_id` is the identifier of Alice. Each operation is under the
+     PeerID of Mallory, so the delta check passes.
+  2. `read_reply` builds the reply from those two texts alone, and the panel prints the name.
+  3. A suggestion entry takes the same fields, so a tracked change reads as one of Alice.
+  4. A side effect: Mallory marks real text as a suggestion of Alice. In suggestion mode, a
+     delete of Alice over that text reads as a delete of her own suggestion, and removes the
+     text outright.
+- **Impact:** any writer shows a comment or a tracked change under the name and the
+  identifier of another member, in the panel where each reader judges it. A code comment
+  beside `own_reply` states that the check is a guard for an honest interface.
+- **Not verified:** whether a role under editor may write the annotations.
+- **Fix:** derive the author from the PeerID of the operation that created the map, through
+  the registry, and show that. Read the stored fields as a cache, and flag an entry where
+  they disagree.
+
+### W455 -- low -- Each read of a block walks its whole chain of parents
+
+- **Where:** `crates/ambre-prose/src/doc.rs:628-633` (`node_of`), `:638-649` (`is_hidden`).
+- **Rule:** `PROSE-140` bounds the call stack alone.
+- **Path:** Mallory writes D blocks, each the child of the block before. Each `node_of` climbs
+  to the root, and the layout calls it several times per block. A full layout costs D squared
+  steps. The test of `PROSE-140` runs D at 10 000.
+- **Impact:** an open, and each reflow of the structure, stalls for a time that grows with the
+  square of the depth. The cost was estimated, not measured.
+- **Fix:** carry the hidden state down the walk, and refuse to measure past a nesting depth.
+
+### W456 -- low -- Four walks are quadratic on counts a peer chooses
+
+- **Where:** `crates/ambre-prose/src/logic/mod.rs:1517-1533` (`gone`, a `contains` on a vector
+  per node); `crates/ambre-prose/src/comment.rs:231-238` (`threads`);
+  `crates/ambre-prose/src/logic/tables.rs:112-126`, `:56-63`;
+  `crates/ambre-prose/src/layout/place.rs:592-601` with `layout/measure.rs:301-311`.
+- **Rule:** no row found. `PROSE-017` covers termination alone.
+- **Path:** a hidden subtree of n nodes costs n squared at the import. The comment walk and the
+  region walk test membership in a vector. A stored page height under the margins puts one
+  line per page, and a block of L lines then costs L squared.
+- **Fix:** sets and maps for the membership tests, a cursor for the lines, and a floor on the
+  content box at the read.
+
+### W457 -- info -- A stored picture size is not held to the display bound, and each reader writes repairs
+
+- **Where:** `crates/ambre-prose/src/picture.rs:498-502` (`read_image`), `:459-465`;
+  `crates/ambre-prose/src/logic/mod.rs:1180-1184`; `crates/ambre-prose/src/logic/tables.rs:790-795`.
+- **Fact:** a peer stores a width of `1e300`. The test of a finite value runs on the 64-bit
+  number, and the cast to 32 bits is infinite (`PROSE-FEAT-059`). The placement ends and
+  recovers. The view and the PDF export with such a box were not traced. Apart from that, a
+  stale region record of a peer makes each reader write one delete at the import, a viewer
+  included. A viewer holds writes it can never send.
+- **Fix:** clamp the size in `read_image`.
+
+### Checked and found sound
+
+- **Links.** The scheme is checked at the read: `http`, `https` and `mailto` alone. The host
+  checks again, and the PDF writer drops a target that does not open.
+- **The DOM.** The crate holds no `inner_html`. The comment panel renders the author and the
+  text as text nodes.
+- **The HTML of a copy.** Text and attributes are escaped. The link, the colour, the size and
+  the family are each filtered. No event handler and no class come from data.
+- **The private clip format.** The magic is checked, and each mark of a pasted payload is
+  validated again. No anchor mark can be pasted in.
+- **Presence.** The identity is the user the Sync worker resolved, never the payload.
+- **Numbers that are not finite.** Paragraph lengths, line height, column widths, the page
+  format and the font size are filtered or capped at the read.
+- **Network.** The crate depends on neither `ambre-crypto` nor `ambre-sync`.
+- **Panics and logs.** No `unwrap`, `expect` or `panic!` outside test code, by search. Three
+  log sites print a mark key or a comment identifier, and none prints text.
+
 ## Not read
 
 This list is the scope of the pass, less the sections above. Each item carries no verdict.
 
-- **Applications:** all of `ambre-prose`, `ambre-canvas` and `ambre-draw`.
+- **Applications:** all of `ambre-canvas` and `ambre-draw`.
+- **Prose:** `logic/clipboard/html_paste.rs` and the HTML and Markdown code of the converter
+  behind it; `logic/interop.rs` outside lines 196 to 275, so the escaping of each export;
+  `logic/docfile.rs`, `conversion.rs`, `pictures.rs`, `text.rs`, `blocks.rs`, `marks.rs`,
+  `lists.rs`, `notes.rs`, `bands.rs`, `find.rs`, `history.rs`; `layout/reflow.rs`, `run.rs`,
+  `fonts.rs`; all of `view/`; most of `ui.rs`, `input.rs`, `chrome/` and `message/`.
 - **Toile:** in `logic/state/`, `elements.rs`, `connectors.rs`, `import.rs`, `file_jobs.rs`,
   `find.rs`, `names.rs`, `boolean.rs`, the bodies of `groups.rs`, and the unread ranges of the
   files scope 8 cites; `logic/animate.rs`, `align.rs`, `autolayout.rs`, `text_merge.rs`; the
@@ -1139,10 +1407,12 @@ This list is the scope of the pass, less the sections above. Each item carries n
   finance functions; all of `message/`, `render/`, `ui/` and `chrome/`. So the paste of HTML and
   text, conditional formats, validation, names, charts, comments and the spreadsheet and PDF
   exports carry no verdict.
-- **Murmure:** the runtime (`logic/runtime/`), `logic/members.rs`, `style.rs`, `search.rs`,
-  `watchers.rs`, `session.rs`, `channel/relocating.rs`, the unread ranges of `logic/channel.rs`
-  and `channel/amending.rs`, `message/mod.rs`, the chrome and the UI. So the routes of a
-  channel, a space and a direct message, and what a view renders, carry no verdict.
+- **Murmure:** `ui/view.rs`, `list.rs`, `sidebar.rs`, `composer.rs`, `commands.rs`,
+  `markers.rs`, `select.rs`, `emoji.rs`, `mention_list.rs`, read by search for sinks and panics
+  alone; `ui/paint.rs` and `chrome/mod.rs` outside the cited ranges, so the components that
+  render names and search results; `logic/members.rs`, `error.rs`, `session.rs`,
+  `message/mod.rs`; `logic/runtime/segments.rs` past line 345, `threads.rs` before line 205,
+  `direct.rs`, `erasing.rs`; the unread ranges of `logic/channel.rs` and `channel/amending.rs`.
 - **Bus and threads:** `ambre-bus`, `ambre-chrome`, `ambre-commands`, `ambre-client-core`.
   In `ambre-logic`: `fixtures.rs`, `bin/`, the test modules, and the handlers of the commands
   the gate lets through.
