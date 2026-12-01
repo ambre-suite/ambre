@@ -305,7 +305,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 <div class="wrap">
   <header class="top">
     <h1>Ambre shared chrome</h1>
-    <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change.</div>
+    <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One amendment, ruled by the owner on 2026-12-01: the Export submenu of the Ambre menu (the <code>Menu</code> control, state <code>file-export</code>).</div>
     <p>One grammar for Prose, Trame and Toile. Each action has one place, chosen by what it touches: the view, the document, the file or the account. Everything is clickable. <span class="kbd">Ctrl</span> <span class="kbd">K</span> opens the command palette, and a right click on the content (or <span class="kbd">Shift F10</span>) opens the context menu. Hovering an icon, or reaching it with the keyboard, shows its name and its shortcut.</p>
   </header>
 
@@ -316,6 +316,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
       <div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
     <div class="ctl"><span class="ctl-label">Selection</span>
       <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button></div></div>
+    <div class="ctl"><span class="ctl-label">Menu</span>
+      <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
@@ -392,7 +394,7 @@ const ic=(n)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${
 
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
-const S={app:"prose",dev:"desktop",sel:true,roles:false,panel:true,menu:null,ctx:null,palette:false,q:"",hl:0,
+const S={app:"prose",dev:"desktop",sel:true,roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:true},
   phoneSheet:null,kb:true,docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null});}catch(e){}
@@ -516,12 +518,11 @@ function zoomMenu(){
     <div class="note">The same ladder of steps everywhere; ${S.app[0].toUpperCase()+S.app.slice(1)} shows only ${lo}% to ${hi}%.</div></div>`;
 }
 function fileMenu(pos){
-  const exp={prose:"PDF, DOCX, Markdown",trame:"XLSX, CSV, PDF",toile:"PNG, SVG, PDF"}[S.app];
   return `<div class="pop" style="${pos}">
     <button class="it" data-act="home">${ic("home")}Ambre home</button><hr>
     <button class="it">${ic("plus")}New document<span class="sub">▸</span></button>
     <button class="it">${ic("up")}Import…<span class="kbd">Ctrl O</span></button>
-    <button class="it">${ic("down")}Export<span class="sub">${exp}</span></button>
+    <div style="position:relative"><button class="it" data-act="export-sub" aria-haspopup="menu" aria-expanded="${S.sub==="export"}">${ic("down")}Export<span class="sub">▸</span></button>${S.sub==="export"&&S.dev!=="phone"?exportMenu():""}</div>
     <button class="it">${ic("print")}Print<span class="kbd">Ctrl P</span></button>
     <button class="it">${ic("history")}Version history</button>
     <button class="it">${ic("rename")}Rename<span class="kbd">F2</span></button><hr>
@@ -529,6 +530,12 @@ function fileMenu(pos){
     <button class="it">${ic("keyboard")}Keyboard shortcuts<span class="kbd">Ctrl /</span></button>
     <button class="it">${ic("help")}Help</button></div>`;
 }
+/* Export: one row per format, the name and the extension; a trailing ellipsis opens a small options dialog */
+const EXPORTS={prose:[["PDF (.pdf)…","print"],["Microsoft Word (.docx)","down"],["Markdown (.md)","down"]],
+ trame:[["Microsoft Excel (.xlsx)","down"],["Comma-separated values (.csv)","down"],["PDF (.pdf)…","print"]],
+ toile:[["PNG image (.png)…","image"],["SVG image (.svg)","down"],["PDF (.pdf)…","print"]]};
+function exportItems(){return EXPORTS[S.app].map(([n,i])=>`<button class="it">${ic(i)}${n}</button>`).join("");}
+function exportMenu(){return `<div class="pop" role="menu" aria-label="Export" style="left:calc(100% + 10px);top:-6px">${exportItems()}</div>`;}
 function accountMenu(pos){
   return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>
     <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl ,</span></button>
@@ -648,6 +655,10 @@ function phone(){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto;max-height:92%" role="menu" aria-label="Context menu" ${roleAttr("ctx","Context menu")}><div class="grab"></div>
       <div class="sh-head"><b>${A.selTitle} <span style="color:var(--faint);font-weight:500;font-size:12px">${A.selCtx}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
       <div class="sh-body"><div class="mlist">${ctxItems(true)}</div></div></div>`;
+  }else if(S.phoneSheet==="export"){
+    overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto" role="menu" aria-label="Export"><div class="grab"></div>
+      <div class="sh-head"><b>Export</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
+      <div class="sh-body"><div class="mlist">${exportItems()}</div></div></div>`;
   }else if(S.phoneSheet==="tools"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto"><div class="grab"></div>
       <div class="sh-head"><b>Insert</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -708,6 +719,9 @@ function render(){
   for(const [id,key] of [["seg-app","app"],["seg-dev","dev"],["seg-sel","sel"]]){
     document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(String(key==="sel"?(S.sel?1:0):S[key])===b.dataset.v)));
   }
+  if(S.menu!=="file")S.sub=null;
+  const mv=S.sub==="export"||S.phoneSheet==="export"?"file-export":S.menu==="file"?"file":"none";
+  document.querySelectorAll("#seg-menu button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===mv)));
   document.getElementById("sw-roles").setAttribute("aria-pressed",String(S.roles));
   stage.className="stage"+(S.dev==="phone"?" phone":"");
   stage.innerHTML=S.dev==="phone"?phone():desktop();
@@ -744,6 +758,11 @@ function runCtx(label,clip){
   flash(clip?`“${label}”: the clipboard, the one home the context menu owns.`:`“${label}” run from the context menu. Its home: the context panel.`);
 }
 seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1";S.kb=true;});
+document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
+  S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.menu=null;
+  if(v==="file")S.menu="file";
+  else if(v==="file-export"){if(S.dev==="phone")S.phoneSheet="export";else{S.menu="file";S.sub="export";}}
+  render();});
 document.getElementById("sw-roles").addEventListener("click",()=>{S.roles=!S.roles;S.ctx=null;render();if(S.roles&&S.dev==="desktop"&&S.sel)openCtxAtSelection();});
 
 stage.addEventListener("click",e=>{
@@ -756,6 +775,7 @@ stage.addEventListener("click",e=>{
   const zb=t.closest("[data-zoom]"); if(zb){S.zoom[S.app]=+zb.dataset.zoom;S.menu=null;render();return;}
   const a=t.closest("[data-act]");
   if(a){const act=a.dataset.act;
+    if(act==="export-sub"){if(S.dev==="phone"){S.menu=null;S.phoneSheet="export";}else S.sub=S.sub?null:"export";render();return;}
     if(act==="closepal"&&t.closest(".palette"))return;
     if(act==="panel")S.panel=!S.panel;
     else if(act==="palette"){S.palette=true;S.q="";S.hl=0;S.menu=null;}
