@@ -784,22 +784,28 @@ pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRel
                 return;
             };
             for file in (0..files.length()).filter_map(|i| files.get(i)) {
-                wasm_bindgen_futures::spawn_local(async move {
-                    let Ok(buf) = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await
-                    else {
-                        tracing::warn!("Murmure: a dropped file could not be read");
-                        return;
-                    };
-                    relay.drop_file(ambre_murmure::ui::uploads::PickedFile {
-                        name: file.name(),
-                        media_type: ambre_bus::MediaType::new(file.type_()),
-                        data: js_sys::Uint8Array::new(&buf).to_vec().into(),
-                    });
-                });
+                hand_file(relay, file);
             }
         });
         let _ = canvas.add_event_listener_with_callback("drop", cb.as_ref().unchecked_ref());
         cb.forget();
+    });
+}
+
+/// Read `file`, and hand it to the channel's region, which uploads it for the
+/// draft. A drop and the attach control of the composer share it (the Murmure
+/// composer spec, the frame).
+pub(crate) fn hand_file(relay: ambre_murmure::chrome::MurmureRelay, file: web_sys::File) {
+    wasm_bindgen_futures::spawn_local(async move {
+        let Ok(buf) = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await else {
+            tracing::warn!("Murmure: a picked file could not be read");
+            return;
+        };
+        relay.drop_file(ambre_murmure::ui::uploads::PickedFile {
+            name: file.name(),
+            media_type: ambre_bus::MediaType::new(file.type_()),
+            data: js_sys::Uint8Array::new(&buf).to_vec().into(),
+        });
     });
 }
 
