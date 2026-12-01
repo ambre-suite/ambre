@@ -290,9 +290,18 @@ pub(crate) mod tests {
         "Zo\u{e9} Mercier",
     ];
 
-    /// Brings the call of `#design` to twenty other participants, as in the mockup's call of
-    /// twenty. Each member of the crowd signs in, joins the space, and joins the call.
-    async fn crowd(c: &Cast) -> Vec<Page> {
+    /// Whether a seed enrols the crowd of the mockup's call of twenty.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Crowd {
+        /// The five members of the mockup alone.
+        Without,
+        /// The sixteen others of the call of twenty too.
+        Twenty,
+    }
+
+    /// Signs each member of the crowd in and brings it into the space. The seed does it before
+    /// the call starts: a live call paints the sidebar again, which closes the invite form.
+    async fn enrol_crowd(c: &Cast) -> Vec<Page> {
         let mut pages = Vec::new();
         for name in CROWD {
             let page = murmure(Arc::clone(&c.relay), name).await;
@@ -307,8 +316,6 @@ pub(crate) mod tests {
                 .await;
             let link = invite_into_space(&c.me, name).await;
             follow(&page, &link).await;
-            open(&page, "design").await;
-            join_call(&page).await;
             pages.push(page);
         }
         c.me.browser
@@ -374,7 +381,7 @@ pub(crate) mod tests {
     /// Seeds the space of the mockup in the order of the mockup's `#design`. The root comes
     /// first, with its reactions and its thread, then two messages of Karim. The call and the
     /// mention land past the user's read cursor. The user shows `#general` at the end.
-    async fn seed(c: &Cast) {
+    async fn seed(c: &Cast, crowd: Crowd) -> Vec<Page> {
         let n = &c.names;
         create_space(&c.me, SPACE, "amber").await;
         for channel in CHANNELS {
@@ -393,6 +400,10 @@ pub(crate) mod tests {
             follow(page, &link).await;
         }
         other_spaces(c).await;
+        let crowd = match crowd {
+            Crowd::Twenty => enrol_crowd(c).await,
+            Crowd::Without => Vec::new(),
+        };
         prompt(&c.lea, ".murmure-space", "murmure-new-channel", TO_JOIN).await;
         open(&c.lea, TO_JOIN).await;
 
@@ -527,6 +538,7 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
+        crowd
     }
 
     /// Types `text`, which ends on the backtick that closes its inline code, then `rest` and
@@ -708,7 +720,7 @@ pub(crate) mod tests {
     )]
     async fn the_seed_holds_the_space_of_the_murmure_mockup() {
         let c = cast(Names::fresh(), None).await;
-        seed(&c).await;
+        seed(&c, Crowd::Without).await;
         let n = &c.names;
         let listed = entries(&c.me).await;
         for name in CHANNELS
@@ -1330,8 +1342,17 @@ pub(crate) mod tests {
 
     /// The shots of the fill grid of a call of twenty other participants, beside the mockup's
     /// call of twenty. The crowd then hangs up, so the scene shows the call of four.
-    async fn twenty_shots(c: &Cast, mockup: &Browser, dir: &Path, written: &mut Vec<String>) {
-        let crowd = crowd(c).await;
+    async fn twenty_shots(
+        c: &Cast,
+        crowd: &[Page],
+        mockup: &Browser,
+        dir: &Path,
+        written: &mut Vec<String>,
+    ) {
+        for page in crowd {
+            open(page, "design").await;
+            join_call(page).await;
+        }
         c.me.browser
             .wait_for(
                 "twenty others in the call",
@@ -1354,7 +1375,7 @@ pub(crate) mod tests {
             }
         }
         emulate(&c.me.browser, &DEVICES[0], "light").await;
-        for page in &crowd {
+        for page in crowd {
             click_header(page, ".murmure-call-hang-up").await;
         }
         c.me.browser
@@ -1378,7 +1399,7 @@ pub(crate) mod tests {
         );
         let dir = shots_dir();
         let c = cast(Names::mockup(), Some(database)).await;
-        seed(&c).await;
+        let crowd = seed(&c, Crowd::Twenty).await;
         let mockup = open_mockup().await;
         let mut written = Vec::new();
         for state in STATES {
@@ -1406,7 +1427,7 @@ pub(crate) mod tests {
                 phone_channel_shots(&c, &mockup, &dir, &mut written).await;
             }
             if state == "fill" {
-                twenty_shots(&c, &mockup, &dir, &mut written).await;
+                twenty_shots(&c, &crowd, &mockup, &dir, &mut written).await;
             }
         }
         screen_shots(&c, &mockup, &dir, &mut written).await;
