@@ -22,7 +22,6 @@ use ambre_murmure::ui::call_volumes::{
 };
 use ambre_murmure::ui::commands::{call_command, pin_command};
 use leptos::prelude::*;
-use leptos_icons::Icon;
 
 use crate::{call_devices, call_volumes};
 

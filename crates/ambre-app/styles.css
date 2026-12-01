@@ -5497,9 +5497,9 @@ body {
     flex-direction: row;
     align-items: center;
     gap: var(--space-2);
-    padding: 6px 6px 6px var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
     border: 1px solid var(--success);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     background: var(--success);
     color: var(--on-accent);
     font-size: var(--font-small);
@@ -5537,7 +5537,7 @@ body {
 .murmure-float-clock {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: var(--space-2);
     opacity: 0.9;
     font-variant-numeric: tabular-nums;
     font-weight: 500;
@@ -5548,7 +5548,7 @@ body {
     display: inline-flex;
     align-items: center;
     margin-left: auto;
-    padding: 0 0 0 7px;
+    padding: 0 0 0 var(--space-3);
     border: 0;
     border-radius: var(--radius-full);
     background: none;
@@ -5568,9 +5568,9 @@ body {
     box-sizing: border-box;
     width: 24px;
     height: 24px;
-    margin-left: -7px;
+    margin-left: calc(-1 * var(--space-3));
     border: 2px solid var(--success);
-    font-size: 9px;
+    font-size: var(--font-xs);
     font-weight: 700;
 }
 
@@ -5590,7 +5590,7 @@ body {
     width: 30px;
     height: 30px;
     border-color: transparent;
-    border-radius: 9px;
+    border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--on-accent) 18%, transparent);
     color: var(--on-accent);
 }
@@ -5613,14 +5613,14 @@ body {
 .murmure-follow {
     position: fixed;
     z-index: 30;
-    top: calc(var(--header-h) + var(--space-3));
+    top: calc(var(--header-h) + var(--space-5));
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    max-width: calc(100vw - 2 * var(--space-3));
-    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+    gap: var(--space-4);
+    max-width: calc(100vw - 2 * var(--space-6));
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
     border-radius: var(--radius-full);
     background: var(--mention);
     color: var(--on-accent);
@@ -5634,7 +5634,7 @@ body {
     width: 22px;
     height: 22px;
     border: 2px solid var(--on-accent);
-    font-size: 9px;
+    font-size: var(--font-xs);
 }
 
 .murmure-follow-text {
@@ -5644,7 +5644,7 @@ body {
 
 .murmure-follow-stop {
     flex: none;
-    padding: 2px var(--space-3);
+    padding: var(--space-1) var(--space-5);
     border: 0;
     border-radius: var(--radius-full);
     background: color-mix(in srgb, var(--on-accent) 18%, transparent);
@@ -5702,7 +5702,7 @@ body {
         padding: 0;
         overflow: hidden;
         border-color: var(--border);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         background: var(--surface);
         color: var(--text);
         font-weight: 400;
@@ -5729,11 +5729,11 @@ body {
        (`MURMURE-777`). */
     .murmure-float-grip {
         flex: none;
-        padding: var(--space-2) 10px 6px var(--space-3);
+        padding: var(--space-4) var(--space-5) var(--space-3) var(--space-6);
     }
 
     .murmure-float-channel {
-        gap: var(--space-1);
+        gap: var(--space-2);
         color: var(--text);
         font-weight: 650;
     }
@@ -5761,14 +5761,14 @@ body {
 
     .murmure-float-wide {
         display: flex;
-        gap: 2px;
+        gap: var(--space-1);
     }
 
     .murmure-float-faces {
         align-self: flex-start;
         margin-left: 0;
-        gap: 6px;
-        padding: 2px var(--space-3) var(--space-2);
+        gap: var(--space-3);
+        padding: var(--space-1) var(--space-6) var(--space-4);
     }
 
     .murmure-float-face {
@@ -5788,8 +5788,8 @@ body {
     /* The controls sit under a rule, ghost icons and a red hang up at the end,
        inside the bubble alone: the header keeps its own look. */
     .murmure-float-controls {
-        gap: 2px;
-        padding: 6px var(--space-2) var(--space-2);
+        gap: var(--space-1);
+        padding: var(--space-3) var(--space-4) var(--space-4);
         border-top: 1px solid var(--border);
     }
 
@@ -5803,7 +5803,7 @@ body {
         width: auto;
         margin-left: auto;
         height: 28px;
-        padding: 0 10px;
+        padding: 0 var(--space-5);
         border-color: var(--error);
         background: var(--error);
         color: var(--on-accent);
