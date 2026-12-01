@@ -40,6 +40,7 @@ the application, Murmure, bus and CRDT crates.
 | Second round, step 1: the rest of the Sync worker | 0 | 3 (`W626`, `W627`, `W628`) | 7 (`W629` to `W635`) | 6 |
 | Second round, step 2: the primitives of `ambre-crypto` | 0 | 0 | 1 (`W636`) | 2 |
 | Second round, step 3: the rest of the relay | 0 | 1 (`W637`) | 6 (`W638` to `W643`) | 4 |
+| Second round, step 4: the specs that bind the code | 0 | 0 | 0 | 0 |
 
 No finding breaks the sealed envelope, the wrap or the signature primitives. The three high findings
 are a key the relay installs on an open document (`W600`), a script any writer runs in the origin
@@ -1010,6 +1011,45 @@ Read by the lead: `routes/orgs.rs` 100 to 464, `routes/answers.rs`, `compaction.
 - The organization routes: each asks a role, the rank clamps hold in both directions, and a
   threshold above one is refused.
 
+### Step 4: the specs that bind the code above
+
+Read by the lead: `ambre-spec-zero-knowledge.md` whole, each rule by its statement and sections
+2 to 4 as prose; the rule statements of `ambre-spec-architecture.md` and of
+`ambre-spec-message-bus.md` that name the Sync worker, the relay, a secret, a queue or a bound.
+This step adds no numbered finding. It ties six findings to the text they contradict.
+
+- **`W600` against the model.** Section 2 states that the relay "forges no seal", whatever it
+  sends. `W600` is a relay that chooses the key a member seals under, which gives it every later
+  payload of that member with no forged seal. The sentence holds by its letter, and its purpose
+  does not.
+- **`W626` against the kept session.** The threat table of the kept session answers a person at
+  an unlocked device with one line: a sign-out erases the record, and nothing else ends that
+  access. `SRV-324` and `ZK-051` rest on it. The test of `SRV-324` covers a renewal that starts
+  after the sign-out, not one in flight.
+- **`W627` against the holds.** `SYNC-224` holds an edit back while a rotation is owed, and
+  `SYNC-274` drops presence. The snapshot is the third seal of the same state, and no row names
+  it. A row beside `SYNC-274` is the fix on the spec side.
+- **`W601` against a rule.** `ARCH-114` requires the dev container to serve object storage under
+  the origin of the page. The self-host stacks copy that shape, so the fix of `W601` changes a
+  rule, not a file alone.
+- **`W630` against the bus.** `BUS-026` forbids dropping an event of the Sync worker on a full
+  queue, so that queue has no bound by rule. A bound belongs on what the relay may start, as
+  `W630` proposes, not on the queue.
+- **`W636` against the hygiene rule.** `ZK-019` lists what sits in a wiped type, and the model
+  admits the working state of a primitive on the stack. The block array of Argon2id is neither.
+
+Two statements of the zero-knowledge spec were checked against the code and hold:
+
+- The capability bans of section 2. The relay names `ed25519-dalek` alone among the crates of
+  the table, by the manifest of `ambre-server`.
+- `ZK-015`, the set the relay learns of a channel. It names the root message of a thread and each
+  erasure with its signer, which are the two columns the thread code added. The ask of a receipt
+  stores nothing (`SRV-375`).
+
+One statement holds by its letter and reads further than the code goes. The spec says of an
+erased thread that it "loses its history". `W604` shows that the erasure itself is lost when its
+signer leaves, so the thread is neither erased nor present.
+
 ## Not read
 
 - **Third-party defaults**, which three findings rest on: Garage 2.3 keeping an unsigned content
@@ -1036,9 +1076,10 @@ Read by the lead: `routes/orgs.rs` 100 to 464, `routes/answers.rs`, `compaction.
   headers, so the content security policy of the page was not audited; every script test;
   `scripts/garage_init.py`; the job bodies of `ci.yml` beyond permissions, actions, caches and the
   diff; the flow table of the server spec against the NetworkPolicy.
-- **Specs:** `ambre-spec-architecture.md` and `ambre-spec-message-bus.md` were not read whole. The
-  zero-knowledge spec was read at its rows `ZK-038` to `ZK-059` and lines 438 to 526. Every other
-  row was read by its identifier alone.
+- **Specs:** the zero-knowledge spec is now read whole, its mechanism columns by excerpt.
+  `ambre-spec-architecture.md` and `ambre-spec-message-bus.md` were read by the statements of
+  their rules alone, not their prose, their boot order or their failure model. Every row of
+  another spec was read by its identifier alone.
 - **Out of scope by the brief:** the call path, and the application, Murmure, bus and CRDT crates.
   Three findings name a step there, each marked: the thread field of a root (`W605`), the import
   of a trusted snapshot (`W607`), and what follows a revoke completion (`W606`).
