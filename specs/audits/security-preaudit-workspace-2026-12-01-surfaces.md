@@ -26,6 +26,8 @@ Counted on 2026-12-01, from the sections below.
 | 2. Trame | 0 | 1 | 1 | 0 |
 | 3. Toile | 0 | 2 | 4 | 1 |
 | 4. Murmure UI | 0 | 2 | 4 | 1 |
+| 5. Bus and gated handlers | 0 | 0 | 0 | 0 |
+| 6. Residency, canvas and drawing | 0 | 1 | 0 | 0 |
 
 ## Step 1: Prose
 
@@ -404,3 +406,69 @@ Already known and met again: `W426` (a reaction key, on the reaction chips at `l
 - **Search results:** the chrome writes them as text nodes, with no `inner_html`
   (`chrome/mod.rs:2420-2455`).
 - **Preview sizes:** the aspect ratio is guarded against a size of zero (`paint.rs:921-926`).
+
+## Step 5: the bus and the handlers behind the role gate
+
+**Read:** `ambre-bus/src/ui.rs`, `logic.rs`, `event.rs`, `command.rs` (by search for decodes,
+indexes, casts and unbounded lists, then `event.rs` 770 to 806); the account of the role gate in
+scope 6 of the applications addendum.
+
+No finding. The bodies of the four files are type definitions. The commands that the gate lets
+through come from the UI thread of the same page, not from a peer. Their peer-sized parts are the
+exports, which steps 1 to 3 read: `W462`, `W464`, `W465` and `W469` hold them. The role gate
+itself is `W432`.
+
+### Checked and found sound
+
+- **Bus bodies:** no `unwrap`, `expect`, index or narrowing cast was found outside the tests.
+- **Kept log row:** `KeptLog::from_row` refuses a row with bytes past the value
+  (`event.rs:799-805`).
+
+## Step 6: residency, the canvas and the drawing surface
+
+**Read:** `ambre-logic/src/residency.rs` (production part, 1 to 191); `ambre-canvas/src/render/surface.rs`
+(1 to 80, 350 to 700), `renderer.rs` (155 to 200, 880 to 980), `render/mod.rs` (375 to 400, 490 to
+515); `ambre-draw/src/list.rs` (by search). The sources of `lyon` and `wgpu` are not in the
+container.
+
+### W480 -- medium -- The canvas tessellates a path of any size or value, and grows its GPU buffers with no cap
+
+- **Where:** `crates/ambre-canvas/src/render/surface.rs:384-391` (`path_outside_clip_padded`: a
+  bounding box of `NaN` is never culled), `:544-574` (`fill_path`, `stroke_path`), `:615-650`
+  (`fill_mesh`, `stroke_mesh`: the whole path, not trimmed to the clip), `:652-692`
+  (`build_lyon_path`: each `f64` cast to `f32` with no finite check), `:355-360` (`tolerance`);
+  `crates/ambre-canvas/src/render/renderer.rs:958-967` (`push_mesh`: `len() as u32` and
+  `base + i`); `crates/ambre-canvas/src/render/mod.rs:494-512` (`grow_buffer_if_needed`, no cap).
+- **Rule:** the wgpu row of `ambre-spec-budgets.md section 6` caps textures and buffers at 20 MB.
+  No code holds that cap for the quad buffers.
+- **Path:**
+  1. A path reaches `fill_path` or `stroke_path` with a coordinate past the `f32` range, a `NaN`,
+     or a curve far larger than the window. `W441` and `W445` are two ways a peer writes such a
+     path.
+  2. The clip test lets it through: an infinite box meets the clip, and a box of `NaN` fails no
+     compare.
+  3. `lyon` flattens the whole curve at the tolerance of the zoom. The count of segments grows
+     with the size of the curve over the tolerance.
+  4. `push_mesh` appends every vertex to the frame batch. Past 4 G vertices, the `u32` base wraps
+     or the add overflows. `grow_buffer_if_needed` doubles the buffer to any size.
+- **Premise, not verified:** the count of segments `lyon` takes for an infinite or very long
+  curve; the answer of `wgpu` to a buffer past `max_buffer_size`. The default handler of an
+  uncaptured `wgpu` error panics, and no handler is set here (`render/renderer.rs:1073` scopes one
+  call alone). Whether Toile refuses a coordinate that is not finite on the read side was not read.
+- **Impact:** the UI thread stalls or runs out of memory on one path, or the GPU error ends the
+  page. Each member who scrolls to the path pays.
+- **Fix:** refuse a path with a coordinate that is not finite or past a bound, before the
+  tessellation. Trim the path to the clip, cap the vertices of one frame, and cap the buffers at
+  the row of the budget.
+
+### Checked and found sound
+
+- **Residency:** an eviction, a reread and a reopen remove the document from each table before
+  they open it again (`residency.rs:8-75`). A reopen whose local copy does not open fetches the
+  document again (`:90-110`).
+- **Transform:** a transform whose scale is not finite or near zero splits to nothing
+  (`surface.rs:18-33`).
+- **Glyph raster:** a size that is not finite, or past the raster cap, is refused
+  (`render/atlas.rs:662`, `:696`).
+- **Malformed path:** a segment before a `MoveTo` is skipped, not passed to `lyon`
+  (`surface.rs:667-688`).
