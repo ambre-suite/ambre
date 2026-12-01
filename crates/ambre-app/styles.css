@@ -30,6 +30,11 @@
     /* 1 at the desktop width, where a chord shows. The host reads it for the
        canvas, so no width lives outside this sheet. */
     --desktop: 0;
+    /* The margins of the frame of a Murmure channel's composer: on its sides
+       and under it. The host hands them to the canvas, and the controls of
+       the composer sit by them. */
+    --composer-side: 10px;
+    --composer-under: 18px;
 }
 
 /* Native form controls: tint the checked fill with the accent, and render the
@@ -1731,8 +1736,201 @@ body {
     }
 }
 
-.murmure-members-toggle {
+/* The channel header of the mockup (the Murmure layout spec, the channel
+   header): the name and the topic on the ground of the page, the controls
+   as ghost icons at the right end. */
+.ambre-commandbar:has(> .murmure-channel-header) {
+    min-height: 52px;
+    padding: 0 var(--space-6) 0 var(--space-8);
+    background: var(--surface);
+    border-bottom-color: var(--border);
+}
+
+.murmure-channel-header {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    min-height: 52px;
+}
+
+.murmure-channel-title {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-subheading);
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.murmure-channel-hash {
+    color: var(--text-faint);
+    font-weight: 500;
+}
+
+.murmure-channel-topic {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+.murmure-channel-tools {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.murmure-channel-sep {
+    width: 1px;
+    height: 20px;
+    margin: 0 var(--space-3);
+    background: var(--border);
+}
+
+/* No control before the line: the line goes too. */
+.murmure-channel-tools > .murmure-call:not(:has(button)) {
+    display: none;
+}
+
+.murmure-channel-tools > .murmure-call:not(:has(button)) + .murmure-channel-sep {
+    display: none;
+}
+
+.murmure-channel-header .ambre-icon-button[data-look="ghost"] {
+    border-radius: var(--radius-md);
+}
+
+/* The join of a call that runs in the channel (MURMURE-779). Two classes
+   outweigh the plain button of the command bar. */
+.murmure-channel-header .murmure-call-join {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 30px;
+    padding: 0 var(--space-6);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--success);
+    color: var(--photo-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.murmure-channel-header .murmure-call-join > svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.murmure-call-join-word {
+    white-space: nowrap;
+}
+
+/* The controls of the channel's composer (MURMURE-788), over the row the
+   canvas frame leaves at its foot. The edges follow the frame of
+   `ambre_murmure::ui::composer`: the margins of the tokens, its 1 px line,
+   then an inset of 12 px on the left, 10 px on the right and 7 px under the
+   row. */
+.murmure-composer-bar {
+    position: absolute;
+    left: calc(var(--composer-side) + 13px);
+    right: calc(var(--composer-side) + 11px);
+    bottom: calc(var(--composer-under) + 8px);
+    height: var(--control);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    pointer-events: none;
+}
+
+.murmure-composer-bar > * {
+    pointer-events: auto;
+}
+
+.murmure-composer-files {
+    display: none;
+}
+
+.murmure-composer-bar .ambre-icon-button.murmure-composer-send {
+    margin-left: auto;
+    width: 30px;
+    background: var(--surface-2);
+    color: var(--text-faint);
+}
+
+.murmure-composer-bar .ambre-icon-button.murmure-composer-send:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+/* A phone keeps the way back, the name, the join as the phone and its
+   count, and the members (MURMURE-785). The narrow layout is the base, so
+   the wider widths show the rest. A channel shows no way back beside the
+   sidebar (MURMURE-786); a thread keeps it at every width. */
+.murmure-channel-header[data-pane="channel"] .murmure-back,
+.murmure-channel-header .murmure-channel-topic,
+.murmure-channel-header .murmure-search-toggle,
+.murmure-channel-header .murmure-channel-sep,
+.murmure-channel-header .murmure-call-join-word {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .ambre-commandbar:has(> .murmure-channel-header) {
+        padding: 0 var(--space-3);
+    }
+
+    .murmure-channel-header {
+        gap: var(--space-3);
+    }
+
+    .murmure-channel-header[data-pane="channel"] .murmure-back {
+        display: inline-grid;
+    }
+
+    .murmure-channel-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        gap: var(--space-2);
+        font-size: var(--font-large);
+    }
+
+    .murmure-channel-header .ambre-icon-button[data-size="lg"] {
+        width: 38px;
+        height: 38px;
+    }
+
+    .murmure-channel-header .murmure-call-join {
+        padding: 0 var(--space-5);
+    }
+}
+
+@media (min-width: 600px) {
+    :root {
+        --composer-side: 16px;
+        --composer-under: 14px;
+    }
+
+    .murmure-channel-header .murmure-channel-topic,
+    .murmure-channel-header .murmure-channel-sep {
+        display: block;
+    }
+
+    .murmure-channel-header .murmure-search-toggle {
+        display: inline-grid;
+    }
+
+    .murmure-channel-header .murmure-call-join-word {
+        display: inline;
+    }
 }
 
 /* The call controls of the header, and the refusal of a microphone beside
@@ -5563,7 +5761,7 @@ body {
 }
 
 /* Each face is an avatar on the identity colour of its member. The ring in
-   the success colour marks who speaks (`MURMURE-777`). */
+   the success colour marks who speaks (`MURMURE-796`). */
 .murmure-float-face {
     box-sizing: border-box;
     width: 24px;
@@ -5607,7 +5805,7 @@ body {
 }
 
 /* The follow banner, over the top of the content while the member follows a
-   presenter (`MURMURE-778`). It wears the mention ink, apart from the green
+   presenter (`MURMURE-797`). It wears the mention ink, apart from the green
    of the call; the face beside the name keeps the identity colour of the
    presenter. */
 .murmure-follow {
@@ -5732,7 +5930,7 @@ body {
     }
 
     /* The grip names the channel and the time, as the mockup draws it
-       (`MURMURE-777`). */
+       (`MURMURE-796`). */
     .murmure-float-grip {
         flex: none;
         padding: var(--space-4) var(--space-5) var(--space-3) var(--space-6);
@@ -5749,7 +5947,7 @@ body {
     }
 
     /* The time in the call reads in the success colour after a live dot
-       (`MURMURE-777`). */
+       (`MURMURE-796`). */
     .murmure-float-clock {
         opacity: 1;
         color: var(--success);

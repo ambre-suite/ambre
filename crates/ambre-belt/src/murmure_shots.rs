@@ -762,6 +762,44 @@ pub(crate) mod tests {
             == json!(true)
     }
 
+    /// Closes the thread of `page` with Escape in its list.
+    async fn close_thread(page: &Page) {
+        let deadline = Instant::now() + STEP;
+        while thread_open(page).await {
+            let at = reachable(page, THREAD, false).await;
+            page.browser.perform(json!([drag(at, at, 0)])).await;
+            press(page, &["\u{E00C}"]).await;
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            assert!(Instant::now() < deadline, "Escape left the thread open");
+        }
+    }
+
+    /// The phone shots of `#design` with no thread open. A phone shows one view at a time. So
+    /// the shots of the state `channel` show the thread there. These show the channel and its
+    /// composer beside the mockup's phone channel. The thread opens again after them.
+    async fn phone_channel_shots(
+        c: &Cast,
+        mockup: &Browser,
+        dir: &Path,
+        written: &mut Vec<String>,
+    ) {
+        close_thread(&c.me).await;
+        let phone = &DEVICES[1];
+        for theme in THEMES {
+            emulate(&c.me.browser, phone, theme).await;
+            app_theme(&c.me, theme).await;
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            let app = capture(&c.me.browser, None).await;
+            let render = mockup_shot(mockup, "channel", phone.name, theme, PLAIN).await;
+            let stem = format!("channel-no-thread-{}-{theme}", phone.name);
+            let name = format!("{stem}.app.png");
+            write_pair(dir, &stem, &name, &app, &render);
+            written.push(name);
+        }
+        emulate(&c.me.browser, &DEVICES[0], "light").await;
+        open_thread(&c.me, "chrome mockup").await;
+    }
+
     /// Brings the user's page to `state`, and answers the name of the closest state when the
     /// app cannot reach `state` itself.
     async fn reach(c: &Cast, state: &str) -> Option<&'static str> {
@@ -774,14 +812,7 @@ pub(crate) mod tests {
             }
             "band" => {
                 // Escape gives the thread back, and the call band shows above the composer.
-                let deadline = Instant::now() + STEP;
-                while thread_open(me).await {
-                    let at = reachable(me, THREAD, false).await;
-                    me.browser.perform(json!([drag(at, at, 0)])).await;
-                    press(me, &["\u{E00C}"]).await;
-                    tokio::time::sleep(Duration::from_millis(300)).await;
-                    assert!(Instant::now() < deadline, "Escape left the thread open");
-                }
+                close_thread(me).await;
                 join_call(&c.tom).await;
                 camera_on(&c.tom).await;
                 join_call(me).await;
@@ -817,7 +848,7 @@ pub(crate) mod tests {
     }
 
     /// Follows the participant named `name` through the hook of the gallery build, or nobody,
-    /// and waits for the banner to show or to leave (`MURMURE-778`).
+    /// and waits for the banner to show or to leave (`MURMURE-797`).
     async fn follow_presenter(page: &Page, name: Option<&str>) {
         let name = name.map_or(Value::Null, |n| Value::String(n.to_owned()));
         page.browser
@@ -1293,6 +1324,7 @@ pub(crate) mod tests {
             }
             if state == "channel" {
                 switcher_shots(&c, &mockup, &dir, &mut written).await;
+                phone_channel_shots(&c, &mockup, &dir, &mut written).await;
             }
         }
         screen_shots(&c, &mockup, &dir, &mut written).await;

@@ -56,14 +56,7 @@ pub(super) fn CallBar(
         <span class="murmure-call">
             {move || match controls() {
                 CallControls::None => ().into_any(),
-                CallControls::Start(channel) => view! {
-                    <CallIcon
-                        verb=Signal::stored(CallVerb::Start(channel))
-                        icon=icondata::MdiPhone
-                        relay=relay
-                        class="murmure-call-start"
-                    />
-                }
+                CallControls::Start(channel) => view! { <StartOrJoin channel=channel relay=relay /> }
                 .into_any(),
                 CallControls::During(microphone) => view! {
                     <RosterButton relay=relay />
@@ -111,6 +104,55 @@ pub(super) fn CallBar(
                 })
             }}
         </span>
+    }
+}
+
+/// The call button of a channel, or its join while a call runs there (the Murmure layout spec,
+/// the channel header). The join is a green pill: `Join`, then the count of the members in the
+/// call. Under the phone width the stylesheet keeps the phone and the count. Both run the
+/// same start, which the relay seats in the live call of the channel (the Murmure calls spec,
+/// racing starts).
+#[component]
+fn StartOrJoin(
+    /// The channel the header shows.
+    channel: ambre_core::id::Id<ambre_core::id::Channel>,
+    /// The live calls of the page, and the members a start rings.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    use ambre_murmure::ui::call_controls::CallOffer;
+    let offer = Signal::derive(move || relay.calls.with(|calls| CallOffer::of(calls, channel)));
+    move || match offer.get() {
+        CallOffer::Start => view! {
+            <CallIcon
+                verb=Signal::stored(CallVerb::Start(channel))
+                icon=icondata::MdiPhone
+                relay=relay
+                class="murmure-call-start"
+            />
+        }
+        .into_any(),
+        CallOffer::Join(count) => {
+            let count = count.get();
+            view! {
+                <button
+                    type="button"
+                    class="murmure-call-join"
+                    aria-label=ambre_chrome::commands::trf!(
+                        "Join the call, {count} in it",
+                        "Rejoindre l\u{2019}appel, {count} participants"
+                    )
+                    on:click=move |_| run(CallVerb::Start(channel), relay)
+                >
+                    <Icon icon=icondata::LuPhone />
+                    <span class="murmure-call-join-word">
+                        {ambre_chrome::commands::tr!("Join", "Rejoindre")}
+                        " \u{b7}"
+                    </span>
+                    <span class="murmure-call-join-count">{count}</span>
+                </button>
+            }
+            .into_any()
+        }
     }
 }
 

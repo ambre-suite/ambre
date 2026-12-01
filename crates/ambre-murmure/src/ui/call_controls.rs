@@ -344,9 +344,51 @@ impl CallControls {
     }
 }
 
+/// What the call button of a channel header shows while the page is in no call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CallOffer {
+    /// No call runs in the channel: the call button starts one (`MURMURE-599`).
+    Start,
+    /// A call runs in the channel: the join, with the count of its members (`MURMURE-779`).
+    /// Its press starts a call, and the relay seats a start in the live call of its channel
+    /// (`MURMURE-780`, `MURMURE-594`).
+    Join(ambre_core::Count<crate::ui::sidebar::Seated>),
+}
+
+impl CallOffer {
+    /// What the header offers in `channel`, from the live calls the page knows.
+    pub fn of(calls: &crate::LiveCalls, channel: Id<Channel>) -> Self {
+        calls
+            .of(channel)
+            .map_or(Self::Start, |call| Self::Join(call.count()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `MURMURE-779`, `MURMURE-780`: a channel with no call offers the call button. A live call
+    /// offers the join, which counts its members, and a call that ended gives the button back.
+    #[test]
+    fn a_live_call_offers_a_join_that_counts_its_members() {
+        let (channel, other) = (Id::<Channel>::mint(), Id::<Channel>::mint());
+        let mut calls = crate::LiveCalls::default();
+        assert_eq!(CallOffer::of(&calls, channel), CallOffer::Start);
+        let seated: Vec<_> = (0..3).map(|_| Id::<ambre_core::id::User>::mint()).collect();
+        calls.answer(channel, &ambre_bus::CallMembers::Live(seated));
+        assert_eq!(
+            CallOffer::of(&calls, channel),
+            CallOffer::Join(ambre_core::Count::new(3))
+        );
+        assert_eq!(
+            CallOffer::of(&calls, other),
+            CallOffer::Start,
+            "another channel"
+        );
+        calls.answer(channel, &ambre_bus::CallMembers::Gone);
+        assert_eq!(CallOffer::of(&calls, channel), CallOffer::Start);
+    }
 
     /// `MURMURE-599`, `MURMURE-603`: a shown channel offers the call button. In the channel of
     /// a call, mute and hang up take its place.

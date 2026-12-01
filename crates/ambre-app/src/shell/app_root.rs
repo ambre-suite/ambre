@@ -92,7 +92,7 @@ pub(crate) fn MurmureShell(
         >
             <Header slot>{children()}</Header>
             <Toolbar slot>
-                <ChannelHeader pane=pane name=relay.channel_name() has_members=relay.has_members()>
+                <ChannelHeader pane=pane relay=relay>
                     <CallBar pane=pane phase=call_phase relay=relay />
                 </ChannelHeader>
                 <RingAlert relay=relay />
@@ -119,6 +119,11 @@ pub(crate) fn MurmureShell(
                 />
                 <PhoneTabs relay=relay />
             </Sidebar>
+            // The controls of the channel's composer, over the foot of its
+            // frame (the Murmure composer spec, the frame).
+            <CanvasOverlay slot>
+                <super::composer_bar::ComposerBar relay=relay />
+            </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show
                     when=move || matches!(pane.get(), MurmurePane::Members { .. })

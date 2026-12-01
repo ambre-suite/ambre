@@ -3,15 +3,18 @@
 //! A band at the foot of the channel's region, where the member writes. It
 //! drives the inline editor every application shares, fed by the page's input
 //! pipe (`MURMURE-430`). Each channel keeps its own draft while the member
-//! moves between channels (`MURMURE-195`). The band draws the field alone: no
-//! toolbar, no button (`MURMURE-196`).
+//! moves between channels (`MURMURE-195`). A channel draws its field in a
+//! rounded frame (`MURMURE-787`). The frame leaves a row at its foot for the
+//! controls the page lays over the canvas: attach, emoji, mention and send
+//! (`MURMURE-788`). None of them formats, so no toolbar shows (`MURMURE-196`).
 //!
 //! The editor applies its edits at paint, where the font context lives. So
 //! Enter only asks to send, and the next paint reads the draft once every key
 //! typed before it has landed.
 //!
-//! A strip above the field names the members typing in the channel. It is
-//! always there, so the list never moves when someone starts or stops.
+//! The row of the controls of a channel names the members typing in it, and a
+//! strip above the field names them in a thread. Neither line moves the list
+//! when someone starts or stops.
 //!
 //! Each draft keeps its own history, read at paint like its edits: `Ctrl+Z`
 //! and `Ctrl+Shift+Z` walk it (`MURMURE-433`). A send drops it, so no undo
@@ -34,7 +37,10 @@ use crate::message::{
     Attachment, Mention, MessageAt, MessageDraft, MurmureCommand, ReplyEcho, StyleMark, TextStyle,
 };
 use ambre_bus::{Authored, Instant};
-use ambre_canvas::theme::{FONT_BODY, FONT_UI, SPACE_2, SPACE_4, SPACE_8};
+use ambre_canvas::theme::{
+    FONT_BODY, FONT_UI, RADIUS_LG, SPACE_1, SPACE_2, SPACE_3, SPACE_4, SPACE_5, SPACE_6, SPACE_7,
+    SPACE_8, SPACE_14,
+};
 use ambre_canvas::{EditIntent, Palette, TextEditor, TextEditorStyle, TextSpan};
 use ambre_commands::{Key, KeyBinding, KeyChar, ModifierKeys};
 use ambre_core::Flags;
@@ -43,7 +49,7 @@ use ambre_core::{
     Byte, Char, HistoryStep, byte_span_to_chars, byte_to_char, char_len, char_span_to_bytes,
 };
 use ambre_core::{Doc, Px, Scale, Size, View};
-use ambre_draw::{Color, Consumed, DrawSurface, FontContext, Point, Rect};
+use ambre_draw::{BezPath, Brush, Color, Consumed, DrawSurface, FontContext, Point, Rect};
 
 use crate::Region;
 use crate::ui::commands::PendingEdit;
@@ -58,15 +64,88 @@ use crate::ui::read_aloud::{self, Say};
 use crate::ui::uploads::{UploadFile, Uploads};
 use crate::ui::view::WindowWidth;
 
-/// The strip above the field while the composer holds an edit.
+/// The line of who types, while the composer holds an edit.
 pub const EDITING_LINE: ambre_commands::TitleWords = ambre_commands::words!(
     "Editing a message. Escape cancels.",
     "Modification d'un message. \u{c9}chap annule."
 );
 
-/// The words an empty composer shows.
+/// The words an empty composer shows when the page knows no name for its
+/// channel, and in a thread.
 pub const COMPOSER_HINT: ambre_commands::TitleWords =
     ambre_commands::words!("Write a message", "\u{c9}crire un message");
+
+/// The words an empty composer of a channel shows: `Message #name`
+/// (`MURMURE-787`).
+pub fn channel_hint(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> String {
+    match name {
+        Some(name) => {
+            let name = name.as_str();
+            ambre_commands::trf!("Message #{name}", "Envoyer un message dans #{name}")
+        }
+        None => ambre_commands::shown(&COMPOSER_HINT).to_owned(),
+    }
+}
+
+/// What a press on a control of the composer asks of its region
+/// (`MURMURE-792`, `MURMURE-793`). Attach and emoji open a picker of the page,
+/// and need nothing of the region.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarPress {
+    /// Type `@` at the caret, so the mention list opens.
+    Mention,
+    /// Send the draft, as Enter does.
+    Send,
+}
+
+/// The margins of the frame of a channel's field, which the stylesheet sets
+/// per width and lays the controls of the page by (`MURMURE-788`). The host
+/// reads them from its tokens, so no width lives outside the sheet.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct FrameMargins {
+    /// From each side of the region to the frame.
+    pub side: Px<View>,
+    /// From the frame to the foot of the region.
+    pub under: Px<View>,
+}
+
+impl Default for FrameMargins {
+    /// The margins from the tablet width up, which the tests read.
+    fn default() -> Self {
+        Self {
+            side: SPACE_8,
+            under: SPACE_7,
+        }
+    }
+}
+
+/// The margin over the frame, while nobody types (`MURMURE-787`).
+const FRAME_ABOVE: Px<View> = SPACE_3;
+
+/// The width of the attach, emoji and mention controls, with their gaps:
+/// the line of who types starts past them.
+const BAR_CONTROLS: Px<View> = Px::<View>::new(SPACE_14.get() * 3.0 + SPACE_1.get() * 2.0);
+
+/// The width of the send control, which ends the row.
+const SEND_WIDTH: Px<View> = Px::<View>::new(30.0);
+
+/// The radius of the frame's corners.
+const FRAME_RADIUS: Px<View> = RADIUS_LG;
+
+/// From the frame's left edge to the text, its line included.
+const TEXT_LEFT: Px<View> = Px::<View>::new(SPACE_6.get() + 1.0);
+
+/// From the text to the frame's right edge, its line included.
+const TEXT_RIGHT: Px<View> = Px::<View>::new(SPACE_5.get() + 1.0);
+
+/// From the frame's top edge to the text, its line included.
+const TEXT_TOP: Px<View> = SPACE_5;
+
+/// The row of the controls at the foot of the frame (`MURMURE-788`). The
+/// three lengths are its height, the gap above it, and the frame under it.
+pub const BAR_HEIGHT: Px<View> = SPACE_14;
+const BAR_ABOVE: Px<View> = SPACE_3;
+const BAR_UNDER: Px<View> = SPACE_4;
 
 /// The height of the field when it holds no line yet.
 const MIN_LINE_HEIGHT: Px<View> = Px::<View>::new(FONT_BODY.get() + SPACE_4.get());
@@ -99,6 +178,40 @@ pub const UPLOADING: &str = "uploading";
 
 /// The side of the box.
 const BOX_SIZE: Px<View> = FONT_UI;
+
+/// What an empty composer of a channel reads, and its ink (`MURMURE-787`).
+#[derive(Debug, Clone, Copy)]
+pub struct Hint<'a> {
+    /// The words: `Message #name`.
+    pub words: &'a str,
+    /// The faint ink of the chrome.
+    pub ink: Color,
+}
+
+/// The outline of `frame` with corners of `radius`, in the surface's
+/// pixels. Four quarter circles, each as one cubic curve.
+fn rounded(frame: Rect, radius: ambre_core::Px<ambre_core::Surface>) -> BezPath {
+    // The handle length that makes a cubic curve follow a quarter circle.
+    const ARC: f64 = 0.552_284_75;
+    let r = radius
+        .get()
+        .min(frame.width() / 2.0)
+        .min(frame.height() / 2.0);
+    let k = r * (1.0 - ARC);
+    let (x0, y0, x1, y1) = (frame.x0, frame.y0, frame.x1, frame.y1);
+    let mut path = BezPath::new();
+    path.move_to((x0 + r, y0));
+    path.line_to((x1 - r, y0));
+    path.curve_to((x1 - k, y0), (x1, y0 + k), (x1, y0 + r));
+    path.line_to((x1, y1 - r));
+    path.curve_to((x1, y1 - k), (x1 - k, y1), (x1 - r, y1));
+    path.line_to((x0 + r, y1));
+    path.curve_to((x0 + k, y1), (x0, y1 - k), (x0, y1 - r));
+    path.line_to((x0, y0 + r));
+    path.curve_to((x0, y0 + k), (x0 + k, y0), (x0 + r, y0));
+    path.close_path();
+    path
+}
 
 /// The caret the composer drew: its top-left and its height.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -544,6 +657,8 @@ pub struct Composer {
     /// The width of the window: as wide as a desktop, the box names its
     /// chord (`MURMURE-544`).
     width: WindowWidth,
+    /// The margins of a channel's frame at this width (`MURMURE-788`).
+    margins: FrameMargins,
     /// The mentions each draft carries (`MURMURE-552`).
     marks: HashMap<DraftOf, Marks>,
     /// The `@` list, while a query is open.
@@ -610,6 +725,12 @@ impl Composer {
         !self.uploads.ready(of).is_empty() || !self.uploads.uploading(of).is_empty()
     }
 
+    /// The send control was pressed: the next paint sends the draft `of`, as
+    /// Enter does, so an empty one sends nothing (`MURMURE-793`).
+    pub fn ask_send(&mut self, of: DraftOf) {
+        self.send = Some(of);
+    }
+
     /// Whether the keys reach the composer.
     pub fn focused(&self) -> bool {
         self.focus == Focus::Composer
@@ -619,6 +740,18 @@ impl Composer {
     /// alone. `true` when the chord shows or hides.
     pub fn show_chords(&mut self, width: WindowWidth) -> bool {
         std::mem::replace(&mut self.width, width) != width
+    }
+
+    /// The stylesheet set the margins of a channel's frame to `margins`.
+    /// `true` when they changed.
+    pub fn set_margins(&mut self, margins: FrameMargins) -> bool {
+        std::mem::replace(&mut self.margins, margins) != margins
+    }
+
+    /// Where the text of a channel's field starts, from the left of its
+    /// region.
+    pub(crate) fn field_left(&self) -> Px<View> {
+        self.margins.side + TEXT_LEFT
     }
 
     /// The keys go back to the list.
@@ -1445,7 +1578,12 @@ impl Composer {
         size: Size<Px<View>>,
         palette: &Palette,
     ) -> Option<Sent> {
-        let wrap = (size.width - SPACE_8 * 2.0).max(Px::<View>::new(1.0));
+        // A channel's text sits inside its frame; a thread's spans the band.
+        let inset = match shown {
+            Some(DraftOf::Channel(_)) => self.field_left() + self.margins.side + TEXT_RIGHT,
+            Some(DraftOf::Thread(..)) | None => SPACE_8 * 2.0,
+        };
+        let wrap = (size.width - inset).max(Px::<View>::new(1.0));
         let style = body_style(palette.cell_text);
         let mut sent = None;
         if let Some(asked) = self.send.take()
@@ -1583,10 +1721,22 @@ impl Composer {
             }
         };
         let most = (size.height / 2.0 - SPACE_4 * 2.0).max(MIN_LINE_HEIGHT);
-        self.band = TYPING_HEIGHT + tall.clamp(MIN_LINE_HEIGHT, most) + SPACE_4 * 2.0;
-        if matches!(shown, DraftOf::Thread(..)) {
-            self.band += ALSO_HEIGHT;
-        }
+        let tall = tall.clamp(MIN_LINE_HEIGHT, most);
+        self.band = match shown {
+            // The frame holds the text, then the row of the controls.
+            // Who types reads in the row of the controls, so the frame
+            // keeps its place whoever types (`MURMURE-517`).
+            DraftOf::Channel(_) => {
+                FRAME_ABOVE
+                    + TEXT_TOP
+                    + tall
+                    + BAR_ABOVE
+                    + BAR_HEIGHT
+                    + BAR_UNDER
+                    + self.margins.under
+            }
+            DraftOf::Thread(..) => TYPING_HEIGHT + tall + SPACE_4 * 2.0 + ALSO_HEIGHT,
+        };
         if self.has_files(shown) {
             self.band += FILES_HEIGHT;
         }
@@ -1602,6 +1752,7 @@ impl Composer {
         pen: Pen<'_, S>,
         shown: Option<DraftOf>,
         typing: Option<&str>,
+        hint: Hint<'_>,
         size: Size<Px<View>>,
     ) -> Option<CaretBox> {
         let Pen {
@@ -1618,19 +1769,47 @@ impl Composer {
             rect(Px::<View>::ZERO, strip, width, height),
             palette.content_bg,
         );
-        if let Some(line) = typing {
-            let shaped = shape(
-                font_cx,
-                cache,
-                line,
-                FONT_UI,
-                width - SPACE_8 * 2.0,
-                ambre_canvas::Weight::Regular,
-            );
-            let at = ambre_core::Point::new(SPACE_8, strip + SPACE_2);
-            draw(surface, shaped, line, at, palette.header_text);
-        }
-        let mut top = strip + TYPING_HEIGHT;
+        let margins = self.margins;
+        let mut top = match shown {
+            DraftOf::Channel(_) => {
+                // The line of who types sits in the row of the controls,
+                // between mention and send.
+                if let Some(line) = typing {
+                    let row = height - margins.under - BAR_UNDER - BAR_HEIGHT;
+                    let left = self.field_left() + BAR_CONTROLS + SPACE_4;
+                    let right = width - margins.side - TEXT_RIGHT - SEND_WIDTH - SPACE_4;
+                    let shaped = shape(
+                        font_cx,
+                        cache,
+                        line,
+                        FONT_UI,
+                        width,
+                        ambre_canvas::Weight::Regular,
+                    );
+                    let y = row + (BAR_HEIGHT - text_height(shaped)) / 2.0;
+                    surface.push_clip(rect(left, row, right.max(left), row + BAR_HEIGHT));
+                    let at = ambre_core::Point::new(left, y);
+                    draw(surface, shaped, line, at, palette.header_text);
+                    surface.pop_clip();
+                }
+                strip + FRAME_ABOVE
+            }
+            DraftOf::Thread(..) => {
+                if let Some(line) = typing {
+                    let shaped = shape(
+                        font_cx,
+                        cache,
+                        line,
+                        FONT_UI,
+                        width - SPACE_8 * 2.0,
+                        ambre_canvas::Weight::Regular,
+                    );
+                    let at = ambre_core::Point::new(SPACE_8, strip + SPACE_2);
+                    draw(surface, shaped, line, at, palette.header_text);
+                }
+                strip + TYPING_HEIGHT
+            }
+        };
         // The files of the draft sit in a row over the field.
         self.file_chips.clear();
         if self.has_files(shown) {
@@ -1707,49 +1886,78 @@ impl Composer {
             }
             DraftOf::Channel(_) => height,
         };
-        let field = rect(SPACE_4, top + SPACE_2, width - SPACE_4, height - SPACE_2);
-        surface.fill_rect(field, palette.header_bg);
-        let edge = if self.focused() {
-            palette.selection
-        } else {
-            palette.cell_border
+        let (inner, left, right) = match shown {
+            DraftOf::Channel(_) => {
+                // The rounded frame, on the surface ink and under the strong
+                // line, its foot left to the controls (`MURMURE-787`).
+                let frame = rect(
+                    margins.side,
+                    top,
+                    width - margins.side,
+                    height - margins.under,
+                );
+                let path = rounded(frame, surface_px(FRAME_RADIUS));
+                surface.fill_path(&path, &Brush::Solid(palette.content_bg));
+                let edge = if self.focused() {
+                    palette.selection
+                } else {
+                    palette.header_border
+                };
+                surface.stroke_path(&path, &Brush::Solid(edge), &ambre_draw::Stroke::new(1.0));
+                let inner = RowBounds {
+                    top: top + TEXT_TOP,
+                    bottom: height - margins.under - BAR_UNDER - BAR_HEIGHT - BAR_ABOVE,
+                };
+                (inner, self.field_left(), width - margins.side - TEXT_RIGHT)
+            }
+            DraftOf::Thread(..) => {
+                let field = rect(SPACE_4, top + SPACE_2, width - SPACE_4, height - SPACE_2);
+                surface.fill_rect(field, palette.header_bg);
+                let edge = if self.focused() {
+                    palette.selection
+                } else {
+                    palette.cell_border
+                };
+                surface.stroke_rect(field, edge, ambre_core::Px::<ambre_core::Surface>::new(1.0));
+                let inner = RowBounds {
+                    top: top + SPACE_4,
+                    bottom: height - SPACE_4,
+                };
+                (inner, SPACE_8, width - SPACE_4)
+            }
         };
-        surface.stroke_rect(field, edge, ambre_core::Px::<ambre_core::Surface>::new(1.0));
-        let inner = RowBounds {
-            top: top + SPACE_4,
-            bottom: height - SPACE_4,
-        };
-        self.origin = ambre_core::Point::new(SPACE_8, inner.top);
+        self.origin = ambre_core::Point::new(left, inner.top);
         let editor = self.drafts.get_mut(&shown);
         let empty = editor.as_ref().is_none_or(|e| e.text().is_empty())
             && self.composing == Composing::Idle;
         if empty {
-            let hint = shape(
+            let words = match shown {
+                DraftOf::Channel(_) => hint.words,
+                DraftOf::Thread(..) => ambre_commands::shown(&COMPOSER_HINT),
+            };
+            let shaped = shape(
                 font_cx,
                 cache,
-                ambre_commands::shown(&COMPOSER_HINT),
+                words,
                 FONT_BODY,
-                width,
+                right - left,
                 ambre_canvas::Weight::Regular,
             );
             draw(
                 surface,
-                hint,
-                ambre_commands::shown(&COMPOSER_HINT),
-                ambre_core::Point::new(SPACE_8, inner.top),
-                palette.header_text,
+                shaped,
+                words,
+                ambre_core::Point::new(left, inner.top),
+                hint.ink,
             );
         }
         let editor = editor?;
         // A draft taller than the field shows its last lines.
         let tall = editor.layout_height().unwrap_or(Px::<View>::ZERO);
         let shift = (inner.bottom - inner.top - tall).min(Px::<View>::ZERO);
-        self.origin = ambre_core::Point::new(SPACE_8, inner.top + shift);
-        let origin = Point::new(
-            surface_px(SPACE_8).get(),
-            surface_px(inner.top + shift).get(),
-        );
-        surface.push_clip(rect(SPACE_4, inner.top, width - SPACE_4, inner.bottom));
+        self.origin = ambre_core::Point::new(left, inner.top + shift);
+        let origin = Point::new(surface_px(left).get(), surface_px(inner.top + shift).get());
+        surface.push_clip(rect(left - SPACE_4, inner.top, right, inner.bottom));
         editor.render(
             surface,
             origin,
@@ -1860,6 +2068,19 @@ impl Composer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `MURMURE-787`: an empty composer of a channel reads `Message #name` in
+    /// the language of the page, and the words of old with no name known.
+    #[test]
+    fn an_empty_channel_reads_message_and_its_name() {
+        let name = ambre_core::Validated::<ambre_core::Name>::parse("design").expect("a name");
+        assert_eq!(channel_hint(Some(&name)), "Message #design");
+        assert_eq!(channel_hint(None), "Write a message");
+        ambre_commands::show_locale(ambre_commands::Locale::Fr);
+        let french = channel_hint(Some(&name));
+        ambre_commands::show_locale(ambre_commands::Locale::En);
+        assert_eq!(french, "Envoyer un message dans #design");
+    }
 
     /// One or two names read in full, more read as a count of no one, and
     /// nobody typing shows no line (`MURMURE-517`).

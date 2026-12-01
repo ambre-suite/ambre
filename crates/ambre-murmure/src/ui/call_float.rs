@@ -13,7 +13,7 @@
 //! application alike.
 //!
 //! A member who follows a presenter reads the follow banner over the content: the face and the
-//! name of the presenter, and `Stop following` (`MURMURE-778`).
+//! name of the presenter, and `Stop following` (`MURMURE-797`).
 
 use ambre_core::id::{Channel, Id, User};
 use ambre_core::index::Pos;
@@ -149,8 +149,8 @@ impl Received {
 }
 
 /// Whether the member follows the view of a presenter, which the follow banner shows
-/// (`MURMURE-778`). Present sets it (`MURMURE-705`), and `Stop following` clears it
-/// (`MURMURE-779`).
+/// (`MURMURE-797`). Present sets it (`MURMURE-705`), and `Stop following` clears it
+/// (`MURMURE-798`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Following {
     /// The member follows nobody: no banner shows.
@@ -257,7 +257,7 @@ mod tests {
         assert_eq!(MiniBox::on_page(Rect::new(10.0, 10.0, 40.0, 10.0)), None);
     }
 
-    /// `MURMURE-778`: the banner names the presenter while the member follows one, and nobody
+    /// `MURMURE-797`: the banner names the presenter while the member follows one, and nobody
     /// once the member is free.
     #[test]
     fn the_banner_names_the_presenter_until_the_member_stops() {
