@@ -85,6 +85,7 @@ mod tests {
         state.handle_logic_command(LogicCommand::CreateSpace {
             space_id,
             name: Validated::<Name>::parse("Acme").unwrap(),
+            mark: acme_mark(),
             now: NOW,
         });
         state.grant_identity(space_id.document_id());
@@ -135,6 +136,14 @@ mod tests {
     /// A new space shows at once. Its whole document is its first update,
     /// sent once the Sync worker holds the session. That upload makes its
     /// creator the owner on the relay, and marks the document a space.
+    /// The mark a test space takes: its initials on the teal of the palette.
+    fn acme_mark() -> ambre_bus::SpaceMark {
+        ambre_bus::SpaceMark {
+            initials: Validated::<ambre_bus::SpaceInitials>::parse("AC").unwrap(),
+            colour: ambre_bus::SpaceColour::Teal,
+        }
+    }
+
     #[test]
     fn a_new_space_shows_at_once_and_uploads_whole_once_its_session_is_ready() {
         let (mut state, ui, sync) = harness();
@@ -142,6 +151,7 @@ mod tests {
         state.handle_logic_command(LogicCommand::CreateSpace {
             space_id,
             name: Validated::<Name>::parse("Acme").unwrap(),
+            mark: acme_mark(),
             now: NOW,
         });
         let sent = drain(&sync);

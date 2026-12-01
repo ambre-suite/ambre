@@ -31,7 +31,7 @@ pub(crate) mod tests {
         open_thread, press, press_header, prompt, reachable, send, set_mute, share_pressed,
         take_keys, typed_and_sent, wait_unread,
     };
-    use crate::page::{Page, STEP, drag};
+    use crate::page::{BOOT, Page, STEP, drag};
     use crate::relay::Relay;
 
     /// The space of the mockup.
@@ -239,7 +239,7 @@ pub(crate) mod tests {
             .wait_for(
                 &format!("{shown} in the list of mentions"),
                 &format!(
-                    "return [...document.querySelectorAll('.murmure-mentions .murmure-mention')] \
+                    "return [...document.querySelectorAll('.murmure-mention-list .murmure-mention')] \
                        .some(o => o.textContent.includes({shown}));"
                 ),
                 STEP,
@@ -248,7 +248,7 @@ pub(crate) mod tests {
         // A press picks the member as a pointer does; the list takes it on `mousedown`.
         page.browser
             .script(
-                "const o = [...document.querySelectorAll('.murmure-mentions .murmure-mention')] \
+                "const o = [...document.querySelectorAll('.murmure-mention-list .murmure-mention')] \
                    .find(o => o.textContent.includes(arguments[0])); \
                  o.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); \
                  return true;",
@@ -258,7 +258,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 &format!("{shown} picked"),
-                "return !document.querySelector('ul.murmure-mentions');",
+                "return !document.querySelector('ul.murmure-mention-list');",
                 STEP,
             )
             .await;
@@ -324,7 +324,7 @@ pub(crate) mod tests {
     /// mention land past the user's read cursor. The user shows `#general` at the end.
     async fn seed(c: &Cast) {
         let n = &c.names;
-        prompt(&c.me, ".murmure-spaces", "murmure-new-space", SPACE).await;
+        create_space(&c.me, SPACE, "amber").await;
         for channel in CHANNELS {
             prompt(&c.me, ".murmure-space", "murmure-new-channel", channel).await;
             // Each open sets the user's read cursor, so a later message counts unread
@@ -415,10 +415,10 @@ pub(crate) mod tests {
              channel header.",
         )
         .await;
-        send(
+        send_code(
             &c.karim,
-            CHANNEL,
-            "The 196 px band holds 4 faces. Beyond that, pages of nine: `MURMURE-654`.",
+            "The 196 px band holds 4 faces. Beyond that, pages of nine: `MURMURE-654`",
+            ".",
         )
         .await;
 
@@ -477,6 +477,31 @@ pub(crate) mod tests {
             .await;
     }
 
+    /// Types `text`, which ends on the backtick that closes its inline code, then `rest` and
+    /// Enter. The composer turns a closed marker into its mark at its next frame. A person
+    /// types the next key a frame later, and gets the code chip (`MURMURE-197`). The seed
+    /// waits that frame, where a run of keys in one action would outpace it.
+    async fn send_code(page: &Page, text: &str, rest: &str) {
+        take_keys(page, CHANNEL).await;
+        let typed: Vec<Value> = text
+            .chars()
+            .map(String::from)
+            .flat_map(|k| {
+                [
+                    json!({ "type": "keyDown", "value": k }),
+                    json!({ "type": "keyUp", "value": k }),
+                ]
+            })
+            .collect();
+        page.browser
+            .perform(json!([{ "type": "key", "id": "keyboard", "actions": typed }]))
+            .await;
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        page.browser
+            .perform(json!([{ "type": "key", "id": "keyboard", "actions": typed_and_sent(rest) }]))
+            .await;
+    }
+
     /// Shows the space `space` in the sidebar of `page`, through the switcher.
     async fn show_space(page: &Page, space: &str) {
         let space = Value::String(space.to_owned());
@@ -484,12 +509,37 @@ pub(crate) mod tests {
             .wait_for(
                 &format!("the space {space} shown"),
                 &format!(
-                    "const t = document.querySelector('.murmure-space-switch .ambre-select-trigger'); \
+                    "const t = document.querySelector('.murmure-space-button'); \
                      if (!t) return false; \
-                     if (t.textContent.includes({space})) return true; \
-                     const o = [...document.querySelectorAll('.ambre-select-option')] \
-                       .find(o => o.textContent.startsWith({space})); \
-                     if (o) o.click(); else t.click(); return false;"
+                     const open = t.getAttribute('aria-expanded') === 'true'; \
+                     if (t.querySelector('.murmure-space-button-name')?.textContent === {space}) {{ \
+                       if (open) t.click(); return true; }} \
+                     const o = [...document.querySelectorAll('.murmure-space-row')] \
+                       .find(o => o.querySelector('.murmure-space-row-name')?.textContent === {space}); \
+                     if (o) o.click(); else if (!open) t.click(); return false;"
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// Creates the space `name` on `page` through the screen of the switcher, on the colour
+    /// `colour` of its palette (`MURMURE-767`).
+    async fn create_space(page: &Page, name: &str, colour: &str) {
+        let (name, colour) = (
+            Value::String(name.to_owned()),
+            Value::String(colour.to_owned()),
+        );
+        page.browser
+            .wait_for(
+                &format!("the space {name} created"),
+                &format!(
+                    "const f = document.querySelector('.murmure-new-space-field'); \
+                     if (!f) return false; \
+                     f.value = {name}; f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                     document.querySelector(`.murmure-space-swatch[data-colour=\"${{{colour}}}\"]`).click(); \
+                     document.querySelector('form.murmure-new-space').requestSubmit(); \
+                     return true;"
                 ),
                 STEP,
             )
@@ -531,7 +581,7 @@ pub(crate) mod tests {
     /// once, so the user holds one unread message there. Each page then shows North Studio.
     async fn other_spaces(c: &Cast) {
         let [collective, family] = OTHER_SPACES;
-        prompt(&c.me, ".murmure-spaces", "murmure-new-space", collective).await;
+        create_space(&c.me, collective, "blue").await;
         show_space(&c.me, collective).await;
         prompt(&c.me, ".murmure-space", "murmure-new-channel", "general").await;
         open(&c.me, "general").await;
@@ -539,7 +589,7 @@ pub(crate) mod tests {
         follow(&c.tom, &link).await;
         show_space(&c.tom, collective).await;
         open(&c.tom, "general").await;
-        prompt(&c.me, ".murmure-spaces", "murmure-new-space", family).await;
+        create_space(&c.me, family, "green").await;
         show_space(&c.me, family).await;
         show_space(&c.me, SPACE).await;
         send(&c.tom, CHANNEL, "The grant report is due on Monday.").await;
@@ -616,19 +666,18 @@ pub(crate) mod tests {
         {
             assert!(listed.iter().any(|e| e == name), "{name} in {listed:?}");
         }
-        let spaces = c
-            .me
-            .browser
-            .script(
-                "document.querySelector('.murmure-space-switch .ambre-select-trigger').click(); \
-                 const o = [...document.querySelectorAll('.ambre-select-option')] \
+        let spaces =
+            c.me.browser
+                .script(
+                    "document.querySelector('.murmure-space-button').click(); \
+                 const o = [...document.querySelectorAll('.murmure-space-row-name')] \
                    .map(o => o.textContent); \
-                 document.querySelector('.murmure-space-switch .ambre-select-trigger').click(); \
+                 document.querySelector('.murmure-space-button').click(); \
                  return o;",
-                json!([]),
-            )
-            .await
-            .to_string();
+                    json!([]),
+                )
+                .await
+                .to_string();
         for space in std::iter::once(SPACE).chain(OTHER_SPACES) {
             assert!(spaces.contains(space), "{space} in {spaces}");
         }
@@ -637,7 +686,7 @@ pub(crate) mod tests {
             .wait_for(
                 "two mentions in incidents",
                 &format!(
-                    "const e = {}; const m = e && e.querySelector('.murmure-mentions'); \
+                    "const e = {}; const m = e && e.querySelector('.murmure-mention-badge'); \
                      return !!m && m.textContent === '2';",
                     entry_js("incidents")
                 ),
@@ -895,6 +944,25 @@ pub(crate) mod tests {
         browser
     }
 
+    /// What the mockup draws beside a state: its list view on a phone, its switcher open, and
+    /// a state of its `#seg-sj` toggle.
+    #[derive(Clone, Copy)]
+    struct Shown {
+        /// The phone shows the channel list in place of the channel.
+        list: bool,
+        /// The space switcher is open.
+        switcher: bool,
+        /// The state of the screen that creates or joins a space, `off` for none.
+        sj: &'static str,
+    }
+
+    /// The mockup on its channel, the switcher closed and no screen.
+    const PLAIN: Shown = Shown {
+        list: false,
+        switcher: false,
+        sj: "off",
+    };
+
     /// The render of the mockup in `state`, on `device`, in `theme`: the toggles pressed as
     /// a person presses them, then the stage alone.
     async fn mockup_shot(
@@ -902,25 +970,29 @@ pub(crate) mod tests {
         state: &str,
         device: &str,
         theme: &str,
-        switcher: bool,
+        shown: Shown,
     ) -> Vec<u8> {
         let rect = browser
             .wait_for(
                 "the stage of the mockup",
                 &format!(
                     "const press = (seg, v) => document.querySelector(`#${{seg}} button[data-v=\"${{v}}\"]`).click(); \
+                     S.pview = {list} ? 'list' : 'channel'; \
                      press('seg-state', {state}); press('seg-device', {device}); \
-                     press('seg-theme', {theme}); const switcher = {switcher}; \
+                     press('seg-theme', {theme}); \
+                     if ({sj} !== 'off') press('seg-sj', {sj}); \
                      const s = document.getElementById('stage'); \
                      if (!s.firstElementChild) return null; \
-                     if (switcher && !document.querySelector('.space-pop')) \
+                     if ({switcher} && !document.querySelector('.space-pop, .p-sheet')) \
                        document.getElementById('space-btn').click(); \
                      const r = s.getBoundingClientRect(); \
                      return [r.left + scrollX, r.top + scrollY, r.width, r.height];",
                     state = Value::String(state.to_owned()),
                     device = Value::String(device.to_owned()),
                     theme = Value::String(theme.to_owned()),
-                    switcher = switcher,
+                    sj = Value::String(shown.sj.to_owned()),
+                    list = shown.list,
+                    switcher = shown.switcher,
                 ),
                 STEP,
             )
@@ -988,7 +1060,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 "the list of the space switcher",
-                "const t = document.querySelector('.murmure-space-switch .ambre-select-trigger'); \
+                "const t = document.querySelector('.murmure-space-button'); \
                  if (!t) return false; \
                  if (t.getAttribute('aria-expanded') === 'true') return true; \
                  t.click(); return false;",
@@ -997,68 +1069,199 @@ pub(crate) mod tests {
             .await;
     }
 
-    /// Closes what the switcher or the prompt of a new space left open.
+    /// Closes what the switcher or the screen of a space left open.
     async fn close_overlays(page: &Page) {
-        press(page, &["\u{E00C}"]).await;
         page.browser
             .wait_for(
-                "the switcher and the prompt closed",
-                "const open = [...document.querySelectorAll('.murmure-new-space-toggle')] \
-                   .filter(t => t.getAttribute('aria-expanded') === 'true'); \
-                 const s = document.querySelector('.murmure-space-switch .ambre-select-trigger'); \
-                 if (s && s.getAttribute('aria-expanded') === 'true') open.push(s); \
-                 open.forEach(t => t.click()); \
-                 return !open.length;",
+                "the switcher and the screen closed",
+                "const t = document.querySelector('.murmure-space-button'); \
+                 const open = t && t.getAttribute('aria-expanded') === 'true'; \
+                 if (open) t.click(); \
+                 const d = document.querySelector('dialog.murmure-space-screen[open]'); \
+                 if (d) d.querySelector('.murmure-sj-close').click(); \
+                 return !open && !d;",
                 STEP,
             )
             .await;
     }
 
-    /// The shots of the space switcher, taken in the state `channel`. On a desktop, the open
-    /// switcher of the app pairs with the open switcher of the mockup. So does the screen the
-    /// control of a new space opens, which the mockup draws no further than that entry. The
-    /// mockup's phone has no space button, so the phone shot pairs with its plain channel.
+    /// Brings a phone back to its channel list: each back control pops one view.
+    async fn to_list(page: &Page) {
+        page.browser
+            .wait_for(
+                "the channel list of the phone",
+                "const b = [...document.querySelectorAll('.murmure-back')] \
+                   .find(b => b.getBoundingClientRect().width > 0); \
+                 if (b) { b.click(); return false; } \
+                 return document.querySelector('.murmure-space-button').getBoundingClientRect().width > 0;",
+                STEP,
+            )
+            .await;
+    }
+
+    /// The shots of the space switcher, taken in the state `channel`: the open switcher of the
+    /// app beside the open switcher of the mockup. A phone opens it from its channel list, on a
+    /// sheet, as the mockup does (`MURMURE-757`).
     async fn switcher_shots(c: &Cast, mockup: &Browser, dir: &Path, written: &mut Vec<String>) {
         for device in &DEVICES {
             for theme in THEMES {
                 emulate(&c.me.browser, device, theme).await;
                 app_theme(&c.me, theme).await;
                 tokio::time::sleep(Duration::from_millis(1000)).await;
-                let desktop = !device.mobile;
-                let render = mockup_shot(mockup, "channel", device.name, theme, desktop).await;
+                let shown = Shown {
+                    list: device.mobile,
+                    switcher: true,
+                    sj: "off",
+                };
+                let render = mockup_shot(mockup, "channel", device.name, theme, shown).await;
+                if device.mobile {
+                    to_list(&c.me).await;
+                }
                 open_switcher(&c.me).await;
                 tokio::time::sleep(Duration::from_millis(400)).await;
                 let app = capture(&c.me.browser, None).await;
                 let stem = format!("switcher-{}-{theme}", device.name);
-                let name = if desktop {
-                    format!("{stem}.app.png")
-                } else {
-                    format!("{stem}.app-beside-the-phone-channel.png")
-                };
+                let name = format!("{stem}.app.png");
                 write_pair(dir, &stem, &name, &app, &render);
                 written.push(name);
                 close_overlays(&c.me).await;
-                if desktop {
-                    c.me.browser
-                        .wait_for(
-                            "the field of a new space",
-                            "if (document.querySelector('.murmure-new-space-field')) return true; \
-                             document.querySelector('.murmure-new-space-toggle')?.click(); \
-                             return false;",
-                            STEP,
-                        )
-                        .await;
-                    tokio::time::sleep(Duration::from_millis(400)).await;
-                    let app = capture(&c.me.browser, None).await;
-                    let stem = format!("new-space-{}-{theme}", device.name);
-                    let name = format!("{stem}.app-beside-the-open-switcher.png");
-                    write_pair(dir, &stem, &name, &app, &render);
-                    written.push(name);
-                    close_overlays(&c.me).await;
-                }
             }
         }
         emulate(&c.me.browser, &DEVICES[0], "light").await;
+        open(&c.me, "design").await;
+        open_thread(&c.me, "chrome mockup").await;
+    }
+
+    /// A whole invite link of this relay, whose pin names no inviter of the seed.
+    fn stray_link(page: &Page) -> String {
+        format!(
+            "{}/murmure#inviter=3f9c1e7ad25b4c80e6f1a9d3b7c2e5f08a4d6b1c9e3f7a2d5b8c0e4f6a1d3b9c",
+            page.origin
+        )
+    }
+
+    /// Types `text` into the field `selector` of the user's page.
+    async fn type_into(page: &Page, selector: &str, text: &str) {
+        page.browser
+            .script(
+                &format!(
+                    "const f = document.querySelector({}); f.value = {}; \
+                     f.dispatchEvent(new Event('input', {{ bubbles: true }})); return true;",
+                    Value::String(selector.to_owned()),
+                    Value::String(text.to_owned())
+                ),
+                json!([]),
+            )
+            .await;
+    }
+
+    /// Opens the screen that creates or joins a space from the last row of the switcher
+    /// (`MURMURE-756`), empty.
+    async fn open_screen(page: &Page) {
+        close_overlays(page).await;
+        open_switcher(page).await;
+        page.browser
+            .wait_for(
+                "the screen of a space open",
+                "if (document.querySelector('dialog.murmure-space-screen[open]')) return true; \
+                 document.querySelector('.murmure-new-space-toggle')?.click(); return false;",
+                STEP,
+            )
+            .await;
+    }
+
+    /// The states of the mockup's `#seg-sj` toggle, in the order the user's page reaches them.
+    /// The last one reloads the page.
+    const SCREENS: [&str; 5] = ["empty", "filled", "invalid", "created", "expired"];
+
+    /// Brings the user's page to the state `sj` of the screen that creates or joins a space.
+    async fn reach_screen(c: &Cast, sj: &str) {
+        let me = &c.me;
+        match sj {
+            "empty" => open_screen(me).await,
+            "filled" => {
+                open_screen(me).await;
+                type_into(me, ".murmure-new-space-field", "Climbing Club").await;
+                type_into(me, ".murmure-join-space-field", &stray_link(me)).await;
+            }
+            "invalid" => {
+                open_screen(me).await;
+                let link = stray_link(me);
+                type_into(me, ".murmure-join-space-field", &link[..link.len() - 48]).await;
+                me.browser
+                    .script(
+                        "document.querySelector('form.murmure-join-space').requestSubmit(); \
+                         return true;",
+                        json!([]),
+                    )
+                    .await;
+            }
+            "created" => {
+                open_screen(me).await;
+                create_space(me, "Climbing Club", "teal").await;
+                show_space(me, "Climbing Club").await;
+            }
+            "expired" => {
+                show_space(me, SPACE).await;
+                open_screen(me).await;
+                type_into(me, ".murmure-join-space-field", &stray_link(me)).await;
+                me.browser
+                    .script(
+                        "document.querySelector('form.murmure-join-space').requestSubmit(); \
+                         return true;",
+                        json!([]),
+                    )
+                    .await;
+                me.browser
+                    .wait_for(
+                        "the screen says the invite no longer opens a space",
+                        "return !!document.querySelector( \
+                           'dialog.murmure-space-screen[open] .murmure-join-note[data-tone=\"refused\"]');",
+                        BOOT,
+                    )
+                    .await;
+            }
+            other => panic!("no state {other} of the screen"),
+        }
+    }
+
+    /// The shots of the screen that creates or joins a space, in each state of `#seg-sj`.
+    /// Each state takes each device and each theme (`MURMURE-764` to `MURMURE-774`).
+    /// Created shows the new space with its switcher open on a desktop, and its channel list on
+    /// a phone, as the mockup does.
+    async fn screen_shots(c: &Cast, mockup: &Browser, dir: &Path, written: &mut Vec<String>) {
+        for sj in SCREENS {
+            reach_screen(c, sj).await;
+            for device in &DEVICES {
+                for theme in THEMES {
+                    emulate(&c.me.browser, device, theme).await;
+                    app_theme(&c.me, theme).await;
+                    tokio::time::sleep(Duration::from_millis(1000)).await;
+                    if sj == "created" {
+                        close_overlays(&c.me).await;
+                        if device.mobile {
+                            to_list(&c.me).await;
+                        } else {
+                            open_switcher(&c.me).await;
+                        }
+                        tokio::time::sleep(Duration::from_millis(400)).await;
+                    }
+                    let shown = Shown {
+                        list: device.mobile,
+                        switcher: false,
+                        sj,
+                    };
+                    let render = mockup_shot(mockup, "channel", device.name, theme, shown).await;
+                    let app = capture(&c.me.browser, None).await;
+                    let stem = format!("create-join-{sj}-{}-{theme}", device.name);
+                    let name = format!("{stem}.app.png");
+                    write_pair(dir, &stem, &name, &app, &render);
+                    written.push(name);
+                }
+            }
+            emulate(&c.me.browser, &DEVICES[0], "light").await;
+            close_overlays(&c.me).await;
+        }
     }
 
     /// The recipe murmure-shots runs this test. The seed writes to the database that
@@ -1084,7 +1287,7 @@ pub(crate) mod tests {
                     // The page lays out the new viewport and paints its canvases again.
                     tokio::time::sleep(Duration::from_millis(1500)).await;
                     let app = capture(&c.me.browser, None).await;
-                    let render = mockup_shot(&mockup, state, device.name, theme, false).await;
+                    let render = mockup_shot(&mockup, state, device.name, theme, PLAIN).await;
                     let stem = format!("{state}-{}-{theme}", device.name);
                     let app_name = closest.map_or_else(
                         || format!("{stem}.app.png"),
@@ -1100,6 +1303,7 @@ pub(crate) mod tests {
                 phone_channel_shots(&c, &mockup, &dir, &mut written).await;
             }
         }
+        screen_shots(&c, &mockup, &dir, &mut written).await;
         println!(
             "MURMURE-SHOTS {}",
             json!({ "dir": dir.display().to_string(), "app": written })

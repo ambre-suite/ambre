@@ -783,72 +783,300 @@ body {
     display: none;
 }
 
-/* The spaces of the Murmure sidebar (the Murmure spaces spec): the control
-   that creates a space, then each space with the controls its role allows. */
+/* The top of the Murmure sidebar (the Murmure layout spec, the look of the
+   sidebar): the switcher with the mark of the space shown, its list of spaces,
+   and the screen that creates or joins a space. The ground of the sidebar is
+   the sunken surface, so the channel shown rises on the surface. */
+.ambre-sidebar:has(.murmure-spaces) {
+    background: var(--surface-2);
+}
+
+/* An icon drawn by a mask of its path, in the colour of its text. */
+.murmure-i-chevron,
+.murmure-entry-icon,
+.murmure-i-plus,
+.murmure-space-tick,
+.murmure-toggle-icon,
+.murmure-i-link,
+.murmure-i-alert,
+.murmure-i-shield,
+.murmure-i-cross,
+.murmure-i-back,
+.murmure-call-live-icon {
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+    background: currentColor;
+    -webkit-mask: var(--glyph) center / contain no-repeat;
+    mask: var(--glyph) center / contain no-repeat;
+}
+
+.murmure-i-chevron { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E"); }
+.murmure-i-plus { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
+.murmure-space-tick { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7'/%3E%3C/svg%3E"); color: var(--accent); }
+.murmure-i-link { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1'/%3E%3C/svg%3E"); }
+.murmure-i-alert { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 16.5h.01'/%3E%3C/svg%3E"); }
+.murmure-i-shield { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E"); }
+.murmure-i-cross { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E"); }
+.murmure-i-back { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 6-6 6 6 6'/%3E%3C/svg%3E"); }
+.murmure-call-live-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2'/%3E%3C/svg%3E"); width: var(--icon-sm); height: var(--icon-sm); }
+.murmure-entry-icon[data-kind="public"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9h14M5 15h14M10 3 8 21M16 3l-2 18'/%3E%3C/svg%3E"); }
+.murmure-entry-icon[data-kind="private"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
+.murmure-new-channel-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
+.murmure-space-invite-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6'/%3E%3C/svg%3E"); }
+
 .murmure-spaces {
-    padding: var(--space-2) var(--space-4) 0;
+    position: relative;
+    padding: var(--space-5) var(--space-5) 0;
 }
 
-.murmure-spaces ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+.murmure-space-switch {
+    display: flex;
 }
 
-.murmure-space-name {
-    margin: var(--space-2) 0 var(--space-1);
+/* The switcher: the mark, the name, then the chevron at the end. */
+.murmure-space-button {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text);
+    font: inherit;
     font-size: var(--font-body);
-    font-weight: 600;
+    font-weight: 650;
+    text-align: left;
+    cursor: pointer;
 }
 
-.murmure-spaces form {
+.murmure-space-button:hover,
+.murmure-space-button[aria-expanded="true"] {
+    background: var(--surface);
+}
+
+.murmure-space-button-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.murmure-space-button .murmure-i-chevron {
+    margin-left: auto;
+    color: var(--text-faint);
+}
+
+/* The mark of a space: its initials on its colour (`MURMURE-754`). */
+.murmure-space-mark {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-sm);
+    height: var(--control-sm);
+    border-radius: var(--radius);
+    background: var(--mark-amber);
+    color: var(--on-accent);
+    font-size: var(--font-small);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+.murmure-space-mark[data-colour="amber"],
+.murmure-space-swatch[data-colour="amber"] { background: var(--mark-amber); }
+.murmure-space-mark[data-colour="brick"],
+.murmure-space-swatch[data-colour="brick"] { background: var(--mark-brick); }
+.murmure-space-mark[data-colour="rose"],
+.murmure-space-swatch[data-colour="rose"] { background: var(--mark-rose); }
+.murmure-space-mark[data-colour="violet"],
+.murmure-space-swatch[data-colour="violet"] { background: var(--mark-violet); }
+.murmure-space-mark[data-colour="blue"],
+.murmure-space-swatch[data-colour="blue"] { background: var(--mark-blue); }
+.murmure-space-mark[data-colour="ocean"],
+.murmure-space-swatch[data-colour="ocean"] { background: var(--mark-ocean); }
+.murmure-space-mark[data-colour="teal"],
+.murmure-space-swatch[data-colour="teal"] { background: var(--mark-teal); }
+.murmure-space-mark[data-colour="green"],
+.murmure-space-swatch[data-colour="green"] { background: var(--mark-green); }
+.murmure-space-mark[data-colour="ochre"],
+.murmure-space-swatch[data-colour="ochre"] { background: var(--mark-ochre); }
+.murmure-space-mark[data-colour="slate"],
+.murmure-space-swatch[data-colour="slate"] { background: var(--mark-slate); }
+/* The list of spaces, under the switcher (`MURMURE-755`). */
+.murmure-space-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 19;
+}
+
+/* The switcher writes where the list hangs on each open, in place of
+   these values. The list never rises over the header. */
+.murmure-space-menu {
+    --menu-top: 0;
+    --menu-left: 0;
+    --menu-width: 0;
+    position: fixed;
+    top: max(var(--header-h), calc(var(--menu-top) + var(--space-2)));
+    left: var(--menu-left);
+    min-width: var(--menu-width);
+    z-index: 20;
+    display: grid;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-high);
+}
+
+.murmure-space-grab,
+.murmure-space-menu-title {
+    display: none;
+}
+
+.murmure-space-row,
+.murmure-new-space-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-body);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.murmure-space-row:hover,
+.murmure-new-space-toggle:hover,
+.murmure-space-row:focus-visible,
+.murmure-new-space-toggle:focus-visible {
+    background: var(--surface-2);
+}
+
+.murmure-space-row[aria-checked="true"] {
+    background: var(--accent-soft);
+}
+
+.murmure-space-row-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.murmure-space-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: var(--space-3);
+    border-radius: 50%;
+    background: var(--text);
+}
+
+.murmure-space-row .ambre-kbd {
+    margin-left: auto;
+}
+
+.murmure-space-menu hr {
+    margin: var(--space-2) var(--space-1);
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+.murmure-new-space-toggle {
+    color: var(--text-dim);
+}
+
+/* The controls of the space shown, as quiet rows of the sidebar
+   (`MURMURE-584`, `MURMURE-585`), and the box of a space with no channel
+   (`MURMURE-773`). */
+.murmure-space {
+    display: grid;
+    gap: 1px;
+}
+
+.murmure-space-actions {
+    padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.murmure-new-channel-toggle,
+.murmure-space-invite-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    width: 100%;
+    min-height: var(--control-lg);
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text-dim);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.murmure-new-channel-toggle:hover,
+.murmure-space-invite-toggle:hover,
+.murmure-new-channel-toggle[aria-expanded="true"],
+.murmure-space-invite-toggle[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+    color: var(--text);
+}
+
+.murmure-empty-space .murmure-new-channel-toggle,
+.murmure-empty-space .murmure-space-invite-toggle {
+    color: var(--text);
+    font-weight: 550;
+}
+
+.murmure-empty-space-head {
+    margin: 0;
+    padding: var(--space-6) var(--space-4) var(--space-2);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.murmure-empty-space {
+    margin: var(--space-3) var(--space-2) var(--space-2);
+    padding: var(--space-6);
+    gap: var(--space-3);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text-dim);
+    font-size: var(--font-ui);
+}
+
+.murmure-space form {
     display: flex;
     gap: var(--space-2);
     margin: var(--space-2) 0;
 }
 
-/* The toggles of the sidebar (New space, New channel, Invite): outlined in
-   the accent, as the secondary action of the landing header. */
-.murmure-new-space-toggle,
-.murmure-new-channel-toggle,
-.murmure-space-invite-toggle {
-    margin: var(--space-1) var(--space-2) var(--space-1) 0;
-    padding: calc(var(--space-2) - 1px) calc(var(--space-6) - 1px);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--accent);
-    font: inherit;
-    cursor: pointer;
-}
-
-.murmure-new-space-toggle:hover,
-.murmure-new-channel-toggle:hover,
-.murmure-space-invite-toggle:hover,
-.murmure-new-space-toggle[aria-expanded="true"],
-.murmure-new-channel-toggle[aria-expanded="true"],
-.murmure-space-invite-toggle[aria-expanded="true"] {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-/* The field of a sidebar form and its submit, filled as the primary action. */
-.murmure-spaces input {
+.murmure-space input {
     flex: 1 1 auto;
     min-width: 0;
     padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border);
+    border: 1px solid var(--border-strong);
     border-radius: var(--radius);
-    background: var(--bg);
+    background: var(--surface);
     color: var(--text);
     font: inherit;
 }
 
-.murmure-spaces input:focus {
+.murmure-space input:focus {
     outline: none;
     border-color: var(--accent);
 }
 
-.murmure-spaces form button[type="submit"] {
+.murmure-space form button[type="submit"] {
     padding: var(--space-2) var(--space-6);
     border: 0;
     border-radius: var(--radius);
@@ -858,35 +1086,339 @@ body {
     cursor: pointer;
 }
 
-.murmure-spaces form button[type="submit"]:hover {
-    filter: brightness(1.1);
+/* The screen that creates or joins a space (`MURMURE-764`): a dialog of the
+   width of the mockup on a desktop, the whole view on a phone. */
+.ambre-dialog.murmure-space-screen {
+    width: 500px;
+    max-width: calc(100vw - var(--space-20));
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+.murmure-space-screen .ambre-dialog-body {
+    padding: 0;
+}
+
+.murmure-sj-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--space-5) var(--space-6) var(--space-10);
+    border-bottom: 1px solid var(--border);
+}
+
+.murmure-sj-title {
+    margin: 0;
+    font-size: var(--font-subheading);
+    font-weight: 700;
+}
+
+.murmure-sj-esc {
+    margin-left: auto;
+    padding: 1px var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-dim);
+    font: var(--font-xs) ui-monospace, monospace;
+}
+
+.murmure-sj-back,
+.murmure-sj-close {
+    place-items: center;
+    width: var(--control-lg);
+    height: var(--control-lg);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+/* A phone closes the screen by its way back, and a wider window by Escape
+   and the cross. Each width query shows its own controls. */
+.murmure-sj-back,
+.murmure-sj-wide,
+.murmure-sj-esc,
+.murmure-sj-close,
+.murmure-sj-narrow {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .murmure-sj-back {
+        display: grid;
+    }
+
+    .murmure-sj-wide {
+        display: inline;
+    }
+}
+
+@media (min-width: 600px) {
+    .murmure-sj-close {
+        display: grid;
+    }
+
+    .murmure-sj-esc,
+    .murmure-sj-narrow {
+        display: inline;
+    }
+}
+
+.murmure-sj-close:hover,
+.murmure-sj-back:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.murmure-sj-section {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-7) var(--space-10) var(--space-8);
+}
+
+.murmure-sj-label {
+    margin: 0;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.murmure-sj-create {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-7);
+}
+
+.murmure-sj-mark {
+    width: 52px;
+    height: 52px;
+    margin-top: var(--space-10);
+    border-radius: var(--radius-lg);
+    font-size: var(--font-heading);
+}
+
+.murmure-sj-mark[data-blank="true"] {
+    background: var(--surface-2);
+    color: var(--text-faint);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.murmure-sj-fields {
+    display: grid;
+    flex: 1 1 auto;
+    gap: var(--space-5);
+    min-width: 0;
+}
+
+.murmure-sj-line {
+    display: flex;
+    gap: var(--space-4);
+}
+
+.murmure-field {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+    font-weight: 500;
+}
+
+.murmure-field input {
+    width: 100%;
+    min-width: 0;
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-body);
+}
+
+.murmure-field input::placeholder {
+    color: var(--text-faint);
+}
+
+.murmure-field input:focus {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: -1px;
+    border-color: transparent;
+}
+
+.murmure-sj-name {
+    flex: 1 1 auto;
+}
+
+.murmure-sj-initials {
+    flex: none;
+    width: 72px;
+}
+
+.murmure-sj-initials input {
+    font-weight: 650;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.murmure-space-palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding-top: var(--space-1);
+}
+
+.murmure-space-swatch {
+    width: var(--control-sm);
+    height: var(--control-sm);
+    border: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+}
+
+.murmure-space-swatch[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+
+.murmure-sj-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+}
+
+.murmure-sj-hint {
+    flex: 1 1 auto;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.murmure-sj-primary,
+.murmure-sj-join {
+    flex: none;
+    height: 34px;
+    padding: 0 var(--space-8);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.murmure-sj-primary {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.murmure-sj-primary:disabled,
+.murmure-sj-join:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.murmure-sj-or {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    margin: 0 var(--space-10);
+    color: var(--text-faint);
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.murmure-sj-or::before,
+.murmure-sj-or::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--border);
+}
+
+/* The join: the label, then the field and its button on one line, then the
+   words under them. A phone puts the button last, across the width. */
+.murmure-join-space {
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    column-gap: var(--space-4);
+}
+
+.murmure-join-space .murmure-sj-label,
+.murmure-join-space .murmure-join-note {
+    grid-column: 1 / -1;
+}
+
+.murmure-sj-link input {
+    font-size: var(--font-small);
+}
+
+.murmure-sj-link[data-refused="true"] input {
+    border-color: var(--error);
+    background: color-mix(in srgb, var(--error) 6%, var(--surface));
+}
+
+.murmure-join-note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.murmure-join-note[data-tone="refused"] {
+    color: var(--error);
+}
+
+.murmure-join-note[data-tone="refused"] b {
+    color: var(--text);
+}
+
+.murmure-pin {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: var(--font-xs);
 }
 
 /* The Murmure channel list (the Murmure layout spec): one section per group,
-   one button per channel, its mark or its counts at the end. */
+   one row per channel, its icon first and its counts at the end. */
 .murmure-channel-list {
-    padding: var(--space-2) 0;
+    padding: var(--space-1) var(--space-4) var(--space-6);
 }
 
-/* The head of a group folds it (`MURMURE-720`): a button across the sidebar,
-   its chevron turned while folded, the count of what it hides at its end. */
+/* The head of a group folds it (`MURMURE-720`), its title in capitals
+   (`MURMURE-758`): a button across the sidebar, its chevron turned while
+   folded, the count of what it hides at its end. */
 .murmure-section-head {
-    margin: var(--space-3) 0 var(--space-1);
+    margin: 0;
     font: inherit;
 }
 
 .murmure-section-title {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     width: 100%;
-    padding: 0 var(--space-4);
+    padding: var(--space-6) var(--space-4) var(--space-2);
     border: 0;
+    border-radius: var(--radius);
     background: none;
-    color: var(--text-dim);
+    color: var(--text-faint);
     font: inherit;
     font-size: var(--font-xs);
     font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     text-align: left;
     cursor: pointer;
 }
@@ -897,12 +1429,13 @@ body {
 
 .murmure-section-chevron {
     flex: none;
-    width: 0;
-    height: 0;
-    border-left: 4px solid transparent;
-    border-right: 4px solid transparent;
-    border-top: 5px solid currentColor;
-    transition: transform 120ms ease;
+    width: 12px;
+    height: 12px;
+    margin-left: calc(-1 * var(--space-1));
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: transform 150ms ease;
 }
 
 [aria-expanded="false"] > .murmure-section-chevron {
@@ -916,68 +1449,39 @@ body {
 .murmure-section-hidden {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-1);
-    font-weight: 400;
+    gap: var(--space-2);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
 }
 
-/* A live call in the sidebar (`MURMURE-689`): a green phone and the count,
-   the initials of the participants on the channel shown alone. */
-.murmure-call-live {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--success);
-    font-size: var(--font-xs);
-    font-weight: 600;
-}
-
-.murmure-call-live-icon {
-    width: 14px;
-    height: 14px;
-    background: currentColor;
-    -webkit-mask: var(--icon) center / contain no-repeat;
-    mask: var(--icon) center / contain no-repeat;
-}
-
-.murmure-call-live-icon {
-    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'/%3E%3C/svg%3E");
-}
-
-.murmure-call-face {
-    display: inline-grid;
-    place-items: center;
-    width: 16px;
-    height: 16px;
-    margin-left: calc(-1 * var(--space-2));
-    border: 1px solid var(--surface);
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--text);
-    font-size: var(--font-xs);
-    font-weight: 700;
-}
-
-/* The space switcher at the top of the sidebar (`MURMURE-711`): the select
-   of the visual system, the width of the sidebar. */
-.murmure-space-switch {
-    display: flex;
+.murmure-section-hidden .murmure-mark {
+    width: 6px;
+    height: 6px;
 }
 
 .murmure-section ul {
+    display: grid;
+    gap: 1px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
+/* An entry: its icon, its name, its call and its counts. Activity sets the
+   name in bold (`MURMURE-760`), and the channel shown sits on the surface
+   (`MURMURE-762`). */
 .murmure-entry {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-4);
     width: 100%;
-    padding: var(--space-1) var(--space-4);
+    min-height: 30px;
+    padding: var(--space-2) var(--space-4);
     border: 0;
+    border-radius: var(--radius);
     background: none;
-    color: var(--text);
+    color: var(--text-dim);
     font: inherit;
     font-size: var(--font-body);
     text-align: left;
@@ -985,12 +1489,32 @@ body {
 }
 
 .murmure-entry:hover {
-    background: var(--surface-hover);
+    background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.murmure-entry[data-activity="true"] {
+    color: var(--text);
+    font-weight: 650;
 }
 
 .murmure-entry[aria-current="page"] {
-    background: var(--surface-2);
-    box-shadow: inset 2px 0 0 var(--accent);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: var(--shadow-low);
+}
+
+.murmure-entry-icon {
+    color: var(--text-faint);
+}
+
+.murmure-entry-avatar {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background: var(--text-faint);
+    color: var(--on-accent);
+    font-size: calc(var(--font-xs) * 0.73);
 }
 
 .murmure-entry-name {
@@ -1001,27 +1525,215 @@ body {
 }
 
 .murmure-mark {
-    width: var(--space-2);
-    height: var(--space-2);
+    flex: none;
+    width: var(--space-4);
+    height: var(--space-4);
     border-radius: 50%;
     background: var(--text);
 }
 
-.murmure-count,
-.murmure-mentions {
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-sm);
-    font-size: var(--font-xs);
-}
-
+/* The counts at the end of an entry (`MURMURE-761`): the unread messages in
+   plain figures, the mentions on a badge of the mention colour. */
 .murmure-count {
-    background: var(--surface-2);
-    color: var(--text);
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    font-weight: 500;
 }
 
-.murmure-mentions {
-    background: var(--accent);
+.murmure-mention-badge {
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    margin-left: auto;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--mention);
     color: var(--on-accent);
+    font-size: var(--font-xs);
+    font-weight: 700;
+}
+
+/* A live call in the sidebar (`MURMURE-689`): a green phone and the count,
+   the faces of the participants on the channel shown alone (`MURMURE-690`),
+   and under it the time since the call started (`MURMURE-763`). */
+.murmure-call-live {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-left: auto;
+    color: var(--success);
+    font-size: var(--font-xs);
+    font-weight: 600;
+}
+
+.murmure-call-faces {
+    display: flex;
+    padding-left: var(--space-3);
+}
+
+.murmure-call-face {
+    width: 18px;
+    height: 18px;
+    margin-left: calc(-1 * var(--space-3));
+    border: 2px solid var(--surface-2);
+    font-size: calc(var(--font-xs) * 0.77);
+}
+
+.murmure-entry[aria-current="page"] .murmure-call-face {
+    border-color: var(--surface);
+}
+
+.murmure-call-since {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0 0 var(--space-1) var(--space-14);
+    padding-left: var(--space-2);
+    color: var(--success);
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.murmure-call-since-clock {
+    color: var(--text-dim);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The phone (`MURMURE-757`, `MURMURE-774`): the switcher heads the channel
+   list in large type, its spaces open on a sheet from the bottom edge, and the
+   screen takes the whole view with a way back. */
+@media (max-width: 599px) {
+    .murmure-space-button {
+        font-size: var(--font-large);
+        font-weight: 700;
+    }
+
+    .murmure-space-button .murmure-space-mark {
+        width: var(--control);
+        height: var(--control);
+    }
+
+    .murmure-space-backdrop {
+        background: var(--scrim);
+    }
+
+    /* A sheet rests on the bottom edge: its free space above it is a margin,
+       so it never rises over the header. */
+    .murmure-space-menu {
+        position: fixed;
+        top: var(--header-h);
+        height: fit-content;
+        margin-top: auto;
+        left: 0;
+        min-width: 0;
+        right: 0;
+        bottom: 0;
+        padding: var(--space-4) var(--space-5) var(--space-13);
+        border: 0;
+        border-radius: var(--space-10) var(--space-10) 0 0;
+    }
+
+    .murmure-space-grab {
+        display: block;
+        width: 40px;
+        height: 5px;
+        margin: var(--space-1) auto var(--space-4);
+        border-radius: var(--radius-full);
+        background: var(--border-strong);
+    }
+
+    .murmure-space-menu-title {
+        display: block;
+        margin: 0 var(--space-4) var(--space-3);
+        color: var(--text-faint);
+        font-size: var(--font-small);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .murmure-space-row,
+    .murmure-new-space-toggle {
+        gap: var(--space-6);
+        min-height: 52px;
+        padding: var(--space-4);
+        border-radius: var(--radius-md);
+        font-size: var(--font-subheading);
+        font-weight: 550;
+    }
+
+    .murmure-space-row .murmure-space-mark {
+        width: var(--control-lg);
+        height: var(--control-lg);
+    }
+
+    .murmure-space-row .murmure-space-tick,
+    .murmure-space-row .murmure-space-dot {
+        margin-left: auto;
+    }
+
+    .ambre-dialog.murmure-space-screen {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: 100dvh;
+        border: 0;
+        border-radius: 0;
+        overflow: auto;
+    }
+
+    .murmure-sj-head {
+        padding: var(--space-3) var(--space-3);
+    }
+
+    .murmure-sj-title {
+        font-size: var(--font-large);
+    }
+
+    .murmure-sj-section {
+        padding: var(--space-8);
+    }
+
+    .murmure-sj-or {
+        margin: 0 var(--space-8);
+    }
+
+    .murmure-sj-foot {
+        display: grid;
+    }
+
+    .murmure-join-space {
+        grid-template-columns: 1fr;
+    }
+
+    .murmure-sj-join {
+        grid-row: 4;
+    }
+
+    .murmure-sj-primary,
+    .murmure-sj-join {
+        width: 100%;
+        height: 46px;
+        border-radius: var(--radius-lg);
+        font-size: var(--font-subheading);
+    }
+
+    .murmure-field input {
+        padding: var(--space-5) var(--space-6);
+        border-radius: var(--radius-lg);
+        font-size: var(--font-large);
+    }
+
+    .murmure-space-palette {
+        gap: var(--space-5);
+    }
+
+    .murmure-space-swatch {
+        width: var(--control-lg);
+        height: var(--control-lg);
+    }
 }
 
 /* The channel header of the mockup (the Murmure layout spec, the channel
@@ -1348,8 +2060,9 @@ body {
 }
 
 /* The `@` list of the composer, hung above its caret. The pipe keeps the
-   focus, so the list takes no pointer focus of its own. */
-.murmure-mentions {
+   focus, so the list takes no pointer focus of its own. Its class is not
+   the mention badge of the sidebar, `.murmure-mention-badge`. */
+.murmure-mention-list {
     position: fixed;
     z-index: 20;
     transform: translateY(-100%);
@@ -3331,6 +4044,7 @@ body {
 
 .ambre-command-search-label,
 .ambre-brand-name,
+.ambre-brand-app,
 .ambre-primary-button span {
     display: none;
 }
@@ -3382,8 +4096,16 @@ body {
 
     .ambre-command-search-label,
     .ambre-brand-name,
+    .ambre-brand-app,
     .ambre-primary-button span {
         display: inline;
+    }
+
+    /* The name of the application after the mark, quieter than the brand
+       (the Murmure layout spec). */
+    .ambre-brand-app {
+        color: var(--text-dim);
+        font-weight: 500;
     }
 
     .ambre-primary-button {

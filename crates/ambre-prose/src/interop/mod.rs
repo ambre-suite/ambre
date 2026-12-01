@@ -189,14 +189,14 @@ mod tests {
     #[test]
     fn a_report_reads_as_one_sentence() {
         let fresh = || Warnings::new(Direction::Export, FileFormat::Markdown);
-        assert_eq!(fresh().report().sentence(), None);
+        assert_eq!(ambre_commands::interop::sentence(&fresh().report()), None);
         let mut warnings = fresh();
         warnings.unsupported(UnsupportedFeature::Underline);
         warnings.unsupported(UnsupportedFeature::Underline);
         warnings.dropped(DroppedElement::Html);
         warnings.lifted(LiftedBlock::Table);
         assert_eq!(
-            warnings.report().sentence().as_deref(),
+            ambre_commands::interop::sentence(&warnings.report()).as_deref(),
             Some("Moved: table; dropped: underline (2), HTML")
         );
     }

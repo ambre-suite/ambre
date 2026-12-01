@@ -234,11 +234,16 @@ impl ProseView {
                     }
                     self.dirty = true;
                 }
-                Ok(UiEvent::FatalError { cause }) => self.signal_fatal(&cause.to_string()),
+                Ok(UiEvent::FatalError { cause }) => {
+                    self.signal_fatal(ambre_chrome::commands::failure::fatal(cause))
+                }
                 Ok(_) => {}
                 Err(ambre_bus::conduit::TryRecvError::Empty) => break,
                 Err(ambre_bus::conduit::TryRecvError::Disconnected) => {
-                    self.signal_fatal("Logic thread disconnected");
+                    self.signal_fatal(ambre_chrome::commands::tr!(
+                        "Logic thread disconnected",
+                        "Fil logique d\u{e9}connect\u{e9}"
+                    ));
                     break;
                 }
             }
@@ -545,7 +550,10 @@ impl ProseView {
             return;
         }
         if self.outbox.flush() == SendOutcome::Disconnected {
-            self.signal_fatal("Logic thread disconnected");
+            self.signal_fatal(ambre_chrome::commands::tr!(
+                "Logic thread disconnected",
+                "Fil logique d\u{e9}connect\u{e9}"
+            ));
             return;
         }
         self.busy_pub

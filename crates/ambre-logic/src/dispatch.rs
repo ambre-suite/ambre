@@ -429,8 +429,9 @@ impl LogicState {
             LogicCommand::CreateSpace {
                 space_id,
                 name,
+                mark,
                 now,
-            } => self.route(|m| m.create_space(space_id, &name, now)),
+            } => self.route(|m| m.create_space(space_id, &name, &mark, now)),
             LogicCommand::OpenSpace { space_id } => self.route(|m| m.open_space(space_id)),
             LogicCommand::CloseSpace { space_id } => self.route(|m| m.close_space(space_id)),
             LogicCommand::Space { space_id, command } => {
@@ -939,6 +940,11 @@ impl LogicState {
                 self.route(|m| m.channel_deleted(channel_id))
             }
             LogicEvent::ChannelLeft { channel_id } => self.route(|m| m.channel_left(channel_id)),
+            LogicEvent::ThreadsUnproven {
+                channel_id,
+                removal,
+                threads,
+            } => self.route(|m| m.threads_unproven(channel_id, removal, threads)),
             LogicEvent::DirectMessageOpened {
                 requested,
                 channel_id,

@@ -14,7 +14,8 @@ use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
 
 /// The words the search field shows, and its accessible name.
-pub const SEARCH_LABEL: &str = "Search for a command";
+pub const SEARCH_LABEL: ambre_commands::TitleWords =
+    ambre_commands::words!("Search for a command", "Rechercher une commande");
 
 /// The field in the centre of the header that opens the command palette
 /// (`CHROME-239`). It is no search engine of its own. A press runs
@@ -27,19 +28,24 @@ pub fn CommandSearch(
     command: &'static Command,
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
+    /// The words of an application whose palette goes to more than commands, in place of
+    /// [`SEARCH_LABEL`].
+    #[prop(optional_no_strip)]
+    label: Option<&'static str>,
 ) -> impl IntoView {
     let id = command.id;
+    let label = label.unwrap_or_else(|| ambre_commands::shown(&SEARCH_LABEL));
     view! {
         <button
             class="ambre-command-search"
-            aria-label=SEARCH_LABEL
+            aria-label=label
             aria-haspopup="dialog"
             aria-keyshortcuts=command.chord().map(|c| c.to_string())
             data-reach=Reach::Command(id).marker()
             on:click=move |_| on_command.run(id)
         >
             <leptos_icons::Icon icon=icondata::LuSearch />
-            <span class="ambre-command-search-label">{SEARCH_LABEL}</span>
+            <span class="ambre-command-search-label">{label}</span>
             {command.chord().map(|binding| view! { <crate::Kbd binding=binding /> })}
         </button>
     }

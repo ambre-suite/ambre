@@ -251,7 +251,7 @@ fn the_root_reads_its_reply_count_and_last_replier_from_its_thread() {
     let MurmureEvent::Messages { messages, .. } = &replied.head else {
         panic!("the head moves");
     };
-    let head = messages[0].thread.expect("a head");
+    let head = messages[0].thread.clone().expect("a head");
     assert_eq!(head.document, thread);
     assert_eq!((head.replies.get(), head.last_replier), (2, Some(bob)));
     // A reply deleted in the thread no longer counts.
@@ -265,15 +265,49 @@ fn the_root_reads_its_reply_count_and_last_replier_from_its_thread() {
     last.insert(crate::logic::schema::MessageKey::Deleted, true)
         .expect("delete");
     doc.commit();
-    let head = message_at(&state, 0).thread.expect("a head");
+    let head = message_at(&state, 0).thread.clone().expect("a head");
     assert_eq!((head.replies.get(), head.last_replier), (1, Some(alice)));
     // A peer that holds the root but not the thread shows no count yet.
     let peer = peer_of(&state);
-    let head = message_at(&peer, 0).thread.expect("the root names it");
+    let head = message_at(&peer, 0)
+        .thread
+        .clone()
+        .expect("the root names it");
     assert_eq!(
         (head.document, head.replies.get(), head.last_replier),
         (thread, 0, None)
     );
+}
+
+/// `MURMURE-742`: the head names each replier once, the latest first, and
+/// the time of the latest reply, so the summary shows faces and an age.
+#[test]
+fn the_root_reads_its_latest_repliers_and_the_time_of_the_last_reply() {
+    let (alice, bob) = (Id::<User>::mint(), Id::<User>::mint());
+    let mut state = channel_with(&["root"], alice);
+    let root = message_at(&state, 0).id;
+    threaded(&mut state, root);
+    let mut last = None;
+    for (author, text, at) in [(alice, "one", 10), (bob, "two", 20), (alice, "three", 30)] {
+        let ts = Instant::<Authored>::new(at);
+        last = Some(
+            state
+                .reply(
+                    root,
+                    &draft(text),
+                    author,
+                    ts,
+                    crate::message::ReplyEcho::ThreadOnly,
+                )
+                .expect("reply"),
+        );
+    }
+    let Some(MurmureEvent::Messages { messages, .. }) = last.map(|r| r.head) else {
+        panic!("the head moves");
+    };
+    let head = messages[0].thread.clone().expect("a head");
+    assert_eq!(head.repliers, vec![alice, bob]);
+    assert_eq!(head.last_reply, Some(Instant::<Authored>::new(30)));
 }
 
 // --- MURMURE-107, MURMURE-110 ---
@@ -606,6 +640,140 @@ fn a_link_writes_its_receipt_with_the_thread_field_alone() {
     assert_eq!(thread_field(&alice, 1), None);
 }
 
+/// `MURMURE-739`: once a root names its thread, each member adds a fresh
+/// receipt under their own key, beside the first one. A removal names each
+/// of them, so a garbage entry of a hostile member shadows no receipt that
+/// counts. The check refuses an entry under another member's key, or of a
+/// thread no root names. It refuses a value that is no signature, a key
+/// spelled otherwise, and a removal.
+#[test]
+fn a_member_adds_a_fresh_receipt_under_their_own_key_alone() {
+    type Receipt = ambre_core::FixedBytes<ambre_core::Signature>;
+    let (alice_user, bob_user, carol_user) =
+        (Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint());
+    let mut alice = channel_with(&["root"], alice_user);
+    let mut bob = peer_of(&alice);
+    let mut carol = peer_of(&alice);
+    let segment = alice.active_id();
+    let doc = segment.document_id();
+    let root = message_at(&alice, 0).id;
+    let thread = Id::<Document>::mint();
+    let first = Receipt::from_array([0x5c; 64]);
+    let named = alice
+        .thread_linked(segment, root, thread, Some(first))
+        .expect("link")
+        .root
+        .expect("named");
+    for peer in [&mut bob, &mut carol] {
+        peer.apply_signed(
+            doc,
+            Seq::<Relay>::new(10),
+            &named.delta,
+            signer(&alice, doc, alice_user),
+        )
+        .expect("named");
+    }
+    let garbage = Receipt::from_array([1; 64]);
+    let carols = carol
+        .write_fresh_receipt((segment, root), thread, garbage, carol_user)
+        .expect("write")
+        .expect("written");
+    let fresh = Receipt::from_array([0x6d; 64]);
+    let bobs = bob
+        .write_fresh_receipt((segment, root), thread, fresh, bob_user)
+        .expect("write")
+        .expect("written");
+    assert!(
+        matches!(
+            bob.write_fresh_receipt((segment, root), thread, fresh, bob_user),
+            Ok(None)
+        ),
+        "an entry that holds the receipt takes no second write"
+    );
+    assert!(
+        matches!(
+            bob.write_fresh_receipt((segment, root), thread, first, bob_user),
+            Ok(None)
+        ),
+        "a receipt the root holds takes no entry"
+    );
+    assert!(
+        matches!(
+            bob.write_fresh_receipt((segment, root), Id::<Document>::mint(), fresh, bob_user),
+            Ok(None)
+        ),
+        "a thread the root does not name takes no entry"
+    );
+    for (seq, (sent, by, user)) in
+        (11..).zip([(&carols, &carol, carol_user), (&bobs, &bob, bob_user)])
+    {
+        alice
+            .apply_signed(
+                doc,
+                Seq::<Relay>::new(seq),
+                &sent.delta,
+                signer(by, doc, user),
+            )
+            .expect("each member's own entry");
+    }
+    let crate::SweepStep::Done(swept) = alice.sweep_step() else {
+        panic!("the segment is held");
+    };
+    let mut held: Vec<Receipt> = swept.receipts.iter().map(|r| r.signature).collect();
+    held.sort_unstable_by_key(|r| r.to_hex());
+    let mut expected = vec![first, garbage, fresh];
+    expected.sort_unstable_by_key(|r| r.to_hex());
+    assert_eq!(held, expected, "the first receipt, and one per member");
+    assert!(swept.receipts.iter().all(|r| r.thread == thread));
+
+    // Carol copies Alice, every entry included, then forges.
+    let carol = peer_of(&alice);
+    let carol_doc = carol.doc(doc).expect("held");
+    let fresh_root = || crate::logic::schema::root_map(carol_doc, Root::ThreadReceipts);
+    let key = |thread, by| schema::FreshKey { thread, by }.spell();
+    let hex = garbage.to_hex();
+    let forged: [&dyn Fn(); 5] = [
+        &|| {
+            fresh_root()
+                .insert(&key(thread, bob_user), hex.clone())
+                .expect("write");
+        },
+        &|| {
+            fresh_root()
+                .insert(&key(Id::<Document>::mint(), carol_user), hex.clone())
+                .expect("write");
+        },
+        &|| {
+            fresh_root()
+                .insert(&key(thread, carol_user), "zz")
+                .expect("write");
+        },
+        &|| {
+            fresh_root()
+                .insert(&key(thread, carol_user).to_uppercase(), hex.clone())
+                .expect("write");
+        },
+        &|| fresh_root().delete(&key(thread, bob_user)).expect("delete"),
+    ];
+    for (seq, forge) in (20..).zip(forged) {
+        let before = carol_doc.oplog_vv();
+        forge();
+        assert_eq!(
+            alice.apply_signed(
+                doc,
+                Seq::<Relay>::new(seq),
+                &json_since(carol_doc, &before),
+                signer(&carol, doc, carol_user)
+            ),
+            Err(MurmureError::Refused(Refusal::ForeignReceipt))
+        );
+    }
+    let crate::SweepStep::Done(swept) = alice.sweep_step() else {
+        panic!("the segment is held");
+    };
+    assert_eq!(swept.receipts.len(), 3, "no forgery moved an entry");
+}
+
 /// A thread's own replies start no thread: another member may not set the
 /// `thread` field of a reply.
 #[test]
@@ -766,7 +934,10 @@ fn an_edit_a_reaction_and_a_delete_on_a_reply_write_in_its_thread() {
     let Some(MurmureEvent::Messages { messages, .. }) = state.root_view(root) else {
         panic!("the root's segment");
     };
-    assert_eq!(messages[0].thread.map(|head| head.replies.get()), Some(0));
+    assert_eq!(
+        messages[0].thread.as_ref().map(|head| head.replies.get()),
+        Some(0)
+    );
     assert_eq!(state.root_view(Id::<Message>::mint()), None);
     // The root itself still changes in its segment.
     assert!(
@@ -869,7 +1040,10 @@ fn a_thread_opens_once_its_header_names_the_root_that_names_it() {
     let MurmureEvent::Messages { messages, .. } = bob.older_ready(thread).expect("admitted") else {
         panic!("the root's segment");
     };
-    assert_eq!(messages[0].thread.map(|head| head.replies.get()), Some(0));
+    assert_eq!(
+        messages[0].thread.as_ref().map(|head| head.replies.get()),
+        Some(0)
+    );
     let replied = alice
         .reply(
             root,
@@ -893,7 +1067,7 @@ fn a_thread_opens_once_its_header_names_the_root_that_names_it() {
     ));
     assert!(matches!(
         &events[1],
-        MurmureEvent::Messages { messages, .. } if messages[0].thread.map(|h| h.replies.get()) == Some(1)
+        MurmureEvent::Messages { messages, .. } if messages[0].thread.as_ref().map(|h| h.replies.get()) == Some(1)
     ));
     // Alice's thread of `other` is linked, by mistake, to `third` in another
     // copy: its header names `other`, so it is refused.

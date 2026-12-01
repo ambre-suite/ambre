@@ -348,7 +348,9 @@ pub enum LogicEvent {
     /// answering [`SyncCommand::CreateThread`](crate::SyncCommand::CreateThread).
     /// A registration that lost its race names the winner's, and the Sync
     /// worker deleted its own (`SRV-214`). `receipt` is the relay's
-    /// signature over the link, which the root keeps (`SRV-363`).
+    /// signature over the link, which the root keeps (`SRV-363`). It also
+    /// answers [`SyncCommand::FreshenReceipt`](crate::SyncCommand::FreshenReceipt)
+    /// with a fresh receipt that counts (`SYNC-334`).
     ThreadLinked {
         channel_id: Id<Channel>,
         segment: Id<Segment>,
@@ -448,6 +450,15 @@ pub enum LogicEvent {
     /// The relay removed this user from the channel, answering
     /// [`SyncCommand::LeaveChannel`](crate::SyncCommand::LeaveChannel).
     ChannelLeft { channel_id: Id<Channel> },
+    /// The census of `removal` found `threads` hidden, under no proof and no
+    /// erasure, and posted nothing (`SYNC-333`). The failure of `removal`
+    /// follows. The owner confirms their erasure, and the removal runs again
+    /// with them in its `erase`.
+    ThreadsUnproven {
+        channel_id: Id<Channel>,
+        removal: ChannelRemoval,
+        threads: Vec<Id<Document>>,
+    },
     /// A creation, a join, a delete or a leave failed, and the relay changed
     /// nothing.
     ChannelRequestFailed {
@@ -547,166 +558,21 @@ pub enum LogicEvent {
     },
 }
 
-/// Why a sign-in, an unlock or a key setup failed (`BUS-046`).
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum AuthFailure {
-    /// The passphrase does not open the account data, or the data is
-    /// corrupted: the two read the same.
-    BadPassphrase,
-    /// The account data is corrupted.
-    CorruptAccount,
-    /// The session ended before the unlock finished.
-    SessionEnded,
-    /// The master seed did not wrap for storage.
-    SeedNotWrapped,
-    /// A request of the step failed.
-    Api(ApiFailure),
-    /// The new passphrase falls under the strength floor of an offline
-    /// guess, for the reason it names (`ZK-036`). No request left the worker.
-    WeakPassphrase(ambre_core::PassphraseWeakness),
-    /// The recovery words do not spell a seed, for the reason it names
-    /// (`ZK-043`). No key was derived and no request left the worker.
-    BadRecoveryWords(ambre_core::RecoveryWordsRefusal),
-    /// The recovery words spell a seed, but not the seed of this account: its
-    /// signing key is not the one the relay holds. Nothing was written
-    /// (`SYNC-249`).
-    ForeignRecoveryWords,
-    /// This build holds no development sign-in, so a sign-in by a bare name
-    /// derived no key and sent nothing (`ZK-045`).
-    NoDevSignIn,
-    /// The relay no longer holds the sealed seed a recovery or a passphrase
-    /// change read: another device re-sealed it in between. Nothing was
-    /// written, and a new try reads the seal again (`SYNC-295`).
-    StaleReseal,
-}
+pub use ambre_client_core::failure::{AuthFailure, OpenFailure, PassphraseVerdict};
 
-ambre_core::define_flag! {
-    /// Whether a failure refuses the passphrase the person typed.
-    pub enum PassphraseVerdict {
-        /// Another step failed.
-        Other,
-        /// A wrong passphrase, or one under the strength floor.
-        Refused,
-    }
-}
-
-impl AuthFailure {
-    /// Whether the failure refuses the passphrase the person typed: a wrong
-    /// one, or one under the strength floor. The view raises a visual toast for
-    /// it beside the line of the face that asked (`CHROME-136`).
-    pub fn passphrase_verdict(self) -> PassphraseVerdict {
-        match self {
-            Self::BadPassphrase | Self::WeakPassphrase(_) => PassphraseVerdict::Refused,
-            Self::CorruptAccount
-            | Self::SessionEnded
-            | Self::SeedNotWrapped
-            | Self::Api(_)
-            | Self::BadRecoveryWords(_)
-            | Self::ForeignRecoveryWords
-            | Self::NoDevSignIn
-            | Self::StaleReseal => PassphraseVerdict::Other,
-        }
-    }
-}
-
-impl fmt::Display for AuthFailure {
-    /// The words a person reads for the failure.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::BadPassphrase => {
-                f.write_str("Unlock failed: incorrect passphrase or corrupted account data")
-            }
-            Self::CorruptAccount => f.write_str("Unlock failed: account data is corrupted"),
-            Self::SessionEnded => f.write_str("Unlock failed: the session ended"),
-            Self::SeedNotWrapped => f.write_str("Sign-in failed: the account key did not seal"),
-            Self::Api(failure) => write!(f, "Sign-in failed: {failure}"),
-            Self::WeakPassphrase(weakness) => f.write_str(weakness.message()),
-            Self::BadRecoveryWords(refusal) => {
-                f.write_str("Recovery failed: ")?;
-                f.write_str(match refusal {
-                    ambre_core::RecoveryWordsRefusal::WrongWordCount => {
-                        "the recovery phrase holds 24 words."
-                    }
-                    ambre_core::RecoveryWordsRefusal::UnknownWord => {
-                        "a word is not one of the recovery words. Check its spelling."
-                    }
-                    ambre_core::RecoveryWordsRefusal::BadChecksum => {
-                        "the words do not match each other. Check each word and its order."
-                    }
-                })
-            }
-            Self::ForeignRecoveryWords => {
-                f.write_str("Recovery failed: these recovery words belong to another account.")
-            }
-            Self::NoDevSignIn => {
-                f.write_str("Sign-in failed: this build holds no development sign-in.")
-            }
-            Self::StaleReseal => f.write_str(
-                "Nothing changed: the account keys changed on another device while this ran. \
-                 Try again.",
-            ),
-        }
-    }
-}
-
-/// The debug form is the words of [`fmt::Display`]: one table of words, which
-/// the Main instance carries once (`ambre-spec-budgets.md section 5`).
-impl fmt::Debug for AuthFailure {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
-    }
-}
-
-/// Why a document could not open (`SYNC-173`).
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum OpenFailure {
-    /// The key of the document has not reached this device. The wrap for
-    /// this user does not open, or the chain does not reach the named key.
-    KeyNotReceived,
-    /// The relay could not be reached, the session was not ready, or the
-    /// replay stopped. A later open may succeed.
-    Transient,
-    /// The relay answered the open with a refusal of the request itself, a
-    /// `4xx`. `code` is the refusal code its body named, if any. Asking again
-    /// meets the same answer.
-    Refused {
-        code: Option<ambre_core::RefusalCode>,
+/// A removal from a channel, as a census that set threads apart names it
+/// back (`SYNC-333`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChannelRemoval {
+    /// This user's departure of the channel.
+    Leave,
+    /// The revoke of `user_id` from the log of `document_id`, the `meta`,
+    /// under the request id `id`.
+    Revoke {
+        id: Seq<Request>,
+        document_id: Id<Document>,
+        user_id: Id<User>,
     },
-    /// The key the relay served for this device is one no member of the
-    /// document's log signed. The relay chose the key, or the log it served,
-    /// so a later open meets the same key. This is a fault of the relay,
-    /// never a wait (`SYNC-212`).
-    KeyUnsigned,
-    /// The log of the channel this document belongs to starts at no writer
-    /// of the space whose catalogue lists it (audit `N16`). No member of the
-    /// space vouches for its key or its deltas, so the channel ends.
-    RootOutsideSpace,
-}
-
-impl fmt::Display for OpenFailure {
-    /// The words a person reads for the failed open.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::KeyNotReceived => {
-                f.write_str("the key of the document has not reached this device")
-            }
-            Self::Transient => f.write_str("the relay could not be reached; try again"),
-            Self::Refused { code: Some(code) } => write!(f, "the relay refused the open ({code})"),
-            Self::Refused { code: None } => f.write_str("the relay refused the open"),
-            Self::KeyUnsigned => {
-                f.write_str("the relay served a key no member signed; the relay may be compromised")
-            }
-            Self::RootOutsideSpace => f.write_str("no member of the space created this channel"),
-        }
-    }
-}
-
-/// The debug form is the words of [`fmt::Display`]: one table of words, which
-/// the Main instance carries once (`ambre-spec-budgets.md section 5`).
-impl fmt::Debug for OpenFailure {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
-    }
 }
 
 /// The relay's answer to a finalize lease request (the Murmure segments

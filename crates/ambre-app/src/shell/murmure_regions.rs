@@ -221,6 +221,7 @@ impl Acme {
             space_id: self.space,
             event: SpaceEvent::Catalogue {
                 name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Acme").unwrap()),
+                mark: None,
                 role: ambre_bus::Role::Viewer,
                 categories: vec![CategoryView {
                     id: team,
@@ -273,6 +274,10 @@ impl Frame {
     /// The element `selector` names, if it is in the frame.
     fn query(&self, selector: &str) -> Option<web_sys::Element> {
         self.inner.query_selector(selector).unwrap()
+    }
+
+    fn query_all_len(&self, selector: &str) -> u32 {
+        self.inner.query_selector_all(selector).unwrap().length()
     }
 
     fn width_of(&self, selector: &str) -> f64 {
@@ -1142,13 +1147,7 @@ async fn the_sidebar_draws_its_sections_in_order() {
     let frame = acme.frame().await;
     assert_eq!(
         frame.texts(".murmure-section-title"),
-        [
-            "Acme",
-            "Team",
-            "Private channels",
-            "Direct messages",
-            "Channels to join"
-        ]
+        ["Acme", "Team", "Private", "Direct messages", "To join"]
     );
     assert_eq!(
         frame.texts(".murmure-entry-name"),
@@ -1235,7 +1234,7 @@ async fn a_channel_shows_its_mark_then_its_counts() {
                 .unwrap()
                 .and_then(|el| el.text_content())
         };
-        (mark, text(".murmure-count"), text(".murmure-mentions"))
+        (mark, text(".murmure-count"), text(".murmure-mention-badge"))
     };
     assert_eq!(badges(&frame), (false, None, None));
 
@@ -1253,7 +1252,7 @@ async fn a_channel_shows_its_mark_then_its_counts() {
         .await;
     assert_eq!(
         badges(&frame),
-        (false, Some("3".to_owned()), Some("1".to_owned()))
+        (false, Some("2".to_owned()), Some("1".to_owned()))
     );
 
     frame
@@ -1261,7 +1260,7 @@ async fn a_channel_shows_its_mark_then_its_counts() {
         .await;
     assert_eq!(
         badges(&frame),
-        (false, Some("3".to_owned()), Some("1".to_owned())),
+        (false, Some("2".to_owned()), Some("1".to_owned())),
         "a channel absent from an answer keeps its counts"
     );
 
@@ -1346,7 +1345,7 @@ async fn a_channel_to_join_is_joined_then_shown() {
     assert!(
         !frame
             .texts(".murmure-section-title")
-            .contains(&"Channels to join".to_owned()),
+            .contains(&"To join".to_owned()),
         "nothing is left to join"
     );
 }
@@ -1369,7 +1368,7 @@ async fn a_space_with_no_channel_of_the_user_shows_its_channels_to_join() {
         "{opened:?}"
     );
     assert!(frame.absorb(acme.catalogue()).await.is_empty());
-    assert_eq!(frame.texts(".murmure-section-title"), ["Channels to join"]);
+    assert_eq!(frame.texts(".murmure-section-title"), ["To join"]);
     let mut names = frame.texts(".murmure-entry-name");
     names.sort();
     assert_eq!(names, ["general", "random", "sales"]);
@@ -2177,18 +2176,31 @@ async fn a_folded_group_keeps_the_channel_shown_and_counts_the_rest() {
     );
 }
 
-/// The top of the sidebar holds the space switcher, which names the space shown (`MURMURE-711`).
-/// It is a button that carries its expanded state (`MURMURE-714`). A choice shows that space
-/// and sends nothing (`MURMURE-712`, `MURMURE-713`).
+/// The top of the sidebar holds the space switcher, which names the space shown with its mark
+/// (`MURMURE-711`, `MURMURE-754`). With no mark stored, the mark takes the initials of the name.
+/// The switcher is a button that carries its expanded state (`MURMURE-714`). Its list shows
+/// each space with its mark, a tick, a dot and its chord (`MURMURE-755`).
+///
+/// A choice shows that space and sends nothing (`MURMURE-712`, `MURMURE-713`). Its last row opens the screen of a
+/// space (`MURMURE-756`). Neither opening sends anything (`MURMURE-775`).
 #[wasm_bindgen_test]
 async fn the_space_switcher_names_the_space_and_lists_each_one() {
     let acme = Acme::new();
     let frame = acme.frame().await;
-    let switch = ".murmure-space-switch .ambre-select-trigger";
-    assert!(
-        frame.texts(switch).concat().contains("Acme"),
-        "{:?}",
-        frame.texts(switch)
+    let switch = ".murmure-space-button";
+    assert_eq!(frame.texts(".murmure-space-button-name"), ["Acme"]);
+    assert_eq!(
+        frame.texts(".murmure-space-button .murmure-space-mark"),
+        ["AC"]
+    );
+    assert_eq!(
+        attribute(
+            &frame,
+            ".murmure-space-button .murmure-space-mark",
+            "data-colour"
+        )
+        .as_deref(),
+        Some(ambre_bus::SpaceColour::of_space(acme.space).word())
     );
     assert_eq!(
         attribute(&frame, switch, "aria-expanded").as_deref(),
@@ -2199,28 +2211,63 @@ async fn the_space_switcher_names_the_space_and_lists_each_one() {
         attribute(&frame, switch, "aria-expanded").as_deref(),
         Some("true")
     );
+    assert_eq!(frame.texts(".murmure-space-row-name"), ["Acme"]);
     assert_eq!(
-        frame.texts(".murmure-space-switch .ambre-select-option > span:first-of-type"),
-        ["Acme"]
-    );
-    // The chord shows as the command table states it, hidden from a screen reader.
-    assert_eq!(
-        frame.texts(".murmure-space-switch .ambre-select-hint"),
-        ["Alt+Shift+1"]
+        frame.texts(".murmure-space-row .murmure-space-mark"),
+        ["AC"]
     );
     assert_eq!(
-        attribute(
-            &frame,
-            ".murmure-space-switch .ambre-select-hint",
-            "aria-hidden"
-        )
-        .as_deref(),
+        attribute(&frame, ".murmure-space-row", "aria-checked").as_deref(),
         Some("true")
     );
-    let before = frame.sent.get_untracked().len();
+    assert!(
+        frame
+            .query(".murmure-space-row .murmure-space-tick")
+            .is_some()
+    );
+    assert!(
+        frame.query(".murmure-space-dot").is_none(),
+        "a quiet space shows no dot"
+    );
+    // The chord shows as the command table states it.
+    assert_eq!(
+        frame.texts(".murmure-space-row .ambre-kbd"),
+        ["Alt+Shift+1"]
+    );
     frame
-        .click(".murmure-space-switch .ambre-select-option")
+        .absorb(activity(acme.general, ambre_bus::Activity::Active, None))
         .await;
+    assert!(
+        frame.query(".murmure-space-dot").is_none(),
+        "the space shown lists its activity itself"
+    );
+    let (other, lounge) = (Id::<Space>::mint(), Id::<Channel>::mint());
+    let mut channels = match acme.members(&[]) {
+        UiEvent::MemberChannels { channels, .. } => channels,
+        _ => Vec::new(),
+    };
+    channels.push(MemberChannel {
+        channel_id: lounge,
+        place: ChannelPlace::Public(other),
+    });
+    frame
+        .absorb(UiEvent::MemberChannels {
+            channels,
+            spaces: vec![acme.space, other],
+            names: Vec::new(),
+            peers: Vec::new(),
+        })
+        .await;
+    frame
+        .absorb(activity(lounge, ambre_bus::Activity::Active, None))
+        .await;
+    assert_eq!(
+        frame.query_all_len(".murmure-space-dot"),
+        1,
+        "another space with activity lights its dot"
+    );
+    let before = frame.sent.get_untracked().len();
+    frame.click(".murmure-space-row").await;
     assert_eq!(frame.relay.space.get_untracked(), Some(acme.space));
     assert_eq!(
         attribute(&frame, switch, "aria-expanded").as_deref(),
@@ -2231,6 +2278,315 @@ async fn the_space_switcher_names_the_space_and_lists_each_one() {
         frame.sent.get_untracked().len(),
         before,
         "a switch sends nothing"
+    );
+    frame.click(switch).await;
+    frame.click(".murmure-new-space-toggle").await;
+    assert_eq!(
+        frame.relay.space_screen.get_untracked(),
+        ambre_chrome::Openness::Open
+    );
+    assert!(
+        frame.query("dialog.murmure-space-screen[open]").is_some(),
+        "the screen shows"
+    );
+    assert_eq!(
+        frame.sent.get_untracked().len(),
+        before,
+        "the list and the screen open and send nothing"
+    );
+    assert_eq!(frame.relay.space.get_untracked(), Some(acme.space));
+}
+
+/// The sidebar draws the look of the mockup. A group heads in capitals (`MURMURE-758`). A public
+/// channel starts with a hash, a private one with a lock, a direct message with an avatar
+/// (`MURMURE-759`). Activity sets a name in bold (`MURMURE-760`). The mentions sit on a badge of
+/// the mention colour, the rest in a plain count (`MURMURE-761`). The channel shown sits on the
+/// surface, raised above the sunken ground of the sidebar (`MURMURE-762`).
+#[wasm_bindgen_test]
+async fn the_sidebar_draws_the_look_of_the_mockup() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    assert_eq!(
+        frame.style_of(".murmure-section-title", "text-transform"),
+        "uppercase"
+    );
+    let kind = |name: &str| {
+        frame
+            .entry(name)
+            .query_selector(".murmure-entry-icon")
+            .unwrap()
+            .and_then(|icon| icon.get_attribute("data-kind"))
+    };
+    assert_eq!(kind("general").as_deref(), Some("public"));
+    assert_eq!(kind("random").as_deref(), Some("public"));
+    assert_eq!(kind("Private channel").as_deref(), Some("private"));
+    let direct = frame.entry("Direct message");
+    assert!(
+        direct
+            .query_selector(".murmure-entry-icon")
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        direct
+            .query_selector(".murmure-entry-avatar")
+            .unwrap()
+            .and_then(|a| a.text_content())
+            .as_deref(),
+        Some("DM")
+    );
+
+    assert_eq!(frame.style_of(".murmure-entry", "font-weight"), "400");
+    frame
+        .absorb(activity(
+            acme.sales,
+            ambre_bus::Activity::Active,
+            Some((3, 1)),
+        ))
+        .await;
+    assert_eq!(
+        frame
+            .entry("sales")
+            .get_attribute("data-activity")
+            .as_deref(),
+        Some("true")
+    );
+    assert_eq!(
+        frame.style_of(".murmure-entry[data-activity=\"true\"]", "font-weight"),
+        "650"
+    );
+    let [r, g, b, _] = ambre_canvas::theme::CHROME_LIGHT
+        .mention
+        .to_rgba8()
+        .to_u8_array();
+    assert_eq!(
+        frame.style_of(".murmure-mention-badge", "background-color"),
+        format!("rgb({r}, {g}, {b})")
+    );
+    assert_eq!(
+        frame.style_of(".murmure-count", "background-color"),
+        "rgba(0, 0, 0, 0)",
+        "a plain count"
+    );
+
+    frame.select("general").await;
+    let rgb = |c: ambre_draw::Color| {
+        let [r, g, b, _] = c.to_rgba8().to_u8_array();
+        format!("rgb({r}, {g}, {b})")
+    };
+    assert_eq!(
+        frame.style_of(".murmure-entry[aria-current=\"page\"]", "background-color"),
+        rgb(ambre_canvas::theme::CHROME_LIGHT.surface)
+    );
+    assert_eq!(
+        frame.style_of(".ambre-sidebar", "background-color"),
+        rgb(ambre_canvas::theme::CHROME_LIGHT.surface_2)
+    );
+    assert_ne!(
+        frame.style_of(".murmure-entry[aria-current=\"page\"]", "box-shadow"),
+        "none"
+    );
+}
+
+/// The screen that creates or joins a space shows the create above the join
+/// (`MURMURE-764`). Blank fields keep their buttons off (`MURMURE-766`). The initials follow the
+/// name until the user types their own (`MURMURE-765`). A create sends the name, the initials
+/// and the colour, then shows the new space (`MURMURE-767`). A link cut short says so
+/// and joins nothing (`MURMURE-768`), and a whole link shows the pin it carries
+/// (`MURMURE-769`). Typing sends nothing (`MURMURE-776`).
+#[wasm_bindgen_test]
+async fn the_screen_creates_a_space_and_reads_a_link() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.relay.open_space_screen();
+    leptos::task::tick().await;
+    let forms = frame.texts("dialog.murmure-space-screen form .murmure-sj-label");
+    assert_eq!(forms, ["Create a space", "Join a space"]);
+    let disabled = |selector: &str| {
+        frame
+            .query(selector)
+            .and_then(|el| el.dyn_into::<web_sys::HtmlButtonElement>().ok())
+            .map(|b| b.disabled())
+    };
+    assert_eq!(disabled(".murmure-sj-primary"), Some(true));
+    assert_eq!(disabled(".murmure-sj-join"), Some(true));
+    assert_eq!(
+        attribute(&frame, ".murmure-sj-mark", "data-blank").as_deref(),
+        Some("true")
+    );
+
+    frame
+        .type_into(".murmure-new-space-field", "Climbing Club")
+        .await;
+    assert_eq!(frame.texts(".murmure-sj-mark"), ["CC"]);
+    assert_eq!(disabled(".murmure-sj-primary"), Some(false));
+    frame.type_into(".murmure-new-space-initials", "cl").await;
+    frame
+        .type_into(".murmure-new-space-field", "Climbing Club of Lyon")
+        .await;
+    assert_eq!(
+        frame.texts(".murmure-sj-mark"),
+        ["CL"],
+        "typed initials stay"
+    );
+    frame
+        .click(".murmure-space-swatch[data-colour=\"blue\"]")
+        .await;
+    assert_eq!(
+        attribute(&frame, ".murmure-sj-mark", "data-colour").as_deref(),
+        Some("blue")
+    );
+    assert!(
+        frame.sent.get_untracked().is_empty(),
+        "typing sends nothing (`MURMURE-776`)"
+    );
+    let form: web_sys::HtmlFormElement = frame
+        .query("form.murmure-new-space")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    form.request_submit().unwrap();
+    leptos::task::tick().await;
+    let sent = frame.sent.get_untracked();
+    let Some(LogicCommand::CreateSpace {
+        space_id,
+        name,
+        mark,
+        ..
+    }) = sent.last()
+    else {
+        panic!("one space created: {sent:?}");
+    };
+    assert_eq!(name.as_str(), "Climbing Club of Lyon");
+    assert_eq!(mark.initials.as_str(), "CL");
+    assert_eq!(mark.colour, ambre_bus::SpaceColour::Blue);
+    assert_eq!(frame.relay.space.get_untracked(), Some(*space_id));
+    assert_eq!(
+        frame.relay.space_screen.get_untracked(),
+        ambre_chrome::Openness::Closed
+    );
+
+    frame.relay.open_space_screen();
+    leptos::task::tick().await;
+    let pin = "7a".repeat(32);
+    let whole = format!("https://ambre.example/murmure#inviter={pin}");
+    frame
+        .type_into(".murmure-join-space-field", &whole[..whole.len() - 6])
+        .await;
+    assert_eq!(disabled(".murmure-sj-join"), Some(false));
+    let before = frame.sent.get_untracked().len();
+    let join: web_sys::HtmlFormElement = frame
+        .query("form.murmure-join-space")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    join.request_submit().unwrap();
+    leptos::task::tick().await;
+    assert!(
+        frame
+            .texts(".murmure-join-note[data-tone=\"refused\"]")
+            .concat()
+            .contains("This link is cut short."),
+        "{:?}",
+        frame.texts(".murmure-join-note")
+    );
+    assert_eq!(
+        frame.sent.get_untracked().len(),
+        before,
+        "a cut link joins nothing"
+    );
+    frame.type_into(".murmure-join-space-field", &whole).await;
+    assert_eq!(frame.texts(".murmure-pin"), ["7A7A-7A7A-7A7A-7A7A"]);
+    assert!(
+        frame
+            .query(".murmure-join-note[data-tone=\"refused\"]")
+            .is_none()
+    );
+}
+
+/// A space with no channel says so in its sidebar. Its box holds the controls that create a
+/// channel and invite people, as its owner may (`MURMURE-773`). A space with channels holds them
+/// after its channel list instead.
+#[wasm_bindgen_test]
+async fn an_empty_space_says_so_and_offers_its_controls() {
+    let space = Id::<Space>::mint();
+    let frame = Frame::with(1025, MurmureRelay::new()).await;
+    frame
+        .absorb(UiEvent::MemberChannels {
+            channels: Vec::new(),
+            spaces: vec![space],
+            names: Vec::new(),
+            peers: Vec::new(),
+        })
+        .await;
+    frame
+        .absorb(UiEvent::Space {
+            space_id: space,
+            event: SpaceEvent::Catalogue {
+                name: Some(
+                    ambre_core::Validated::<ambre_core::Name>::parse("Climbing Club").unwrap(),
+                ),
+                mark: Some(ambre_bus::SpaceMark {
+                    initials: ambre_core::Validated::<ambre_bus::SpaceInitials>::parse("CC")
+                        .unwrap(),
+                    colour: ambre_bus::SpaceColour::Teal,
+                }),
+                role: ambre_bus::Role::Owner,
+                categories: Vec::new(),
+                channels: Vec::new(),
+            },
+        })
+        .await;
+    assert_eq!(
+        frame.texts(".murmure-space-button .murmure-space-mark"),
+        ["CC"]
+    );
+    assert!(
+        frame
+            .texts(".murmure-empty-space p")
+            .concat()
+            .contains("No channel yet. Only you are in this space."),
+        "{:?}",
+        frame.texts(".murmure-empty-space")
+    );
+    assert!(
+        frame
+            .query(".murmure-empty-space .murmure-new-channel-toggle")
+            .is_some()
+    );
+    assert!(
+        frame
+            .query(".murmure-empty-space .murmure-space-invite-toggle")
+            .is_some()
+    );
+    assert!(frame.query(".murmure-space-actions").is_none());
+
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    assert!(frame.query(".murmure-empty-space").is_none());
+}
+
+/// Under the phone width, the switcher opens its spaces on a sheet from the bottom edge
+/// (`MURMURE-757`). The screen takes the whole view, with a way back (`MURMURE-774`).
+#[wasm_bindgen_test]
+async fn a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view() {
+    let acme = Acme::new();
+    let frame = acme.frame_at(390).await;
+    frame.click(".murmure-space-button").await;
+    assert_eq!(frame.style_of(".murmure-space-menu", "position"), "fixed");
+    assert_eq!(frame.style_of(".murmure-space-menu", "bottom"), "0px");
+    assert_eq!(
+        frame.style_of(".murmure-space-menu-title", "display"),
+        "block"
+    );
+    frame.click(".murmure-new-space-toggle").await;
+    assert_eq!(frame.width_of("dialog.murmure-space-screen"), 390.0);
+    assert_eq!(frame.style_of(".murmure-sj-back", "display"), "grid");
+    assert_eq!(frame.style_of(".murmure-sj-close", "display"), "none");
+    frame.click(".murmure-sj-back").await;
+    assert_eq!(
+        frame.relay.space_screen.get_untracked(),
+        ambre_chrome::Openness::Closed
     );
 }
 
@@ -2343,6 +2699,70 @@ async fn a_live_call_shows_its_mark_its_count_and_its_faces_on_the_channel_shown
             .unwrap()
             .is_none(),
         "a call the relay holds no state of leaves"
+    );
+}
+
+/// Under the entry of the channel shown, a live call the page is not in reads that a call is
+/// in progress. The line counts the time since its call message (`MURMURE-763`). Each face
+/// takes the identity colour of its member. Another channel shows no such line.
+#[wasm_bindgen_test]
+async fn the_channel_shown_reads_since_when_its_call_runs() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let call = Id::<ambre_core::id::Call>::mint();
+    let started = js_sys::Date::now() as u64 - 65_000;
+    let message = MessageView {
+        id: Id::<Message>::mint(),
+        author: Id::<User>::mint(),
+        ts: Instant::<Authored>::new(started),
+        text: String::new(),
+        mentions: Vec::new(),
+        styles: Vec::new(),
+        attachments: Vec::new(),
+        reactions: Vec::new(),
+        notice: None,
+        edited: ambre_murmure::message::Revision::Original,
+        deleted: ambre_murmure::message::Deletion::Live,
+        thread: None,
+        also_in_thread: None,
+        call: Some(ambre_murmure::message::CallView {
+            call,
+            end: ambre_murmure::message::CallEnd::Open,
+            members: None,
+        }),
+    };
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.sales,
+            event: ambre_murmure::message::MurmureEvent::Messages {
+                segment: Id::<Segment>::mint(),
+                messages: vec![message],
+            },
+        })
+        .await;
+    let ada = Id::<User>::mint();
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: acme.sales,
+            event: ambre_murmure::message::MurmureEvent::CallMembers {
+                call,
+                members: ambre_bus::CallMembers::Live(vec![ada]),
+            },
+        })
+        .await;
+    assert!(
+        frame.query(".murmure-call-since").is_none(),
+        "not on a channel not shown"
+    );
+    frame.select("sales").await;
+    let line = frame.texts(".murmure-call-since").concat();
+    assert!(line.starts_with("Call in progress "), "{line}");
+    let clock = frame.texts(".murmure-call-since-clock").concat();
+    assert!(clock == "01:05" || clock == "01:06", "{clock}");
+    let [r, g, b, _] = ambre_draw::peer_color(&ada).to_rgba8().to_u8_array();
+    assert_eq!(
+        frame.style_of(".murmure-call-face", "background-color"),
+        format!("rgb({r}, {g}, {b})")
     );
 }
 
@@ -2638,6 +3058,7 @@ async fn acme_with_a_topic(acme: &Acme, width: u32) -> Frame {
                 role,
                 categories,
                 mut channels,
+                mark,
             },
     } = acme.catalogue()
     else {
@@ -2658,6 +3079,7 @@ async fn acme_with_a_topic(acme: &Acme, width: u32) -> Frame {
             role,
             categories,
             channels,
+            mark,
         },
     };
     assert!(frame.absorb(event).await.is_empty());

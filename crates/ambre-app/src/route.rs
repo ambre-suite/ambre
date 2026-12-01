@@ -135,28 +135,9 @@ pub fn parse(path: &str) -> Route {
     }
 }
 
-/// The field of a link fragment that carries the inviter's pin (`SYNC-208`).
-/// A fragment never leaves the browser in a request, so the relay that
-/// serves the page never reads the pin off the address.
-const INVITER_FIELD: &str = "inviter=";
-
-/// The fragment an invite link appends to the document's path: the pin of the
-/// inviter's signing key, in hexadecimal (`SYNC-208`). Inverse of
-/// [`inviter_in`].
-pub fn invite_fragment(inviter: &FixedBytes<InviterPin>) -> String {
-    format!("#{INVITER_FIELD}{}", inviter.to_hex())
-}
-
-/// The inviter's pin a link fragment carries, or `None` when the fragment
-/// names none or spells no pin (`SYNC-209`). A malformed pin pins nothing,
-/// and the open then runs as it would with no link.
-pub fn inviter_in(fragment: &str) -> Option<FixedBytes<InviterPin>> {
-    fragment
-        .trim_start_matches('#')
-        .split('&')
-        .find_map(|field| field.strip_prefix(INVITER_FIELD))
-        .and_then(|hex| FixedBytes::from_hex(hex).ok())
-}
+/// The fragment of an invite link, which the Murmure screen of a space reads too
+/// (`SYNC-208`, `SYNC-209`).
+pub use ambre_client_core::invite_link::{invite_fragment, inviter_in};
 
 /// The inviter a Murmure page pins for the session: the pin `linked` its
 /// fragment carries (`SYNC-236`). A Murmure page binds no document, so the pin roots

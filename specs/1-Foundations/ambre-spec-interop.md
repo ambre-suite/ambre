@@ -22,13 +22,13 @@ status values are normative in `ambre-spec-template.md`. The prefix is `INTEROP`
 |---|---|---|---|---|---|---|
 | `INTEROP-001` | `INV` | Every application MUST carry its imports, its exports and their answers on the one shared command shape and the one shared event shape. | this spec section 3 | type-level -- the command and the event of Prose, Trame, Toile and Murmure each hold the shared shape as their one interop variant | none | verified |
 | `INTEROP-002` | `INV` | A conversion that produced nothing MUST answer with an error, never with a report. | this spec section 3 | structural -- the shared event carries a report on the two finished answers and an error on the failure alone | none | verified |
-| `INTEROP-003` | `INV` | A report MUST count one construct once per outcome, never once per occurrence. | this spec section 3 | `ambre_bus::interop::tests::the_same_construct_twice_is_one_entry_with_its_count` | none | verified |
-| `INTEROP-004` | `INV` | A conversion error MUST NOT hold text of the file. | this spec section 3; `ZK-006`; `ambre-spec-message-bus.md`, `BUS-046` | `ambre_bus::interop::tests::an_error_names_its_kind_and_holds_no_text` -- the error is `Copy`, so no variant owns a `String`, and its `Debug` prints the kind; type-level -- each variant holds a closed set of `ambre-core`, `FileRefusal` or `StopCause`, or a byte count | none | verified |
-| `INTEROP-005` | `INV` | In Prose, Trame and Toile, an import MUST count as a write, so the role gate withholds it from a reader. | this spec section 3; `1-Foundations/ambre-spec-architecture.md section 4` | `ambre_bus::interop::tests::an_import_writes_and_an_export_reads`; Trame `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the CSV import; Toile `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the SVG import; Prose `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the Markdown import | none | verified |
-| `INTEROP-006` | `INV` | In Prose, Trame and Toile, an export MUST NOT count as a write, so a reader keeps it. | this spec section 3; `1-Foundations/ambre-spec-architecture.md section 4` | `ambre_bus::interop::tests::an_import_writes_and_an_export_reads`; Trame `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the CSV and the native exports; Toile `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the SVG and the PDF exports; Prose `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the Markdown export | none | verified |
-| `INTEROP-007` | `OBS` | In Prose, Trame and Toile, a finished conversion MUST reach the user as one sentence naming each construct lost, with its count. | this spec section 4 | `ambre_bus::interop::tests::a_report_reads_as_one_sentence`; Trame `ambre_trame::tests::chrome_ui::an_interop_report_reaches_the_user`; Toile `ambre_toile::tests::chrome_ui::an_import_report_reaches_the_user`; Prose `ambre_prose::tests::chrome_panel::an_interop_report_reaches_the_user` | none | verified |
+| `INTEROP-003` | `INV` | A report MUST count one construct once per outcome, never once per occurrence. | this spec section 3 | `ambre_client_core::interop::tests::the_same_construct_twice_is_one_entry_with_its_count` | none | verified |
+| `INTEROP-004` | `INV` | A conversion error MUST NOT hold text of the file. | this spec section 3; `ZK-006`; `ambre-spec-message-bus.md`, `BUS-046` | `ambre_client_core::interop::tests::an_error_names_its_kind_and_holds_no_text` -- the error is `Copy`, so no variant owns a `String`, and its `Debug` prints the kind; type-level -- each variant holds a closed set of `ambre-core`, `FileRefusal` or `StopCause`, or a byte count | none | verified |
+| `INTEROP-005` | `INV` | In Prose, Trame and Toile, an import MUST count as a write, so the role gate withholds it from a reader. | this spec section 3; `1-Foundations/ambre-spec-architecture.md section 4` | `ambre_client_core::interop::tests::an_import_writes_and_an_export_reads`; Trame `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the CSV import; Toile `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the SVG import; Prose `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the Markdown import | none | verified |
+| `INTEROP-006` | `INV` | In Prose, Trame and Toile, an export MUST NOT count as a write, so a reader keeps it. | this spec section 3; `1-Foundations/ambre-spec-architecture.md section 4` | `ambre_client_core::interop::tests::an_import_writes_and_an_export_reads`; Trame `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the CSV and the native exports; Toile `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the SVG and the PDF exports; Prose `ambre_logic::app::tests::an_import_writes_and_an_export_reads_in_every_application` -- the Markdown export | none | verified |
+| `INTEROP-007` | `OBS` | In Prose, Trame and Toile, a finished conversion MUST reach the user as one sentence naming each construct lost, with its count. | this spec section 4 | `ambre_commands::interop::tests::a_report_reads_as_one_sentence`; Trame `ambre_trame::tests::chrome_ui::an_interop_report_reaches_the_user`; Toile `ambre_toile::tests::chrome_ui::an_import_report_reaches_the_user`; Prose `ambre_prose::tests::chrome_panel::an_interop_report_reaches_the_user` | none | verified |
 | `INTEROP-012` | `OBS` | In Murmure, a finished conversion MUST reach the user as one sentence naming each construct lost, with its count. | this spec section 4 | not built | unbuilt -- lands with the `Chat import` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `INTEROP-010` | `INV` | A progress report MUST NOT count past its total. | this spec section 3 | `ambre_bus::interop::tests::a_progress_never_passes_its_total` | none | verified |
+| `INTEROP-010` | `INV` | A progress report MUST NOT count past its total. | this spec section 3 | `ambre_client_core::interop::tests::a_progress_never_passes_its_total` | none | verified |
 
 ### 1.2 Bring a file in
 
@@ -37,14 +37,14 @@ status values are normative in `ambre-spec-template.md`. The prefix is `INTEROP`
 | `INTEROP-008` | `POST` | In Toile, an import applied in slices MUST report its progress after every slice but the last. | this spec section 3; `3-Toile/features/ambre-spec-toile-import-export.md` (`TOILE-IO-028`) | Toile `ambre_toile::logic::state::import::tests::a_large_import_lands_one_slice_at_a_time` -- each slice short of the end reports further on against one total, and the last one reports the report instead | none | verified |
 | `INTEROP-009` | `POST` | In Prose, an import of a large file MUST report its progress. | this spec section 3; `4-Prose/features/ambre-spec-prose-import-export.md` (`PROSE-IO-021`) | Prose `ambre_prose::logic::sliced::tests::a_large_import_lands_one_slice_at_a_time` -- each slice short of the end reports further on against one total, and the last one reports the report instead | none | verified |
 | `INTEROP-013` | `POST` | In Trame, an import of a large file MUST report its progress. | this spec section 3; `2-Trame/features/ambre-spec-trame-import-export.md` (`TRAME-IO-013`) | Trame `ambre_trame::logic::xlsx_tests::a_large_import_lands_one_slice_at_a_time` -- each slice short of the end reports further on against one total, and the last one reports the report instead | none | verified |
-| `INTEROP-011` | `FAIL` | In Prose, Trame and Toile, given a file that produces nothing, the import MUST leave the document as it was and tell the user why. | this spec section 3 | `ambre_bus::interop::tests::every_answer_but_a_progress_reads_as_a_message`; Trame `ambre_trame::logic::tests::group7::an_import_starting_past_the_grid_edge_writes_nothing`; Toile `ambre_toile::logic::state::import::tests::a_broken_file_fails_without_touching_the_board`; Prose `ambre_prose::logic::interop::tests::a_file_that_does_not_read_changes_nothing` | none | verified |
-| `INTEROP-014` | `FRAME` | A progress report MUST NOT raise a message the user reads. | this spec section 4 | `ambre_bus::interop::tests::every_answer_but_a_progress_reads_as_a_message` -- on the progress, which reads no message | none | verified |
+| `INTEROP-011` | `FAIL` | In Prose, Trame and Toile, given a file that produces nothing, the import MUST leave the document as it was and tell the user why. | this spec section 3 | `ambre_commands::interop::tests::every_answer_but_a_progress_reads_as_a_message`; `ambre_client_core::interop::tests::a_failure_or_a_loss_reads_as_a_warning`; Trame `ambre_trame::logic::tests::group7::an_import_starting_past_the_grid_edge_writes_nothing`; Toile `ambre_toile::logic::state::import::tests::a_broken_file_fails_without_touching_the_board`; Prose `ambre_prose::logic::interop::tests::a_file_that_does_not_read_changes_nothing` | none | verified |
+| `INTEROP-014` | `FRAME` | A progress report MUST NOT raise a message the user reads. | this spec section 4 | `ambre_commands::interop::tests::every_answer_but_a_progress_reads_as_a_message` -- on the progress, which reads no message | none | verified |
 
 ### 1.3 Take a document out
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `INTEROP-015` | `FAIL` | In Trame and Toile, given a document the format cannot write, the export MUST produce no file and tell the user why. | this spec section 3 | `ambre_bus::interop::tests::every_answer_but_a_progress_reads_as_a_message`; Trame `ambre_trame::logic::tests::group7::export_with_nothing_to_write_says_so`; Toile `ambre_toile::tests::chrome_ui::a_refused_export_says_why` | none | verified |
+| `INTEROP-015` | `FAIL` | In Trame and Toile, given a document the format cannot write, the export MUST produce no file and tell the user why. | this spec section 3 | `ambre_commands::interop::tests::every_answer_but_a_progress_reads_as_a_message`; Trame `ambre_trame::logic::tests::group7::export_with_nothing_to_write_says_so`; Toile `ambre_toile::tests::chrome_ui::a_refused_export_says_why` | none | verified |
 
 ### 1.4 Hold a file a converter test reads
 
@@ -88,7 +88,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `INTEROP`
 **Containers.** None of its own. An import writes the containers each application declares. An
 export reads the document and writes nothing.
 
-**Commands and events** (`ambre_bus::interop`). One shape each, generic over what differs:
+**Commands and events** (`ambre_client_core::interop`, which `ambre_bus::interop` re-exports). One shape
+each, generic over what differs:
 
 | Shape | Direction | Carries |
 |---|---|---|
@@ -100,7 +101,7 @@ export reads the document and writes nothing.
 | `InteropAnswer::Failed(failure)` | Logic to UI | which way the file went, and why nothing was produced |
 
 ```rust
-// ambre_bus::interop
+// ambre_client_core::interop, re-exported as ambre_bus::interop
 pub enum InteropRequest<I, E> { Import(I), Export(E) }
 
 pub enum InteropAnswer<C> {
@@ -111,9 +112,12 @@ pub enum InteropAnswer<C> {
 }
 
 /// Each application names its own constructs, as one closed enum.
-pub trait Construct: Copy + Eq + fmt::Debug {
-    fn label(self) -> &'static str;
-    fn plural(self) -> &'static str;
+pub trait Construct: Copy + Eq + fmt::Debug {}
+
+// ambre_commands::interop: the words, on the UI side, in the interface language
+pub trait ConstructWords: Construct {
+    fn words(self) -> TitleWords;
+    fn plural_words(self) -> TitleWords;
 }
 
 pub enum Outcome { Carried, Moved, Approximated, Dropped }
@@ -180,8 +184,10 @@ Each input fixture has an oracle. It is an `.expected` file beside it, as `a.exp
 of a generated file has the script that reads it as its oracle. Each file of a fixture directory
 holds the `Interop input fixture` row of `ambre-spec-budgets.md section 7`.
 
-**Code.** `crates/ambre-bus/src/interop.rs` holds the shapes, the report and the sentence. Each
-application's message module declares its parameters, and its notifier toasts the sentence.
+**Code.** `crates/ambre-client-core/src/interop.rs` holds the shapes and the report, which
+`ambre_bus::interop` re-exports. `crates/ambre-commands/src/interop.rs` writes the sentence in the
+interface language. Each application's message module declares its parameters and the words of its
+constructs, and its notifier toasts the sentence.
 `scripts/fixture_provenance.py` holds the input fixtures against the two registers.
 
 ---
@@ -206,8 +212,8 @@ notifier of each application maps the shared event to a toast, and the toast hos
 | :--- | :--- | :--- |
 | One generic shape, three parameters per application | one closed list of every construct of the suite | a sheet cannot lose a sticky note. One list would make every application match the constructs of the others, and a new reader in one application would touch the three others |
 | One generic shape, three parameters per application | one event per format and per application | it is the vocabulary this document replaces: three spellings of one behaviour, and a fourth with each new format |
-| The shared shapes live in `ambre-bus` as `InteropRequest` and `InteropAnswer` | a `Command` and an `Event` enum of `ambre-bus` | `BUS-032` keeps an application's own message out of the bus. These shapes are no application's: each application's command and event embeds them, as a find embeds the shared query |
-| The shared shapes live in `ambre-bus` as `InteropRequest` and `InteropAnswer` | a copy of the shapes in each application | the copies are the four vocabularies this document replaces, and the notifier of each application could no longer share the sentence |
+| The shared shapes live in `ambre-client-core` as `InteropRequest` and `InteropAnswer` | a `Command` and an `Event` enum of `ambre-bus` | `BUS-032` keeps an application's own message out of the bus. These shapes are no application's: each application's command and event embeds them, as a find embeds the shared query |
+| The shared shapes live in `ambre-client-core` as `InteropRequest` and `InteropAnswer` | a copy of the shapes in each application | the copies are the four vocabularies this document replaces, and the notifier of each application could no longer share the sentence |
 | A count per construct and outcome | one line per occurrence | a long file buries the user in repeats, and a list nobody reads at the corner of a screen is a loss in silence by another means |
 | A count per construct and outcome | free text per occurrence | a sentence the reader writes cannot be counted, merged or tested, and it may quote the file into a log |
 | A progress in the application's own unit | a percentage | the reader knows its units, the view needs only the ratio, and a percentage rounds a small step to nothing |

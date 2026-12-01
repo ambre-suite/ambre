@@ -51,8 +51,9 @@ pub use activity::{
 // The channel types of the service plane, which the Sync worker reads.
 pub use app::murmure::{
     Authored, ChannelActivity, ChannelDocument, ChannelMeta, ChannelName, ChannelPlace,
-    ChannelTopic, ContentHash, DirectMember, DirectPeers, DocumentActivity, Emoji, LinkReceipt,
-    MediaType, MemberChannel, Mentions, Messages, Octets, SealedChannelKey, Unread,
+    ChannelTopic, ContentHash, DirectMember, DirectPeers, DocumentActivity, Emoji, InitialsRefused,
+    LinkReceipt, MediaType, MemberChannel, Mentions, Messages, Octets, SealedChannelKey,
+    SpaceColour, SpaceInitials, SpaceMark, Unread,
 };
 // The grid coordinates Trame and Prose share.
 /// The head of a membership log, which a [`KeptLog`] holds.
@@ -62,8 +63,9 @@ pub use call::{CallMembers, CallSignal, PageDescription};
 pub use command::SyncCommand;
 pub use content::{Embed, Mutation, Traffic};
 pub use event::{
-    ApiRequest, AuthFailure, FoldAnswer, KeptLog, KeptLogRow, LeaseAnswer, LogicEvent, OpenFailure,
-    PassphraseVerdict, SignedDelta, SnapshotPurpose, SnapshotVerdict, Successor,
+    ApiRequest, AuthFailure, ChannelRemoval, FoldAnswer, KeptLog, KeptLogRow, LeaseAnswer,
+    LogicEvent, OpenFailure, PassphraseVerdict, SignedDelta, SnapshotPurpose, SnapshotVerdict,
+    Successor,
 };
 pub use logic::{LogicCommand, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};

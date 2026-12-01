@@ -17,7 +17,7 @@ use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::{
     ChannelHeader, ChannelList, ChannelMentionConfirm, DeleteConfirm, EmojiPicker, InviteControl,
     KeyList, MarkBarPanel, MemberList, MentionPanel, MessageSearch, MurmureRelay, PhoneTabs,
-    SpaceList,
+    SpaceActions, SpaceList, SpaceScreen, UnprovenThreadsConfirm,
 };
 
 /// The table the command palette searches: the booted application's whole
@@ -107,7 +107,16 @@ pub(crate) fn MurmureShell(
                     send=send
                     now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
                 />
-                <ChannelList relay=relay send=send />
+                <ChannelList
+                    relay=relay
+                    send=send
+                    in_call=Signal::derive(|| crate::call::where_from().get().map(|(channel, _)| channel))
+                />
+                <SpaceActions
+                    relay=relay
+                    send=send
+                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+                />
                 <PhoneTabs relay=relay />
             </Sidebar>
             // The controls of the channel's composer, over the foot of its
@@ -126,6 +135,12 @@ pub(crate) fn MurmureShell(
                 </Show>
             </Panel>
         </AppShell>
+        // The screen that creates or joins a space, outside the sidebar a phone hides.
+        <SpaceScreen
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
         // The view stamps the deletion: the Logic thread reads no clock.
         <DeleteConfirm
             relay=relay
@@ -137,6 +152,7 @@ pub(crate) fn MurmureShell(
             send=send
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
         />
+        <UnprovenThreadsConfirm relay=relay send=send />
         // The view stamps a reaction, as it stamps a deletion.
         <EmojiPicker
             relay=relay
@@ -189,7 +205,23 @@ fn ShellHeader(
     /// The rows of the Ambre menu the page holds unavailable.
     #[prop(optional, into)]
     disabled: Option<Signal<Vec<StaticKey<Commands>>>>,
+    /// The application the page booted, which names itself after the mark on a page that
+    /// binds no document (the Murmure layout spec).
+    #[prop(optional)]
+    booted: Option<DocType>,
 ) -> impl IntoView {
+    // A Murmure page names its application after the mark (the Murmure layout spec). Its
+    // search field goes to a channel as well as to a command.
+    let (app_name, search_label) = match booted {
+        Some(DocType::Murmure) => (
+            Some("Murmure"),
+            Some(ambre_chrome::commands::tr!(
+                "Search or go to\u{2026}",
+                "Rechercher ou aller \u{e0}\u{2026}"
+            )),
+        ),
+        _ => (None, None),
+    };
     // The menu redraws its items, so the toggle is `Copy`: the control of the
     // canvas theme stays on this thread, in a local store.
     let theme_ctl = StoredValue::new_local(theme_ctl);
@@ -250,9 +282,9 @@ fn ShellHeader(
         });
     });
     view! {
-        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled />
+        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name />
         <SyncBadge status=chrome_status.into() />
-        {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command /> })}
+        {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
         <div class="ambre-header-end">
             <Show when=move || current_doc.get().is_some()>
                 <ambre_chrome::PrimaryButton
@@ -272,7 +304,7 @@ fn ShellHeader(
                     view! {
                         <span
                             class="ambre-avatar"
-                            title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| "Signed out".to_owned())
+                            title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())
                             style:background=move || me.get().map(|user| ambre_draw::peer_rgb(&user).to_string())
                         >
                             {move || ambre_chrome::avatar_initials(username.get().as_ref().map_or("", ambre_core::Validated::as_str))}
@@ -281,7 +313,7 @@ fn ShellHeader(
                 }}
             >
                 <div class="ambre-menu-who">
-                    {move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| "Signed out".to_owned())}
+                    {move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())}
                 </div>
                 <button role="menuitem" class="ambre-menu-item ambre-menu-theme" on:click=toggle_theme>
                     {move || {
@@ -377,6 +409,10 @@ pub(crate) fn HeaderTitle(
     /// The rows the page holds unavailable.
     #[prop(optional_no_strip)]
     disabled: Option<Signal<Vec<StaticKey<Commands>>>>,
+    /// The name of the application after the mark, on a page that binds no document
+    /// (the Murmure layout spec).
+    #[prop(optional_no_strip)]
+    app_name: Option<&'static str>,
 ) -> impl IntoView {
     let skip = palette.map(|c| c.id);
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
@@ -393,9 +429,10 @@ pub(crate) fn HeaderTitle(
         <ambre_chrome::HeaderMenu
             label=ambre_chrome::commands::tr!("Ambre menu", "Menu Ambre")
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-brand")}
-            trigger={|| view! {
+            trigger={move || view! {
                 <span class="ambre-mark" aria-hidden="true"></span>
                 <span class="ambre-brand-name">"Ambre"</span>
+                {app_name.map(|app| view! { <span class="ambre-brand-app">{format!("\u{b7} {app}")}</span> })}
                 <Icon icon=icondata::LuChevronDown />
             }}
         >
@@ -413,7 +450,7 @@ pub(crate) fn HeaderTitle(
                         on:click=move |_| on_command.run(id)
                     >
                         <Icon icon=icondata::LuSearch />
-                        <span>{ambre_chrome::SEARCH_LABEL}</span>
+                        <span>{ambre_chrome::commands::shown(&ambre_chrome::SEARCH_LABEL)}</span>
                     </button>
                 }
             })}
@@ -1028,6 +1065,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     table=palette_table(booted)
                     on_command=on_command
                     disabled=ambre_menu_disabled
+                    booted=booted
                 />
             }
         }
@@ -2095,5 +2133,83 @@ mod tests {
             *to.borrow(),
             [crate::route::doc_path(DocType::Toile, document_id)]
         );
+    }
+
+    /// A Murmure header names Murmure after the mark (the Murmure layout spec). Its search field
+    /// reads that it searches and goes to a channel. A Toile header names no
+    /// application and keeps the words of the shell.
+    #[wasm_bindgen_test::wasm_bindgen_test]
+    async fn a_murmure_header_names_murmure_and_goes_to_a_channel() {
+        use wasm_bindgen::JsCast as _;
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a page");
+        let read = |container: &web_sys::Element, selector: &str| {
+            container
+                .query_selector(selector)
+                .expect("a selector")
+                .and_then(|el| el.text_content())
+        };
+        for (booted, app, search) in [
+            (
+                DocType::Murmure,
+                Some("\u{b7} Murmure"),
+                "Search or go to\u{2026}",
+            ),
+            (
+                DocType::Toile,
+                None,
+                ambre_chrome::commands::shown(&ambre_chrome::SEARCH_LABEL),
+            ),
+        ] {
+            let container = page.create_element("div").expect("a container");
+            page.body()
+                .expect("a body")
+                .append_child(&container)
+                .expect("appended");
+            let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+            let (to_logic, _from_shell) =
+                ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                    ambre_bus::conduit::ChannelSlots,
+                >::of::<8>());
+            let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+            StoredValue::new_local(leptos::mount::mount_to(target, move || {
+                view! {
+                    <leptos_router::components::Router>
+                        <header class="ambre-header">
+                            <ShellHeader
+                                theme_ctl=ambre_canvas::ThemeControl::new(ambre_canvas::Theme::Light)
+                                to_logic=to_logic.clone()
+                                theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                                toasts=Toasts::new()
+                                chrome_status=RwSignal::new(ChromeStatus::default())
+                                current_doc=RwSignal::new(None)
+                                share_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                                about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                                username=RwSignal::new(None)
+                                me=RwSignal::new(None)
+                                docs=RwSignal::new(Vec::new())
+                                palette=palette_command(booted)
+                                table=palette_table(booted)
+                                on_command=Callback::new(|_| {})
+                                booted=booted
+                            />
+                        </header>
+                    </leptos_router::components::Router>
+                }
+            }));
+            leptos::task::tick().await;
+            assert_eq!(read(&container, ".ambre-brand-app").as_deref(), app);
+            assert_eq!(
+                read(&container, ".ambre-command-search-label").as_deref(),
+                Some(search)
+            );
+            let field = container
+                .query_selector(".ambre-command-search")
+                .expect("a selector")
+                .expect("the field");
+            assert_eq!(field.get_attribute("aria-label").as_deref(), Some(search));
+            container.remove();
+        }
     }
 }

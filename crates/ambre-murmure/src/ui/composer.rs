@@ -256,8 +256,11 @@ pub fn typing_line(
         .collect();
     match names.as_slice() {
         [] => None,
-        [one] => Some(format!("{one} is typing")),
-        [one, two] => Some(format!("{one} and {two} are typing")),
+        [one] => Some(ambre_commands::trf!("{one} is typing", "{one} \u{e9}crit")),
+        [one, two] => Some(ambre_commands::trf!(
+            "{one} and {two} are typing",
+            "{one} et {two} \u{e9}crivent"
+        )),
         _ => Some(
             ambre_commands::tr!(
                 "Several people are typing",

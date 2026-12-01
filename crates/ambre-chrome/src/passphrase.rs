@@ -91,7 +91,7 @@ pub fn prompt_line(
 ) -> &'static str {
     match (own, worker) {
         (Some(refusal), _) => refusal.message(),
-        (None, Some(weakness)) => weakness.message(),
+        (None, Some(weakness)) => ambre_commands::failure::weakness(weakness),
         (None, None) => "",
     }
 }
@@ -164,8 +164,11 @@ pub fn PassphraseDialog(
         ambre_commands::tr!("Open an encrypted file", "Ouvrir un fichier chiffr\u{e9}")
     };
     let note = if sealing {
-        "This passphrase is the only way to open the file. Ambre cannot recover it, \
-         and it is not your account passphrase."
+        ambre_commands::tr!(
+            "This passphrase is the only way to open the file. Ambre cannot recover it, \
+         and it is not your account passphrase.",
+            "Cette phrase de passe est le seul moyen d'ouvrir le fichier. Ambre ne peut pas la r\u{e9}cup\u{e9}rer, et ce n'est pas la phrase de passe de votre compte."
+        )
     } else {
         ambre_commands::tr!(
             "Type the passphrase this file was sealed with.",
@@ -273,7 +276,10 @@ mod tests {
     fn the_prompt_shows_the_weakness_the_worker_named() {
         use ambre_core::PassphraseWeakness::{CommonPassword, TooShort};
         assert_eq!(prompt_line(None, None), "");
-        assert_eq!(prompt_line(None, Some(TooShort)), TooShort.message());
+        assert_eq!(
+            prompt_line(None, Some(TooShort)),
+            ambre_commands::failure::weakness(TooShort)
+        );
         assert!(prompt_line(None, Some(CommonPassword)).contains("common password"));
         assert_eq!(
             prompt_line(Some(PassphraseRefusal::Mismatch), Some(TooShort)),

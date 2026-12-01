@@ -42,23 +42,7 @@ ambre_core::define_flag! {
     }
 }
 
-/// Why a worker thread cannot continue. The thread logs the detail; the view
-/// makes the words of its terminal screen from the variant (`BUS-046`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FatalCause {
-    /// The doorbell of the Logic thread is bound to another thread, so the
-    /// thread cannot wait for work (`ARCH-009`).
-    DoorbellTaken,
-}
-
-impl std::fmt::Display for FatalCause {
-    /// The words a person reads on the terminal screen.
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::DoorbellTaken => f.write_str("the Logic thread could not start"),
-        }
-    }
-}
+pub use ambre_client_core::failure::FatalCause;
 
 /// Message sent from the Logic thread to the UI Thread.
 ///

@@ -67,12 +67,13 @@ impl<D> Runtime<D> {
         &mut self,
         space_id: Id<Space>,
         name: &Validated<Name>,
+        mark: &ambre_bus::SpaceMark,
         now: Instant<Authored>,
     ) {
         if self.spaces.contains_key(&space_id) || self.space_opening.contains_key(&space_id) {
             return;
         }
-        let state = match SpaceState::create(space_id, name, now) {
+        let state = match SpaceState::create_marked(space_id, name, Some(mark), now) {
             Ok(state) => state,
             Err(error) => return self.space_open_failed(space_id, &error),
         };
@@ -202,7 +203,7 @@ impl<D> Runtime<D> {
     pub fn space_document_failed(
         &mut self,
         document_id: Id<Document>,
-        cause: &dyn std::fmt::Display,
+        cause: &dyn std::fmt::Debug,
     ) -> bool {
         let space_id = Id::<Space>::from_document(document_id);
         if self.space_opening.remove(&space_id).is_none() && !self.spaces.contains_key(&space_id) {
@@ -213,8 +214,8 @@ impl<D> Runtime<D> {
         true
     }
 
-    fn space_open_failed(&self, space_id: Id<Space>, cause: &dyn std::fmt::Display) {
-        tracing::warn!("Logic: space {space_id} failed to open: {cause}");
+    fn space_open_failed(&self, space_id: Id<Space>, cause: &dyn std::fmt::Debug) {
+        tracing::warn!("Logic: space {space_id} failed to open: {cause:?}");
         self.emit(UiEvent::Space {
             space_id,
             event: SpaceEvent::OpenFailed,
@@ -365,6 +366,7 @@ impl<D> Runtime<D> {
             space_id,
             event: SpaceEvent::Catalogue {
                 name: space.state.name(),
+                mark: space.state.mark(),
                 role: space.role,
                 categories: space.state.categories(),
                 channels,
@@ -402,9 +404,9 @@ impl<D> Runtime<D> {
         &self,
         space_id: Id<Space>,
         channel_id: Id<Channel>,
-        cause: &dyn std::fmt::Display,
+        cause: &dyn std::fmt::Debug,
     ) {
-        tracing::warn!("Logic: channel {channel_id} of space {space_id}: {cause}");
+        tracing::warn!("Logic: channel {channel_id} of space {space_id}: {cause:?}");
         self.emit(UiEvent::Space {
             space_id,
             event: SpaceEvent::ChannelFailed { channel_id },
