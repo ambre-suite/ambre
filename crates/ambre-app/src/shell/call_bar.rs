@@ -1112,7 +1112,7 @@ pub(super) fn FollowBanner(
     };
     view! {
         <Show when=move || presenter.get().is_some()>
-            <div node_ref=node class="murmure-follow" role="status" style:background=colour>
+            <div node_ref=node class="murmure-follow" role="status">
                 <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=colour>
                     {move || ambre_chrome::avatar_initials(&name())}
                 </span>

@@ -5607,13 +5607,14 @@ body {
 }
 
 /* The follow banner, over the top of the content while the member follows a
-   presenter (`MURMURE-778`). The page sets the identity colour of the
-   presenter on it, which the face beside the name repeats; the mention ink
-   holds until then. */
+   presenter (`MURMURE-778`). It wears the mention ink, apart from the green
+   of the call; the face beside the name keeps the identity colour of the
+   presenter. */
 .murmure-follow {
     position: fixed;
     z-index: 30;
-    top: calc(var(--header-h) + var(--space-5));
+    /* Under the call pill, which takes 44px under the header. */
+    top: calc(var(--header-h) + 56px);
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -5706,6 +5707,11 @@ body {
         background: var(--surface);
         color: var(--text);
         font-weight: 400;
+    }
+
+    /* Over the phone width, the banner sits under the channel bar. */
+    .murmure-follow {
+        top: calc(var(--header-h) + var(--commandbar-h) + var(--space-5));
     }
 
     .murmure-call-float[data-corner="top-left"] {

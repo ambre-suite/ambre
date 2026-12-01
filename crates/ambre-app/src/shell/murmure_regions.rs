@@ -2942,8 +2942,9 @@ async fn the_bubble_draws_the_faces_and_the_controls_of_the_mockup() {
 }
 
 /// `MURMURE-778`, `MURMURE-779`, `MURMURE-780`: while the member follows a presenter, the
-/// banner names the presenter on their identity colour and publishes the box it covers. A press
-/// on `Stop following` follows nobody: the banner leaves and covers nothing.
+/// banner names the presenter in the mention ink. Its face reads the identity colour of the
+/// presenter, and it publishes the box it covers. A press on `Stop following` follows nobody:
+/// the banner leaves and covers nothing.
 #[wasm_bindgen_test]
 async fn the_follow_banner_names_the_presenter_until_stop_following() {
     use super::call_bar::FollowBanner;
@@ -2976,6 +2977,14 @@ async fn the_follow_banner_names_the_presenter_until_stop_following() {
     );
     assert_eq!(
         computed(&shown, "background-color"),
+        resolved(&frame.inner, "var(--mention)")
+    );
+    let face = root
+        .query_selector(".murmure-follow-face")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        computed(&face, "background-color"),
         resolved(&frame.inner, &ambre_draw::peer_rgb(&alice).to_string())
     );
     let rect = shown.get_bounding_client_rect();
