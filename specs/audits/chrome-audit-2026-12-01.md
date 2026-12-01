@@ -355,6 +355,19 @@ avoid every shared Rust file; two stories of one group meet in that sheet alone.
 C and D can overlap: the context menu and the creation bar touch the lists and modes of each
 application, not its panel or its bar.
 
+### 10.2 Rulings of 2026-12-01
+
+The owner's standing rule is that the app does not depart from the mockups. The rows carry each
+ruling below.
+
+| Point | Ruling | Row |
+| :--- | :--- | :--- |
+| the Prose page face | Noto Serif in a Latin subset, regular, bold and italic. The faces are served at `/fonts/` and fetched on the first open of a Prose page, outside Main. The weight is about 600 KB raw, by analogy with `NotoSans-Regular.ttf` at 201,644 bytes; the story measures it | The Prose page, bar and panel |
+| the Ambre menu | the nine file rows of the mockup | The Ambre and avatar menus |
+| the panel head | the collapse button alone | The context panel frame |
+| the status bar statistics | only those the mockup draws | The status bar and zoom menu |
+| the zoom ladder | the ladder of the mockup; 300, 600 and 800 leave | The status bar and zoom menu |
+
 ## 11. Limits of the seed
 
 * The documents stay `Untitled`. The header has no field to name a document, and a rename through
