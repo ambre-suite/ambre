@@ -32,6 +32,14 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-382` | `INV` | A split view MUST exist at the desktop width alone. | this spec section 3; `ambre-spec-adaptive-layout.md section 2` | not built | unbuilt -- lands with the `Two channels side by side` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-428` | `OBS` | The command bar of the shell MUST hold the header of the current channel. | this spec section 3; `ambre-spec-chrome.md section 2` | `ambre_app::shell::murmure_regions::the_command_bar_holds_the_channel_header_and_no_status_bar_shows` -- the channel name is read inside the channel header, inside the command bar; `ambre_murmure::tests::chrome_relay::a_channel_named_shows_its_name_in_the_header` -- the name an open channel learns is the one the header reads | none | verified |
 | `MURMURE-429` | `OBS` | Murmure MUST show no status bar. | this spec section 3; `ambre-spec-chrome.md section 2` | `ambre_app::shell::murmure_regions::the_command_bar_holds_the_channel_header_and_no_status_bar_shows` -- the mounted shell holds no status bar, formula bar or tab strip | none | verified |
+| `MURMURE-777` | `OBS` | The channel header MUST show the name of the channel in bold after a `#`, on the ground of the page. | this spec section 3, the channel header; `MURMURE-428` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: `#` and the name, in bold, in a command bar on the ground of the page | none | verified |
+| `MURMURE-778` | `OBS` | Over the phone width, the channel header MUST show the topic the space lists for the channel after its name, in a muted ink. | this spec section 3, the channel header; `ambre-spec-murmure-channels.md` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the topic of the catalogue in the muted ink, and none for a private channel | none | verified |
+| `MURMURE-779` | `OBS` | While the shown channel holds a call the page is not in, the channel header MUST offer a join that counts the members in the call. | this spec section 3, the channel header; `features/ambre-spec-murmure-calls.md`, `MURMURE-599` | `ambre_murmure::ui::call_controls::tests::a_live_call_offers_a_join_that_counts_its_members`; `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- wasm tier: the green pill in place of the call button, and the button back once the call ended | none | verified |
+| `MURMURE-781` | `OBS` | The channel header MUST show the pins control with the count of the pins of the channel. | this spec section 3, the channel header; `features/ambre-spec-murmure-pins.md` | not built | unbuilt -- lands with the `Pinned messages` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `MURMURE-782` | `OBS` | Over the phone width, the channel header MUST end on the members control, when the channel has one, then the search control. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the members, then the search, close the header | none | verified |
+| `MURMURE-784` | `INV` | Each control of the channel header MUST carry an accessible name and take the keyboard focus. | this spec section 3, the channel header; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the back, the members and the search; `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- and the join, each a button with its name that takes the focus | none | verified |
+| `MURMURE-785` | `OBS` | Under the phone width, the channel header MUST show the back control, the name, the join with its count alone, and the members control. | this spec section 3, the channel header; `MURMURE-160` | `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- wasm tier at 390 pixels: the topic, the search and the word of the join hide, and the back, the name, the count and the members stay | none | verified |
+| `MURMURE-786` | `OBS` | Over the phone width, the header of a channel MUST show no back control. | this spec section 3, the channel header; `MURMURE-158`; `MURMURE-159` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier at 600 and 1025 pixels: a channel hides the back control, and a thread shows it | none | verified |
 | `MURMURE-486` | `OBS` | A space the user joined no channel of MUST show its channels to join. | this spec section 3; `MURMURE-164`; `ambre-spec-server.md`, `SRV-216` | `ambre_murmure::ui::sidebar::tests::a_space_with_no_channel_of_the_user_shows_its_channels_to_join` -- a listed space with no channel is opened once, and its catalogue fills the section to join; `ambre_app::shell::murmure_regions::a_space_with_no_channel_of_the_user_shows_its_channels_to_join` -- the shell opens the space once and draws its channels to join alone | none | verified |
 | `MURMURE-488` | `OBS` | A space the user lost MUST leave the sidebar with every channel of it, and a pane showing one MUST go back to the channel list. | this spec section 3; `features/ambre-spec-murmure-spaces.md`, `MURMURE-487` | `ambre_murmure::ui::sidebar::tests::a_space_lost_leaves_the_sidebar_with_every_channel_of_it` -- its joined, private and listed channels go, where another space and the direct messages stay; `ambre_app::shell::murmure_regions::a_space_lost_leaves_the_sidebar_with_its_channels` -- the shell leaves the channel shown and draws the direct messages alone, and a later listing shows the space again | none | verified |
 | `MURMURE-489` | `OBS` | A channel the user lost, opened or not, MUST leave the sidebar of every open client, and a pane showing it MUST go back to the channel list. | this spec section 3; `features/ambre-spec-murmure-channels.md`, `MURMURE-474` | `ambre_sync::channels::tests::the_loss_of_a_document_not_held_as_another_kind_lists_the_users_channels` -- the loss of a held channel document or of one not held lists the channels again, and the loss of a held Prose document does not; `ambre_murmure::ui::sidebar::tests::a_channel_absent_from_a_listing_leaves_the_sidebar` -- the listing replaces the channels whole; `ambre_murmure::tests::chrome_relay::a_channel_lost_while_open_leaves_the_sidebar_and_the_pane` -- the notice of an open channel resets the pane and drops the channel, and a later listing opens it again | none | verified |
@@ -101,10 +109,18 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-756` | `POST` | The last row of the open switcher MUST open the screen that creates or joins a space. | this spec section 3, the look of the sidebar; `features/ambre-spec-murmure-spaces.md section 4` | `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier | none | verified |
 | `MURMURE-775` | `FRAME` | Opening the list of spaces or the screen of a space MUST NOT send anything, show another space or move a read cursor. | this spec section 3, the look of the sidebar; `MURMURE-713` | `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier: the list and the screen open and send nothing | none | verified |
 
+### 1.9 Press a control of the channel header
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-780` | `POST` | A press on the join of the channel header MUST bring the member into the call of the channel. | this spec section 3, the channel header; `MURMURE-594` | `ambre_murmure::ui::call_controls::tests::a_live_call_offers_a_join_that_counts_its_members`; structural -- the join runs the start of its channel, the verb of the call button; `ambre_sync::call_link::tests::a_start_seated_in_the_live_call_of_its_channel_joins_it` -- the relay seats that start in the live call | none | verified |
+| `MURMURE-783` | `POST` | A press on the search control MUST open the search box of the command bar, and a second press MUST close it. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: two presses open the box and close it, and the control reads its expanded state | none | verified |
+| `MURMURE-794` | `FRAME` | A press on the join or the search control of the channel header MUST NOT move a read cursor. | this spec section 3, the channel header; `MURMURE-413` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: the search sends nothing; structural -- the join opens the call client of the page, as the call button does, and that client moves no read cursor | none | verified |
+
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 45 `verified`, 5 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 55 `verified`, 6 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -183,6 +199,27 @@ Under it, a call the page is not in reads the time since its call message (`MURM
 | `Ctrl 1` to `Ctrl 9` | `Alt+Shift+1` to `Alt+Shift+9` | the browser takes `Ctrl` and a digit (`ambre-spec-murmure-keyboard.md section 5`) |
 | a forum icon | no forum | the `Forum channels` Story (`ambre-roadmap.md` V1) |
 
+**The channel header.** The command bar holds it, on the ground of the page and under a line
+(`MURMURE-428`). It reads `#` and the name in bold (`MURMURE-777`), then the topic the catalogue
+of the space lists, in a muted ink (`MURMURE-778`). The controls close it on the right, as icons.
+
+| Order | Control | Shows |
+|---|---|---|
+| 1 | the join | a green pill, `Join` and the count, while the channel holds a call the page is not in (`MURMURE-779`) |
+| 2 | the pins | the pin and the count of pins (`MURMURE-781`) |
+| 3 | the members | the member list of the space, for a public channel of a space |
+| 4 | the search | the search box of the command bar (`MURMURE-783`) |
+
+The join runs the verb of the call button: a start that finds a live call seats the member in it
+(`MURMURE-780`, `MURMURE-594`). Out of a call, with no call in the channel, the call button stays.
+During a call of the channel, the call controls take the place of the join. Each control is a
+button with a name that takes the focus (`MURMURE-784`).
+
+The sidebar sits beside a channel over the phone width, so the header shows no back control
+there (`MURMURE-786`). A thread keeps its back control at every width. Under the phone width,
+the header keeps the back control, the name, the join as the phone and its count, and the members
+(`MURMURE-785`). The topic, the pins and the search leave it, since the width holds the name alone.
+
 **The rows of the shell.** Murmure fills the grid of `ambre-spec-chrome.md section 2` as below.
 
 | Row | Murmure puts there |
@@ -252,6 +289,8 @@ the sidebar. `crates/ambre-murmure/src/chrome/mod.rs` maps them onto the regions
 | a channel in the sidebar | the channel opens in the message list |
 | a reply count under a root | the thread opens, in the region its width gives it |
 | the members button of a channel header | the member list of the space opens in the panel, and a second press closes it |
+| the join of a channel header | the member joins the call of the channel |
+| the search button of a channel header | the search box opens, and a second press closes it |
 | the back control on a phone or a tablet | the previous view |
 | the collapse control of the sidebar on a tablet | the sidebar folds to a strip, and stays reachable |
 

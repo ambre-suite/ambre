@@ -70,6 +70,8 @@ pub fn page_reads(relay: MurmureRelay, pipe: TextInput, warn: Rc<dyn Fn(&str)>) 
         ask_emoji: Rc::new(move |region| relay.ask_emoji(region)),
         take_emoji: Rc::new(move |region| relay.take_emoji(region)),
         take_files: Rc::new(move || relay.take_files()),
+        take_bar: Rc::new(move |region| relay.take_bar(region)),
+        channel_name: Rc::new(move |channel| relay.name_of(channel)),
         save_file: Rc::new(save_file),
         warn,
         // The page holds the call, and the render runtime the video of each slot.
