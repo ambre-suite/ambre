@@ -12,8 +12,9 @@ Tree: `ccr-cd7c4606-wmq4hy` at `1808a33`, read on 2026-11-30. Nothing was built,
 Every finding comes from a read of the code, and none was executed. Where a step rests on code
 this pass did not read, the entry says so.
 
-The pass is written scope by scope, and each scope lands in its own commit. A scope with no
-section below carries no verdict yet: the last section lists what was not read.
+The pass is written scope by scope. One reader read each scope apart, and the author of this
+addendum read again the code of each high and each medium finding. No scope was read whole
+but scope 1: the last section lists what was not read, and it is long.
 
 ## Summary
 
@@ -22,9 +23,22 @@ Counted on 2026-11-30, from the sections below.
 | Severity | Count | Findings |
 | :-- | :-- | :-- |
 | high | 8 | W420, W435, W436, W441, W442, W448, W453, W454 |
-| medium | 13 | W408, W409, W421, W422, W423, W424, W429, W430, W437, W438, W443, W449, W452 |
-| low | 21 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433, W439, W444, W445, W446, W450, W455, W456 |
-| info | 8 | W413, W414, W428, W434, W440, W447, W451, W457 |
+| medium | 14 | W408, W409, W421, W422, W423, W424, W429, W430, W437, W438, W443, W449, W452, W458 |
+| low | 22 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433, W439, W444, W445, W446, W450, W455, W456, W459 |
+| info | 9 | W413, W414, W428, W434, W440, W447, W451, W457, W460 |
+
+Four shapes repeat across the scopes.
+
+1. **A fix closed the path its test drives.** `W401` left out the `meta` and space documents
+   (W420). `P33` left out two text functions (W436). The parser guard and the grammar read
+   one formula two ways (W435). The claim of `W102` rests on a map a peer writes (W430).
+2. **An author is a text the writer fills.** Toile and Prose read the author of a comment, a
+   reaction and a suggestion from the document (W442, W454). Only Murmure checks an operation
+   against its signer.
+3. **A read of peer state has no bound.** A path outline, a mark span, a merged region, a
+   nested container and a glyph each size an allocation (W441, W453, W452, W409, W458).
+4. **A verdict depends on what a client holds.** The identifier check, the thread field and
+   the snapshot checks each read the local copy, so two clients disagree (W408, W421 to W424).
 
 ## Scope 1: the Murmure author check, and the lead on reactions aliasing
 
@@ -1386,11 +1400,116 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 - **Panics and logs.** No `unwrap`, `expect` or `panic!` outside test code, by search. Three
   log sites print a mark key or a comment identifier, and none prints text.
 
+## Scope 11: the bus, the chrome, the client core, the canvas and the drawing surface
+
+One reader read this scope, in part, and searched the logging calls of the whole client. The
+author of this addendum read again the code of W458 and W459.
+
+**Files read whole, production part:** `ambre-bus/src/token.rs`;
+`ambre-client-core/src/docfile.rs`, `export_file.rs`; `ambre-chrome/src/passphrase.rs`;
+`ambre-canvas/src/render/mipmap.rs`.
+
+**Read in part:** `ambre-bus/src/lib.rs` (1 to 250), `rest.rs`, `conduit.rs` (1 to 560),
+`app/murmure.rs` (155 to 262); `ambre-chrome/src/dialog.rs` (60 to 202);
+`ambre-canvas/src/render/atlas.rs` (1 to 784), `renderer.rs` (978 to 1090, 1127 to 1197, 1296
+to 1322), `surface.rs` (350 to 392, 470 to 700); `ambre-app/src/platform.rs` (520 to 640),
+`route.rs` (140 to 192).
+
+### W458 -- medium -- A glyph wider than the atlas takes a place past its edge, and the upload panics the UI thread
+
+- **Where:** `crates/ambre-canvas/src/render/atlas.rs:252-268` (`ShelfPacker::allocate`),
+  `:496-517` (`GlyphCache::insert`), `:741-782` (`upload_glyph`), `:30-34` (the atlas side of
+  2 048 and the raster cap of 1 024); `crates/ambre-canvas/src/render/renderer.rs:1319`
+  (`flush_uploads`), `:1067-1073`.
+- **Rule:** no row found for a glyph wider than the atlas. `CANVAS-087` bounds the size a
+  glyph is rasterized at, and so its height. It does not bound the width of the bitmap.
+- **Path:**
+  1. A member writes the character U+FDFD in a text of Prose, Toile or Trame, at a large
+     size. In the Arabic face the build ships, the reader measured its advance at 9.78 em.
+     Past a raster size of about 210 device pixels, its bitmap is wider than 2 048 texels.
+     A long dash of the Latin faces does the same near the raster cap.
+  2. Each peer that shows the text rasterizes the glyph. The size is capped, the width is not.
+  3. `allocate` finds no room on the shelf, opens a new shelf, and sets the cursor to zero.
+     It then tests the height alone, and answers a place for a rectangle wider than the atlas.
+  4. `upload_glyph` writes that rectangle to the texture. The copy fails validation, and no
+     error scope is open on this path. A comment of the same file, on the video copy, states
+     that the default handler then panics the page.
+  5. The text is in the document, so each open that draws it traps again.
+- **Not verified:** the source of `wgpu` is not in the container, so step 4 rests on that
+  comment. That the text engine picks the Arabic face for the character, and what the
+  rasterizer answers for a mask this large. The advance was measured, not the ink box.
+- **Impact:** any writer makes a document trap the UI thread of each member that shows the
+  text at that size, at each open. An honest Arabic title at heading size does the same. No
+  key and no content is exposed.
+- **Fix:** in `allocate`, refuse a rectangle wider or taller than the atlas. When a bitmap at
+  the cap does not fit, rasterize smaller and scale, as `CANVAS-087` does for the size. Cache
+  a glyph that can never fit as an empty slot.
+
+### W459 -- low -- The passphrase prompt of a sealed file keeps the passphrase in plain signals
+
+- **Where:** `crates/ambre-chrome/src/passphrase.rs:121-136` (two signals of `String`, and a
+  `clear` that wipes nothing), `:177` (the dialog takes no close handler), `:180-204`;
+  `crates/ambre-chrome/src/dialog.rs:136-165`, `:171-179`.
+- **Rule:** no row covers this prompt. `CHROME-129` (a typed passphrase MUST NOT outlive its
+  submission on the UI thread) covers the account forms alone, which read the field once into
+  a wiping type. `ZK-010` covers the bus, which this prompt respects.
+- **Path:**
+  1. The user opens the prompt to seal or to open a file, and types a passphrase. Each
+     keystroke stores a fresh plain text in a signal, and the one before is dropped unwiped.
+  2. The user presses Escape, or clicks the backdrop. The dialog closes, and `clear` does not
+     run. The passphrase stays in both signals and in the hidden input, for the life of the
+     page. The next open of the prompt shows it filled, and Enter submits the old text.
+- **Impact:** a file passphrase outlives its use on the heap of the UI thread and in the DOM.
+  A person at the unlocked screen submits it again. No network path was found.
+- **Fix:** read each field once at the submission, into the wiping type of the account forms.
+  Give the dialog a close handler that empties the fields. Extend `CHROME-129` to this prompt.
+
+### W460 -- info -- A few client log lines print a text a peer wrote
+
+- **Where:** `crates/ambre-trame/src/model/axis.rs:1810-1817` (a key of the hiding register);
+  `crates/ambre-prose/src/logic/text.rs:385-388`, `logic/marks.rs:125` (a mark key);
+  `crates/ambre-bus/src/app/murmure.rs:166-168` (`Emoji` derives `Debug` over its text);
+  `crates/ambre-bus/src/rest.rs:155-157` (`DraftKey`).
+- **Fact:** the console of the browser stays on the device, so nothing reaches the relay, and
+  `ZK-030` binds the relay alone. A hostile writer fills the console with error lines, and
+  places a text of her choice in a log that a user may paste into a report. W426 lets a
+  reaction key carry free text, which the `Debug` of `Emoji` would then print.
+- **Fix:** print a length or a redacted form, as the rest of the workspace does.
+
+### Checked and found sound
+
+- **Secrets on the bus.** A passphrase, the recovery words, the sign-in code and a file
+  plaintext each cross in a wiping or redacting type. The reader found no raw key, seed or
+  access token in a request, an answer or an event. The three largest enums were read by
+  search, not variant by variant.
+- **`Debug` of bus types.** Names, addresses, payloads and sealed keys print a length or a
+  name. So a log line that prints a whole envelope prints redacted forms, for the types read.
+- **The worker hop.** One decode site, which logs an error and never panics. The four queues
+  of the main side are bounded, and a full backlog tells the Sync worker to stop reading.
+- **The `.ambre` reader.** Each read is checked. No allocation is sized from a header field.
+  An unknown version or document type is refused, and the migration walk cannot loop.
+- **Export file names.** Separators, control characters and direction marks are stripped.
+- **The DOM.** No `inner_html`, `srcdoc` or `eval` in the production code of the chrome, the
+  commands, the application shell or the canvas. A peer text reaches the DOM as a text node.
+- **Key verification.** The name, the address and the fingerprint are separate elements, and
+  the fingerprint comes from the Sync worker. A display name takes any 128 characters, so a
+  name may carry misleading text inside its own span.
+- **The command registry.** Static tables. Nothing builds a command from an address, a
+  fragment or peer content. The role gate is that of scope 6.
+- **The canvas.** The raster size is checked and capped. The atlas never grows. An image
+  buffer shorter than its size draws nothing.
+- **The logging search.** 543 call sites of the client, read on 2026-11-30 by search. None
+  prints a passphrase, a key, a token, a message body or a cell text.
+
 ## Not read
 
 This list is the scope of the pass, less the sections above. Each item carries no verdict.
 
-- **Applications:** all of `ambre-canvas` and `ambre-draw`.
+- **Canvas and drawing surface:** in `ambre-canvas`, `editor.rs`, `text_cache.rs`,
+  `text_input.rs`, `frame.rs`, `view.rs`, `render/mod.rs`, and the unread ranges of
+  `renderer.rs`, `surface.rs` and `host.rs`; all of `ambre-draw` but one range of `text.rs`.
+  So the tessellation of coordinates that are not finite, the growth of the draw lists and
+  about 40 `unwrap` and index sites of the text code carry no verdict.
 - **Prose:** `logic/clipboard/html_paste.rs` and the HTML and Markdown code of the converter
   behind it; `logic/interop.rs` outside lines 196 to 275, so the escaping of each export;
   `logic/docfile.rs`, `conversion.rs`, `pictures.rs`, `text.rs`, `blocks.rs`, `marks.rs`,
@@ -1413,9 +1532,11 @@ This list is the scope of the pass, less the sections above. Each item carries n
   render names and search results; `logic/members.rs`, `error.rs`, `session.rs`,
   `message/mod.rs`; `logic/runtime/segments.rs` past line 345, `threads.rs` before line 205,
   `direct.rs`, `erasing.rs`; the unread ranges of `logic/channel.rs` and `channel/amending.rs`.
-- **Bus and threads:** `ambre-bus`, `ambre-chrome`, `ambre-commands`, `ambre-client-core`.
-  In `ambre-logic`: `fixtures.rs`, `bin/`, the test modules, and the handlers of the commands
-  the gate lets through.
+- **Bus and threads:** the bodies of `ui.rs`, `logic.rs`, `event.rs` and `command.rs` of
+  `ambre-bus`, and its other files; `locale.rs`, `settings.rs` and `cover.rs` of
+  `ambre-client-core`; every file of `ambre-chrome` but `passphrase.rs` and one range of
+  `dialog.rs`; the bodies of `ambre-commands`. In `ambre-logic`: `fixtures.rs`, `bin/`, the
+  test modules, and the handlers of the commands the gate lets through.
 - **`ambre-sync` and the relay,** beyond the cited lines: how a signer resolves to a user, the
   verification of a link receipt, the report of a mismatch, the role the relay grants on `meta`.
 - **`ambre-crdt`:** the test modules, and `history/rich.rs` outside the cited ranges.
@@ -1425,6 +1546,7 @@ This list is the scope of the pass, less the sections above. Each item carries n
 - **Storage:** `ambre-logic/src/residency.rs`, `settings.rs`, and the rest of `persistence.rs`,
   `settings_flow.rs` and `store_ledger.rs`; `ambre-app/src/kept.rs`, `vault.rs`, `dev_login.rs`;
   the cache headers of the relay; `ambre-spec-key-verification.md`.
-- **Loro:** every file of `loro-internal` but the cited range. The binary import was not read.
+- **Third-party sources:** every file of `loro-internal` but the cited ranges, its binary
+  import included; `kurbo` but two ranges; `wgpu`, `swash`, `parley` and `lyon` whole.
 - **Out of scope by the brief:** `ambre-call`, the call media of `ambre-murmure` and
   `ambre-canvas`, and `ambre-sfu`.
