@@ -710,11 +710,11 @@ pub(crate) mod tests {
     }
 
     /// One device of the mockup's `#seg-device`, and the viewport the app takes for it.
-    struct Device {
-        name: &'static str,
-        width: u32,
-        height: u32,
-        mobile: bool,
+    pub(crate) struct Device {
+        pub(crate) name: &'static str,
+        pub(crate) width: u32,
+        pub(crate) height: u32,
+        pub(crate) mobile: bool,
     }
 
     /// The desktop of the story, and the inner screen of the mockup's phone frame.
@@ -813,7 +813,7 @@ pub(crate) mod tests {
 
     /// Sets the viewport of `browser` to `device` at a device scale of 2, and its colour
     /// scheme to `theme`.
-    async fn emulate(browser: &Browser, device: &Device, theme: &str) {
+    pub(crate) async fn emulate(browser: &Browser, device: &Device, theme: &str) {
         browser
             .cdp(
                 "Emulation.setDeviceMetricsOverride",
@@ -831,7 +831,7 @@ pub(crate) mod tests {
 
     /// Sets the theme of the app to `theme` through the account menu, as a person does. The
     /// page reads the colour scheme of the system at its boot alone (`UI-THREAD-066`).
-    async fn app_theme(page: &Page, theme: &str) {
+    pub(crate) async fn app_theme(page: &Page, theme: &str) {
         let now = page
             .browser
             .script(
@@ -880,7 +880,7 @@ pub(crate) mod tests {
     }
 
     /// The PNG bytes of a DevTools capture of `browser`, cut to `clip` when one is given.
-    async fn capture(browser: &Browser, clip: Option<Value>) -> Vec<u8> {
+    pub(crate) async fn capture(browser: &Browser, clip: Option<Value>) -> Vec<u8> {
         use base64::Engine as _;
 
         let mut params = json!({ "format": "png" });
@@ -978,7 +978,7 @@ pub(crate) mod tests {
 
     /// The image that sets `app` on the left and `mockup` on the right, both scaled to the
     /// taller height, on a neutral ground.
-    fn side_by_side(app: &[u8], mockup: &[u8]) -> Vec<u8> {
+    pub(crate) fn side_by_side(app: &[u8], mockup: &[u8]) -> Vec<u8> {
         use image::imageops::FilterType;
 
         let read = |bytes: &[u8]| {
@@ -1013,7 +1013,7 @@ pub(crate) mod tests {
     }
 
     /// Writes the app shot `app`, the mockup render `render` and the pair under `stem`.
-    fn write_pair(dir: &Path, stem: &str, app_name: &str, app: &[u8], render: &[u8]) {
+    pub(crate) fn write_pair(dir: &Path, stem: &str, app_name: &str, app: &[u8], render: &[u8]) {
         std::fs::write(dir.join(app_name), app).expect("the app shot written");
         std::fs::write(dir.join(format!("{stem}.mockup.png")), render)
             .expect("the mockup render written");
