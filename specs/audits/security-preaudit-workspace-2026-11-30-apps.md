@@ -21,10 +21,10 @@ Counted on 2026-11-30, from the sections below.
 
 | Severity | Count | Findings |
 | :-- | :-- | :-- |
-| high | 3 | W420, W435, W436 |
-| medium | 10 | W408, W409, W421, W422, W423, W424, W429, W430, W437, W438 |
-| low | 15 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433, W439 |
-| info | 5 | W413, W414, W428, W434, W440 |
+| high | 5 | W420, W435, W436, W441, W442 |
+| medium | 11 | W408, W409, W421, W422, W423, W424, W429, W430, W437, W438, W443 |
+| low | 18 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433, W439, W444, W445, W446 |
+| info | 6 | W413, W414, W428, W434, W440, W447 |
 
 ## Scope 1: the Murmure author check, and the lead on reactions aliasing
 
@@ -950,11 +950,189 @@ parser guard left. They are no second report of the same paths.
 - **CSV import.** A file past the size bound is refused before any scan.
 - **Logs.** The log lines read print counts, lengths and errors, and no cell text.
 
+## Scope 8: `ambre-toile`
+
+One reader read this scope, in part. The author of this addendum read again the code of W441,
+W442 and W443, and fetched `kurbo` 0.13.1, the version `Cargo.lock` pins, for W441.
+
+**Files read whole:** `ambre-toile/src/logic/state/codec.rs`, `derive.rs`, `caches.rs`,
+`presence.rs`; `logic/schema.rs`, `logic/stroke.rs`; `logic/interop/limits.rs`, `showcase.rs`.
+
+**Read in part:** `logic/state/mod.rs` (1 to 1400), `comments.rs` (1 to 461), `reactions.rs`
+(1 to 140), `clipboard.rs` (150 to 334), `export.rs` (1 to 330, 1190 to 1300);
+`logic/index.rs` (1 to 260), `logic/connector.rs` (1 to 200); `logic/interop/svg_export.rs`
+(1 to 335), `svg_import.rs` (1 to 300), `raster.rs` (195 to 260); `message/mod.rs` (150 to 670,
+2590 to 2755); `ui/walk.rs` (1 to 700), `ui/presence.rs` (1 to 520), `ui/grid.rs` (1 to 330),
+`ui/link.rs` (1 to 160), `ui/embed.rs` (618 to 740); `chrome/comments.rs` (100 to 140).
+
+**The state of earlier findings.** `P49` is fixed: a stored link is validated at the read
+(`TOILE-308`). `P37` is fixed: a thumbnail reads its header before its pixels (`TOILE-307`).
+`P48` reads fixed by a survey of `groups.rs` alone. `P64` is fixed in part by the consent
+gate, and W443 is a way around that gate.
+
+### W441 -- high -- A stored path outline is parsed with no bound, and one arc of a few dozen bytes exhausts the Logic thread
+
+- **Where:** `crates/ambre-toile/src/logic/state/codec.rs:205-207` (`path_of`);
+  `crates/ambre-toile/src/logic/state/derive.rs:285-287` (`geom_for`), `:236-272`, `:93-146`
+  (`derive_viewport_at`); `logic/state/export.rs:174-177`; `kurbo` 0.13.1, `src/svg.rs:201-222`
+  and `src/arc.rs:77-85` (`Arc::append_iter`).
+- **Rule:** no row found for the outline. `TOILE-274` bounds each stored coordinate and size,
+  and the code holds it for the box and the rotation alone.
+- **Path:**
+  1. Mallory, an editor, sends a signed delta that creates a path element with a small box at
+     the origin. Its `path` text is one arc with two radii of `1e45`.
+  2. Each peer imports the delta and derives its viewport. The box is small and near the
+     origin, so the index returns the element for the default camera.
+  3. `geom_for` calls `path_of`, which hands the text of the peer to `BezPath::from_svg`.
+  4. `kurbo` turns the arc into cubic segments at a tolerance of 0.1. `append_iter` computes
+     their count as the sixth root of the radius over the tolerance, times the sweep. A radius
+     of `1e45` gives about 40 million segments, about 2 GB. A larger radius saturates the count.
+  5. The allocation fails, and the Logic thread aborts. The operation is in the history, so
+     each later open derives the same viewport.
+- **A second entry:** a crafted clipboard payload writes the same text under the signature of
+  an honest editor, since a paste checks no value against its key (W412).
+- **Not verified:** nothing was run. The figure of step 4 is computed from the formula read.
+  A cubic with huge coordinates on a small box also reaches the tessellation of the UI thread,
+  and its cost there was not established.
+- **Impact:** any editor makes a board unopenable for every member, for good. Nobody can open
+  the board to delete the element.
+- **Fix:** in `path_of`, cap the length of the text and the count of elements, refuse a number
+  that is not finite, and clamp each coordinate and radius to the world bound, as the SVG
+  import does for a file. Refuse the arc command: no writer of Ambre emits it. Keep the parsed
+  outline per element.
+
+### W442 -- high -- The author of a comment and the owner of a reaction are texts the writer chooses
+
+- **Where:** `crates/ambre-toile/src/logic/state/comments.rs:402-417` (`push_message`),
+  `:441-461` (`read_message`), `:170-205` (`edit_comment`);
+  `crates/ambre-toile/src/chrome/comments.rs:124-128`;
+  `crates/ambre-toile/src/logic/state/reactions.rs:7-28`, `:95-131`;
+  `crates/ambre-logic/src/lib.rs:543-554` (`authored_by`, the one check of a delta).
+- **Rule:** `TOILE-FEAT-014` (a message carries the person who wrote it) and `TOILE-FEAT-096`
+  (a correction of the message of another member MUST be refused). Both hold on the local
+  command alone. `AUTHOR-004`, `AUTHOR-005` and `AUTHOR-012` bind each operation to a user
+  through the registry, and no reader of Toile uses that binding.
+- **Path:**
+  1. Mallory builds a delta under her own PeerID. It pushes a message map into a comment
+     thread, with the user identifier of Alice in its `author` key.
+  2. The delta check reads PeerIDs alone, so the delta passes on each peer.
+  3. `read_message` parses `author` and answers a message of Alice. Nothing compares the key
+     with the user that the registry resolves for the creating operation.
+  4. The panel shows the message under the name of Alice.
+- **By the same absence:** Mallory edits the body of a true message of Alice, rewrites the
+  `author` key of a message that exists, or writes and removes the reaction entry of Alice.
+- **Impact:** statements and votes forged under the name of another member, with no mark that
+  anything changed. No key and no signature is forged: the defect is attribution inside the
+  document. The rating follows the brief, which rates high a member that acts as another.
+- **Not verified:** how the reaction counts are derived, past line 140 of `reactions.rs`.
+  Whether Prose and Trame comments share the defect is for their own scopes.
+- **Fix:** at the read, resolve the user from the operation that created the message map, and
+  keep the message only when that user equals the stored author. Refuse an edit of the body
+  by another user at the admission of the delta, as the check of Murmure does. Accept a
+  reaction entry only when its last writer resolves to the user of its key.
+
+### W443 -- medium -- The consent to an embed is keyed on a host the browser does not load
+
+- **Where:** `crates/ambre-toile/src/message/mod.rs:546-580` (`WebAddress::admit`);
+  `crates/ambre-toile/src/ui/embed.rs:640-653` (`site_of`);
+  `crates/ambre-app/src/host/web_embed.rs:162` (`set_src` takes the stored text).
+- **Rule:** `TOILE-299`, `TOILE-300`, `TOILE-301`, and `ZK-048` behind them.
+- **Path:**
+  1. Mallory writes an embed whose address is `https://evil.example\@trusted.example/x`.
+  2. `admit` ends the authority at the first `/`, `?` or `#`, and takes the host after the
+     last `@`. It reads the host `trusted.example`, and stores the text as written.
+  3. `site_of` splits the same way and answers the site `trusted.example`.
+  4. A viewer that chose "always" for that site loads the frame with no gesture. Any other
+     viewer sees a prompt that names `trusted.example`.
+  5. The browser reads the text under the URL standard, where a backslash ends the authority
+     of an `https` address. It loads `evil.example`.
+- **Not verified:** the browser was not run, and the frame source list of the page policy was
+  not read.
+- **Impact:** a member makes the browser of each viewer contact a host of her choice, in
+  silence for a site the viewer trusts. That host learns the address and the time of each
+  viewer. The sandbox of the frame holds, so no script reaches the board. A link takes the
+  same split, and then opens another host than the one shown.
+- **Fix:** refuse a backslash in an address. Better, derive the stored address and the site
+  from one parse by the browser itself, at the shell.
+
+### W444 -- low -- Any editor rewrites the schema version register, and each local restore is then refused
+
+- **Where:** `crates/ambre-toile/src/logic/schema.rs:63-83`, `:132-147`;
+  `crates/ambre-toile/src/logic/state/mod.rs:828-882` (the relay path reads no version),
+  `:996-1010` (the local path does); `crates/ambre-logic/src/data.rs:915-941`.
+- **Rule:** `SCHEMA-006` (every read of a full state MUST compare the version) does not hold
+  for a snapshot of the relay.
+- **Path:** Mallory sets `meta.schema_version` to 999. Each peer that is open imports it and
+  stores the merged state. Each later open refuses the local copy, tells the user, and loads
+  the same state from the relay, with no check.
+- **Not verified:** what the view does with the refusal once the relay copy loads, and whether
+  unsent offline edits survive a refused restore. This is the case pass D left untraced
+  under `W401`, for Toile.
+- **Impact:** a refusal notice at each open for every member, and no offline open.
+- **Fix:** refuse a write to the `meta` root at the admission of a delta, or read the version
+  on the relay path too.
+
+### W445 -- low -- Stroke samples and style lengths of a peer are read with no bound
+
+- **Where:** `crates/ambre-toile/src/logic/state/derive.rs:48-54`, `:326-340` (`stroke_of`
+  clamps the pressure alone); `crates/ambre-toile/src/message/mod.rs:242-255`, `:432-439`;
+  `crates/ambre-toile/src/ui/walk.rs:381-388`, `:526-533`.
+- **Rule:** `TOILE-274` in what it is for. No row covers a sample or a style length.
+- **Path:** a peer stores samples whose coordinates are not finite, or a stroke width that is
+  infinite. The polyline carries them to the tessellation of the UI thread. Each derivation
+  also decodes and smooths each visible stroke again, with no cap on the sample count.
+- **Not verified:** what the tessellation does with such values. Its source was not read.
+- **Impact:** a cost per frame that a peer sizes, at the least.
+- **Fix:** clamp each sample to the world bound, cap the sample count, and clamp the lengths
+  of a style where it is decoded.
+
+### W446 -- low -- Two costs per frame that a peer sizes
+
+- **Where:** `crates/ambre-toile/src/logic/state/comments.rs:312-346` (`comment_pins`), called
+  from `derive.rs:159`; `crates/ambre-toile/src/ui/presence.rs:255-266`, `:413-418`.
+- **Rule:** no row found.
+- **Path:** each derivation of the viewport reads the deep value of the whole `comments` root,
+  then one more per thread. A presence sample carries a selection list of any length under
+  the 64 KiB bound of an ephemeral, and the painter searches the visible nodes once per
+  identifier, per frame.
+- **Impact:** a member that writes many threads, or sends a long selection, slows each pan of
+  every peer.
+- **Fix:** derive the pins from the anchor registers alone, and keep them. Cap the selection
+  at decode.
+
+### W447 -- info -- A paste takes any count of elements, and a peer text reaches a client log
+
+- **Where:** `crates/ambre-toile/src/logic/state/clipboard.rs:164-167`;
+  `crates/ambre-toile/src/logic/schema.rs:76-78`.
+- **Fact:** a paste mints one element per entry of the payload, and the import limit of
+  10 000 elements does not apply. W412 holds the path. Apart from that, an unreadable version
+  register is formatted into an error that the client console logs. The text is a peer's, and
+  the log is the client's own.
+
+### Checked and found sound
+
+- **Box geometry.** Each coordinate and size is clamped, and a value that is not finite reads
+  as zero. The index guards the same. The group box pass is capped.
+- **Schemes.** A link and an embed refuse `javascript:`, `data:`, `blob:`, `file:` and `http:`
+  at the read, and a control character in the middle of an address.
+- **Presence.** A sample carries no identity: it is keyed by the user the Sync worker resolved.
+- **SVG and showcase export.** Numbers go through one formatter, colours are typed, text is
+  escaped, and the showcase page sets a policy with no script.
+- **The comment panel.** Author, time and body are text nodes. The crate holds no `inner_html`.
+- **SVG file import.** Paths come from the segments of the converter, under count, depth and
+  coordinate bounds.
+- **A failed import.** It is reported and never panics.
+
 ## Not read
 
 This list is the scope of the pass, less the sections above. Each item carries no verdict.
 
-- **Applications:** all of `ambre-toile`, `ambre-prose`, `ambre-canvas` and `ambre-draw`.
+- **Applications:** all of `ambre-prose`, `ambre-canvas` and `ambre-draw`.
+- **Toile:** in `logic/state/`, `elements.rs`, `connectors.rs`, `import.rs`, `file_jobs.rs`,
+  `find.rs`, `names.rs`, `boolean.rs`, the bodies of `groups.rs`, and the unread ranges of the
+  files scope 8 cites; `logic/animate.rs`, `align.rs`, `autolayout.rs`, `text_merge.rs`; the
+  PDF, PPTX and PNG exports and the deck and board imports of `logic/interop/`; most of `ui/`
+  and `chrome/`. The sources of `lyon` were not read.
 - **Trame:** `model/axis.rs`, `model/sheet_index.rs` and `model/line.rs`, which hold the line
   lists and the hiding registers a peer writes; every file of `logic/` but the ranges scope 7
   cites; `formula/compile.rs`, `shift.rs`, `render.rs` and the date, lookup, statistics and
