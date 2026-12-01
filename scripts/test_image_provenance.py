@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import copy
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,6 +28,8 @@ DIGEST = "sha256:" + "a" * 64
 COMMIT = "b" * 40
 TAG = "refs/tags/v0.1.0"
 LIST = [(f"ghcr.io/ambre-suite/ambre/{t}@{DIGEST}", t) for t in ("relay", "sfu", "web", "init")]
+# A directory of its own, so no test writes into the tree.
+ARCHIVES = Path(tempfile.mkdtemp()) / "archives"
 
 
 def release() -> dict:
@@ -138,6 +141,22 @@ class InstallPath(unittest.TestCase):
         planted = body + "\n    docker pull ghcr.io/x/y:latest"
         self.assertTrue(any("outside" in f for f in faults(release(), JUSTFILE.replace(body, planted))))
 
+    def test_a_recipe_that_loads_an_image_by_its_name_fails(self) -> None:
+        body = "\n".join(ip.recipe(JUSTFILE, ip.RECIPE))
+        planted = body + "\n    kind load docker-image --name ambre-chart ambre-relay:local"
+        self.assertTrue(any("by its name" in f for f in faults(release(), JUSTFILE.replace(body, planted))))
+
+    def test_a_recipe_that_loads_no_archive_fails(self) -> None:
+        body = "\n".join(ip.recipe(JUSTFILE, ip.RECIPE))
+        planted = body.replace(ip.LOAD_ARCHIVE, "true")
+        self.assertTrue(any("loads no archive" in f for f in faults(release(), JUSTFILE.replace(body, planted))))
+
+    def test_a_pull_that_writes_no_archive_fails(self) -> None:
+        body = "\n".join(ip.recipe(JUSTFILE, ip.RECIPE))
+        planted = body.replace(' --archives "$archives"', "")
+        self.assertNotEqual(planted, body)
+        self.assertTrue(any("no `--archives`" in f for f in faults(release(), JUSTFILE.replace(body, planted))))
+
     def test_a_recipe_that_never_verifies_fails(self) -> None:
         body = "\n".join(ip.recipe(JUSTFILE, ip.RECIPE))
         planted = body.replace(ip.PULL, "scripts/other.py")
@@ -170,22 +189,72 @@ class Verification(unittest.TestCase):
 
     def test_one_refusal_pulls_no_image(self) -> None:
         run = Recorder(failing="oci://ghcr.io/ambre-suite/ambre/web@")
-        self.assertEqual(ip.pull(LIST, TAG, COMMIT, run), 1)
+        self.assertEqual(ip.pull(LIST, TAG, COMMIT, ARCHIVES, run), 1)
         self.assertFalse([c for c in run.calls if c[0] == "docker"])
         self.assertEqual(len(run.calls), len(LIST))
 
     def test_every_image_verifies_before_the_first_pull(self) -> None:
         run = Recorder()
-        self.assertEqual(ip.pull(LIST, TAG, COMMIT, run), 0)
+        self.assertEqual(ip.pull(LIST, TAG, COMMIT, ARCHIVES, run), 0)
         first_pull = next(i for i, c in enumerate(run.calls) if c[0] == "docker")
         self.assertEqual([c[0] for c in run.calls[:first_pull]], ["gh"] * len(LIST))
-        self.assertIn(["docker", "pull", LIST[0][0]], run.calls)
+        self.assertIn(["docker", "pull", "--platform", "linux/amd64", LIST[0][0]], run.calls)
         self.assertIn(["docker", "tag", LIST[0][0], "ambre-relay:local"], run.calls)
+
+
+class Archive(unittest.TestCase):
+    """`pull` hands kind an archive of one platform, never the name of a pulled index."""
+
+    def setUp(self) -> None:
+        self.dir = Path(tempfile.mkdtemp()) / "archives"
+
+    def docker(self, run: Recorder) -> list[list[str]]:
+        return [c[1:] for c in run.calls if c[0] == "docker"]
+
+    def test_each_image_is_pulled_tagged_then_saved_for_one_platform(self) -> None:
+        run = Recorder()
+        self.assertEqual(ip.pull(LIST, TAG, COMMIT, self.dir, run), 0)
+        self.assertTrue(self.dir.is_dir())
+        expected = []
+        for ref, name in LIST:
+            expected += [
+                ["pull", "--platform", "linux/amd64", ref],
+                ["tag", ref, f"ambre-{name}:local"],
+                ["save", "--platform", "linux/amd64", "-o", str(self.dir / f"ambre-{name}.tar"), f"ambre-{name}:local"],
+            ]
+        self.assertEqual(self.docker(run), expected)
+
+    def test_an_engine_without_the_platform_flag_saves_the_whole_image(self) -> None:
+        # The pull carries the flag too, so this engine refuses the flag on a save alone.
+        calls = []
+
+        def engine(cmd: list[str]) -> int:
+            calls.append(cmd)
+            return 1 if cmd[:2] == ["docker", "save"] and "--platform" in cmd else 0
+
+        self.assertEqual(ip.pull(LIST[:1], TAG, COMMIT, self.dir, engine), 0)
+        saves = [c for c in calls if c[:2] == ["docker", "save"]]
+        self.assertEqual(saves[1], ["docker", "save", "-o", str(self.dir / "ambre-relay.tar"), "ambre-relay:local"])
+
+    def test_a_save_that_fails_twice_fails_the_pull(self) -> None:
+        run = Recorder(failing="save")
+        self.assertEqual(ip.pull(LIST, TAG, COMMIT, self.dir, run), 1)
+        self.assertEqual(len([c for c in run.calls if c[:2] == ["docker", "save"]]), 2)
+
+    def test_the_command_line_names_the_archive_directory(self) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+            f.write(LIST[0][0] + "\n")
+        run = Recorder()
+        argv = ["pull", f.name, "--source-ref", TAG, "--source-digest", COMMIT, "--archives", str(self.dir)]
+        self.assertEqual(ip.main(argv, run), 0)
+        self.assertIn(str(self.dir / "ambre-relay.tar"), run.calls[-1])
+        self.assertEqual(ip.main(argv[:6], run), 2)
+        Path(f.name).unlink()
 
     def test_a_ref_other_than_a_release_tag_fails_before_any_call(self) -> None:
         run = Recorder()
         with self.assertRaises(SystemExit):
-            ip.pull(LIST, "refs/heads/main", COMMIT, run)
+            ip.pull(LIST, "refs/heads/main", COMMIT, ARCHIVES, run)
         self.assertEqual(run.calls, [])
 
     def test_a_short_commit_fails_before_any_call(self) -> None:
@@ -195,8 +264,6 @@ class Verification(unittest.TestCase):
         self.assertEqual(run.calls, [])
 
     def test_a_failed_verification_exits_non_zero_from_the_command_line(self) -> None:
-        import tempfile
-
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
             f.write(LIST[0][0] + "\n")
         run = Recorder(failing="gh")
