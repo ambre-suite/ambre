@@ -790,7 +790,7 @@ pub(crate) mod tests {
             app_theme(&c.me, theme).await;
             tokio::time::sleep(Duration::from_millis(1500)).await;
             let app = capture(&c.me.browser, None).await;
-            let render = mockup_shot(mockup, "channel", phone.name, theme, false).await;
+            let render = mockup_shot(mockup, "channel", phone.name, theme, PLAIN).await;
             let stem = format!("channel-no-thread-{}-{theme}", phone.name);
             let name = format!("{stem}.app.png");
             write_pair(dir, &stem, &name, &app, &render);
