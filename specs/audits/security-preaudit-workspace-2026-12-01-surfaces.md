@@ -25,6 +25,7 @@ Counted on 2026-12-01, from the sections below.
 | 1. Prose | 0 | 2 | 0 | 1 |
 | 2. Trame | 0 | 1 | 1 | 0 |
 | 3. Toile | 0 | 2 | 4 | 1 |
+| 4. Murmure UI | 0 | 2 | 4 | 1 |
 
 ## Step 1: Prose
 
@@ -293,3 +294,113 @@ notes taken from the file).
   exports.
 - **Import job:** `ImportJob::step` subtracts with `checked_sub`, and each phase reads with `get`
   (`import.rs:217-238`).
+
+## Step 4: the Murmure UI
+
+One reader read this step by search and by ranges. The author of this addendum read again the code
+of W473 and W474.
+
+**Read:** `ambre-murmure/src/ui/view.rs` (555 to 600, 726 to 771, 1415 to 1480, 2058 to 2071, 2310 to
+2345, 2630 to 2705), `list.rs` (240 to 320, 460 to 700, 860 to 935), `sidebar.rs` (260 to 380),
+`composer.rs` (132 to 159, 400 to 480, 850 to 900, 1080 to 1125), `mention_list.rs` (production
+part), `paint.rs` (225 to 310, 636 to 700, 892 to 1075), `chrome/mod.rs` (805 to 845, 1155 to 1175,
+1325 to 1345, 2420 to 2480). By search: `ambre-core/src/name.rs`, `logic/attachment.rs`,
+`logic/style.rs`, `message/mod.rs`.
+
+Already known and met again: `W426` (a reaction key, on the reaction chips at `list.rs:584`).
+
+### W473 -- medium -- A display name takes any character, and passes for another member or for a message
+
+- **Where:** `crates/ambre-core/src/name.rs:18-20` (`name_fits`, a length alone), `:95-107`
+  (`DisplayName::admit`, a trim alone); `crates/ambre-murmure/src/ui/paint.rs:1035-1069` (the header,
+  shaped to the full width); `crates/ambre-murmure/src/ui/list.rs:477-494` (the author and the
+  notice of a new member); `crates/ambre-murmure/src/ui/composer.rs:132-159` (the line that says who
+  types).
+- **Rule:** no row found that refuses a control, a bidirectional override or a line break in a
+  name. `ambre_core::attributed_label`, a name with its handle, exists, and no path of the Murmure
+  UI calls it.
+- **Path:**
+  1. Mallory, a member, sets the display name `Alice`, or `Alice` then a line break then a text.
+     A right-to-left override (U+202E) and a zero-width space (U+200B) also pass.
+  2. Each message of Mallory opens with a header that reads `Alice`. The line break wraps the
+     header into lines in bold that read as the start of a message.
+  3. The notice "joined the conversation" and the line of who types show the same text.
+- **Not read:** who signs the display name of a member (`logic/members.rs`), and whether that layer
+  filters the name.
+- **Impact:** in an end-to-end encrypted channel, a member speaks as another member, or as a text
+  the UI seems to write. The key of the sender is the guarantee, and the UI does not show it.
+- **Fix:** refuse controls, line breaks, bidirectional controls and zero-width characters in a
+  display name. Show the handle beside a name that two members share.
+
+### W474 -- medium -- One message with many picture attachments makes each viewer fetch and decode them all
+
+- **Where:** `crates/ambre-murmure/src/ui/paint.rs:955-966` (`draw_previews` records each preview
+  of the row, with no clip to the window); `crates/ambre-murmure/src/ui/view.rs:732-746`
+  (`show_pictures`, one `ShowPicture` per new picture); `crates/ambre-murmure/src/logic/attachment.rs:54-79`
+  (`read` takes every entry of the list, and the name with no bound).
+- **Rule:** no row found that bounds the attachments of one message on the read side.
+- **Path:**
+  1. Mallory sends one message with N attachments of type `image/*`, each with a valid content
+     hash.
+  2. Once a part of that row is on screen, the paint asks for all N pictures. The Logic and Sync
+     threads fetch, open and decode each one.
+  3. Each picture stays wanted, because each paint records it again.
+- **Not read:** the cap of attachments on the write side; the eviction of `ui/pictures.rs`; the
+  decode budget.
+- **Impact:** each member who scrolls past the message pays N fetches and N decodes, and holds the
+  N pictures. The row is N previews tall.
+- **Fix:** cap the attachments a message reads, and ask only for the previews in the window.
+
+### W475 -- low -- The text of a link can name another address than its target
+
+- **Where:** `crates/ambre-murmure/src/ui/paint.rs:641-669`.
+- **Path:** a message holds a link whose text is `https://bank.example` and whose target is
+  `https://attacker.example`. A click opens the target. The UI never shows the target.
+- **Fix:** show the target of a link before it opens, or when its text reads as another address.
+
+### W476 -- low -- The mention lookup of a row is quadratic, on each paint
+
+- **Where:** `crates/ambre-murmure/src/message/mod.rs:603-611` (`shown_at`, a scan of every mention
+  for each character); `crates/ambre-murmure/src/ui/paint.rs:263`;
+  `crates/ambre-murmure/src/logic/mention.rs:41-46` (a range check, with no count cap).
+- **Path:** a message holds many mentions over a long text. Each paint of its row costs the
+  characters times the mentions on the UI thread.
+- **Not read:** the cap on the length of a message text.
+- **Fix:** sort the mentions once, and walk them with the characters.
+
+### W477 -- low -- A member named `channel` reads as the `@channel` mention
+
+- **Where:** `crates/ambre-murmure/src/ui/mention_list.rs:108-135`.
+- **Path:** a member takes the name `channel`. The mention list then shows two `@channel` entries.
+  In a body, a typed `@Alice` and a true mention look the same.
+- **Fix:** give the mention of a channel and a true mention a style that a text cannot take.
+
+### W478 -- low -- The name of a member comes from the first space that lists the member
+
+- **Where:** `crates/ambre-murmure/src/chrome/mod.rs:1328-1339` (the first match over a `HashMap` of
+  spaces).
+- **Path:** if two spaces list one user under two names, the name shown depends on the order of
+  the map, and a name set in one space shows in another.
+- **Not read:** how `logic/members.rs` gets the names.
+- **Fix:** read the name in the space of the channel.
+
+### W479 -- info -- A body can fake the marker of an edit
+
+- **Where:** `crates/ambre-murmure/src/ui/list.rs:510-513`.
+- **Fact:** the marker " (edited)" is plain text after the body, so a body that ends with it looks
+  edited.
+- **Fix:** draw the marker with a style that a body cannot take.
+
+### Checked and found sound
+
+- **Link scheme:** a link must be `http` or `https` with a host, and no space or control
+  (`logic/style.rs:55-63`). The click checks it again (`paint.rs:667`). A link opens on a click
+  alone, with `noopener` and `noreferrer` (`ambre-app/src/host/murmure.rs:401-411`, by search).
+- **Ranges:** the ranges of a mark are read with `get` at character starts (`list.rs:645-658`). The
+  query of the mention list and the copy of a selection cut at boundaries
+  (`mention_list.rs:84-95`, `select.rs:120-131`).
+- **Paste:** the composer takes plain text alone, and carries no mention
+  (`view.rs:2063-2071`, `composer.rs:855-874`).
+- **Search results:** the chrome writes them as text nodes, with no `inner_html`
+  (`chrome/mod.rs:2420-2455`).
+- **Preview sizes:** the aspect ratio is guarded against a size of zero (`paint.rs:921-926`).
