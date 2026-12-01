@@ -22,7 +22,7 @@ use crate::{ShownMark, SpaceActivity, SpaceHead, SpaceRanks};
 use ambre_core::{Css, Px, Validated};
 
 /// The mark of a space: its initials on its colour, a question mark for a space whose name
-/// gives none (`MURMURE-744`).
+/// gives none (`MURMURE-754`).
 fn mark_view(mark: ShownMark) -> impl IntoView {
     let initials = mark
         .initials
@@ -52,9 +52,9 @@ fn head_name(head: &SpaceHead) -> String {
 }
 
 /// The top of the sidebar (the Murmure spaces spec, the Murmure layout spec). The switcher names the space shown with its mark (`MURMURE-711`,
-/// `MURMURE-744`). Its list shows each space with its mark, a tick, a dot and a chord
-/// (`MURMURE-745`); a choice shows that space and opens nothing (`MURMURE-712`). Its last row
-/// opens the screen (`MURMURE-746`). `now` stamps a creation, and `send` carries what the relay
+/// `MURMURE-754`). Its list shows each space with its mark, a tick, a dot and a chord
+/// (`MURMURE-755`); a choice shows that space and opens nothing (`MURMURE-712`). Its last row
+/// opens the screen (`MURMURE-756`). `now` stamps a creation, and `send` carries what the relay
 /// answers.
 #[component]
 pub fn SpaceList(
@@ -199,7 +199,7 @@ pub fn SpaceList(
 
 /// The controls of a space with channels, after its channel list. An owner or an editor
 /// creates a public channel (`MURMURE-584`), and an owner invites another user (`MURMURE-585`).
-/// A space with no channel holds them in its box instead (`MURMURE-763`).
+/// A space with no channel holds them in its box instead (`MURMURE-773`).
 #[component]
 pub fn SpaceActions(
     relay: MurmureRelay,
@@ -239,7 +239,7 @@ fn controls(
 }
 
 /// The box of a space with no channel: it says so, and holds the two controls
-/// (`MURMURE-763`).
+/// (`MURMURE-773`).
 #[component]
 fn EmptySpace(
     relay: MurmureRelay,
@@ -271,8 +271,8 @@ fn EmptySpace(
 }
 
 /// The screen that creates or joins a space: a dialog on a desktop, the whole view on a phone
-/// (`MURMURE-754`, `MURMURE-764`). Create stores the name and the mark, and shows the new space
-/// (`MURMURE-757`). Join reloads the page on the pin of the link (`MURMURE-761`).
+/// (`MURMURE-764`, `MURMURE-774`). Create stores the name and the mark, and shows the new space
+/// (`MURMURE-767`). Join reloads the page on the pin of the link (`MURMURE-771`).
 ///
 /// The shell mounts it outside the sidebar. A phone hides the sidebar while it shows a
 /// channel, and a dialog inside a hidden region would not show.
@@ -511,14 +511,14 @@ fn colour_label(colour: SpaceColour) -> &'static str {
 }
 
 impl MurmureRelay {
-    /// Opens the screen that creates or joins a space, empty (`MURMURE-746`).
+    /// Opens the screen that creates or joins a space, empty (`MURMURE-756`).
     pub fn open_space_screen(&self) {
         self.space_draft.set(SpaceDraft::default());
         self.space_screen.set(ambre_chrome::Openness::Open);
     }
 
     /// Whether the space the sidebar shows holds no channel: none joined, none to join
-    /// (`MURMURE-763`).
+    /// (`MURMURE-773`).
     pub fn shown_space_is_empty(&self) -> Memo<bool> {
         let (sidebar, shown) = (self.sidebar, self.shown_space());
         Memo::new(move |_| {
@@ -534,7 +534,7 @@ impl MurmureRelay {
     }
 
     /// Create a space named `name` and marked `mark`, with the user as its owner, and show it
-    /// once the sidebar lists it (`MURMURE-757`).
+    /// once the sidebar lists it (`MURMURE-767`).
     pub fn create_marked_space(
         &self,
         name: ambre_core::Validated<ambre_core::Name>,
@@ -552,7 +552,7 @@ impl MurmureRelay {
     }
 
     /// Follows a join: the page reloads on the pin of the link, and on the spaces it holds. Its
-    /// boot then reads the pin as a followed link does (`MURMURE-761`, `SYNC-236`). The
+    /// boot then reads the pin as a followed link does (`MURMURE-771`, `SYNC-236`). The
     /// address keeps the path of the page, so a pasted link never leads the page elsewhere.
     pub fn follow_join(&self, pin: &ambre_core::FixedBytes<ambre_core::InviterPin>) {
         let held = self.sidebar.with_untracked(crate::Sidebar::opened_spaces);
@@ -565,7 +565,7 @@ impl MurmureRelay {
     }
 
     /// The join the address of the page carries, taken once at the mount of the sidebar
-    /// (`MURMURE-762`).
+    /// (`MURMURE-772`).
     pub fn take_pending_join(&self) {
         let joined = leptos::web_sys::window()
             .and_then(|w| w.location().hash().ok())
@@ -576,7 +576,7 @@ impl MurmureRelay {
     }
 
     /// What a pending join learnt: a new space shows, or the screen says the invite no longer
-    /// opens one (`MURMURE-762`).
+    /// opens one (`MURMURE-772`).
     pub(super) fn settle_join(&self, step: impl FnOnce(&mut PendingJoin) -> JoinOutcome) {
         let outcome = self
             .pending_join

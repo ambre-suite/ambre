@@ -100,7 +100,7 @@ ambre_core::crdt_names! {
     /// The keys of the `space` root.
     pub(crate) enum SpaceKey: FieldKey {
         Name = "name",
-        /// The initials of the mark of the space (`MURMURE-760`).
+        /// The initials of the mark of the space (`MURMURE-770`).
         Initials = "initials",
         /// The colour of the mark of the space, a word of `SpaceColour`.
         Colour = "colour",
@@ -301,7 +301,7 @@ pub(crate) fn fields_of<K: ambre_core::crdt::FieldKey>(
 /// A document with no version reads as 0 (`SCHEMA-005`). No Murmure document
 /// was ever written without one, so the walk finds no step from 0 and
 /// refuses it. Version 1 is the first layout. Version 2 adds the mark of a
-/// space, two keys of its `space` map (`MURMURE-760`).
+/// space, two keys of its `space` map (`MURMURE-770`).
 ///
 /// A step writes no operation (`MURMURE-566`). Each member signs its own
 /// writes, and the check refuses a change under any other identity, so a
@@ -314,7 +314,7 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
 }];
 
 /// Version 1 to 2: the `space` map may carry the mark of the space
-/// (`MURMURE-760`).
+/// (`MURMURE-770`).
 ///
 /// The step writes nothing (`MURMURE-566`). A version 1 space holds no mark. An
 /// absent mark draws the initials of the name, as version 1 drew no mark.

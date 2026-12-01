@@ -864,7 +864,7 @@ body {
     color: var(--text-faint);
 }
 
-/* The mark of a space: its initials on its colour (`MURMURE-744`). */
+/* The mark of a space: its initials on its colour (`MURMURE-754`). */
 .murmure-space-mark {
     flex: none;
     display: inline-grid;
@@ -898,7 +898,7 @@ body {
 .murmure-space-swatch[data-colour="ochre"] { background: var(--mark-ochre); }
 .murmure-space-mark[data-colour="slate"],
 .murmure-space-swatch[data-colour="slate"] { background: var(--mark-slate); }
-/* The list of spaces, under the switcher (`MURMURE-745`). */
+/* The list of spaces, under the switcher (`MURMURE-755`). */
 .murmure-space-backdrop {
     position: fixed;
     inset: 0;
@@ -988,7 +988,7 @@ body {
 
 /* The controls of the space shown, as quiet rows of the sidebar
    (`MURMURE-584`, `MURMURE-585`), and the box of a space with no channel
-   (`MURMURE-763`). */
+   (`MURMURE-773`). */
 .murmure-space {
     display: grid;
     gap: 1px;
@@ -1081,7 +1081,7 @@ body {
     cursor: pointer;
 }
 
-/* The screen that creates or joins a space (`MURMURE-754`): a dialog of the
+/* The screen that creates or joins a space (`MURMURE-764`): a dialog of the
    width of the mockup on a desktop, the whole view on a phone. */
 .ambre-dialog.murmure-space-screen {
     width: 500px;
@@ -1392,7 +1392,7 @@ body {
 }
 
 /* The head of a group folds it (`MURMURE-720`), its title in capitals
-   (`MURMURE-748`): a button across the sidebar, its chevron turned while
+   (`MURMURE-758`): a button across the sidebar, its chevron turned while
    folded, the count of what it hides at its end. */
 .murmure-section-head {
     margin: 0;
@@ -1464,8 +1464,8 @@ body {
 }
 
 /* An entry: its icon, its name, its call and its counts. Activity sets the
-   name in bold (`MURMURE-750`), and the channel shown sits on the surface
-   (`MURMURE-752`). */
+   name in bold (`MURMURE-760`), and the channel shown sits on the surface
+   (`MURMURE-762`). */
 .murmure-entry {
     display: flex;
     align-items: center;
@@ -1527,7 +1527,7 @@ body {
     background: var(--text);
 }
 
-/* The counts at the end of an entry (`MURMURE-751`): the unread messages in
+/* The counts at the end of an entry (`MURMURE-761`): the unread messages in
    plain figures, the mentions on a badge of the mention colour. */
 .murmure-count {
     margin-left: auto;
@@ -1552,7 +1552,7 @@ body {
 
 /* A live call in the sidebar (`MURMURE-689`): a green phone and the count,
    the faces of the participants on the channel shown alone (`MURMURE-690`),
-   and under it the time since the call started (`MURMURE-753`). */
+   and under it the time since the call started (`MURMURE-763`). */
 .murmure-call-live {
     display: inline-flex;
     align-items: center;
@@ -1597,7 +1597,7 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-/* The phone (`MURMURE-747`, `MURMURE-764`): the switcher heads the channel
+/* The phone (`MURMURE-757`, `MURMURE-774`): the switcher heads the channel
    list in large type, its spaces open on a sheet from the bottom edge, and the
    screen takes the whole view with a way back. */
 @media (max-width: 599px) {

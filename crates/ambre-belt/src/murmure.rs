@@ -373,7 +373,7 @@ pub(crate) mod tests {
         read_latest(&bob_page, CHANNEL, "First words").await;
     }
 
-    /// `MURMURE-761`, `MURMURE-762`: Bob pastes the link Ada sent into the screen that creates
+    /// `MURMURE-771`, `MURMURE-772`: Bob pastes the link Ada sent into the screen that creates
     /// or joins a space. The join reloads Murmure on its pin, and the space shows in the
     /// switcher with its channel to read. A whole link whose pin names no inviter opens no new
     /// space, and the screen then says that the invite no longer opens a space.

@@ -17,7 +17,7 @@ use ambre_core::{FixedBytes, InviterPin, Name, Validated};
 pub struct SpaceDraft {
     /// The name typed for a new space.
     pub name: String,
-    /// The initials the user typed. `None` while they follow the name (`MURMURE-755`).
+    /// The initials the user typed. `None` while they follow the name (`MURMURE-765`).
     pub initials: Option<String>,
     pub colour: SpaceColour,
     /// The invite link pasted.
@@ -41,9 +41,9 @@ impl Default for SpaceDraft {
 /// Why a join did not open a space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JoinRefusal {
-    /// The link lacks the end of the pin of the inviter (`MURMURE-758`).
+    /// The link lacks the end of the pin of the inviter (`MURMURE-768`).
     Cut,
-    /// The page followed the link and holds no new space (`MURMURE-762`).
+    /// The page followed the link and holds no new space (`MURMURE-772`).
     NoLongerOpens,
 }
 
@@ -60,7 +60,7 @@ pub enum LinkReading {
 
 impl SpaceDraft {
     /// The initials the mark shows: the ones the user typed, else those of the name. A name with
-    /// no letter gives none, and the mark shows blank (`MURMURE-755`).
+    /// no letter gives none, and the mark shows blank (`MURMURE-765`).
     #[must_use]
     pub fn shown_initials(&self) -> Option<Validated<SpaceInitials>> {
         match &self.initials {
@@ -71,7 +71,7 @@ impl SpaceDraft {
         }
     }
 
-    /// The name a create would take: none while it is blank or past its cap (`MURMURE-756`).
+    /// The name a create would take: none while it is blank or past its cap (`MURMURE-766`).
     #[must_use]
     pub fn typed_name(&self) -> Option<Validated<Name>> {
         let name = self.name.trim();
@@ -82,7 +82,7 @@ impl SpaceDraft {
     }
 
     /// The name and the mark a create would store, none while the name is blank
-    /// (`MURMURE-756`, `MURMURE-757`). A name with no letter takes a question mark.
+    /// (`MURMURE-766`, `MURMURE-767`). A name with no letter takes a question mark.
     #[must_use]
     pub fn creation(&self) -> Option<(Validated<Name>, SpaceMark)> {
         let name = self.typed_name()?;
@@ -98,13 +98,13 @@ impl SpaceDraft {
         ))
     }
 
-    /// Whether the join button is on: a link is typed (`MURMURE-756`).
+    /// Whether the join button is on: a link is typed (`MURMURE-766`).
     #[must_use]
     pub fn can_join(&self) -> bool {
         !self.link.trim().is_empty()
     }
 
-    /// The link field, as the words under it read it (`MURMURE-758`, `MURMURE-759`).
+    /// The link field, as the words under it read it (`MURMURE-768`, `MURMURE-769`).
     #[must_use]
     pub fn reading(&self) -> LinkReading {
         read_link(&self.link)
@@ -132,7 +132,7 @@ pub fn read_link(link: &str) -> LinkReading {
 }
 
 /// The start of a pin, in capitals and groups of four, as the screen shows it before a join
-/// (`MURMURE-759`): `7A7A-7A7A-7A7A-7A7A`. Four groups name the key to a person, as the
+/// (`MURMURE-769`): `7A7A-7A7A-7A7A-7A7A`. Four groups name the key to a person, as the
 /// mockup draws them.
 #[must_use]
 pub fn shown_pin(pin: &FixedBytes<InviterPin>) -> String {
@@ -147,10 +147,10 @@ pub fn shown_pin(pin: &FixedBytes<InviterPin>) -> String {
 /// The field of the fragment of a join that names the spaces the page held before it.
 const HELD_FIELD: &str = "held=";
 
-/// The fragment a join gives the address of the page (`MURMURE-761`): the pin field, then the
+/// The fragment a join gives the address of the page (`MURMURE-771`): the pin field, then the
 /// spaces the page held. The page reloads on it, so its boot reads the pin as it reads a
 /// followed link. The fragment never leaves the browser, and the page keeps nothing else
-/// across the reload (`MURMURE-762`).
+/// across the reload (`MURMURE-772`).
 #[must_use]
 pub fn join_fragment(pin: &FixedBytes<InviterPin>, join: &PendingJoin) -> String {
     let mut held: Vec<String> = join.held.iter().map(ToString::to_string).collect();
@@ -172,7 +172,7 @@ pub fn held_in(fragment: &str) -> Option<PendingJoin> {
     ))
 }
 
-/// A join the page followed, until it tells whether a new space opened (`MURMURE-762`). The
+/// A join the page followed, until it tells whether a new space opened (`MURMURE-772`). The
 /// page notes the spaces it had open before the reload, since it cannot read which space a pin
 /// opens before the join.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -252,7 +252,7 @@ mod tests {
         FixedBytes::<InviterPin>::from_hex(&"7a".repeat(32)).expect("a pin")
     }
 
-    /// `MURMURE-755`: the initials follow the name until the user types their own, and a single
+    /// `MURMURE-765`: the initials follow the name until the user types their own, and a single
     /// word gives its first two letters.
     #[test]
     fn the_initials_follow_the_name_until_the_user_types_their_own() {
@@ -293,7 +293,7 @@ mod tests {
         );
     }
 
-    /// `MURMURE-756`: a blank name creates nothing, and a name creates with the initials and
+    /// `MURMURE-766`: a blank name creates nothing, and a name creates with the initials and
     /// the colour shown. A blank link keeps the join off.
     #[test]
     fn a_blank_name_or_link_keeps_its_button_off() {
@@ -312,7 +312,7 @@ mod tests {
         assert!(draft.can_join());
     }
 
-    /// `MURMURE-758`, `MURMURE-759`: a link with no pin reads as such, and a pin cut short
+    /// `MURMURE-768`, `MURMURE-769`: a link with no pin reads as such, and a pin cut short
     /// reads cut. A whole pin reads whole, and shows its start in groups of four.
     #[test]
     fn a_link_reads_no_pin_cut_or_whole() {
@@ -331,7 +331,7 @@ mod tests {
         assert_eq!(shown_pin(&pin()), "7A7A-7A7A-7A7A-7A7A");
     }
 
-    /// `MURMURE-762`: a listing with no new space says the invite no longer opens one. A new
+    /// `MURMURE-772`: a listing with no new space says the invite no longer opens one. A new
     /// space that opens shows, and a new space whose open fails ends the same way.
     #[test]
     fn a_join_after_which_no_new_space_opens_says_so() {
