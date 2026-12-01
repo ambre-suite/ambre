@@ -440,6 +440,15 @@
   The cut tried first folded the reactive closures of the space screen and the space list into
   views driven by state. That cut saved 2 330 raw bytes and was dropped. By the Main ceiling has
   room for Murmure wave 1 Story (`ambre-roadmap.md`).
+* **The ceiling of Main went up to 11 200 000 on 2026-12-01.** Wave 2 of Murmure draws the call
+  views and the call bubble of the mockup. With wave 1 on `main` at `3efdabb`, Main measures
+  11 128 161 raw bytes. The channel header and the composer added 22 545 of them. The call band,
+  the fill grid and the scene add 12 488 over their base. The bubble adds about 20 000, so Main
+  reaches about 11 161 000.
+
+  No cut was tried first: the owner of the project chose mockup fidelity and set
+  one ceiling for the wave. By the Main ceiling has room for Murmure wave 2 Story
+  (`ambre-roadmap.md`).
 * **The figures of the cfg.** `just size` on the session container, over `main` at `f2f601d`, by
   the Win back room in Main Story (`ambre-roadmap.md`).
 
