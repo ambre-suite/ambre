@@ -24,6 +24,7 @@ Counted on 2026-12-01, from the sections below.
 | :-- | :-- | :-- | :-- | :-- |
 | 1. Prose | 0 | 2 | 0 | 1 |
 | 2. Trame | 0 | 1 | 1 | 0 |
+| 3. Toile | 0 | 2 | 4 | 1 |
 
 ## Step 1: Prose
 
@@ -174,3 +175,121 @@ The CSV export that a desktop spreadsheet runs is `W439`.
 - **Hiding registers:** a register that does not parse is refused whole (`axis.rs:238-244`); a
   duplicate line identifier is shown once (`axis.rs:333-357`).
 - **XLSX widths and heights:** a key that names no line is skipped (`xlsx.rs:1028-1066`).
+
+## Step 3: Toile
+
+One reader read this step. The author of this addendum read again the code of W466 and W467.
+
+**Read:** `ambre-toile/src/logic/state/import.rs` (production part), `file_jobs.rs` (1 to 272);
+`logic/interop/board_import.rs`, `deck_import.rs`, `limits.rs`, `media.rs`, `mod.rs`,
+`pdf_export.rs`, `png_export.rs`, `pptx_export.rs`, `raster.rs`, `svg_export.rs`, `svg_import.rs`,
+less their test modules. By search: `state/groups.rs:807`, `state/caches.rs:214-216`,
+`state/export.rs`, `ambre-convert/src/engine/board.rs`, `ambre-pptx/src/read/odp.rs`.
+
+Already known and met again: `W445` (stroke and corner widths with no bound), `W442` (text and
+notes taken from the file).
+
+### W466 -- medium -- An imported file adds any count of connectors
+
+- **Where:** `crates/ambre-toile/src/logic/interop/board_import.rs:443-479` (`links`, one connector
+  per link of the file); `crates/ambre-toile/src/logic/interop/deck_import.rs:371-389` (an attached
+  connector skips `check_element_count`); `crates/ambre-toile/src/logic/state/import.rs:205-238`
+  (the job counts the connectors as units and caps none); `:502-507` (`finish_running_import`
+  runs the rest of a job whole).
+- **Rule:** `Limits::max_elements` (10 000) counts the creates alone.
+- **Path:**
+  1. A sender gives the victim a board file of Figma or Miro, a PPTX or an ODP. It holds two
+     shapes and a million connectors between them.
+  2. Each link that names two known ends becomes an `ImportConnector`, then a connector in the
+     document. The slices keep each call short.
+  3. Any edit of the victim, or a second import, runs the rest of the job whole on the Logic
+     thread. The commit reaches every member.
+- **Premise:** the board reader of the converter caps the depth of the file, not its count of
+  links (`ambre-convert/src/engine/board.rs:97`, `:424`, by search).
+- **Not read:** the size cap of an input file; `create_connector_inner`; the count of items the
+  PPTX reader takes.
+- **Impact:** the Logic thread stalls, and the document grows for every member.
+- **Fix:** count each connector against the element cap, in each reader and in the job.
+
+### W467 -- medium -- An import rebuilds every group once per group and once per frame
+
+- **Where:** `crates/ambre-toile/src/logic/state/import.rs:735-740` (`recompute_groups` after each
+  group), `:782-786` (after each frame with members); `crates/ambre-toile/src/logic/state/groups.rs:807-812`
+  (`walk_elements`, a deep copy of the elements map).
+- **Rule:** no row found that bounds the cost of an import slice.
+- **Path:** a file holds 5 000 groups of two members, within the cap of 10 000 elements. Each group
+  built copies the whole elements map, text bodies included, and walks every group. A slice of 64
+  units makes 64 copies; the whole pace makes 5 000.
+- **Not read:** the cost of `recompute_groups` past its first read; `append_slides_inner`, which
+  reads the slide order again for each frame of a deck.
+- **Impact:** an import costs the groups times the elements on the Logic thread. The same file
+  stalls each member that replays the import, if the replay takes the same path.
+- **Fix:** seed the bounds of the one new group, and recompute every group once, after the last
+  group and the last frame.
+
+### W468 -- low -- The pictures of one import share no decode budget, on the Logic thread
+
+- **Where:** `crates/ambre-toile/src/logic/interop/raster.rs:95-165`; `svg_import.rs:253-258`;
+  `deck_import.rs:312-331` (a picture is shared on equal bytes alone).
+- **Path:** an SVG or a deck holds N different PNG files of 8192 by 8192 pixels, each a few
+  hundred kilobytes. Each one is inflated to about 268 MB, copied, resized and encoded again in
+  one call that is not sliced.
+- **Not read:** the size cap of an input file.
+- **Fix:** a budget of decoded pixels per import, and a decode per slice.
+
+### W469 -- low -- An export embeds the stored thumbnail bytes that the board never showed
+
+- **Where:** `crates/ambre-toile/src/logic/interop/svg_export.rs:200-213`; `pptx_export.rs:430-441`;
+  `crates/ambre-toile/src/logic/state/export.rs:52-70`, `:189-196` (by search).
+- **Path:** a writer stores any bytes as the thumbnail of a picture. The board refuses them past
+  256 pixels or when they do not decode (`raster.rs:211-239`), and shows a placeholder. The SVG
+  export embeds the same bytes as `data:image/png`, and the PPTX export packs them as a picture.
+- **Impact:** the file of the victim carries a picture, or bytes for the picture parser of an
+  office suite, that the victim never saw. Each picture element also copies the whole media map,
+  so the export is quadratic in the pictures.
+- **Fix:** export the thumbnail that the board decoded, encoded again.
+
+### W470 -- low -- The deck import takes a rotation that is not finite
+
+- **Where:** `crates/ambre-toile/src/logic/interop/deck_import.rs:170-181` (a compare with zero
+  alone); `crates/ambre-toile/src/logic/state/import.rs:703-706`. The board import checks it
+  (`board_import.rs:427-431`).
+- **Premise:** the ODP reader takes the angle from `atan2` of the transform terms
+  (`ambre-pptx/src/read/odp.rs:1432-1439`, by search). Whether its parser takes `NaN` was not read.
+- **Fix:** refuse a rotation that is not finite, as the board import does.
+
+### W471 -- low -- The media cache evicts no entry that is still loading
+
+- **Where:** `crates/ambre-toile/src/logic/interop/media.rs:209-227`; `:192-197` (`touch` walks the
+  list).
+- **Path:** a board names many different picture hashes. The entries that load pile up past the
+  capacity, and the cache counts entries, not bytes.
+- **Not read:** the callers of `MediaCache`.
+- **Fix:** cap the loading entries, and count the cache in bytes.
+
+### W472 -- info -- A JPEG keeps its metadata, the place of the photograph included
+
+- **Where:** `crates/ambre-toile/src/logic/interop/raster.rs:84-90`, `:158-164`;
+  `pdf_export.rs:565-593`.
+- **Fact:** an inserted JPEG is stored as it came, with its EXIF block, and a PDF export embeds it
+  the same way. The members of the board, and each reader of the file, read the GPS place that the
+  camera wrote.
+- **Fix:** drop the metadata blocks of a picture at insert.
+
+### Checked and found sound
+
+- **Coordinates:** a value that is not finite becomes zero, and a clamped rectangle never inverts
+  (`limits.rs:78-99`).
+- **Depth and count:** the converters and the walk of Toile check the depth
+  (`svg_import.rs:80-84`, `board_import.rs:61-65`). Each create calls `check_element_count`
+  (`svg_import.rs:117`, `board_import.rs:415`, `deck_import.rs:154`).
+- **Pictures:** the size is read from the header before the decode (`raster.rs:106-128`), and a
+  thumbnail is bounded to 256 pixels (`:211-239`).
+- **PNG export:** the region must be finite and positive, and the pixel count is clamped before
+  the cast (`png_export.rs:62-91`).
+- **SVG export:** each attribute is a number or a fixed colour, and the one address is a
+  `data:image/png` of the export. No script, no `foreignObject` and no address of a user was found.
+- **Links:** no hyperlink, URI action or external relation was found in the PDF, PPTX and SVG
+  exports.
+- **Import job:** `ImportJob::step` subtracts with `checked_sub`, and each phase reads with `get`
+  (`import.rs:217-238`).
