@@ -217,8 +217,10 @@ impl PanelKind {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::Board => "Document",
-            Self::Shape | Self::Placed | Self::Connector => "Selection",
+            Self::Board => ambre_commands::tr!("Document", "Document"),
+            Self::Shape | Self::Placed | Self::Connector => {
+                ambre_commands::tr!("Selection", "S\u{e9}lection")
+            }
         }
     }
 

@@ -579,7 +579,7 @@ fn doc_card(
                 </button>
                 <button
                     class="ambre-doc-action ambre-doc-action-danger"
-                    title="Delete"
+                    title=ambre_chrome::commands::tr!("Delete", "Supprimer")
                     on:click=move |e| {
                         e.stop_propagation();
                         let label = docs.with_untracked(|list| {
@@ -589,7 +589,7 @@ fn doc_card(
                         pending_delete.set(Some((id, label)));
                     }
                 >
-                    "Delete"
+                    {ambre_chrome::commands::tr!("Delete", "Supprimer")}
                 </button>
             </div>
         </li>
@@ -643,14 +643,17 @@ fn DeleteConfirm(
             <p>
                 "\""
                 {move || pending.get().map(|(_, label)| label.into_view())}
-                "\" will be permanently deleted. This cannot be undone."
+                {ambre_chrome::commands::tr!(
+                    "\" will be permanently deleted. This cannot be undone.",
+                    "\" sera supprim\u{e9} d\u{e9}finitivement. Cette action est irr\u{e9}versible."
+                )}
             </p>
             <div class="ambre-confirm-actions">
                 <button class="ambre-btn-secondary" on:click=move |_| pending.set(None)>
                     {ambre_chrome::commands::tr!("Cancel", "Annuler")}
                 </button>
                 <button class="ambre-btn-danger" on:click=confirm>
-                    "Delete"
+                    {ambre_chrome::commands::tr!("Delete", "Supprimer")}
                 </button>
             </div>
         </ambre_chrome::Dialog>
@@ -669,15 +672,15 @@ fn rel_time(updated_at: Option<Instant<Relayed>>) -> String {
     let now = Instant::<UnixMs>::new(js_sys::Date::now() as u64);
     let age_s = updated_at.age_at(now).to_floor::<Sec>().get();
     if age_s < 60 {
-        "just now".to_owned()
+        ambre_chrome::commands::tr!("just now", "\u{e0} l'instant").to_owned()
     } else if age_s < 3600 {
-        format!("{} min ago", age_s / 60)
+        ambre_chrome::commands::trf!("{} min ago", "il y a {}\u{a0}min", age_s / 60)
     } else if age_s < 86_400 {
-        format!("{} h ago", age_s / 3600)
+        ambre_chrome::commands::trf!("{} h ago", "il y a {}\u{a0}h", age_s / 3600)
     } else if age_s < 2_592_000 {
-        format!("{} d ago", age_s / 86_400)
+        ambre_chrome::commands::trf!("{} d ago", "il y a {}\u{a0}j", age_s / 86_400)
     } else {
-        format!("{} mo ago", age_s / 2_592_000)
+        ambre_chrome::commands::trf!("{} mo ago", "il y a {}\u{a0}mois", age_s / 2_592_000)
     }
 }
 

@@ -201,9 +201,12 @@ mod view {
                         "Choose your account passphrase",
                         "Choisissez la phrase de passe du compte"
                     ),
-                    "It seals your keys on this device. Four or more random words resist a \
+                    ambre_chrome::commands::tr!(
+                        "It seals your keys on this device. Four or more random words resist a \
                      guess. Nobody can reset it: the recovery words shown next are the only \
                      other way in.",
+                        "Elle scelle vos cl\u{e9}s sur cet appareil. Quatre mots al\u{e9}atoires ou plus r\u{e9}sistent \u{e0} une tentative. Personne ne peut la r\u{e9}initialiser\u{a0}: les mots de r\u{e9}cup\u{e9}ration affich\u{e9}s ensuite sont le seul autre moyen d'entrer."
+                    ),
                     ambre_chrome::commands::tr!("Set up", "Configurer"),
                 ),
             };
@@ -250,7 +253,7 @@ mod view {
                         {move || match gate.refusal.get() {
                             None => String::new(),
                             Some(GateRefusal::Typed(refusal)) => refusal.message().to_owned(),
-                            Some(GateRefusal::Worker(cause)) => cause.to_string(),
+                            Some(GateRefusal::Worker(cause)) => ambre_chrome::commands::failure::auth(&cause),
                         }}
                     </p>
                     <button
@@ -416,7 +419,7 @@ mod view {
             tick().await;
             assert_eq!(
                 alert(&container).text_content().unwrap_or_default(),
-                AuthFailure::BadPassphrase.to_string()
+                ambre_chrome::commands::failure::auth(&AuthFailure::BadPassphrase)
             );
             field(&container, "ambre-keys-passphrase").set_value("anchovy glider");
             click_action(&container);
@@ -474,9 +477,12 @@ mod view {
             gate.refusal.set(Some(GateRefusal::Worker(refusal)));
             tick().await;
             let line = alert(&container);
-            assert_eq!(line.text_content().unwrap_or_default(), refusal.to_string());
+            assert_eq!(
+                line.text_content().unwrap_or_default(),
+                ambre_chrome::commands::failure::auth(&refusal)
+            );
             assert!(
-                refusal.to_string().contains("common password"),
+                ambre_chrome::commands::failure::auth(&refusal).contains("common password"),
                 "the words name the reason"
             );
             let id = line.id();

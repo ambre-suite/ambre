@@ -56,7 +56,7 @@ pub fn ZoomChip<S: ScalesTo<View>>(
         Signal::derive(move || zoom.get().get()),
         factors,
         pick,
-        title.unwrap_or_else(|| "Zoom".to_owned()),
+        title.unwrap_or_else(|| ambre_commands::tr!("Zoom", "Zoom").to_owned()),
     )
 }
 

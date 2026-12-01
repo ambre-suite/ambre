@@ -403,7 +403,7 @@ async fn the_search_field_runs_the_palette_command() {
         .unwrap();
     assert_eq!(
         field.get_attribute("aria-label").as_deref(),
-        Some(ambre_chrome::SEARCH_LABEL)
+        Some(ambre_chrome::SEARCH_LABEL.en)
     );
     assert_eq!(
         field.get_attribute("data-reach"),

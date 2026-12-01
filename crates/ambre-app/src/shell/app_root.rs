@@ -268,7 +268,7 @@ fn ShellHeader(
                     view! {
                         <span
                             class="ambre-avatar"
-                            title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| "Signed out".to_owned())
+                            title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())
                             style:background=move || me.get().map(|user| ambre_draw::peer_rgb(&user).to_string())
                         >
                             {move || ambre_chrome::avatar_initials(username.get().as_ref().map_or("", ambre_core::Validated::as_str))}
@@ -277,7 +277,7 @@ fn ShellHeader(
                 }}
             >
                 <div class="ambre-menu-who">
-                    {move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| "Signed out".to_owned())}
+                    {move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())}
                 </div>
                 <button role="menuitem" class="ambre-menu-item ambre-menu-theme" on:click=toggle_theme>
                     {move || {
@@ -409,7 +409,7 @@ pub(crate) fn HeaderTitle(
                         on:click=move |_| on_command.run(id)
                     >
                         <Icon icon=icondata::LuSearch />
-                        <span>{ambre_chrome::SEARCH_LABEL}</span>
+                        <span>{ambre_chrome::commands::shown(&ambre_chrome::SEARCH_LABEL)}</span>
                     </button>
                 }
             })}

@@ -112,6 +112,18 @@ fn stroked(surface: &RecordingSurface, color: Color) -> Vec<Rect> {
         .collect()
 }
 
+/// Three members whose peer colours differ, so a test counts each face by
+/// its colour. Two minted identifiers share a hue now and then.
+fn apart() -> [Id<User>; 3] {
+    loop {
+        let ids = [Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint()];
+        let [a, b, c] = ids.map(|id| peer_color(&id));
+        if a != b && b != c && a != c {
+            return ids;
+        }
+    }
+}
+
 /// A list of `messages`, in one segment.
 fn list_of(messages: Vec<MessageView>) -> MessageList {
     let mut list = MessageList::default();
@@ -214,7 +226,7 @@ fn a_divider_names_the_day_above_its_first_message() {
 /// its count in the accent, and who replied last and how long ago.
 #[test]
 fn a_root_shows_its_repliers_its_count_and_its_last_reply() {
-    let (me, karim, ines) = (Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint());
+    let [me, karim, ines] = apart();
     let mut root = message(me, Instant::<Authored>::new(0), "root");
     root.thread = Some(ThreadHead {
         document: Id::<Document>::mint(),
@@ -308,7 +320,7 @@ fn call_message(author: Id<User>, members: Vec<Id<User>>) -> (MessageView, Id<Ca
 /// `Join` shows while the member is out of it. An ended call shows none.
 #[test]
 fn a_call_message_paints_as_a_card_with_its_faces_and_join() {
-    let (lea, karim, me) = (Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint());
+    let [lea, karim, me] = apart();
     let (sent, _) = call_message(lea, vec![lea, karim]);
     let list = list_of(vec![sent.clone()]);
     let (surface, _) = paint_shown(plain(&list, Some(me)), 600.0);

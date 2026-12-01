@@ -496,8 +496,8 @@ impl std::fmt::Debug for SearchGroup {
 /// "1 segment", or "2 segments": the coverage line counts in segments.
 fn segments(count: ambre_core::Count<crate::message::Segments>) -> String {
     match count.get() {
-        1 => "1 segment".to_owned(),
-        n => format!("{n} segments"),
+        1 => ambre_commands::tr!("1 segment", "1 segment").to_owned(),
+        n => ambre_commands::trf!("{n} segments", "{n} segments"),
     }
 }
 
@@ -510,10 +510,14 @@ pub fn coverage(channels: &[ChannelMatches]) -> String {
         |all, c| all.plus(c.listed),
     );
     let open = match channels.len() {
-        1 => "1 open channel".to_owned(),
-        n => format!("{n} open channels"),
+        1 => ambre_commands::tr!("1 open channel", "1 canal ouvert").to_owned(),
+        n => ambre_commands::trf!("{n} open channels", "{n} canaux ouverts"),
     };
-    format!("Searched {covered} of {} in {open}", segments(listed))
+    ambre_commands::trf!(
+        "Searched {covered} of {} in {open}",
+        "{covered} sur {} parcourus dans {open}",
+        segments(listed)
+    )
 }
 
 /// A system notification the view asks the page to raise (the Murmure
@@ -2066,7 +2070,7 @@ pub fn DeleteConfirm(
             <div class="ambre-dialog-actions">
                 <button class="murmure-delete-cancel" on:click=move |_| cancel()>"Cancel"</button>
                 <button class="ambre-btn-danger murmure-delete-confirm" on:click=confirm>
-                    "Delete"
+                    {ambre_commands::tr!("Delete", "Supprimer")}
                 </button>
             </div>
         </ambre_chrome::Dialog>

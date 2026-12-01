@@ -33,7 +33,7 @@ pub fn notify_event<S: Embed<ToileEvent>, P: ambre_bus::ChannelPlane>(
         // produced nothing is otherwise silent (`TOILE-IO-029`). The download
         // starts canvas-side on the same event.
         ToileEvent::Interop(interop) => {
-            if let Some(message) = interop.message() {
+            if let Some(message) = ambre_commands::interop::message(interop) {
                 if interop.is_warning() {
                     toasts.warning(message);
                 } else {
@@ -44,7 +44,7 @@ pub fn notify_event<S: Embed<ToileEvent>, P: ambre_bus::ChannelPlane>(
         // The board was written by a newer client (`SCHEMA-008`). An error, not
         // a warning: nothing opened, and the remedy is not on this board.
         ToileEvent::DocumentRefused(refusal) => {
-            toasts.error(refusal.to_string());
+            toasts.error(ambre_commands::failure::schema(refusal));
         }
         // Part of the board could not be read and is drawn plain (`SCHEMA-003`).
         // The document is open and usable, so this is a warning. But it must be

@@ -449,7 +449,7 @@ impl SyncState {
 
     /// Answers `removal` with `failure`: nothing was posted.
     fn fail_removal(&self, removal: Removal, failure: ApiFailure) {
-        crate::log::warning!("Sync: {removal:?} failed before it posted: {failure}");
+        crate::log::warning!("Sync: {removal:?} failed before it posted: {failure:?}");
         match removal {
             Removal::Revoke { id, .. } => self.send_to_logic(LogicEvent::ApiError {
                 id: Some(id),

@@ -1114,7 +1114,7 @@ impl SyncState {
             }
             SyncEvent::OpenDocumentFailed { document_id, cause } => {
                 self.resumed_clocks.remove(&document_id);
-                crate::log::error!("Sync: open document {document_id:?} failed: {cause}");
+                crate::log::error!("Sync: open document {document_id:?} failed: {cause:?}");
                 self.send_to_logic(LogicEvent::DocumentOpenFailed { document_id, cause });
             }
             SyncEvent::RootsVouched { roots } => self.murmure_roots.extend(roots),
