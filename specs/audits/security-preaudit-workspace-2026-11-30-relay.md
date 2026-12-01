@@ -39,6 +39,7 @@ the application, Murmure, bus and CRDT crates.
 | **Total, first round** | **3** | **9** | **14** | **20** |
 | Second round, step 1: the rest of the Sync worker | 0 | 3 (`W626`, `W627`, `W628`) | 7 (`W629` to `W635`) | 6 |
 | Second round, step 2: the primitives of `ambre-crypto` | 0 | 0 | 1 (`W636`) | 2 |
+| Second round, step 3: the rest of the relay | 0 | 1 (`W637`) | 6 (`W638` to `W643`) | 4 |
 
 No finding breaks the sealed envelope, the wrap or the signature primitives. The three high findings
 are a key the relay installs on an open document (`W600`), a script any writer runs in the origin
@@ -875,20 +876,153 @@ Read whole, by the lead: `aead.rs`, `signature.rs`, `passphrase.rs`, `envelope.r
 - The recovery words: 24 words, the checksum compared before the seed leaves the function, and no
   reallocation of the text that holds them.
 
+### Step 3: the rest of the relay
+
+Read by the lead: `routes/orgs.rs` 100 to 464, `routes/answers.rs`, `compaction.rs` and
+`hot_tail.rs` outside their tests, and the guards of `db/orgs.rs`. Read by a scoped read:
+`db/members.rs` and `db/content.rs` whole, `db/channels.rs` 340 to 535 and 660 to 1640,
+`routes/channels.rs` 63 to 640 and 895 to 1085, and `routes/share.rs` at the call sites.
+
+#### W637 -- medium -- Any member leaves one grouped document, and that document refuses every delta for good
+
+- **Where:** `crates/ambre-server/src/routes/share.rs:424`-`:462` (`revoke_from_document` reads
+  the role through the `meta`, and writes on the identifier of the path);
+  `crates/ambre-server/src/db/members.rs:469`-`:499` (`remove_document_member` deletes no row of a
+  grouped document, then marks it as owing a rotation), `:628`-`:644` (a document owes when it or
+  its `meta` owes).
+- **Rule:** `SRV-122`, `SRV-302`, `SRV-103`. The family of `W603`, through another route.
+- **Path:** the attacker is one member of a channel or of a direct message, a viewer included.
+  1. Mallory sends the removal of herself on the active segment, not on the `meta`. The relay
+     finds her row through the `meta`, and a member may always remove itself.
+  2. The segment holds no member row of its own, so nothing is deleted. Mallory stays a member.
+  3. The relay marks the segment as owing a rotation, and raises its mirror in the ephemeral
+     store.
+  4. Every delta to the segment is refused. The members list of the `meta` shows no debt.
+  5. A rotation of the `meta` clears the mark of the `meta` alone. A close moves writing to a new
+     segment, and Mallory repeats there. A thread or an amendments document takes the same call.
+- **Impact:** one viewer makes a channel unwritable, and removing her does not clear it. Only a
+  rotation posted on the segment itself would. Not read: whether any client posts one.
+- **Fix:** refuse the member, role and rotation routes on a grouped document that is not the
+  `meta`, or resolve the write to the document that decides access. The same refusal closes
+  `W603`.
+
+#### W638 -- low -- A fold commit records the amendments horizon its caller names
+
+- **Where:** `crates/ambre-server/src/db/channels.rs:1045`-`:1116` (the commit bounds the number
+  by the earlier fold and by its range alone), `:955`, `:990` (the next lease reads it).
+- **Rule:** `SRV-205`, `SRV-207`, `SRV-211`.
+- **Path:** one editor takes the fold lease, records a correct snapshot, and commits with the
+  largest horizon. A member confirms, and the confirmation does not carry that number. Every later
+  fold lease then answers that nothing is left to fold.
+- **Impact:** later erasures of that segment never fold, so the final snapshot keeps what they
+  erase. After the confirmation, nothing clears it.
+- **Fix:** store the horizon with the lease, and require it at the commit.
+
+#### W639 -- low -- The last-owner guard of an organization has a write skew
+
+- **Where:** `crates/ambre-server/src/db/orgs.rs:293`-`:345`, `:399`-`:465` (the target row is
+  locked, then the owners are counted, under no common lock).
+- **Rule:** the last-owner rule of `ambre-spec-organizations.md`; the row was not read.
+- **Path:** an organization holds two owners. Two requests at once each remove or demote one of
+  them. Each locks another row, each counts two, and both commit.
+- **Impact:** an organization with no owner: nobody manages its members, its recovery or its
+  delete. A document does not have the skew: each such write locks the document row first.
+- **Fix:** lock the organization row first, as a document does.
+
+#### W640 -- low -- A departure from a space leaves a private channel with members and no owner
+
+- **Where:** `crates/ambre-server/src/db/channels.rs:1391`-`:1411` (the member row of each private
+  channel is dropped with no owner check); `crates/ambre-server/src/routes/channels.rs:1012`-`:1026`
+  (an owner of the space stands in for a public channel alone).
+- **Rule:** `SRV-136`, `SRV-174`.
+- **Path:** the sole owner of a private channel leaves its space, or is removed from it. The
+  channel stays with its other members.
+- **Impact:** nobody removes a member, changes a role or deletes the channel. Each writer gains
+  the erasure of thread names (`SRV-359`).
+- **Fix:** promote a member at that departure, or let an owner of the space delete the channel.
+
+#### W641 -- low -- A direct message asks no consent, and a departure leaves a second channel for one member set
+
+- **Where:** `crates/ambre-server/src/routes/channels.rs:904`-`:984` (a member needs only to
+  exist); `crates/ambre-server/src/db/channels.rs:1552`-`:1564` (the lookup takes the lowest
+  channel identifier, which the caller chose), `:200`-`:222` (the listing has no bound).
+- **Rule:** `SRV-175`, `SRV-176`.
+- **Path:** the attacker is any account, Mallory.
+  1. She creates a direct message with Alice and Bob under a low channel identifier, then leaves.
+  2. A later request for the direct message of Alice and Bob answers her channel, ahead of a
+     genuine one.
+  3. Repeated with one victim, the create and the departure add rows to the listing of that
+     victim with no bound, each with a share notice.
+- **Impact:** two members land in a channel a third party created, whose key she holds until a
+  rotation. The listing of a victim grows at will.
+- **Fix:** fix the member set of a direct message at its creation, and bound the channels an
+  account may be added to. Not read: `db/limit.rs`, which may hold a quota.
+
+#### W642 -- low -- One writer keeps a closing segment from locking
+
+- **Where:** `crates/ambre-server/src/db/channels.rs:672`-`:675` (the grace period restarts at the
+  latest delta).
+- **Rule:** `SRV-199`, `SRV-196`.
+- **Path:** an editor sends one delta to the closing segment within each grace period. No lease is
+  granted, and each later close is refused. Not read: the delta path of a closing segment.
+- **Impact:** the active segment grows without bound. A direct message cannot remove that writer.
+- **Fix:** bound the grace from the close.
+
+#### W643 -- low -- A move of the inline tail holds a database connection across a store put with no deadline
+
+- **Where:** `crates/ambre-server/src/hot_tail.rs:98`-`:131` (the transaction opens, the batch is
+  put, then the rows are pointed at it); `crates/ambre-server/src/main.rs:106` (20 connections).
+- **Rule:** no row. `SRV-336` gives the put of one delta a deadline, and the batch put has none.
+- **Path:** the object store stalls. Each document whose tail passes its watermark holds one
+  connection for the length of the stall. The tail lock is taken with no wait, so one document
+  holds one connection. Twenty documents hold the pool.
+- **Impact:** every route of the relay fails while the store is slow. No attacker stalls the
+  store, so this is robustness.
+- **Fix:** put the batch before the transaction opens, or give the put the deadline of a delta.
+
+#### Info, step 3
+
+- `crates/ambre-server/src/routes/orgs.rs:280`-`:326`: an owner or an admin adds any account to an
+  organization with no word from that account. The recovery route answers only what that account
+  escrowed for that organization, so the membership alone gives nothing.
+- `crates/ambre-server/src/routes/orgs.rs:300`-`:316`: the rank clamp admits an equal rank, so an
+  admin demotes or removes another admin.
+- `crates/ambre-server/src/compaction.rs:79`-`:121`: the ask for a snapshot goes to the one writer
+  whose delta crossed the check, and the claim holds 300 s. A writer that ignores it delays the
+  snapshot by that time.
+- A lease that expired can be taken again for ever by any writer. The deltas stay, so it is a
+  delay.
+
+#### Checked and found sound, step 3
+
+- The membership log: one place per entry, counted under the document lock; the entry and the row
+  change share one transaction; a stored entry binds its document.
+- The re-wrap of a rotation: fewer keys than rows is refused, a member added since the read gives
+  `MembersChanged`, and a removal that races stores no wrap for the removed member.
+- The last owner of a document: each demotion and removal locks the document before it counts.
+- The leases: a commit needs the lease identifier, live by the clock of the database; the
+  snapshot is bound to its segment and to the horizon the relay chose.
+- The self-join: ordered against a departure by a lock on the space, with the role capped.
+- A direct message: duplicates and self refused, the member budget checked first, one member set
+  serialized by an advisory lock.
+- The trim: it deletes only at or under a confirmed snapshot, whose horizon the counter bounds.
+- The listings answer the rows of the caller alone.
+- The organization routes: each asks a role, the rank clamps hold in both directions, and a
+  threshold above one is refused.
+
 ## Not read
 
 - **Third-party defaults**, which three findings rest on: Garage 2.3 keeping an unsigned content
   type (`W601`), the peers coturn 4.7.0 refuses by default (`W602`), the admin listener of Caddy
   2.10 (`W611`). Also whether `docker compose up` runs an exited one-shot again (`W622`), and
   whether the client build of the image equals the build of the runner (`W610`).
-- **`ambre-server`:** every test module; `routes/tests.rs`; `routes/orgs.rs` outside 423-463;
-  `routes/answers.rs`; `routes/channels.rs` 63-255 beyond its signatures, and its test module from
-  1157; `db/channels.rs` 340-535 and 660-1640 in this pass, and its tests; `db/orgs.rs`,
-  `db/limit.rs`, most of `db/members.rs` and `db/content.rs`; `main.rs` outside the start of the
-  link key and the cited lines; `ws/handler/message.rs` outside 440-670 and the diff;
-  `compaction.rs`, `hot_tail.rs`; `redis_ops.rs` 710-1420 outside the diff hunks, which is mostly
+- **`ambre-server`:** every test module; `routes/tests.rs`. After the second round:
+  `routes/orgs.rs` 1-100; `db/orgs.rs` outside its guards and 225-465; `db/limit.rs`;
+  `db/documents.rs` outside the delete; `routes/share.rs` outside 56-190, 385-600 and 640-877;
+  `main.rs` outside the start of the link key and the cited lines; `ws/handler/message.rs`
+  outside 440-670 and the diff; `redis_ops.rs` 710-1420 outside the diff hunks, which is mostly
   call state, and its test modules from 2004; `hot_tail/write_cost.rs` beyond its header and
-  outline.
+  outline; the organization spec.
 - **`ambre-sync`:** every test module. After the second round: `updates.rs` 1-94, 116-194 and
   690-1349; `lib.rs` 1-930 beyond its outline; `websocket.rs` 1-274, 895-1165 and 1480-1739;
   `kept.rs` 1-159 and 890-1045; `channels.rs` outside 221-304 and 700-860; `sharing.rs` 1344-1440
