@@ -21,10 +21,10 @@ Counted on 2026-11-30, from the sections below.
 
 | Severity | Count | Findings |
 | :-- | :-- | :-- |
-| high | 1 | W420 |
-| medium | 8 | W408, W409, W421, W422, W423, W424, W429, W430 |
-| low | 14 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433 |
-| info | 4 | W413, W414, W428, W434 |
+| high | 3 | W420, W435, W436 |
+| medium | 10 | W408, W409, W421, W422, W423, W424, W429, W430, W437, W438 |
+| low | 15 | W410, W411, W412, W415, W416, W417, W418, W419, W425, W426, W427, W431, W432, W433, W439 |
+| info | 5 | W413, W414, W428, W434, W440 |
 
 ## Scope 1: the Murmure author check, and the lead on reactions aliasing
 
@@ -800,12 +800,167 @@ listed as not gated were not all read.
 - **Logs and panics.** No `unwrap`, `expect` or index in the production part read. Logs print
   lengths and identifiers, never payload bytes.
 
+## Scope 7: `ambre-trame`
+
+One reader read this scope, in part: the formula engine and the path of a remote delta. The
+author of this addendum read again the code of W435, W436 and W437. Most of the crate carries
+no verdict, as the last section lists.
+
+**Files read whole:** `ambre-trame/src/logic/remote.rs`, `logic/sync.rs`, `lib.rs`,
+`formula/text.rs`.
+
+**Read in part:** `formula/vm.rs` (1 to 760), `formula/engine.rs` (1 to 640), `formula/dag.rs`
+(1 to 400), `formula/parser/mod.rs` (1 to 730), `formula/cache.rs` (150 to 300),
+`formula/functions/mod.rs` (89 to 342), `functions/builtins_b.rs` (1 to 180),
+`functions/builtins_c.rs` (560 to 640); `logic/sheets.rs` (27 to 175), `logic/merges.rs` (150
+to 300), `logic/interop.rs` (548 to 608), `logic/number_format.rs` (205 to 365).
+
+**The state of `P33`, `P34` and `P35`.** Each reads fixed on the path the blind pass reported
+(`TRAME-313`, `TRAME-314`, `TRAME-315`). W435, W436 and W437 are gaps those fixes and the
+parser guard left. They are no second report of the same paths.
+
+### W435 -- high -- A brace in a quoted sheet name switches off the bound guard of the formula parser
+
+- **Where:** `crates/ambre-trame/src/formula/parser/mod.rs:570-602` (`within_bounds`),
+  `:236-255` (`sheet_name`), `:351-386` (`atom_inner`), `:610-615` (`parse_formula`);
+  `crates/ambre-trame/src/logic/sheets.rs:119-124` (`reseed_engine` feeds every stored cell).
+- **Rule:** `TRAME-013` (no text typed into a cell MUST make the engine panic), which reads
+  `verified`. The comment of the nesting bound states that the stack overflows past about 256
+  levels.
+- **Path:**
+  1. An editor writes one cell: a reference to a sheet named by one opening brace, between
+     apostrophes, then `+`, then a few thousand opening parentheses, `1`, and as many closing
+     ones. The text is about 6 KB. It can be typed or pasted.
+  2. `within_bounds` skips text between double quotes, and does not know the apostrophe. The
+     brace sets `braced`, and no closing brace follows. Every later character is skipped: no
+     character, parenthesis or operator is counted. The guard answers `Ok`.
+  3. `sheet_name` reads the quoted name as written, and `atom_inner` then recurses once per
+     parenthesis.
+  4. The stack of the Logic thread overflows, and the instance traps.
+  5. `reseed_engine` parses every stored cell at each open, so each opener traps again.
+- **Not verified:** what the host does after the trap. `sheet_qualifier` was read through
+  `sheet_name` alone. The same bypass lifts the bounds on length and on operators.
+- **Impact:** one small write by any editor makes the workbook trap for every member, at every
+  open.
+- **Fix:** count the depth inside the parser itself, in `atom_inner`, so the guard and the
+  grammar cannot disagree. At the least, make `within_bounds` read a quoted sheet name as
+  `sheet_name` does. Add the case to the property test and to the fuzz corpus.
+
+### W436 -- high -- `REPLACE`, and `SUBSTITUTE` with an instance, build a text with no bound
+
+- **Where:** `crates/ambre-trame/src/formula/functions/builtins_c.rs:565-584` (`replace_fn`);
+  `crates/ambre-trame/src/formula/functions/builtins_b.rs:67-86` (`substitute`, the arm with
+  an instance). The bounded arm stands at `builtins_b.rs:52-66`.
+- **Rule:** `TRAME-313` (a text a formula yields MUST hold at most the text bound, with no
+  allocation past it), which reads `verified`. Its test names `REPT`, `&`, `CONCAT`,
+  `TEXTJOIN` and `SUBSTITUTE` with no instance. This is the class of `P33`, on two functions
+  its fix left out.
+- **Path:**
+  1. An editor writes `x` in A1, and `=REPLACE(A1,1,0,A1)` in A2, filled down to A40. Each
+     cell reads the cell above.
+  2. Each peer evaluates the chain on its Logic thread. `replace_fn` collects the text into a
+     vector of characters, then appends the new text and the tail. It tests no bound, and the
+     length doubles at each cell.
+  3. Near the thirtieth cell the allocation passes what the instance can give. The allocator
+     aborts, and the instance traps.
+  4. The reseed of each open evaluates the chain again.
+- **Impact:** forty small cells, which the grid itself can write, make the document
+  unopenable for every member.
+- **Fix:** build both results through `BoundedText`, or compute the length first and answer
+  the error of `TRAME-313` past the bound. Then read each site that returns a text against
+  the bound: `PROPER`, `UPPER`, `LOWER` and `TEXT` pass it by a constant factor.
+
+### W437 -- medium -- The settle walk holds a quadratic stack of frames on formulas that each sum the cells below
+
+- **Where:** `crates/ambre-trame/src/formula/vm.rs:200-235` (`settle`), `:242-252`
+  (`reads_of`), `:265-291` (`range_reads`, which debits no budget).
+- **Rule:** `TRAME-314` holds for the call stack. The walk moved the chain to the heap, and
+  no row bounds the heap. `TRAME-210` (one budget of range cells per pass) does not apply on
+  this path.
+- **Path:**
+  1. An editor writes N formulas in one column, where cell i sums the cells from i+1 to N.
+     A running total filled down has this shape. N is about 10 000.
+  2. The pass meets a cell near the top first, and `settle` opens it. `reads_of` lists every
+     formula cell of the range, and the walk pushes one frame for each.
+  3. The next frame opens the next cell, which pushes the cells below it again. No frame
+     closes until the last cell opens, so the stack peaks near N squared over two frames.
+  4. At about 56 bytes a frame, 10 000 cells ask for about 2.8 GB. The growth fails, and the
+     instance traps.
+- **Not verified:** which cell the pass evaluates first. The order of the topological pass
+  was not read, and range edges sit outside the cell graph. The attacker chooses the keys and
+  the positions, and can write the mirror shape in a second column. Nothing was run.
+- **Impact:** a write of about 1 MB aborts the Logic thread of every opener. A smaller N costs
+  hundreds of megabytes against the client memory row of `ambre-spec-budgets.md` section 6.
+- **Fix:** mark a cell as queued when its frame is pushed, so no cell is pushed twice. Debit
+  the range budget in `range_reads`.
+
+### W438 -- medium -- A reseed costs the cells fed times the range dependencies registered
+
+- **Where:** `crates/ambre-trame/src/formula/dag.rs:200-205` (`clear_range_deps`), `:270-286`
+  (`collect_dirty_from`); `crates/ambre-trame/src/formula/engine.rs:79-94`;
+  `crates/ambre-trame/src/logic/sheets.rs:102-124`.
+- **Rule:** no row found. A code comment names the linear scan as a first version.
+- **Path:**
+  1. An editor writes a few hundred formulas, each a `SUM` over about 1 300 small ranges. The
+     colon and the comma are no operators, so the operator bound does not count them. 300
+     formulas register about 390 000 range entries in about 2.4 MB.
+  2. The editor writes 20 000 plain cells too.
+  3. At each open, the reseed feeds each cell, and each feed scans every range entry of the
+     sheet twice.
+- **Not verified:** the cost was estimated, not measured: about 8 billion containment tests.
+- **Impact:** a document that opens after minutes of a held Logic thread, for every member.
+  No instance traps. An honest sheet of 10 000 range formulas drifts the same way.
+- **Fix:** in a reseed, compile every cell first and mark all dirty once. Cap the ranges one
+  formula registers.
+
+### W439 -- low -- The CSV export writes the text of a peer that a desktop spreadsheet reads as a formula
+
+- **Where:** `crates/ambre-trame/src/logic/interop.rs:553-581` (`export_cell_text`).
+- **Rule:** no row found.
+- **Path:** a hostile editor writes a plain cell that starts with `+`, `@` or `=`, in the form
+  a desktop spreadsheet runs. Another member exports the sheet to CSV and opens the file there.
+- **Not verified:** the CSV writer of `ambre-convert`, outside this scope. No neutralisation
+  was found on the side of Trame.
+- **Impact:** a formula of the attacker runs in the desktop spreadsheet of the victim, behind
+  the prompts of that program.
+- **Fix:** on a CSV export, put an apostrophe before a field that starts with `=`, `+`, `-`,
+  `@`, a tab or a carriage return.
+
+### W440 -- info -- `REPLACE` adds two counts a peer chooses, unchecked
+
+- **Where:** `crates/ambre-trame/src/formula/functions/builtins_c.rs:570-579`.
+- **Fact:** a count of `1E300` saturates at the largest `usize`, and `start + count` then
+  overflows. A release build wraps and answers a wrong text. A build with overflow checks
+  panics on the Logic thread. `W306` reported the same class in the file readers.
+- **Fix:** `saturating_add`.
+
+### Checked and found sound
+
+- **`P33`, `P34`, `P35`, as reported.** `REPT` checks the size before it allocates. `&`,
+  `CONCAT` and `TEXTJOIN` go through `BoundedText`. The call stack of a chain of ranges is
+  bounded. The merges bound their count and their area, and test overlap by rectangle.
+- **Ranges.** One range is capped at 1 000 000 cells and one pass at 64 000 000.
+- **A remote delta.** A nested container, an unknown root or a key that is not canonical falls
+  back to a full reseed, or is flagged. Nothing indexes by a value of a peer.
+- **Presence.** The handler of a presence sample is a stub: no cursor of a peer is read.
+- **Links and the DOM.** The crate holds no code that opens an address, and no `inner_html`.
+  Its one `href` is a local blob address for a download.
+- **Number formats.** The engine is written by hand and linear in the pattern. No regular
+  expression engine is linked.
+- **CSV import.** A file past the size bound is refused before any scan.
+- **Logs.** The log lines read print counts, lengths and errors, and no cell text.
+
 ## Not read
 
 This list is the scope of the pass, less the sections above. Each item carries no verdict.
 
-- **Applications:** all of `ambre-trame`, `ambre-toile`, `ambre-prose`, `ambre-canvas` and
-  `ambre-draw`.
+- **Applications:** all of `ambre-toile`, `ambre-prose`, `ambre-canvas` and `ambre-draw`.
+- **Trame:** `model/axis.rs`, `model/sheet_index.rs` and `model/line.rs`, which hold the line
+  lists and the hiding registers a peer writes; every file of `logic/` but the ranges scope 7
+  cites; `formula/compile.rs`, `shift.rs`, `render.rs` and the date, lookup, statistics and
+  finance functions; all of `message/`, `render/`, `ui/` and `chrome/`. So the paste of HTML and
+  text, conditional formats, validation, names, charts, comments and the spreadsheet and PDF
+  exports carry no verdict.
 - **Murmure:** the runtime (`logic/runtime/`), `logic/members.rs`, `style.rs`, `search.rs`,
   `watchers.rs`, `session.rs`, `channel/relocating.rs`, the unread ranges of `logic/channel.rs`
   and `channel/amending.rs`, `message/mod.rs`, the chrome and the UI. So the routes of a
