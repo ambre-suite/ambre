@@ -67,13 +67,20 @@ pub(super) fn CallBar(
                 }
                 .into_any(),
                 CallControls::During(microphone) => view! {
-                    <RosterButton relay=relay />
                     <PageButtons relay=relay />
-                    <FillButton relay=relay />
-                    <CameraButton relay=relay />
-                    <ShareButton relay=relay />
-                    <MuteButton microphone=Signal::stored(microphone) relay=relay />
-                    <HangUpButton relay=relay />
+                    <span
+                        class="murmure-call-pill"
+                        role="group"
+                        aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")
+                    >
+                        <CallClock />
+                        <MuteButton microphone=Signal::stored(microphone) relay=relay />
+                        <CameraButton relay=relay />
+                        <ShareButton relay=relay />
+                        <FillButton relay=relay />
+                        <RosterButton relay=relay />
+                        <LeaveButton relay=relay />
+                    </span>
                 }
                 .into_any(),
             }}
@@ -274,6 +281,49 @@ fn HangUpButton(
     }
 }
 
+/// The time since the call of the page started, beside a live dot. It opens the pill of the
+/// header (the Murmure calls spec, section 3, the call controls), and ticks each second.
+#[component]
+fn CallClock() -> impl IntoView {
+    use ambre_murmure::ui::call_float::clock;
+    let from = crate::call::where_from();
+    let tick = RwSignal::new(crate::host::now());
+    if let Ok(handle) = set_interval_with_handle(
+        move || tick.set(crate::host::now()),
+        std::time::Duration::from_secs(1),
+    ) {
+        on_cleanup(move || handle.clear());
+    }
+    let elapsed = move || {
+        from.get()
+            .map_or_else(String::new, |(_, at)| clock(tick.get() - at))
+    };
+    view! { <span class="murmure-call-clock">{elapsed}</span> }
+}
+
+/// The leave button of the pill of the header: the hang up icon and the word `Leave`. It stands
+/// on the ground of an error (the Murmure calls spec, section 3, the call controls). Its
+/// accessible name and its tooltip are those of hang up.
+#[component]
+fn LeaveButton(
+    /// The members of the spaces, which `run` takes.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    view! {
+        <IconButton
+            icon=icondata::MdiPhoneHangup
+            tip=Signal::derive(move || CommandTip::of(call_command(CallVerb::HangUp)))
+            look=IconLook::Ghost
+            class="murmure-call-hang-up murmure-call-leave"
+            on_press=Callback::new(move |()| run(CallVerb::HangUp, relay))
+        >
+            <span class="murmure-call-leave-word" aria-hidden="true">
+                {ambre_chrome::commands::tr!("Leave", "Quitter")}
+            </span>
+        </IconButton>
+    }
+}
+
 /// The list of the participants of a call (the Murmure calls spec, section 3, the video region).
 /// A button with an accessible name opens it and reports whether it is open. So each participant
 /// the page of the grid shows no tile for reaches the page (`CHROME-029`). Each one carries a
@@ -286,6 +336,7 @@ fn RosterButton(
 ) -> impl IntoView {
     let roster = crate::call_stage::roster();
     let participants = call_volumes::participants();
+    let counted = participants.clone();
     let pinned = crate::call_stage::pinned();
     let (expanded, shown) = (roster.clone(), roster);
     let expanded = Signal::derive(move || expanded.get());
@@ -328,14 +379,19 @@ fn RosterButton(
             })
             .collect_view()
     };
+    // The count of the button counts the member too.
+    let count = move || counted.get().len() + 1;
     view! {
-        <CallIcon
-            verb=Signal::stored(CallVerb::Participants)
+        <IconButton
             icon=icondata::MdiAccountMultiple
-            relay=relay
+            tip=Signal::derive(move || CommandTip::of(call_command(CallVerb::Participants)))
+            look=IconLook::Ghost
             class="murmure-call-roster"
             expanded=Some(expanded)
-        />
+            on_press=Callback::new(move |()| run(CallVerb::Participants, relay))
+        >
+            <span class="murmure-call-count" aria-hidden="true">{count}</span>
+        </IconButton>
         {move || (shown.get() == ambre_chrome::Openness::Open).then(|| view! {
             <ul class="murmure-call-roster-list" aria-label="Participants of the call">
                 <li><span class="murmure-call-roster-name">"You"</span></li>

@@ -813,6 +813,78 @@ async fn the_camera_button_names_itself_and_carries_its_pressed_state() {
     phase.set(CallPhase::Idle);
 }
 
+/// `MURMURE-782`: in a call, the header groups the controls of the call on one pill. The pill
+/// holds the time since the call started, mute, the camera, the share and the fill. The people
+/// follow with their count, the member counted, then `Leave` on the ground of an error. Out of
+/// a call the header shows no pill.
+#[wasm_bindgen_test]
+async fn the_header_groups_the_call_on_one_pill() {
+    use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
+    let pane = channel();
+    let shown = pane.shown_channel().unwrap();
+    let frame = Frame::new(1025, pane).await;
+    let phase = crate::call::phase();
+    let participants = crate::call_volumes::participants();
+    assert!(
+        frame.query(".murmure-call-pill").is_none(),
+        "no pill out of a call"
+    );
+    let started =
+        crate::host::now().before(ambre_core::TimeSpan::<ambre_core::FracMs>::new(65_000.0));
+    crate::call::where_from().set(Some((shown, started)));
+    phase.set(CallPhase::InCall(Microphone::Live));
+    participants.set((0..4).map(|_| Id::<User>::mint()).collect());
+    leptos::task::tick().await;
+    let pill = frame
+        .query(".murmure-channel-header .murmure-call-pill")
+        .expect("the pill is in the header");
+    assert_eq!(pill.get_attribute("role").as_deref(), Some("group"));
+    let children = pill.children();
+    let classes: Vec<String> = (0..children.length())
+        .filter_map(|i| children.item(i))
+        .map(|c| c.class_name())
+        .collect();
+    let order = [
+        "murmure-call-clock",
+        "murmure-call-mute",
+        "murmure-call-camera",
+        "murmure-call-share",
+        "murmure-call-fill",
+        "murmure-call-roster",
+        "murmure-call-leave",
+    ];
+    let mut at = 0;
+    for class in order {
+        let found = classes[at..]
+            .iter()
+            .position(|c| c.split_whitespace().any(|w| w == class))
+            .unwrap_or_else(|| panic!("{class} after the one before: {classes:?}"));
+        at += found + 1;
+    }
+    let clock = frame.texts(".murmure-call-pill .murmure-call-clock");
+    assert_eq!(clock, ["01:05"], "the time since the call started");
+    assert_eq!(frame.texts(".murmure-call-pill .murmure-call-count"), ["5"]);
+    let leave = frame
+        .query(".murmure-call-pill .murmure-call-leave")
+        .expect("the leave button");
+    assert_eq!(
+        leave.get_attribute("aria-label").as_deref(),
+        Some("Hang up")
+    );
+    assert_eq!(frame.texts(".murmure-call-leave-word"), ["Leave"]);
+    let ground = web_sys::window()
+        .unwrap()
+        .get_computed_style(&leave)
+        .unwrap()
+        .unwrap()
+        .get_property_value("background-color")
+        .unwrap();
+    assert_ne!(ground, "rgba(0, 0, 0, 0)", "Leave stands on a ground");
+    participants.set(Vec::new());
+    crate::call::where_from().set(None);
+    phase.set(CallPhase::Idle);
+}
+
 /// The participants button of a call (`MURMURE-668`, `MURMURE-669`). A call offers
 /// it in the header. It is a button with an accessible name that takes the focus, and reports
 /// whether its list is open. The list names the member and each other participant. Each other

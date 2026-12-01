@@ -96,6 +96,7 @@ pub(crate) mod tests {
         karim: Page,
         ines: Page,
         tom: Page,
+        relay: Arc<Relay>,
         _sfu: Sfu,
     }
 
@@ -122,6 +123,7 @@ pub(crate) mod tests {
             karim,
             ines,
             tom,
+            relay,
             _sfu: sfu,
         }
     }
@@ -266,6 +268,47 @@ pub(crate) mod tests {
             .perform(json!([{ "type": "key", "id": "keyboard",
                 "actions": typed_and_sent(after) }]))
             .await;
+    }
+
+    /// The sixteen other participants of the mockup's call of twenty.
+    const CROWD: [&str; 16] = [
+        "Samia Haddad",
+        "No\u{e9} Garnier",
+        "Julie Petit",
+        "Beno\u{ee}t Faure",
+        "Amandine Roy",
+        "Hugo Morel",
+        "Claire Dubois",
+        "Yann Le Gall",
+        "Fatou Diallo",
+        "Lucas Girard",
+        "\u{c9}lise Bonnet",
+        "Mathis Lambert",
+        "Sarah Cohen",
+        "Ad\u{e8}le Fontaine",
+        "Victor Chevalier",
+        "Zo\u{e9} Mercier",
+    ];
+
+    /// Brings the call of `#design` to twenty other participants, as in the mockup's call of
+    /// twenty. Each member of the crowd signs in, joins the space, and joins the call.
+    async fn crowd(c: &Cast) -> Vec<Page> {
+        let mut pages = Vec::new();
+        for name in CROWD {
+            let page = murmure(Arc::clone(&c.relay), name).await;
+            let link = invite_into_space(&c.me, name).await;
+            follow(&page, &link).await;
+            open(&page, "design").await;
+            join_call(&page).await;
+            pages.push(page);
+        }
+        c.me.browser
+            .script(
+                "document.querySelector('.murmure-invite-link-close')?.click(); return true;",
+                json!([]),
+            )
+            .await;
+        pages
     }
 
     /// Joins the live call of the shown channel from its call message.
@@ -773,7 +816,7 @@ pub(crate) mod tests {
                 None
             }
             "band" => {
-                // Escape gives the thread back, and the call band shows above the composer.
+                // Escape gives the thread back, and the call band shows above the list.
                 let deadline = Instant::now() + STEP;
                 while thread_open(me).await {
                     let at = reachable(me, THREAD, false).await;
@@ -923,6 +966,8 @@ pub(crate) mod tests {
         switcher: bool,
         /// The state of the screen that creates or joins a space, `off` for none.
         sj: &'static str,
+        /// The count of the participants of the call of the mockup's `#seg-count`.
+        count: &'static str,
     }
 
     /// The mockup on its channel, the switcher closed and no screen.
@@ -930,6 +975,13 @@ pub(crate) mod tests {
         list: false,
         switcher: false,
         sj: "off",
+        count: "4",
+    };
+
+    /// The mockup with twenty participants in its call.
+    const TWENTY: Shown = Shown {
+        count: "20",
+        ..PLAIN
     };
 
     /// The render of the mockup in `state`, on `device`, in `theme`: the toggles pressed as
@@ -948,7 +1000,7 @@ pub(crate) mod tests {
                     "const press = (seg, v) => document.querySelector(`#${{seg}} button[data-v=\"${{v}}\"]`).click(); \
                      S.pview = {list} ? 'list' : 'channel'; \
                      press('seg-state', {state}); press('seg-device', {device}); \
-                     press('seg-theme', {theme}); \
+                     press('seg-theme', {theme}); press('seg-count', {count}); \
                      if ({sj} !== 'off') press('seg-sj', {sj}); \
                      const s = document.getElementById('stage'); \
                      if (!s.firstElementChild) return null; \
@@ -960,6 +1012,7 @@ pub(crate) mod tests {
                     device = Value::String(device.to_owned()),
                     theme = Value::String(theme.to_owned()),
                     sj = Value::String(shown.sj.to_owned()),
+                    count = Value::String(shown.count.to_owned()),
                     list = shown.list,
                     switcher = shown.switcher,
                 ),
@@ -1081,6 +1134,7 @@ pub(crate) mod tests {
                     list: device.mobile,
                     switcher: true,
                     sj: "off",
+                    count: "4",
                 };
                 let render = mockup_shot(mockup, "channel", device.name, theme, shown).await;
                 if device.mobile {
@@ -1219,6 +1273,7 @@ pub(crate) mod tests {
                         list: device.mobile,
                         switcher: false,
                         sj,
+                        count: "4",
                     };
                     let render = mockup_shot(mockup, "channel", device.name, theme, shown).await;
                     let app = capture(&c.me.browser, None).await;
@@ -1231,6 +1286,45 @@ pub(crate) mod tests {
             emulate(&c.me.browser, &DEVICES[0], "light").await;
             close_overlays(&c.me).await;
         }
+    }
+
+    /// The shots of the fill grid of a call of twenty other participants, beside the mockup's
+    /// call of twenty. The crowd then hangs up, so the scene shows the call of four.
+    async fn twenty_shots(c: &Cast, mockup: &Browser, dir: &Path, written: &mut Vec<String>) {
+        let crowd = crowd(c).await;
+        c.me.browser
+            .wait_for(
+                "twenty others in the call",
+                "const n = document.querySelector('.murmure-call-count'); \
+                 return !!n && n.textContent === '21';",
+                ROSTER_WAIT,
+            )
+            .await;
+        for device in &DEVICES {
+            for theme in THEMES {
+                emulate(&c.me.browser, device, theme).await;
+                app_theme(&c.me, theme).await;
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                let app = capture(&c.me.browser, None).await;
+                let render = mockup_shot(mockup, "fill", device.name, theme, TWENTY).await;
+                let stem = format!("fill-20-{}-{theme}", device.name);
+                let app_name = format!("{stem}.app.png");
+                write_pair(dir, &stem, &app_name, &app, &render);
+                written.push(app_name);
+            }
+        }
+        emulate(&c.me.browser, &DEVICES[0], "light").await;
+        for page in &crowd {
+            click_header(page, ".murmure-call-hang-up").await;
+        }
+        c.me.browser
+            .wait_for(
+                "the crowd out of the call",
+                "const n = document.querySelector('.murmure-call-count'); \
+                 return !!n && n.textContent === '5';",
+                ROSTER_WAIT,
+            )
+            .await;
     }
 
     /// The recipe murmure-shots runs this test. The seed writes to the database that
@@ -1269,6 +1363,9 @@ pub(crate) mod tests {
             emulate(&c.me.browser, &DEVICES[0], "light").await;
             if state == "channel" {
                 switcher_shots(&c, &mockup, &dir, &mut written).await;
+            }
+            if state == "fill" {
+                twenty_shots(&c, &mockup, &dir, &mut written).await;
             }
         }
         screen_shots(&c, &mockup, &dir, &mut written).await;

@@ -489,13 +489,51 @@ impl MurmureView {
         self.size
     }
 
-    /// The height the list lays out in: the region, less the composer.
+    /// The height the list lays out in: the region, less the video region and the composer.
     fn list_height(&self) -> Px<View> {
-        (self.size.height - self.composer.band() - self.video_band()).max(Px::<View>::ZERO)
+        (self.below().height - self.composer.band()).max(Px::<View>::ZERO)
     }
 
-    /// The height of the video region, between the list and the composer: none while no video
-    /// arrives (`MURMURE-620`, `MURMURE-621`).
+    /// The size the list and the composer lay out in, under the video region. Each of them
+    /// reads its own coordinates from the top of it.
+    fn below(&self) -> Size<Px<View>> {
+        Size::new(
+            self.size.width,
+            (self.size.height - self.video_band()).max(Px::<View>::ZERO),
+        )
+    }
+
+    /// `at` of the region, in the coordinates of the list and the composer under the video
+    /// region.
+    fn lifted(&self, at: ambre_core::Point<Px<View>>) -> ambre_core::Point<Px<View>> {
+        ambre_core::Point::new(at.x, at.y - self.video_band())
+    }
+
+    /// `ev` in the coordinates of the list and the composer under the video region.
+    fn lift(&self, ev: &InputEvent) -> InputEvent {
+        match *ev {
+            InputEvent::PointerDown { at, button, mods } => InputEvent::PointerDown {
+                at: self.lifted(at),
+                button,
+                mods,
+            },
+            InputEvent::PointerMove { at } => InputEvent::PointerMove {
+                at: self.lifted(at),
+            },
+            InputEvent::PointerUp { at, button, mods } => InputEvent::PointerUp {
+                at: self.lifted(at),
+                button,
+                mods,
+            },
+            InputEvent::DoubleClick { at } => InputEvent::DoubleClick {
+                at: self.lifted(at),
+            },
+            ref other => other.clone(),
+        }
+    }
+
+    /// The height of the video region, at the top of the channel region, above the list. Out of
+    /// a call it takes none (`MURMURE-620`, `MURMURE-621`).
     fn video_band(&self) -> Px<View> {
         crate::ui::call_videos::region_height(self.size, self.composer.band(), self.stage.as_ref())
     }
@@ -519,7 +557,7 @@ impl MurmureView {
 
     /// Whether the height `y` falls in the composer's band.
     fn in_composer(&self, y: Px<View>) -> bool {
-        self.composer.band() > Px::<View>::ZERO && y >= self.list_height() + self.video_band()
+        self.composer.band() > Px::<View>::ZERO && y >= self.list_height()
     }
 
     /// The composer, for the page and for tests.
@@ -1103,12 +1141,14 @@ impl MurmureView {
 
     /// A finger went down: it stops any motion left.
     pub fn touch_down(&mut self, at: ambre_core::Point<Px<View>>, now: Instant<PageLoad>) {
+        let at = self.lifted(at);
         self.kinetic.press(at, now);
     }
 
     /// A finger moved: past the tap slop the list follows it. Answers
     /// whether the list moved.
     pub fn touch_move(&mut self, at: ambre_core::Point<Px<View>>, now: Instant<PageLoad>) -> bool {
+        let at = self.lifted(at);
         let Some(step) = self.kinetic.sample(at, now) else {
             return false;
         };
@@ -1373,7 +1413,7 @@ impl MurmureView {
     ) {
         let pane = (self.reads.pane)();
         let writes_in = self.writes_in();
-        let (size, palette) = (self.size, self.theme.palette());
+        let (size, palette) = (self.below(), self.theme.palette());
         // A draft kept on the device comes back on its paint, and the draft
         // painted is kept (`MURMURE-210`, `MURMURE-212`).
         self.composer.unshelve(writes_in, &self.reads.drafts);
@@ -1391,6 +1431,11 @@ impl MurmureView {
             (self.reads.announce)(&text);
         }
         let list_size = Size::new(self.size.width, self.list_height());
+        // The list and the composer lie under the video region (`MURMURE-620`).
+        surface.push_transform(ambre_draw::Affine::translate((
+            0.0,
+            f64::from(self.video_band().get()),
+        )));
         let lists = Rc::clone(&self.lists);
         let lists = lists.borrow();
         let empty = MessageList::default();
@@ -1503,9 +1548,15 @@ impl MurmureView {
             cache: text_cache,
             palette,
         };
-        let caret = self
-            .composer
-            .paint(pen, writes_in, typing.as_deref(), self.size);
+        let caret = self.composer.paint(pen, writes_in, typing.as_deref(), size);
+        surface.pop_transform();
+        // The caret, the mention list and the format bar sit in the region, under the video
+        // region.
+        let top = self.video_band();
+        let caret = caret.map(|mut caret| {
+            caret.at = ambre_core::Point::new(caret.at.x, caret.at.y + top);
+            caret
+        });
         if let Some(caret) = caret {
             // The input method opens where the caret is (`MURMURE-430`).
             self.reads
@@ -1780,11 +1831,12 @@ impl MurmureView {
         text_cache: &mut TextCache,
         _stats: &FrameStats,
     ) {
-        // The band of the call, which the list gave up (`MURMURE-620`).
+        // The video region of the call, which the list gave up (`MURMURE-620`).
         let mut pen = crate::ui::call_videos::Pen {
             font_cx,
             cache: text_cache,
             palette: self.theme.palette(),
+            chrome: self.theme.chrome_palette(),
         };
         crate::ui::call_videos::paint(
             surface,
@@ -1795,10 +1847,34 @@ impl MurmureView {
         );
     }
 
-    /// Where the video region lies: in the height the list gave up, above the composer.
+    /// Paint the marks of the video region over the pictures the render runtime drew. They are
+    /// the name chips, the mark of a mute, the ring of a speaker and the arrows of the pages
+    /// (`MURMURE-651`, `CALL-015`).
+    pub fn paint_marks<S: DrawSurface>(
+        &mut self,
+        surface: &mut S,
+        font_cx: &mut FontContext,
+        text_cache: &mut TextCache,
+    ) {
+        let mut pen = crate::ui::call_videos::Pen {
+            font_cx,
+            cache: text_cache,
+            palette: self.theme.palette(),
+            chrome: self.theme.chrome_palette(),
+        };
+        crate::ui::call_videos::paint_marks(
+            surface,
+            &mut pen,
+            self.stage.as_ref(),
+            self.band(),
+            &*self.reads.name_of,
+        );
+    }
+
+    /// Where the video region lies: at the top of the channel region, above the list.
     fn band(&self) -> crate::ui::call_videos::Band {
         crate::ui::call_videos::Band {
-            top: self.list_height(),
+            top: Px::<View>::ZERO,
             height: self.video_band(),
             width: self.size.width,
         }
@@ -1865,6 +1941,19 @@ impl MurmureView {
         if self.busy() {
             return Consumed::Yes;
         }
+        // The video region lies at the top of the region, in its own coordinates.
+        if let InputEvent::PointerDown {
+            at,
+            button: PointerButton::Primary,
+            ..
+        } = *ev
+            && let Some(press) = self.call_press(on_screen(at))
+        {
+            // The page turns or pins, and writes nothing into the channel (`MURMURE-670`).
+            (self.reads.press_call)(press);
+            return Consumed::Yes;
+        }
+        let ev = &self.lift(ev);
         if let Some(consumed) = self.composer_input(ev) {
             self.typed();
             self.dirty = Repaint::Due;
@@ -1882,13 +1971,6 @@ impl MurmureView {
                 if self.composer.focused() {
                     self.composer.blur();
                     self.dirty = Repaint::Due;
-                }
-                if button == PointerButton::Primary
-                    && let Some(press) = self.call_press(at)
-                {
-                    // The page turns or pins, and writes nothing into the channel (`MURMURE-670`).
-                    (self.reads.press_call)(press);
-                    return Consumed::Yes;
                 }
                 if button == PointerButton::Secondary {
                     // The page's menu event follows, and opens the actions of
@@ -4598,6 +4680,7 @@ mod tests {
             page: Pos::<crate::ui::call_videos::GridPages>::new(0),
             pinned: None,
             screen: None,
+            sharer: None,
             own: Own {
                 member: None,
                 video: None,
@@ -4640,10 +4723,10 @@ mod tests {
     }
 
     /// `MURMURE-620`: while the page receives videos, the channel region draws each one in a
-    /// band between its list and its composer. Its overlay repaints at each frame. The list
-    /// gives up the height of the band, and a press in the band reaches no composer.
+    /// band at its top, above the list. Its overlay repaints at each frame. The list gives up the
+    /// height of the band and lays out under it, with the composer at the foot of the region.
     #[test]
-    fn a_received_video_draws_in_a_band_above_the_composer() {
+    fn a_received_video_draws_in_a_band_above_the_list() {
         let channel = Id::<Channel>::mint();
         let mut page = composing(channel);
         let composer = page.view.composer().band().get();
@@ -4654,17 +4737,13 @@ mod tests {
         let band = crate::ui::call_videos::band_height(page.view.size(), Some(&stage)).get();
         assert!(band > 0.0);
         assert_eq!(page.view.list_height().get(), 400.0 - composer - band);
-        let (top, bottom) = (
-            f64::from(400.0 - composer - band),
-            f64::from(400.0 - composer),
-        );
         assert_eq!(
             drawn.iter().map(|p| p.slot).collect::<Vec<_>>(),
             [Pos::new(0), Pos::new(1)]
         );
         for tile in drawn.iter().map(|p| p.dest) {
             assert!(
-                tile.y0 >= top && tile.y1 <= bottom,
+                tile.y0 >= 0.0 && tile.y1 <= f64::from(band),
                 "{tile:?} outside the band"
             );
         }
@@ -4672,16 +4751,34 @@ mod tests {
         let (full, overlay, again) = painted_videos(&mut page);
         assert!(overlay && !full, "the overlay repaints alone");
         assert_eq!(again, drawn);
-        assert!(
-            !page
-                .view
-                .in_composer(Px::<View>::new(400.0 - composer - band / 2.0)),
-            "the band is no composer"
+        // The list and the composer paint under the band.
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        page.view
+            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        assert_eq!(
+            surface.ops().first(),
+            Some(&ambre_draw::testing::DrawOp::PushTransform {
+                transform: ambre_draw::Affine::translate((0.0, f64::from(band))),
+            }),
+            "the content lies under the band"
         );
-        assert!(
-            page.view
-                .in_composer(Px::<View>::new(400.0 - composer / 2.0))
-        );
+        // A press at the foot of the region reaches the composer; one in the band does not.
+        let lifted = |y: f32| {
+            page.view.lift(&InputEvent::PointerDown {
+                at: ambre_core::Point::new(Px::<View>::new(10.0), Px::<View>::new(y)),
+                button: PointerButton::Primary,
+                mods: ModifierKeys::NONE,
+            })
+        };
+        let InputEvent::PointerDown { at, .. } = lifted(400.0 - composer / 2.0) else {
+            panic!("a press");
+        };
+        assert!(page.view.in_composer(at.y), "the foot is the composer");
+        let InputEvent::PointerDown { at, .. } = lifted(band / 2.0) else {
+            panic!("a press");
+        };
+        assert!(!page.view.in_composer(at.y), "the band is no composer");
         // The thread region shows no video region.
         page.pane.set(MurmurePane::ChannelList);
         assert!(

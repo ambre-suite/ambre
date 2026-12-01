@@ -452,6 +452,8 @@ impl AppView {
                 for picture in v.video_tiles() {
                     surface.draw_video(picture.slot, picture.dest, picture.facing);
                 }
+                // The names, the mute and the speaker ring sit over the pictures.
+                v.paint_marks(surface, font_cx, text_cache);
             }
         }
     }
