@@ -226,7 +226,10 @@ impl TrameView {
             return;
         }
         if self.outbox.flush() == SendOutcome::Disconnected {
-            self.signal_fatal("UI->Logic channel disconnected");
+            self.signal_fatal(ambre_commands::tr!(
+                "UI->Logic channel disconnected",
+                "Canal vers le fil logique d\u{e9}connect\u{e9}"
+            ));
             return;
         }
         if self

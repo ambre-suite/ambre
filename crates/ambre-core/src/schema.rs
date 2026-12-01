@@ -171,7 +171,7 @@ impl SchemaError {
 
 /// Why the schema gate refused a document, as the bus carries it. Each variant
 /// mirrors one of [`SchemaError`], without the text it carries.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SchemaRefusal {
     /// A newer client wrote the document (`SCHEMA-008`).
     DocumentTooNew {
@@ -196,36 +196,6 @@ pub enum SchemaRefusal {
     VersionUnreadable,
     /// The CRDT engine refused the bytes.
     PayloadRejected,
-}
-
-impl fmt::Display for SchemaRefusal {
-    /// The words a person reads for the refusal.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::DocumentTooNew { document, binary } => write!(
-                f,
-                "this document was written by a newer client (schema {document}, this build reads {binary}); update to open it"
-            ),
-            Self::NoMigrationPath { from } => {
-                write!(f, "no migration path from schema version {from}")
-            }
-            Self::MigrationFailed { from, to } => {
-                write!(f, "migrating schema {from} -> {to} failed")
-            }
-            Self::VersionUnreadable => {
-                f.write_str("the schema version register holds a value this build cannot read")
-            }
-            Self::PayloadRejected => f.write_str("the snapshot was rejected by the CRDT engine"),
-        }
-    }
-}
-
-/// The debug form is the words of [`fmt::Display`]: one table of words, which
-/// the Main instance carries once (`ambre-spec-budgets.md section 5`).
-impl fmt::Debug for SchemaRefusal {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt::Display::fmt(self, f)
-    }
 }
 
 /// One forward step of an application's schema registry: `from` -> `to`, run

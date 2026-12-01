@@ -137,7 +137,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         ),
         // The workbook was written by a newer client (`SCHEMA-008`). An error,
         // not a warning: nothing opened, and the remedy is not in this workbook.
-        TrameEvent::DocumentRefused { refusal } => toasts.error(refusal.to_string()),
+        TrameEvent::DocumentRefused { refusal } => toasts.error(ambre_commands::failure::schema(refusal)),
         // Part of the workbook could not be read and lost its formatting
         // (`SCHEMA-003`). The document is open and usable, so this is a
         // warning. But it must be said: a register that silently reads as
@@ -152,8 +152,9 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             covered_col,
             ..
         } => {
-            toasts.info(format!(
+            toasts.info(ambre_commands::trf!(
                 "A merge now covers a non-empty cell ({}, {}); its value is hidden until unmerge",
+                "Une fusion couvre maintenant une cellule non vide ({}, {})\u{a0}; sa valeur est masqu\u{e9}e jusqu'\u{e0} l'annulation de la fusion",
                 covered_row.get(),
                 covered_col.get()
             ));
@@ -174,13 +175,17 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         // refresh rides on the accompanying DataReset). `ui.rs` documents this
         // toast as the surface for ReplaceDone.
         TrameEvent::ReplaceDone { replaced } => {
-            toasts.info(format!("{} cells replaced", replaced.get()));
+            toasts.info(ambre_commands::trf!(
+                "{} cells replaced",
+                "{} cellules remplac\u{e9}es",
+                replaced.get()
+            ));
         }
         // Interop (`trame-import-export`): confirm an import/export finished (the
         // download itself is triggered canvas-side on ExportComplete).
         // The shared sentence (`INTEROP-007`, `INTEROP-011`).
         TrameEvent::Interop(interop) => {
-            if let Some(message) = interop.message() {
+            if let Some(message) = ambre_commands::interop::message(interop) {
                 if interop.is_warning() {
                     toasts.warning(message);
                 } else {

@@ -69,8 +69,8 @@ impl<D> Runtime<D> {
     }
 
     /// A request failed, and the relay changed nothing.
-    pub(crate) fn direct_failed(&self, requested: Id<Channel>, cause: &dyn std::fmt::Display) {
-        tracing::warn!("Logic: direct message {requested}: {cause}");
+    pub(crate) fn direct_failed(&self, requested: Id<Channel>, cause: &dyn std::fmt::Debug) {
+        tracing::warn!("Logic: direct message {requested}: {cause:?}");
         self.emit(UiEvent::DirectMessage {
             requested,
             event: DirectMessageEvent::Failed,
@@ -174,7 +174,7 @@ impl<D> Runtime<D> {
 
     /// Refuse an invite this thread did not let leave.
     pub(crate) fn refuse_invite(&self, id: Seq<Request>, cause: ambre_core::LocalFailure) {
-        tracing::warn!("Logic: invite refused: {cause}");
+        tracing::warn!("Logic: invite refused: {cause:?}");
         self.emit(UiEvent::ApiError {
             id: Some(id),
             request: ambre_bus::ApiRequest::InviteToDocument,

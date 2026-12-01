@@ -247,10 +247,13 @@ pub(crate) fn TofuDialog(
                                     .then(|| {
                                         view! {
                                             <p class="ambre-tofu-warning ambre-tofu-unproven" role="alert">
+                                                {ambre_chrome::commands::tr!(
                                                 "No provider has proven this address. Whoever set up \
                                                  the account first holds it, and may not be the person \
                                                  you mean. Compare the fingerprint with them before you \
-                                                 invite."
+                                                 invite.",
+                                                    "Aucun fournisseur n'a prouv\u{e9} cette adresse. Celui qui a cr\u{e9}\u{e9} le compte en premier la d\u{e9}tient, et ce n'est peut-\u{ea}tre pas la personne que vous pensez. Comparez l'empreinte avec elle avant d'inviter."
+                                                )}
                                             </p>
                                         }
                                     })}
@@ -258,10 +261,13 @@ pub(crate) fn TofuDialog(
                                     .then(|| {
                                         view! {
                                             <p class="ambre-tofu-warning" role="alert">
+                                                {ambre_chrome::commands::tr!(
                                                 "This user's key differs from the one you trusted before. \
                                                  A legitimate cause exists (they reinstalled and lost their \
                                                  keys), but a compromised server can also substitute keys. \
-                                                 Re-verify out of band before proceeding."
+                                                 Re-verify out of band before proceeding.",
+                                                    "La cl\u{e9} de cette personne diff\u{e8}re de celle \u{e0} laquelle vous faisiez confiance. Une cause l\u{e9}gitime existe (elle a r\u{e9}install\u{e9} et perdu ses cl\u{e9}s), mais un serveur compromis peut aussi substituer des cl\u{e9}s. Rev\u{e9}rifiez hors bande avant de continuer."
+                                                )}
                                             </p>
                                         }
                                     })}
@@ -278,9 +284,12 @@ pub(crate) fn TofuDialog(
                                     {ambre_chrome::commands::tr!("Copy fingerprint", "Copier l'empreinte")}
                                 </button>
                                 <p class="ambre-tofu-limit">
+                                    {ambre_chrome::commands::tr!(
                                     "Without out-of-band verification (in person, phone, SMS), this \
                                      protection reduces to trusting the server. Compare this fingerprint \
-                                     with the recipient over a channel the server does not control."
+                                     with the recipient over a channel the server does not control.",
+                                        "Sans v\u{e9}rification hors bande (en personne, par t\u{e9}l\u{e9}phone, par SMS), cette protection se r\u{e9}duit \u{e0} faire confiance au serveur. Comparez cette empreinte avec le destinataire par un canal que le serveur ne contr\u{f4}le pas."
+                                    )}
                                 </p>
                                 <div class="ambre-dialog-actions">
                                     // Refusal comes first: it pins nothing

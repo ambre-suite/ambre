@@ -123,7 +123,7 @@ impl TrameView {
             // too puts them on the a11y path, which is the only surface a
             // screen-reader user has for either (`SCHEMA-003`, `SCHEMA-008`).
             TrameEvent::DocumentRefused { refusal } => {
-                let words = refusal.to_string();
+                let words = ambre_commands::failure::schema(&refusal);
                 tracing::warn!("[UI] Trame refused a document: {words}");
                 self.text_input.announce(&words);
             }
@@ -274,7 +274,9 @@ impl TrameView {
                 // The chrome side (toasts / toolbar / command store) consumes the
                 // same event in the switchboard; the two never overlap.
                 Ok(UiEvent::Viewport { event, .. }) => self.dispatch_trame(event),
-                Ok(UiEvent::FatalError { cause }) => self.signal_fatal(&cause.to_string()),
+                Ok(UiEvent::FatalError { cause }) => {
+                    self.signal_fatal(ambre_commands::failure::fatal(cause))
+                }
                 // Other UiEvent variants (session, CRUD, channels...) are not yet
                 // consumed by the Trame view; ignore them for now.
                 Ok(_) => {}

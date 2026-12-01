@@ -128,7 +128,7 @@ impl TextSelection {
             };
             let author = name_of(message.author)
                 .map(ambre_core::Validated::into_string)
-                .unwrap_or_else(|| UNKNOWN_MEMBER.to_owned());
+                .unwrap_or_else(|| ambre_commands::shown(&UNKNOWN_MEMBER).to_owned());
             parts.push(format!("{author}, {}\n{words}", time_of(message.ts)));
         }
         (!parts.is_empty()).then(|| parts.join("\n\n"))
