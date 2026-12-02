@@ -1085,7 +1085,7 @@ struct KeptLogBeforeTheWriters {
     links: Vec<ambre_protocol::KeyLink>,
 }
 
-/// `SYNC-940`: the row keeps the writers of the walk, so a reload reads
+/// `SYNC-335`: the row keeps the writers of the walk, so a reload reads
 /// them back. A row of the form before the writers reads as none, and the
 /// next open walks the log again.
 #[test]

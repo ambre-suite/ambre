@@ -420,7 +420,7 @@ impl SyncState {
     /// is refused, and so is one of a log this session walked from another
     /// anchor. A chain this session already holds is the later one, and
     /// stays. So do the writers a listed name is checked against
-    /// (`SYNC-940`).
+    /// (`SYNC-335`).
     pub(crate) fn hold_kept_log(&mut self, log_document: Id<Document>, kept: ambre_bus::KeptLog) {
         let footing = crate::key_vouch::Footing::kept(log_document, &kept);
         let other_anchor = self
@@ -438,7 +438,7 @@ impl SyncState {
         }
         // A listed name of this log opens under the writers the earlier
         // walk granted, until a walk of this session replaces them. A log
-        // this session walked from another anchor keeps its own (`SYNC-940`).
+        // this session walked from another anchor keeps its own (`SYNC-335`).
         if !other_anchor && !self.walked_writers.contains_key(&log_document) {
             let writers = kept.writers.iter().copied().collect();
             self.walked_writers.insert(
@@ -898,7 +898,7 @@ mod tests {
         assert!(walk(&texts).is_ok());
     }
 
-    /// Holds `SYNC-940`. A log this client walked in an earlier session
+    /// Holds `SYNC-335`. A log this client walked in an earlier session
     /// goes to the local store with the keys its walk granted a writing
     /// role. The next session walks nothing, and a listed name of a writer
     /// opens once the store hands the kept log back. A stranger who holds

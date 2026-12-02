@@ -616,7 +616,7 @@ impl Footing {
     /// What the local store keeps of this footing. `key` is the key the
     /// checks accepted last (`SYNC-290`), and `links` the chain the log held
     /// (`SYNC-308`). `writers` are the keys its walk granted a writing role
-    /// (`SYNC-940`).
+    /// (`SYNC-335`).
     pub(crate) fn to_kept(
         self,
         key: FixedBytes<ambre_core::KeyId>,

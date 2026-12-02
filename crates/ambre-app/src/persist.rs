@@ -234,7 +234,7 @@ fn no_kept_settings(to_logic: &ShellOutbox) {
 }
 
 /// Sends every kept log of the session's user to the Sync worker, then a
-/// read of the document list behind them (`SYNC-941`).
+/// read of the document list behind them (`SYNC-336`).
 fn send_kept_logs(kept: &KeptInviters, to_logic: &ShellOutbox) {
     for command in kept.log_commands() {
         to_logic.send(command);

@@ -590,7 +590,7 @@ impl Switchboard {
             // on the active document so a late ready for a doc we already left
             // does not clear the new doc's overlay. The open walked the log,
             // so the list is read again: the header then shows the name that
-            // walk admits (`CHROME-940`).
+            // walk admits (`CHROME-363`).
             UiEvent::DocumentReady { document_id, .. } if shown.current == Some(*document_id) => {
                 effects.push(Effect::Status(ChromeStatus {
                     hydrating: false,
@@ -2153,7 +2153,7 @@ mod tests {
         );
     }
 
-    /// `CHROME-940`: the open of the routed document walked its log. The
+    /// `CHROME-363`: the open of the routed document walked its log. The
     /// document list is read again, so the header shows the name that walk
     /// admits. The ready event of another document reads nothing.
     #[test]

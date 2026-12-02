@@ -161,7 +161,7 @@ anchored log checks no author, as its deltas do.
 
 **A name opens under a writer.** A listing opens each name against the writers of the last log this
 client walked of its document (`SYNC-135`). That walk is of the session, or of an earlier session
-that kept it (`SYNC-940`). A document never walked shows no name, and the listing makes no request
+that kept it (`SYNC-335`). A document never walked shows no name, and the listing makes no request
 for its log.
 
 **Why a layout byte.** The relay keeps a blob across releases. Without the byte, an object of an

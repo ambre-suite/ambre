@@ -285,7 +285,7 @@ impl Writers {
     }
 
     /// The keys the walk granted a writing role, as a kept log holds them
-    /// (`SYNC-940`). A log with no anchor grants none: a later session never
+    /// (`SYNC-335`). A log with no anchor grants none: a later session never
     /// reads it as a log that admits every author.
     pub(crate) fn kept_keys(&self) -> Vec<FixedBytes<PublicKey>> {
         match self {

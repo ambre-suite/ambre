@@ -136,7 +136,7 @@ impl KeptInviters {
     /// Every kept log of the session's user, each as a command for the Sync
     /// worker, then a read of the document list. The listing of the session
     /// left before the logs, so it showed no name. The read after them shows
-    /// each name the kept writers admit (`SYNC-941`). With no kept log, no
+    /// each name the kept writers admit (`SYNC-336`). With no kept log, no
     /// command goes.
     pub(crate) fn log_commands(&self) -> Vec<ambre_logic::app::LogicCommand> {
         let mut commands: Vec<_> = self
@@ -354,7 +354,7 @@ mod tests {
         assert!(kept.logs().is_empty(), "a second account holds none");
     }
 
-    /// Holds `SYNC-941`. The kept logs go to the Sync worker, then one read
+    /// Holds `SYNC-336`. The kept logs go to the Sync worker, then one read
     /// of the document list follows them. That listing opens each name under
     /// the kept writers. No kept log reads nothing again.
     #[test]
