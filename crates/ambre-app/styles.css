@@ -2393,6 +2393,8 @@ body {
 .ambre-ctx-heading {
     flex: 1 1 auto;
     min-width: 0;
+    /* The mockup sets both lines on the line of its 13 px title. */
+    line-height: calc(var(--font-ui) * 1.45);
 }
 
 /* The count under the title, read from the view state (`CHROME-241`). */
@@ -2419,7 +2421,7 @@ body {
 .ambre-ctx-sections {
     flex: 1 1 auto;
     overflow: auto;
-    padding-bottom: var(--space-8);
+    padding: var(--space-2) 0 var(--space-8);
 }
 
 .ambre-ctx-section {
@@ -2439,6 +2441,7 @@ body {
     font: inherit;
     font-size: var(--font-xs);
     font-weight: 600;
+    line-height: 1.45;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     cursor: pointer;
