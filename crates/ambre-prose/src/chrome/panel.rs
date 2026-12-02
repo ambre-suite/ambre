@@ -220,7 +220,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     });
                     Some(match pressed {
                         Some(pressed) => view! {
-                            <CommandButton command=command icon=super::icon_of(command) on_command=on_command pressed=pressed labelled=labelled />
+                            <CommandButton command=command icon=super::icon_of(command) on_command=on_command pressed=Some(pressed) labelled=labelled />
                         }
                         .into_any(),
                         None => view! {
@@ -503,7 +503,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         command=command
                         icon=super::icon_of(command)
                         on_command=on_command
-                        pressed=pressed
+                        pressed=Some(pressed)
                         labelled=ambre_chrome::Labelled::Text
                     />
                 })

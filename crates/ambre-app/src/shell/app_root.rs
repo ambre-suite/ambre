@@ -36,20 +36,28 @@ pub(crate) fn palette_table(kind: DocType) -> &'static [ambre_chrome::commands::
 
 /// The creation bar of a page of `kind`: the one shared bar, over the table of
 /// that application (`CHROME-152`, `CHROME-153`). The board arms its tools
-/// through it. A page with no creation command lays out none.
+/// through it. Prose writes text as its one mode, so the bar marks it current;
+/// Trame has no mode, and marks none (`CHROME-472`). A page with no creation
+/// command lays out none.
 pub(crate) fn creation_bar(
     kind: DocType,
     tool: RwSignal<ambre_toile::ui::Tool>,
     on_command: Callback<StaticKey<Commands>>,
     cover: RwSignal<ambre_client_core::cover::Cover>,
 ) -> AnyView {
-    let resolve = match kind {
+    let (resolve, mode): (
+        fn(&ambre_chrome::commands::Command) -> Option<icondata::Icon>,
+        _,
+    ) = match kind {
         DocType::Toile => {
             return view! { <toile_chrome::ToolPalette active=tool cover=cover on_command=on_command /> }
                 .into_any();
         }
-        DocType::Prose => ambre_prose::chrome::icon_of,
-        DocType::Trame => trame_chrome::icon_of,
+        DocType::Prose => (
+            ambre_prose::chrome::icon_of,
+            Some(ambre_prose::chrome::creation_mode()),
+        ),
+        DocType::Trame => (trame_chrome::icon_of, None),
         DocType::Murmure | DocType::Settings => return ().into_any(),
     };
     view! {
@@ -58,6 +66,7 @@ pub(crate) fn creation_bar(
             resolve=resolve
             on_command=on_command
             cover=cover
+            armed=mode.map(|id| Signal::stored(Some(id)))
         />
     }
     .into_any()

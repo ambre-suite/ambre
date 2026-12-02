@@ -547,6 +547,127 @@ fn the_board_creation_bar_holds_its_tools_and_its_embeds_alone() {
     root.remove();
 }
 
+/// `CHROME-475`, `CHROME-476`: a press on the picture runs its command and
+/// arms no tool. The handler opens a picker of the pictures Prose offers, each
+/// one a type the board reads. A
+/// press on the ellipse arms the shape tool on an ellipse, and presses the
+/// ellipse alone.
+#[wasm_bindgen_test]
+async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
+    use ambre_chrome::CommandHandler;
+    use ambre_toile::chrome::{INSERT_PICTURE, ToileDialogs, ToileHandler};
+    use ambre_toile::message::ShapeKind;
+    let owner = Owner::new();
+    owner.set();
+    let active = RwSignal::new(Tool::Select);
+    let fired = RwSignal::new(None::<StaticKey<Commands>>);
+    let on_command = Callback::new(move |id| fired.set(Some(id)));
+    let root = mount_in_container(move || {
+        view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
+    });
+    assert!(click_by_aria(&root, "Insert a picture"));
+    assert_eq!(fired.get_untracked(), Some(INSERT_PICTURE));
+    assert_eq!(
+        active.get_untracked(),
+        Tool::Select,
+        "a picture arms no tool"
+    );
+
+    assert!(click_by_aria(&root, "Ellipse"));
+    assert_eq!(active.get_untracked(), Tool::Shape(ShapeKind::Ellipse));
+    leptos::task::tick().await;
+    let pressed = |label: &str| {
+        root.query_selector(&format!("[aria-label=\"{label}\"]"))
+            .unwrap()
+            .and_then(|el| el.get_attribute("aria-pressed"))
+    };
+    assert_eq!(pressed("Ellipse").as_deref(), Some("true"));
+    assert_eq!(pressed("Rectangle").as_deref(), Some("false"));
+    root.remove();
+
+    // The picker never reaches the page: a stand-in for its `click` records
+    // what it offers.
+    js_sys::Function::new_no_args(
+        "window.__ambrePicked = null; \
+         HTMLInputElement.prototype.click = function () { window.__ambrePicked = this.accept; };",
+    )
+    .call0(&wasm_bindgen::JsValue::NULL)
+    .unwrap();
+    let menu_cmd = RwSignal::new(None);
+    let handler = ToileHandler {
+        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        tool: RwSignal::new(Tool::Select),
+        menu_cmd,
+        dropped: RwSignal::new(None),
+        toasts: Toasts::new(),
+        dialogs: ToileDialogs::new(),
+    };
+    assert!(handler.on_command(INSERT_PICTURE).is_empty());
+    assert_eq!(menu_cmd.get_untracked(), None, "the view runs nothing");
+    let picked = js_sys::Reflect::get(&web_sys::window().unwrap(), &"__ambrePicked".into())
+        .unwrap()
+        .as_string();
+    let filter = ambre_chrome::FileAccept::Picture.as_attr();
+    assert_eq!(picked.as_deref(), Some(filter));
+    // Each type the filter names is one the drop gate reads.
+    for entry in filter.split(',').filter(|e| !e.starts_with('.')) {
+        assert!(ambre_toile::chrome::accepts_file(&entry.into()), "{entry}");
+    }
+}
+
+/// `CHROME-479`: the note of the board bar opens the note swatches. A pick
+/// arms the note in that colour, presses the note and tints its strip.
+#[wasm_bindgen_test]
+async fn the_note_of_the_board_bar_opens_its_swatches() {
+    use ambre_toile::ui::palette::STICKY_SWATCHES;
+    let owner = Owner::new();
+    owner.set();
+    let active = RwSignal::new(Tool::Select);
+    let root = mount_in_container(move || {
+        view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    assert!(click_by_aria(&root, "Note"));
+    leptos::task::tick().await;
+    let swatches = root
+        .query_selector_all(".ambre-color-popover button")
+        .unwrap();
+    assert_eq!(swatches.length() as usize, STICKY_SWATCHES.len());
+    let pick = *STICKY_SWATCHES.get(1).expect("a second swatch");
+    swatches
+        .item(1)
+        .unwrap()
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    leptos::task::tick().await;
+    assert_eq!(active.get_untracked(), Tool::Sticky(pick));
+    let note = root
+        .query_selector("[aria-label=\"Note\"]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(note.get_attribute("aria-pressed").as_deref(), Some("true"));
+    let strip = note
+        .query_selector(".swatch-strip")
+        .unwrap()
+        .unwrap()
+        .get_attribute("style")
+        .unwrap_or_default();
+    assert!(
+        strip.contains(&{
+            // The browser reads the colour back in its `rgb()` form.
+            let bits = pick.rgb().bits();
+            format!(
+                "rgb({}, {}, {})",
+                bits >> 16 & 0xff,
+                bits >> 8 & 0xff,
+                bits & 0xff
+            )
+        }),
+        "{strip}"
+    );
+    root.remove();
+}
+
 // -- Zoom from the palette ---------------------------------------
 
 /// `TOILE-UI-416`: the zoom-in entry of the command palette reports the
@@ -751,8 +872,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[role=\"tooltip\"]")
             .unwrap()
             .length(),
-        12,
-        "one tooltip for each tool and each embed"
+        14,
+        "one tooltip for each tool and each insert"
     );
     let hand: web_sys::HtmlElement = palette
         .query_selector("[aria-label=\"Hand\"]")

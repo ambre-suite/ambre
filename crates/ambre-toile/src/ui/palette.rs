@@ -37,6 +37,9 @@ pub const TOOL_PEN: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool
 /// Shape drag-rect (defaults to a rectangle; the kind sub-option is a local
 /// palette signal folded into `CreateElement`, `toile-tools`).
 pub const TOOL_SHAPE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.shape");
+/// The shape tool on an ellipse (`CHROME-476`): the mockup draws the ellipse
+/// as a mode of its own, beside the rectangle.
+pub const TOOL_ELLIPSE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.ellipse");
 /// Connector (anchor to anchor).
 pub const TOOL_CONNECTOR: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.connector");
 /// Freehand draw.
@@ -53,19 +56,20 @@ pub const TOOL_LASER: StaticKey<Commands> = StaticKey::<Commands>::new("toile.to
 /// Pan-only hand.
 pub const TOOL_HAND: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.hand");
 
-/// Every tool `StaticKey<Commands>`, in palette order. The `chrome::ToolPalette` renders
-/// one button per entry; the launcher intercepts these ids (UI-only intents).
+/// Every tool `StaticKey<Commands>`, in the order of the creation bar
+/// (`CHROME-473`). The launcher intercepts these ids (UI-only intents).
 pub const TOOL_COMMANDS: &[StaticKey<Commands>] = &[
     TOOL_SELECT,
-    TOOL_PEN,
+    TOOL_HAND,
     TOOL_SHAPE,
+    TOOL_ELLIPSE,
     TOOL_CONNECTOR,
     TOOL_DRAW,
-    TOOL_STICKY,
     TOOL_TEXT,
+    TOOL_STICKY,
+    TOOL_PEN,
     TOOL_COMMENT,
     TOOL_LASER,
-    TOOL_HAND,
 ];
 
 /// Map a tool `StaticKey<Commands>` to the [`Tool`] it selects, or `None` for any id that
@@ -76,6 +80,7 @@ pub fn tool_for_command(id: StaticKey<Commands>) -> Option<Tool> {
         TOOL_SELECT => Some(Tool::Select),
         TOOL_PEN => Some(Tool::Pen),
         TOOL_SHAPE => Some(Tool::Shape(ShapeKind::Rect)),
+        TOOL_ELLIPSE => Some(Tool::Shape(ShapeKind::Ellipse)),
         TOOL_CONNECTOR => Some(Tool::Connector),
         TOOL_DRAW => Some(Tool::Draw),
         // The bare command / keyboard chord arms the default sticky yellow; the
@@ -89,11 +94,15 @@ pub fn tool_for_command(id: StaticKey<Commands>) -> Option<Tool> {
     }
 }
 
-/// The tool command that arms `tool`, whatever its sub-option: any shape kind
-/// and any note colour name the one command. The creation bar reads it to
-/// press one button (`toile-tools`).
+/// The tool command that arms `tool`, whatever its sub-option. Any note colour
+/// names the one command. So does any shape kind but the ellipse, which has a
+/// mode of its own. The creation bar reads it to press one button
+/// (`toile-tools`, `CHROME-476`).
 #[must_use]
 pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
+    if tool == Tool::Shape(ShapeKind::Ellipse) {
+        return Some(TOOL_ELLIPSE);
+    }
     TOOL_COMMANDS.iter().copied().find(|&id| {
         tool_for_command(id)
             .is_some_and(|armed| std::mem::discriminant(&armed) == std::mem::discriminant(&tool))
@@ -115,9 +124,10 @@ pub const STICKY_SWATCHES: &[Rgba] = &[
     Rgba::from_bits(0xDEE2_E6FF), // grey
 ];
 
-/// Bind the bare-key tool chords into the launcher keymap. These are the de-facto
-/// whiteboard letters (V/P/R/C/D/N/T/H); `toile-tools` promises the palette click
-/// and the keyboard resolve to the same tool selection. The launcher guards them
+/// Bind the bare-key tool chords into the launcher keymap. The letters are the
+/// mockup's (V/H/R/O/A/P/T/N, `CHROME-477`), then B, M and L for the three
+/// tools it does not draw. `toile-tools` promises the palette click and the
+/// keyboard resolve to the same tool selection. The launcher guards them
 /// with [`is_editable_tag`] so a letter typed into an inline editor is not stolen.
 pub fn bind_tool_keys(keymap: &mut Keymap) {
     for &id in TOOL_COMMANDS {
@@ -335,6 +345,10 @@ mod tests {
             tool_for_command(TOOL_SHAPE),
             Some(Tool::Shape(ShapeKind::Rect))
         );
+        assert_eq!(
+            tool_for_command(TOOL_ELLIPSE),
+            Some(Tool::Shape(ShapeKind::Ellipse))
+        );
         assert_eq!(tool_for_command(TOOL_CONNECTOR), Some(Tool::Connector));
         assert_eq!(tool_for_command(TOOL_DRAW), Some(Tool::Draw));
         assert_eq!(
@@ -369,7 +383,7 @@ mod tests {
             assert_eq!(command_for_tool(tool), Some(id), "{id:?}");
         }
         assert_eq!(
-            command_for_tool(Tool::Shape(ShapeKind::Ellipse)),
+            command_for_tool(Tool::Shape(ShapeKind::Triangle)),
             Some(TOOL_SHAPE)
         );
     }
@@ -383,15 +397,16 @@ mod tests {
         // DOM.
         let cases = [
             ('v', TOOL_SELECT, Tool::Select),
-            ('p', TOOL_PEN, Tool::Pen),
+            ('h', TOOL_HAND, Tool::Hand),
             ('r', TOOL_SHAPE, Tool::Shape(ShapeKind::Rect)),
-            ('c', TOOL_CONNECTOR, Tool::Connector),
-            ('d', TOOL_DRAW, Tool::Draw),
-            ('n', TOOL_STICKY, Tool::Sticky(STICKY_DEFAULT_FILL)),
+            ('o', TOOL_ELLIPSE, Tool::Shape(ShapeKind::Ellipse)),
+            ('a', TOOL_CONNECTOR, Tool::Connector),
+            ('p', TOOL_DRAW, Tool::Draw),
             ('t', TOOL_TEXT, Tool::Text),
+            ('n', TOOL_STICKY, Tool::Sticky(STICKY_DEFAULT_FILL)),
+            ('b', TOOL_PEN, Tool::Pen),
             ('m', TOOL_COMMENT, Tool::Comment),
             ('l', TOOL_LASER, Tool::Laser),
-            ('h', TOOL_HAND, Tool::Hand),
         ];
         for (c, id, tool) in cases {
             let chord = KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::new(c)));
@@ -406,15 +421,16 @@ mod tests {
         // the keyboard).
         let mut keymap = Keymap::new();
         bind_tool_keys(&mut keymap);
-        let mut ids: Vec<StaticKey<Commands>> = ['v', 'p', 'r', 'c', 'd', 'n', 't', 'm', 'l', 'h']
-            .into_iter()
-            .filter_map(|c| {
-                keymap.resolve(KeyBinding::new(
-                    ModifierKeys::NONE,
-                    Key::Char(KeyChar::new(c)),
-                ))
-            })
-            .collect();
+        let mut ids: Vec<StaticKey<Commands>> =
+            ['v', 'h', 'r', 'o', 'a', 'p', 't', 'n', 'b', 'm', 'l']
+                .into_iter()
+                .filter_map(|c| {
+                    keymap.resolve(KeyBinding::new(
+                        ModifierKeys::NONE,
+                        Key::Char(KeyChar::new(c)),
+                    ))
+                })
+                .collect();
         assert_eq!(ids.len(), TOOL_COMMANDS.len());
         ids.sort_by_key(|id| id.as_str());
         ids.dedup();

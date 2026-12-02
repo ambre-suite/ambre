@@ -13,7 +13,7 @@
 // ============================================================================
 
 use crate::message::ToileCommand;
-use ambre_chrome::{CommandHandler, KeyRoute, Openness, ShellAction, Toasts};
+use ambre_chrome::{CommandHandler, FileAccept, KeyRoute, Openness, ShellAction, Toasts};
 use ambre_core::{Commands, StaticKey};
 use ambre_draw::Point;
 use leptos::prelude::*;
@@ -25,7 +25,9 @@ use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
 use crate::ui::palette::tool_for_command;
 
-use super::{EMBED_DOC, EMBED_WEB, FIND, IMPORT_FILE, LINK_SET, PALETTE, SAVE_SEALED_FILE};
+use super::{
+    EMBED_DOC, EMBED_WEB, FIND, IMPORT_FILE, INSERT_PICTURE, LINK_SET, PALETTE, SAVE_SEALED_FILE,
+};
 
 /// The open state and the typed text of Toile's three choosers: a web embed,
 /// a document embed and a link (`TOILE-087`, `TOILE-086`, `toile-links`).
@@ -97,7 +99,10 @@ impl CommandHandler for ToileHandler {
             FIND => self.find.set(FindPanelState::Open),
             // The file dialog is the board's (`TOILE-IO-020`): the board learns
             // of the file only once its bytes are read.
-            IMPORT_FILE => open_import_picker(self.dropped, self.toasts),
+            IMPORT_FILE => open_picker(Picker::Import, self.dropped, self.toasts),
+            // The picture lands as an import does, in the middle of the
+            // viewport (`CHROME-475`).
+            INSERT_PICTURE => open_picker(Picker::Picture, self.dropped, self.toasts),
             EMBED_WEB => {
                 dialogs.embed_web_text.set(String::new());
                 dialogs.embed_web_error.set(None);
@@ -174,10 +179,30 @@ pub fn import_dropped_file(
     read_file_into(file, Some(at), dropped, toasts);
 }
 
+/// The two file pickers of the board: every format it imports, or the
+/// pictures alone that the creation bar asks for (`CHROME-475`).
+#[derive(Clone, Copy)]
+enum Picker {
+    Import,
+    Picture,
+}
+
+impl Picker {
+    /// The `accept` attribute of the picker, for the call into the DOM. The
+    /// picture filter is the one Prose offers, so the two pickers agree.
+    const fn accept(self) -> &'static str {
+        match self {
+            Self::Import => IMPORT_ACCEPT,
+            Self::Picture => FileAccept::Picture.as_attr(),
+        }
+    }
+}
+
 /// Open a transient `<input type="file">` for a board import (`TOILE-IO-020`).
-/// The picker offers what the board reads and nothing else. A file picked this
-/// way has no drop point, so the view lands it in the middle of the viewport.
-fn open_import_picker(dropped: RwSignal<Option<DroppedFile>>, toasts: Toasts) {
+/// The picker offers what `picker` names, each one a type the board reads. A
+/// file picked this way has no drop point, so the view lands it in the middle
+/// of the viewport.
+fn open_picker(picker: Picker, dropped: RwSignal<Option<DroppedFile>>, toasts: Toasts) {
     let Some(input) = document()
         .create_element("input")
         .ok()
@@ -186,10 +211,10 @@ fn open_import_picker(dropped: RwSignal<Option<DroppedFile>>, toasts: Toasts) {
         return;
     };
     input.set_type("file");
-    let _ = input.set_attribute("accept", IMPORT_ACCEPT);
-    let picker = input.clone();
+    let _ = input.set_attribute("accept", picker.accept());
+    let chooser = input.clone();
     let onchange = Closure::<dyn FnMut()>::new(move || {
-        if let Some(file) = picker.files().and_then(|fs| fs.get(0)) {
+        if let Some(file) = chooser.files().and_then(|fs| fs.get(0)) {
             read_file_into(file, None, dropped, toasts);
         }
     });

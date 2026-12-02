@@ -413,28 +413,51 @@ body {
 
 /* The creation bar (`CHROME-152`, `CHROME-153`): one bar of what a page can
    add, the same in Prose, Trame and Toile. It floats centred at the bottom of
-   the content cell, so a context panel on either side covers none of it. */
+   the content cell, so a context panel on either side covers none of it. The
+   sizes are the mockup's (`CHROME-470`): buttons of 36 px in a bar of 48 px,
+   corners of 11 px. No token of the scale holds 5, 7, 11 or 36 px. */
 .ambre-creation-bar {
     position: absolute;
     left: 50%;
-    bottom: var(--space-6);
+    bottom: var(--space-7);
     transform: translateX(-50%);
     z-index: 60;
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-2);
+    padding: 5px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-low);
+    border-radius: 11px;
+    box-shadow: var(--shadow-mid);
 }
 
-/* A rule between two groups of the bar, as the board's tools and its embeds. */
+/* `[data-size]` outweighs the sizes and the ghost look of the toolkit, which
+   the sheet sets further down. */
+.ambre-creation-bar .ambre-icon-button[data-size] {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    color: var(--text);
+}
+
+.ambre-creation-bar .ambre-icon-button:hover {
+    background: var(--surface-2);
+}
+
+/* The current mode sits on the accent itself, not its soft tint
+   (`CHROME-471`). */
+.ambre-creation-bar .ambre-icon-button[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+/* The one rule of the bar, before the board's tools the mockup does not draw
+   (`CHROME-474`). */
 .ambre-creation-bar .sep {
     width: 1px;
-    align-self: stretch;
-    margin: var(--space-1) var(--space-2);
+    height: var(--space-10);
+    margin: 0 3px;
     background: var(--border);
 }
 
@@ -442,7 +465,7 @@ body {
    rather than hanging under it. */
 .ambre-creation-bar .ambre-tip {
     margin-top: 0;
-    transform: translate(-50%, calc(-100% - var(--control-lg) - var(--space-3)));
+    transform: translate(-50%, calc(-100% - 36px - var(--space-3)));
 }
 
 /* The format bar over a selection (`CHROME-105`), which Prose and Murmure hand

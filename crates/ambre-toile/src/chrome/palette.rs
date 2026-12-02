@@ -1,8 +1,9 @@
 // ambre-toile/src/chrome/palette.rs
 // ============================================================================
 // The board's creation bar (`toile-tools`, `CHROME-152`), wasm-only. The board
-// lays out the shared `ambre_chrome::CreationBar` over its own table: the
-// tools of the pointer, then the two embeds. Exactly one tool reads pressed:
+// lays out the shared `ambre_chrome::CreationBar` over its own table. The nine
+// modes of the mockup come first, then a rule and what the mockup does not
+// draw (`CHROME-473`, `CHROME-474`). Exactly one tool reads pressed:
 // the shared `RwSignal<Tool>` names it. A press on a tool arms it, and a
 // press on an embed runs its command.
 //
@@ -26,7 +27,9 @@ use wasm_bindgen::JsCast;
 
 use crate::ui::Tool;
 use crate::ui::commands as registry;
-use crate::ui::palette::{STICKY_SWATCHES, TOOL_STICKY, command_for_tool, tool_for_command};
+use crate::ui::palette::{
+    STICKY_SWATCHES, TOOL_PEN, TOOL_STICKY, command_for_tool, tool_for_command,
+};
 
 use super::icons;
 
@@ -145,8 +148,9 @@ pub fn ToolPalette(
             resolve=|command| command.icon.and_then(icons::resolve)
             on_command=run
             cover=cover
-            armed=armed
+            armed=Some(armed)
             slots=vec![sticky]
+            rule_before=TOOL_PEN
         />
     }
 }

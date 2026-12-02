@@ -261,6 +261,23 @@ struct CreationEdges {
     reaches: Vec<String>,
     /// The box the bar published of itself (`CHROME-171`).
     covered: Option<ambre_client_core::cover::Covered>,
+    /// Each button of the bar, in order: its box, its `aria-pressed` and its
+    /// ground.
+    buttons: Vec<CreationButton>,
+    /// For each rule of the bar, how many buttons come before it.
+    rules: Vec<usize>,
+    /// The computed corner radius of the bar.
+    radius: String,
+    /// The accent of the theme, as a computed colour.
+    accent: String,
+}
+
+/// One button of the creation bar, as the browser lays it out.
+struct CreationButton {
+    width: f64,
+    height: f64,
+    pressed: Option<String>,
+    ground: String,
 }
 
 /// Lay out the creation bar of a page of `kind` in the content cell, as the
@@ -344,7 +361,46 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
         .filter_map(|node| node.dyn_into::<web_sys::Element>().ok())
         .filter_map(|el| el.get_attribute("data-reach"))
         .collect();
+    let style = |el: &web_sys::Element| {
+        frame
+            .content_window()
+            .unwrap()
+            .get_computed_style(el)
+            .unwrap()
+            .unwrap()
+    };
+    let parts = bar.query_selector_all(".ambre-icon-button, .sep").unwrap();
+    let (mut buttons, mut rules) = (Vec::new(), Vec::new());
+    for el in (0..parts.length())
+        .filter_map(|i| parts.item(i))
+        .filter_map(|node| node.dyn_into::<web_sys::Element>().ok())
+    {
+        if el.class_list().contains("sep") {
+            rules.push(buttons.len());
+            continue;
+        }
+        let rect = el.get_bounding_client_rect();
+        buttons.push(CreationButton {
+            width: rect.width(),
+            height: rect.height(),
+            pressed: el.get_attribute("aria-pressed"),
+            ground: style(&el).get_property_value("background-color").unwrap(),
+        });
+    }
+    let probe = inner.create_element("span").unwrap();
+    probe
+        .set_attribute("style", "background-color:var(--accent)")
+        .unwrap();
+    inner.body().unwrap().append_child(&probe).unwrap();
+    let accent = style(&probe)
+        .get_property_value("background-color")
+        .unwrap();
+    let radius = style(&bar).get_property_value("border-radius").unwrap();
     let edges = CreationEdges {
+        buttons,
+        rules,
+        radius,
+        accent,
         canvas: inner
             .query_selector(".ambre-content")
             .unwrap()
@@ -359,6 +415,60 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
     drop(handle);
     frame.remove();
     edges
+}
+
+/// `CHROME-470`, `CHROME-471`, `CHROME-472`, `CHROME-474`: under the shell
+/// stylesheet each bar takes the sizes of the mockup. Prose marks text and
+/// Toile marks Select on the accent, and Trame marks no mode. Toile alone draws
+/// one rule, after the nine modes of the mockup.
+#[wasm_bindgen_test]
+async fn the_creation_bar_takes_the_shape_of_the_mockup() {
+    use ambre_bus::DocType;
+    for kind in [DocType::Prose, DocType::Trame, DocType::Toile] {
+        let edges = creation_edges(kind, ambre_chrome::DockSide::Right).await;
+        assert!(!edges.buttons.is_empty(), "{kind:?}");
+        assert!(
+            (edges.bar.height() - 48.0).abs() < 0.5,
+            "{kind:?}: a bar of 48 px, read {}",
+            edges.bar.height()
+        );
+        assert_eq!(edges.radius, "11px", "{kind:?}");
+        for (i, b) in edges.buttons.iter().enumerate() {
+            assert!(
+                (b.width - 36.0).abs() < 0.5 && (b.height - 36.0).abs() < 0.5,
+                "{kind:?}: button {i} is {} x {}",
+                b.width,
+                b.height
+            );
+        }
+        let pressed: Vec<Option<&str>> =
+            edges.buttons.iter().map(|b| b.pressed.as_deref()).collect();
+        match kind {
+            DocType::Trame => assert!(pressed.iter().all(Option::is_none), "{pressed:?}"),
+            _ => {
+                assert_eq!(pressed.first(), Some(&Some("true")), "{kind:?}");
+                assert!(
+                    pressed.iter().skip(1).all(|p| *p == Some("false")),
+                    "{kind:?}: {pressed:?}"
+                );
+            }
+        }
+        for (i, b) in edges.buttons.iter().enumerate() {
+            let on = b.pressed.as_deref() == Some("true");
+            assert_eq!(
+                b.ground == edges.accent,
+                on,
+                "{kind:?}: button {i} on {} against the accent {}",
+                b.ground,
+                edges.accent
+            );
+        }
+        let rules: &[usize] = match kind {
+            DocType::Toile => &[9],
+            _ => &[],
+        };
+        assert_eq!(edges.rules, rules, "{kind:?}");
+    }
 }
 
 /// `CHROME-153`: Prose, Trame and Toile each lay out the one creation bar.

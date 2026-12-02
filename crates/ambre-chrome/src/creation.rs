@@ -39,65 +39,53 @@ pub struct CreationSlot {
 
 /// The creation bar of a page. `table` is the whole table of the booted
 /// application, and the bar keeps its creation entries alone. `resolve` gives
-/// the glyph of a command. `armed` names the tool the next press takes, which
-/// reads pressed. A rule separates two groups of the table. A table that homes
-/// nothing in the bar lays out no bar, and covers nothing.
+/// the glyph of a command. `armed` names the current mode, which reads pressed
+/// on the accent (`CHROME-471`). The bar draws one rule, before the command
+/// `rule_before` names, and no other: the mockup draws none in Prose and
+/// Trame (`CHROME-474`). A table that homes nothing in the bar lays out no
+/// bar, and covers nothing.
 #[component]
 pub fn CreationBar(
     table: &'static [Command],
     resolve: fn(&Command) -> Option<icondata::Icon>,
     on_command: Callback<StaticKey<Commands>>,
     cover: RwSignal<Cover>,
-    #[prop(optional, into)] armed: Option<Signal<Option<StaticKey<Commands>>>>,
+    #[prop(optional_no_strip)] armed: Option<Signal<Option<StaticKey<Commands>>>>,
     #[prop(optional)] slots: Vec<CreationSlot>,
+    #[prop(optional)] rule_before: Option<StaticKey<Commands>>,
 ) -> impl IntoView {
     let entries = creation_entries(table);
     let node = NodeRef::<html::Div>::new();
     crate::cover::watch_fixed(node, Surface::CreationBar, cover);
-    let first = entries.first().map(|c| c.category);
     let buttons = entries
         .iter()
-        .scan(first, |last, &command| {
-            let rule =
-                (*last != Some(command.category)).then(|| view! { <span class="sep"></span> });
-            *last = Some(command.category);
+        .map(|&command| {
             let id = command.id;
+            let rule = (rule_before == Some(id)).then(|| view! { <span class="sep"></span> });
             let slot = slots
                 .iter()
                 .find(|s| s.command == id)
                 .map(|s| s.view.clone());
+            // A bar with no current mode sets no `aria-pressed` at all, as
+            // the mockup marks no button of Trame.
+            let pressed = armed.map(|armed| {
+                Signal::derive(move || crate::Pressed::from_bool(armed.get() == Some(id)))
+            });
             let button = match slot {
                 Some(view) => view.run(),
-                None => match armed {
-                    Some(armed) => {
-                        let pressed = Signal::derive(move || {
-                            crate::Pressed::from_bool(armed.get() == Some(id))
-                        });
-                        view! {
-                            <crate::CommandButton
-                                command=command
-                                icon=resolve(command)
-                                on_command=on_command
-                                pressed=pressed
-                                size=crate::ControlSize::Large
-                                look=crate::IconLook::Ghost
-                            />
-                        }
-                        .into_any()
-                    }
-                    None => view! {
-                        <crate::CommandButton
-                            command=command
-                            icon=resolve(command)
-                            on_command=on_command
-                            size=crate::ControlSize::Large
-                            look=crate::IconLook::Ghost
-                        />
-                    }
-                    .into_any(),
-                },
+                None => view! {
+                    <crate::CommandButton
+                        command=command
+                        icon=resolve(command)
+                        on_command=on_command
+                        pressed=pressed
+                        size=crate::ControlSize::Large
+                        look=crate::IconLook::Ghost
+                    />
+                }
+                .into_any(),
             };
-            Some(view! { {rule} {button} })
+            view! { {rule} {button} }
         })
         .collect_view();
     (!entries.is_empty()).then(|| {

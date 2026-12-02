@@ -662,6 +662,14 @@ fn bar_prompt(
     }
 }
 
+/// The current mode of the creation bar of the page: the keyboard writes text
+/// (`CHROME-472`). The page has no other mode, so the bar marks it always.
+/// The launcher asks here, and names no command id of the page (`ARCH-018`).
+#[must_use]
+pub const fn creation_mode() -> ambre_core::StaticKey<ambre_core::Commands> {
+    crate::commands::INSERT_TEXT
+}
+
 /// The glyph a command of the page declares, resolved to its asset.
 #[must_use]
 pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
@@ -706,7 +714,7 @@ pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
                         command=command
                         icon=icon_of(command)
                         on_command=on_command
-                        pressed=Signal::derive(|| Pressed::On)
+                        pressed=Some(Signal::derive(|| Pressed::On))
                         labelled=ambre_chrome::Labelled::Text
                     />
                 </span>

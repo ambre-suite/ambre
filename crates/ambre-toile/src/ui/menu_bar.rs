@@ -74,6 +74,10 @@ pub const EMBED_WEB: StaticKey<Commands> = StaticKey::<Commands>::new("toile.fil
 /// the same reason: only the launcher knows which documents this user may open,
 /// so only it can offer the list.
 pub const EMBED_DOC: StaticKey<Commands> = StaticKey::<Commands>::new("toile.file.embed_doc");
+/// Put a picture on the board through a picker of pictures alone
+/// (`CHROME-475`). A UI-only intent, like [`IMPORT_FILE`]: the board learns of
+/// the picture only once its bytes are read, and places it as an import.
+pub const INSERT_PICTURE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.insert.picture");
 /// Put a link on the selected element (`TOILE-066`). A UI-only intent: the
 /// shell owns the chooser, because two of the three targets are things only it
 /// can offer. Those are an address it validates like an embed's, and the
@@ -138,6 +142,7 @@ pub const MENU_BAR_COMMANDS: &[StaticKey<Commands>] = &[
     IMPORT_FILE,
     EMBED_WEB,
     EMBED_DOC,
+    INSERT_PICTURE,
     LINK_SET,
     LINK_CLEAR,
     EXPORT_SVG,
