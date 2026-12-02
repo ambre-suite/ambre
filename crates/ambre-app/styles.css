@@ -2065,7 +2065,6 @@ body {
 
 .murmure-call-pill .ambre-icon-button.murmure-call-leave,
 .murmure-call-pill .ambre-icon-button.murmure-call-leave:hover {
-    display: inline-flex;
     gap: var(--space-3);
     width: auto;
     height: var(--control);
