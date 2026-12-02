@@ -2018,9 +2018,7 @@ body {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-1);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--success) 16%, var(--surface));
 }
 
 .murmure-call-clock {
@@ -2082,6 +2080,129 @@ body {
 .murmure-call-pill .ambre-icon-button.murmure-call-leave > svg {
     width: var(--icon);
     height: var(--icon);
+}
+
+/* A phone keeps the fill alone of the call pill, as a ghost icon between the
+   name and the members (MURMURE-906). The clock, the media toggles, the
+   people, Leave, the pages and the devices wait for the phone width; under it
+   the round controls of a filled call hold them (MURMURE-903). The narrow
+   layout is the base, so the wider widths show the rest (CHROME-031). */
+.murmure-call-pill {
+    padding: 0;
+    background: transparent;
+}
+
+.murmure-call-pill .murmure-call-clock,
+.murmure-call-pill .murmure-call-mute,
+.murmure-call-pill .murmure-call-camera,
+.murmure-call-pill .murmure-call-share,
+.murmure-call-pill .murmure-call-roster,
+.murmure-call-pill .ambre-icon-button.murmure-call-leave,
+.murmure-channel-header .murmure-call-pages,
+.murmure-channel-header .murmure-call-devices {
+    display: none;
+}
+
+.murmure-call-pill .ambre-icon-button.murmure-call-fill {
+    width: 38px;
+    height: 38px;
+}
+
+/* The fill of a phone reads its state from its icon alone, on no ground. */
+.murmure-call-pill .ambre-icon-button.murmure-call-fill[aria-pressed="true"] {
+    background: transparent;
+    color: var(--text);
+}
+
+@media (min-width: 600px) {
+    .murmure-call-pill {
+        padding: var(--space-1);
+        background: color-mix(in srgb, var(--success) 16%, var(--surface));
+    }
+
+    .murmure-call-pill .murmure-call-clock,
+    .murmure-channel-header .murmure-call-pages {
+        display: inline-flex;
+    }
+
+    .murmure-call-pill .murmure-call-mute,
+    .murmure-call-pill .murmure-call-camera,
+    .murmure-call-pill .murmure-call-share,
+    .murmure-call-pill .murmure-call-roster,
+    .murmure-channel-header .murmure-call-devices {
+        display: inline-grid;
+    }
+
+    .murmure-call-pill .ambre-icon-button.murmure-call-leave {
+        display: inline-flex;
+    }
+
+    .murmure-call-pill .ambre-icon-button.murmure-call-fill {
+        width: var(--control-lg);
+        height: var(--control-lg);
+    }
+
+    .murmure-call-pill .ambre-icon-button.murmure-call-fill[aria-pressed="true"] {
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+}
+
+/* The round call controls of a filled call on a phone, on the stage at the
+   foot of the region the video region keeps for them (MURMURE-903): 52 px
+   buttons on the ground of the page, hang up on the error ink. */
+.murmure-call-dock {
+    display: none;
+}
+
+.murmure-call-dock.murmure-call-dock-shown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 80px;
+    display: flex;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 10px 0 18px;
+    pointer-events: none;
+}
+
+.murmure-call-dock.murmure-call-dock-shown ~ .murmure-composer-bar[data-region="channel"] {
+    display: none;
+}
+
+.murmure-call-dock-row {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.murmure-call-dock-row .ambre-icon-button,
+.murmure-call-dock-row .ambre-icon-button:hover,
+.murmure-call-dock-row .ambre-icon-button[aria-pressed="true"] {
+    border-color: transparent;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-mid);
+}
+
+.murmure-call-dock-row .ambre-icon-button > svg {
+    width: 20px;
+    height: 20px;
+}
+
+.murmure-call-dock-row .ambre-icon-button.murmure-call-mute[aria-pressed="true"] {
+    color: var(--error);
+}
+
+.murmure-call-dock-row .ambre-icon-button.murmure-call-hang-up,
+.murmure-call-dock-row .ambre-icon-button.murmure-call-hang-up:hover {
+    background: var(--error);
+    color: var(--on-accent);
 }
 
 /* The alert of a call that rings on the page (the Murmure calls spec, the ring). It floats
@@ -5916,10 +6037,31 @@ body {
     display: none;
 }
 
+/* The pill of a phone tints hang up darker on its green ground, as the
+   phone mockup does; the bubble paints it red (MURMURE-907, MURMURE-796). */
 .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {
-    border-color: var(--error);
-    background: var(--error);
+    border-color: transparent;
+    background: color-mix(in srgb, #000 20%, transparent);
     color: var(--on-accent);
+}
+
+/* The phone of the pill, before the channel. The bubble shows none. */
+.murmure-float-phone {
+    display: inline-grid;
+    place-items: center;
+    margin-right: var(--space-2);
+}
+
+.murmure-float-phone > svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+@media (min-width: 600px) {
+    .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {
+        border-color: var(--error);
+        background: var(--error);
+    }
 }
 
 /* The follow banner, over the top of the content while the member follows a

@@ -120,10 +120,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-621` | `OBS` | While the page is in no call, the channel region MUST show no video region. | this spec section 3, the video region | `ambre_murmure::ui::view::tests::no_video_shows_no_video_region` -- the region comes with the call and goes with its end; `ambre_murmure::ui::call_videos::tests::no_call_takes_no_band_and_a_short_region_keeps_its_list` | none | verified |
 | `MURMURE-727` | `OBS` | While the page is in a call, the channel region of another channel MUST show no video region. | this spec section 3, away from the channel of the call; `MURMURE-696` | `ambre_app::call_stage::tests::another_channel_shows_no_video_region` -- wasm tier | none | verified |
 | `MURMURE-651` | `OBS` | During a call, the video region MUST show a tile for each participant of the page it shows: its picture while a video of it arrives, else its initials, and its name below. | this spec section 3, the video region; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-084`) | `ambre_murmure::ui::call_videos::tests::each_participant_of_the_page_takes_a_tile`; `ambre_murmure::ui::call_videos::tests::a_tile_without_video_shows_the_initials_and_each_tile_its_name`; `ambre_murmure::ui::call_volumes::tests::a_video_slot_follows_the_member_of_its_sender`; `ambre_call::tests::a_video_slot_tells_the_page_of_each_new_sender_once`; `ambre_murmure::ui::view::tests::no_video_shows_no_video_region` -- a call with every camera off shows its region | none | verified |
-| `MURMURE-652` | `OBS` | In the fill grid and in the strip of the scene, the member's own tile MUST take the last place, at the size of each other tile. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::the_fill_grid_ends_on_the_own_tile_at_the_size_of_every_cell`; `ambre_murmure::ui::call_videos::tests::a_screen_or_a_pin_widened_lays_out_the_scene` -- the own tile last in the strip, at either width | none | verified |
-| `MURMURE-684` | `OBS` | In the band, the member's own tile MUST sit apart from the other tiles, at the end of the band, smaller than each of them. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
+| `MURMURE-652` | `OBS` | Over the phone width, in the fill grid and in the strip of the scene, the member's own tile MUST take the last place, at the size of each other tile. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::the_fill_grid_ends_on_the_own_tile_at_the_size_of_every_cell`; `ambre_murmure::ui::call_videos::tests::a_screen_or_a_pin_widened_lays_out_the_scene` -- the own tile last in the strip on a desktop | none | verified |
+| `MURMURE-684` | `OBS` | Over the phone width, in the band, the member's own tile MUST sit apart from the other tiles, at the end of the band, smaller than each of them. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
 | `MURMURE-685` | `OBS` | The member's own tile MUST mark a mute of the member. | this spec section 3, the video region; `ZK-025` | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
-| `MURMURE-686` | `OBS` | In the fill grid, the video region MUST lay out the tiles of the page and the member's own tile in the count of columns that gives the largest tiles. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::the_fill_grid_ends_on_the_own_tile_at_the_size_of_every_cell` -- four by three on a desktop, three by three on a phone | none | verified |
+| `MURMURE-686` | `OBS` | Over the phone width, in the fill grid, the video region MUST lay out the tiles of the page and the member's own tile in the count of columns that gives the largest tiles. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::the_fill_grid_ends_on_the_own_tile_at_the_size_of_every_cell` -- four by three on a desktop | none | verified |
 | `MURMURE-687` | `OBS` | While the call is widened and receives a screen or holds a pin, the video region MUST lay out the scene: the screen, else the pinned tile, across the region, with the other tiles in a strip beside it. | this spec section 3, the video region; `MURMURE-629` | `ambre_murmure::ui::call_videos::tests::a_screen_or_a_pin_widened_lays_out_the_scene` | none | verified |
 | `MURMURE-688` | `OBS` | While a participant on another page speaks, the arrow toward that page MUST be marked. | this spec section 3, the video region; `MURMURE-653` | `ambre_murmure::ui::call_videos::tests::a_speaker_on_another_page_marks_the_arrow_toward_it` | none | verified |
 | `MURMURE-656` | `OBS` | While the camera of the member goes into the call, its own tile MUST draw its picture, mirrored. | this spec section 3, the video region; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`, `CALL-100`) | `ambre_murmure::ui::call_videos::tests::the_own_tile_draws_the_camera_mirrored_while_it_is_on`; `ambre_canvas::video::tests::a_mirrored_picture_swaps_its_left_and_right`; `ambre_app::call_stage::tests::the_own_camera_reaches_the_render_runtime_while_it_is_on` -- wasm tier: the track of the camera reaches the render runtime and leaves it once the camera stops | none | verified |
@@ -173,8 +173,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-657` | `POST` | During a call, the fill button MUST widen the video region to the whole height above the composer, and a second press MUST bring back the band. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::a_filled_call_takes_the_whole_height_above_the_composer`; `ambre_murmure::ui::view::tests::a_filled_call_leaves_the_list_no_height_and_keeps_the_composer`; `ambre_app::shell::murmure_regions::the_fill_button_names_itself_and_widens_the_call` -- wasm tier: a press widens the call and a second shrinks it | none | verified |
-| `MURMURE-658` | `FRAME` | Widening the call or bringing back the band MUST NOT write into the channel, and MUST leave the composer in place. | this spec section 3, the video region; `ZK-025` | `ambre_murmure::ui::view::tests::a_filled_call_leaves_the_list_no_height_and_keeps_the_composer` -- the composer still takes a press; structural -- the fill button runs `toggle_fill` of the page, which sets a signal of the page and posts nothing to a worker | none | verified |
+| `MURMURE-657` | `POST` | Over the phone width, during a call, the fill button MUST widen the video region to the whole height above the composer, and a second press MUST bring back the band. | this spec section 3, the video region | `ambre_murmure::ui::call_videos::tests::a_filled_call_takes_the_whole_height_above_the_composer`; `ambre_murmure::ui::view::tests::a_filled_call_leaves_the_list_no_height_and_keeps_the_composer`; `ambre_app::shell::murmure_regions::the_fill_button_names_itself_and_widens_the_call` -- wasm tier: a press widens the call and a second shrinks it | none | verified |
+| `MURMURE-658` | `FRAME` | Widening the call or bringing back the band MUST NOT write into the channel. Over the phone width, it MUST leave the composer in place. | this spec section 3, the video region; `ZK-025` | `ambre_murmure::ui::view::tests::a_filled_call_leaves_the_list_no_height_and_keeps_the_composer` -- the composer still takes a press; structural -- the fill button runs `toggle_fill` of the page, which sets a signal of the page and posts nothing to a worker | none | verified |
 
 ### 1.15 Widen the call on a screen
 
@@ -210,16 +210,30 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-808` | `OBS` | In the band, the video region MUST lay its tiles on the ground of the stage, each tile rounded, as tall as the band past its margins and 200 pixels wide at most, centred across the band, the own tile at its right end on the foot of the row. | this spec section 3, the look of a call; `MURMURE-684` | `ambre_murmure::ui::call_videos::tests::the_band_lays_rounded_tiles_on_the_stage` | none | verified |
+| `MURMURE-808` | `OBS` | Over the phone width, in the band, the video region MUST lay its tiles on the ground of the stage, each tile rounded, as tall as the band past its margins and 200 pixels wide at most, centred across the band, the own tile at its right end on the foot of the row. | this spec section 3, the look of a call; `MURMURE-684` | `ambre_murmure::ui::call_videos::tests::the_band_lays_rounded_tiles_on_the_stage` | none | verified |
 | `MURMURE-809` | `OBS` | Each tile MUST name its member on a chip at the left of its foot, and the own tile MUST read `You` on a chip at the right of its foot. The chips MUST paint over the picture of the tile. | this spec section 3, the look of a call; `MURMURE-651` | `ambre_murmure::ui::call_videos::tests::each_tile_names_its_member_on_a_chip_over_its_picture`; structural -- `ambre_app::host::AppView::paint_overlay` draws the videos, then the marks of the view, and the overlay pass of the render runtime draws each quad pushed after the first picture over the pictures | none | verified |
 | `MURMURE-810` | `OBS` | A tile without video MUST show the initials of its member in white, on a round face of the peer colour of the member, in the middle of the tile. | this spec section 3, the look of a call; `MURMURE-651`; `PRESENCE-006` | `ambre_murmure::ui::call_videos::tests::a_tile_without_video_shows_its_initials_on_a_round_face` | none | verified |
 | `MURMURE-811` | `OBS` | The outline of a speaker MUST be a ring of the success ink around its tile, inside a faint halo of that ink. | this spec section 3, the look of a call; `MURMURE-653` | `ambre_murmure::ui::call_videos::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the ring on the frame of the tile, and the halo around it | none | verified |
 | `MURMURE-812` | `OBS` | The mark of a mute on the own tile MUST be a square of the error ink at the top left of the tile, with a microphone struck out in white. | this spec section 3, the look of a call; `MURMURE-685` | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
-| `MURMURE-813` | `OBS` | During a call, the header of the channel of the call MUST hold the call controls on one pill of a faint tint of the success ink: the time since the call started beside a live dot, mute, the camera, the share, the fill, the people with the count of the participants, and `Leave` on the ground of an error. | this spec section 3, the look of a call; `MURMURE-603` | `ambre_app::shell::murmure_regions::the_header_groups_the_call_on_one_pill` -- wasm tier: the order, the time, the count and the ground of `Leave` | none | verified |
+| `MURMURE-813` | `OBS` | Over the phone width, during a call, the header of the channel of the call MUST hold the call controls on one pill of a faint tint of the success ink: the time since the call started beside a live dot, mute, the camera, the share, the fill, the people with the count of the participants, and `Leave` on the ground of an error. | this spec section 3, the look of a call; `MURMURE-603` | `ambre_app::shell::murmure_regions::the_header_groups_the_call_on_one_pill` -- wasm tier: the order, the time, the count and the ground of `Leave` | none | verified |
 | `MURMURE-814` | `OBS` | In the fill grid, the tiles MUST fill the region past its margins in cells of one size, the last row from its left, and the own tile MUST take the strong line. | this spec section 3, the look of a call; `MURMURE-686` | `ambre_murmure::ui::call_videos::tests::the_fill_grid_fills_the_region_from_the_left_of_its_last_row` | none | verified |
 | `MURMURE-815` | `OBS` | Past one page, the band and the fill grid MUST show a round arrow at each side they turn to, and at their foot a dot per page, the page shown in the accent, beside the rank of the participants of the page among all of them. | this spec section 3, the look of a call; `MURMURE-654` | `ambre_murmure::ui::call_videos::tests::the_pages_show_round_arrows_and_dots_with_the_rank_of_the_page` | none | verified |
 | `MURMURE-816` | `OBS` | In the scene, the screen MUST sit in a rounded frame, with a chip at the left of its foot that names whose screen it is. | this spec section 3, the look of a call; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_scene_frames_the_screen_and_names_whose_it_is` | none | verified |
 | `MURMURE-817` | `OBS` | On a desktop, the strip of the scene MUST be 176 pixels wide at the right of the screen, its tiles of one size down its height, the own tile last. | this spec section 3, the look of a call; `MURMURE-652`; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_strip_of_the_scene_takes_its_tiles_down_its_height` | none | verified |
+
+### 1.19 The call on a phone
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-900` | `OBS` | Under the phone width, a page of the band and of the strip of a scene MUST hold three other participants, and a page of a filled call four. | this spec section 3, the call on a phone; `MURMURE-654` | `ambre_murmure::ui::call_videos::tests::the_pages_take_the_size_of_their_layout_and_width`; `ambre_murmure::ui::call_videos::tests::a_filled_phone_shows_the_speaker_large_over_a_strip_of_three` | none | verified |
+| `MURMURE-901` | `OBS` | Under the phone width, the band MUST be 150 pixels tall, lay three tiles of one size across its width past margins of 8 pixels, and show no own tile. | this spec section 3, the call on a phone; `MURMURE-684` | `ambre_murmure::ui::call_videos::tests::a_phone_band_lays_three_faces_across_its_width_and_no_own_tile` | none | verified |
+| `MURMURE-902` | `OBS` | Under the phone width, a filled call MUST show one participant across the region: the pinned one, else the one who speaks, else the first of the page. The other tiles of the page MUST lie in a strip of tiles of four by five under it, and no own tile MUST show. | this spec section 3, the call on a phone; `MURMURE-686` | `ambre_murmure::ui::call_videos::tests::a_filled_phone_shows_the_speaker_large_over_a_strip_of_three` | none | verified |
+| `MURMURE-903` | `OBS` | Under the phone width, a filled call MUST take the place of the composer, and show at its foot round controls: mute, the camera, the share, the messages and hang up. The messages control MUST bring back the band. | this spec section 3, the call on a phone; `MURMURE-657`; `MURMURE-658` | `ambre_murmure::ui::view::tests::a_filled_phone_call_takes_the_place_of_the_composer`; `ambre_murmure::ui::call_videos::tests::a_filled_phone_shows_the_speaker_large_over_a_strip_of_three` -- the foot stays free; `ambre_app::shell::murmure_regions::a_phone_keeps_the_fill_in_its_header_and_the_round_controls_at_its_foot` -- wasm tier: the order, the size, hang up on the error ink, the composer controls gone, and messages brings back the band | none | verified |
+| `MURMURE-904` | `OBS` | Under the phone width, the scene of a screen MUST lay the screen across its top at sixteen by ten, a strip of three faces under it, and the own tile of 96 by 128 pixels under the strip at the right. | this spec section 3, the call on a phone; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::a_phone_scene_frames_the_screen_over_a_strip_and_the_own_tile`; `ambre_murmure::ui::call_videos::tests::a_screen_or_a_pin_widened_lays_out_the_scene` -- the strip under the screen | none | verified |
+| `MURMURE-905` | `OBS` | Under the phone width, the arrows that turn the page MUST lie over the ends of the row of tiles, inside the region. | this spec section 3, the call on a phone; `MURMURE-815` | `ambre_murmure::ui::call_videos::tests::a_phone_band_lays_three_faces_across_its_width_and_no_own_tile` | none | verified |
+| `MURMURE-906` | `OBS` | Under the phone width, the header of the channel of a call MUST keep the fill of the call controls alone, as an icon between the name and the members control. | this spec section 3, the call on a phone; `MURMURE-785`; `MURMURE-813` | `ambre_app::shell::murmure_regions::a_phone_keeps_the_fill_in_its_header_and_the_round_controls_at_its_foot` -- wasm tier at 390 pixels: the clock, the toggles, the people, `Leave` and the devices hide, and the fill stands on no pill | none | verified |
+| `MURMURE-907` | `OBS` | Under the phone width, the call pill MUST open on a phone before the channel, and hang up MUST take a dark tint of the ground of the pill. | this spec section 3, the call on a phone; `MURMURE-697`; `MURMURE-796` | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier at 390 and 1025 pixels: the phone shows on the pill alone, and hang up keeps the error ink on the bubble alone | none | verified |
+| `MURMURE-908` | `OBS` | The chip of a tile MUST keep its name on one line, and clip it to the tile when the tile is too narrow. | this spec section 3, the call on a phone; `MURMURE-809` | `ambre_murmure::ui::call_videos::tests::a_name_keeps_one_line_in_a_narrow_tile` | none | verified |
 
 * **Budget.** the interval between two asks of who is in a call is the call roster row of
   `ambre-spec-budgets.md section 1`. The time a call rings is the call ring row. The call rows of
@@ -228,7 +242,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 111 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 120 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -518,15 +532,16 @@ layouts, and none is a menu: the region picks it from the call.
 
 | Layout | When | Its page of other participants | The member's own tile |
 |---|---|---|---|
-| band | by default, a row above the message list | 5 over the phone width, 3 under it | apart, at the end, smaller (`MURMURE-684`) |
-| fill grid | after the fill button, with no screen and no pin | 9 over the phone width, 8 under it | the last cell, the size of every cell (`MURMURE-652`) |
-| scene | widened, with a received screen or a pin | 4 in the strip | the last place of the strip (`MURMURE-652`) |
+| band | by default, a row above the message list | 5 over the phone width, 3 under it | apart, at the end, smaller (`MURMURE-684`); none on a phone (`MURMURE-901`) |
+| fill grid | after the fill button, with no screen and no pin | 9 over the phone width; on a phone, one large and 3 in a strip | the last cell, the size of every cell (`MURMURE-652`); none on a phone (`MURMURE-902`) |
+| scene | widened, with a received screen or a pin | 4 in the strip, 3 on a phone | the last place of the strip (`MURMURE-652`); under the strip on a phone (`MURMURE-904`) |
 
 The page sizes follow the room each layout has. Nine tiles in a band of about 200 pixels draw
 faces of 50 pixels, which nobody reads. The fill grid takes the columns that give the largest
 tiles, its own tile counted (`MURMURE-686`). That is four by three on a wide desktop, its last row
-short of two cells, and three by three on a phone. It never sets a column aside for the member.
-The rules of the tiles:
+short of two cells. It never sets a column aside for the member.
+
+A phone fills its call otherwise (`MURMURE-902`). The rules of the tiles:
 
 1. The participants keep the order the call admitted them, with a video or without one.
 2. A choice of videos moves no tile: a page shows the same members before and after its videos
@@ -605,7 +620,8 @@ itself.
 
 The fill button of the header widens the call to the whole height above the composer, and a
 second press brings back the band (`MURMURE-657`). The list then keeps no height, and the composer
-stays, so the member still writes during the call (`MURMURE-658`). The grid grows with the region,
+stays, so the member still writes during the call (`MURMURE-658`). A phone gives the foot to the
+round call controls instead (`MURMURE-903`). The grid grows with the region,
 which makes a face among nine readable. The button carries an accessible name and its pressed
 state, and the keyboard reaches it (`MURMURE-659`). The band comes back at the end of the call.
 
@@ -638,6 +654,28 @@ The header holds the controls of a call on one pill (`MURMURE-813`). It reads th
 call started beside a live dot. Mute, the camera, the share, the fill and the people with their
 count follow. A red `Leave` ends it, and hangs up as the hang up of the bubble does. The pages and
 the devices stay beside the pill.
+
+**The call on a phone.** Under the phone width the call follows the phone view of the calls
+mockup. A page holds three faces in a row, the width of the phone (`MURMURE-900`).
+
+| Element | Look on a phone |
+|---|---|
+| header | the back control, the name, the fill as an icon and the members control (`MURMURE-906`) |
+| band | 150 pixels tall, three tiles across past margins of 8 pixels, no own tile (`MURMURE-901`) |
+| filled call | the pinned one, else the speaker, else the first of the page, large; three tiles of four by five under it; no own tile (`MURMURE-902`) |
+| scene of a screen | the screen at sixteen by ten, three tiles under it, the own tile of 96 by 128 under them at the right (`MURMURE-904`) |
+| call pill | a phone before the channel, and hang up on a dark tint of its green (`MURMURE-907`) |
+| foot of a filled call | round controls in place of the composer: mute, the camera, the share, the messages and hang up (`MURMURE-903`) |
+| pages | the arrows over the ends of the row, and the dots at its foot (`MURMURE-905`) |
+| chip | the name on one line, clipped to a narrow tile (`MURMURE-908`) |
+
+The header has no room for the pill of a desktop beside the name. So the band offers the fill
+alone, and a filled call holds the other controls at its foot. The messages control brings
+back the band, the list and the composer.
+
+The mockup turns the pages of a phone with a swipe, and draws no arrow. The video region is
+canvas content, and the canvas takes no swipe of a row today. So the arrows stay, over the ends
+of the row, and the three faces keep the width of the mockup (`MURMURE-905`).
 
 **Away from the channel of the call.** The call lives in the page, so it goes on while Murmure
 shows another channel, a thread or the list (`MURMURE-701`). Another application does not keep

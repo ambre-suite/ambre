@@ -555,9 +555,19 @@ impl MurmureView {
     }
 
     /// The draft the composer of this region shows: the channel's, or the
-    /// thread's in the panel. `None` with nothing on screen.
+    /// thread's in the panel. `None` with nothing on screen. `None` too in a
+    /// call that fills the channel region of a phone, where the round call
+    /// controls take the place of the composer (`MURMURE-903`).
     fn writes_in(&self) -> Option<DraftOf> {
         match self.list_of((self.reads.pane)())? {
+            ListOf::Channel(_)
+                if self
+                    .stage
+                    .as_ref()
+                    .is_some_and(crate::ui::call_videos::covers_composer) =>
+            {
+                None
+            }
             ListOf::Channel(channel) => Some(DraftOf::Channel(channel)),
             ListOf::Thread(channel, root) => Some(DraftOf::Thread(channel, root)),
         }
@@ -4798,6 +4808,34 @@ mod tests {
         let (full, _, _) = painted_videos(&mut page);
         assert!(full, "the band gives the list its height back");
         assert!(page.view.list_height().get() > 0.0);
+    }
+
+    /// `MURMURE-903`: under the phone width, a filled call takes the place of the composer. The
+    /// composer keeps no band and takes no draft, and the region gives the call its whole
+    /// height. A band gives the composer back.
+    #[test]
+    fn a_filled_phone_call_takes_the_place_of_the_composer() {
+        use crate::ui::call_videos::{Fill, Width};
+        let channel = Id::<Channel>::mint();
+        let mut page = composing(channel);
+        assert!(page.view.composer().band().get() > 0.0);
+        let mut stage = in_call(3, 1);
+        (stage.fill, stage.width) = (Fill::Region, Width::Phone);
+        *page.call.borrow_mut() = Some(stage.clone());
+        let _ = painted_videos(&mut page);
+        assert_eq!(page.view.writes_in(), None, "no draft under the call");
+        assert_eq!(page.view.composer().band().get(), 0.0);
+        assert_eq!(page.view.list_height().get(), 0.0);
+        assert_eq!(
+            page.view.video_band().get(),
+            400.0,
+            "the call takes the whole height"
+        );
+        stage.fill = Fill::Band;
+        *page.call.borrow_mut() = Some(stage);
+        let _ = painted_videos(&mut page);
+        assert_eq!(page.view.writes_in(), Some(DraftOf::Channel(channel)));
+        assert!(page.view.composer().band().get() > 0.0);
     }
 
     /// `MURMURE-620`: while the page receives videos, the channel region draws each one in a

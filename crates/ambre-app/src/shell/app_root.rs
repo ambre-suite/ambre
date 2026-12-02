@@ -122,6 +122,8 @@ pub(crate) fn MurmureShell(
             // The controls of the channel's composer, over the foot of its
             // frame (the Murmure composer spec, the frame).
             <CanvasOverlay slot>
+                // A filled call of a phone lays its round controls in place of the composer.
+                <super::call_bar::PhoneCallControls pane=pane phase=call_phase relay=relay />
                 <super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Channel />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
