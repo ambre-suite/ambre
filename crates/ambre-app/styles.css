@@ -275,6 +275,8 @@ body {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
+    /* The mockup sets the sync state a step under the body text. */
+    font-size: var(--font-ui);
     color: var(--text-dim);
 }
 
