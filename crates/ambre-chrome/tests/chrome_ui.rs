@@ -2012,7 +2012,7 @@ fn palette_row_reads_icon_name_chord_then_home_tag() {
         let tag = row.query_selector(".ambre-palette-home").unwrap().unwrap();
         assert_eq!(
             tag.get_attribute("data-home").as_deref(),
-            Some(ambre_chrome::home_slug(command.home)),
+            Some(command.home.slug()),
             "row {i} names its region"
         );
     }

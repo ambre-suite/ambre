@@ -121,20 +121,6 @@ pub fn rows<'a>(
         .collect()
 }
 
-/// The word that names `home` to the stylesheet: the tag of a row reads its
-/// colour from it (`CHROME-260`). One word per region, so no two regions
-/// share a colour.
-pub fn home_slug(home: Home) -> &'static str {
-    match home {
-        Home::StatusBar => "status-bar",
-        Home::ContextPanel => "context-panel",
-        Home::CreationBar => "creation-bar",
-        Home::ContextMenu => "context-menu",
-        Home::AmbreMenu => "ambre-menu",
-        Home::AvatarMenu => "avatar-menu",
-    }
-}
-
 /// The glyph resolver of a table that declares none.
 fn no_icon(_: &Command) -> Option<icondata::Icon> {
     None
@@ -362,7 +348,7 @@ pub fn CommandPalette(
                                         {home
                                             .map(|home: Home| {
                                                 view! {
-                                                    <span class="ambre-palette-home" data-home=home_slug(home)>
+                                                    <span class="ambre-palette-home" data-home=home.slug()>
                                                         {home.name(&crate::language()).into_string()}
                                                     </span>
                                                 }
@@ -530,7 +516,7 @@ mod tests {
             Home::AmbreMenu,
             Home::AvatarMenu,
         ];
-        let slugs: std::collections::BTreeSet<&str> = homes.into_iter().map(home_slug).collect();
+        let slugs: std::collections::BTreeSet<&str> = homes.into_iter().map(Home::slug).collect();
         assert_eq!(slugs.len(), homes.len());
     }
 
