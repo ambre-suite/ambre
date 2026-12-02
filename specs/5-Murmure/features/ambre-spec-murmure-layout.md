@@ -117,10 +117,23 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-783` | `POST` | A press on the search control MUST open the search box of the command bar, and a second press MUST close it. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: two presses open the box and close it, and the control reads its expanded state | none | verified |
 | `MURMURE-794` | `FRAME` | A press on the join or the search control of the channel header MUST NOT move a read cursor. | this spec section 3, the channel header; `MURMURE-413` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: the search sends nothing; structural -- the join opens the call client of the page, as the call button does, and that client moves no read cursor | none | verified |
 
+### 1.10 Read the thread pane
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-804` | `OBS` | Over the desktop width, the thread pane MUST head its canvas with `Thread` in bold, then a middle dot, `#` and the name of its channel in the faint ink, then a close at its right end. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier at 1025 pixels: the words, the weight, the ink, a header 52 pixels tall over the canvas, and no header at 1024 pixels | none | verified |
+
+### 1.11 Close the thread pane
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-805` | `POST` | A press on the close of the thread pane MUST show the channel at the root. | this spec section 3, the thread pane; `MURMURE-168` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier: a named button, and the pane after the press | none | verified |
+| `MURMURE-803` | `FRAME` | A press on the close of the thread pane MUST NOT send anything. | this spec section 3, the thread pane; `MURMURE-169` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier: no command after the press | none | verified |
+
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 55 `verified`, 6 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 58 `verified`, 6 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -219,6 +232,16 @@ The sidebar sits beside a channel over the phone width, so the header shows no b
 there (`MURMURE-786`). A thread keeps its back control at every width. Under the phone width,
 the header keeps the back control, the name, the join as the phone and its count, and the members
 (`MURMURE-785`). The topic, the pins and the search leave it, since the width holds the name alone.
+
+**The thread pane.** Over the desktop width the thread docks at the right of the channel, under
+a header of its own (`MURMURE-804`). It reads `Thread` in bold, then a middle dot, `#` and the
+name of its channel in the faint ink. A close ends it at the right. It goes back to the channel
+at the root, as Escape in the thread does, and sends nothing (`MURMURE-805`, `MURMURE-803`).
+
+Below the desktop width the thread takes the place of the channel, and the pane shows no
+header. The back control of the command bar stays at every width, since a width query adds and
+never hides (`CHROME-031`). The mockup draws none beside a docked thread. The root heads the
+replies, and its composer draws the frame of a channel (the Murmure threads and composer specs).
 
 **The rows of the shell.** Murmure fills the grid of `ambre-spec-chrome.md section 2` as below.
 

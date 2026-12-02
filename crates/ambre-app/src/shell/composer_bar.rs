@@ -16,16 +16,23 @@ use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 
 /// Attach, emoji and mention, then send at the right end, over the foot of
-/// the frame of the channel's composer. They show while the content shows a
-/// channel. Attach opens the file picker of the browser, emoji the emoji
+/// the frame of the composer of `region`. They show while the pane shows
+/// that region. Attach opens the file picker of the browser, emoji the emoji
 /// picker. Mention and send reach the region through the relay. None of the
-/// first three sends the draft.
+/// first three sends the draft. A thread lays no attach: a reply carries no
+/// file (the Murmure composer spec, the box of a thread).
 #[component]
 pub(super) fn ComposerBar(
     /// The pane, the emoji picker and the region's presses.
     relay: MurmureRelay,
+    /// The region whose composer the controls lie over.
+    region: Region,
 ) -> impl IntoView {
-    let shown = move || relay.pane.get().shown_channel().is_some();
+    let shown = move || match region {
+        Region::Channel => relay.pane.get().shown_channel().is_some(),
+        Region::Thread => matches!(relay.pane.get(), ambre_murmure::MurmurePane::Thread { .. }),
+    };
+    let attaches = region == Region::Channel;
     let input = NodeRef::<leptos::html::Input>::new();
     // Each file picked joins the draft as a dropped one does, then the field
     // forgets it, so the same file can be picked again.
@@ -51,7 +58,11 @@ pub(super) fn ComposerBar(
     let label = |words: &'static str| Signal::stored(words.to_owned());
     view! {
         <Show when=shown>
-            <div class="murmure-composer-bar">
+            <div class="murmure-composer-bar" data-region=match region {
+                Region::Channel => "channel",
+                Region::Thread => "thread",
+            }>
+                <Show when=move || attaches>
                 <input
                     node_ref=input
                     class="murmure-composer-files"
@@ -69,13 +80,14 @@ pub(super) fn ComposerBar(
                     class="murmure-composer-attach"
                     on_press=Callback::new(attach)
                 />
+                </Show>
                 <IconButton
                     icon=icondata::LuSmile
                     label=label(ambre_chrome::commands::tr!("Insert an emoji", "Ins\u{e9}rer un \u{e9}moji"))
                     look=IconLook::Ghost
                     size=ControlSize::Medium
                     class="murmure-composer-emoji"
-                    on_press=Callback::new(move |()| relay.ask_emoji(Region::Channel))
+                    on_press=Callback::new(move |()| relay.ask_emoji(region))
                 />
                 <IconButton
                     icon=icondata::LuAtSign
@@ -83,7 +95,7 @@ pub(super) fn ComposerBar(
                     look=IconLook::Ghost
                     size=ControlSize::Medium
                     class="murmure-composer-mention"
-                    on_press=Callback::new(move |()| relay.press_bar(Region::Channel, BarPress::Mention))
+                    on_press=Callback::new(move |()| relay.press_bar(region, BarPress::Mention))
                 />
                 <IconButton
                     icon=icondata::LuSend
@@ -91,7 +103,7 @@ pub(super) fn ComposerBar(
                     look=IconLook::Ghost
                     size=ControlSize::Medium
                     class="murmure-composer-send"
-                    on_press=Callback::new(move |()| relay.press_bar(Region::Channel, BarPress::Send))
+                    on_press=Callback::new(move |()| relay.press_bar(region, BarPress::Send))
                 />
             </div>
         </Show>

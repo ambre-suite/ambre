@@ -1139,7 +1139,7 @@ impl MurmureView {
                 self.rest_at_latest();
                 None
             }
-            Some(at) if self.composer.on_also(at.y) => {
+            Some(at) if self.composer.on_also(at) => {
                 if let Some(of) = self.writes_in() {
                     self.composer.toggle_also(of);
                     self.dirty = Repaint::Due;
@@ -1418,6 +1418,14 @@ impl MurmureView {
         let lists = lists.borrow();
         let empty = MessageList::default();
         let list = self.shown(&lists.conversations, pane).unwrap_or(&empty);
+        // A thread shows its root at the head of its replies (`MURMURE-806`).
+        let root = match (self.region, pane) {
+            (Region::Thread, MurmurePane::Thread { channel, root }) => lists
+                .conversations
+                .channel(channel)
+                .and_then(|list| list.message(root.message)),
+            _ => None,
+        };
         let on_screen = match self.region {
             Region::Channel => pane.shown_channel(),
             Region::Thread => None,
@@ -1466,6 +1474,7 @@ impl MurmureView {
                     now: self.now(),
                     day_of: &*self.reads.day_of,
                 }),
+                root,
             },
             list_size,
             &*self.reads.name_of,
@@ -1526,14 +1535,19 @@ impl MurmureView {
             cache: text_cache,
             palette,
         };
-        // An empty composer of a channel names it (`MURMURE-787`).
+        // An empty composer of a channel names it (`MURMURE-787`), and the
+        // box of a thread names its channel (`MURMURE-801`).
         let name = match writes_in {
-            Some(DraftOf::Channel(channel)) => (self.reads.channel_name)(channel),
-            Some(DraftOf::Thread(..)) | None => None,
+            Some(DraftOf::Channel(channel) | DraftOf::Thread(channel, _)) => {
+                (self.reads.channel_name)(channel)
+            }
+            None => None,
         };
         let words = crate::ui::composer::channel_hint(name.as_ref());
+        let also = crate::ui::composer::also_words(name.as_ref());
         let hint = crate::ui::composer::Hint {
             words: &words,
+            also: &also,
             ink: self.theme.chrome_palette().text_faint,
         };
         let caret = self
@@ -2032,11 +2046,11 @@ impl MurmureView {
             // A press on the box under a thread's field checks it, and
             // leaves the keys where they were (`MURMURE-531`).
             InputEvent::PointerDown { at, button, .. }
-                if button == PointerButton::Primary && self.composer.on_also(at.y) =>
+                if button == PointerButton::Primary && self.composer.on_also(at) =>
             {
                 self.composer.toggle_also(channel);
             }
-            InputEvent::DoubleClick { at } if self.composer.on_also(at.y) => {}
+            InputEvent::DoubleClick { at } if self.composer.on_also(at) => {}
             // A press on a file of the draft takes it off (`MURMURE-132`).
             InputEvent::PointerDown { at, button, .. }
                 if button == PointerButton::Primary && self.composer.file_at(at).is_some() =>
@@ -2174,7 +2188,6 @@ mod tests {
     const SPACE_2: f32 = theme::SPACE_2.get();
     const SPACE_4: f32 = theme::SPACE_4.get();
     const SPACE_8: f32 = theme::SPACE_8.get();
-    const ALSO_PX: f32 = crate::ui::composer::ALSO_HEIGHT.get();
 
     /// Each row of a paint as its index, its top and its bottom.
     fn spans(rows: &[crate::ui::paint::PaintedRow]) -> Vec<(u32, f32, f32)> {
@@ -4125,15 +4138,15 @@ mod tests {
         page
     }
 
-    /// A primary press in the composer's field, near the region's bottom,
-    /// above the box of a thread.
+    /// A primary press in the composer's band, under its frame and clear of
+    /// the box of a thread.
     fn press_composer(page: &mut Page) -> bool {
-        let y = if page.view.composer().on_also(Px::<View>::new(395.0)) {
-            395.0 - ALSO_PX
-        } else {
-            395.0
-        };
-        press_at(page, y)
+        press_at(page, 395.0)
+    }
+
+    /// The middle of the box of the thread's composer at the last paint.
+    fn box_at(page: &Page) -> ambre_core::Point<Px<View>> {
+        page.view.composer().also_at().expect("the thread's box")
     }
 
     /// A primary press and its release in the composer's band at `y`.
@@ -4902,6 +4915,82 @@ mod tests {
             page.view.composer().band().get(),
             0.0,
             "no channel, no composer"
+        );
+    }
+
+    /// `MURMURE-800`, `MURMURE-801`: a thread's composer draws the frame of a
+    /// channel's, on the surface ink under the strong line. Its empty draft
+    /// reads `Reply` and an ellipsis in the faint ink. A box opens the row of the
+    /// controls, under the same line, and its words name the channel:
+    /// `Also send to #design`.
+    #[test]
+    fn the_threads_composer_frames_its_draft_and_names_its_channel() {
+        use ambre_draw::testing::DrawOp;
+        let channel = Id::<Channel>::mint();
+        let (mut page, _channel_view, _, _) = threaded(channel);
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(600),
+            ambre_core::Px::new(400),
+        ));
+        frame_with_fonts(&mut page.view);
+        let band = page.view.composer().band().get();
+        page.view.update();
+        page.view
+            .plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        page.view
+            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        let top = f64::from(400.0 - band);
+        let ops = surface.ops();
+        let at = ops
+            .iter()
+            .position(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.y0 >= top))
+            .expect("the band's fill");
+        let band_ops = &ops[at..];
+        let palette = ambre_canvas::Theme::default().palette();
+        let outlines: Vec<_> = band_ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::StrokePath { color, bounds, .. } => Some((*color, *bounds)),
+                _ => None,
+            })
+            .collect();
+        let [(frame_ink, frame), (box_ink, square)] = outlines[..] else {
+            panic!("the frame, then the box: {outlines:?}");
+        };
+        assert_eq!(frame_ink, Some(palette.header_border), "the strong line");
+        assert_eq!(box_ink, Some(palette.header_border));
+        assert_eq!((frame.x0, frame.x1), (16.0, 600.0 - 16.0));
+        assert_eq!(frame.y1, 400.0 - 14.0, "the margin under the frame");
+        assert!((square.width() - 14.0).abs() < 2.0, "{square:?}");
+        assert!(
+            square.y0 > frame.y0 && square.y1 < frame.y1,
+            "inside the frame"
+        );
+        let glyphs = |ink: ambre_draw::Color| -> Vec<usize> {
+            band_ops
+                .iter()
+                .filter_map(|op| match op {
+                    DrawOp::Glyphs {
+                        color: Some(c),
+                        glyph_count,
+                        ..
+                    } if *c == ink => Some(glyph_count.get() as usize),
+                    _ => None,
+                })
+                .collect()
+        };
+        let faint = ambre_canvas::Theme::default().chrome_palette().text_faint;
+        assert_eq!(glyphs(faint), ["Reply\u{2026}".chars().count()]);
+        assert_eq!(
+            glyphs(palette.header_text),
+            ["Also send to #design".chars().count()]
+        );
+        assert_eq!(
+            crate::ui::composer::also_words(None),
+            "Also send to the channel",
+            "a channel the page has no name for"
         );
     }
 
@@ -5720,7 +5809,14 @@ mod tests {
         // thread in the strip over its field. Both use the muted ink, above
         // the box of a thread.
         let top = f64::from(400.0 - page.view.composer().band().get());
-        let under = f64::from(400.0 - crate::ui::composer::ALSO_HEIGHT.get());
+        let under = match (page.pane.get(), page.view.composer().also_at()) {
+            // The box of a thread shares the row of the controls: the line
+            // of who types ends at the frame.
+            (MurmurePane::Thread { .. }, Some(_)) => {
+                top + f64::from(crate::ui::composer::TYPING_HEIGHT.get())
+            }
+            _ => f64::from(400.0 - (theme::FONT_UI.get() + SPACE_8)),
+        };
         let ink = page.view.theme.palette().header_text;
         surface
             .ops()
@@ -6146,9 +6242,18 @@ mod tests {
         let channel = Id::<Channel>::mint();
         let (mut page, channel_view, root, _) = threaded(channel);
         let of = DraftOf::Thread(channel, root);
-        let bottom = page.view.size().height.get() - ALSO_PX / 2.0;
         assert!(press_composer(&mut page));
-        assert!(press_at(&mut page, bottom), "the press on the box is taken");
+        let at = box_at(&page);
+        let press = InputEvent::PointerDown {
+            at,
+            button: PointerButton::Primary,
+            mods: ModifierKeys::NONE,
+        };
+        assert!(
+            page.view.handle_input(&press).is_yes(),
+            "the press on the box is taken"
+        );
+        frame(&mut page.view);
         assert!(page.view.composer().also_in_channel(of) == ReplyEcho::AlsoInChannel);
         assert!(page.view.composer().focused(), "the field keeps the keys");
         type_slowly(&mut page, "ok");
@@ -6173,10 +6278,7 @@ mod tests {
         );
         frame_with_fonts(&mut page.view);
         assert_eq!(copies(&page), [false], "the next reply stays");
-        assert!(
-            !channel_view.composer().on_also(Px::<View>::new(bottom)),
-            "no box there"
-        );
+        assert!(!channel_view.composer().on_also(at), "no box there");
     }
 
     /// A tap on the box checks it too, and a second one unchecks it
@@ -6186,10 +6288,9 @@ mod tests {
         let channel = Id::<Channel>::mint();
         let (mut page, _channel_view, root, _) = threaded(channel);
         let of = DraftOf::Thread(channel, root);
-        let bottom = page.view.size().height.get() - ALSO_PX / 2.0;
+        let at = box_at(&page);
         for checked in [true, false] {
-            page.view
-                .touch_down(pointer(10.0, bottom), Instant::<PageLoad>::new(0.0));
+            page.view.touch_down(at, Instant::<PageLoad>::new(0.0));
             assert_eq!(
                 page.view.touch_up(Instant::<PageLoad>::new(20.0)),
                 None,
@@ -6260,13 +6361,22 @@ mod tests {
             .collect()
     }
 
-    /// The box under a thread's composer names Alt+Enter at the desktop
-    /// width only, and drops it again below (`MURMURE-544`).
+    /// The box of a thread's composer names Alt+Enter at the desktop width
+    /// only, and drops it again below. A row with no room past the words
+    /// drops it too (`MURMURE-544`).
     #[test]
     fn the_box_names_its_chord_at_the_desktop_width_only() {
         let channel = Id::<Channel>::mint();
         let (mut page, _channel_view, _, _) = threaded(channel);
         assert!(press_composer(&mut page));
+        let cramped = glyph_runs(&mut page);
+        page.view.set_width(WindowWidth::Desktop);
+        assert_eq!(glyph_runs(&mut page), cramped, "no room for the chord");
+        page.view.set_width(WindowWidth::Narrow);
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(600),
+            ambre_core::Px::new(400),
+        ));
         let narrow = glyph_runs(&mut page);
         page.view.set_width(WindowWidth::Desktop);
         let mut wide = glyph_runs(&mut page);

@@ -16,7 +16,7 @@ use ambre_murmure::ui::call_controls::{
 };
 use ambre_murmure::ui::call_devices::{DeviceKind, Entry, Panel};
 use ambre_murmure::ui::call_ring::{Ring, ring_title};
-use ambre_murmure::ui::call_videos::{GridPages, Turn};
+use ambre_murmure::ui::call_videos::{GridPages, Turn, Voice};
 use ambre_murmure::ui::call_volumes::{
     Gain, gain_from_slider, slider_of_gain, slider_of_volume, volume_from_slider,
 };
@@ -910,17 +910,28 @@ pub(super) fn CallFloat(
                 Validated::into_string,
             )
     });
+    let from_kind = from.clone();
+    let direct = Signal::derive(move || {
+        from_kind
+            .get()
+            .is_some_and(|(channel, _)| relay.sidebar.with(|s| s.is_direct(channel)))
+    });
     let participants = crate::call_volumes::participants();
+    // Each face reads the identity colour of its member, and the ring marks who speaks. The
+    // clock ticks each second, so the ring follows the voices at that pace.
     let faces = Signal::derive(move || {
+        tick.track();
         participants
             .get()
             .into_iter()
             .take(4)
             .map(|member| {
                 let name = relay.member_name(member);
-                ambre_murmure::ui::call_videos::initials(name.as_ref())
+                let initials = ambre_murmure::ui::call_videos::initials(name.as_ref());
+                let voice = crate::call_stage::voice_of(member);
+                (initials, ambre_draw::peer_rgb(&member).to_string(), voice)
             })
-            .collect::<Vec<String>>()
+            .collect::<Vec<_>>()
     });
     let back = Callback::new(move |()| {
         if let Some((channel, _)) = from.get_untracked() {
@@ -1038,8 +1049,12 @@ pub(super) fn CallFloat(
                         }
                     }
                 >
-                    <Icon icon=icondata::MdiPhone />
-                    <span class="murmure-float-channel">{channel_name}</span>
+                    <span class="murmure-float-channel">
+                        <Show when=move || !direct.get()>
+                            <span class="murmure-float-hash" aria-hidden="true">"#"</span>
+                        </Show>
+                        {channel_name}
+                    </span>
                     <span class="murmure-float-clock">{elapsed}</span>
                 </button>
                 <button
@@ -1058,8 +1073,15 @@ pub(super) fn CallFloat(
                         faces
                             .get()
                             .into_iter()
-                            .map(|initials| view! {
-                                <span class="murmure-float-face" aria-hidden="true">{initials}</span>
+                            .map(|(initials, colour, voice)| view! {
+                                <span
+                                    class="ambre-avatar murmure-float-face"
+                                    aria-hidden="true"
+                                    style:background=colour
+                                    data-voice=(voice == Voice::Speaks).then_some("speaks")
+                                >
+                                    {initials}
+                                </span>
                             })
                             .collect_view()
                     }}
@@ -1089,5 +1111,105 @@ pub(super) fn CallFloat(
                 </div>
             </div>
         </Show>
+    }
+}
+
+/// The follow banner over the content, while the member follows a presenter (the Murmure calls
+/// spec, section 3). It shows the face and the name of the presenter, and `Stop following`
+/// clears it. It floats over the canvas, so it publishes the box it covers (`CHROME-171`).
+#[component]
+pub(super) fn FollowBanner(
+    /// The spaces name the presenter.
+    relay: MurmureRelay,
+    /// Where the banner publishes the box it covers.
+    cover: RwSignal<ambre_client_core::cover::Cover>,
+) -> impl IntoView {
+    use ambre_client_core::cover::Surface;
+    use ambre_murmure::ui::call_float::Following;
+    let following = RwSignal::from(crate::call_stage::following());
+    let presenter = Signal::derive(move || following.get().presenter());
+    let node = NodeRef::<leptos::html::Div>::new();
+    ambre_chrome::cover::watch_fixed(node, Surface::FollowBanner, cover);
+    Effect::new(move |_| {
+        if presenter.get().is_some() {
+            request_animation_frame(move || {
+                ambre_chrome::cover::measure_fixed(node, Surface::FollowBanner, cover);
+            });
+        } else {
+            ambre_chrome::cover::clear(cover, Surface::FollowBanner);
+        }
+    });
+    #[cfg(feature = "chrome-gallery")]
+    shots::follow_by_name(relay, following);
+    let name = move || {
+        presenter
+            .get()
+            .and_then(|user| relay.member_name(user))
+            .map(Validated::into_string)
+            .unwrap_or_default()
+    };
+    let colour = move || {
+        presenter
+            .get()
+            .map(|u| ambre_draw::peer_rgb(&u).to_string())
+    };
+    // The slot stays mounted: the banner needs a parent to mount into once a presenter is set.
+    // The slot adds no box of its own.
+    view! {
+        <div class="murmure-follow-slot">
+            {move || {
+                presenter.get().map(|_| view! {
+                    <div node_ref=node class="murmure-follow" role="status">
+                        <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=colour>
+                            {move || ambre_chrome::avatar_initials(&name())}
+                        </span>
+                        <span class="murmure-follow-text">
+                            {move || ambre_chrome::commands::tr!("You are following ", "Vous suivez ")}
+                            <b>{name}</b>
+                        </span>
+                        <button
+                            r#type="button"
+                            class="murmure-follow-stop"
+                            on:click=move |_| following.set(Following::Free)
+                        >
+                            {move || ambre_chrome::commands::tr!("Stop following", "Ne plus suivre")}
+                        </button>
+                    </div>
+                })
+            }}
+        </div>
+    }
+}
+
+/// The hook the Murmure shots press to follow a participant, behind `chrome-gallery`. Present
+/// is the one way in once it lands; no release build carries the hook.
+#[cfg(feature = "chrome-gallery")]
+mod shots {
+    use super::*;
+    use ambre_murmure::ui::call_float::Following;
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen::prelude::Closure;
+
+    /// Sets `window.__ambreFollow(name)`: it follows the participant of that display name, and
+    /// a `null` name follows nobody.
+    pub(super) fn follow_by_name(relay: MurmureRelay, following: RwSignal<Following>) {
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let hook = Closure::<dyn Fn(Option<String>)>::new(move |name: Option<String>| {
+            let found = name.and_then(|name| {
+                crate::call_volumes::participants()
+                    .get_untracked()
+                    .into_iter()
+                    .find(|user| relay.member_name(*user).is_some_and(|n| n.as_str() == name))
+            });
+            following.set(found.map_or(Following::Free, Following::Presenter));
+        });
+        let _ = js_sys::Reflect::set(
+            &window,
+            &"__ambreFollow".into(),
+            hook.as_ref().unchecked_ref(),
+        );
+        hook.forget();
     }
 }
