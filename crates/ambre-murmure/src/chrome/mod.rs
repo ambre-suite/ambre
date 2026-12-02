@@ -122,13 +122,11 @@ pub fn ChannelHeader(
         })
     };
     // The pane names what the header shows, so the stylesheet hides the back
-    // control of a channel beside the sidebar. A thread's own header closes
-    // it on a desktop, so its back control hides there (`MURMURE-786`).
+    // control of a channel beside the sidebar.
     let shown = move || match pane.get() {
         MurmurePane::Channel { .. } => "channel",
         MurmurePane::ChannelList => "list",
-        MurmurePane::Thread { .. } => "thread",
-        MurmurePane::Members { .. } => "panel",
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } => "panel",
     };
     let search_open = Signal::derive(move || relay.search.with(|s| s.open));
     let search_tip = crate::ui::commands::COMMANDS

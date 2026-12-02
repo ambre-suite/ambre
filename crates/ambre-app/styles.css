@@ -1937,9 +1937,8 @@ body {
 
 /* The header of the thread pane (MURMURE-804): `Thread` and `· #name`, then
    the close at the right end. It shows over the desktop width alone, where
-   the thread docks beside the channel; below it, the header of the command
-   bar keeps the way back. On a desktop, that way back gives its place to the
-   close (MURMURE-786). */
+   the thread docks beside the channel. The header of the command bar keeps
+   its way back at every width. */
 .murmure-thread-header {
     display: none;
     flex: none;
@@ -1975,10 +1974,6 @@ body {
 @media (min-width: 1025px) {
     .murmure-thread-header {
         display: flex;
-    }
-
-    .murmure-channel-header[data-pane="thread"] .murmure-back {
-        display: none;
     }
 }
 

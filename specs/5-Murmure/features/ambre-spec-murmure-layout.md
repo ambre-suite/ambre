@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-782` | `OBS` | Over the phone width, the channel header MUST end on the members control, when the channel has one, then the search control. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the members, then the search, close the header | none | verified |
 | `MURMURE-784` | `INV` | Each control of the channel header MUST carry an accessible name and take the keyboard focus. | this spec section 3, the channel header; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier: the back, the members and the search; `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- and the join, each a button with its name that takes the focus | none | verified |
 | `MURMURE-785` | `OBS` | Under the phone width, the channel header MUST show the back control, the name, the join with its count alone, and the members control. | this spec section 3, the channel header; `MURMURE-160` | `ambre_app::shell::murmure_regions::a_live_call_offers_a_join_that_counts_its_members` -- wasm tier at 390 pixels: the topic, the search and the word of the join hide, and the back, the name, the count and the members stay | none | verified |
-| `MURMURE-786` | `OBS` | Over the phone width, the header of a channel MUST show no back control. Over the desktop width, the header of a thread MUST show none either. | this spec section 3, the channel header; `MURMURE-158`; `MURMURE-159`; `MURMURE-804` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier at 600 and 1025 pixels: a channel hides the back control, a thread shows it at 1024 pixels and hides it at 1025 | none | verified |
+| `MURMURE-786` | `OBS` | Over the phone width, the header of a channel MUST show no back control. | this spec section 3, the channel header; `MURMURE-158`; `MURMURE-159` | `ambre_app::shell::murmure_regions::the_channel_header_reads_the_name_the_topic_and_its_controls` -- wasm tier at 600 and 1025 pixels: a channel hides the back control, and a thread shows it | none | verified |
 | `MURMURE-486` | `OBS` | A space the user joined no channel of MUST show its channels to join. | this spec section 3; `MURMURE-164`; `ambre-spec-server.md`, `SRV-216` | `ambre_murmure::ui::sidebar::tests::a_space_with_no_channel_of_the_user_shows_its_channels_to_join` -- a listed space with no channel is opened once, and its catalogue fills the section to join; `ambre_app::shell::murmure_regions::a_space_with_no_channel_of_the_user_shows_its_channels_to_join` -- the shell opens the space once and draws its channels to join alone | none | verified |
 | `MURMURE-488` | `OBS` | A space the user lost MUST leave the sidebar with every channel of it, and a pane showing one MUST go back to the channel list. | this spec section 3; `features/ambre-spec-murmure-spaces.md`, `MURMURE-487` | `ambre_murmure::ui::sidebar::tests::a_space_lost_leaves_the_sidebar_with_every_channel_of_it` -- its joined, private and listed channels go, where another space and the direct messages stay; `ambre_app::shell::murmure_regions::a_space_lost_leaves_the_sidebar_with_its_channels` -- the shell leaves the channel shown and draws the direct messages alone, and a later listing shows the space again | none | verified |
 | `MURMURE-489` | `OBS` | A channel the user lost, opened or not, MUST leave the sidebar of every open client, and a pane showing it MUST go back to the channel list. | this spec section 3; `features/ambre-spec-murmure-channels.md`, `MURMURE-474` | `ambre_sync::channels::tests::the_loss_of_a_document_not_held_as_another_kind_lists_the_users_channels` -- the loss of a held channel document or of one not held lists the channels again, and the loss of a held Prose document does not; `ambre_murmure::ui::sidebar::tests::a_channel_absent_from_a_listing_leaves_the_sidebar` -- the listing replaces the channels whole; `ambre_murmure::tests::chrome_relay::a_channel_lost_while_open_leaves_the_sidebar_and_the_pane` -- the notice of an open channel resets the pane and drops the channel, and a later listing opens it again | none | verified |
@@ -229,19 +229,19 @@ During a call of the channel, the call controls take the place of the join. Each
 button with a name that takes the focus (`MURMURE-784`).
 
 The sidebar sits beside a channel over the phone width, so the header shows no back control
-there (`MURMURE-786`). A thread keeps its back control below the desktop width. Under the phone width,
+there (`MURMURE-786`). A thread keeps its back control at every width. Under the phone width,
 the header keeps the back control, the name, the join as the phone and its count, and the members
 (`MURMURE-785`). The topic, the pins and the search leave it, since the width holds the name alone.
 
 **The thread pane.** Over the desktop width the thread docks at the right of the channel, under
 a header of its own (`MURMURE-804`). It reads `Thread` in bold, then a middle dot, `#` and the
 name of its channel in the faint ink. A close ends it at the right. It goes back to the channel
-at the root, as Escape in the thread does, and sends nothing (`MURMURE-805`, `MURMURE-803`). So
-the header of the command bar shows no back control for a thread there (`MURMURE-786`).
+at the root, as Escape in the thread does, and sends nothing (`MURMURE-805`, `MURMURE-803`).
 
-Below the desktop width the thread takes the place of the channel, and that back control stays:
-the pane shows no header. The root heads the replies, and its composer draws the frame of a
-channel (the Murmure threads and composer specs).
+Below the desktop width the thread takes the place of the channel, and the pane shows no
+header. The back control of the command bar stays at every width, since a width query adds and
+never hides (`CHROME-031`). The mockup draws none beside a docked thread. The root heads the
+replies, and its composer draws the frame of a channel (the Murmure threads and composer specs).
 
 **The rows of the shell.** Murmure fills the grid of `ambre-spec-chrome.md section 2` as below.
 
