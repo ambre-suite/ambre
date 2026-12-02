@@ -280,10 +280,10 @@ where
     container
 }
 
-/// DOM test: mounting the `StatusBar` renders the app label and the selection
-/// aggregates, and only shows the numeric aggregates when a number is selected.
+/// `TRAME-UI-195`: the band shows the sum and the average of the numbers
+/// selected, and no label and no other aggregate.
 #[wasm_bindgen_test]
-fn status_bar_renders_label_and_aggregates() {
+fn the_band_shows_the_sum_and_the_average_alone() {
     let container = mount_in_container(|| {
         let stats = RwSignal::new(Some(SelStats {
             count: ambre_core::Count::<ambre_trame::message::Cells>::new(3),
@@ -295,10 +295,13 @@ fn status_bar_renders_label_and_aggregates() {
         view! { <StatusBar stats=stats perf=perf zoom=zoom locale=locale /> }
     });
 
+    let stats: Vec<String> = (0..container.query_selector_all(".stat").unwrap().length())
+        .filter_map(|i| container.query_selector_all(".stat").unwrap().item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    assert_eq!(stats, ["Sum 6", "Average 2"]);
     let text = container.text_content().unwrap_or_default();
-    assert!(text.contains("Trame"), "status label missing: {text}");
-    assert!(text.contains("Sum: 6"), "sum aggregate missing: {text}");
-    assert!(text.contains("Count: 3"), "count aggregate missing: {text}");
+    assert!(!text.contains("Trame"), "a label in {text}");
 
     container.remove();
 }
@@ -1237,25 +1240,19 @@ fn status_text(stats: Option<SelStats>) -> String {
     text
 }
 
-/// A selection with no number shows its count and no numeric aggregate
-/// (`TRAME-UI-107`).
+/// A selection with no number shows no aggregate (`TRAME-UI-107`).
 #[wasm_bindgen_test]
 fn a_selection_with_no_number_shows_no_numeric_aggregate() {
     let text = status_text(Some(SelStats {
         count: ambre_core::Count::<ambre_trame::message::Cells>::new(4),
         ..SelStats::default()
     }));
-    assert!(text.contains("Count: 4"), "{text}");
-    for absent in ["Sum", "Avg", "Min", "Max"] {
-        assert!(!text.contains(absent), "{absent} in {text}");
-    }
+    assert_eq!(text, "", "no number, no aggregate");
     let text = status_text(Some(SelStats {
         count: ambre_core::Count::<ambre_trame::message::Cells>::new(4),
         numbers: totals(&[5.0]),
     }));
-    for present in ["Sum: 5", "Avg: 5", "Min: 5", "Max: 5", "Count: 4"] {
-        assert!(text.contains(present), "{present} not in {text}");
-    }
+    assert_eq!(text, "Sum 5Average 5");
     assert_eq!(status_text(None), "", "a cleared band shows nothing");
 }
 
@@ -1267,21 +1264,23 @@ fn an_aggregate_reads_whole_or_with_two_decimals() {
         count: ambre_core::Count::<ambre_trame::message::Cells>::new(3),
         numbers: totals(&[-2.0, 1.0 / 3.0, 9.5 - 1.0 / 3.0]),
     }));
-    for present in ["Sum: 7.50", "Avg: 2.50", "Min: -2", "Max: 9.17"] {
-        assert!(text.contains(present), "{present} not in {text}");
-    }
-    assert!(!text.contains("-2.00"), "{text}");
+    assert_eq!(text, "Sum 7.50Average 2.50");
+    let text = status_text(Some(SelStats {
+        count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
+        numbers: totals(&[-2.0, 4.0]),
+    }));
+    assert_eq!(text, "Sum 2Average 1");
 }
 
 /// A sum past the largest finite number reads `#NUM!`, and so does its
-/// average, while the extremes read as numbers (`TRAME-UI-179`).
+/// average (`TRAME-UI-179`).
 #[wasm_bindgen_test]
 fn a_sum_past_the_largest_number_reads_num() {
     let text = status_text(Some(SelStats {
         count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
         numbers: totals(&[f64::MAX, f64::MAX]),
     }));
-    for present in ["Sum: #NUM!", "Avg: #NUM!", "Count: 2"] {
+    for present in ["Sum #NUM!", "Average #NUM!"] {
         assert!(text.contains(present), "{present} not in {text}");
     }
     for absent in ["inf", "NaN"] {

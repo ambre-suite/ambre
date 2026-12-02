@@ -375,7 +375,7 @@ mod tests {
         chord(&page, CONTROL, "v").await;
         wait_cell(&page, 0, 2, "A3, 21").await;
         wait_cell(&page, 1, 2, "B3, =A3*2").await;
-        wait_totals(&page, 0, 2, "Sum: 63").await;
+        wait_totals(&page, 0, 2, "Sum 63").await;
     }
 
     /// `TRAME-221`: two users in two browsers. A formula one types computes
@@ -414,8 +414,8 @@ mod tests {
         press(&alice, &[ENTER]).await;
         wait_cell(&bob, 0, 0, "A1, 21").await;
         // B1 reads 42 on both screens.
-        wait_totals(&bob, 1, 0, "Sum: 42").await;
-        wait_totals(&alice, 1, 0, "Sum: 42").await;
+        wait_totals(&bob, 1, 0, "Sum 42").await;
+        wait_totals(&alice, 1, 0, "Sum 42").await;
 
         let sync = bob.worker("ambre-sync").await;
         let paused = bob.pause_worker(&sync).await;
@@ -433,7 +433,7 @@ mod tests {
             wait_cell(page, 0, 1, "A2, 5").await;
             wait_cell(page, 1, 1, "B2, =A2+A1").await;
             // A2 is 5 and B2 is 26.
-            wait_totals(page, 0, 1, "Sum: 31").await;
+            wait_totals(page, 0, 1, "Sum 31").await;
         }
 
         // Two first writes in one new row: row 4 exists on neither screen yet.

@@ -1052,38 +1052,51 @@ impl ProseUiState {
     }
 }
 
-/// The five figures as the shared status bar shows them (`PROSE-FEAT-040`),
-/// each one labelled.
+/// The figures the shared status bar shows (`PROSE-FEAT-040`). They are the
+/// words, the characters, and the page the reader is on out of the page
+/// count, each one labelled (`PROSE-FEAT-312`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StatusFigures {
     pub words: String,
     pub characters: String,
-    pub with_spaces: String,
-    pub paragraphs: String,
-    pub pages: String,
+    pub page: String,
 }
 
 impl StatusFigures {
     /// The labels in the order the status bar shows them.
     #[must_use]
-    pub fn labels(&self) -> [&str; 5] {
-        [
-            &self.words,
-            &self.characters,
-            &self.with_spaces,
-            &self.paragraphs,
-            &self.pages,
-        ]
+    pub fn labels(&self) -> [&str; 3] {
+        [&self.words, &self.characters, &self.page]
     }
 }
 
-/// The figures `count` reads as.
+/// `n` with a mark between each group of three digits: `1,840`.
+fn grouped(n: u32) -> String {
+    let digits = n.to_string();
+    let mark = ambre_commands::tr!(",", "\u{202f}");
+    let len = digits.len();
+    let mut out = String::with_capacity(len + len / 3 * mark.len());
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (len - index).is_multiple_of(3) {
+            out.push_str(mark);
+        }
+        out.push(digit);
+    }
+    out
+}
+
+/// The figures `count` reads as, with the reader on `page`: the first page
+/// the canvas shows, the first page while none is laid out.
 ///
 /// Prose hands labels to the slot every application shares, and builds no bar
 /// of its own (`PROSE-FEAT-123`). The host renders them in that slot.
 #[must_use]
-pub fn status_figures(count: &WordCount) -> StatusFigures {
-    let plural = |n: u32, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
+pub fn status_figures(count: &WordCount, page: Pos<Page>) -> StatusFigures {
+    let plural = |n: u32, one: &str, many: &str| {
+        format!("{} {}", grouped(n), if n == 1 { one } else { many })
+    };
+    let pages = count.pages.get().max(1);
+    let on = page.number().get().min(pages);
     StatusFigures {
         words: plural(
             count.words.get(),
@@ -1095,21 +1108,7 @@ pub fn status_figures(count: &WordCount) -> StatusFigures {
             ambre_commands::tr!("character", "caract\u{e8}re"),
             ambre_commands::tr!("characters", "caract\u{e8}res"),
         ),
-        with_spaces: ambre_commands::trf!(
-            "{} with spaces",
-            "{} avec espaces",
-            count.characters_with_spaces
-        ),
-        paragraphs: plural(
-            count.paragraphs.get(),
-            ambre_commands::tr!("paragraph", "paragraphe"),
-            ambre_commands::tr!("paragraphs", "paragraphes"),
-        ),
-        pages: plural(
-            count.pages.get(),
-            ambre_commands::tr!("page", "page"),
-            ambre_commands::tr!("pages", "pages"),
-        ),
+        page: ambre_commands::trf!("page {} of {}", "page {} sur {}", on, pages),
     }
 }
 
@@ -1176,26 +1175,31 @@ mod tests {
         assert_eq!(state.take_export(), None);
     }
 
-    /// `PROSE-FEAT-312`: each of the five figures has its label, in the order
-    /// the status bar shows them.
+    /// `PROSE-FEAT-312`: each figure has its label, in the order the status
+    /// bar shows them, and a count past a thousand reads grouped.
     #[test]
-    fn the_status_bar_reads_the_five_figures() {
+    fn the_status_bar_reads_the_words_the_characters_and_the_page() {
         let count = WordCount {
-            words: ambre_core::Count::<crate::events::Words>::new(12),
-            characters: ambre_core::Count::<crate::events::Graphemes>::new(1),
-            characters_with_spaces: ambre_core::Count::<crate::events::Graphemes>::new(70),
+            words: ambre_core::Count::<crate::events::Words>::new(312),
+            characters: ambre_core::Count::<crate::events::Graphemes>::new(1840),
+            characters_with_spaces: ambre_core::Count::<crate::events::Graphemes>::new(2100),
             paragraphs: ambre_core::Count::<crate::events::Paragraphs>::new(3),
-            pages: Len::<crate::events::Page>::new(1),
+            pages: Len::<crate::events::Page>::new(2),
         };
         assert_eq!(
-            super::status_figures(&count).labels(),
-            [
-                "12 words",
-                "1 character",
-                "70 with spaces",
-                "3 paragraphs",
-                "1 page"
-            ]
+            super::status_figures(&count, Pos::<crate::events::Page>::new(0)).labels(),
+            ["312 words", "1,840 characters", "page 1 of 2"]
+        );
+        let one = WordCount {
+            words: ambre_core::Count::<crate::events::Words>::new(1),
+            characters: ambre_core::Count::<crate::events::Graphemes>::new(1),
+            pages: Len::<crate::events::Page>::ZERO,
+            ..count
+        };
+        // A page past the count, or a count of none, reads the last page.
+        assert_eq!(
+            super::status_figures(&one, Pos::<crate::events::Page>::new(5)).labels(),
+            ["1 word", "1 character", "page 1 of 1"]
         );
     }
 

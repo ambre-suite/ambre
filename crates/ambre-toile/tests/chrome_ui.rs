@@ -132,9 +132,18 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         }
     });
     let grid = root
-        .query_selector("[aria-label=\"Show grid\"]")
+        .query_selector(".statusbar-toggle[title=\"Show grid\"]")
         .unwrap()
         .expect("the status bar shows the grid toggle");
+    assert_eq!(
+        grid.text_content().as_deref(),
+        Some("Grid"),
+        "the toggle is labelled"
+    );
+    assert!(
+        grid.query_selector("svg").unwrap().is_some(),
+        "the toggle has an icon"
+    );
     assert_eq!(grid.get_attribute("aria-pressed").as_deref(), Some("true"));
     leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&grid)
         .unwrap()
@@ -259,13 +268,15 @@ fn multi_selection_shows_count_bounds_and_chips() {
         .unwrap()
         .text_content()
         .unwrap();
-    assert!(text.contains("3 elements"), "count caption: {text}");
-    assert!(text.contains("x 10"), "bounds caption: {text}");
-    assert!(text.contains("w 40"), "bounds caption: {text}");
+    assert!(text.contains("3 items"), "count caption: {text}");
+    assert!(
+        text.contains("x 10 \u{b7} y 20 \u{b7} 40 \u{d7} 60"),
+        "bounds caption: {text}"
+    );
 
     // Right side: the shared interactive zoom + fps chips read their signals.
     let zoom_btn = root.query_selector(".statusbar-zoom-btn").unwrap().unwrap();
-    assert_eq!(zoom_btn.text_content().as_deref(), Some("150 %"));
+    assert_eq!(zoom_btn.text_content().as_deref(), Some("150%"));
     let fps_btn = root.query_selector(".statusbar-fps").unwrap().unwrap();
     assert_eq!(fps_btn.text_content().as_deref(), Some("60 fps"));
 
@@ -297,28 +308,162 @@ fn empty_selection_shows_only_the_chips() {
     root.remove();
 }
 
-/// `TOILE-UI-106`: a lone element shows its count and no bounds in the mounted band.
+/// `TOILE-UI-106`: a lone element shows its count and its own box in the
+/// mounted band.
 #[wasm_bindgen_test]
-fn single_selection_shows_count_without_bounds() {
+fn single_selection_shows_count_and_bounds() {
     let owner = Owner::new();
     owner.set();
-    // A lone element: the count shows, but no combined-bounds caption.
     let stats = SelStats {
         count: ambre_core::Count::<ambre_toile::message::Elements>::new(1),
-        bounds: Some(Rect::new(0.0, 0.0, 10.0, 10.0)),
+        bounds: Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
     };
     let (root, _zoom) = mount_bar(Some(stats), 1.0, ambre_core::FrameRate::new(60.0));
 
-    let text = root
-        .query_selector(".statusbar-stats")
-        .unwrap()
-        .unwrap()
-        .text_content()
-        .unwrap();
-    assert!(text.contains("1 element"), "count caption: {text}");
-    assert!(!text.contains("w "), "no bounds for a lone element: {text}");
+    let shown: Vec<String> = (0..root.query_selector_all(".stat").unwrap().length())
+        .filter_map(|i| root.query_selector_all(".stat").unwrap().item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    assert_eq!(
+        shown,
+        ["1 item", "x 240 \u{b7} y 120 \u{b7} 220 \u{d7} 120"]
+    );
 
     root.remove();
+}
+
+/// `CHROME-273`: under the shell stylesheet the band is 32 pixels tall. It
+/// lays its controls on one line, the start of the presentation at its own
+/// width. `CHROME-270`: the chip reads `75%` and a chevron. `CHROME-274`: its
+/// menu opens above the chip at the right edge. `CHROME-271`: the menu lists
+/// the ladder, then Fit to window, Zoom to selection while something is
+/// selected, and the note naming the range.
+#[wasm_bindgen_test]
+async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note() {
+    let owner = Owner::new();
+    owner.set();
+    let sheet = with_shell_stylesheet();
+    let stats = RwSignal::new(Some(SelStats {
+        count: ambre_core::Count::<ambre_toile::message::Elements>::new(1),
+        bounds: Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
+    }));
+    let ran = RwSignal::new(None);
+    let root = mount_in_container(move || {
+        view! {
+            <div class="ambre-statusbar" style="width: 1100px">
+                <StatusBar
+                    stats=stats
+                    perf=RwSignal::new(PerfSnapshot::default())
+                    zoom=RwSignal::new(Scale::<Board, View>::within(0.75, 0.1, 10.0))
+                    board=RwSignal::new(Default::default())
+                    on_command=Callback::new(move |id| ran.set(Some(id)))
+                />
+            </div>
+        }
+    });
+    settle().await;
+    let band = root.query_selector(".ambre-statusbar").unwrap().unwrap();
+    let rect = band.get_bounding_client_rect();
+    assert!(
+        (rect.height() - 32.0).abs() < 0.5,
+        "the band is {} tall",
+        rect.height()
+    );
+    let children = band.children();
+    for i in 0..children.length() {
+        let child = children.item(i).unwrap();
+        let r = child.get_bounding_client_rect();
+        if r.height() == 0.0 {
+            continue;
+        }
+        assert!(
+            r.top() >= rect.top() - 0.5 && r.bottom() <= rect.bottom() + 0.5,
+            "`{}` leaves the line: {} to {}",
+            child.class_name(),
+            r.top(),
+            r.bottom()
+        );
+    }
+    let present = band.query_selector(".ambre-kit-command").unwrap().unwrap();
+    assert!(
+        present.get_bounding_client_rect().width() < 300.0,
+        "the start of the presentation stretches"
+    );
+
+    let chip: web_sys::HtmlElement = band
+        .query_selector(".statusbar-zoom-btn")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    assert_eq!(chip.text_content().as_deref(), Some("75%"));
+    assert!(
+        chip.query_selector("svg").unwrap().is_some(),
+        "the chip has a chevron"
+    );
+    chip.click();
+    settle().await;
+    let menu = band
+        .query_selector(".statusbar-zoom-menu")
+        .unwrap()
+        .unwrap();
+    let (m, c) = (
+        menu.get_bounding_client_rect(),
+        chip.get_bounding_client_rect(),
+    );
+    assert!(m.bottom() <= c.top() + 0.5, "the menu opens above the chip");
+    assert!(
+        (m.right() - c.right()).abs() < 1.0,
+        "the menu ends at the chip's right"
+    );
+    let rows: Vec<String> = (0..menu.query_selector_all("button").unwrap().length())
+        .filter_map(|i| menu.query_selector_all("button").unwrap().item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    let ladder: Vec<String> = [
+        "1000", "400", "200", "150", "125", "110", "100", "90", "75", "67", "50", "25", "10",
+    ]
+    .iter()
+    .map(|pct| format!("{pct}%"))
+    .chain(["Fit to window".to_owned(), "Zoom to selection".to_owned()])
+    .collect();
+    assert_eq!(rows, ladder);
+    let note = menu
+        .query_selector(".statusbar-zoom-note")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        note.text_content().as_deref(),
+        Some("The same ladder of steps everywhere; Toile shows only 10% to 1000%.")
+    );
+    let fit: web_sys::HtmlElement = menu
+        .query_selector(".statusbar-zoom-fit")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    fit.click();
+    assert_eq!(
+        ran.get_untracked(),
+        Some(ambre_toile::ui::menu_bar::ZOOM_FIT)
+    );
+
+    // With nothing selected, the zoom to the selection leaves the menu.
+    stats.set(None);
+    chip.click();
+    settle().await;
+    let menu = band
+        .query_selector(".statusbar-zoom-menu")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        menu.query_selector_all(".statusbar-zoom-fit")
+            .unwrap()
+            .length(),
+        1
+    );
+    root.remove();
+    sheet.remove();
 }
 
 // -- Context menu -----------------------------------------------------

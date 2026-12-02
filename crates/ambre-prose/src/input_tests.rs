@@ -3268,10 +3268,10 @@ fn a_zoom_key_steps_the_zoom_and_moves_nothing_else() {
     let sent = rig.sent.len();
     let zoom = |rig: &mut Rig, step| rig.key(ProseKey::Zoom(step), false, true);
     assert!(zoom(&mut rig, ZoomStep::In));
+    assert_eq!(rig.ui.viewport.zoom, zoom_stop(6));
+    assert!(zoom(&mut rig, ZoomStep::Out));
+    assert!(zoom(&mut rig, ZoomStep::Out));
     assert_eq!(rig.ui.viewport.zoom, zoom_stop(4));
-    assert!(zoom(&mut rig, ZoomStep::Out));
-    assert!(zoom(&mut rig, ZoomStep::Out));
-    assert_eq!(rig.ui.viewport.zoom, zoom_stop(2));
     assert!(zoom(&mut rig, ZoomStep::Reset));
     assert_eq!(rig.ui.viewport.zoom.get(), 1.0);
     assert_eq!(rig.caret(), caret);

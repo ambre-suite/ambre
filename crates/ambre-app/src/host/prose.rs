@@ -101,7 +101,7 @@ pub struct ProseView {
     fatal: bool,
     /// The five figures as the status bar slot shows them.
     figures: RwSignal<Option<ambre_prose::ui::StatusFigures>>,
-    shown: Option<WordCount>,
+    shown: Option<(WordCount, ambre_core::index::Pos<ambre_prose::events::Page>)>,
     /// The zoom chip of the status bar: the chip writes a factor, the view
     /// applies it and writes back what it shows (`CHROME-206`).
     zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, View>>,
@@ -268,10 +268,17 @@ impl ProseView {
             self.busy_pub
                 .publish(BusyLevel::from_busy(self.outbox.is_busy()));
         }
-        if self.shown != Some(self.state.word_count) {
-            self.shown = Some(self.state.word_count);
+        // The page the reader is on is the first one the canvas shows.
+        let page = self
+            .state
+            .column
+            .visible_pages(&self.state.viewport)
+            .map_or(ambre_core::index::Pos::new(0), |pages| pages.start);
+        let now = (self.state.word_count, page);
+        if self.shown != Some(now) {
+            self.shown = Some(now);
             self.figures
-                .set(Some(status_figures(&self.state.word_count)));
+                .set(Some(status_figures(&self.state.word_count, page)));
         }
     }
 
@@ -1264,16 +1271,7 @@ mod tests {
             .filter_map(|i| stats.item(i))
             .filter_map(|n| n.text_content())
             .collect();
-        assert_eq!(
-            shown,
-            [
-                "12 words",
-                "60 characters",
-                "71 with spaces",
-                "1 paragraph",
-                "2 pages"
-            ]
-        );
+        assert_eq!(shown, ["12 words", "60 characters", "page 1 of 2"]);
         cell.remove();
         slot.remove();
     }
@@ -1298,15 +1296,37 @@ mod tests {
         let figures = RwSignal::new(None);
         let zoom = RwSignal::new(ambre_core::Scale::ONE);
         let target: web_sys::HtmlElement = slot.clone().dyn_into().expect("an element");
+        let signals = ProseSignals::new();
         StoredValue::new_local(mount_to(
             target,
-            move || view! { <ProseFigures figures=figures zoom=zoom signals=ProseSignals::new() /> },
+            move || view! { <ProseFigures figures=figures zoom=zoom signals=signals /> },
         ));
         let last = slot.last_element_child().expect("a band child");
         assert!(
             last.class_list().contains("statusbar-zoom"),
             "the band ends on `{}`",
             last.class_name()
+        );
+
+        // `CHROME-272`, `PROSE-UI-284`: the ruler toggle is labelled, shows
+        // the ruler pressed, and a press hides the ruler of this user alone.
+        let ruler: web_sys::HtmlElement = slot
+            .query_selector(".statusbar-toggle")
+            .ok()
+            .flatten()
+            .and_then(|el| el.dyn_into().ok())
+            .expect("a ruler toggle");
+        assert_eq!(ruler.text_content().as_deref(), Some("Ruler"));
+        assert_eq!(ruler.get_attribute("aria-pressed").as_deref(), Some("true"));
+        ruler.click();
+        leptos::task::tick().await;
+        assert_eq!(
+            signals.ruler_shown.get_untracked(),
+            ambre_prose::view::ruler::RulerShown::Hidden
+        );
+        assert_eq!(
+            ruler.get_attribute("aria-pressed").as_deref(),
+            Some("false")
         );
 
         let (to_logic, _queue) = ambre_bus::conduit::local(ambre_core::Bounded::<
@@ -1346,8 +1366,23 @@ mod tests {
         let two_hundred = (0..items.length())
             .filter_map(|i| items.item(i))
             .filter_map(|n| n.dyn_into::<web_sys::HtmlElement>().ok())
-            .find(|el| el.text_content().as_deref() == Some("200 %"))
-            .expect("a 200 % preset");
+            .find(|el| el.text_content().as_deref() == Some("200%"))
+            .expect("a 200% preset");
+        // `CHROME-271`: the page offers no fit, and its note names its range.
+        assert!(
+            slot.query_selector(".statusbar-zoom-fit")
+                .ok()
+                .flatten()
+                .is_none()
+        );
+        assert_eq!(
+            slot.query_selector(".statusbar-zoom-note")
+                .ok()
+                .flatten()
+                .and_then(|el| el.text_content())
+                .as_deref(),
+            Some("The same ladder of steps everywhere; Prose shows only 25% to 400%.")
+        );
         view.dirty = false;
         two_hundred.click();
         view.update();
@@ -1366,7 +1401,7 @@ mod tests {
             .ok()
             .flatten()
             .and_then(|el| el.text_content());
-        assert_eq!(shown.as_deref(), Some("100 %"));
+        assert_eq!(shown.as_deref(), Some("100%"));
         cell.remove();
         slot.remove();
     }

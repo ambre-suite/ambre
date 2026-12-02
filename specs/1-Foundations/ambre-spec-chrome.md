@@ -32,6 +32,11 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-094` | `INV` | A palette query that starts with `>` MUST list the commands alone. | this spec section 2; `CHROME-008` | `ambre_chrome::palette::tests::a_query_that_starts_with_a_chevron_lists_the_commands_alone` -- the bare chevron and one followed by a query, over entries that would match it | none | verified |
 | `CHROME-114` | `INV` | The command palette MUST be operable from the keyboard: the arrows move the highlight and wrap, Enter runs the highlighted row, and Escape closes it. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::the_palette_is_operable_by_keyboard_alone` -- keys raised on the query: each arrow wraps at its end, Enter runs the highlighted command and closes the palette, and Escape closes it with nothing run | none | verified |
 | `CHROME-115` | `INV` | Each opening of the command palette MUST start from a blank query, on the first row, with the caret in the query. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::a_reopened_palette_starts_blank_on_the_first_row` -- a query typed and a row highlighted, then a close and an open: the query reads empty, every row is back, the first is highlighted and the query holds the focus | none | verified |
+| `CHROME-280` | `OBS` | The empty palette query MUST read `Search for a command or a setting...`, as the shared chrome mockup does. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::palette_query_reads_the_mockup_placeholder` -- wasm tier, the placeholder of the query | none | verified |
+| `CHROME-281` | `OBS` | Each command row of the palette MUST show, in order, the glyph of the command, its name, its chord when it has one, and its home region as a tag. | this spec section 2; `CHROME-157`; `CHROME-158` | `ambre_chrome::chrome_ui::palette_row_reads_icon_name_chord_then_home_tag` -- wasm tier, the order of the children of each row, a glyph in the slot of a resolved row and none in the others | none | verified |
+| `CHROME-282` | `OBS` | The tag of each home region MUST take the colour the shared chrome mockup gives that region, in both themes. | this spec section 2; `CHROME-281`; `ambre-spec-design-tokens.md` | `ambre_canvas::theme::stylesheet_tests::each_palette_tag_takes_the_mockup_colour_of_its_region` -- each tag rule reads its token, and the generated token holds the mockup value in the light and dark blocks; `ambre_chrome::palette::tests::each_home_region_names_its_own_tag` -- no two regions share a tag | none | verified |
+| `CHROME-283` | `OBS` | The palette MUST end on a foot that names the navigation keys and what the tag says. | this spec section 2; `CHROME-114` | `ambre_chrome::chrome_ui::palette_foot_names_the_keys_and_the_tag` -- wasm tier, the four keys and the three verbs of the foot, and its note on the tag | none | verified |
+| `CHROME-284` | `OBS` | A palette query that answers no row MUST show a line that says so. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::a_palette_query_that_answers_nothing_says_so` -- wasm tier, no line on an opened palette, and the line that names the query once it answers nothing | none | verified |
 | `CHROME-199` | `INV` | Each application MUST lay out only the optional rows it declares, and an absent row MUST render no element. | this spec section 2 | `ambre_chrome::chrome_ui::an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content` -- wasm tier, a formula bar, a tab strip and a command bar marked absent leave no element; `ambre_app::shell::app_root::tests::the_formula_bar_is_trames_alone_and_no_page_has_a_command_bar` -- the rows each application declares | none | verified |
 | `CHROME-200` | `INV` | A bar of the chrome MUST NOT cover the header. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::no_fixed_surface_covers_the_header` -- every fixed surface of the shell sheet that sets its top sits under the header or is centred, and the tooltip anchor of the command bar leaves its floating menu fixed | none | verified |
 | `CHROME-201` | `INV` | Every surface of the chrome MUST render in the chrome family, a surface mounted outside the shell included. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::every_family_the_chrome_names_is_the_chrome_family_or_a_monospace_one` -- the body carries the chrome family, and no declaration names a family the page does not load | none | verified |
@@ -94,13 +99,28 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-204` | `POST` | A click on the way home in the header MUST move the address bar to the home screen, from any page. | this spec section 2; `ambre-spec-launcher.md`, `CHROME-042` | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, a click on the way home, the first row of the Ambre menu, from a document address leaves the address bar on `/`, which the frame loop reads | none | verified |
 | `CHROME-205` | `FRAME` | Going home from the header MUST NOT reload the page. | this spec section 2; `ambre-spec-launcher.md`, `CHROME-042` | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, the header mounted before the click is still in the page after it, which a reload would remove | none | verified |
 
+### 1.8 The status bar is read
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `CHROME-273` | `OBS` | The status bar MUST be 32 pixels tall and lay its controls on one line. | this spec section 2 | `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- wasm tier, under the shell stylesheet: the band of the board, the widest, measures 32 pixels and every child sits inside it, the start of the presentation at its own width | none | verified |
+| `CHROME-270` | `OBS` | The zoom chip MUST read its factor as a whole percent, with no space before the sign, followed by a chevron. | this spec section 2; `CHROME-206` | `ambre_chrome::chrome_ui::the_zoom_readout_follows_its_signal` -- `125%`, then `200%` after a change; `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- the readout and its chevron | none | verified |
+| `CHROME-271` | `OBS` | The zoom menu MUST list, under the ladder, the fit commands its application offers, the zoom to the selection only while something is selected, and then a note naming the range of the application. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- the ladder, Fit to window, Zoom to selection and the note, the zoom to the selection gone with nothing selected, and a row running its command; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the page offers no fit, and its note names 25% to 400% | none | verified |
+| `CHROME-274` | `OBS` | The zoom menu MUST open above its chip and end at the chip's right edge. | this spec section 2 | `ambre_toile::tests::chrome_ui::the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note` -- wasm tier, the boxes of the menu and of the chip under the shell stylesheet | none | verified |
+| `CHROME-272` | `OBS` | A view toggle of the status bar MUST show an icon, a short label and whether it is pressed. | this spec section 2; `CHROME-149` | `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_snap_show_their_state_and_act` -- the grid toggle of the board; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the ruler toggle of the page | none | verified |
+| `CHROME-275` | `OBS` | The status bar of the page MUST offer a Page breaks toggle beside the ruler toggle. | this spec section 2 | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). The page has no view that hides its page breaks | unimplemented |
+| `CHROME-276` | `OBS` | The status bar of the grid MUST offer a Gridlines toggle and a Headers toggle. | this spec section 2 | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). The grid always draws its lines and its headers | unimplemented |
+| `CHROME-277` | `OBS` | The status bar of the board MUST offer a Snap toggle of its own beside the grid toggle. | this spec section 2; `TOILE-UI-428` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). The snap rides the grid of this user, and the board panel writes the snap of the board | unimplemented |
+| `CHROME-278` | `OBS` | The zoom menu of the page and of the grid MUST offer Fit to window, and that of the page a zoom to the selection while something is selected. | this spec section 2; `CHROME-271` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). The board alone fits its window, and the page frames no selection (`ambre-spec-zoom.md`) | unimplemented |
+| `CHROME-279` | `INV` | Fit to window MUST answer `Shift 1`, and the zoom to the selection `Shift 2`, in every application. | this spec section 3; `CHROME-271` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). No application binds either chord, so the menu shows none | unimplemented |
+
 * **Budget.** none: the chrome renders in the DOM, off the frame loop, and
   `ambre-spec-budgets.md` budgets no chrome operation. What it does spend on the frame is the pause
   of `CHROME-011`, which saves rather than costs.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 39 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 49 `verified`, 6 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -121,7 +141,7 @@ whatever it is handed and names no application.
 | formula bar | a reference box and a content input | yes |
 | content | one canvas element, or several side by side, plus the input pipe of `ambre-spec-text-input.md` | no |
 | tab strip | a band of document tabs, such as a spreadsheet's sheets | yes |
-| status bar | the caption, the counters, the frame chip and, at its end, the zoom chip | yes |
+| status bar | the caption, the statistics of the application, its view toggles, the frame chip and, at its end, the zoom chip | yes |
 
 The content row owns the canvas element, so the drawing buffer is sized to a grid cell rather than
 to the window (`CHROME-009`). A view that shows several lists, such as a channel and a thread in
@@ -209,7 +229,8 @@ that mounts them is `crates/ambre-app/src/shell/app_root.rs`, and the belt is
 | Escape or a backdrop click on a modal | the modal closes and the canvas resumes |
 | an action reports something | a toast appears, and dismisses itself after four seconds, seven for an error |
 | a click on a toast | it dismisses immediately |
-| a click on the zoom chip | the preset ladder opens, and the current factor is marked |
+| a click on the zoom chip | the preset ladder opens above it, the current factor marked, then the fit commands and a note (`CHROME-271`) |
+| a click on a view toggle | the view of this user changes, and nothing is written (`CHROME-272`) |
 | a click on the frame chip | the panel the application supplied unfolds under it |
 | a formatting control is used | it reports the change, and it redraws once the document confirms it |
 
@@ -222,6 +243,13 @@ label narrows the list (`CHROME-008`). The palette is why every command carries 
 messages there. The entries of the application come first, and the commands follow
 (`CHROME-093`). A query that starts with `>` drops the entries and lists the commands alone
 (`CHROME-094`). An application that adds no entry sees no change.
+
+**The palette draws its rows as the shared chrome mockup does.** The empty query reads `Search for
+a command or a setting...` (`CHROME-280`). A command row shows its glyph, its name, its chord and
+its home region as a tag (`CHROME-281`), and the application resolves the glyph. Each region
+colours its tag as the mockup does (`CHROME-282`). A foot
+names the navigation keys and what the tag says (`CHROME-283`). A query that answers nothing says
+so (`CHROME-284`).
 
 ---
 

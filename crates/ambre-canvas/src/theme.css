@@ -16,6 +16,8 @@
     --error: #cc4444;
     --info: #2467c0;
     --on-accent: #ffffff;
+    --on-identity: #ffffff;
+    --brand-glow: #f2a24a;
     --mention: #c23a78;
     --stage: #e9e5de;
     --mark-amber: #b4530b;
@@ -28,6 +30,11 @@
     --mark-green: #3f8a2f;
     --mark-ochre: #8f6a00;
     --mark-slate: #5b6472;
+    --home-status-bar: #138a86;
+    --home-creation-bar: #3f8a2f;
+    --home-context-menu: #8f6a00;
+    --home-ambre-menu: #2f6fd6;
+    --home-avatar-menu: #8a4fd1;
     --shadow-low: 0 1px 4px #0000001f;
     --shadow-mid: 0 4px 14px #0000002e;
     --shadow-high: 0 12px 48px #00000047;
@@ -95,6 +102,8 @@
     --error: #e05a5a;
     --info: #5a9ae0;
     --on-accent: #1d1206;
+    --on-identity: #ffffff;
+    --brand-glow: #f2a24a;
     --mention: #ec6aa6;
     --stage: #100e0b;
     --mark-amber: #b4530b;
@@ -107,6 +116,11 @@
     --mark-green: #3f8a2f;
     --mark-ochre: #8f6a00;
     --mark-slate: #5b6472;
+    --home-status-bar: #3fc2bd;
+    --home-creation-bar: #7cc46a;
+    --home-context-menu: #d9b040;
+    --home-ambre-menu: #6ea0f0;
+    --home-avatar-menu: #b48af0;
     --shadow-low: 0 1px 4px #0000001f;
     --shadow-mid: 0 4px 14px #00000059;
     --shadow-high: 0 12px 48px #0000008c;

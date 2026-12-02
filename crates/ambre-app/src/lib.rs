@@ -262,6 +262,9 @@ struct Wiring {
     /// The signed-in user, set on `SessionReady`. The share dialog reads it to
     /// tell the user's own row from the others (`SYNC-141`).
     me: RwSignal<Option<Id<User>>>,
+    /// The collaborators with a session open on a document, and that
+    /// document, which the header shows left of Share (`CHROME-264`).
+    peers: RwSignal<Option<crate::shell::DocPeers>>,
     /// The keys gate of the home screen (`CHROME-097`, `CHROME-098`).
     gate: keys_gate::KeysGate,
     /// Whether the server enables dev login; `None` until `/api/auth/config` answers.
@@ -670,6 +673,7 @@ pub fn main() {
     let invite_role = RwSignal::new(Role::Editor);
     let invite_link = RwSignal::new(None::<shell::InviteLink>);
     let me = RwSignal::new(None::<Id<User>>);
+    let peers = RwSignal::new(None::<shell::DocPeers>);
     let gate = keys_gate::KeysGate::new();
 
     // Status-bar signals (`trame-status-bar`): selection aggregates, set from the
@@ -1029,6 +1033,7 @@ pub fn main() {
         invite_role,
         invite_link,
         me,
+        peers,
         gate,
         presenter_slide,
         presenter_notes,
@@ -1411,6 +1416,12 @@ pub fn main() {
                     })),
                     switchboard::Effect::Classify(prompt) => classify_against_pin(prompt),
                     switchboard::Effect::Status(status) => chrome_status.set(status),
+                    switchboard::Effect::ShowPeers { document_id, users } => {
+                        peers.set(Some(shell::DocPeers {
+                            document_id,
+                            users: users.to_vec(),
+                        }));
+                    }
                     switchboard::Effect::ShowWords(words) => keys.show_words(words.clone()),
                     switchboard::Effect::Refused(cause) => keys.refuse(cause),
                     switchboard::Effect::CloseKeys => keys.close(),

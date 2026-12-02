@@ -3,7 +3,9 @@
 **Type:** Vertical (feature)
 
 > A user selects a block of cells and reads its total without writing a formula. A thin band under
-> the grid shows the sum, the average, the count, the minimum and the maximum of the selection.
+> the grid shows the sum and the average of the numbers selected. The Logic thread also answers the
+> count, the minimum and the maximum. Since the owner's ruling of 2026-12-01 on the chrome mockup,
+> the band shows none of the three.
 
 The band holds no state of its own: it displays an answer the Logic thread computes and forgets.
 That is why it appears in no undo history and reaches no collaborator.
@@ -24,7 +26,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-104` | `OBS` | An aggregate MUST cover the whole selection, not the part the UI thread holds. | this spec section 2; section 4 | `ambre_trame::logic::tests::group4::selection_stats_covers_the_whole_band` -- a whole-column band counts an off-screen row; `::selection_stats_totals_a_disjoint_selection` -- two rectangles are counted together | none | verified |
 | `TRAME-UI-105` | `OBS` | `count` MUST count every non-empty cell. | this spec section 2 | `ambre_trame::logic::tests::group4::selection_stats_aggregate_numeric_cells` -- a column holding numbers, a blank and a word, asserting the count of the non-empty ones | none | verified |
 | `TRAME-UI-172` | `OBS` | A numeric aggregate MUST count the numbers alone. | this spec section 2 | `ambre_trame::logic::tests::group4::selection_stats_aggregate_numeric_cells` -- the same column, where the word and the blank leave the sum, the average and the extremes untouched | none | verified |
-| `TRAME-UI-107` | `OBS` | The band MUST show a numeric aggregate only when the selection holds a number. | this spec section 3 | `ambre_trame::tests::chrome_ui::a_selection_with_no_number_shows_no_numeric_aggregate`; `::status_bar_renders_label_and_aggregates` | none | verified |
+| `TRAME-UI-107` | `OBS` | The band MUST show a numeric aggregate only when the selection holds a number. | this spec section 3 | `ambre_trame::tests::chrome_ui::a_selection_with_no_number_shows_no_numeric_aggregate`; `::the_band_shows_the_sum_and_the_average_alone` | none | verified |
+| `TRAME-UI-195` | `OBS` | The band MUST show the sum and the average of the numbers selected, and no other aggregate and no label of the application. | this spec section 3; `CHROME-162` | `ambre_trame::tests::chrome_ui::the_band_shows_the_sum_and_the_average_alone` -- wasm tier, the band reads `Sum 6` and `Average 2` and nothing else; `::a_selection_with_no_number_shows_no_numeric_aggregate` -- no number, no aggregate | none | verified |
 | `TRAME-UI-108` | `OBS` | A selection of one cell MUST show no aggregate. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_lone_cell_asks_for_no_aggregate`; `ambre_trame::ui::view::lifecycle::tests::a_single_cell_clears_and_sends_nothing` | none | verified |
 | `TRAME-UI-110` | `OBS` | A row the filter hides MUST count in an aggregate, as it counts in a formula over the same cells. | this spec section 4 | `ambre_trame::logic::tests::group5::status_bar_total_matches_sum_under_a_filter` | none | verified |
 | `TRAME-UI-135` | `OBS` | An aggregate MUST read with no decimals when it is a whole number, and with two otherwise. | this spec section 3 | `ambre_trame::tests::chrome_ui::an_aggregate_reads_whole_or_with_two_decimals` | none | verified |
@@ -44,7 +47,7 @@ status values are normative in `ambre-spec-template.md`.
   phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the band reads and shows. It writes nothing to the document, opens no path,
   and `UI-THREAD-004` bans a network, crypto or persistence path on the thread it paints on.
-* **Verification.** 14 `verified`. The walk, the counts, the read-only guarantee and the
+* **Verification.** 15 `verified`. The walk, the counts, the read-only guarantee and the
   whole-selection coverage each have a host test. So do the refresh on a selection change, the clear
   decision and the request offered again after a refusal. The band, its number format and its
   overflow are read back on the wasm tier. The count and the numeric aggregates are two rows
@@ -128,10 +131,9 @@ A thin band under the grid. It is Trame's parameterization of the shared band sp
 
 | Slot | Holds |
 |---|---|
-| the label | the application name |
 | the sheet tabs | the tab strip of `features/ambre-spec-trame-sheets.md`, in the room the band leaves, before the zoom (`CHROME-162`) |
-| the aggregates | `Count`, and `Sum`, `Avg`, `Min` and `Max` when the selection holds a number (`TRAME-UI-107`) |
-| the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`) |
+| the aggregates | `Sum` and `Average` when the selection holds a number, and nothing else (`TRAME-UI-107`, `TRAME-UI-195`) |
+| the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`); its menu offers the zoom to the selection while a range is selected (`CHROME-271`) |
 | the frame chip | the frame rate, expanding on click into the frame timings |
 
 **How a number reads.** A whole number shows with no decimals, any other with two, so the band

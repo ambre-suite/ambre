@@ -146,6 +146,18 @@ impl std::fmt::Debug for DocState {
 }
 
 impl DocState {
+    /// The users with a session open on the document, sorted by id, as its
+    /// presence knows them (`CHROME-264`).
+    fn live_peers(&self) -> Vec<Id<User>> {
+        let mut peers = match self {
+            DocState::Trame(state) => state.live_peers(),
+            DocState::Toile(state) => state.live_peers(),
+            DocState::Prose(state) => state.live_peers(),
+        };
+        ambre_core::order::sort_by_id(&mut peers, |peer| *peer);
+        peers
+    }
+
     /// Build the state for a freshly-opened document of `doc_type`.
     ///
     /// Returns `None` for document types whose logic is not yet implemented.
@@ -669,6 +681,9 @@ struct LiveDoc {
     deck_export: Option<Box<deck_export::Recording>>,
     /// The deltas that wait to leave for the relay as one (`SYNC-192`).
     window: send_window::SendWindow,
+    /// The collaborators the view last heard of (`CHROME-264`), so an
+    /// unchanged set is not sent again.
+    peers_told: Vec<Id<User>>,
 }
 
 /// What a local restore leaves behind.
@@ -706,6 +721,7 @@ impl LiveDoc {
             ready_held: false,
             deck_export: None,
             window: send_window::SendWindow::default(),
+            peers_told: Vec::new(),
         }
     }
 

@@ -445,6 +445,11 @@ pub(crate) enum Effect<'e> {
     Classify(TofuPrompt),
     /// Replace the header status.
     Status(ChromeStatus),
+    /// Show the collaborators of `document_id` in the header (`CHROME-264`).
+    ShowPeers {
+        document_id: Id<Document>,
+        users: &'e [Id<User>],
+    },
     /// Show the keys gate on this face: the account's keys are still to open
     /// or to set up (`CHROME-097`, `CHROME-098`).
     AskKeys(KeysFace),
@@ -568,6 +573,18 @@ impl Switchboard {
                     connected: *connected,
                     ..shown.status
                 }));
+            }
+            // The collaborators of the document on screen (`CHROME-264`). A
+            // newcomer is named from the member list, so the list is read
+            // again whenever a collaborator shows.
+            UiEvent::Peers { document_id, peers } if shown.current == Some(*document_id) => {
+                effects.push(Effect::ShowPeers {
+                    document_id: *document_id,
+                    users: peers,
+                });
+                if !peers.is_empty() {
+                    effects.push(Effect::Send(list_members(*document_id)));
+                }
             }
             // Initial hydration finished: dismiss the loading overlay. Guarded
             // on the active document so a late ready for a doc we already left
@@ -2029,6 +2046,40 @@ mod tests {
                 .iter()
                 .any(|effect| matches!(effect, Effect::BootMurmure)),
             "a document page booted Murmure"
+        );
+    }
+
+    /// The collaborators of the routed document reach the header, and the
+    /// member list that names them is read again. Those of another document
+    /// reach nothing (`CHROME-264`).
+    #[test]
+    fn the_collaborators_of_the_routed_document_reach_the_header() {
+        let routed = Id::<Document>::mint();
+        let other = Id::<Document>::mint();
+        let bruno = Id::<User>::mint();
+        let mut switchboard = Switchboard::new(Page::Document);
+        let peers = |document_id| UiEvent::Peers {
+            document_id,
+            peers: vec![bruno],
+        };
+        let ev = peers(routed);
+        let effects = switchboard.service(&ev, on(Some(routed)), &nobody());
+        assert!(matches!(
+            effects.first(),
+            Some(Effect::ShowPeers { document_id, users }) if *document_id == routed && *users == [bruno]
+        ));
+        assert!(matches!(
+            effects.get(1),
+            Some(Effect::Send(LogicCommand::Rest {
+                cmd: RestCommand::ListDocumentMembers { document_id },
+                ..
+            })) if *document_id == routed
+        ));
+        let ev = peers(other);
+        assert!(
+            switchboard
+                .service(&ev, on(Some(routed)), &nobody())
+                .is_empty()
         );
     }
 

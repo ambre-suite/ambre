@@ -236,6 +236,12 @@ struct ChromeColors {
     info: OpaqueColour,
     /// Text and icons drawn on an accent ground.
     on_accent: OpaqueColour,
+    /// The initials drawn on the colour of a person, and the ring of the
+    /// mark: white in both themes.
+    on_identity: OpaqueColour,
+    /// The light end of the gradient of the Ambre mark, which ends on the
+    /// accent.
+    brand_glow: OpaqueColour,
     /// The ink of a mention: its chip, its badge and the unread separator of
     /// a message list.
     mention: OpaqueColour,
@@ -254,11 +260,17 @@ struct ChromeColors {
     mark_green: OpaqueColour,
     mark_ochre: OpaqueColour,
     mark_slate: OpaqueColour,
+    /// The tag of each home region in the command palette (`CHROME-282`).
+    home_status_bar: OpaqueColour,
+    home_creation_bar: OpaqueColour,
+    home_context_menu: OpaqueColour,
+    home_ambre_menu: OpaqueColour,
+    home_avatar_menu: OpaqueColour,
 }
 
 impl ChromeColors {
     /// The CSS variable name of each colour, in declaration order.
-    fn vars(&self) -> [(&'static str, OpaqueColour); 28] {
+    fn vars(&self) -> [(&'static str, OpaqueColour); 35] {
         [
             ("bg", self.bg),
             ("surface", self.surface),
@@ -276,6 +288,8 @@ impl ChromeColors {
             ("error", self.error),
             ("info", self.info),
             ("on-accent", self.on_accent),
+            ("on-identity", self.on_identity),
+            ("brand-glow", self.brand_glow),
             ("mention", self.mention),
             ("stage", self.stage),
             ("mark-amber", self.mark_amber),
@@ -288,6 +302,11 @@ impl ChromeColors {
             ("mark-green", self.mark_green),
             ("mark-ochre", self.mark_ochre),
             ("mark-slate", self.mark_slate),
+            ("home-status-bar", self.home_status_bar),
+            ("home-creation-bar", self.home_creation_bar),
+            ("home-context-menu", self.home_context_menu),
+            ("home-ambre-menu", self.home_ambre_menu),
+            ("home-avatar-menu", self.home_avatar_menu),
         ]
     }
 }

@@ -2322,10 +2322,10 @@ fn a_zoom_chord_steps_the_grid_and_sends_only_a_cull() {
     rig.view.flush_outbox();
     let _ = rig.to_logic.try_iter().count();
     assert!(rig.chord(Key::Char(KeyChar::new('=')), ctrl));
-    assert_eq!(rig.view.zoom().get(), 1.25);
+    assert_eq!(rig.view.zoom().get(), 1.1);
     assert!(rig.chord(Key::Char(KeyChar::new('-')), ctrl));
     assert!(rig.chord(Key::Char(KeyChar::new('-')), ctrl));
-    assert_eq!(rig.view.zoom().get(), 0.75);
+    assert_eq!(rig.view.zoom().get(), 0.9);
     assert!(rig.chord(Key::Char(KeyChar::new('0')), ctrl));
     assert_eq!(rig.view.zoom().get(), 1.0);
     assert!(rig.view.editor.is_some(), "a zoom closed the editor");

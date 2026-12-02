@@ -317,6 +317,39 @@ fn pointer(el: &web_sys::Element, kind: &str, x: f32) {
     el.dispatch_event(&ev).unwrap();
 }
 
+/// `PROSE-UI-284`: a hidden ruler leaves the page bare, and shown again it
+/// comes back. The toggle is view state alone: it reaches no release, so
+/// nothing is written.
+#[wasm_bindgen_test]
+async fn a_hidden_ruler_leaves_the_page_bare() {
+    use ambre_prose::view::ruler::RulerShown;
+    let signals = ProseSignals::new();
+    signals.canvas_origin.set(origin());
+    signals.ruler.set(RulerState {
+        visible: RulerHandles::Visible,
+        page_left: Px::<View>::new(80.0),
+        content_width: Px::<View>::new(451.0),
+        point_width: Px::<View>::new(4.0 / 3.0),
+        indent_first: PrintLength::<Pt>::new(0.0),
+        indent_left: PrintLength::<Pt>::new(36.0),
+        indent_right: PrintLength::<Pt>::new(0.0),
+    });
+    let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
+    leptos::task::tick().await;
+    assert_eq!(all(&root, ".ambre-prose-ruler-handle").len(), 3);
+    signals.ruler_shown.set(RulerShown::Hidden);
+    leptos::task::tick().await;
+    assert!(
+        all(&root, ".ambre-prose-ruler-handle").is_empty(),
+        "a hidden ruler shows"
+    );
+    assert_eq!(signals.ruler_release.get_untracked(), None);
+    signals.ruler_shown.set(RulerShown::Shown);
+    leptos::task::tick().await;
+    assert_eq!(all(&root, ".ambre-prose-ruler-handle").len(), 3);
+    root.remove();
+}
+
 /// `PROSE-UI-076`: a ruler handle in motion follows the pointer and hands
 /// nothing back. `PROSE-UI-063`: its release hands back one value, the
 /// indent where the pointer let go.

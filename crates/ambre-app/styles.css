@@ -12,12 +12,12 @@
    (tokens.ron -> just tokens-write), injected at startup into <head> as CSS custom
    properties. Only layout constants specific to the shell live here. */
 :root {
-    --header-h: 44px;
+    --header-h: 48px;
     /* The one family of the chrome. The page loads no web face for the chrome,
        so the stack names the platform's interface face alone. */
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
     --commandbar-h: 38px;
-    --status-h: 26px;
+    --status-h: 32px;
     --sidebar-w: 260px;
     --sidebar-strip: 44px;
     --panel-w: 380px;
@@ -81,7 +81,7 @@ body {
 .ambre-header {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-5);
     padding: 0 var(--space-5) 0 var(--space-4);
     background: var(--surface);
     border-bottom: 1px solid var(--border);
@@ -89,24 +89,51 @@ body {
 }
 
 .ambre-header .ambre-doc-name {
+    appearance: none;
+    field-sizing: content;
+    max-width: 40ch;
+    border: 0;
+    background: transparent;
     color: var(--text);
+    font: inherit;
     font-weight: 500;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    min-width: 0;
+    min-width: 40px;
+    outline: none;
+    cursor: text;
 }
 
-/* The mark of the brand: an accent square with a ring. The mockup draws a
-   gradient, which no token declares. */
+/* The name is edited in place (`CHROME-263`). */
+.ambre-header .ambre-doc-name:hover,
+.ambre-header .ambre-doc-name:focus {
+    background: var(--surface-2);
+}
+
+.ambre-header .ambre-doc-name::placeholder {
+    color: var(--text-dim);
+}
+
+.ambre-header .ambre-doc-name:read-only {
+    cursor: default;
+}
+
+.ambre-header .ambre-doc-name:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+}
+
+/* The mark of the brand: a gradient square with a ring (`CHROME-262`). */
 .ambre-mark {
     position: relative;
     width: 20px;
     height: 20px;
     flex: 0 0 20px;
-    border-radius: var(--radius-sm);
-    background: var(--accent);
+    border-radius: var(--radius);
+    background: linear-gradient(140deg, var(--brand-glow), var(--accent));
 }
 
 .ambre-mark::after {
@@ -114,7 +141,7 @@ body {
     position: absolute;
     inset: 5px;
     border-radius: 50%;
-    border: 2px solid var(--on-accent);
+    border: 2px solid color-mix(in srgb, var(--on-identity) 60%, transparent);
     border-right-color: transparent;
 }
 
@@ -143,12 +170,22 @@ body {
 
 .ambre-header-menu-button:hover,
 .ambre-header-menu-button[aria-expanded="true"] {
-    background: var(--surface-hover);
+    background: var(--surface-2);
+}
+
+.ambre-brand .ambre-header-menu-button {
+    gap: var(--space-3);
+    padding: calc(var(--space-2) + 1px) var(--space-4);
 }
 
 .ambre-account-menu .ambre-header-menu-button {
     padding: 0;
     border-radius: var(--radius-full);
+}
+
+.ambre-account-menu .ambre-header-menu-button:hover,
+.ambre-account-menu .ambre-header-menu-button[aria-expanded="true"] {
+    background: transparent;
 }
 
 .ambre-header-menu-backdrop {
@@ -209,19 +246,21 @@ body {
 }
 
 /* The field that opens the command palette, in the centre of the header
-   (`CHROME-239`). */
+   (`CHROME-239`): 34 px tall, on the sunken ground, its chord in a key cap
+   (`CHROME-265`). */
 .ambre-command-search {
     appearance: none;
     display: flex;
     align-items: center;
     gap: var(--space-4);
     width: 300px;
+    height: 34px;
     min-width: 0;
     margin: 0 auto;
-    padding: var(--space-2) var(--space-5);
+    padding: 0 var(--space-5);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg);
+    border-radius: calc(var(--radius-md) + 1px);
+    background: var(--surface-2);
     color: var(--text-faint);
     font: inherit;
     cursor: pointer;
@@ -233,6 +272,13 @@ body {
 
 .ambre-command-search .ambre-kbd {
     margin-left: auto;
+    padding: 0 calc(var(--space-2) + 1px);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: calc(var(--radius-sm) + 1px);
+    background: var(--surface);
+    color: var(--text-dim);
+    word-spacing: 0;
 }
 
 .ambre-command-search-label {
@@ -253,13 +299,15 @@ body {
     margin-left: 0;
 }
 
-/* The primary button of the header: Share, on the accent (`CHROME-240`). */
+/* The primary button of the header: Share, on the accent, 32 px tall
+   (`CHROME-244`, `CHROME-266`). */
 .ambre-primary-button {
     appearance: none;
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-6);
+    height: var(--control-lg);
+    padding: 0 var(--space-6);
     border: 0;
     border-radius: var(--radius-md);
     background: var(--accent);
@@ -283,8 +331,8 @@ body {
 }
 
 .ambre-sync .dot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--success);
 }
@@ -306,18 +354,55 @@ body {
     }
 }
 
+/* A person in the header: 28 px, white initials on their colour, ringed by
+   the ground (`CHROME-267`). */
 .ambre-avatar {
-    width: 26px;
-    height: 26px;
+    box-sizing: border-box;
+    width: var(--control);
+    height: var(--control);
     border-radius: 50%;
+    border: 2px solid var(--surface);
     background: var(--accent);
-    color: var(--on-accent);
+    color: var(--on-identity);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: var(--font-xs);
-    font-weight: 600;
+    font-weight: 700;
     user-select: none;
+}
+
+/* The collaborators in the document, left of Share, each overlapping the
+   one before by 8 px (`CHROME-264`). */
+.ambre-peers {
+    display: flex;
+    padding-left: var(--space-4);
+}
+
+.ambre-peers .ambre-avatar {
+    margin-left: calc(-1 * var(--space-4));
+}
+
+/* The properties of the document, while nothing is selected and the panel
+   is folded (`CHROME-268`). */
+.ambre-doc-props {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: var(--control);
+    height: var(--control);
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--radius) + 1px);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.ambre-doc-props:hover {
+    background: var(--surface-2);
+    color: var(--text);
 }
 
 /* Command bar: contextual toolbar. */
@@ -3482,11 +3567,53 @@ body {
     height: var(--status-h);
     align-items: center;
     gap: var(--space-7);
-    padding: 0 var(--space-6);
+    padding: 0 var(--space-4) 0 var(--space-6);
     background: var(--surface);
     border-top: 1px solid var(--border);
     color: var(--text-dim);
     font-size: var(--font-small);
+    white-space: nowrap;
+}
+
+/* A labelled view toggle (CHROME-272): an icon and a short label, pressed
+   while the view shows what it names. */
+.ambre-statusbar .statusbar-toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(var(--space-2) + 1px);
+    padding: calc(var(--space-1) + 1px) calc(var(--space-3) + 1px);
+    border: none;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ambre-statusbar .statusbar-toggle:hover {
+    background: var(--surface-2);
+}
+
+.ambre-statusbar .statusbar-toggle[aria-pressed="true"] {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.ambre-statusbar .statusbar-toggle svg,
+.ambre-statusbar .statusbar-zoom-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+/* A command of the band that is no statistic, such as the start of a
+   presentation in Toile, keeps its own width and one line. */
+.ambre-statusbar > .ambre-kit-command {
+    flex: none;
+    width: auto;
+    min-height: var(--control-sm);
+    padding: 0 var(--space-3);
 }
 
 .ambre-statusbar .spacer {
@@ -3685,65 +3812,95 @@ body {
     white-space: nowrap;
 }
 
-/* The grid-zoom readout + its collapsible preset menu (scales the sheet only,
-   not the chrome). Mirrors the perf chip styling. */
+/* The zoom chip and its menu (CHROME-270, CHROME-271): the readout and a
+   chevron, then the ladder, the fit commands and a note, above the chip at
+   the right edge. */
 .ambre-statusbar .statusbar-zoom {
     position: relative;
     display: flex;
+    flex: none;
     align-items: center;
 }
 
 .ambre-statusbar .statusbar-zoom-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     cursor: pointer;
     border: none;
     background: transparent;
-    color: var(--text-dim);
+    color: var(--text);
     font: inherit;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-sm);
+    padding: calc(var(--space-1) + 1px) var(--space-4);
+    border-radius: var(--radius);
 }
 
-.ambre-statusbar .statusbar-zoom-btn:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+.ambre-statusbar .statusbar-zoom-btn:hover,
+.ambre-statusbar .statusbar-zoom-btn[aria-expanded="true"] {
+    background: var(--surface-2);
 }
 
 .statusbar-zoom-menu {
     position: absolute;
     right: 0;
-    bottom: calc(var(--status-h) + 4px);
-    min-width: 90px;
-    padding: var(--space-2);
+    bottom: calc(100% + 6px);
+    min-width: 250px;
+    max-height: 430px;
+    overflow: auto;
+    padding: var(--space-3);
     list-style: none;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: calc(var(--radius-lg) - 1px);
     box-shadow: var(--shadow-mid);
     z-index: 30;
 }
 
 .statusbar-zoom-item {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
     width: 100%;
     cursor: pointer;
     border: none;
     background: transparent;
     color: var(--text);
     font: inherit;
+    font-size: var(--font-ui);
     font-variant-numeric: tabular-nums;
-    text-align: right;
-    padding: var(--space-2) var(--space-5);
-    border-radius: var(--radius-sm);
+    text-align: left;
+    padding: calc(var(--space-3) + 1px) calc(var(--space-4) + 1px);
+    border-radius: calc(var(--radius) + 1px);
 }
 
 .statusbar-zoom-item:hover {
-    background: var(--surface-hover);
+    background: var(--surface-2);
 }
 
 .statusbar-zoom-item.selected {
     color: var(--accent);
     font-weight: 600;
+}
+
+.statusbar-zoom-item .ambre-kbd {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+}
+
+.statusbar-zoom-sep {
+    margin: calc(var(--space-2) + 1px) var(--space-2);
+    border-top: 1px solid var(--border);
+}
+
+.statusbar-zoom-note {
+    max-width: 240px;
+    padding: var(--space-2) calc(var(--space-4) + 1px) var(--space-3);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+    white-space: normal;
 }
 
 /* Native <dialog> modal (ambre-chrome::Dialog). Padding lives on the body so
@@ -4255,6 +4412,15 @@ body {
     display: none;
 }
 
+/* A phone drops the search field of a document, its sync state and Share
+   (`CHROME-269`); a tablet restores them below. The Ambre menu still offers
+   the palette. */
+.ambre-header:has(.ambre-doc-name) .ambre-command-search,
+.ambre-header:has(.ambre-doc-name) .ambre-sync,
+.ambre-primary-button {
+    display: none;
+}
+
 /* A phone folds the palette field to its icon (`CHROME-240`). The Ambre menu
    offers the palette at every width (`CHROME-169`). Share and the brand keep
    their icons. A tablet restores each one below. */
@@ -4281,8 +4447,12 @@ body {
    bottom sheet with larger touch targets (CHROME-032). */
 @media (max-width: 599px) {
     .ambre-header {
-        gap: var(--space-3);
-        padding: 0 var(--space-4);
+        gap: var(--space-4);
+        padding: 0 var(--space-5);
+    }
+
+    .ambre-header .ambre-doc-name {
+        flex: 1 1 auto;
     }
 
     .ambre-commandbar {
@@ -4313,9 +4483,18 @@ body {
     .ambre-command-search {
         width: 300px;
         margin: 0 auto;
-        padding: var(--space-2) var(--space-5);
+        padding: 0 var(--space-5);
         border-color: var(--border);
-        background: var(--bg);
+        background: var(--surface-2);
+    }
+
+    .ambre-header:has(.ambre-doc-name) .ambre-command-search {
+        display: flex;
+    }
+
+    .ambre-header:has(.ambre-doc-name) .ambre-sync,
+    .ambre-primary-button {
+        display: inline-flex;
     }
 
     .ambre-command-search-label,
@@ -4333,7 +4512,7 @@ body {
     }
 
     .ambre-primary-button {
-        padding: var(--space-2) var(--space-6);
+        padding: 0 var(--space-6);
     }
 
     /* The sidebar joins the region in focus, and folds to a strip. A panel in
@@ -5575,7 +5754,7 @@ body {
 }
 
 .ambre-palette-query {
-    padding: var(--space-6) var(--space-7);
+    padding: var(--space-7) var(--space-8);
     font-size: var(--font-subheading);
     color: var(--text);
     background: transparent;
@@ -5584,50 +5763,123 @@ body {
     outline: none;
 }
 
+.ambre-palette-query::placeholder {
+    color: var(--text-faint);
+}
+
 .ambre-palette-list {
     margin: 0;
-    padding: var(--space-2);
+    padding: var(--space-3);
     list-style: none;
     /* A long table scrolls inside the overlay rather than off the viewport. */
-    max-height: 50vh;
+    max-height: 330px;
     overflow-y: auto;
 }
 
+/* A row as the mockup draws it: the icon, the name, the chord, then the home
+   region as a tag (CHROME-281). */
 .ambre-palette-row {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--radius);
-    font-size: var(--font-body);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    font-size: var(--font-ui);
     color: var(--text);
     cursor: pointer;
     user-select: none;
 }
 
-/* Neutral highlight, the token the context menu uses: amber is reserved for the
-   cell-selection signature, not standard chrome interaction. */
-.ambre-palette-row.focused,
-.ambre-palette-row:hover {
-    background: var(--border);
+/* The sunken ground of the mockup's highlighted row: amber is reserved for
+   the cell-selection signature, not standard chrome interaction. */
+/* A pointer move takes the focus, so the pointer needs no hover rule of its
+   own: a row at rest under the pointer never shows a second highlight. */
+.ambre-palette-row.focused {
+    background: var(--surface-2);
 }
 
-.ambre-palette-kbd {
-    margin-left: auto;
-    padding-left: var(--space-8);
+.ambre-palette-icon {
+    display: inline-flex;
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
 }
 
-/* The home region of a command (CHROME-157), right-aligned before its chord. */
-.ambre-palette-home {
+.ambre-palette-icon svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.ambre-palette-hint {
     margin-left: auto;
-    padding-left: var(--space-8);
     font-size: var(--font-small);
     color: var(--text-dim);
 }
 
-.ambre-palette-home + .ambre-palette-kbd {
-    margin-left: 0;
-    padding-left: var(--space-5);
+.ambre-palette-kbd {
+    margin-left: auto;
+}
+
+/* The home region of a command (CHROME-157), a tag in the colour of the
+   region (CHROME-282), after the chord when there is one. */
+.ambre-palette-home {
+    margin-left: auto;
+    padding: 1px var(--space-3);
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+    font-size: var(--font-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.ambre-palette-kbd + .ambre-palette-home {
+    margin-left: var(--space-4);
+}
+
+.ambre-palette-home[data-home="status-bar"] {
+    color: var(--home-status-bar);
+}
+
+.ambre-palette-home[data-home="context-panel"] {
+    color: var(--accent);
+}
+
+.ambre-palette-home[data-home="creation-bar"] {
+    color: var(--home-creation-bar);
+}
+
+.ambre-palette-home[data-home="context-menu"] {
+    color: var(--home-context-menu);
+}
+
+.ambre-palette-home[data-home="ambre-menu"] {
+    color: var(--home-ambre-menu);
+}
+
+.ambre-palette-home[data-home="avatar-menu"] {
+    color: var(--home-avatar-menu);
+}
+
+/* A query that answers nothing (CHROME-284). */
+.ambre-palette-empty {
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--font-ui);
+    color: var(--text-faint);
+}
+
+/* The keys of the list and what the tag says (CHROME-283). */
+.ambre-palette-foot {
+    display: flex;
+    gap: var(--space-7);
+    padding: var(--space-4) var(--space-7);
+    border-top: 1px solid var(--border);
+    font-size: var(--font-xs);
+    color: var(--text-faint);
+}
+
+.ambre-palette-note {
+    margin-left: auto;
 }
 
 /* Phone: the palette takes the width and drops the top inset. */

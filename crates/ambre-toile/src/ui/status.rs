@@ -6,10 +6,8 @@
 // component (chrome/status.rs) is a thin wasm-only view over these helpers.
 //
 // The band's left side reports the selection count and its combined world
-// bounds (x / y / w / h). The right side hosts the shared zoom + fps chips
-// (`ambre-chrome`). An empty or single-element selection shows only the count
-// (no meaningful multi-element bounds), matching Trame's "lone cell shows
-// nothing" rule (`trame-status-bar`).
+// bounds (`x 240 . y 120 . 220 x 120`). The right side hosts the shared zoom
+// and fps chips (`ambre-chrome`). An empty selection shows nothing.
 // ============================================================================
 
 use crate::message::Elements;
@@ -45,27 +43,27 @@ pub fn fmt_world(v: Px<Board>) -> String {
     }
 }
 
-/// The selection-count caption, for example `"1 element"` / `"3 elements"`. `None` on
+/// The selection-count caption, for example `"1 item"` / `"3 items"`. `None` on
 /// an empty selection so the band shows only the zoom chip.
 pub fn count_label(stats: &SelStats) -> Option<String> {
     match stats.count.get() {
         0 => None,
-        1 => Some("1 element".to_owned()),
-        n => Some(format!("{n} elements")),
+        1 => Some(ambre_commands::tr!("1 item", "1 \u{e9}l\u{e9}ment").to_owned()),
+        n => Some(ambre_commands::trf!("{} items", "{} \u{e9}l\u{e9}ments", n)),
     }
 }
 
-/// The combined-bounds caption (`x / y / w / h` in world units), shown only for
-/// a multi-element selection where a union rectangle is meaningful. A lone or
-/// empty selection returns `None`.
+/// The bounds caption in world units, `x 240 \u{b7} y 120 \u{b7} 220 \u{d7} 120`:
+/// the corner, then the width by the height. It shows from one element up
+/// (`TOILE-UI-106`); an empty selection returns `None`.
 pub fn bounds_label(stats: &SelStats) -> Option<String> {
-    if stats.count.get() < 2 {
+    if stats.count.get() == 0 {
         return None;
     }
     let board = Px::<Board>::new;
     stats.bounds.map(|b| {
         format!(
-            "x {}  y {}  w {}  h {}",
+            "x {} \u{b7} y {} \u{b7} {} \u{d7} {}",
             fmt_world(board(b.x0)),
             fmt_world(board(b.y0)),
             fmt_world(board(b.width())),
@@ -88,14 +86,17 @@ mod tests {
     }
 
     #[test]
-    fn single_element_shows_count_only() {
-        // A lone element: count is shown, but no combined bounds.
+    fn single_element_shows_count_and_bounds() {
+        // A lone element: its count and its own box.
         let s = SelStats::from_reply(
             Count::<Elements>::new(1),
-            Some(Rect::new(0.0, 0.0, 10.0, 20.0)),
+            Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
         );
-        assert_eq!(count_label(&s).as_deref(), Some("1 element"));
-        assert_eq!(bounds_label(&s), None);
+        assert_eq!(count_label(&s).as_deref(), Some("1 item"));
+        assert_eq!(
+            bounds_label(&s).as_deref(),
+            Some("x 240 \u{b7} y 120 \u{b7} 220 \u{d7} 120")
+        );
     }
 
     #[test]
@@ -105,8 +106,11 @@ mod tests {
             Count::<Elements>::new(3),
             Some(Rect::new(10.0, 20.0, 50.0, 80.0)),
         );
-        assert_eq!(count_label(&s).as_deref(), Some("3 elements"));
-        assert_eq!(bounds_label(&s).as_deref(), Some("x 10  y 20  w 40  h 60"),);
+        assert_eq!(count_label(&s).as_deref(), Some("3 items"));
+        assert_eq!(
+            bounds_label(&s).as_deref(),
+            Some("x 10 \u{b7} y 20 \u{b7} 40 \u{d7} 60")
+        );
     }
 
     #[test]
@@ -118,7 +122,7 @@ mod tests {
         // x=1.25 -> "1.2" (one decimal), w=2.75 -> "2.8", h=3.5 -> "3.5".
         assert_eq!(
             bounds_label(&s).as_deref(),
-            Some("x 1.2  y 0  w 2.8  h 3.5"),
+            Some("x 1.2 \u{b7} y 0 \u{b7} 2.8 \u{d7} 3.5"),
         );
     }
 }

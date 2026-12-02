@@ -34,7 +34,7 @@ use crate::ui::ProseUiState;
 use crate::view::annotate::{
     AnnotationIntent, HoveredSuggestion, LostReply, Offered, PanelThread, SpellingPopover,
 };
-use crate::view::ruler::{RulerDrag, RulerHandle, RulerRelease, RulerState};
+use crate::view::ruler::{RulerDrag, RulerHandle, RulerRelease, RulerShown, RulerState};
 use crate::view::slash::SlashMenuState;
 use crate::view::toolbar::{ToolbarState, state_of};
 
@@ -94,6 +94,9 @@ pub struct ProseSignals {
     pub slash_pick: RwSignal<Option<Pos<crate::view::slash::SlashChoice>>>,
     /// The ruler (`PROSE-UI-064`).
     pub ruler: RwSignal<RulerState>,
+    /// Whether this user shows the ruler, which the status bar toggles
+    /// (`PROSE-UI-284`).
+    pub ruler_shown: RwSignal<RulerShown>,
     /// A released ruler handle, until the view drains it (`PROSE-UI-063`).
     pub ruler_release: RwSignal<Option<RulerRelease>>,
     /// Whether the local history holds a step to undo, and one to redo, as
@@ -160,6 +163,7 @@ impl ProseSignals {
             slash: RwSignal::new(SlashMenuState::default()),
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
+            ruler_shown: RwSignal::new(RulerShown::Shown),
             ruler_release: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
@@ -810,7 +814,9 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
     };
     move || {
         let ruler = signals.ruler.get();
-        if ruler.content_width <= Px::<View>::ZERO {
+        if ruler.content_width <= Px::<View>::ZERO
+            || signals.ruler_shown.get() == RulerShown::Hidden
+        {
             return None;
         }
         let origin = signals.canvas_origin.get();

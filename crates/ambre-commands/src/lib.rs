@@ -214,6 +214,19 @@ impl Home {
             (Self::AvatarMenu, Locale::En) => "Avatar menu",
         })
     }
+
+    /// The word that names the region to the stylesheet: the tag of a palette
+    /// row reads its colour from it (`CHROME-282`).
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::StatusBar => "status-bar",
+            Self::ContextPanel => "context-panel",
+            Self::CreationBar => "creation-bar",
+            Self::ContextMenu => "context-menu",
+            Self::AmbreMenu => "ambre-menu",
+            Self::AvatarMenu => "avatar-menu",
+        }
+    }
 }
 
 /// One verb on the call of the page (the Murmure calls spec, section 3, the call controls).

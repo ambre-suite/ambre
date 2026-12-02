@@ -57,6 +57,13 @@ pub use crate::ui::comments::{CommentDraft, CommentIntent, CommentSignals, Threa
 pub use floatbar::SelectionToolbar;
 pub use menu::context_entries_for;
 mod icons;
+
+/// The glyph a command of the board declares, resolved to its asset.
+#[must_use]
+pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
+    command.icon.and_then(icons::resolve)
+}
+
 pub use palette::ToolPalette;
 pub use presenter::PresenterPanel;
 pub use status::StatusBar;

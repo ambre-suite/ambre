@@ -449,6 +449,15 @@
   No cut was tried first: the owner of the project chose mockup fidelity and set
   one ceiling for the wave. By the Main ceiling has room for Murmure wave 2 Story
   (`ambre-roadmap.md`).
+* **The ceiling of Main went up to 11 250 000 on 2026-12-02.** The raise covers chrome group B
+  and Murmure waves 2 and 3. Group B is the header, the status bar and zoom menu, and the command
+  palette of the chrome mockup. On `main` at `dc78f77`, Main measured 11 150 448 raw bytes. The
+  three stories merged took it to 11 195 677, 45 229 more, and brotli rose by 11 495.
+
+  The header alone added 25 838, after a cut of 16 KB. The stack of collaborators lost its keyed
+  list, its memo and its `Show`. The Logic thread sorts the set once. Sync did not move. The owner
+  of the project chose mockup fidelity over a further cut. By the Main ceiling has room for chrome
+  group B Story (`ambre-roadmap.md`).
 * **The figures of the cfg.** `just size` on the session container, over `main` at `f2f601d`, by
   the Win back room in Main Story (`ambre-roadmap.md`).
 

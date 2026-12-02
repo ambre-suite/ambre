@@ -20,8 +20,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-053` | `OBS` | The band MUST show how many elements are selected. | this spec section 3 | `ambre_toile::ui::status::tests::multi_element_shows_count_and_bounds` -- the `3 elements` caption; `::single_element_shows_count_only` -- the `1 element` one. The third test this row cited asserts neither caption; `ambre_toile::tests::chrome_ui::multi_selection_shows_count_bounds_and_chips` -- wasm tier: the mounted band shows the `3 elements` caption | none | verified |
-| `TOILE-UI-106` | `OBS` | The combined bounds MUST appear only from two elements up: a lone element MUST show its count and nothing else. | this spec section 3 | `ambre_toile::ui::status::tests::single_element_shows_count_only` -- it hands the band a one-element reply that does carry a rectangle and asserts the bounds caption is absent. It is the half `TOILE-UI-053` was carrying; `ambre_toile::tests::chrome_ui::single_selection_shows_count_without_bounds` -- wasm tier: the mounted band shows `1 element` and no bounds caption | none | verified |
+| `TOILE-UI-053` | `OBS` | The band MUST show how many elements are selected, as `1 item` or `3 items`. | this spec section 3 | `ambre_toile::ui::status::tests::multi_element_shows_count_and_bounds` -- the `3 items` caption; `::single_element_shows_count_and_bounds` -- the `1 item` one; `ambre_toile::tests::chrome_ui::multi_selection_shows_count_bounds_and_chips` -- wasm tier: the mounted band shows the `3 items` caption | none | verified |
+| `TOILE-UI-106` | `OBS` | The bounds MUST appear from one element up, as the corner, then the width by the height, with a middle dot between the three parts. | this spec section 3 | `ambre_toile::ui::status::tests::single_element_shows_count_and_bounds` -- a one-element reply shows its own box; `::multi_element_shows_count_and_bounds` -- the union of three; `ambre_toile::tests::chrome_ui::single_selection_shows_count_and_bounds` -- wasm tier: the mounted band shows `1 item` and the box, and nothing else | none | verified |
 | `TOILE-UI-107` | `OBS` | An empty selection MUST leave the band empty, never a zero. | this spec section 3 | `ambre_toile::ui::status::tests::empty_selection_shows_nothing` -- the count caption is absent, so the band shows nothing at zero rather than a zero. The row it was cited under said only that a count is shown; `ambre_toile::tests::chrome_ui::empty_selection_shows_only_the_chips` -- wasm tier: the mounted band's count area is empty, and only the zoom and frame-rate chips show | none | verified |
 | `TOILE-UI-054` | `OBS` | A world value MUST read with no decimal when it is whole and with one otherwise. | this spec section 3 | `ambre_toile::ui::status::tests::fractional_world_values_get_one_decimal` -- the fractional half; `::multi_element_shows_count_and_bounds` -- the whole one. The stable width the row claimed does not follow: a number widens with its magnitude, and only the decimals are held here | none | verified |
 
@@ -112,16 +112,18 @@ A thin band along the bottom edge. It is Toile's parameterization of the shared 
 |---|---|
 | the label | the application name |
 | the count | the number of selected elements, absent on an empty selection (`TOILE-UI-053`) |
-| the bounds | the combined origin and extent, shown from two elements up (`TOILE-UI-106`) |
-| the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`) |
+| the bounds | the combined corner, then the width by the height, shown from one element up (`TOILE-UI-106`) |
+| the view toggle | the grid of this user, labelled `Grid` (`TOILE-UI-428`, `CHROME-272`) |
+| the start of the presentation | a command of its own width, which the chrome mockup does not draw |
+| the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`); its menu offers Fit to window and, while something is selected, the zoom to the selection (`CHROME-271`) |
 | the frame chip | the frame rate, expanding on click into the frame timings |
 
 **How a number reads.** A whole number shows with no decimals, any other with one, so the band keeps
 a stable width as the selection changes (`TOILE-UI-054`).
 
-**What the user does not see.** A lone element shows its count and no box, because its own selection
-box already says where it is (`TOILE-UI-106`). An empty selection shows neither, rather than a
-zero (`TOILE-UI-107`).
+**What the user does not see.** An empty selection shows neither a count nor a box, rather than a
+zero (`TOILE-UI-107`). A lone element shows its own box, as the chrome mockup draws it
+(`TOILE-UI-106`).
 
 ---
 
@@ -131,7 +133,7 @@ zero (`TOILE-UI-107`).
 | :--- | :--- | :--- |
 | The Logic thread computes the aggregates | unioning the visible bounds on the UI thread | it answers for the visible part alone, and a selection can be far larger than the viewport. Sending the elements up instead would move the whole selection across a queue to compute two numbers |
 | An empty id list means the whole board | a second command for the board extent | it is a second walk to keep in step with the first, over the same cache. A fit needs the extent of a board the UI has never seen, and one command answers both questions |
-| The band shows no box for a lone element | showing the bounds from one element up | the element already wears a selection box, so the numbers would repeat what the screen says, and the band would resize on every click |
+| The band shows the box of a lone element | showing the bounds from two elements up | the chrome mockup, authoritative since the owner's ruling of 2026-12-01, draws the box of one item, and the position and the size of one element are what a user reads to place it exactly. The band keeps its width: the box replaces nothing |
 | A world value carries at most one decimal | the full value | the digit count changes with the value, so the band jitters in width under a moving selection |
 | A world value carries at most one decimal | a fixed two decimals | the width is stable but the second digit is noise: board coordinates are coarse, and it moves without telling the user anything |
 | The request carries the ids | letting the Logic thread track the selection | it would give two sources for one list. The selection is the UI thread's and it is the only place that knows it, unlike a grid where the Logic thread already tracks a rectangle for its own commands |
