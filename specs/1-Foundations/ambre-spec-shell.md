@@ -394,8 +394,8 @@ draws it.
   spec owns yet. That store is the work of a branch of its own, which brings its spec and its story.
 * **No control sets the side of the panel.** The dock button left the header of the panel on
   2026-12-01 (`CHROME-242`). The side stays a setting that follows the account, so a side chosen
-  before then still holds. No menu, palette command or setting page sets it, so a user keeps the
-  right side.
+  before then still holds. No control sets it today, so a user keeps the right side. The control
+  belongs to the Settings screen, which `ambre-spec-user-settings.md` places behind `Ctrl+,`.
 * **The sheet tabs in the status bar are a trial.** The owner chose on 2026-11-21 to try them there.
   A workbook of many sheets may not fit beside the
   counters and the zoom. If the trial fails, the tabs keep a strip of their own, and `CHROME-162`
