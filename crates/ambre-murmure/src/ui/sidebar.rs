@@ -762,6 +762,80 @@ impl PhoneTab {
     }
 }
 
+/// Whether the channel list shows every channel, or the channels with unread messages alone:
+/// the view of the `Unread` shortcut (`MURMURE-820`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Narrowing {
+    /// Every channel of the space shown.
+    #[default]
+    Whole,
+    /// The channels with unread messages, and the channel the view shows.
+    Unread,
+}
+
+impl Narrowing {
+    /// The other view: a press on the shortcut.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::Whole => Self::Unread,
+            Self::Unread => Self::Whole,
+        }
+    }
+
+    /// The value of `aria-pressed` on the shortcut.
+    #[must_use]
+    pub const fn pressed(self) -> &'static str {
+        match self {
+            Self::Whole => "false",
+            Self::Unread => "true",
+        }
+    }
+
+    /// The sections this view draws. The unread view keeps each channel with activity and the
+    /// channel `shown`, and leaves out a section it empties (`MURMURE-820`).
+    #[must_use]
+    pub fn narrow(
+        self,
+        sections: Vec<SidebarSection>,
+        shown: Option<Id<Channel>>,
+    ) -> Vec<SidebarSection> {
+        if self == Self::Whole {
+            return sections;
+        }
+        sections
+            .into_iter()
+            .filter_map(|mut section| {
+                section
+                    .entries
+                    .retain(|e| e.activity != Activity::None || Some(e.channel) == shown);
+                (!section.entries.is_empty()).then_some(section)
+            })
+            .collect()
+    }
+}
+
+/// A count of the channels with unread messages, which the `Unread` shortcut shows:
+/// `Count<UnreadChannels>` (`MURMURE-819`).
+pub enum UnreadChannels {}
+
+impl ambre_core::NarrowCount for UnreadChannels {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("UnreadChannels");
+}
+
+/// The channels of `sections` with activity past the read cursor of the user (`MURMURE-819`).
+#[must_use]
+pub fn unread_channels(sections: &[SidebarSection]) -> ambre_core::Count<UnreadChannels> {
+    ambre_core::Count::<UnreadChannels>::of(
+        sections
+            .iter()
+            .flat_map(|s| &s.entries)
+            .filter(|e| e.activity != Activity::None)
+            .count(),
+    )
+}
+
 /// A count of the channels a folded group hides: `Count<Hidden>`.
 pub enum Hidden {}
 
@@ -1817,6 +1891,65 @@ mod tests {
         assert!(PhoneTab::Channels.keeps(SidebarGroup::ToJoin));
         let labels: Vec<&str> = PhoneTab::ALL.iter().map(|t| t.label()).collect();
         assert_eq!(labels, ["Channels", "Direct messages", "Search"]);
+    }
+
+    /// `MURMURE-819`, `MURMURE-820`: the count reads the channels with activity, and the
+    /// unread view keeps them and the channel shown. It leaves out a section it empties, and
+    /// the whole view keeps every channel.
+    #[test]
+    fn the_unread_view_keeps_the_channels_it_counts_and_the_one_shown() {
+        let entry = |activity| SidebarEntry {
+            channel: Id::<Channel>::mint(),
+            name: None,
+            activity,
+        };
+        let counted = Activity::Count {
+            messages: ambre_core::Count::<Unread>::new(3),
+            mentions: ambre_core::Count::<Mentions>::ZERO,
+        };
+        let (read, some, count, shown, quiet) = (
+            entry(Activity::None),
+            entry(Activity::Some),
+            entry(counted),
+            entry(Activity::None),
+            entry(Activity::None),
+        );
+        let sections = vec![
+            SidebarSection {
+                group: SidebarGroup::Private,
+                title: None,
+                entries: vec![read.clone(), some.clone(), shown.clone()],
+            },
+            SidebarSection {
+                group: SidebarGroup::Direct,
+                title: None,
+                entries: vec![count.clone()],
+            },
+            SidebarSection {
+                group: SidebarGroup::ToJoin,
+                title: None,
+                entries: vec![quiet],
+            },
+        ];
+        assert_eq!(
+            unread_channels(&sections),
+            ambre_core::Count::<UnreadChannels>::of(2)
+        );
+        let narrowed = Narrowing::Unread.narrow(sections.clone(), Some(shown.channel));
+        let kept: Vec<(SidebarGroup, Vec<Id<Channel>>)> = narrowed
+            .iter()
+            .map(|s| (s.group, s.entries.iter().map(|e| e.channel).collect()))
+            .collect();
+        assert_eq!(
+            kept,
+            [
+                (SidebarGroup::Private, vec![some.channel, shown.channel]),
+                (SidebarGroup::Direct, vec![count.channel]),
+            ]
+        );
+        assert_eq!(Narrowing::Whole.narrow(sections.clone(), None), sections);
+        assert_eq!(Narrowing::Whole.toggled(), Narrowing::Unread);
+        assert_eq!(Narrowing::Unread.toggled().pressed(), "false");
     }
 
     /// `MURMURE-754`, `MURMURE-755`: a head shows the mark its space document holds. Else it

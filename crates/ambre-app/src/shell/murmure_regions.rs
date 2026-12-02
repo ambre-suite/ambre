@@ -3768,3 +3768,188 @@ async fn a_file_picked_by_attach_joins_the_files_of_the_draft() {
     assert_eq!(file.name, "notes.txt");
     assert_eq!(field.value(), "", "the field forgets it");
 }
+
+/// Three shortcuts head the channel list, above its groups (`MURMURE-818`). `Unread` counts
+/// the channels with unread messages (`MURMURE-819`). A press narrows the list to them and the
+/// channel shown, and a second press shows the whole list again (`MURMURE-820`). `Followed
+/// threads` and `Bookmarks` open no view yet (`MURMURE-821`). No press sends anything
+/// (`MURMURE-822`).
+#[wasm_bindgen_test]
+async fn the_shortcuts_head_the_list_and_unread_narrows_it() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    assert_eq!(
+        frame.texts(".murmure-shortcut-name"),
+        ["Followed threads", "Unread", "Bookmarks"]
+    );
+    let shortcuts = frame.query(".murmure-shortcuts").unwrap();
+    let first_group = frame.query(".murmure-section").unwrap();
+    assert_ne!(
+        shortcuts.compare_document_position(&first_group)
+            & web_sys::Node::DOCUMENT_POSITION_FOLLOWING,
+        0,
+        "the groups follow the shortcuts"
+    );
+    for waiting in [".murmure-shortcut-threads", ".murmure-shortcut-bookmarks"] {
+        let el = frame.query(waiting).unwrap();
+        assert_eq!(el.get_attribute("aria-disabled").as_deref(), Some("true"));
+    }
+    let count = ".murmure-shortcut-unread .murmure-count";
+    assert!(frame.query(count).is_none(), "nothing unread, no count");
+
+    frame
+        .absorb(activity(
+            acme.sales,
+            ambre_bus::Activity::Active,
+            Some((3, 1)),
+        ))
+        .await;
+    frame
+        .absorb(activity(acme.direct, ambre_bus::Activity::Active, None))
+        .await;
+    assert_eq!(frame.texts(count), ["2"]);
+
+    frame.select("general").await;
+    let sent = frame.sent.get_untracked().len();
+    let unread = ".murmure-shortcut-unread";
+    frame.click(unread).await;
+    assert_eq!(
+        frame
+            .query(unread)
+            .unwrap()
+            .get_attribute("aria-pressed")
+            .as_deref(),
+        Some("true")
+    );
+    assert_eq!(
+        frame.texts(".murmure-entry-name"),
+        ["general", "sales", "Direct message"]
+    );
+    frame.click(".murmure-shortcut-threads").await;
+    frame.click(".murmure-shortcut-bookmarks").await;
+    frame.click(unread).await;
+    assert_eq!(
+        frame.texts(".murmure-entry-name"),
+        [
+            "general",
+            "sales",
+            "Private channel",
+            "Direct message",
+            "random"
+        ]
+    );
+    assert_eq!(frame.sent.get_untracked().len(), sent, "no press sends");
+}
+
+/// A space with no channel yet shows its ready card to its owner, in place of the channel.
+/// The card holds its mark, `<name> is ready` and the line that the user owns it alone
+/// (`MURMURE-823`). It sends nothing before a form submits (`MURMURE-828`). The
+/// command bar reads the name of the space and `Only you, for now`, and no control of a
+/// channel (`MURMURE-824`). The card holds the controls of the space: a create sends the
+/// channel (`MURMURE-825`). A viewer of an empty space, or a space with channels, shows no card.
+#[wasm_bindgen_test]
+async fn a_space_with_no_channel_shows_its_ready_card() {
+    let space = Id::<Space>::mint();
+    let shown = Id::<Channel>::mint();
+    let frame = Frame::new(1025, MurmurePane::channel(shown)).await;
+    let catalogue = |role| UiEvent::Space {
+        space_id: space,
+        event: SpaceEvent::Catalogue {
+            name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Climbing Club").unwrap()),
+            mark: Some(ambre_bus::SpaceMark {
+                initials: ambre_core::Validated::<ambre_bus::SpaceInitials>::parse("CC").unwrap(),
+                colour: ambre_bus::SpaceColour::Teal,
+            }),
+            role,
+            categories: Vec::new(),
+            channels: Vec::new(),
+        },
+    };
+    frame
+        .absorb(UiEvent::MemberChannels {
+            channels: Vec::new(),
+            spaces: vec![space],
+            names: Vec::new(),
+            peers: Vec::new(),
+        })
+        .await;
+    frame.absorb(catalogue(ambre_bus::Role::Viewer)).await;
+    assert!(frame.query(".murmure-ready").is_none(), "a viewer");
+    assert_eq!(frame.texts(".murmure-channel-name"), ["general"]);
+
+    assert!(
+        frame
+            .absorb(catalogue(ambre_bus::Role::Owner))
+            .await
+            .is_empty()
+    );
+    assert!(
+        frame.sent.get_untracked().is_empty(),
+        "the card sends nothing"
+    );
+    assert_eq!(frame.pane.get_untracked(), MurmurePane::channel(shown));
+    assert_eq!(frame.texts(".murmure-ready .murmure-space-mark"), ["CC"]);
+    assert_eq!(frame.texts(".murmure-ready h2"), ["Climbing Club is ready"]);
+    assert!(
+        frame
+            .texts(".murmure-ready p")
+            .concat()
+            .starts_with("You are its owner, and its only member."),
+        "{:?}",
+        frame.texts(".murmure-ready p")
+    );
+    assert_eq!(frame.texts(".murmure-channel-name"), ["Climbing Club"]);
+    assert_eq!(frame.texts(".murmure-channel-topic"), ["Only you, for now"]);
+    assert!(frame.query(".murmure-channel-hash").is_none());
+    assert_eq!(frame.style_of(".murmure-channel-tools", "display"), "none");
+    let top = |selector: &str| {
+        frame
+            .query(selector)
+            .unwrap()
+            .get_bounding_client_rect()
+            .top()
+    };
+    assert_eq!(
+        top(".murmure-ready-acts .murmure-new-channel-toggle"),
+        top(".murmure-ready-acts .murmure-space-invite-toggle"),
+        "the two controls sit on one line"
+    );
+    assert!(frame.query(".murmure-composer-bar").is_none());
+
+    assert!(
+        frame
+            .query(".murmure-ready-acts .murmure-space-invite-toggle")
+            .is_some()
+    );
+    frame
+        .click(".murmure-ready-acts .murmure-new-channel-toggle")
+        .await;
+    assert!(
+        frame.sent.get_untracked().is_empty(),
+        "a press opens the form"
+    );
+    frame
+        .type_into(".murmure-ready-acts .murmure-new-channel-field", "boulder")
+        .await;
+    frame
+        .click(".murmure-ready-acts form.murmure-new-channel button[type=\"submit\"]")
+        .await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.last(),
+            Some(LogicCommand::Space {
+                space_id,
+                command: SpaceCommand::CreatePublicChannel { draft, .. },
+            }) if *space_id == space && draft.name.as_str() == "boulder"
+        ),
+        "{sent:?}"
+    );
+
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    assert!(
+        frame.query(".murmure-ready").is_none(),
+        "a space with channels"
+    );
+}

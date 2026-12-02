@@ -28,8 +28,12 @@ pub(super) fn ComposerBar(
     /// The region whose composer the controls lie over.
     region: Region,
 ) -> impl IntoView {
+    // The card of a space with no channel takes the place of the channel and its composer.
+    let ready = relay.ready_space();
     let shown = move || match region {
-        Region::Channel => relay.pane.get().shown_channel().is_some(),
+        Region::Channel => {
+            relay.pane.get().shown_channel().is_some() && ready.with(Option::is_none)
+        }
         Region::Thread => matches!(relay.pane.get(), ambre_murmure::MurmurePane::Thread { .. }),
     };
     let attaches = region == Region::Channel;
