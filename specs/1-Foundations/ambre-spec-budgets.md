@@ -1328,6 +1328,7 @@
 | Avatar picture | 256 x 256 pixels, < 48 KB | A member list draws one per member, so the cap bounds the list of a large space (`PROFILE-005`) |
 | Document or channel name | 128 characters, sealed in at most 697 bytes | Every listing of documents and of channels serves each sealed name, so the cap bounds a listing. The same cap as a display name. `SealedName::MAX_CHARS` in `ambre_core` (`SRV-230`, `SYNC-178`) |
 | User settings document | < 256 KB, to measure | Pinned while the user is signed in (`SETTINGS-005`), and counted in the documents held in memory. The catalogue of `ambre-spec-user-settings.md section 3` weighs under 1 KB; the Murmure section takes the rest (`SETTINGS-006`) |
+| Prose page serif | fetched on the first open of a Prose page, never at boot; 405 000 bytes raw | Noto Serif in a Latin subset, regular, bold and italic, at `/fonts/` (`PROSE-UI-401`). Charged to the fonts row above. On 2026-12-02, `stat` read 131 516, 132 056 and 141 428 bytes, and `brotli -q 11` 52 915, 53 414 and 57 787. `pyftsubset` cut them from Noto Serif 2.004, the Latin and Latin Extended blocks with no hinting |
 | Color emoji font | loaded on first use, size to measure | Charged to the fonts row above. A full color emoji font weighs about 10 MB, so its size decides whether the fonts row still holds |
 
 ---

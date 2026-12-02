@@ -102,6 +102,14 @@ mod tests {
         PageBox::from_mm(doc::PageFormat::default())
     }
 
+    /// At a zoom of 100 %, an A4 page is its printed size at 96 DPI. It is
+    /// 794 CSS pixels wide, where the chrome mockup draws 500 (`PROSE-UI-411`).
+    #[test]
+    fn an_a4_page_is_its_printed_width_at_96_dpi() {
+        let width = a4().page_width.get();
+        assert!((width - 793.7).abs() < 0.1, "{width}");
+    }
+
     #[test]
     fn the_content_box_is_what_the_four_margins_leave() {
         let page = a4();

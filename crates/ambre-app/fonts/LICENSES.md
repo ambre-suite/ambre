@@ -11,6 +11,9 @@ are under the permissive, OFL-compatible Bitstream Vera / DejaVu license.
 | `NotoSans-Bold.ttf` | Noto Sans | Google Noto Fonts | OFL 1.1 |
 | `NotoSans-Italic.ttf` | Noto Sans | Google Noto Fonts | OFL 1.1 |
 | `NotoSans-BoldItalic.ttf` | Noto Sans | Google Noto Fonts | OFL 1.1 |
+| `NotoSerif-Regular.ttf` | Noto Serif, Latin subset | Google Noto Fonts 2.004, cut by `pyftsubset` | OFL 1.1 |
+| `NotoSerif-Bold.ttf` | Noto Serif, Latin subset | Google Noto Fonts 2.004, cut by `pyftsubset` | OFL 1.1 |
+| `NotoSerif-Italic.ttf` | Noto Serif, Latin subset | Google Noto Fonts 2.004, cut by `pyftsubset` | OFL 1.1 |
 | `NotoSansSC-Regular.otf` | Noto Sans SC | Google Noto Fonts | OFL 1.1 |
 | `NotoSansArabic-Regular.ttf` | Noto Sans Arabic | Google Noto Fonts | OFL 1.1 |
 | `NotoSansDevanagari-Regular.ttf` | Noto Sans Devanagari | Google Noto Fonts | OFL 1.1 |

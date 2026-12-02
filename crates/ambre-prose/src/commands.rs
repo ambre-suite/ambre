@@ -171,10 +171,12 @@ pub const LINK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.l
 /// so the creation bar homes it (`CHROME-180`). The press opens the comment
 /// field under the format bar, which shows over a selection alone.
 pub const COMMENT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.comment.add");
-/// Open a discussion thread over the selection, from the context panel and
-/// the context menu (`CHROME-214`). The mockup files the thread twice, and
-/// so does the table. One is a creation of the creation bar, the other an
-/// action on the selection homed in the panel. Both open one comment field.
+/// Open a discussion thread over the selection, from the context bar, the
+/// actions of the context panel and the context menu (`CHROME-214`,
+/// `PROSE-UI-405`). The mockup files the thread twice, and so does the
+/// table: [`COMMENT`] is a creation of the creation bar, this one an action
+/// on the selection homed in the panel, so the bar may show it
+/// (`CHROME-150`). Both open one comment field.
 pub const COMMENT_SELECTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.comment.selection");
 
@@ -241,8 +243,8 @@ const LINK_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
 };
 
 const COMMENT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Comment",
-    fr: "Commentaire",
+    en: "Add a comment",
+    fr: "Ajouter un commentaire",
 };
 
 const COMMENT_SELECTION_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -579,6 +581,18 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: COMMENT_SELECTION,
+        title: COMMENT_SELECTION_TITLE,
+        icon: Some(StaticKey::<Icons>::new("comment-outline")),
+        keybindings: &[KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::M),
+        )],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
         id: SAVE_FILE,
         title: SAVE_FILE_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-save")),
@@ -738,15 +752,6 @@ pub const COMMANDS: &[Command] = &[
         keybindings: &[],
         category: INSERT,
         home: Home::CreationBar,
-        description: None,
-    },
-    Command {
-        id: COMMENT_SELECTION,
-        title: COMMENT_SELECTION_TITLE,
-        icon: Some(StaticKey::<Icons>::new("comment-outline")),
-        keybindings: &[],
-        category: REVIEW,
-        home: Home::ContextPanel,
         description: None,
     },
     Command {

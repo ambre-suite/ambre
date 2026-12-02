@@ -11,7 +11,7 @@
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Byte, Count};
 use ambre_core::{Px, Surface};
-use ambre_draw::{Affine, DocumentWalk, DrawSurface, Point, Rect};
+use ambre_draw::{Affine, DocumentWalk, DrawSurface, Line, Point, Rect};
 
 use crate::events::{BlockId, CursorPosition, block_id};
 use crate::layout::measure::{EffectiveStyle, shape_draft};
@@ -307,8 +307,10 @@ impl ProseUiState {
         }
 
         surface.push_transform(camera);
+        let margins = margin_box(&self.shaped.layout);
         for page in &frame.pages {
             paint_sheet(surface, palette, page.top, width, height);
+            paint_margins(surface, palette, page.top, margins);
         }
         // The cell fills go under the selections, so an opaque fill never
         // hides them (`PROSE-UI-283`).
@@ -800,6 +802,75 @@ impl ProseUiState {
     }
 }
 
+/// The length of one dash of the margin box, and of the gap after it.
+const MARGIN_DASH: Px<Surface> = Px::<Surface>::new(4.0);
+const MARGIN_GAP: Px<Surface> = Px::<Surface>::new(3.0);
+
+/// The content box of a sheet, from its top-left corner: what the four
+/// margins leave.
+fn margin_box(layout: &crate::layout::pass::PageLayout) -> Rect {
+    let x0 = f64::from(layout.margin_left.get());
+    let y0 = f64::from(layout.margin_top.get());
+    Rect::new(
+        x0,
+        y0,
+        x0 + f64::from(layout.content_width.get()),
+        y0 + f64::from(layout.content_height.get()),
+    )
+}
+
+/// The colour of the margin box: the accent, at a third.
+pub(crate) fn margin_ink(palette: &PagePalette) -> ambre_draw::Color {
+    palette.accent.multiply_alpha(0.33)
+}
+
+/// The dashed outline of the margins on a sheet, at `top` down the column
+/// (`PROSE-UI-403`). The screen alone draws it: a print walks no sheet of
+/// this pass, so the paper never carries it.
+fn paint_margins<S: DrawSurface>(
+    surface: &mut S,
+    palette: &PagePalette,
+    top: Px<Surface>,
+    margins: Rect,
+) {
+    if margins.width() <= 0.0 || margins.height() <= 0.0 {
+        return;
+    }
+    let ink = margin_ink(palette);
+    let hair = Px::<Surface>::new(1.0);
+    surface.push_transform(Affine::translate((0.0, top.get())));
+    let edges = [
+        (margins.origin(), (1.0, 0.0), margins.width()),
+        (
+            Point::new(margins.x0, margins.y1),
+            (1.0, 0.0),
+            margins.width(),
+        ),
+        (margins.origin(), (0.0, 1.0), margins.height()),
+        (
+            Point::new(margins.x1, margins.y0),
+            (0.0, 1.0),
+            margins.height(),
+        ),
+    ];
+    for (from, (dx, dy), length) in edges {
+        let mut at = 0.0;
+        while at < length {
+            let end = (at + MARGIN_DASH.get()).min(length);
+            surface.stroke_line(
+                Line::new(
+                    (from.x + dx * at, from.y + dy * at),
+                    (from.x + dx * end, from.y + dy * end),
+                ),
+                ink,
+                hair,
+            );
+            at = end + MARGIN_GAP.get();
+        }
+    }
+    surface.pop_transform();
+}
+
 /// The colour of one ring of a sheet's shadow.
 pub(crate) fn shadow_ring(palette: &PagePalette) -> ambre_draw::Color {
     // One ring at three hundredths: six of them reach about a sixth.
@@ -1067,6 +1138,36 @@ mod tests {
         }
     }
 
+    /// Each sheet on screen carries the dashed outline of its margins, on
+    /// the content box and in the accent (`PROSE-UI-403`).
+    #[test]
+    fn each_sheet_shows_its_margins_as_a_dashed_box() {
+        let (_, shaped) = laid_out(6, 30);
+        let mut ui = ProseUiState::default();
+        ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+        ui.apply_layout(shaped);
+        let surface = paint(&mut ui);
+        let ink = super::margin_ink(&palette());
+        let layout = &ui.shaped.layout;
+        let left = f64::from(layout.margin_left.get());
+        let right = left + f64::from(layout.content_width.get());
+        let dashes: Vec<_> = surface
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::StrokeLine { line, color, .. } if *color == ink => Some(*line),
+                _ => None,
+            })
+            .collect();
+        assert!(dashes.len() > 40, "{} dashes", dashes.len());
+        for dash in &dashes {
+            for x in [dash.p0.x, dash.p1.x] {
+                assert!(x >= left - 0.01 && x <= right + 0.01, "{x} off the box");
+            }
+            assert!(dash.length() <= 4.0 + 1e-6, "a dash, not a rule");
+        }
+    }
+
     #[test]
     fn a_run_is_built_on_its_first_paint_and_reused_after() {
         let (_, shaped) = laid_out(6, 30);
@@ -1216,6 +1317,7 @@ mod tests {
             pal.error,
             pal.success,
             pal.accent.multiply_alpha(0.2),
+            super::margin_ink(&pal),
             peer,
             peer.multiply_alpha(0.8),
             peer.multiply_alpha(1.0 / 6.0),

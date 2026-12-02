@@ -542,14 +542,11 @@ pub fn ProseFormatBar(
             crate::commands::LINK,
             Pressed::from_bool(linked),
         ));
-        let kind = bar
-            .active
-            .as_ref()
-            .map_or(ambre_commands::Reading::Uniform(None), |m| m.values.kind);
         Some(view! {
             <FormatBar anchor=anchor controls=controls cover=cover>
                 <span class="ambre-format-sep" aria-hidden="true"></span>
-                {bar_kind_list(signals, kind)}
+                {bar_kind_list(signals)}
+                {bar_comment(signals)}
                 {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
             </FormatBar>
         })
@@ -557,23 +554,16 @@ pub fn ProseFormatBar(
 }
 
 /// The paragraph style list of the bar: body, three headings, quote
-/// (`PROSE-UI-262`). A pick reaches the view as one write.
-fn bar_kind_list(
-    signals: ProseSignals,
-    kind: ambre_commands::Reading<Option<crate::message::ParagraphKind>>,
-) -> impl IntoView {
+/// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger reads
+/// `Heading` whatever the selection holds, as the mockup draws it
+/// (`PROSE-UI-405`); the panel shows the style of the selection.
+fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
     use crate::view::panel::{BAR_KINDS, KIND, TextValue};
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
         .collect::<Vec<_>>();
-    let selected = match kind {
-        ambre_commands::Reading::Uniform(Some(kind)) => BAR_KINDS
-            .iter()
-            .position(|(k, _)| *k == kind)
-            .map(Pos::<ambre_chrome::ChoiceRow>::from_usize),
-        _ => None,
-    };
+    let selected = None;
     let pick = Callback::new(move |p: Pos<ambre_chrome::ChoiceRow>| {
         if let Some((kind, _)) = p.to_index().and_then(|i| BAR_KINDS.get(i)) {
             signals.pick_text_write(TextValue::Kind(*kind));
@@ -589,6 +579,28 @@ fn bar_kind_list(
             reach=ambre_commands::Reach::Property(KIND)
         />
     }
+}
+
+/// The comment of the bar, after the paragraph style list
+/// (`PROSE-UI-405`): it opens the comment field under the bar.
+fn bar_comment(signals: ProseSignals) -> impl IntoView {
+    let command = ambre_commands::find(
+        crate::commands::COMMANDS,
+        crate::commands::COMMENT_SELECTION,
+    );
+    command.map(|command| {
+        view! {
+            <ambre_chrome::CommandButton
+                command=command
+                icon=icon_of(command)
+                on_command=Callback::new(move |id| {
+                    let _ = signals.open_prompt(id);
+                })
+                size=ambre_chrome::ControlSize::Large
+                look=ambre_chrome::IconLook::Ghost
+            />
+        }
+    })
 }
 
 /// The field a link press or the comment of the creation bar opened, under

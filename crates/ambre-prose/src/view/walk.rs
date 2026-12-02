@@ -44,8 +44,9 @@ pub struct PagePalette {
 ///
 /// They belong to the document, not to the theme. A page is the same paper
 /// in either theme, and the print lays down the same ink. A theme switch
-/// then reaches neither a page nor an export (`PROSE-UI-255`). The ink is black, a
-/// print's one plate; on this paper it reads at more than 19 to 1.
+/// then reaches neither a page nor an export (`PROSE-UI-255`). The ink is the
+/// warm black of the chrome mockup (`PROSE-UI-404`); on this paper it reads at
+/// more than 14 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Paper {
     pub sheet: Color,
@@ -56,7 +57,7 @@ pub struct Paper {
 /// The paper every page is drawn on, on screen and in print.
 pub const PAPER: Paper = Paper {
     sheet: Color::from_rgba8(0xff, 0xfd, 0xf9, 0xff),
-    ink: Color::from_rgba8(0x00, 0x00, 0x00, 0xff),
+    ink: Color::from_rgba8(0x29, 0x24, 0x1e, 0xff),
     rule: Color::from_rgba8(0xa0, 0xa0, 0xa0, 0xff),
 };
 
@@ -772,5 +773,15 @@ mod tests {
         assert!(ratio >= 4.5, "ink on paper reads at {ratio:.2}:1");
         let rule = contrast(PAPER.rule, PAPER.sheet);
         assert!(rule >= 2.0, "a rule reads on the paper at {rule:.2}:1");
+    }
+
+    /// The page is the cream paper and the warm black ink of the chrome
+    /// mockup, `#fffdf9` and `#29241e` (`PROSE-UI-404`).
+    #[test]
+    fn the_page_takes_the_paper_and_the_ink_of_the_mockup() {
+        assert_eq!(PAPER.sheet, Color::from_rgba8(0xff, 0xfd, 0xf9, 0xff));
+        assert_eq!(PAPER.ink, Color::from_rgba8(0x29, 0x24, 0x1e, 0xff));
+        let ratio = contrast(PAPER.ink, PAPER.sheet);
+        assert!(ratio >= 14.0, "ink on paper reads at {ratio:.2}:1");
     }
 }
