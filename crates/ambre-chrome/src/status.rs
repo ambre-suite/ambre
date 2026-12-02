@@ -215,24 +215,25 @@ fn zoom_foot(
         .map(|row| {
             let id = row.command.id;
             let label = crate::kit::command_label(row.command);
-            let chord = row.command.chord().map(|c| c.to_string());
+            let chord = row.command.chord();
             move || {
                 (row.availability.get() == Availability::Enabled).then(|| {
-                    let (label, chord) = (label.clone(), chord.clone());
                     view! {
                         <li role="none">
-                            <button
-                                role="menuitem"
-                                class="statusbar-zoom-item statusbar-zoom-fit"
-                                data-reach=ambre_commands::Reach::Command(id).marker()
-                                on:click=move |_| {
+                            {crate::kit::labelled_button(crate::kit::LabelledButton {
+                                class: "statusbar-zoom-item statusbar-zoom-fit",
+                                role: Some("menuitem"),
+                                reach: Some(ambre_commands::Reach::Command(id).marker()),
+                                label: label.clone(),
+                                title: label.clone(),
+                                chord,
+                                pressed: None,
+                                icon: None,
+                                on_click: Callback::new(move |()| {
                                     show.set(crate::Openness::Closed);
                                     on_command.run(id);
-                                }
-                            >
-                                <span>{label}</span>
-                                {chord.map(|c| view! { <kbd class="ambre-kbd">{c}</kbd> })}
-                            </button>
+                                }),
+                            })}
                         </li>
                     }
                     .into_any()
@@ -270,6 +271,7 @@ pub fn ViewToggle(
 ) -> impl IntoView {
     crate::kit::labelled_button(crate::kit::LabelledButton {
         class: "statusbar-toggle",
+        role: None,
         reach: command.map(|id| ambre_commands::Reach::Command(id).marker()),
         label: label.to_owned(),
         title,

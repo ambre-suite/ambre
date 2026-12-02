@@ -99,6 +99,7 @@ pub fn CommandButton(
         }
         (icon, _) => labelled_button(LabelledButton {
             class: "ambre-kit-command",
+            role: None,
             reach: Some(reach.marker()),
             title: label.clone(),
             label,
@@ -113,6 +114,8 @@ pub fn CommandButton(
 /// What [`labelled_button`] renders.
 pub(crate) struct LabelledButton {
     pub class: &'static str,
+    /// The ARIA role, `menuitem` for a row of a menu.
+    pub role: Option<&'static str>,
     pub reach: Option<String>,
     pub label: String,
     pub title: String,
@@ -127,6 +130,7 @@ pub(crate) struct LabelledButton {
 pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
     let LabelledButton {
         class,
+        role,
         reach,
         label,
         title,
@@ -139,6 +143,7 @@ pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
     view! {
         <button
             class=class
+            role=role
             data-reach=reach
             aria-label=aria
             aria-keyshortcuts=chord.map(|c| c.to_string())

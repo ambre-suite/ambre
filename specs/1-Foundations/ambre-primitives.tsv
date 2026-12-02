@@ -858,6 +858,12 @@ ambre-chrome | src/status.rs | crate::status | zoom_chip(factors) | param | Vec<
 ambre-chrome | src/status.rs | crate::status | zoom_chip(pick) | param | Callback<f64>	math	the zoom factor of the stop a person picks, a scalar multiplier the wrapper turns back into its scale
 ambre-chrome | src/status.rs | crate::status | zoom_chip(title) | param | String	free-text	text, label or user content
 ambre-chrome | src/status.rs | crate::status | zoom_chip(zoom) | param | Signal<f64>	math	the live zoom factor, a scalar multiplier, its space dropped so one view serves every space
+ambre-chrome | src/status.rs | crate::status | ViewToggle(label) | param | &'static str	free-text	text, label or user content
+ambre-chrome | src/status.rs | crate::status | ViewToggle(title) | param | String	free-text	text, label or user content
+ambre-chrome | src/status.rs | crate::status | ZoomChip(app) | param | Option<&'static str>	free-text	the name of the application the note of the zoom menu gives
+ambre-chrome | src/status.rs | crate::status | ZoomMenuFoot.app | field | Option<&'static str>	free-text	the name of the application the note of the zoom menu gives
+ambre-chrome | src/status.rs | crate::status | percent() | ret | String	free-text	a zoom factor as the chip reads it, such as 125%
+ambre-chrome | src/status.rs | crate::status | percent(factor) | param | f64	math	a zoom factor, a scalar multiplier, its space dropped so one view serves every space
 ambre-chrome | src/toast.rs | crate::toast | Toast.message | field | String	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | ToastKind::class() | ret | &'static str	newtype-inner	the enum's own CSS class, which the stylesheet matches
 ambre-chrome | src/toast.rs | crate::toast | Toasts::error(message) | param | impl Into<String>	free-text	text, label or user content
@@ -1880,11 +1886,11 @@ ambre-prose | src/ui.rs | crate::ui | ProseUiState.compose_shape | field | Optio
 ambre-prose | src/ui.rs | crate::ui | ProseUiState.composing | field | String	free-text	the input method's text in composition, as the user types it; Debug prints its length alone
 ambre-prose | src/ui.rs | crate::ui | SendResult::accepted() | ret | bool	generic	whether the command is on its way to the Logic thread
 ambre-prose | src/ui.rs | crate::ui | StatusFigures.characters | field | String	free-text	the status bar's labelled character count, as the user reads it
-ambre-prose | src/ui.rs | crate::ui | StatusFigures.pages | field | String	free-text	the status bar's labelled page count, as the user reads it
-ambre-prose | src/ui.rs | crate::ui | StatusFigures.paragraphs | field | String	free-text	the status bar's labelled paragraph count, as the user reads it
-ambre-prose | src/ui.rs | crate::ui | StatusFigures.with_spaces | field | String	free-text	the status bar's labelled count of characters with spaces, as the user reads it
 ambre-prose | src/ui.rs | crate::ui | StatusFigures.words | field | String	free-text	the status bar's labelled word count, as the user reads it
-ambre-prose | src/ui.rs | crate::ui | StatusFigures::labels() | ret | [&str;5]	free-text	the five labelled figures in the order the status bar shows them
+ambre-prose | src/ui.rs | crate::ui | StatusFigures.page | field | String	free-text	the status bar's labelled page the reader is on, as the user reads it
+ambre-prose | src/ui.rs | crate::ui | StatusFigures::labels() | ret | [&str;3]	free-text	the three labelled figures in the order the status bar shows them
+ambre-prose | src/ui.rs | crate::ui | grouped() | ret | String	free-text	a count with its digits grouped by three, as the user reads it
+ambre-prose | src/ui.rs | crate::ui | grouped(n) | param | u32	math	the bare value of one of three counts of different units, read only to print its digits
 ambre-prose | src/view/a11y.rs | crate::view::a11y | ProseUiState::caret_announcement() | ret | Option<(BlockId,String)>	free-text	the block holding the caret, and the text a screen reader hears of it
 ambre-prose | src/view/a11y.rs | crate::view::a11y | TEXT_LIMIT | const | usize	local	the most characters of a block the private accessible label takes, read by one take
 ambre-prose | src/view/annotate.rs | crate::view::annotate | AnnotationIntent::Reply.text | field | String	free-text	the text of a reply the user typed in a thread's field; Debug prints its length alone
@@ -4925,6 +4931,11 @@ ambre-chrome | src/kit.rs | crate::kit | Choice.label | field | &'static str	fre
 ambre-chrome | src/kit.rs | crate::kit | ColourField(reset_label) | param | &'static str	free-text	text, label or user content
 ambre-chrome | src/kit.rs | crate::kit | Field(label) | param | &'static str	free-text	text, label or user content
 ambre-chrome | src/kit.rs | crate::kit | command_label() | ret | String	free-text	text, label or user content
+ambre-chrome | src/kit.rs | crate::kit | LabelledButton.class | field | &'static str	free-text	the CSS class of the button, a static name the stylesheet holds
+ambre-chrome | src/kit.rs | crate::kit | LabelledButton.role | field | Option<&'static str>	free-text	the ARIA role of the button, a static name
+ambre-chrome | src/kit.rs | crate::kit | LabelledButton.label | field | String	free-text	text, label or user content
+ambre-chrome | src/kit.rs | crate::kit | LabelledButton.reach | field | Option<String>	free-text	the reach marker the tests and the tooltip read, built by Reach::marker
+ambre-chrome | src/kit.rs | crate::kit | LabelledButton.title | field | String	free-text	text, label or user content
 ambre-chrome | src/kit.rs | crate::kit | mixed_hint(mixed) | param | bool	generic	state flag/predicate
 ambre-chrome | src/kit.rs | crate::kit | property_label() | ret | String	free-text	text, label or user content
 ambre-chrome | src/kit.rs | crate::kit | reach_markers() | ret | Vec<String>	foreign-api	the data-reach attributes the DOM holds, which a test reads back with Reach::matches_marker
