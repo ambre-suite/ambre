@@ -138,6 +138,14 @@ impl ProseState {
         vec![self.live_presence_event()]
     }
 
+    /// The users with a session open on this document, as far as this peer
+    /// knows: the collaborators the header shows
+    /// (`CHROME-261`).
+    #[must_use]
+    pub fn live_peers(&self) -> Vec<Id<User>> {
+        self.live.iter().copied().collect()
+    }
+
     /// Forget a peer's caret, when the session says they left.
     pub fn drop_presence(&mut self, user_id: Id<User>) -> Vec<ProseEvent> {
         self.live.remove(&user_id);

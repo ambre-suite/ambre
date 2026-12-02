@@ -445,6 +445,11 @@ pub(crate) enum Effect<'e> {
     Classify(TofuPrompt),
     /// Replace the header status.
     Status(ChromeStatus),
+    /// Show the collaborators of `document_id` in the header (`CHROME-261`).
+    ShowPeers {
+        document_id: Id<Document>,
+        users: &'e [Id<User>],
+    },
     /// Show the keys gate on this face: the account's keys are still to open
     /// or to set up (`CHROME-097`, `CHROME-098`).
     AskKeys(KeysFace),
@@ -568,6 +573,18 @@ impl Switchboard {
                     connected: *connected,
                     ..shown.status
                 }));
+            }
+            // The collaborators of the document on screen (`CHROME-261`). A
+            // newcomer is named from the member list, so the list is read
+            // again whenever a collaborator shows.
+            UiEvent::Peers { document_id, peers } if shown.current == Some(*document_id) => {
+                effects.push(Effect::ShowPeers {
+                    document_id: *document_id,
+                    users: peers,
+                });
+                if !peers.is_empty() {
+                    effects.push(Effect::Send(list_members(*document_id)));
+                }
             }
             // Initial hydration finished: dismiss the loading overlay. Guarded
             // on the active document so a late ready for a doc we already left

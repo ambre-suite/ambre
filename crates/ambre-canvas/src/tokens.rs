@@ -236,6 +236,12 @@ struct ChromeColors {
     info: OpaqueColour,
     /// Text and icons drawn on an accent ground.
     on_accent: OpaqueColour,
+    /// The initials drawn on the colour of a person, and the ring of the
+    /// mark: white in both themes.
+    on_identity: OpaqueColour,
+    /// The light end of the gradient of the Ambre mark, which ends on the
+    /// accent.
+    brand_glow: OpaqueColour,
     /// The ink of a mention: its chip, its badge and the unread separator of
     /// a message list.
     mention: OpaqueColour,
@@ -255,7 +261,7 @@ struct ChromeColors {
 
 impl ChromeColors {
     /// The CSS variable name of each colour, in declaration order.
-    fn vars(&self) -> [(&'static str, OpaqueColour); 27] {
+    fn vars(&self) -> [(&'static str, OpaqueColour); 29] {
         [
             ("bg", self.bg),
             ("surface", self.surface),
@@ -273,6 +279,8 @@ impl ChromeColors {
             ("error", self.error),
             ("info", self.info),
             ("on-accent", self.on_accent),
+            ("on-identity", self.on_identity),
+            ("brand-glow", self.brand_glow),
             ("mention", self.mention),
             ("mark-amber", self.mark_amber),
             ("mark-brick", self.mark_brick),

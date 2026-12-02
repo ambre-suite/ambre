@@ -117,6 +117,12 @@ impl ToileState {
         vec![self.live_presence_event()]
     }
 
+    /// The peers whose presence is live: the collaborators the header shows (`CHROME-261`).
+    #[must_use]
+    pub fn live_peers(&self) -> Vec<Id<User>> {
+        self.presence.keys().copied().collect()
+    }
+
     /// Advance the local clock and drop every peer whose last sample is older
     /// than [`PRESENCE_TTL`]. `true` when the set changed, which is what
     /// makes a departure observable without a departure signal (`TOILE-185`).

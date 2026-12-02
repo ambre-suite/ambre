@@ -54,6 +54,14 @@ pub(crate) struct ShellSlots {
     pub(crate) commands: Slot<CommandPath>,
 }
 
+/// The collaborators with a session open on `document_id`, as its presence
+/// last named them (`CHROME-261`).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct DocPeers {
+    pub(crate) document_id: Id<Document>,
+    pub(crate) users: Vec<Id<User>>,
+}
+
 /// The wiring of the shell: each channel, slot and signal the launcher
 /// builds and the mount hands to the widget that reads it. The signals the
 /// shell shares with a view travel as that view's own set.
@@ -76,6 +84,7 @@ pub(crate) struct ShellWiring {
     pub(crate) invite_role: RwSignal<Role>,
     pub(crate) invite_link: RwSignal<Option<InviteLink>>,
     pub(crate) me: RwSignal<Option<Id<User>>>,
+    pub(crate) peers: RwSignal<Option<crate::shell::DocPeers>>,
     pub(crate) gate: crate::keys_gate::KeysGate,
     pub(crate) presenter_slide: RwSignal<SlidePosition>,
     pub(crate) presenter_notes: RwSignal<String>,
@@ -115,6 +124,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         invite_role,
         invite_link,
         me,
+        peers,
         gate,
         presenter_slide,
         presenter_notes,
@@ -358,6 +368,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             invite_role,
             invite_link,
             me,
+            peers,
             gate,
             sel_stats,
             trame_locale,

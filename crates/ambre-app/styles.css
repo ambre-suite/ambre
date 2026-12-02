@@ -12,7 +12,7 @@
    (tokens.ron -> just tokens-write), injected at startup into <head> as CSS custom
    properties. Only layout constants specific to the shell live here. */
 :root {
-    --header-h: 44px;
+    --header-h: 48px;
     /* The one family of the chrome. The page loads no web face for the chrome,
        so the stack names the platform's interface face alone. */
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -79,7 +79,7 @@ body {
 .ambre-header {
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-5);
     padding: 0 var(--space-5) 0 var(--space-4);
     background: var(--surface);
     border-bottom: 1px solid var(--border);
@@ -87,24 +87,51 @@ body {
 }
 
 .ambre-header .ambre-doc-name {
+    appearance: none;
+    field-sizing: content;
+    max-width: 40ch;
+    border: 0;
+    background: transparent;
     color: var(--text);
+    font: inherit;
     font-weight: 500;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    min-width: 0;
+    min-width: 40px;
+    outline: none;
+    cursor: text;
 }
 
-/* The mark of the brand: an accent square with a ring. The mockup draws a
-   gradient, which no token declares. */
+/* The name is edited in place (`CHROME-260`). */
+.ambre-header .ambre-doc-name:hover,
+.ambre-header .ambre-doc-name:focus {
+    background: var(--surface-2);
+}
+
+.ambre-header .ambre-doc-name::placeholder {
+    color: var(--text-dim);
+}
+
+.ambre-header .ambre-doc-name:read-only {
+    cursor: default;
+}
+
+.ambre-header .ambre-doc-name:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+}
+
+/* The mark of the brand: a gradient square with a ring (`CHROME-259`). */
 .ambre-mark {
     position: relative;
     width: 20px;
     height: 20px;
     flex: 0 0 20px;
-    border-radius: var(--radius-sm);
-    background: var(--accent);
+    border-radius: var(--radius);
+    background: linear-gradient(140deg, var(--brand-glow), var(--accent));
 }
 
 .ambre-mark::after {
@@ -112,7 +139,7 @@ body {
     position: absolute;
     inset: 5px;
     border-radius: 50%;
-    border: 2px solid var(--on-accent);
+    border: 2px solid color-mix(in srgb, var(--on-identity) 60%, transparent);
     border-right-color: transparent;
 }
 
@@ -141,12 +168,22 @@ body {
 
 .ambre-header-menu-button:hover,
 .ambre-header-menu-button[aria-expanded="true"] {
-    background: var(--surface-hover);
+    background: var(--surface-2);
+}
+
+.ambre-brand .ambre-header-menu-button {
+    gap: var(--space-3);
+    padding: calc(var(--space-2) + 1px) var(--space-4);
 }
 
 .ambre-account-menu .ambre-header-menu-button {
     padding: 0;
     border-radius: var(--radius-full);
+}
+
+.ambre-account-menu .ambre-header-menu-button:hover,
+.ambre-account-menu .ambre-header-menu-button[aria-expanded="true"] {
+    background: transparent;
 }
 
 .ambre-header-menu-backdrop {
@@ -207,19 +244,21 @@ body {
 }
 
 /* The field that opens the command palette, in the centre of the header
-   (`CHROME-239`). */
+   (`CHROME-239`): 34 px tall, on the sunken ground, its chord in a key cap
+   (`CHROME-262`). */
 .ambre-command-search {
     appearance: none;
     display: flex;
     align-items: center;
     gap: var(--space-4);
     width: 300px;
+    height: 34px;
     min-width: 0;
     margin: 0 auto;
-    padding: var(--space-2) var(--space-5);
+    padding: 0 var(--space-5);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg);
+    border-radius: calc(var(--radius-md) + 1px);
+    background: var(--surface-2);
     color: var(--text-faint);
     font: inherit;
     cursor: pointer;
@@ -231,6 +270,13 @@ body {
 
 .ambre-command-search .ambre-kbd {
     margin-left: auto;
+    padding: 0 calc(var(--space-2) + 1px);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: calc(var(--radius-sm) + 1px);
+    background: var(--surface);
+    color: var(--text-dim);
+    word-spacing: 0;
 }
 
 .ambre-command-search-label {
@@ -251,13 +297,15 @@ body {
     margin-left: 0;
 }
 
-/* The primary button of the header: Share, on the accent (`CHROME-240`). */
+/* The primary button of the header: Share, on the accent, 32 px tall
+   (`CHROME-244`, `CHROME-263`). */
 .ambre-primary-button {
     appearance: none;
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-6);
+    height: var(--control-lg);
+    padding: 0 var(--space-6);
     border: 0;
     border-radius: var(--radius-md);
     background: var(--accent);
@@ -281,8 +329,8 @@ body {
 }
 
 .ambre-sync .dot {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: var(--success);
 }
@@ -304,18 +352,55 @@ body {
     }
 }
 
+/* A person in the header: 28 px, white initials on their colour, ringed by
+   the ground (`CHROME-264`). */
 .ambre-avatar {
-    width: 26px;
-    height: 26px;
+    box-sizing: border-box;
+    width: var(--control);
+    height: var(--control);
     border-radius: 50%;
+    border: 2px solid var(--surface);
     background: var(--accent);
-    color: var(--on-accent);
+    color: var(--on-identity);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-size: var(--font-xs);
-    font-weight: 600;
+    font-weight: 700;
     user-select: none;
+}
+
+/* The collaborators in the document, left of Share, each overlapping the
+   one before by 8 px (`CHROME-261`). */
+.ambre-peers {
+    display: flex;
+    padding-left: var(--space-4);
+}
+
+.ambre-peers .ambre-avatar {
+    margin-left: calc(-1 * var(--space-4));
+}
+
+/* The properties of the document, on a phone with nothing selected
+   (`CHROME-265`). */
+.ambre-doc-props {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: var(--control);
+    height: var(--control);
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--radius) + 1px);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.ambre-doc-props:hover {
+    background: var(--surface-2);
+    color: var(--text);
 }
 
 /* Command bar: contextual toolbar. */
@@ -4059,8 +4144,20 @@ body {
    bottom sheet with larger touch targets (CHROME-032). */
 @media (max-width: 599px) {
     .ambre-header {
-        gap: var(--space-3);
-        padding: 0 var(--space-4);
+        gap: var(--space-4);
+        padding: 0 var(--space-5);
+    }
+
+    /* A phone drops the search field of a document, its sync state and
+       Share (`CHROME-266`). The Ambre menu still offers the palette. */
+    .ambre-header:has(.ambre-doc-name) .ambre-command-search,
+    .ambre-header:has(.ambre-doc-name) .ambre-sync,
+    .ambre-primary-button {
+        display: none;
+    }
+
+    .ambre-header .ambre-doc-name {
+        flex: 1 1 auto;
     }
 
     .ambre-commandbar {
@@ -4091,9 +4188,13 @@ body {
     .ambre-command-search {
         width: 300px;
         margin: 0 auto;
-        padding: var(--space-2) var(--space-5);
+        padding: 0 var(--space-5);
         border-color: var(--border);
-        background: var(--bg);
+        background: var(--surface-2);
+    }
+
+    .ambre-doc-props {
+        display: none;
     }
 
     .ambre-command-search-label,
@@ -4111,7 +4212,7 @@ body {
     }
 
     .ambre-primary-button {
-        padding: var(--space-2) var(--space-6);
+        padding: 0 var(--space-6);
     }
 
     /* The sidebar joins the region in focus, and folds to a strip. A panel in

@@ -1123,6 +1123,46 @@ mod tests {
         (events, sync.try_recv().is_ok())
     }
 
+    /// The collaborators of a document reach the header as one set, sent
+    /// once per change (`CHROME-261`). A sample adds its sender, a repeat
+    /// sends nothing, and a departure sends the set that remains.
+    #[test]
+    fn the_collaborators_of_a_document_reach_the_header_on_each_change() {
+        let (mut state, ui, _sync) = harness();
+        let document_id = Id::<Document>::mint();
+        state.open_with_identity(document_id, DocType::Trame);
+        ui.try_iter().for_each(drop);
+        let peers_sent = |ui: &Receiver<UiEvent>| {
+            ui.try_iter()
+                .filter_map(|ev| match ev {
+                    UiEvent::Peers {
+                        document_id: id,
+                        peers,
+                    } if id == document_id => Some(peers),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let bruno = Id::<User>::mint();
+        let sample = || LogicEvent::RemoteEphemeral {
+            document_id,
+            from_user_id: bruno,
+            payload: ambre_core::Payload::new(Vec::new()),
+        };
+        state.handle_logic_event(sample());
+        assert_eq!(peers_sent(&ui), [vec![bruno]]);
+        state.handle_logic_event(sample());
+        assert!(
+            peers_sent(&ui).is_empty(),
+            "an unchanged set is not sent again"
+        );
+        state.handle_logic_event(LogicEvent::PeerLeft {
+            document_id,
+            user_id: bruno,
+        });
+        assert_eq!(peers_sent(&ui), [Vec::<Id<User>>::new()]);
+    }
+
     /// `BUS-042`, `BUS-045`: a resend hands a Trame view what draws it whole.
     /// That is the re-fetch of its window, its tabs, its cell toggles and its
     /// undo state. Nothing reaches the relay.

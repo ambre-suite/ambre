@@ -603,6 +603,9 @@ impl LogicState {
         document_id: Id<Document>,
         outcome: ambre_toile::ToileOutcome,
     ) {
+        // A sample this board sends ages the peers it knows, so the set of
+        // collaborators may shrink with it.
+        let aged = outcome.ephemeral.is_some();
         self.dispatch_outcome(
             document_id,
             outcome.display.into_iter().map(AppEvent::Toile).collect(),
@@ -610,6 +613,9 @@ impl LogicState {
             outcome.ephemeral,
             outcome.requests,
         );
+        if aged {
+            self.tell_peers(document_id);
+        }
     }
 
     /// Fan an already-typed outcome out to the UI Thread (display events), to
@@ -1503,6 +1509,22 @@ impl LogicState {
                 payload,
             });
         }
+        self.tell_peers(document_id);
+    }
+
+    /// Hand the view the collaborators of a document when the set changed
+    /// (`CHROME-261`). Ephemeral throughout: the set comes from presence and
+    /// touches neither the CRDT nor the history.
+    pub(crate) fn tell_peers(&mut self, document_id: Id<Document>) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        let peers = doc.state.live_peers();
+        if peers == doc.peers_told {
+            return;
+        }
+        doc.peers_told.clone_from(&peers);
+        self.send_to_ui(UiEvent::Peers { document_id, peers });
     }
 
     /// Tell the other Prose or Trame sessions on a document that this one is
@@ -1548,6 +1570,7 @@ impl LogicState {
         for event in events {
             self.send_to_ui(UiEvent::Presence { document_id, event });
         }
+        self.tell_peers(document_id);
     }
 
     /// The snapshot for compaction, and the last delta it folds in: the last

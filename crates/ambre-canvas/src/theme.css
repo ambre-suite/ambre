@@ -16,6 +16,8 @@
     --error: #cc4444;
     --info: #2467c0;
     --on-accent: #ffffff;
+    --on-identity: #ffffff;
+    --brand-glow: #f2a24a;
     --mention: #c23a78;
     --mark-amber: #b4530b;
     --mark-brick: #a8432f;
@@ -94,6 +96,8 @@
     --error: #e05a5a;
     --info: #5a9ae0;
     --on-accent: #1d1206;
+    --on-identity: #ffffff;
+    --brand-glow: #f2a24a;
     --mention: #ec6aa6;
     --mark-amber: #b4530b;
     --mark-brick: #a8432f;

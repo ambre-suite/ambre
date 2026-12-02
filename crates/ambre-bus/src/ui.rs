@@ -106,6 +106,14 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         revoked_user_id: Id<User>,
     },
 
+    /// The collaborators with a session open on a document, sorted by id.
+    /// It is the whole set its presence knows, which the header adopts whole
+    /// (`CHROME-261`, `PRESENCE-009`). Ephemeral, like presence itself.
+    Peers {
+        document_id: Id<Document>,
+        peers: Vec<Id<User>>,
+    },
+
     /// A document was just shared with this user (server-initiated). The UI
     /// refreshes its document list so the new document appears without a reload,
     /// and notifies the user.
@@ -330,6 +338,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 event: app(event)?,
             },
             Self::Rest { id, evt } => UiEvent::Rest { id, evt },
+            Self::Peers { document_id, peers } => UiEvent::Peers { document_id, peers },
             Self::ConnectionStatus {
                 document_id,
                 connected,

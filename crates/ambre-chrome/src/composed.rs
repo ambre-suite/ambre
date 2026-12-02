@@ -84,6 +84,13 @@ impl ComposedName {
     pub fn into_view(self) -> impl IntoView {
         self.0
     }
+
+    /// The placeholder alone, as the hint of an empty name field. A hint is
+    /// never the value of the field, so a rename never stores it
+    /// (`CHROME-080`, `CHROME-260`).
+    pub fn untitled_hint() -> &'static str {
+        ambre_commands::shown(&UNTITLED)
+    }
 }
 
 #[cfg(test)]

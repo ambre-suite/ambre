@@ -35,6 +35,12 @@ Tokens(
             error:     "#cc4444",
             info:      "#2467c0",
             on_accent: "#ffffff",
+            // The ink of the initials on the colour of a person, and the
+            // ring of the mark, white in both themes as the mockup draws them.
+            on_identity: "#ffffff",
+            // The light end of the gradient of the Ambre mark, which ends on
+            // the accent (`research/mockups/shared-chrome.html`).
+            brand_glow: "#f2a24a",
             // The mention ink of the Murmure calls mockup
             // (`research/mockups/murmure-calls.html`).
             mention:   "#c23a78",
@@ -69,6 +75,8 @@ Tokens(
             info:      "#5a9ae0",
             // The dark accent is light, so the text on it is dark.
             on_accent: "#1d1206",
+            on_identity: "#ffffff",
+            brand_glow: "#f2a24a",
             mention:   "#ec6aa6",
             // The palette of the space marks of the Murmure calls mockup
             // (`research/mockups/murmure-calls.html`), the same in both themes.

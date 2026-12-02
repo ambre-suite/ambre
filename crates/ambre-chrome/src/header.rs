@@ -13,6 +13,18 @@ use ambre_commands::{Command, Reach};
 use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
 
+ambre_core::define_flag! {
+    /// Whether the document holds a selection, as the header of a phone reads
+    /// it: the properties of the document show while it holds none
+    /// (`CHROME-265`).
+    pub enum Selection {
+        /// Nothing is selected.
+        Empty,
+        /// A selection is held.
+        Held,
+    }
+}
+
 /// The words the search field shows, and its accessible name.
 pub const SEARCH_LABEL: ambre_commands::TitleWords =
     ambre_commands::words!("Search for a command", "Rechercher une commande");
@@ -46,7 +58,7 @@ pub fn CommandSearch(
         >
             <leptos_icons::Icon icon=icondata::LuSearch />
             <span class="ambre-command-search-label">{label}</span>
-            {command.chord().map(|binding| view! { <crate::Kbd binding=binding /> })}
+            {command.chord().map(|binding| view! { <crate::KeyCap binding=binding /> })}
         </button>
     }
 }

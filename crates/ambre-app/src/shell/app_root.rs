@@ -194,6 +194,10 @@ fn ShellHeader(
     about_open: RwSignal<ambre_chrome::Openness>,
     username: RwSignal<Option<ambre_core::Validated<ambre_core::DisplayName>>>,
     me: RwSignal<Option<Id<User>>>,
+    /// The collaborators of a document, and the members who name them
+    /// (`CHROME-261`).
+    peers: RwSignal<Option<crate::shell::DocPeers>>,
+    members: RwSignal<Vec<MemberInfo>>,
     docs: RwSignal<Vec<crate::landing::DocItem>>,
     /// The palette command of the booted application.
     palette: Option<&'static ambre_chrome::commands::Command>,
@@ -209,6 +213,14 @@ fn ShellHeader(
     /// binds no document (the Murmure layout spec).
     #[prop(optional)]
     booted: Option<DocType>,
+    /// Whether the document holds a selection, and the fold of its context
+    /// panel. A phone offers the properties of the document while nothing is
+    /// selected (`CHROME-265`). A page with no panel passes neither.
+    #[prop(optional_no_strip)]
+    properties: Option<(
+        Signal<ambre_chrome::Selection>,
+        RwSignal<ambre_chrome::Fold>,
+    )>,
 ) -> impl IntoView {
     // A Murmure page names its application after the mark (the Murmure layout spec). Its
     // search field goes to a channel as well as to a command.
@@ -281,11 +293,36 @@ fn ShellHeader(
             });
         });
     });
+    // A rename from the name field takes the path of the document list
+    // (`CHROME-260`). The list follows at once, and again on the relay's
+    // `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
+    let rename = Callback::new(
+        move |(document_id, name): (Id<Document>, ambre_core::Validated<ambre_core::Name>)| {
+            let sent = to_logic.with_value(|outbox| {
+                outbox.send(LogicCommand::Rest {
+                    id: ambre_bus::next_request(),
+                    cmd: RestCommand::RenameDocument {
+                        document_id,
+                        name: name.clone(),
+                    },
+                })
+            });
+            if sent.accepted() {
+                docs.update(|list| {
+                    if let Some(item) = list.iter_mut().find(|d| d.document_id == document_id) {
+                        item.name = Some(name);
+                    }
+                });
+            }
+        },
+    );
     view! {
-        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name />
+        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) />
         <SyncBadge status=chrome_status.into() />
+        {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
         <div class="ambre-header-end">
+            <HeaderPeers peers=peers members=members me=me current_doc=current_doc />
             <Show when=move || current_doc.get().is_some()>
                 <ambre_chrome::PrimaryButton
                     icon=icondata::LuShare
@@ -413,6 +450,13 @@ pub(crate) fn HeaderTitle(
     /// (the Murmure layout spec).
     #[prop(optional_no_strip)]
     app_name: Option<&'static str>,
+    /// Renames the open document, from the name field (`CHROME-260`). A page
+    /// that passes none shows the field read-only.
+    #[prop(optional_no_strip)]
+    on_rename: Option<Callback<(Id<Document>, ambre_core::Validated<ambre_core::Name>)>>,
+    /// Where a refused name is told.
+    #[prop(optional_no_strip)]
+    toasts: Option<Toasts>,
 ) -> impl IntoView {
     let skip = palette.map(|c| c.id);
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
@@ -471,20 +515,171 @@ pub(crate) fn HeaderTitle(
                 <span>{ambre_chrome::commands::tr!("About Ambre", "\u{c0} propos d'Ambre")}</span>
             </button>
         </ambre_chrome::HeaderMenu>
-        {move || {
-            current_doc.get().map(|document_id| {
-                let name = docs.with(|list| {
-                    list.iter()
-                        .find(|d| d.document_id == document_id)
-                        .and_then(|d| d.name.clone())
-                });
-                view! {
-                    <span class="ambre-doc-name">
-                        {ambre_chrome::ComposedName::or_placeholder(name.as_ref()).into_view()}
-                    </span>
+        {move || current_doc.get().map(|document_id| view! { <DocNameField docs=docs document_id=document_id on_rename=on_rename toasts=toasts /> })}
+    }
+}
+
+/// The collaborators with a session open on the document, left of Share
+/// (`CHROME-261`): the initials of each on their colour, overlapping. The
+/// title names them all. A collaborator the member list does not name yet
+/// reads as a dash until the list lands.
+#[component]
+fn HeaderPeers(
+    peers: RwSignal<Option<crate::shell::DocPeers>>,
+    members: RwSignal<Vec<MemberInfo>>,
+    me: RwSignal<Option<Id<User>>>,
+    current_doc: RwSignal<Option<Id<Document>>>,
+) -> impl IntoView {
+    move || {
+        let here = current_doc.get();
+        let own = me.get();
+        // Each collaborator with the name the member list holds, this user
+        // left out. The stack is small, so a change redraws it whole.
+        let shown: Vec<(Id<User>, String)> = peers.with(|held| match held {
+            Some(crate::shell::DocPeers { document_id, users }) if Some(*document_id) == here => {
+                members.with(|list| {
+                    users
+                        .iter()
+                        .filter(|user| Some(**user) != own)
+                        .map(|user| {
+                            let name = list
+                                .iter()
+                                .find(|m| m.user_id == *user)
+                                .map(|m| m.display_name.as_str().to_owned())
+                                .unwrap_or_default();
+                            (*user, name)
+                        })
+                        .collect()
+                })
+            }
+            _ => Vec::new(),
+        });
+        (!shown.is_empty()).then(|| {
+            let names: Vec<&str> = shown.iter().map(|(_, name)| name.as_str()).collect();
+            let title = format!(
+                "{} {}",
+                ambre_chrome::commands::tr!("Also in the document:", "\u{c9}galement dans le document\u{a0}:"),
+                names.join(", ")
+            );
+            let avatars = shown
+                .iter()
+                .map(|(user, name)| {
+                    view! {
+                        <span class="ambre-avatar" aria-hidden="true" style:background=ambre_draw::peer_rgb(user).to_string()>
+                            {ambre_chrome::avatar_initials(name)}
+                        </span>
+                    }
+                })
+                .collect_view();
+            view! { <div class="ambre-peers" title=title.clone() role="group" aria-label=title>{avatars}</div> }
+        })
+    }
+}
+
+/// The button that opens the properties of the document, on a phone while
+/// nothing is selected (`CHROME-265`). It opens the context panel, which
+/// shows the document when nothing is selected. The stylesheet hides it from
+/// the tablet width up.
+#[component]
+fn DocProperties(
+    selection: Signal<ambre_chrome::Selection>,
+    fold: RwSignal<ambre_chrome::Fold>,
+    current_doc: RwSignal<Option<Id<Document>>>,
+) -> impl IntoView {
+    let shown = move || {
+        current_doc.with(Option::is_some) && selection.get() == ambre_chrome::Selection::Empty
+    };
+    move || {
+        shown().then(|| {
+            view! {
+                <ambre_chrome::IconButton
+                    icon=icondata::LuSlidersVertical
+                    label=Signal::stored(ambre_chrome::commands::tr!("Document properties", "Propri\u{e9}t\u{e9}s du document").to_owned())
+                    class="ambre-doc-props"
+                    on_press=Callback::new(move |()| fold.set(ambre_chrome::Fold::Open))
+                />
+            }
+        })
+    }
+}
+
+/// The name of the open document, edited in place (`CHROME-260`). The field
+/// holds the stored name alone. An unnamed document shows the placeholder as
+/// the hint of an empty field, so the placeholder is never stored
+/// (`CHROME-080`). Enter or a blur renames the document; Escape restores the
+/// stored name. A name past its budget is refused and the field stays open
+/// (`SYNC-178`).
+#[component]
+fn DocNameField(
+    docs: RwSignal<Vec<crate::landing::DocItem>>,
+    document_id: Id<Document>,
+    on_rename: Option<Callback<(Id<Document>, ambre_core::Validated<ambre_core::Name>)>>,
+    toasts: Option<Toasts>,
+) -> impl IntoView {
+    // The stored name, or the empty text of an unnamed document.
+    let stored_text = move || {
+        docs.with(|list| {
+            list.iter()
+                .find(|d| d.document_id == document_id)
+                .and_then(|d| d.name.as_ref())
+                .map_or_else(String::new, |n| n.as_str().trim().to_owned())
+        })
+    };
+    let field = NodeRef::<leptos::html::Input>::new();
+    let restore = move || {
+        if let Some(input) = field.get_untracked() {
+            input.set_value(&stored_text());
+        }
+    };
+    let commit = move || {
+        let Some(input) = field.get_untracked() else {
+            return;
+        };
+        let typed = input.value();
+        let Ok(name) = ambre_core::Validated::<ambre_core::Name>::parse(typed.trim()) else {
+            if let Some(toasts) = toasts {
+                toasts.warning(ambre_core::NAME_TOO_LONG);
+            }
+            return;
+        };
+        let unchanged = untrack(stored_text) == name.as_str();
+        if ambre_core::name_is_empty(&name) || unchanged {
+            restore();
+            return;
+        }
+        if let Some(rename) = on_rename {
+            rename.run((document_id, name));
+        }
+    };
+    view! {
+        <input
+            class="ambre-doc-name"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            node_ref=field
+            aria-label=ambre_chrome::commands::tr!("Document name", "Nom du document")
+            readonly=on_rename.is_none()
+            placeholder=ambre_chrome::ComposedName::untitled_hint()
+            prop:value=stored_text
+            on:keydown=move |ev| match ev.key().as_str() {
+                "Enter" => {
+                    ev.prevent_default();
+                    commit();
+                    if let Some(input) = field.get_untracked() {
+                        let _ = input.blur();
+                    }
                 }
-            })
-        }}
+                "Escape" => {
+                    restore();
+                    if let Some(input) = field.get_untracked() {
+                        let _ = input.blur();
+                    }
+                }
+                _ => {}
+            }
+            on:blur=move |_| commit()
+        />
     }
 }
 
@@ -563,6 +758,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         invite_role,
         invite_link,
         me,
+        peers,
         gate,
         sel_stats,
         trame_locale,
@@ -997,6 +1193,26 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // section 2). Murmure lays out no context panel.
     let panel_prefs = (!boot_is_murmure)
         .then(|| super::panel::panel_prefs(booted, account_settings, to_logic.clone()));
+    // Whether the document holds a selection, as each application publishes
+    // it. A lone cell of a sheet is the cursor, not a selection, as the
+    // mockup's panel names it (`CHROME-265`).
+    let selection = Signal::derive(move || {
+        let held = if boot_is_prose {
+            prose_signals.toolbar.with(|bar| bar.anchor.is_some())
+        } else if boot_is_trame {
+            selection_ref.with(|sel| sel.cells.get() > 1)
+        } else if boot_is_toile {
+            sel_stats_toile.with(|sel| sel.is_some_and(|s| s.count.get() > 0))
+        } else {
+            false
+        };
+        if held {
+            ambre_chrome::Selection::Held
+        } else {
+            ambre_chrome::Selection::Empty
+        }
+    });
+    let properties = panel_prefs.map(|prefs| (selection, prefs.fold));
     let panel_content = if boot_is_toile {
         toile_chrome::toile_panel(toile_chrome::ToilePanelSignals {
             model: toile_style_model,
@@ -1060,12 +1276,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     about_open=about_open
                     username=username
                     me=me
+                    peers=peers
+                    members=members
                     docs=docs
                     palette=palette_command(booted)
                     table=palette_table(booted)
                     on_command=on_command
                     disabled=ambre_menu_disabled
                     booted=booted
+                    properties=properties
                 />
             }
         }
@@ -1702,7 +1921,8 @@ mod tests {
         current_doc.set(Some(document_id));
         leptos::task::tick().await;
         let name = query(".ambre-doc-name").expect("the name of the open document");
-        assert_eq!(name.text_content().as_deref(), Some("Plan"));
+        let name: &web_sys::HtmlInputElement = name.dyn_ref().expect("a field");
+        assert_eq!(name.value(), "Plan");
 
         // A plain click moves the address bar home, which the frame loop reads.
         let window = web_sys::window().expect("a window");
@@ -1772,6 +1992,8 @@ mod tests {
                             about_open=RwSignal::new(ambre_chrome::Openness::Closed)
                             username=RwSignal::new(None)
                             me=RwSignal::new(None)
+                            peers=RwSignal::new(None)
+                            members=RwSignal::new(Vec::new())
                             docs=RwSignal::new(Vec::new())
                             palette=palette_command(DocType::Toile)
                             table=ambre_toile::ui::commands::COMMANDS
@@ -1936,6 +2158,338 @@ mod tests {
             "no document, nothing to share"
         );
         container.remove();
+    }
+
+    /// What the header frame of [`mount_header`] hands a test.
+    struct HeaderFrame {
+        frame: web_sys::HtmlIFrameElement,
+        inner: web_sys::Document,
+        view: web_sys::Window,
+        from_shell: ambre_bus::conduit::Receiver<LogicCommand>,
+        docs: RwSignal<Vec<crate::landing::DocItem>>,
+        selection: RwSignal<ambre_chrome::Selection>,
+        fold: RwSignal<ambre_chrome::Fold>,
+    }
+
+    impl HeaderFrame {
+        /// The first element `selector` names in the frame.
+        fn el(&self, selector: &str) -> web_sys::Element {
+            self.inner
+                .query_selector(selector)
+                .expect("a selector")
+                .unwrap_or_else(|| panic!("{selector}"))
+        }
+
+        /// The computed value of `property` on the first element `selector`
+        /// names.
+        fn css(&self, selector: &str, property: &str) -> String {
+            self.view
+                .get_computed_style(&self.el(selector))
+                .expect("a style")
+                .expect("a computed style")
+                .get_property_value(property)
+                .expect("a value")
+        }
+
+        /// The rendered height of the first element `selector` names.
+        fn height(&self, selector: &str) -> f64 {
+            self.el(selector).get_bounding_client_rect().height()
+        }
+
+        fn shown(&self, selector: &str) -> bool {
+            self.inner
+                .query_selector(selector)
+                .expect("a selector")
+                .is_some_and(|el| {
+                    self.view
+                        .get_computed_style(&el)
+                        .ok()
+                        .flatten()
+                        .and_then(|st| st.get_property_value("display").ok())
+                        .is_some_and(|d| d != "none")
+                })
+        }
+    }
+
+    /// Mount the header of a Prose page in a shell frame of `width` pixels,
+    /// under the theme and the shell stylesheet. The open document is named
+    /// `name`, and two collaborators and the user have a session open on it.
+    async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
+        use wasm_bindgen::JsCast as _;
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a page");
+        let frame: web_sys::HtmlIFrameElement = page
+            .create_element("iframe")
+            .expect("a frame")
+            .dyn_into()
+            .expect("an iframe");
+        let style = format!("width:{width}px;height:400px;border:0");
+        frame.set_attribute("style", &style).expect("a style");
+        page.body()
+            .expect("a body")
+            .append_child(&frame)
+            .expect("appended");
+        let inner = frame.content_document().expect("the frame's page");
+        let sheet = inner.create_element("style").expect("a sheet");
+        sheet.set_text_content(Some(&format!(
+            "{}\n{}",
+            ambre_canvas::theme::THEME_CSS,
+            include_str!("../../styles.css")
+        )));
+        inner
+            .head()
+            .expect("a head")
+            .append_child(&sheet)
+            .expect("appended");
+        let document_id = Id::<Document>::mint();
+        let me = Id::<User>::mint();
+        let (bruno, chloe) = (Id::<User>::mint(), Id::<User>::mint());
+        let member = |user_id, name: &str| MemberInfo {
+            user_id,
+            display_name: ambre_core::Validated::parse(name).expect("a name"),
+            email: "m@example.org".into(),
+            role: Role::Editor,
+            standing: ambre_bus::MemberStanding::Verified,
+        };
+        let members = RwSignal::new(vec![
+            member(me, "Alice Martin"),
+            member(bruno, "Bruno Roy"),
+            member(chloe, "Chloe Henry"),
+        ]);
+        let peers = RwSignal::new(Some(crate::shell::DocPeers {
+            document_id,
+            users: vec![me, bruno, chloe],
+        }));
+        let docs = RwSignal::new(vec![crate::landing::DocItem {
+            document_id,
+            doc_type: DocType::Prose,
+            name: name.map(|n| ambre_core::Validated::parse(n).expect("a name")),
+            updated_at: None,
+            member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        }]);
+        let selection = RwSignal::new(ambre_chrome::Selection::Empty);
+        let fold = RwSignal::new(ambre_chrome::Fold::Rail);
+        let (to_logic, from_shell) =
+            ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                ambre_bus::conduit::ChannelSlots,
+            >::of::<8>());
+        let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+        let target: web_sys::HtmlElement = inner.body().expect("a body");
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            view! {
+                <leptos_router::components::Router>
+                    <div class="ambre-shell">
+                        <header class="ambre-header">
+                            <ShellHeader
+                                theme_ctl=ambre_canvas::ThemeControl::new(ambre_canvas::Theme::Light)
+                                to_logic=to_logic.clone()
+                                theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                                toasts=Toasts::new()
+                                chrome_status=RwSignal::new(ChromeStatus::default())
+                                current_doc=RwSignal::new(Some(document_id))
+                                share_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                                about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                                username=RwSignal::new(ambre_core::Validated::parse("Alice Martin").ok())
+                                me=RwSignal::new(Some(me))
+                                peers=peers
+                                members=members
+                                docs=docs
+                                palette=palette_command(DocType::Prose)
+                                table=ambre_prose::commands::COMMANDS
+                                on_command=Callback::new(|_| {})
+                                properties=Some((selection.into(), fold))
+                            />
+                        </header>
+                    </div>
+                </leptos_router::components::Router>
+            }
+        }));
+        leptos::task::tick().await;
+        let _ = frame.offset_width();
+        let view = frame.content_window().expect("the frame's window");
+        HeaderFrame {
+            frame,
+            inner,
+            view,
+            from_shell,
+            docs,
+            selection,
+            fold,
+        }
+    }
+
+    /// The desktop header takes the measures of the mockup. It is 48 px tall
+    /// (`CHROME-258`), under a gradient mark (`CHROME-259`). The search field
+    /// is 34 px on the sunken ground, with `Ctrl K` in a key cap
+    /// (`CHROME-262`). Share is 32 px (`CHROME-263`). The avatar is 28 px,
+    /// with white initials at weight 700 (`CHROME-264`). The two
+    /// collaborators stand left of Share, each over the one before, and the
+    /// user is not among them (`CHROME-261`).
+    #[wasm_bindgen_test]
+    async fn the_desktop_header_takes_the_measures_of_the_mockup() {
+        let h = mount_header(1280, Some("Plan")).await;
+        assert_eq!(h.height(".ambre-header"), 48.0);
+        assert!(
+            h.css(".ambre-mark", "background-image")
+                .starts_with("linear-gradient"),
+            "{}",
+            h.css(".ambre-mark", "background-image")
+        );
+        assert_eq!(h.height(".ambre-command-search"), 34.0);
+        let probe = h.inner.create_element("div").expect("a probe");
+        probe
+            .set_attribute("style", "background: var(--surface-2)")
+            .expect("a style");
+        h.inner
+            .body()
+            .expect("a body")
+            .append_child(&probe)
+            .expect("appended");
+        let surface_2 = h
+            .view
+            .get_computed_style(&probe)
+            .expect("a style")
+            .expect("a computed style")
+            .get_property_value("background-color")
+            .expect("a value");
+        assert_eq!(
+            h.css(".ambre-command-search", "background-color"),
+            surface_2
+        );
+        let cap = h.el(".ambre-command-search .ambre-kbd");
+        assert_eq!(cap.text_content().as_deref(), Some("Ctrl K"));
+        assert_eq!(
+            h.css(".ambre-command-search .ambre-kbd", "border-bottom-width"),
+            "2px"
+        );
+        assert_eq!(h.height(".ambre-primary-button"), 32.0);
+        let own = ".ambre-account-menu .ambre-avatar";
+        assert_eq!(h.height(own), 28.0);
+        assert_eq!(h.css(own, "color"), "rgb(255, 255, 255)");
+        assert_eq!(h.css(own, "font-weight"), "700");
+        // The collaborators, before Share, the user left out.
+        let end = h.el(".ambre-header-end");
+        assert!(
+            end.first_element_child()
+                .is_some_and(|e| e.class_name().contains("ambre-peers"))
+        );
+        let peers = h
+            .inner
+            .query_selector_all(".ambre-peers .ambre-avatar")
+            .expect("a selector");
+        assert_eq!(peers.length(), 2);
+        let text = |i| {
+            peers
+                .item(i)
+                .and_then(|n| n.text_content())
+                .unwrap_or_default()
+        };
+        let mut initials = [text(0), text(1)];
+        initials.sort();
+        assert_eq!(initials, ["BR".to_owned(), "CH".to_owned()]);
+        assert_eq!(h.css(".ambre-peers .ambre-avatar", "margin-left"), "-8px");
+        assert_eq!(h.height(".ambre-peers .ambre-avatar"), 28.0);
+        let title = h
+            .el(".ambre-peers")
+            .get_attribute("title")
+            .unwrap_or_default();
+        assert!(
+            title.contains("Bruno Roy") && title.contains("Chloe Henry"),
+            "{title}"
+        );
+        assert!(!title.contains("Alice"), "{title}");
+        // The properties of the document are a phone's alone.
+        assert!(!h.shown(".ambre-doc-props"));
+        h.frame.remove();
+    }
+
+    /// A phone header drops the search field of a document, its sync state
+    /// and Share (`CHROME-266`). While nothing is selected it shows the
+    /// properties of the document, whose press opens the context panel
+    /// (`CHROME-265`).
+    #[wasm_bindgen_test]
+    async fn a_phone_header_drops_search_and_share_and_offers_the_properties() {
+        use wasm_bindgen::JsCast as _;
+        let h = mount_header(370, Some("Plan")).await;
+        assert_eq!(h.height(".ambre-header"), 48.0);
+        assert!(!h.shown(".ambre-command-search"), "no search field");
+        assert!(!h.shown(".ambre-primary-button"), "no Share");
+        assert!(!h.shown(".ambre-sync"), "no sync state");
+        assert!(h.shown(".ambre-doc-name"));
+        assert!(h.shown(".ambre-account-menu"));
+        assert!(h.shown(".ambre-doc-props"));
+        h.el(".ambre-doc-props")
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .click();
+        leptos::task::tick().await;
+        assert_eq!(h.fold.get_untracked(), ambre_chrome::Fold::Open);
+        h.selection.set(ambre_chrome::Selection::Held);
+        leptos::task::tick().await;
+        assert!(!h.shown(".ambre-doc-props"), "a selection hides it");
+        h.frame.remove();
+    }
+
+    /// The name of the document is edited in place (`CHROME-260`). Enter
+    /// renames the document through the one rename of the list, and Escape
+    /// restores the stored name. An unnamed document shows the placeholder
+    /// as a hint, and a blur that typed nothing stores nothing.
+    #[wasm_bindgen_test]
+    async fn the_name_of_the_document_is_edited_in_place() {
+        use wasm_bindgen::JsCast as _;
+        let key = |input: &web_sys::HtmlInputElement, key: &str| {
+            let init = web_sys::KeyboardEventInit::new();
+            init.set_key(key);
+            init.set_bubbles(true);
+            let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+                .expect("a key");
+            input.dispatch_event(&ev).expect("dispatched");
+        };
+        let renames = |h: &HeaderFrame| {
+            std::iter::from_fn(|| h.from_shell.try_recv().ok())
+                .filter_map(|cmd| match cmd {
+                    LogicCommand::Rest {
+                        cmd: RestCommand::RenameDocument { name, .. },
+                        ..
+                    } => Some(name.into_string()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let h = mount_header(1280, Some("Plan")).await;
+        let field: web_sys::HtmlInputElement = h.el(".ambre-doc-name").dyn_into().expect("a field");
+        assert_eq!(field.value(), "Plan");
+        field.focus().expect("focused");
+        field.set_value("Minutes");
+        key(&field, "Enter");
+        leptos::task::tick().await;
+        assert_eq!(renames(&h), ["Minutes".to_owned()]);
+        assert_eq!(
+            h.docs
+                .with_untracked(|d| d[0].name.as_ref().map(|n| n.as_str().to_owned())),
+            Some("Minutes".to_owned())
+        );
+        field.focus().expect("focused");
+        field.set_value("Draft");
+        key(&field, "Escape");
+        leptos::task::tick().await;
+        assert_eq!(field.value(), "Minutes", "Escape restores the stored name");
+        assert!(renames(&h).is_empty());
+        h.frame.remove();
+
+        let h = mount_header(1280, None).await;
+        let field: web_sys::HtmlInputElement = h.el(".ambre-doc-name").dyn_into().expect("a field");
+        assert_eq!(field.value(), "");
+        assert_eq!(
+            field.placeholder(),
+            ambre_chrome::ComposedName::untitled_hint()
+        );
+        field.focus().expect("focused");
+        field.blur().expect("blurred");
+        leptos::task::tick().await;
+        assert!(renames(&h).is_empty(), "the placeholder is never stored");
+        h.frame.remove();
     }
 
     /// Mount the start of the header and the search field in a frame of
@@ -2188,6 +2742,8 @@ mod tests {
                                 about_open=RwSignal::new(ambre_chrome::Openness::Closed)
                                 username=RwSignal::new(None)
                                 me=RwSignal::new(None)
+                                peers=RwSignal::new(None)
+                                members=RwSignal::new(Vec::new())
                                 docs=RwSignal::new(Vec::new())
                                 palette=palette_command(booted)
                                 table=palette_table(booted)
