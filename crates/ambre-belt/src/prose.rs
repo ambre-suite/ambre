@@ -593,10 +593,11 @@ mod tests {
             .await;
         wait_counted(&page, "5 characters").await;
 
-        // Over the whole text, the arrows reach Bold (`CHROME-214`).
+        // Over the whole text, the arrows reach Bold past Cut, Copy and Paste
+        // (`CHROME-214`).
         chord(&page, &[CONTROL], "a").await;
         chord(&page, &[SHIFT], F10).await;
-        for _ in 0..4 {
+        for _ in 0..3 {
             press(&page, &[DOWN]).await;
         }
         page.browser

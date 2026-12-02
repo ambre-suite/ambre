@@ -236,7 +236,7 @@ mod tests {
 
     /// `TRAME-UI-188`, `TRAME-UI-190`, `CHROME-027`: with a value in `B2`, `Shift+F10` opens
     /// the grid menu at that cell, with the focus on its first entry. Three
-    /// presses of the down arrow reach Insert row above, and Enter runs it.
+    /// presses of the down arrow reach Insert a row above, and Enter runs it.
     /// The value moves down to `B3`, and the focus returns to the grid. An
     /// arrow that reached the grid would insert the row under `B2` instead.
     #[tokio::test(flavor = "multi_thread")]
@@ -279,10 +279,10 @@ mod tests {
         press(&page, &[DOWN, DOWN, DOWN]).await;
         page.browser
             .wait_for(
-                "the focus on Insert row above",
+                "the focus on Insert a row above",
                 "const a = document.activeElement; \
                  return !!a && !!a.closest('.ambre-ctx-menu') \
-                   && a.textContent.includes('Insert row above');",
+                   && a.textContent.includes('Insert a row above');",
                 STEP,
             )
             .await;
