@@ -1226,6 +1226,10 @@ pub(crate) mod tests {
         not(feature = "browser"),
         ignore = "needs a build, chromedriver and the services; run just test-browser"
     )]
+    #[cfg_attr(
+        feature = "firefox",
+        ignore = "sizes the window through the DevTools Protocol, which Firefox does not speak"
+    )]
     async fn the_seed_holds_the_content_of_the_chrome_mockup() {
         let c = cast(Names::fresh(), None).await;
         // The seed renames each document, and waits until its card shows the
