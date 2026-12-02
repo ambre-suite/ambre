@@ -16,7 +16,7 @@
 // ============================================================================
 
 use crate::message::TrameCommand;
-use ambre_commands::{Command, Home, KeyBinding, KeyChar, Keymap, Locale, shared};
+use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap, Locale, shared};
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
 use crate::ui::grid::CtxScope;
@@ -100,6 +100,7 @@ commands! {
     COPY = shared::COPY, "Copy", "Copier", Some(StaticKey::<Icons>::new("content-copy")), shared::COPY_CHORDS, CLIPBOARD, ContextMenu;
     CUT = shared::CUT, "Cut", "Couper", Some(StaticKey::<Icons>::new("content-cut")), shared::CUT_CHORDS, CLIPBOARD, ContextMenu;
     PASTE = shared::PASTE, "Paste", "Coller", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_CHORDS, CLIPBOARD, ContextMenu;
+    IMPORT = StaticKey::<Commands>::new("trame.interop.import"), "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("import")), shared::IMPORT_CHORDS, INTEROP, AmbreMenu;
     IMPORT_CSV = StaticKey::<Commands>::new("trame.interop.import_csv"), "Import CSV", "Importer un CSV", Some(StaticKey::<Icons>::new("import")), &[], INTEROP, AmbreMenu;
     EXPORT_CSV = StaticKey::<Commands>::new("trame.interop.export_csv"), "Export CSV", "Exporter en CSV", Some(StaticKey::<Icons>::new("export")), &[], INTEROP, AmbreMenu;
     IMPORT_XLSX = StaticKey::<Commands>::new("trame.interop.import_xlsx"), "Import Excel workbook", "Importer un classeur Excel", Some(StaticKey::<Icons>::new("import")), &[], INTEROP, AmbreMenu;
@@ -125,6 +126,67 @@ commands! {
     ZOOM_TO_SELECTION = StaticKey::<Commands>::new("trame.view.zoom_to_selection"), "Zoom to selection", "Zoomer sur la s\u{e9}lection", None, &[], VIEW, StatusBar;
     PALETTE = StaticKey::<Commands>::new("trame.palette.open"), "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
     INSERT_FUNCTION = StaticKey::<Commands>::new("trame.insert.function"), "Insert a function", "Ins\u{e9}rer une fonction", Some(StaticKey::<Icons>::new("function-variant")), &[], INSERT, CreationBar;
+}
+
+/// The file entries of the Ambre menu (`CHROME-432`, `CHROME-434`). The
+/// first three rows of Export are the formats of the mockup, then each other
+/// format Trame writes. The `.ambre` saves and the import of one format stay
+/// in the palette (`CHROME-441`).
+pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
+    import: IMPORT,
+    exports: &[
+        export_row(
+            EXPORT_XLSX,
+            ambre_commands::words!("Microsoft Excel (.xlsx)", "Microsoft Excel (.xlsx)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_CSV,
+            ambre_commands::words!(
+                "Comma-separated values (.csv)",
+                "Valeurs s\u{e9}par\u{e9}es par des virgules (.csv)"
+            ),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_PDF,
+            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ExportGlyph::Print,
+        ),
+        export_row(
+            EXPORT_ODS,
+            ambre_commands::words!(
+                "OpenDocument spreadsheet (.ods)",
+                "Classeur OpenDocument (.ods)"
+            ),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_PDF_SELECTION,
+            ambre_commands::words!("Selection as PDF (.pdf)", "S\u{e9}lection en PDF (.pdf)"),
+            ExportGlyph::Print,
+        ),
+    ],
+    palette_only: &[
+        SAVE_FILE,
+        SAVE_SEALED_FILE,
+        IMPORT_CSV,
+        IMPORT_XLSX,
+        IMPORT_ODS,
+    ],
+};
+
+/// One row of the Export submenu, its words in each language.
+const fn export_row(
+    command: StaticKey<Commands>,
+    label: ambre_commands::TitleWords,
+    glyph: ExportGlyph,
+) -> ambre_commands::ExportRow {
+    ambre_commands::ExportRow {
+        command,
+        label,
+        glyph,
+    }
 }
 
 /// The label a view shows for `id`, in `locale`. `None` for a command Trame
@@ -435,6 +497,21 @@ mod tests {
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-434`, `CHROME-435`, `CHROME-441`: each command on the file
+    /// takes one place in the Ambre menu, and Export opens on the formats of
+    /// the mockup.
+    #[test]
+    fn the_file_menu_places_each_command_on_the_file_once() {
+        assert_eq!(ambre_commands::file_menu_defects(&FILE_MENU, COMMANDS), []);
+        let first: Vec<_> = FILE_MENU
+            .exports
+            .iter()
+            .take(3)
+            .map(|r| r.command)
+            .collect();
+        assert_eq!(first, [EXPORT_XLSX, EXPORT_CSV, EXPORT_PDF]);
     }
 
     /// A command carries its own label, and a view reads it from here. An empty

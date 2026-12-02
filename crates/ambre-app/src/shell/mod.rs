@@ -23,6 +23,7 @@ mod murmure_regions;
 mod narrow;
 mod panel;
 pub(crate) mod prose_status;
+mod settings_dialog;
 mod share;
 mod sync_badge;
 use app_root::AppRoot;

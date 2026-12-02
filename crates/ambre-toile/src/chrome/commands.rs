@@ -14,7 +14,7 @@ use leptos::prelude::*;
 
 use crate::ui::menu_bar::{REDO, UNDO};
 
-pub use crate::ui::commands::COMMANDS;
+pub use crate::ui::commands::{COMMANDS, FILE_MENU};
 
 /// The Send toggle signals the Toile chrome subscribes to, resolved once from
 /// the launcher's `CommandStates` store. Plain `RwSignal`s, so this is `Copy`

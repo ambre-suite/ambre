@@ -23,7 +23,9 @@
 // redoes on both.
 // ============================================================================
 
-use ambre_commands::{Command, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys, shared};
+use ambre_commands::{
+    Command, ExportGlyph, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys, shared,
+};
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
 use crate::ui::find::FIND;
@@ -137,7 +139,7 @@ describe! {
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
     GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
     PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", None, &[], PRESENT, StatusBar;
-    IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), &[], FILE, AmbreMenu;
+    IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
     LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
     LINK_CLEAR: menu_bar::LINK_CLEAR, "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
     SAVE_FILE: menu_bar::SAVE_FILE, "Save to a file (.ambre, not encrypted)", "Enregistrer dans un fichier (.ambre, non chiffr\u{e9})", Some(StaticKey::<Icons>::new("content-save")), &[], FILE, AmbreMenu;
@@ -188,6 +190,58 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.chord())
 }
 
+/// The file entries of the Ambre menu (`CHROME-432`, `CHROME-434`). The
+/// first three rows of Export are the formats of the mockup, then each other
+/// format the board writes. The `.ambre` saves stay in the palette
+/// (`CHROME-441`).
+pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
+    import: menu_bar::IMPORT_FILE,
+    exports: &[
+        export_row(
+            menu_bar::EXPORT_PNG,
+            ambre_commands::words!("PNG image (.png)...", "Image PNG (.png)..."),
+            ExportGlyph::Image,
+        ),
+        export_row(
+            menu_bar::EXPORT_SVG,
+            ambre_commands::words!("SVG image (.svg)", "Image SVG (.svg)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            menu_bar::EXPORT_PDF,
+            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ExportGlyph::Print,
+        ),
+        export_row(
+            menu_bar::EXPORT_PPTX,
+            ambre_commands::words!("PowerPoint (.pptx)", "PowerPoint (.pptx)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            menu_bar::EXPORT_SHOWCASE,
+            ambre_commands::words!(
+                "Showcase page, readable by anyone (.html)",
+                "Page vitrine, lisible par tous (.html)"
+            ),
+            ExportGlyph::Download,
+        ),
+    ],
+    palette_only: &[menu_bar::SAVE_FILE, menu_bar::SAVE_SEALED_FILE],
+};
+
+/// One row of the Export submenu, its words in each language.
+const fn export_row(
+    command: StaticKey<Commands>,
+    label: ambre_commands::TitleWords,
+    glyph: ExportGlyph,
+) -> ambre_commands::ExportRow {
+    ambre_commands::ExportRow {
+        command,
+        label,
+        glyph,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -198,6 +252,28 @@ mod tests {
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-434`, `CHROME-435`, `CHROME-441`: each command on the file
+    /// takes one place in the Ambre menu, and Export opens on the formats of
+    /// the mockup.
+    #[test]
+    fn the_file_menu_places_each_command_on_the_file_once() {
+        assert_eq!(ambre_commands::file_menu_defects(&FILE_MENU, COMMANDS), []);
+        let first: Vec<_> = FILE_MENU
+            .exports
+            .iter()
+            .take(3)
+            .map(|r| r.command)
+            .collect();
+        assert_eq!(
+            first,
+            [
+                menu_bar::EXPORT_PNG,
+                menu_bar::EXPORT_SVG,
+                menu_bar::EXPORT_PDF
+            ]
+        );
     }
 
     /// `DOCFILE-009`: the surface that offers the export states that the file

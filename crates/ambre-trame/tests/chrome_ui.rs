@@ -1554,3 +1554,46 @@ fn the_function_of_the_creation_bar_asks_the_grid_for_a_formula() {
             .any(|c| c.id == ambre_trame::chrome::INSERT_FUNCTION)
     );
 }
+
+/// `CHROME-432`, `CHROME-433`, `CHROME-438`: Import... and its chord open one
+/// picker for every format Trame reads. The bytes of the file name the
+/// reader, whatever the name of the file.
+#[wasm_bindgen_test]
+fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
+    use ambre_chrome::{CommandHandler, FileAccept, KeyRoute, KeyTarget, ShellAction};
+    use ambre_trame::message::{TrameCommand, TrameImport};
+    let handler = ambre_trame::chrome::TrameHandler {
+        find: RwSignal::new(None),
+        filter_popover: RwSignal::new(None),
+        filter_values: RwSignal::new(Vec::new()),
+        style: ambre_trame::chrome::StyleState::new(),
+        anchor: RwSignal::new(None),
+        view_cmd: RwSignal::new(None),
+    };
+    let picked = |actions: Vec<ShellAction<TrameCommand>>| {
+        let pick = match actions.as_slice() {
+            [ShellAction::PickFile(pick)] => Some(pick),
+            _ => None,
+        }
+        .expect("one picker");
+        {
+            assert_eq!(pick.accept, FileAccept::Spreadsheet);
+            let read = |bytes: &[u8]| match (pick.read)(bytes.to_vec().into()) {
+                TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(import)) => import,
+                _ => panic!("an import"),
+            };
+            let xlsx = include_bytes!("../../ambre-xlsx/tests/fixtures/generated/trame.xlsx");
+            let ods = include_bytes!("../../ambre-xlsx/tests/fixtures/generated/trame.ods");
+            assert!(matches!(read(xlsx), TrameImport::Xlsx(_)));
+            assert!(matches!(read(ods), TrameImport::Ods(_)));
+            assert!(matches!(read(b"a,b\n1,2\n"), TrameImport::Csv(_)));
+        }
+    };
+    picked(handler.on_command(ambre_trame::chrome::IMPORT));
+    let actions = match handler.on_key(ambre_trame::chrome::IMPORT, KeyTarget::Canvas) {
+        KeyRoute::Run(actions) => Some(actions),
+        KeyRoute::Yield => None,
+    }
+    .expect("the chord runs the entry");
+    picked(actions);
+}

@@ -6,7 +6,7 @@
 //! table names them. Undo and redo are described here for their menu rows,
 //! and the view decodes their chords too: the shell binds none of them.
 
-use ambre_commands::{Command, Home, KeyBinding, KeyChar, Keymap};
+use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
 use crate::mark::MarkRoot;
@@ -47,6 +47,11 @@ pub const PALETTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.palet
 
 /// Save the document to a native `.ambre` file (`PROSE-IO-028`).
 pub const SAVE_FILE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.save");
+
+/// Bring a file in after the last block, through one picker that takes every
+/// format Prose reads. The bytes name their format (`CHROME-432`,
+/// `CHROME-433`).
+pub const IMPORT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.import");
 
 /// Bring a Markdown file in after the last block (`PROSE-IO-027`).
 pub const IMPORT_MARKDOWN: StaticKey<Commands> =
@@ -304,6 +309,11 @@ const PALETTE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     fr: "Palette de commandes",
 };
 
+const IMPORT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Import a file...",
+    fr: "Importer un fichier...",
+};
+
 const IMPORT_MARKDOWN_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Import a Markdown file",
     fr: "Importer un fichier Markdown",
@@ -389,6 +399,85 @@ const SAVE_FILE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Save to a file (.ambre, not encrypted)",
     fr: "Enregistrer dans un fichier (.ambre, non chiffr\u{e9})",
 };
+
+/// The file entries of the Ambre menu (`CHROME-432`, `CHROME-434`). The
+/// first three rows of Export are the formats of the mockup, then each other
+/// format Prose writes. The `.ambre` save and the import of one format stay
+/// in the palette (`CHROME-441`).
+pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
+    import: IMPORT,
+    exports: &[
+        export_row(
+            EXPORT_PDF,
+            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ExportGlyph::Print,
+        ),
+        export_row(
+            EXPORT_WORD,
+            ambre_commands::words!("Microsoft Word (.docx)", "Microsoft Word (.docx)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_MARKDOWN,
+            ambre_commands::words!("Markdown (.md)", "Markdown (.md)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_WORD_REVIEWED,
+            ambre_commands::words!(
+                "Microsoft Word with comments and suggestions (.docx)",
+                "Microsoft Word avec commentaires et suggestions (.docx)"
+            ),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_ODT,
+            ambre_commands::words!("OpenDocument text (.odt)", "Texte OpenDocument (.odt)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_ODT_REVIEWED,
+            ambre_commands::words!(
+                "OpenDocument text with comments and suggestions (.odt)",
+                "Texte OpenDocument avec commentaires et suggestions (.odt)"
+            ),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_HTML,
+            ambre_commands::words!("Web page (.html)", "Page web (.html)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_HTML_REVIEWED,
+            ambre_commands::words!(
+                "Web page with comments and suggestions (.html)",
+                "Page web avec commentaires et suggestions (.html)"
+            ),
+            ExportGlyph::Download,
+        ),
+    ],
+    palette_only: &[
+        SAVE_FILE,
+        IMPORT_MARKDOWN,
+        IMPORT_WORD,
+        IMPORT_ODT,
+        IMPORT_HTML,
+    ],
+};
+
+/// One row of the Export submenu, its words in each language.
+const fn export_row(
+    command: StaticKey<Commands>,
+    label: ambre_commands::TitleWords,
+    glyph: ExportGlyph,
+) -> ambre_commands::ExportRow {
+    ambre_commands::ExportRow {
+        command,
+        label,
+        glyph,
+    }
+}
 
 /// Every command Prose contributes, described once.
 pub const COMMANDS: &[Command] = &[
@@ -478,6 +567,15 @@ pub const COMMANDS: &[Command] = &[
         title: SAVE_FILE_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-save")),
         keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: IMPORT,
+        title: IMPORT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
+        keybindings: ambre_commands::shared::IMPORT_CHORDS,
         category: FILE,
         home: Home::AmbreMenu,
         description: None,
@@ -751,6 +849,21 @@ mod tests {
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-434`, `CHROME-435`, `CHROME-441`: each command on the file
+    /// takes one place in the Ambre menu, and Export opens on the formats of
+    /// the mockup.
+    #[test]
+    fn the_file_menu_places_each_command_on_the_file_once() {
+        assert_eq!(ambre_commands::file_menu_defects(&FILE_MENU, COMMANDS), []);
+        let first: Vec<_> = FILE_MENU
+            .exports
+            .iter()
+            .take(3)
+            .map(|r| r.command)
+            .collect();
+        assert_eq!(first, [EXPORT_PDF, EXPORT_WORD, EXPORT_MARKDOWN]);
     }
 
     /// `CHROME-180`: the creation bar of the page offers a comment, after

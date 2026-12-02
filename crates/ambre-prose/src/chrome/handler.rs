@@ -21,8 +21,8 @@ use leptos::prelude::*;
 
 use crate::commands::{
     COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
-    EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, IMPORT_HTML, IMPORT_MARKDOWN, IMPORT_ODT,
-    IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO, SAVE_FILE, UNDO,
+    EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, IMPORT, IMPORT_HTML, IMPORT_MARKDOWN,
+    IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO, SAVE_FILE, UNDO,
     formats_selection, mark_key,
 };
 use crate::view::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
@@ -114,6 +114,23 @@ impl CommandHandler for ProseHandler {
                     "Impossible de lire le fichier Markdown"
                 ),
             ),
+            // One picker takes every format, and the bytes name theirs
+            // (`CHROME-432`, `CHROME-433`).
+            IMPORT => ShellAction::PickFile(FilePick {
+                accept: FileAccept::TextDocument,
+                unreadable: ambre_commands::tr!(
+                    "Could not read the file",
+                    "Impossible de lire le fichier"
+                ),
+                read: Box::new(move |data| {
+                    ProseCommand::Interop(InteropRequest::Import(ProseImport {
+                        format: ImportFormat::of(ambre_client_core::interop::sniff(&data)),
+                        data,
+                        now: now(),
+                        zone: zone(),
+                    }))
+                }),
+            }),
             EXPORT_WORD => ShellAction::Send(word(ReviewExport::Omitted)),
             // Publishing the review is an act of its own (`PROSE-IO-081`).
             EXPORT_WORD_REVIEWED => ShellAction::Send(word(ReviewExport::Included)),
@@ -184,6 +201,11 @@ impl CommandHandler for ProseHandler {
     ) -> KeyRoute<ProseCommand> {
         if id == PALETTE {
             return KeyRoute::Run(vec![ShellAction::OpenPalette]);
+        }
+        // The chord of Import... opens its picker, as the entry does
+        // (`CHROME-438`).
+        if id == IMPORT {
+            return KeyRoute::Run(self.on_command(id));
         }
         // The suggestion-mode chord takes the path of its control and of
         // the palette (`PROSE-UI-276`).

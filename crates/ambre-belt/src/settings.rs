@@ -99,16 +99,24 @@ async fn pick_language(page: &Page, tag: &str) {
         .wait_for(
             &format!("the {tag} option of the language picker"),
             &format!(
-                "const b = document.querySelector('.ambre-account-menu .ambre-header-menu-button'); \
-                 if (!b) return false; \
-                 if (b.getAttribute('aria-expanded') !== 'true') b.click(); \
-                 const t = document.querySelector('.ambre-menu-language .ambre-select-trigger'); \
+                "const d = document.querySelector('dialog.ambre-settings'); \
+                 if (!d) return false; \
+                 if (!d.open) {{ \
+                   const b = document.querySelector('.ambre-account-menu .ambre-header-menu-button'); \
+                   if (!b) return false; \
+                   if (b.getAttribute('aria-expanded') !== 'true') b.click(); \
+                   const s = document.querySelector('.ambre-menu-settings'); \
+                   if (s) s.click(); \
+                   return false; \
+                 }} \
+                 const t = d.querySelector('.ambre-settings-language .ambre-select-trigger'); \
                  if (!t) return false; \
                  if (t.getAttribute('aria-expanded') !== 'true') t.click(); \
-                 const o = document.querySelectorAll('.ambre-menu-language .ambre-select-option')[{option}]; \
+                 const o = d.querySelectorAll('.ambre-settings-language .ambre-select-option')[{option}]; \
                  if (!o) return false; \
                  o.click(); \
-                 b.click(); \
+                 const c = d.querySelector('.ambre-dialog-actions button'); \
+                 if (c) c.click(); \
                  return true;"
             ),
             STEP,

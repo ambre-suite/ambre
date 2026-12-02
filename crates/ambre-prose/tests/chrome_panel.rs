@@ -1122,3 +1122,51 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
     assert!(handler.on_command(COMMENT).is_empty());
     assert_eq!(signals.format.get_untracked(), Some(COMMENT));
 }
+
+/// `CHROME-432`, `CHROME-433`, `CHROME-438`: Import... and its chord open one
+/// picker for every format Prose reads. The bytes of the file name the
+/// reader, whatever the name of the file.
+#[wasm_bindgen_test]
+fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
+    use ambre_chrome::{CommandHandler, FileAccept, KeyRoute, KeyTarget, ShellAction};
+    use ambre_prose::commands::IMPORT;
+    use ambre_prose::message::{ImportFormat, ProseCommand};
+    let signals = ProseSignals::new();
+    let handler = chrome::ProseHandler {
+        format: signals.format,
+        at_caret: signals.at_caret,
+        intent: signals.intent,
+        now: || Instant::<Authored>::new(0),
+        zone: ambre_prose::message::TimeZone::default,
+    };
+    let picked = |actions: Vec<ShellAction<ProseCommand>>| {
+        let pick = match actions.as_slice() {
+            [ShellAction::PickFile(pick)] => Some(pick),
+            _ => None,
+        }
+        .expect("one picker");
+        {
+            assert_eq!(pick.accept, FileAccept::TextDocument);
+            let docx = include_bytes!("../../ambre-docx/tests/fixtures/pandoc/headers.docx");
+            let read = |bytes: &[u8]| {
+                match (pick.read)(bytes.to_vec().into()) {
+                    ProseCommand::Interop(ambre_bus::interop::InteropRequest::Import(import)) => {
+                        Some(import.format)
+                    }
+                    _ => None,
+                }
+                .expect("an import")
+            };
+            assert_eq!(read(docx), ImportFormat::Word);
+            assert_eq!(read(b"<!doctype html><p>a</p>"), ImportFormat::Html);
+            assert_eq!(read(b"# A title"), ImportFormat::Markdown);
+        }
+    };
+    picked(handler.on_command(IMPORT));
+    let actions = match handler.on_key(IMPORT, KeyTarget::Canvas) {
+        KeyRoute::Run(actions) => Some(actions),
+        KeyRoute::Yield => None,
+    }
+    .expect("the chord runs the entry");
+    picked(actions);
+}

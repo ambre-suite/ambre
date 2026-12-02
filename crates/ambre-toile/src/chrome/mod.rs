@@ -32,7 +32,7 @@ pub use relay::{ToileIntent, ToileRelay};
 mod status;
 mod style;
 
-pub use commands::{COMMANDS, Toggles, init_command_states, mirror_event};
+pub use commands::{COMMANDS, FILE_MENU, Toggles, init_command_states, mirror_event};
 
 pub use comments::{CommentComposer, CommentsPanel};
 pub use deck::DeckPanel;

@@ -704,9 +704,12 @@ const BOUNDS: &[Bound] = &[
             let app_crate = APPLICATIONS
                 .iter()
                 .any(|app| r.krate == format!("ambre_{}", app.to_lowercase()));
+            // The table of an application and its file entries are
+            // declarations the shell reads whole, never one command id
+            // (`CHROME-430`).
             let command_id = app_crate
                 && matches!(r.kind, DefKind::Const)
-                && r.name != "COMMANDS"
+                && !matches!(r.name.as_str(), "COMMANDS" | "FILE_MENU")
                 && r.modules.iter().any(|m| m == "commands" || m == "chrome");
             message || command_id
         },
