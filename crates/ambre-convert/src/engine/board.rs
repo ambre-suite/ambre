@@ -104,7 +104,7 @@ struct FigmaWalk<'b, 'v> {
     /// The node each Figma id landed as, for the ends of a connector. A
     /// B-tree, never the keyed table of `ambre_core::hash`: that table draws
     /// its key from the browser, and the module may not call out
-    /// (`ARCH-079`, `ARCH-900`).
+    /// (`ARCH-079`, `ARCH-133`).
     ids: BTreeMap<&'v str, Pos<BoardNode>>,
     connectors: Vec<&'v Json<'v>>,
 }

@@ -400,7 +400,7 @@ mod wasm_tests {
         "/../ambre-toile/src/logic/interop/fixtures/miro_board.json"
     ));
 
-    /// `ARCH-900`: the built boards module reads the Miro fixture under
+    /// `ARCH-133`: the built boards module reads the Miro fixture under
     /// the trap of every import. A labelled shape, a coloured sticky note and
     /// a connector bound at both ends come back, as the host engine reads them.
     #[wasm_bindgen_test]
@@ -445,7 +445,7 @@ mod wasm_tests {
         );
     }
 
-    /// `ARCH-900`: the built boards module reads the Figma fixture under
+    /// `ARCH-133`: the built boards module reads the Figma fixture under
     /// the trap of every import, and keeps its frames and their words.
     #[wasm_bindgen_test]
     fn the_figma_fixture_reads_through_the_built_boards_module() {

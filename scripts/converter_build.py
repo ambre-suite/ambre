@@ -23,7 +23,7 @@ post-build hook names each served copy by it (`scripts/trunk_post_build.py`).
 
 Run by Trunk, or by hand: `python3 scripts/converter_build.py`. Family names
 as arguments build those modules alone: `just test-wasm` builds the boards
-module, which a loader test runs in the browser (`ARCH-900`).
+module, which a loader test runs in the browser (`ARCH-133`).
 """
 
 from __future__ import annotations
