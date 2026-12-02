@@ -289,6 +289,9 @@ pub struct Shown<'a> {
     /// The reader's calendar. `None` draws no day divider, and a last reply
     /// with no age.
     pub calendar: Option<Calendar<'a>>,
+    /// The root of the thread the list holds, at the head of its replies
+    /// (`MURMURE-806`). `None` in a channel.
+    pub root: Option<&'a crate::message::MessageView>,
 }
 
 /// The left edge of the avatars and of the dividers: the mockup's gutter.
@@ -487,6 +490,21 @@ struct Above {
     /// The space above the row: the padding of the list above its oldest
     /// row, nothing above any other.
     lead: Px<View>,
+    /// The root of a thread over its first reply, whose divider then counts
+    /// the replies (`MURMURE-806`, `MURMURE-807`).
+    root: Option<Box<RowWords>>,
+}
+
+impl Above {
+    /// Nothing above the row: no divider, no separator, no lead.
+    fn plain() -> Self {
+        Self {
+            day: None,
+            unread: Unread::No,
+            lead: Px::<View>::ZERO,
+            root: None,
+        }
+    }
 }
 
 ambre_core::define_flag! {
@@ -547,6 +565,8 @@ impl<'a> Days<'a> {
 /// read this one walk of its layouts, so the three never drift.
 #[derive(Debug, Clone, Copy)]
 struct Placed {
+    /// The top of the root of a thread over the row.
+    root: Option<Px<View>>,
     /// The top of the day divider's label.
     day: Option<Px<View>>,
     /// The top of the unread separator's label.
@@ -600,6 +620,11 @@ fn place(
 ) -> Placed {
     let text = text_column(width);
     let mut y = top + above.lead;
+    let root = above.root.as_ref().map(|words| {
+        let at = y;
+        y = place(font_cx, cache, words, &Above::plain(), at, width, pics).bottom;
+        at
+    });
     let day = above.day.as_ref().map(|label| {
         let at = y + DAY_MARGIN;
         y = at + label_tall(font_cx, cache, label, FONT_SMALL) + DAY_MARGIN;
@@ -665,6 +690,7 @@ fn place(
         bottom = bottom.max(at + AVATAR + ROW_PAD);
     }
     Placed {
+        root,
         day,
         unread,
         header,
@@ -735,6 +761,15 @@ pub fn paint_list<S: DrawSurface>(
     let text_width = text_column(width);
     let days = shown.calendar.map(Days::of);
     let pics = shown.pictures;
+    // The root of a thread heads its replies, and the divider under it
+    // counts them in place of the day (`MURMURE-806`, `MURMURE-807`).
+    let listed = rows.iter().filter(|row| row.message().is_some()).fold(
+        ambre_core::Count::<crate::message::Replies>::ZERO,
+        |n, _| n.incremented(),
+    );
+    let root = shown
+        .root
+        .map(|root| crate::ui::list::root_words(root, listed, name_of, time_of));
     let mut words: HashMap<Pos<ListRow>, (RowWords, Above)> = HashMap::new();
     let reached = window(rows.len(), height, shown.anchor, |i| {
         let Some(row) = rows.get(i) else {
@@ -752,12 +787,18 @@ pub fn paint_list<S: DrawSurface>(
                 let previous = i.prev().and_then(|p| rows.get(p)).and_then(|r| r.message());
                 days.divider(message.ts, previous.map(|m| m.ts))
             });
-        let lead = if i == Pos::<ListRow>::ZERO {
-            LIST_TOP
-        } else {
-            Px::<View>::ZERO
+        let first = i == Pos::<ListRow>::ZERO;
+        let lead = if first { LIST_TOP } else { Px::<View>::ZERO };
+        let (root, day) = match (&root, first) {
+            (Some((words, count)), true) => (Some(Box::new(words.clone())), Some(count.clone())),
+            _ => (None, day),
         };
-        let above = Above { day, unread, lead };
+        let above = Above {
+            day,
+            unread,
+            lead,
+            root,
+        };
         let row = row.words(name_of, time_of);
         let placed = place(font_cx, cache, &row, &above, Px::<View>::ZERO, width, pics);
         words.insert(i, (row, above));
@@ -815,6 +856,15 @@ pub fn paint_list<S: DrawSurface>(
             continue;
         };
         let placed = place(font_cx, cache, row, above, top, width, pics);
+        if let (Some(words), Some(at)) = (&above.root, placed.root) {
+            let pen = Pen {
+                surface,
+                font_cx,
+                cache,
+                palette,
+            };
+            paint_root(pen, words, at, width, pics, &mut played, &inks);
+        }
         let band = selection
             .zip(keys.get(i))
             .and_then(|(s, &key)| s.range_in(&keys, key, Len::<Byte>::of(row.body.len())));
@@ -867,6 +917,16 @@ pub fn paint_list<S: DrawSurface>(
             });
         }
     }
+    // A thread with no reply listed yet shows its root alone.
+    if let (Some((words, _)), true) = (&root, laid.is_empty()) {
+        let pen = Pen {
+            surface,
+            font_cx,
+            cache,
+            palette,
+        };
+        paint_root(pen, words, LIST_TOP, width, pics, &mut played, &inks);
+    }
     Painted {
         laid_out: Len::<ListRow>::of(words.len()),
         latest_shown: reached.latest,
@@ -894,6 +954,45 @@ pub fn paint_list<S: DrawSurface>(
         pictures: played.files,
         next_frame: played.next,
     }
+}
+
+/// Paint the root of a thread, its top at `top`: its body grounds, then the
+/// row as the list draws it (`MURMURE-806`).
+fn paint_root<S: DrawSurface>(
+    pen: Pen<'_, S>,
+    words: &RowWords,
+    top: Px<View>,
+    width: Px<View>,
+    pics: Option<Pictured<'_>>,
+    played: &mut Played,
+    inks: &Inks,
+) {
+    let Pen {
+        surface,
+        font_cx,
+        cache,
+        palette,
+    } = pen;
+    let above = Above::plain();
+    let placed = place(font_cx, cache, words, &above, top, width, pics);
+    if words.call.is_none() {
+        let pen = Pen {
+            surface: &mut *surface,
+            font_cx: &mut *font_cx,
+            cache: &mut *cache,
+            palette,
+        };
+        draw_body_grounds(pen, words, placed.body, text_column(width), inks, None);
+    }
+    let pen = Pen {
+        surface,
+        font_cx,
+        cache,
+        palette,
+    };
+    draw_row(
+        pen, words, &above, &placed, width, None, pics, played, inks, None,
+    );
 }
 
 /// Paint what lies behind the words of a body. That is the chip of each
@@ -2206,6 +2305,7 @@ pub(crate) mod tests {
                 pictures: None,
                 theme: Theme::Light,
                 calendar: None,
+                root: None,
             },
             height,
         )
@@ -2298,6 +2398,7 @@ pub(crate) mod tests {
             pictures: None,
             theme: Theme::Light,
             calendar: None,
+            root: None,
         };
         let (surface, painted) = paint_from(focused(Pos::<ListRow>::new(98)), 300.0);
         let rings: Vec<Rect> = surface
@@ -2372,6 +2473,7 @@ pub(crate) mod tests {
             pictures: None,
             theme: Theme::Light,
             calendar: None,
+            root: None,
         };
         let (_, painted) = paint_from(at((Pos::<ListRow>::new(10), Px::<View>::ZERO)), 200.0);
         assert_eq!(
@@ -2484,6 +2586,7 @@ pub(crate) mod tests {
             pictures: None,
             theme: Theme::Light,
             calendar: None,
+            root: None,
         };
         let (surface, painted) = paint_from(shown, 600.0);
         assert!(tall(&painted) > tall(&plain), "the chips take room");
@@ -2575,6 +2678,7 @@ pub(crate) mod tests {
             pictures: None,
             theme: Theme::Light,
             calendar: None,
+            root: None,
         };
         let (surface, painted) = paint_from(shown, 600.0);
         assert_eq!(painted.file, Some(file));
@@ -2615,6 +2719,7 @@ pub(crate) mod tests {
                 pictures: Some(Pictured { shelf, now, motion }),
                 theme: Theme::Light,
                 calendar: None,
+                root: None,
             };
             paint_from(shown, 600.0)
         };
@@ -2685,6 +2790,7 @@ pub(crate) mod tests {
                 pictures: None,
                 theme: Theme::Light,
                 calendar: None,
+                root: None,
             };
             let palette = &LIGHT;
             paint_list(
@@ -3001,6 +3107,7 @@ pub(crate) mod tests {
             pictures: None,
             theme: Theme::Light,
             calendar: None,
+            root: None,
         };
         let press = (SPACE_8.get(), first - SPACE_2.get() - 2.0);
         let (surface, painted) = paint_from(drag(press, (399.0, (top + second) / 2.0)), 600.0);
