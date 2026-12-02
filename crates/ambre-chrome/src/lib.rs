@@ -107,7 +107,7 @@ pub use menu::{
     on_menu_keydown,
 };
 pub use palette::{
-    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, filter as filter_commands,
+    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, filter as filter_commands, home_slug,
     matches as command_matches, rows as palette_rows,
 };
 pub use passphrase::{

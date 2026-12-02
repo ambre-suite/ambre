@@ -251,11 +251,17 @@ struct ChromeColors {
     mark_green: OpaqueColour,
     mark_ochre: OpaqueColour,
     mark_slate: OpaqueColour,
+    /// The tag of each home region in the command palette (`CHROME-260`).
+    home_status_bar: OpaqueColour,
+    home_creation_bar: OpaqueColour,
+    home_context_menu: OpaqueColour,
+    home_ambre_menu: OpaqueColour,
+    home_avatar_menu: OpaqueColour,
 }
 
 impl ChromeColors {
     /// The CSS variable name of each colour, in declaration order.
-    fn vars(&self) -> [(&'static str, OpaqueColour); 27] {
+    fn vars(&self) -> [(&'static str, OpaqueColour); 32] {
         [
             ("bg", self.bg),
             ("surface", self.surface),
@@ -284,6 +290,11 @@ impl ChromeColors {
             ("mark-green", self.mark_green),
             ("mark-ochre", self.mark_ochre),
             ("mark-slate", self.mark_slate),
+            ("home-status-bar", self.home_status_bar),
+            ("home-creation-bar", self.home_creation_bar),
+            ("home-context-menu", self.home_context_menu),
+            ("home-ambre-menu", self.home_ambre_menu),
+            ("home-avatar-menu", self.home_avatar_menu),
         ]
     }
 }

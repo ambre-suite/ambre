@@ -21,6 +21,7 @@ use ambre_core::index::{Axis, Circular, Delta, Len, Pos};
 use ambre_core::{Commands, StaticKey};
 use leptos::html;
 use leptos::prelude::*;
+use leptos_icons::Icon;
 
 use crate::shortcut::Kbd;
 use ambre_core::Flag as _;
@@ -120,6 +121,36 @@ pub fn rows<'a>(
         .collect()
 }
 
+/// The word that names `home` to the stylesheet: the tag of a row reads its
+/// colour from it (`CHROME-260`). One word per region, so no two regions
+/// share a colour.
+pub fn home_slug(home: Home) -> &'static str {
+    match home {
+        Home::StatusBar => "status-bar",
+        Home::ContextPanel => "context-panel",
+        Home::CreationBar => "creation-bar",
+        Home::ContextMenu => "context-menu",
+        Home::AmbreMenu => "ambre-menu",
+        Home::AvatarMenu => "avatar-menu",
+    }
+}
+
+/// The glyph resolver of a table that declares none.
+fn no_icon(_: &Command) -> Option<icondata::Icon> {
+    None
+}
+
+/// One row as the palette draws it.
+#[derive(Clone, PartialEq)]
+struct Drawn {
+    chosen: Chosen,
+    label: String,
+    hint: Option<&'static str>,
+    icon: Option<icondata::Icon>,
+    home: Option<Home>,
+    chord: Option<ambre_commands::KeyBinding>,
+}
+
 /// What a drawn row runs once chosen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Chosen {
@@ -151,6 +182,11 @@ pub fn CommandPalette(
     /// Receives the key of the entry chosen.
     #[prop(optional)]
     on_entry: Option<Callback<PaletteKey>>,
+    /// The glyph of a command, which the application resolves from the
+    /// handle the command declares (`CHROME-259`).
+    /// A table with no glyph keeps the default, which resolves none.
+    #[prop(default = no_icon)]
+    icon: fn(&Command) -> Option<icondata::Icon>,
 ) -> impl IntoView {
     let query = RwSignal::new(String::new());
     let focused = RwSignal::new(Pos::<PaletteLine>::ZERO);
@@ -174,14 +210,22 @@ pub fn CommandPalette(
         self::rows(&entries, table, &query.get(), &crate::language())
             .into_iter()
             .map(|row| match row {
-                PaletteRow::Entry(e) => (Chosen::Entry(e.key), e.label.clone(), e.hint, None, None),
-                PaletteRow::Command(c) => (
-                    Chosen::Command(c.id),
-                    c.title.pick(&crate::language()).into_string(),
-                    None,
-                    Some(c.home),
-                    c.chord(),
-                ),
+                PaletteRow::Entry(e) => Drawn {
+                    chosen: Chosen::Entry(e.key),
+                    label: e.label.clone(),
+                    hint: e.hint,
+                    icon: None,
+                    home: None,
+                    chord: None,
+                },
+                PaletteRow::Command(c) => Drawn {
+                    chosen: Chosen::Command(c.id),
+                    label: c.title.pick(&crate::language()).into_string(),
+                    hint: None,
+                    icon: icon(c),
+                    home: Some(c.home),
+                    chord: c.chord(),
+                },
             })
             .collect::<Vec<_>>()
     });
@@ -215,10 +259,8 @@ pub fn CommandPalette(
             }
             "Enter" => {
                 ev.prevent_default();
-                if let Some((chosen, ..)) =
-                    rows.get_untracked().get(focused.get_untracked().to_usize())
-                {
-                    run(*chosen);
+                if let Some(row) = rows.get_untracked().get(focused.get_untracked().to_usize()) {
+                    run(row.chosen);
                 }
             }
             "Escape" => open.set(crate::Openness::Closed),
@@ -241,6 +283,10 @@ pub fn CommandPalette(
                     type="text"
                     role="combobox"
                     aria-label=ambre_commands::tr!("Search commands", "Rechercher une commande")
+                    placeholder=ambre_commands::tr!(
+                        "Search for a command or a setting...",
+                        "Rechercher une commande ou un r\u{e9}glage..."
+                    )
                     aria-expanded="true"
                     autocomplete="off"
                     prop:value=move || query.get()
@@ -252,11 +298,26 @@ pub fn CommandPalette(
                 />
                 <ul class="ambre-palette-list" role="listbox">
                     {move || {
-                        rows.get()
+                        let drawn = rows.get();
+                        // A query that answers nothing says so, rather than
+                        // leaving a blank list (`CHROME-262`).
+                        let empty = drawn.is_empty().then(|| {
+                            view! {
+                                <li class="ambre-palette-empty">
+                                    {ambre_commands::trf!(
+                                        "No command matches \u{201c}{}\u{201d}.",
+                                        "Aucune commande ne correspond \u{e0} \u{ab}\u{a0}{}\u{a0}\u{bb}.",
+                                        query.get_untracked().trim()
+                                    )}
+                                </li>
+                            }
+                        });
+                        let rows = drawn
                             .into_iter()
                             .enumerate()
-                            .map(|(i, (chosen, label, hint, home, chord))| {
+                            .map(|(i, row)| {
                                 let i = Pos::<PaletteLine>::from_usize(i);
+                                let Drawn { chosen, label, hint, icon, home, chord } = row;
                                 view! {
                                     <li
                                         class="ambre-palette-row"
@@ -275,6 +336,11 @@ pub fn CommandPalette(
                                         }
                                         on:click=move |_| run(chosen)
                                     >
+                                        // The slot holds its width without a glyph,
+                                        // so every name starts on one line.
+                                        <span class="ambre-palette-icon" aria-hidden="true">
+                                            {icon.map(|ic| view! { <Icon icon=ic /> })}
+                                        </span>
                                         <span class="ambre-palette-label">{label}</span>
                                         {hint
                                             .map(|hint| {
@@ -282,16 +348,9 @@ pub fn CommandPalette(
                                                     <span class="ambre-palette-hint">{hint}</span>
                                                 }
                                             })}
-                                        // The home region and the chord of a
-                                        // command (`CHROME-157`, `CHROME-158`).
-                                        {home
-                                            .map(|home: Home| {
-                                                view! {
-                                                    <span class="ambre-palette-home">
-                                                        {home.name(&crate::language()).into_string()}
-                                                    </span>
-                                                }
-                                            })}
+                                        // The chord, then the home region as a tag in
+                                        // the colour of the region (`CHROME-157`,
+                                        // `CHROME-158`, `CHROME-259`).
                                         {chord
                                             .map(|kb| {
                                                 view! {
@@ -300,12 +359,47 @@ pub fn CommandPalette(
                                                     </span>
                                                 }
                                             })}
+                                        {home
+                                            .map(|home: Home| {
+                                                view! {
+                                                    <span class="ambre-palette-home" data-home=home_slug(home)>
+                                                        {home.name(&crate::language()).into_string()}
+                                                    </span>
+                                                }
+                                            })}
                                     </li>
                                 }
                             })
-                            .collect_view()
+                            .collect_view();
+                        (empty, rows)
                     }}
                 </ul>
+                // The keys of the list, and what the tag says (`CHROME-261`).
+                <div class="ambre-palette-foot">
+                    <span>
+                        <kbd class="ambre-kbd">"\u{2191}"</kbd>
+                        " "
+                        <kbd class="ambre-kbd">"\u{2193}"</kbd>
+                        " "
+                        {ambre_commands::tr!("navigate", "naviguer")}
+                    </span>
+                    <span>
+                        <kbd class="ambre-kbd">"Enter"</kbd>
+                        " "
+                        {ambre_commands::tr!("run", "lancer")}
+                    </span>
+                    <span>
+                        <kbd class="ambre-kbd">"Esc"</kbd>
+                        " "
+                        {ambre_commands::tr!("close", "fermer")}
+                    </span>
+                    <span class="ambre-palette-note">
+                        {ambre_commands::tr!(
+                            "The tag says where the command lives outside the palette.",
+                            "L'\u{e9}tiquette dit o\u{f9} vit la commande hors de la palette."
+                        )}
+                    </span>
+                </div>
             </div>
         </crate::dialog::Dialog>
     }
@@ -422,6 +516,22 @@ mod tests {
             ["t.format.bold", "t.sort.asc", "t.interop.export"]
         );
         assert_eq!(shown(&entries, " > export"), ["t.interop.export"]);
+    }
+
+    /// Each home region names its own word to the stylesheet, so no two
+    /// regions share the colour of a tag (`CHROME-260`).
+    #[test]
+    fn each_home_region_names_its_own_tag() {
+        let homes = [
+            Home::StatusBar,
+            Home::ContextPanel,
+            Home::CreationBar,
+            Home::ContextMenu,
+            Home::AmbreMenu,
+            Home::AvatarMenu,
+        ];
+        let slugs: std::collections::BTreeSet<&str> = homes.into_iter().map(home_slug).collect();
+        assert_eq!(slugs.len(), homes.len());
     }
 
     /// Rows keep the table's order, so they do not move under the user as the

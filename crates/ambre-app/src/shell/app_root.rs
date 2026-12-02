@@ -34,6 +34,19 @@ pub(crate) fn palette_table(kind: DocType) -> &'static [ambre_chrome::commands::
     }
 }
 
+/// The glyph resolver of the table `palette_table` gives (`CHROME-259`).
+/// Murmure lists channels and resolves no command glyph.
+pub(crate) fn palette_icon(
+    kind: DocType,
+) -> fn(&ambre_chrome::commands::Command) -> Option<icondata::Icon> {
+    match kind {
+        DocType::Toile => toile_chrome::icon_of,
+        DocType::Prose => ambre_prose::chrome::icon_of,
+        DocType::Trame => trame_chrome::icon_of,
+        DocType::Murmure | DocType::Settings => |_| None,
+    }
+}
+
 /// The creation bar of a page of `kind`: the one shared bar, over the table of
 /// that application (`CHROME-152`, `CHROME-153`). The board arms its tools
 /// through it. A page with no creation command lays out none.
@@ -1342,6 +1355,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <ambre_chrome::CommandPalette
             open=palette_open
             table=palette_table(booted)
+            icon=palette_icon(booted)
             on_command=on_command
             entries=palette_entries
             on_entry=on_palette_entry

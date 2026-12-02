@@ -5353,7 +5353,7 @@ body {
 }
 
 .ambre-palette-query {
-    padding: var(--space-6) var(--space-7);
+    padding: var(--space-7) var(--space-8);
     font-size: var(--font-subheading);
     color: var(--text);
     background: transparent;
@@ -5362,50 +5362,122 @@ body {
     outline: none;
 }
 
+.ambre-palette-query::placeholder {
+    color: var(--text-faint);
+}
+
 .ambre-palette-list {
     margin: 0;
-    padding: var(--space-2);
+    padding: var(--space-3);
     list-style: none;
     /* A long table scrolls inside the overlay rather than off the viewport. */
-    max-height: 50vh;
+    max-height: 330px;
     overflow-y: auto;
 }
 
+/* A row as the mockup draws it: the icon, the name, the chord, then the home
+   region as a tag (CHROME-259). */
 .ambre-palette-row {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    padding: var(--space-3) var(--space-5);
-    border-radius: var(--radius);
-    font-size: var(--font-body);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    font-size: var(--font-ui);
     color: var(--text);
     cursor: pointer;
     user-select: none;
 }
 
-/* Neutral highlight, the token the context menu uses: amber is reserved for the
-   cell-selection signature, not standard chrome interaction. */
+/* The sunken ground of the mockup's highlighted row: amber is reserved for
+   the cell-selection signature, not standard chrome interaction. */
 .ambre-palette-row.focused,
 .ambre-palette-row:hover {
-    background: var(--border);
+    background: var(--surface-2);
 }
 
-.ambre-palette-kbd {
-    margin-left: auto;
-    padding-left: var(--space-8);
+.ambre-palette-icon {
+    display: inline-flex;
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
 }
 
-/* The home region of a command (CHROME-157), right-aligned before its chord. */
-.ambre-palette-home {
+.ambre-palette-icon svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.ambre-palette-hint {
     margin-left: auto;
-    padding-left: var(--space-8);
     font-size: var(--font-small);
     color: var(--text-dim);
 }
 
-.ambre-palette-home + .ambre-palette-kbd {
-    margin-left: 0;
-    padding-left: var(--space-5);
+.ambre-palette-kbd {
+    margin-left: auto;
+}
+
+/* The home region of a command (CHROME-157), a tag in the colour of the
+   region (CHROME-260), after the chord when there is one. */
+.ambre-palette-home {
+    margin-left: auto;
+    padding: 1px var(--space-3);
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+    font-size: var(--font-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.ambre-palette-kbd + .ambre-palette-home {
+    margin-left: var(--space-4);
+}
+
+.ambre-palette-home[data-home="status-bar"] {
+    color: var(--home-status-bar);
+}
+
+.ambre-palette-home[data-home="context-panel"] {
+    color: var(--accent);
+}
+
+.ambre-palette-home[data-home="creation-bar"] {
+    color: var(--home-creation-bar);
+}
+
+.ambre-palette-home[data-home="context-menu"] {
+    color: var(--home-context-menu);
+}
+
+.ambre-palette-home[data-home="ambre-menu"] {
+    color: var(--home-ambre-menu);
+}
+
+.ambre-palette-home[data-home="avatar-menu"] {
+    color: var(--home-avatar-menu);
+}
+
+/* A query that answers nothing (CHROME-262). */
+.ambre-palette-empty {
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--font-ui);
+    color: var(--text-faint);
+}
+
+/* The keys of the list and what the tag says (CHROME-261). */
+.ambre-palette-foot {
+    display: flex;
+    gap: var(--space-7);
+    padding: var(--space-4) var(--space-7);
+    border-top: 1px solid var(--border);
+    font-size: var(--font-xs);
+    color: var(--text-faint);
+}
+
+.ambre-palette-note {
+    margin-left: auto;
 }
 
 /* Phone: the palette takes the width and drops the top inset. */

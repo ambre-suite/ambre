@@ -32,6 +32,11 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-094` | `INV` | A palette query that starts with `>` MUST list the commands alone. | this spec section 2; `CHROME-008` | `ambre_chrome::palette::tests::a_query_that_starts_with_a_chevron_lists_the_commands_alone` -- the bare chevron and one followed by a query, over entries that would match it | none | verified |
 | `CHROME-114` | `INV` | The command palette MUST be operable from the keyboard: the arrows move the highlight and wrap, Enter runs the highlighted row, and Escape closes it. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::the_palette_is_operable_by_keyboard_alone` -- keys raised on the query: each arrow wraps at its end, Enter runs the highlighted command and closes the palette, and Escape closes it with nothing run | none | verified |
 | `CHROME-115` | `INV` | Each opening of the command palette MUST start from a blank query, on the first row, with the caret in the query. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::a_reopened_palette_starts_blank_on_the_first_row` -- a query typed and a row highlighted, then a close and an open: the query reads empty, every row is back, the first is highlighted and the query holds the focus | none | verified |
+| `CHROME-258` | `OBS` | The empty palette query MUST read `Search for a command or a setting...`, as the shared chrome mockup does. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::palette_query_reads_the_mockup_placeholder` -- wasm tier, the placeholder of the query | none | verified |
+| `CHROME-259` | `OBS` | Each command row of the palette MUST show, in order, the glyph of the command, its name, its chord when it has one, and its home region as a tag. | this spec section 2; `CHROME-157`; `CHROME-158` | `ambre_chrome::chrome_ui::palette_row_reads_icon_name_chord_then_home_tag` -- wasm tier, the order of the children of each row, a glyph in the slot of a resolved row and none in the others | none | verified |
+| `CHROME-260` | `OBS` | The tag of each home region MUST take the colour the shared chrome mockup gives that region, in both themes. | this spec section 2; `CHROME-259`; `ambre-spec-design-tokens.md` | `ambre_canvas::theme::stylesheet_tests::each_palette_tag_takes_the_mockup_colour_of_its_region` -- each tag rule reads its token, and the generated token holds the mockup value in the light and dark blocks; `ambre_chrome::palette::tests::each_home_region_names_its_own_tag` -- no two regions share a tag | none | verified |
+| `CHROME-261` | `OBS` | The palette MUST end on a foot that names the navigation keys and what the tag says. | this spec section 2; `CHROME-114` | `ambre_chrome::chrome_ui::palette_foot_names_the_keys_and_the_tag` -- wasm tier, the four keys and the three verbs of the foot, and its note on the tag | none | verified |
+| `CHROME-262` | `OBS` | A palette query that answers no row MUST show a line that says so. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::a_palette_query_that_answers_nothing_says_so` -- wasm tier, no line on an opened palette, and the line that names the query once it answers nothing | none | verified |
 | `CHROME-199` | `INV` | Each application MUST lay out only the optional rows it declares, and an absent row MUST render no element. | this spec section 2 | `ambre_chrome::chrome_ui::an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content` -- wasm tier, a formula bar, a tab strip and a command bar marked absent leave no element; `ambre_app::shell::app_root::tests::the_formula_bar_is_trames_alone_and_no_page_has_a_command_bar` -- the rows each application declares | none | verified |
 | `CHROME-200` | `INV` | A bar of the chrome MUST NOT cover the header. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::no_fixed_surface_covers_the_header` -- every fixed surface of the shell sheet that sets its top sits under the header or is centred, and the tooltip anchor of the command bar leaves its floating menu fixed | none | verified |
 | `CHROME-201` | `INV` | Every surface of the chrome MUST render in the chrome family, a surface mounted outside the shell included. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::every_family_the_chrome_names_is_the_chrome_family_or_a_monospace_one` -- the body carries the chrome family, and no declaration names a family the page does not load | none | verified |
@@ -100,7 +105,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 39 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 44 `verified`, 1 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -222,6 +227,13 @@ label narrows the list (`CHROME-008`). The palette is why every command carries 
 messages there. The entries of the application come first, and the commands follow
 (`CHROME-093`). A query that starts with `>` drops the entries and lists the commands alone
 (`CHROME-094`). An application that adds no entry sees no change.
+
+**The palette draws its rows as the shared chrome mockup does.** The empty query reads `Search for
+a command or a setting...` (`CHROME-258`). A command row shows its glyph, its name, its chord and
+its home region as a tag (`CHROME-259`), and the application resolves the glyph. Each region
+colours its tag as the mockup does (`CHROME-260`). A foot
+names the navigation keys and what the tag says (`CHROME-261`). A query that answers nothing says
+so (`CHROME-262`).
 
 ---
 
