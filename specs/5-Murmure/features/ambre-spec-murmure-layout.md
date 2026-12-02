@@ -101,6 +101,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-761` | `OBS` | The mentions of a channel MUST show on a badge of the mention colour, and its unread messages past them as a plain count. | this spec section 3, the look of the sidebar; `MURMURE-165` | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier, the badge on the mention token | none | verified |
 | `MURMURE-762` | `OBS` | The entry of the channel the view shows MUST sit on the surface colour, raised above the ground of the sidebar. | this spec section 3, the look of the sidebar | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier, the surface on the sunken ground and a shadow | none | verified |
 | `MURMURE-763` | `OBS` | Under the entry of the channel shown, a live call the page is not in MUST show that a call is in progress, and the time since it started. | this spec section 3, the look of the sidebar; `MURMURE-689` | `ambre_app::shell::murmure_regions::the_channel_shown_reads_since_when_its_call_runs` -- wasm tier | none | verified |
+| `MURMURE-796` | `OBS` | The channel list MUST open on three shortcuts above its groups: `Followed threads`, `Unread` and `Bookmarks`, each with its icon. | this spec section 3, the sidebar shortcuts; `MURMURE-758` | `ambre_app::shell::murmure_regions::the_shortcuts_head_the_list_and_unread_narrows_it` -- wasm tier: the three names, before the first group | none | verified |
+| `MURMURE-797` | `OBS` | The `Unread` shortcut MUST show the count of the channels of the space shown with unread messages, and no count at zero. | this spec section 3, the sidebar shortcuts; `MURMURE-165` | `ambre_murmure::ui::sidebar::tests::the_unread_view_keeps_the_channels_it_counts_and_the_one_shown` -- the count; `ambre_app::shell::murmure_regions::the_shortcuts_head_the_list_and_unread_narrows_it` -- wasm tier: no count, then 2 | none | verified |
+| `MURMURE-799` | `OBS` | While no view lies behind them, the `Followed threads` and `Bookmarks` shortcuts MUST read as unavailable. | this spec section 3, the sidebar shortcuts | `ambre_app::shell::murmure_regions::the_shortcuts_head_the_list_and_unread_narrows_it` -- wasm tier: each is `aria-disabled` | none | verified |
+| `MURMURE-804` | `OBS` | The `Followed threads` shortcut MUST show a badge of the followed threads with unread replies. | this spec section 3, the sidebar shortcuts; `MURMURE-292` | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.8 Open the screen of a space
 
@@ -117,10 +121,32 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-783` | `POST` | A press on the search control MUST open the search box of the command bar, and a second press MUST close it. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: two presses open the box and close it, and the control reads its expanded state | none | verified |
 | `MURMURE-794` | `FRAME` | A press on the join or the search control of the channel header MUST NOT move a read cursor. | this spec section 3, the channel header; `MURMURE-413` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: the search sends nothing; structural -- the join opens the call client of the page, as the call button does, and that client moves no read cursor | none | verified |
 
+### 1.10 Press a sidebar shortcut
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-798` | `POST` | A press on `Unread` MUST narrow the channel list to the channels with unread messages and the channel shown, and a second press MUST show every channel again. | this spec section 3, the sidebar shortcuts; `MURMURE-797` | `ambre_murmure::ui::sidebar::tests::the_unread_view_keeps_the_channels_it_counts_and_the_one_shown`; `ambre_app::shell::murmure_regions::the_shortcuts_head_the_list_and_unread_narrows_it` -- wasm tier: the names before and after each press | none | verified |
+| `MURMURE-805` | `POST` | A press on the `Bookmarks` shortcut MUST list the messages the member bookmarked. | this spec section 3, the sidebar shortcuts; `MURMURE-277` | not built | unbuilt -- lands with the `Pin, bookmark and copy link` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-800` | `FRAME` | A press on a sidebar shortcut MUST NOT send anything, nor move a read cursor. | this spec section 3, the sidebar shortcuts; `MURMURE-718` | `ambre_app::shell::murmure_regions::the_shortcuts_head_the_list_and_unread_narrows_it` -- wasm tier: the three presses send nothing | none | verified |
+
+### 1.11 Draw the ready card of a space
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-801` | `OBS` | While the space shown holds no channel and the user owns it, the content region MUST show its ready card in place of the channel: its mark, `<name> is ready`, and a line that the user is its owner and only member. | this spec section 3, the ready card; `MURMURE-773` | `ambre_app::shell::murmure_regions::a_space_with_no_channel_shows_its_ready_card` -- wasm tier: a viewer sees no card, an owner sees it, a space with channels shows none | none | verified |
+| `MURMURE-802` | `OBS` | While the ready card shows, the command bar MUST read the name of the space and `Only you, for now`, and no control of a channel. | this spec section 3, the ready card; `MURMURE-777` | `ambre_app::shell::murmure_regions::a_space_with_no_channel_shows_its_ready_card` -- wasm tier: the name, the words, no hash, the tools hidden, no composer controls | none | verified |
+
+### 1.12 Press a control of the ready card
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-803` | `POST` | A press on `Create a channel` or `Invite people` of the ready card MUST open the form of that control of the space, which acts as in the sidebar. | this spec section 3, the ready card; `MURMURE-584`, `MURMURE-585` | `ambre_app::shell::murmure_regions::a_space_with_no_channel_shows_its_ready_card` -- wasm tier: a create from the card sends the channel to the Logic thread | none | verified |
+| `MURMURE-806` | `FRAME` | The ready card, shown or pressed, MUST NOT send anything before a form submits, nor change the pane. | this spec section 3, the ready card; `MURMURE-775` | `ambre_app::shell::murmure_regions::a_space_with_no_channel_shows_its_ready_card` -- wasm tier: the catalogue that shows it and the press that opens a form send nothing, and the pane keeps its channel | none | verified |
+
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 55 `verified`, 6 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 64 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -193,9 +219,28 @@ or the avatar of the other member (`MURMURE-759`). Activity sets the name in bol
 (`MURMURE-761`). The channel shown sits on the surface, above the sunken ground (`MURMURE-762`).
 Under it, a call the page is not in reads the time since its call message (`MURMURE-763`).
 
+**The sidebar shortcuts.** Three shortcuts head the channel list, above its groups
+(`MURMURE-796`). `Unread` counts the channels of the space shown with unread messages
+(`MURMURE-797`). A press narrows the list to them and to the channel shown, and a second press
+shows every channel (`MURMURE-798`). No press sends anything (`MURMURE-800`).
+
+The page holds no followed thread and no bookmark yet. So `Followed threads` and `Bookmarks` read
+as unavailable (`MURMURE-799`), until their stories bring the badge and the list (`MURMURE-804`,
+`MURMURE-805`).
+
+**The ready card.** A space with no channel opens on nothing to read. When the user owns it, its
+card takes the place of the channel (`MURMURE-801`). The card shows the mark, `<name> is ready`
+and a line that the user is its owner and only member. The command bar reads the name of the
+space and `Only you, for now` (`MURMURE-802`).
+
+The card holds the two controls of the space box of the sidebar (`MURMURE-803`). It sends nothing
+before a form submits (`MURMURE-806`). A member who does not own the space sees the
+channel they left.
+
 | The mockup draws | The sidebar draws | Why |
 |---|---|---|
-| Followed threads, Unread and Bookmarks | nothing | no view behind them: `Followed threads` and `The personal sidebar` (`ambre-roadmap.md` V1) |
+| a badge on `Followed threads` | no badge, and no view | no followed thread yet: `Followed threads` (`ambre-roadmap.md` V1) |
+| `Bookmarks` lists the bookmarks | no view | no bookmark yet: `Pin, bookmark and copy link` (`ambre-roadmap.md` V1) |
 | `Ctrl 1` to `Ctrl 9` | `Alt+Shift+1` to `Alt+Shift+9` | the browser takes `Ctrl` and a digit (`ambre-spec-murmure-keyboard.md section 5`) |
 | a forum icon | no forum | the `Forum channels` Story (`ambre-roadmap.md` V1) |
 

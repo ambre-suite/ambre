@@ -17,7 +17,7 @@ use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::{
     ChannelHeader, ChannelList, ChannelMentionConfirm, DeleteConfirm, EmojiPicker, InviteControl,
     KeyList, MarkBarPanel, MemberList, MentionPanel, MessageSearch, MurmureRelay, PhoneTabs,
-    SpaceActions, SpaceList, SpaceScreen, UnprovenThreadsConfirm,
+    SpaceActions, SpaceList, SpaceReady, SpaceScreen, UnprovenThreadsConfirm,
 };
 
 /// The table the command palette searches: the booted application's whole
@@ -123,6 +123,11 @@ pub(crate) fn MurmureShell(
             // frame (the Murmure composer spec, the frame).
             <CanvasOverlay slot>
                 <super::composer_bar::ComposerBar relay=relay />
+                <SpaceReady
+                    relay=relay
+                    send=send
+                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+                />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show

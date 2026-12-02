@@ -44,7 +44,7 @@ struct MenuPlace {
 }
 
 /// The name a head shows: its own, or the words of a space with none.
-fn head_name(head: &SpaceHead) -> String {
+pub(super) fn head_name(head: &SpaceHead) -> String {
     head.name.as_ref().map_or_else(
         || ambre_commands::shown(&UNNAMED_SPACE).to_owned(),
         |name| name.as_str().to_owned(),
@@ -192,6 +192,7 @@ pub fn SpaceList(
                     </div>
                 </Show>
             </div>
+            <super::Shortcuts relay=relay />
             <EmptySpace relay=relay send=send now=now head=head_shown />
         </section>
     }
@@ -265,6 +266,37 @@ fn EmptySpace(
                     <p>{alone}</p>
                     {controls(relay, send, now, &head)}
                 </div>
+            }
+        })
+    }
+}
+
+/// The card of a space that waits for its first channel, in place of the channel
+/// (`MURMURE-801`). It shows the mark, `<name> is ready` and a line that the user owns it
+/// alone. It holds the two controls of the space (`MURMURE-803`), and sends nothing by itself
+/// (`MURMURE-806`). The shell lays it over the canvas of the channel.
+#[component]
+pub fn SpaceReady(
+    relay: MurmureRelay,
+    send: Callback<LogicCommand>,
+    now: Callback<(), Instant<Authored>>,
+) -> impl IntoView {
+    let ready = relay.ready_space();
+    move || {
+        ready.get().map(|head| {
+            let name = head_name(&head);
+            view! {
+                <section class="murmure-ready" aria-label=name.clone()>
+                    <div class="murmure-ready-card">
+                        {mark_view(head.shown_mark())}
+                        <h2>{ambre_commands::trf!("{name} is ready", "{name} est pr\u{ea}t")}</h2>
+                        <p>{ambre_commands::tr!(
+                            "You are its owner, and its only member. Add a first channel, then invite the people who belong here.",
+                            "Vous en \u{ea}tes propri\u{e9}taire, et seul membre. Ajoutez un premier canal, puis invitez les personnes qui y ont leur place."
+                        )}</p>
+                        <div class="murmure-space murmure-ready-acts">{controls(relay, send, now, &head)}</div>
+                    </div>
+                </section>
             }
         })
     }
@@ -530,6 +562,24 @@ impl MurmureRelay {
                     section.group != crate::SidebarGroup::Direct && !section.entries.is_empty()
                 })
             })
+        })
+    }
+
+    /// The head of the space shown while it waits for its first channel: no channel, and the
+    /// user owns it. The content region then shows its ready card (`MURMURE-801`).
+    pub fn ready_space(&self) -> Memo<Option<SpaceHead>> {
+        let (heads, shown, empty) = (
+            self.space_heads(),
+            self.shown_space(),
+            self.shown_space_is_empty(),
+        );
+        Memo::new(move |_| {
+            let shown = shown.get();
+            heads
+                .get()
+                .into_iter()
+                .find(|h| Some(h.space) == shown)
+                .filter(|h| empty.get() && h.is_owner())
         })
     }
 

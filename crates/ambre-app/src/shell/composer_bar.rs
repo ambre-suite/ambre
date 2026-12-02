@@ -25,7 +25,9 @@ pub(super) fn ComposerBar(
     /// The pane, the emoji picker and the region's presses.
     relay: MurmureRelay,
 ) -> impl IntoView {
-    let shown = move || relay.pane.get().shown_channel().is_some();
+    // The card of a space with no channel takes the place of the channel and its composer.
+    let ready = relay.ready_space();
+    let shown = move || relay.pane.get().shown_channel().is_some() && ready.with(Option::is_none);
     let input = NodeRef::<leptos::html::Input>::new();
     // Each file picked joins the draft as a dropped one does, then the field
     // forgets it, so the same file can be picked again.

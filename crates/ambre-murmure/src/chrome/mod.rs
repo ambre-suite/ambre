@@ -32,7 +32,7 @@ use crate::ui::mention_list::{MentionEntry, MentionList};
 use crate::ui::uploads::PickedFile;
 use crate::{
     Activity, DrawnSection, Folding, Folds, HiddenMark, Kept, LiveCalls, MessageRef, MurmurePane,
-    PhoneTab, Region, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceHead,
+    Narrowing, PhoneTab, Region, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceHead,
 };
 use ambre_bus::MentionState;
 use ambre_bus::{Authored, ChannelPlace, Instant, RestCommand, RestEvent};
@@ -50,7 +50,7 @@ pub use crate::ui::notices::{
 use ambre_core::Flag as _;
 
 mod spaces;
-pub use spaces::{SpaceActions, SpaceList, SpaceScreen};
+pub use spaces::{SpaceActions, SpaceList, SpaceReady, SpaceScreen};
 
 /// Surface a root the seek could not reach as a toast (the Murmure threads
 /// spec). A channel or a space that could not open is told the same way
@@ -109,6 +109,9 @@ pub fn ChannelHeader(
 ) -> impl IntoView {
     let (name, topic) = (relay.channel_name(), relay.channel_topic());
     let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
+    // A space that waits for its first channel names itself in place of the channel
+    // (`MURMURE-802`).
+    let ready = relay.ready_space();
     let members_open = move || matches!(pane.get(), MurmurePane::Members { .. });
     let toggle_members = move |()| {
         pane.update(|p| {
@@ -146,15 +149,23 @@ pub fn ChannelHeader(
                 />
             </Show>
             <h2 class="murmure-channel-title">
-                <Show when=move || hashed.get()>
+                <Show when=move || hashed.get() && ready.with(Option::is_none)>
                     <span class="murmure-channel-hash" aria-hidden="true">"#"</span>
                 </Show>
-                <span class="murmure-channel-name">{move || name.get().map(Validated::into_string).unwrap_or_default()}</span>
+                <span class="murmure-channel-name">{move || match ready.get() {
+                    Some(head) => spaces::head_name(&head),
+                    None => name.get().map(Validated::into_string).unwrap_or_default(),
+                }}</span>
             </h2>
-            {move || topic.get().map(|topic| view! {
-                <span class="murmure-channel-topic">{topic.into_string()}</span>
-            })}
-            <div class="murmure-channel-tools">
+            {move || {
+                let topic = if ready.with(Option::is_some) {
+                    Some(ambre_commands::tr!("Only you, for now", "Vous seul, pour l'instant").to_owned())
+                } else {
+                    topic.get().map(Validated::into_string)
+                };
+                topic.map(|topic| view! { <span class="murmure-channel-topic">{topic}</span> })
+            }}
+            <div class="murmure-channel-tools" hidden=move || ready.with(Option::is_some)>
                 {children.map(|children| children())}
                 <span class="murmure-channel-sep" aria-hidden="true"></span>
                 <Show when=move || has_members.get()>
@@ -478,6 +489,8 @@ pub struct MurmureRelay {
     pub space: RwSignal<Option<Id<Space>>>,
     /// The tab of the bar of the phone (`MURMURE-717`).
     pub tab: RwSignal<PhoneTab>,
+    /// The view of the `Unread` shortcut: every channel, or the unread ones (`MURMURE-798`).
+    pub narrowing: RwSignal<Narrowing>,
     /// When the open call message of each channel was written, which the line under the entry
     /// of the channel shown counts from (`MURMURE-763`).
     pub call_starts: RwSignal<HashMap<Id<Channel>, Instant<Authored>>>,
@@ -639,6 +652,7 @@ impl MurmureRelay {
             calls: RwSignal::new(LiveCalls::default()),
             space: RwSignal::new(None),
             tab: RwSignal::new(PhoneTab::Channels),
+            narrowing: RwSignal::new(Narrowing::Whole),
             call_starts: RwSignal::new(HashMap::new()),
             space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
             space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
@@ -1872,13 +1886,14 @@ pub fn ChannelList(
     let sections = Memo::new(move |_| {
         let space = shown_space.get();
         let tab = relay.tab.get();
+        let shown = relay.pane.get().shown_channel();
         let sections: Vec<SidebarSection> = relay
-            .sidebar
-            .with(|s| s.sections_in(space))
+            .narrowing
+            .get()
+            .narrow(relay.sidebar.with(|s| s.sections_in(space)), shown)
             .into_iter()
             .filter(|section| tab.keeps(section.group))
             .collect();
-        let shown = relay.pane.get().shown_channel();
         relay.folds.with(|folds| {
             relay
                 .calls
@@ -1895,6 +1910,50 @@ pub fn ChannelList(
                     .collect_view()
             }}
         </nav>
+    }
+}
+
+/// The three shortcuts that head the channel list (`MURMURE-796`). `Unread` counts the channels
+/// of the space shown with unread messages (`MURMURE-797`), and a press narrows the list to them
+/// (`MURMURE-798`). `Followed threads` and `Bookmarks` open no view yet (`MURMURE-799`). No press
+/// sends anything (`MURMURE-800`).
+#[component]
+pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
+    let shown_space = relay.shown_space();
+    let count = Memo::new(move |_| {
+        let space = shown_space.get();
+        relay
+            .sidebar
+            .with(|s| crate::unread_channels(&s.sections_in(space)))
+    });
+    let waiting = |class: &'static str, words: &'static str| {
+        view! {
+            <button r#type="button" class=format!("murmure-shortcut {class}") aria-disabled="true">
+                <span class="murmure-shortcut-icon" aria-hidden="true"></span>
+                <span class="murmure-shortcut-name">{words}</span>
+            </button>
+        }
+    };
+    view! {
+        <div class="murmure-shortcuts">
+            {waiting("murmure-shortcut-threads", ambre_commands::tr!("Followed threads", "Fils suivis"))}
+            <button
+                r#type="button"
+                class="murmure-shortcut murmure-shortcut-unread"
+                aria-pressed=move || relay.narrowing.get().pressed()
+                on:click=move |_| relay.narrowing.update(|n| *n = n.toggled())
+            >
+                <span class="murmure-shortcut-icon" aria-hidden="true"></span>
+                <span class="murmure-shortcut-name">{ambre_commands::tr!("Unread", "Non lus")}</span>
+                {move || {
+                    let count = count.get();
+                    (!count.is_zero()).then(|| view! {
+                        <span class="murmure-count" aria-label=ambre_commands::tr!("Channels with unread messages", "Canaux avec des messages non lus")>{count.get()}</span>
+                    })
+                }}
+            </button>
+            {waiting("murmure-shortcut-bookmarks", ambre_commands::tr!("Bookmarks", "Signets"))}
+        </div>
     }
 }
 
