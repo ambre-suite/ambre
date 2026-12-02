@@ -1871,12 +1871,15 @@ pub(crate) mod tests {
                 STEP,
             )
             .await;
-        // Out of the call, her header offers the call button again.
+        // Out of the call, her header offers the call again. Bob is still in it, so the call
+        // button reads as the join of that call. The pill shows once her worker lets go. The
+        // count drops to Bob alone when her leave reaches the state of the call.
         ada_page
             .browser
             .wait_for(
-                "the call button back",
-                "return !!document.querySelector('.murmure-channel-header .murmure-call-start');",
+                "the join of the call with Bob alone counted",
+                "const j = document.querySelector('.murmure-channel-header .murmure-call-join'); \
+                 return !!j && j.getAttribute('aria-label') === 'Join the call, 1 in it';",
                 STEP,
             )
             .await;
@@ -2250,8 +2253,10 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
+        // Bob stays in the call, so the header of Ada offers its join in place of the call
+        // button. The join runs the same start.
         click_header(&ada_page, ".murmure-call-hang-up").await;
-        click_header(&ada_page, ".murmure-call-start").await;
+        click_header(&ada_page, ".murmure-call-join").await;
         let exact = ada_page
             .browser
             .wait_for(
