@@ -1208,7 +1208,7 @@ pub(crate) mod tests {
     ];
 
     /// The seed of the chrome screenshots lands what the mockup shows and the
-    /// app can hold (`CHROME-600` to `CHROME-605`).
+    /// app can hold (`CHROME-347` to `CHROME-352`).
     #[tokio::test(flavor = "multi_thread")]
     #[cfg_attr(
         not(feature = "browser"),
