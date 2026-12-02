@@ -117,7 +117,7 @@ async fn focus_pipe(page: &Page) {
         .await;
 }
 
-/// Waits until the Prose status bar counts `figure`, such as "6 with spaces".
+/// Waits until the Prose status bar counts `figure`, such as "5 characters".
 /// An uncaught error of the page ends the wait at once and fails with its
 /// stack, so a count that never comes names its cause.
 async fn wait_counted(page: &Page, figure: &str) {
@@ -181,11 +181,11 @@ mod tests {
         page.browser
             .perform(json!([{ "type": "key", "id": "keyboard", "actions": keys }]))
             .await;
-        wait_counted(&page, "3 with spaces").await;
+        wait_counted(&page, "2 characters").await;
         record_composition(&page).await;
         compose(&page).await;
         assert_one_cycle(&page).await;
-        wait_counted(&page, "6 with spaces").await;
+        wait_counted(&page, "5 characters").await;
 
         page.command("Export to Markdown (.md)").await;
         let text = downloaded_text(&page).await;

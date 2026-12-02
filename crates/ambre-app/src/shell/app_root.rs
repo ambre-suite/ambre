@@ -1155,6 +1155,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             perf=perf_snap
                             zoom=zoom
                             locale=trame_locale
+                            on_command=on_command
                             tabs=move || view! {
                                 <trame_chrome::SheetTabs
                                     sheets=sheets

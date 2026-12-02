@@ -232,11 +232,11 @@ async fn the_zoom_readout_follows_its_signal() {
     let zoom = RwSignal::new(Scale::<Doc, View>::within(1.25, 0.5, 2.0));
     let root = mount_in_container(move || view! { <ZoomChip zoom=zoom range=GRID /> });
     let btn = root.query_selector(".statusbar-zoom-btn").unwrap().unwrap();
-    assert_eq!(btn.text_content().as_deref(), Some("125 %"));
+    assert_eq!(btn.text_content().as_deref(), Some("125%"));
 
     zoom.set(Scale::<Doc, View>::within(2.0, 0.5, 2.0));
     leptos::task::tick().await;
-    assert_eq!(btn.text_content().as_deref(), Some("200 %"));
+    assert_eq!(btn.text_content().as_deref(), Some("200%"));
 
     root.remove();
 }
@@ -296,12 +296,14 @@ async fn the_zoom_chip_lists_the_one_ladder_inside_its_range() {
     let ladder: Vec<String> = ambre_core::zoom_ladder::<Doc>()
         .into_iter()
         .rev()
-        .map(|stop| format!("{:.0} %", stop.get() * 100.0))
+        .map(|stop| format!("{:.0}%", stop.get() * 100.0))
         .collect();
     assert_eq!(listed(&board), ladder);
     assert_eq!(
         listed(&grid),
-        ["200 %", "150 %", "125 %", "100 %", "75 %", "50 %"]
+        [
+            "200%", "150%", "125%", "110%", "100%", "90%", "75%", "67%", "50%"
+        ]
     );
     assert!(listed(&grid).iter().all(|stop| ladder.contains(stop)));
     grid.remove();
@@ -312,13 +314,13 @@ async fn the_zoom_chip_lists_the_one_ladder_inside_its_range() {
 fn zoom_chip_renders_readout_from_signal_and_starts_collapsed() {
     let owner = Owner::new();
     owner.set();
-    // The readout mirrors the live factor (1.25 -> "125 %") and the preset menu
+    // The readout mirrors the live factor (1.25 -> "125%") and the preset menu
     // is collapsed on mount (only the button shows).
     let zoom = RwSignal::new(Scale::<Doc, View>::within(1.25, 0.5, 2.0));
     let root = mount_in_container(move || view! { <ZoomChip zoom=zoom range=GRID /> });
 
     let btn = root.query_selector(".statusbar-zoom-btn").unwrap().unwrap();
-    assert_eq!(btn.text_content().as_deref(), Some("125 %"));
+    assert_eq!(btn.text_content().as_deref(), Some("125%"));
     assert_eq!(btn.get_attribute("aria-haspopup").as_deref(), Some("menu"));
     assert!(
         root.query_selector(".statusbar-zoom-menu")

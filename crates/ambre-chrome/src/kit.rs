@@ -30,7 +30,7 @@ use ambre_core::index::Pos;
 
 /// The label of a command, from its description and never a literal
 /// (`UI-THREAD-036`).
-fn command_label(command: &Command) -> String {
+pub(crate) fn command_label(command: &Command) -> String {
     command.title.pick(&crate::language()).into_string()
 }
 

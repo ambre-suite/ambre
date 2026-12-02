@@ -17,7 +17,7 @@
        so the stack names the platform's interface face alone. */
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
     --commandbar-h: 38px;
-    --status-h: 26px;
+    --status-h: 32px;
     --sidebar-w: 260px;
     --sidebar-strip: 44px;
     --panel-w: 380px;
@@ -3260,11 +3260,53 @@ body {
     height: var(--status-h);
     align-items: center;
     gap: var(--space-7);
-    padding: 0 var(--space-6);
+    padding: 0 var(--space-4) 0 var(--space-6);
     background: var(--surface);
     border-top: 1px solid var(--border);
     color: var(--text-dim);
     font-size: var(--font-small);
+    white-space: nowrap;
+}
+
+/* A labelled view toggle (CHROME-260): an icon and a short label, pressed
+   while the view shows what it names. */
+.ambre-statusbar .statusbar-toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px;
+    border: none;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ambre-statusbar .statusbar-toggle:hover {
+    background: var(--surface-2);
+}
+
+.ambre-statusbar .statusbar-toggle[aria-pressed="true"] {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.ambre-statusbar .statusbar-toggle svg,
+.ambre-statusbar .statusbar-zoom-btn svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+/* A command of the band that is no statistic, such as the start of a
+   presentation in Toile, keeps its own width and one line. */
+.ambre-statusbar > .ambre-kit-command {
+    flex: none;
+    width: auto;
+    min-height: var(--control-sm);
+    padding: 0 var(--space-3);
 }
 
 .ambre-statusbar .spacer {
@@ -3463,65 +3505,95 @@ body {
     white-space: nowrap;
 }
 
-/* The grid-zoom readout + its collapsible preset menu (scales the sheet only,
-   not the chrome). Mirrors the perf chip styling. */
+/* The zoom chip and its menu (CHROME-258, CHROME-259): the readout and a
+   chevron, then the ladder, the fit commands and a note, above the chip at
+   the right edge. */
 .ambre-statusbar .statusbar-zoom {
     position: relative;
     display: flex;
+    flex: none;
     align-items: center;
 }
 
 .ambre-statusbar .statusbar-zoom-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     cursor: pointer;
     border: none;
     background: transparent;
-    color: var(--text-dim);
+    color: var(--text);
     font: inherit;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-sm);
+    padding: 3px var(--space-4);
+    border-radius: var(--radius);
 }
 
-.ambre-statusbar .statusbar-zoom-btn:hover {
-    background: var(--surface-hover);
-    color: var(--text);
+.ambre-statusbar .statusbar-zoom-btn:hover,
+.ambre-statusbar .statusbar-zoom-btn[aria-expanded="true"] {
+    background: var(--surface-2);
 }
 
 .statusbar-zoom-menu {
     position: absolute;
     right: 0;
-    bottom: calc(var(--status-h) + 4px);
-    min-width: 90px;
-    padding: var(--space-2);
+    bottom: calc(100% + 6px);
+    min-width: 250px;
+    max-height: 430px;
+    overflow: auto;
+    padding: var(--space-3);
     list-style: none;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 11px;
     box-shadow: var(--shadow-mid);
     z-index: 30;
 }
 
 .statusbar-zoom-item {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
     width: 100%;
     cursor: pointer;
     border: none;
     background: transparent;
     color: var(--text);
     font: inherit;
+    font-size: var(--font-ui);
     font-variant-numeric: tabular-nums;
-    text-align: right;
-    padding: var(--space-2) var(--space-5);
-    border-radius: var(--radius-sm);
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: 7px;
 }
 
 .statusbar-zoom-item:hover {
-    background: var(--surface-hover);
+    background: var(--surface-2);
 }
 
 .statusbar-zoom-item.selected {
     color: var(--accent);
     font-weight: 600;
+}
+
+.statusbar-zoom-item .ambre-kbd {
+    margin-left: auto;
+    color: var(--text-faint);
+    font-size: 11.5px;
+}
+
+.statusbar-zoom-sep {
+    margin: 5px var(--space-2);
+    border-top: 1px solid var(--border);
+}
+
+.statusbar-zoom-note {
+    max-width: 240px;
+    padding: var(--space-2) 9px var(--space-3);
+    color: var(--text-faint);
+    font-size: 11.5px;
+    white-space: normal;
 }
 
 /* Native <dialog> modal (ambre-chrome::Dialog). Padding lives on the body so

@@ -17,6 +17,7 @@
 
 use ambre_canvas::PerfSnapshot;
 use ambre_chrome::{PerfChip, PerfDetail, StatusLabel, ZoomChip};
+use ambre_core::Flag as _;
 use ambre_core::{Board, Scale, View};
 use leptos::prelude::*;
 
@@ -43,20 +44,52 @@ pub fn StatusBar(
     // The grid of this user, view state alone: the toggle writes nothing
     // (`CHROME-149`). Its title is the one the command table gives it.
     let grid = on_command.map(|on_command| {
+        let title =
+            ambre_chrome::commands::find(crate::ui::commands::COMMANDS, crate::ui::menu_bar::GRID)
+                .map(|c| c.title.pick(&ambre_chrome::language()).into_string())
+                .unwrap_or_default();
         view! {
-            <ambre_chrome::IconButton
-                icon=icondata::MdiDotsGrid
-                label=ambre_commands::tr!("Show grid", "Afficher la grille")
-                pressed=Some(Signal::derive(move || {
+            <ambre_chrome::ViewToggle
+                icon=icondata::MdiGrid
+                label=ambre_commands::tr!("Grid", "Grille")
+                title=title
+                pressed=Signal::derive(move || {
                     ambre_chrome::Pressed::from_bool(
                         board.with(|b| b.grid == crate::ui::grid::GridShown::Shown),
                     )
-                }))
-                reach=Some(ambre_chrome::commands::Reach::Command(crate::ui::menu_bar::GRID))
+                })
+                command=crate::ui::menu_bar::GRID
                 on_press=Callback::new(move |()| on_command.run(crate::ui::menu_bar::GRID))
             />
         }
         .into_any()
+    });
+    // The fit to the window, then the zoom to the selection while one is
+    // selected, under the ladder of the zoom menu (`CHROME-259`).
+    let table = crate::ui::commands::COMMANDS;
+    let foot: Vec<ambre_chrome::ZoomFoot> = on_command.map_or_else(Vec::new, |_| {
+        [
+            (
+                crate::ui::menu_bar::ZOOM_FIT,
+                Signal::stored(ambre_core::Availability::Enabled),
+            ),
+            (
+                crate::ui::menu_bar::ZOOM_TO_SELECTION,
+                Signal::derive(move || {
+                    ambre_core::Availability::from_bool(
+                        stats.with(|s| s.is_some_and(|s| s.count.get() > 0)),
+                    )
+                }),
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(id, availability)| {
+            ambre_chrome::commands::find(table, id).map(|command| ambre_chrome::ZoomFoot {
+                command,
+                availability,
+            })
+        })
+        .collect()
     });
     // The aggregates line, recomputed whenever the selection stats change. An
     // absent/empty selection collapses to nothing (only the zoom chip shows).
@@ -101,6 +134,13 @@ pub fn StatusBar(
         {grid}
         // The zoom closes the band, at its right end, in every application
         // that zooms (`CHROME-206`).
-        <ZoomChip zoom=zoom range=crate::message::ZOOM_RANGE title=ambre_commands::tr!("Board zoom", "Zoom du tableau") />
+        <ZoomChip
+            zoom=zoom
+            range=crate::message::ZOOM_RANGE
+            title=ambre_commands::tr!("Board zoom", "Zoom du tableau")
+            app="Toile"
+            foot=foot
+            on_command=on_command.unwrap_or_else(|| Callback::new(|_| {}))
+        />
     }
 }

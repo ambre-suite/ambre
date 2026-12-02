@@ -103,7 +103,7 @@ mod tests {
         }
     }
 
-    /// Waits until the status bar counts `figure`, such as "17 with spaces".
+    /// Waits until the status bar counts `figure`, such as "14 characters".
     /// The Logic thread sends the count of the document it holds, so the
     /// figure says that a typed or loaded text has reached it.
     async fn wait_counted(page: &Page, figure: &str) {
@@ -131,7 +131,7 @@ mod tests {
     async fn a_markdown_export_reaches_the_download_directory() {
         let page = Page::new_document("prose").await;
         write(&page, "Hello from the belt").await;
-        wait_counted(&page, "19 with spaces").await;
+        wait_counted(&page, "16 characters").await;
         page.command("Export to Markdown (.md)").await;
         let (name, bytes) = page.download().await;
         let text = String::from_utf8(bytes).expect("Markdown is text");
@@ -150,7 +150,7 @@ mod tests {
     async fn a_pdf_export_reaches_the_download_directory() {
         let page = Page::new_document("prose").await;
         write(&page, "Hello from the belt").await;
-        wait_counted(&page, "19 with spaces").await;
+        wait_counted(&page, "16 characters").await;
         page.command("Export to PDF (.pdf)").await;
         let (name, bytes) = page.download().await;
         assert!(name.ends_with(".pdf"), "{name}");
@@ -168,7 +168,7 @@ mod tests {
         let author = Page::new_document("prose").await;
         write(&author, "Carried in a file").await;
         // The save must not outrun the keys it carries.
-        wait_counted(&author, "17 with spaces").await;
+        wait_counted(&author, "14 characters").await;
         author
             .command("Save to a file (.ambre, not encrypted)")
             .await;
@@ -200,7 +200,7 @@ mod tests {
         reader.wait_canvas().await;
         // A laid-out canvas is not yet a loaded file: the export waits until
         // the opened paragraph is there.
-        wait_counted(&reader, "17 with spaces").await;
+        wait_counted(&reader, "14 characters").await;
 
         reader.command("Export to Markdown (.md)").await;
         let (_, bytes) = reader.download().await;
@@ -239,7 +239,7 @@ mod tests {
     async fn the_token_reads_back_from_the_html_firefox_hands_back() {
         let page = Page::new_document("prose").await;
         write(&page, "Carried in the HTML").await;
-        wait_counted(&page, "19 with spaces").await;
+        wait_counted(&page, "16 characters").await;
         page.browser.script(RECORD_CLIPBOARD, json!([])).await;
 
         chord(&page, &[CONTROL], "a").await;
@@ -282,11 +282,11 @@ mod tests {
     async fn enter_splits_a_paragraph_and_backspace_joins_it_back() {
         let page = Page::new_document("prose").await;
         write(&page, "Helloworld").await;
-        wait_counted(&page, "1 paragraph").await;
+        wait_counted(&page, "1 word").await;
         wait_counted(&page, "10 characters").await;
 
         press(&page, &[LEFT, LEFT, LEFT, LEFT, LEFT, ENTER, "N", "e", "w"]).await;
-        wait_counted(&page, "2 paragraphs").await;
+        wait_counted(&page, "2 words").await;
         wait_counted(&page, "13 characters").await;
         let text = export_markdown(&page).await;
         assert_eq!(text.trim(), "Hello\n\nNewworld", "{text}");
@@ -296,7 +296,7 @@ mod tests {
         click_page(&page).await;
         chord(&page, &[CONTROL], END).await;
         press(&page, &[HOME, BACKSPACE]).await;
-        wait_counted(&page, "1 paragraph").await;
+        wait_counted(&page, "1 word").await;
         let text = export_markdown(&page).await;
         assert_eq!(text.trim(), "HelloNewworld", "{text}");
     }
@@ -312,19 +312,19 @@ mod tests {
     async fn the_history_chords_undo_and_redo_in_the_browser() {
         let page = Page::new_document("prose").await;
         write(&page, "Hello").await;
-        wait_counted(&page, "5 with spaces").await;
+        wait_counted(&page, "5 characters").await;
         // A key typed once the run is confirmed is a step of its own.
         type_text(&page, "s").await;
-        wait_counted(&page, "6 with spaces").await;
+        wait_counted(&page, "6 characters").await;
 
         chord(&page, &[CONTROL], "z").await;
-        wait_counted(&page, "5 with spaces").await;
+        wait_counted(&page, "5 characters").await;
         chord(&page, &[CONTROL, SHIFT], "z").await;
-        wait_counted(&page, "6 with spaces").await;
+        wait_counted(&page, "6 characters").await;
         chord(&page, &[CONTROL], "z").await;
-        wait_counted(&page, "5 with spaces").await;
+        wait_counted(&page, "5 characters").await;
         chord(&page, &[CONTROL], "y").await;
-        wait_counted(&page, "6 with spaces").await;
+        wait_counted(&page, "6 characters").await;
         let text = export_markdown(&page).await;
         assert_eq!(text.trim(), "Hellos", "{text}");
     }
@@ -372,7 +372,7 @@ mod tests {
     async fn a_chord_and_its_control_toggle_one_mark() {
         let page = Page::new_document("prose").await;
         write(&page, "Make this bold").await;
-        wait_counted(&page, "14 with spaces").await;
+        wait_counted(&page, "12 characters").await;
         page.browser
             .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
                 { "type": "keyDown", "value": SHIFT },
@@ -412,7 +412,7 @@ mod tests {
     async fn a_highlight_picked_in_the_panel_reaches_the_screen() {
         let page = Page::new_document("prose").await;
         write(&page, "Make this green").await;
-        wait_counted(&page, "15 with spaces").await;
+        wait_counted(&page, "13 characters").await;
         let mut keys = vec![json!({ "type": "keyDown", "value": SHIFT })];
         for _ in 0..5 {
             keys.push(json!({ "type": "keyDown", "value": LEFT }));
@@ -501,7 +501,7 @@ mod tests {
         write(&page, "First").await;
         press(&page, &[ENTER]).await;
         type_text(&page, "Second").await;
-        wait_counted(&page, "2 paragraphs").await;
+        wait_counted(&page, "2 words").await;
         wait_counted(&page, "11 characters").await;
 
         press(&page, &[UP]).await;
@@ -540,10 +540,10 @@ mod tests {
               && a.matches('textarea.ambre-input');";
         let page = Page::new_document("prose").await;
         write(&page, "Hello").await;
-        wait_counted(&page, "5 with spaces").await;
+        wait_counted(&page, "5 characters").await;
         // A key typed once the run is confirmed is a step of its own.
         type_text(&page, "s").await;
-        wait_counted(&page, "6 with spaces").await;
+        wait_counted(&page, "6 characters").await;
         // Firefox hands an entry the pointer rests on the focus, so the
         // pointer leaves the place the menu opens at.
         page.browser
@@ -591,7 +591,7 @@ mod tests {
                 STEP,
             )
             .await;
-        wait_counted(&page, "5 with spaces").await;
+        wait_counted(&page, "5 characters").await;
 
         // Over the whole text, the arrows reach Bold (`CHROME-214`).
         chord(&page, &[CONTROL], "a").await;
@@ -934,7 +934,7 @@ mod tests {
         click_page(&bob).await;
         press(&bob, &[END]).await;
         type_text(&bob, " here").await;
-        wait_counted(&alice, "11 with spaces").await;
+        wait_counted(&alice, "10 characters").await;
         let ours = wait_markdown(&alice, &["Hosted here"]).await;
         assert_eq!(ours.trim(), "Hosted here", "{ours}");
     }
