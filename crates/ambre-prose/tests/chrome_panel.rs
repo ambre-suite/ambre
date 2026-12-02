@@ -403,7 +403,7 @@ async fn the_history_follows_the_reported_state() {
     assert_eq!(signals.history.get_untracked(), before);
     // The page's context menu holds no history entry.
     assert!(
-        chrome::context_entries()
+        chrome::context_entries(chrome::MenuSelection::Text)
             .iter()
             .all(|e| !matches!(e, ambre_chrome::MenuEntry::Item(i) if i.label() == "Undo" || i.label() == "Redo"))
     );
@@ -1121,4 +1121,70 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
     };
     assert!(handler.on_command(COMMENT).is_empty());
     assert_eq!(signals.format.get_untracked(), Some(COMMENT));
+}
+
+/// `CHROME-214`, `CHROME-400`, `CHROME-402`: over a selection of text, the
+/// page menu lists the clipboard, then bold, italic and the link. The comment
+/// and clearing the formatting follow. Each row shows its icon and the chord
+/// its command declares, and the note of a selection ends the menu. A caret
+/// alone shows the clipboard, cut and copy disabled (`CHROME-405`). Its note
+/// says that only the clipboard applies.
+#[wasm_bindgen_test]
+fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
+    use ambre_chrome::{MenuEntry, MenuNote};
+    use ambre_prose::commands as c;
+    let entries = chrome::context_entries(chrome::MenuSelection::Text);
+    let rows: Vec<Option<ambre_core::StaticKey<ambre_core::Commands>>> = entries
+        .iter()
+        .filter_map(|e| match e {
+            MenuEntry::Item(item) => Some(Some(item.command())),
+            MenuEntry::Separator => Some(None),
+            MenuEntry::Note(_) => None,
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            Some(c::CUT),
+            Some(c::COPY),
+            Some(c::PASTE),
+            None,
+            Some(c::BOLD),
+            Some(c::ITALIC),
+            Some(c::LINK),
+            None,
+            Some(c::COMMENT_SELECTION),
+            Some(c::CLEAR_FORMATTING),
+        ]
+    );
+    for entry in &entries {
+        if let MenuEntry::Item(item) = entry {
+            assert!(item.icon().is_some(), "{:?} has an icon", item.command());
+            let declared = ambre_commands::find(c::COMMANDS, item.command())
+                .and_then(|d| d.keybindings.first().copied());
+            assert_eq!(item.shortcut(), declared, "{:?}", item.command());
+        }
+    }
+    assert!(matches!(
+        entries.last(),
+        Some(MenuEntry::Note(MenuNote::AfterClipboard))
+    ));
+
+    let caret = chrome::context_entries(chrome::MenuSelection::Caret);
+    let ids: Vec<_> = caret
+        .iter()
+        .filter_map(|e| match e {
+            MenuEntry::Item(item) => Some((item.command(), item.availability())),
+            _ => None,
+        })
+        .collect();
+    let (off, on) = (
+        ambre_chrome::Availability::Disabled,
+        ambre_chrome::Availability::Enabled,
+    );
+    assert_eq!(ids, [(c::CUT, off), (c::COPY, off), (c::PASTE, on)]);
+    assert!(matches!(
+        caret.last(),
+        Some(MenuEntry::Note(MenuNote::ClipboardOnly))
+    ));
 }

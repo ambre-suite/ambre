@@ -120,23 +120,28 @@ pub const PASTE: StaticKey<Commands> = ambre_commands::shared::PASTE;
 pub const PASTE_PLAIN: StaticKey<Commands> = ambre_commands::shared::PASTE_PLAIN;
 
 /// The clipboard entries of the page's context menu, which it lists first
-/// (`CHROME-179`).
-pub const MENU_CLIPBOARD: [StaticKey<Commands>; 4] = [CUT, COPY, PASTE, PASTE_PLAIN];
+/// (`CHROME-179`). The paste of plain text keeps its chord and the palette,
+/// as the mockup lists the three clipboard rows alone (`CHROME-214`).
+pub const MENU_CLIPBOARD: [StaticKey<Commands>; 3] = [CUT, COPY, PASTE];
 
 /// The entries of the page's context menu, in the order it shows them: the
 /// clipboard, then the formatting the context panel also holds
 /// (`CHROME-182`, `CHROME-209`).
-pub const CONTEXT_MENU: [StaticKey<Commands>; 9] = [
+pub const CONTEXT_MENU: [StaticKey<Commands>; 8] = [
     CUT,
     COPY,
     PASTE,
-    PASTE_PLAIN,
     BOLD,
     ITALIC,
-    UNDERLINE,
-    STRIKETHROUGH,
+    LINK,
+    COMMENT_SELECTION,
     CLEAR_FORMATTING,
 ];
+
+/// The entries of the page's context menu after which a separator falls
+/// (`CHROME-214`). The mockup groups the clipboard, then the marks and the
+/// link, then the comment and clearing the formatting.
+pub const MENU_GROUP_ENDS: [StaticKey<Commands>; 2] = [PASTE, LINK];
 
 /// The five controls of the format bar. A control and its chord invoke the
 /// same id, and the id resolves to one mark key (`PROSE-UI-056`).
@@ -161,6 +166,12 @@ pub const LINK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.l
 /// so the creation bar homes it (`CHROME-180`). The press opens the comment
 /// field under the format bar, which shows over a selection alone.
 pub const COMMENT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.comment.add");
+/// Open a discussion thread over the selection, from the context panel and
+/// the context menu (`CHROME-214`). The mockup files the thread twice, and
+/// so does the table. One is a creation of the creation bar, the other an
+/// action on the selection homed in the panel. Both open one comment field.
+pub const COMMENT_SELECTION: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.comment.selection");
 
 /// The three marks the floating bar shows, in the mockup's order. The bar
 /// adds the link and the paragraph style list after them.
@@ -227,6 +238,11 @@ const LINK_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
 const COMMENT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Comment",
     fr: "Commentaire",
+};
+
+const COMMENT_SELECTION_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Comment",
+    fr: "Commenter",
 };
 
 const BOLD_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -627,6 +643,15 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: COMMENT_SELECTION,
+        title: COMMENT_SELECTION_TITLE,
+        icon: Some(StaticKey::<Icons>::new("comment-outline")),
+        keybindings: &[],
+        category: REVIEW,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
         id: EXPORT_PDF,
         title: EXPORT_PDF_TITLE,
         icon: Some(StaticKey::<Icons>::new("file-export-outline")),
@@ -843,13 +868,16 @@ mod tests {
         }
     }
     /// `CHROME-214`: every entry of the context menu past the clipboard
-    /// formats the selection, so the handler hands it to the view. An entry
+    /// formats the selection, or opens the field of the link or the comment.
+    /// So the handler hands it to the view. An entry
     /// that formats nothing would close the menu and change nothing.
     #[test]
     fn every_menu_entry_past_the_clipboard_formats_the_selection() {
         for id in CONTEXT_MENU {
             assert!(
-                MENU_CLIPBOARD.contains(&id) || formats_selection(id),
+                MENU_CLIPBOARD.contains(&id)
+                    || formats_selection(id)
+                    || crate::view::toolbar::BarPrompt::of(id).is_some(),
                 "{id:?} reaches nothing"
             );
         }

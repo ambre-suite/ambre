@@ -680,11 +680,19 @@ impl ProseUiState {
     }
 
     /// Where a menu key opens the page menu, on the canvas
-    /// (`PROSE-UI-238`). It is the lower-left corner of the caret the last
-    /// paint drew, held inside the canvas, so the menu reads under the
+    /// (`PROSE-UI-238`). Over a selection, it is beside the selection, as
+    /// the mockup places it (`CHROME-404`). Otherwise it is the lower-left
+    /// corner of the caret the last paint drew, so the menu reads under the
     /// caret. With no caret on the screen, it is the centre of the canvas.
+    /// The point is held inside the canvas.
     pub(crate) fn keyboard_menu_anchor(&self) -> Point<Px<View>> {
         let (width, height) = (self.viewport.width.get(), self.viewport.height.get());
+        if let Some(side) = self.selection_side() {
+            return Point::new(
+                Px::<View>::new(side.x.get().clamp(0.0, width.max(0.0))),
+                Px::<View>::new(side.y.get().clamp(0.0, height.max(0.0))),
+            );
+        }
         self.caret_drawn.map_or(
             Point::new(Px::<View>::new(width / 2.0), Px::<View>::new(height / 2.0)),
             // A canvas pixel is an `f32` on the page.

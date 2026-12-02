@@ -80,20 +80,20 @@ commands! {
     ITALIC = StaticKey::<Commands>::new("trame.format.italic"), "Italic", "Italique", Some(StaticKey::<Icons>::new("format-italic")), &[KeyBinding::primary(KeyChar::I)], FORMAT, ContextPanel;
     UNDO = StaticKey::<Commands>::new("trame.history.undo"), "Undo", "Annuler", Some(StaticKey::<Icons>::new("undo")), shared::UNDO_CHORDS, HISTORY, AmbreMenu;
     REDO = StaticKey::<Commands>::new("trame.history.redo"), "Redo", "R\u{e9}tablir", Some(StaticKey::<Icons>::new("redo")), shared::REDO_CHORDS, HISTORY, AmbreMenu;
-    INSERT_ROW_ABOVE = StaticKey::<Commands>::new("trame.row.insert_above"), "Insert row above", "Ins\u{e9}rer une ligne au-dessus", Some(StaticKey::<Icons>::new("table-row-plus-before")), &[], STRUCTURE, ContextPanel;
-    INSERT_ROW_BELOW = StaticKey::<Commands>::new("trame.row.insert_below"), "Insert row below", "Ins\u{e9}rer une ligne en dessous", Some(StaticKey::<Icons>::new("table-row-plus-after")), &[], STRUCTURE, ContextPanel;
-    INSERT_COL_LEFT = StaticKey::<Commands>::new("trame.col.insert_left"), "Insert column left", "Ins\u{e9}rer une colonne \u{e0} gauche", Some(StaticKey::<Icons>::new("table-column-plus-before")), &[], STRUCTURE, ContextPanel;
+    INSERT_ROW_ABOVE = StaticKey::<Commands>::new("trame.row.insert_above"), "Insert a row above", "Ins\u{e9}rer une ligne au-dessus", Some(StaticKey::<Icons>::new("table-row-plus-before")), &[], STRUCTURE, ContextPanel;
+    INSERT_ROW_BELOW = StaticKey::<Commands>::new("trame.row.insert_below"), "Insert a row below", "Ins\u{e9}rer une ligne en dessous", Some(StaticKey::<Icons>::new("table-row-plus-after")), &[], STRUCTURE, ContextPanel;
+    INSERT_COL_LEFT = StaticKey::<Commands>::new("trame.col.insert_left"), "Insert a column to the left", "Ins\u{e9}rer une colonne \u{e0} gauche", Some(StaticKey::<Icons>::new("table-column-plus-before")), &[], STRUCTURE, ContextPanel;
     INSERT_COL_RIGHT = StaticKey::<Commands>::new("trame.col.insert_right"), "Insert column right", "Ins\u{e9}rer une colonne \u{e0} droite", Some(StaticKey::<Icons>::new("table-column-plus-after")), &[], STRUCTURE, ContextPanel;
-    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete rows", "Supprimer les lignes", Some(StaticKey::<Icons>::new("table-row-remove")), &[], STRUCTURE, ContextPanel;
-    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete columns", "Supprimer les colonnes", Some(StaticKey::<Icons>::new("table-column-remove")), &[], STRUCTURE, ContextPanel;
+    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete the row", "Supprimer la ligne", Some(StaticKey::<Icons>::new("table-row-remove")), &[], STRUCTURE, ContextPanel;
+    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete the column", "Supprimer la colonne", Some(StaticKey::<Icons>::new("table-column-remove")), &[], STRUCTURE, ContextPanel;
     MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
     UNMERGE = StaticKey::<Commands>::new("trame.unmerge"), "Unmerge cells", "Annuler la fusion", Some(StaticKey::<Icons>::new("table-split-cell")), &[], STRUCTURE, ContextPanel;
-    SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort range ascending", "Trier la plage par ordre croissant", Some(StaticKey::<Icons>::new("sort-ascending")), &[], SORT, ContextPanel;
-    SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort range descending", "Trier la plage par ordre d\u{e9}croissant", Some(StaticKey::<Icons>::new("sort-descending")), &[], SORT, ContextPanel;
+    SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort A to Z", "Trier de A \u{e0} Z", Some(StaticKey::<Icons>::new("sort-ascending")), &[], SORT, ContextPanel;
+    SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort Z to A", "Trier de Z \u{e0} A", Some(StaticKey::<Icons>::new("sort-descending")), &[], SORT, ContextPanel;
     SORT_SHEET_ASC = StaticKey::<Commands>::new("trame.sort.sheet_asc"), "Sort sheet by column (asc)", "Trier la feuille par colonne (croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
     SORT_SHEET_DESC = StaticKey::<Commands>::new("trame.sort.sheet_desc"), "Sort sheet by column (desc)", "Trier la feuille par colonne (d\u{e9}croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
     SORT_RANGE_MULTI = StaticKey::<Commands>::new("trame.sort.range_multi"), "Sort range...", "Trier la plage...", Some(StaticKey::<Icons>::new("sort-variant")), &[], SORT, ContextPanel;
-    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter by column", "Filtrer par colonne", Some(StaticKey::<Icons>::new("filter")), &[], FILTER, ContextPanel;
+    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter the column", "Filtrer la colonne", Some(StaticKey::<Icons>::new("filter")), &[], FILTER, ContextPanel;
     CLEAR_FILTER = StaticKey::<Commands>::new("trame.filter.clear"), "Remove filter", "Supprimer le filtre", Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
     FIND = StaticKey::<Commands>::new("trame.find.open"), "Find and replace", "Rechercher et remplacer", Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     REPLACE = StaticKey::<Commands>::new("trame.find.replace"), "Replace", "Remplacer", None, &[KeyBinding::primary(KeyChar::H)], FIND_REPLACE, AmbreMenu;
@@ -176,15 +176,19 @@ pub enum MenuRow {
     Separator,
 }
 
-/// Structural ops of the full cell menu.
-const STRUCTURAL_GROUP: &[StaticKey<Commands>] = &[
+/// The rows and columns of the cell menu, as the mockup lists them: no
+/// column to the right (`CHROME-215`).
+const CELL_STRUCTURAL_GROUP: &[StaticKey<Commands>] = &[
     INSERT_ROW_ABOVE,
     INSERT_ROW_BELOW,
     INSERT_COL_LEFT,
-    INSERT_COL_RIGHT,
     DELETE_ROWS,
     DELETE_COLS,
 ];
+
+/// The sort of the cell menu: the range, from A to Z and from Z to A
+/// (`CHROME-215`).
+const CELL_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_RANGE_ASC, SORT_RANGE_DESC];
 
 /// Column-only structural ops, for the column-header menu.
 const COLUMN_STRUCTURAL_GROUP: &[StaticKey<Commands>] =
@@ -210,15 +214,6 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 
 /// Clipboard group (`trame-clipboard`): cell-only, driven by the launcher.
 const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE];
-
-/// Merge group (`trame-cell-merges`): cell-only. Always listed, and the Logic
-/// thread guards it. A single-cell Merge is a no-op, a covered cell replies
-/// MergeRejected -> toast, and Unmerge outside a merge is a no-op.
-const MERGE_GROUP: &[StaticKey<Commands>] = &[MERGE, UNMERGE];
-
-/// Frozen pane group (`TRAME-UI-029`): freeze the band through the active
-/// line, or freeze nothing.
-const FREEZE_GROUP: &[StaticKey<Commands>] = &[FREEZE_ROWS, FREEZE_COLS, UNFREEZE];
 
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];
@@ -267,17 +262,15 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter) -> Vec<MenuRow> {
 
     let mut rows = Vec::new();
     match scope {
+        // The cell menu of the mockup: the clipboard, the rows and columns,
+        // then the sort, the filter and the merge (`CHROME-215`).
         CtxScope::Cell => {
             group(&mut rows, CLIPBOARD_GROUP);
             rows.push(MenuRow::Separator);
-            group(&mut rows, STRUCTURAL_GROUP);
+            group(&mut rows, CELL_STRUCTURAL_GROUP);
             rows.push(MenuRow::Separator);
-            group(&mut rows, SORT_GROUP);
-            group(&mut rows, &[filter_command(filter)]);
-            rows.push(MenuRow::Separator);
-            group(&mut rows, MERGE_GROUP);
-            rows.push(MenuRow::Separator);
-            group(&mut rows, FREEZE_GROUP);
+            group(&mut rows, CELL_SORT_GROUP);
+            group(&mut rows, &[filter_command(filter), MERGE]);
         }
         CtxScope::Column => {
             group(&mut rows, COLUMN_STRUCTURAL_GROUP);
@@ -541,6 +534,33 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// `CHROME-215`: the cell menu lists the rows of the mockup in its
+    /// groups. The clipboard comes first, then the rows and columns, then the
+    /// sort, the filter and the merge.
+    #[test]
+    fn the_cell_menu_lists_the_rows_of_the_mockup() {
+        use MenuRow::{Command as C, Separator as S};
+        assert_eq!(
+            context_layout(CtxScope::Cell, SheetFilter::Unfiltered),
+            [
+                C(CUT),
+                C(COPY),
+                C(PASTE),
+                S,
+                C(INSERT_ROW_ABOVE),
+                C(INSERT_ROW_BELOW),
+                C(INSERT_COL_LEFT),
+                C(DELETE_ROWS),
+                C(DELETE_COLS),
+                S,
+                C(SORT_RANGE_ASC),
+                C(SORT_RANGE_DESC),
+                C(FILTER_COLUMN),
+                C(MERGE),
+            ]
+        );
     }
 
     /// The filter entry offers one command, never both.

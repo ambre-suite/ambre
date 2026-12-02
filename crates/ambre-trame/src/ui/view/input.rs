@@ -758,18 +758,21 @@ impl TrameView {
     }
 
     /// Where a key opens the context menu, on the canvas (`TRAME-UI-189`).
-    /// It is the lower-left corner of the active cell, held inside the grid
-    /// area. The menu then reads under the cell, never over a header strip.
+    /// It is beside the selection, as the mockup places it (`CHROME-404`).
+    /// It lies past the right edge of the selected range, by the gap of the
+    /// mockup, at the top of the range. The point is held inside the grid area, so
+    /// the menu never opens over a header strip.
     fn keyboard_menu_anchor(&self) -> Point<Px<View>> {
         let s = &self.state;
-        let at = s.active_cell();
-        // The edges hold for a cell scrolled out of the grid area too. The
-        // clamp then pins the menu at the edge the cell lies past.
-        let x = s
-            .col_x(at.col)
-            .clamp(s.header_w(), s.canvas_width.max(s.header_w()));
-        let bottom = s.row_y(at.row) + s.row_height_of(at.row);
-        let y = bottom.clamp(s.header_h(), s.grid_bottom());
+        let range = s.expand_to_merges(s.selection.bounds());
+        let (first, last) = (range.top_left, range.bottom_right);
+        // The edges hold for a range scrolled out of the grid area too. The
+        // clamp then pins the menu at the edge the range lies past.
+        let right = s.col_x(last.col) + s.col_width_of(last.col);
+        // A grid pixel is a view pixel: the grid fills the canvas.
+        let gap = Px::<ambre_core::Surface>::new(f64::from(ambre_commands::shared::MENU_GAP.get()));
+        let x = (right + gap).clamp(s.header_w(), s.canvas_width.max(s.header_w()));
+        let y = s.row_y(first.row).clamp(s.header_h(), s.grid_bottom());
         super::view_point(ambre_draw::Point::new(x.get(), y.get()))
     }
 

@@ -12,8 +12,8 @@
 // ============================================================================
 
 use crate::ui::commands as registry;
-use crate::ui::menu::{CtxScope, context_menu_ids};
-use ambre_chrome::MenuEntry;
+use crate::ui::menu::{self, ClickSite, CtxScope, context_menu_ids};
+use ambre_chrome::{MenuEntry, MenuNote};
 use ambre_core::{Commands, StaticKey};
 
 use super::icons;
@@ -23,7 +23,7 @@ use super::icons;
 /// produces.
 fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
     let cmd = ambre_chrome::commands::find(registry::COMMANDS, id)?;
-    let entry = MenuEntry::command(cmd, &ambre_chrome::language());
+    let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language());
     Some(match cmd.icon.and_then(icons::resolve) {
         Some(icon) => entry.icon(icon),
         None => entry,
@@ -36,12 +36,24 @@ fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
 /// set filtered to what applies. The omission decision itself is the host-tested
 /// [`context_menu_ids`](crate::ui::menu::context_menu_ids); this file only maps
 /// each id to its iconed entry.
+///
+/// On the empty canvas, cut and copy show disabled, and the note says that
+/// only the clipboard applies (`CHROME-402`).
 pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
+    let empty = scope.site == ClickSite::Canvas;
     context_menu_ids(scope)
         .into_iter()
         .filter_map(|id| match id {
+            Some(id) if empty && (id == menu::CUT || id == menu::COPY) => {
+                entry(id).map(MenuEntry::disabled)
+            }
             Some(id) => entry(id),
             None => Some(MenuEntry::separator()),
         })
+        .chain([MenuEntry::note(if empty {
+            MenuNote::ClipboardOnly
+        } else {
+            MenuNote::AfterClipboard
+        })])
         .collect()
 }

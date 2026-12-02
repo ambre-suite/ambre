@@ -2216,9 +2216,10 @@ impl ToileView {
     }
 
     /// Where a key opens the context menu, on the canvas
-    /// (`TOILE-UI-423`). It is the lower-left corner of the selection's box,
-    /// held inside the canvas, so the menu reads under the selection. With
-    /// nothing selected, it is the centre of the canvas.
+    /// (`TOILE-UI-423`). It is beside the selection's box, as the mockup
+    /// places it (`CHROME-404`). It lies past the right edge by the gap of
+    /// the mockup, at the top, held inside the canvas. With nothing selected,
+    /// it is the centre of the canvas.
     ///
     /// The box reads the selection's data first, off-screen elements
     /// included, and the culled set while that data is still on its way.
@@ -2233,9 +2234,10 @@ impl ToileView {
             .or_else(|| super::tool::selection_bounds(&self.selection, &self.display));
         let at = world.map_or(canvas.center(), |w| {
             let screen = world_rect_to_screen(w, &self.cam);
+            let gap = f64::from(ambre_commands::shared::MENU_GAP.get());
             Point::new(
-                screen.x0.clamp(canvas.x0, canvas.x1),
-                screen.y1.clamp(canvas.y0, canvas.y1),
+                (screen.x1 + gap).clamp(canvas.x0, canvas.x1),
+                screen.y0.clamp(canvas.y0, canvas.y1),
             )
         });
         // A canvas pixel is an `f32` on the page.

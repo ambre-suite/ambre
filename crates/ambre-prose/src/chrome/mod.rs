@@ -23,7 +23,7 @@ mod menu;
 mod notify;
 mod panel;
 pub use handler::ProseHandler;
-pub use menu::context_entries;
+pub use menu::{MenuSelection, context_entries};
 pub use notify::notify_event;
 pub use panel::prose_panel;
 
@@ -681,6 +681,9 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "border-horizontal" => icondata::MdiBorderHorizontal,
         "link" => icondata::MdiLink,
         "comment-outline" => icondata::MdiCommentOutline,
+        "content-cut" => icondata::MdiContentCut,
+        "content-copy" => icondata::MdiContentCopy,
+        "content-paste" => icondata::MdiContentPaste,
         _ => return None,
     })
 }

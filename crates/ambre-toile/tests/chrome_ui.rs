@@ -393,17 +393,30 @@ fn click_by_aria(root: &web_sys::Element, aria: &str) -> bool {
     }
 }
 
-/// `TOILE-UI-047`: the empty-canvas menu shows only the Paste and Select all rows.
+/// `TOILE-UI-047`, `CHROME-402`, `CHROME-405`: the empty-canvas menu shows
+/// the clipboard alone, cut and copy disabled, and ends on the note that only
+/// the clipboard applies. A disabled row runs nothing, and paste runs.
 #[wasm_bindgen_test]
-fn context_menu_empty_canvas_shows_only_paste_and_select_all() {
+fn context_menu_empty_canvas_shows_the_clipboard_alone() {
     let owner = Owner::new();
     owner.set();
-    // The empty-canvas scope offers exactly Paste + Select all.
     let (root, fired) = mount_ctx_menu(CtxScope::default());
-    assert_eq!(ctx_item_labels(&root), vec!["Paste", "Select all"]);
+    assert_eq!(ctx_item_labels(&root), vec!["Cut", "Copy", "Paste"]);
+    let disabled = root.query_selector_all(".ambre-ctx-disabled").unwrap();
+    assert_eq!(disabled.length(), 2, "cut and copy show disabled");
+    let note = root
+        .query_selector(".ambre-ctx-note")
+        .unwrap()
+        .expect("a note");
+    assert_eq!(
+        note.text_content().unwrap(),
+        "Nothing selected: only the clipboard applies."
+    );
 
-    assert!(click_ctx_item(&root, "Select all"));
-    assert_eq!(fired.get_untracked(), Some(menu::SELECT_ALL));
+    assert!(click_ctx_item(&root, "Copy"));
+    assert_eq!(fired.get_untracked(), None, "a disabled row runs nothing");
+    assert!(click_ctx_item(&root, "Paste"));
+    assert_eq!(fired.get_untracked(), Some(menu::PASTE));
 
     root.remove();
 }
@@ -433,6 +446,83 @@ fn context_menu_copy_row_fires_copy_command() {
     assert!(click_ctx_item(&root, "Copy"));
     assert_eq!(fired.get_untracked(), Some(menu::COPY));
 
+    root.remove();
+}
+
+/// `CHROME-216`, `CHROME-400`, `CHROME-402`: over a lone shape, the menu
+/// lists the rows of the mockup, each with its icon. A row shows the first
+/// chord its command declares. The note of a selection ends the menu.
+#[wasm_bindgen_test]
+fn context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup() {
+    let owner = Owner::new();
+    owner.set();
+    let scope = CtxScope {
+        site: ClickSite::Selection,
+        count: Count::<Elements>::new(1),
+        locks: LockMix::Unlocked,
+        ..CtxScope::default()
+    };
+    let (root, _) = mount_ctx_menu(scope);
+    assert_eq!(
+        ctx_item_labels(&root),
+        vec![
+            "Cut",
+            "Copy",
+            "Paste",
+            "Duplicate",
+            "Delete",
+            "Bring to front",
+            "Send to back",
+            "Lock"
+        ]
+    );
+    let items = root.query_selector_all(".ambre-ctx-item").unwrap();
+    for i in 0..items.length() {
+        let item: web_sys::Element = items.item(i).unwrap().dyn_into().unwrap();
+        assert!(
+            item.query_selector(".ambre-ctx-icon svg")
+                .unwrap()
+                .is_some(),
+            "row {i} has an icon"
+        );
+    }
+    let chords: Vec<String> = (0..items.length())
+        .filter_map(|i| items.item(i))
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .map(|el| {
+            el.query_selector(".ambre-ctx-kbd")
+                .unwrap()
+                .and_then(|k| k.text_content())
+                .unwrap_or_default()
+        })
+        .collect();
+    let declared: Vec<String> = [
+        menu::CUT,
+        menu::COPY,
+        menu::PASTE,
+        menu::DUPLICATE,
+        menu::DELETE,
+        menu::BRING_FRONT,
+        menu::SEND_BACK,
+        menu::LOCK,
+    ]
+    .into_iter()
+    .map(|id| {
+        ambre_chrome::commands::find(ambre_toile::ui::commands::COMMANDS, id)
+            .and_then(|c| c.keybindings.first())
+            .map(ToString::to_string)
+            .unwrap_or_default()
+    })
+    .collect();
+    assert_eq!(chords, declared);
+    let note = root
+        .query_selector(".ambre-ctx-note")
+        .unwrap()
+        .expect("a note");
+    assert_eq!(
+        note.text_content().unwrap(),
+        "After the clipboard, each row is also in the context panel."
+    );
     root.remove();
 }
 

@@ -64,12 +64,20 @@ async fn menu_edges_at(width: u32) -> (f64, f64, f64) {
     leptos::task::tick().await;
     let _ = frame.offset_width();
 
-    let rect = inner
+    // The layout box, not the painted one: the menu scales in as it opens,
+    // and the transform would move the painted edges for 90 ms.
+    let menu: web_sys::HtmlElement = inner
         .query_selector(".ambre-ctx-menu")
         .unwrap()
         .expect("the menu is on screen")
-        .get_bounding_client_rect();
-    let edges = (rect.left(), rect.right(), rect.bottom());
+        .dyn_into()
+        .unwrap();
+    let (left, top) = (f64::from(menu.offset_left()), f64::from(menu.offset_top()));
+    let edges = (
+        left,
+        left + f64::from(menu.offset_width()),
+        top + f64::from(menu.offset_height()),
+    );
     pos.set(None);
     leptos::task::tick().await;
     drop(handle);
@@ -416,4 +424,102 @@ async fn the_three_pages_lay_out_one_creation_bar_at_one_place() {
             "one shape: {shapes:?}"
         );
     }
+}
+
+/// What the shell stylesheet shows of a context menu in a frame of one
+/// width. It holds the width, and whether the chord, the head and the scrim
+/// show.
+struct MenuLook {
+    width: i32,
+    chord: bool,
+    head: bool,
+    scrim: bool,
+}
+
+/// Open a context menu of one chorded row in a frame of `width` pixels.
+/// A title and a count head it. Read what shows of it.
+async fn menu_look_at(width: u32) -> MenuLook {
+    const CHORDS: &[ambre_chrome::commands::KeyBinding] =
+        &[ambre_chrome::commands::KeyBinding::primary(
+            ambre_chrome::commands::KeyChar::C,
+        )];
+    let frame: web_sys::HtmlIFrameElement = document()
+        .create_element("iframe")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    let style = format!("width:{width}px;height:{HEIGHT}px;border:0");
+    frame.set_attribute("style", &style).unwrap();
+    document().body().unwrap().append_child(&frame).unwrap();
+    let inner = frame.content_document().unwrap();
+    let sheet = inner.create_element("style").unwrap();
+    sheet.set_text_content(Some(STYLES));
+    inner.head().unwrap().append_child(&sheet).unwrap();
+
+    let pos = RwSignal::new(Some(css_point(20.0, 20.0)));
+    let copy = Command {
+        id: StaticKey::<Commands>::new("clipboard.copy"),
+        title: ambre_chrome::commands::TitleWords {
+            en: "Copy",
+            fr: "Copy",
+        },
+        icon: None,
+        keybindings: CHORDS,
+        category: StaticKey::<Categories>::new("edit"),
+        home: Home::ContextMenu,
+        description: None,
+    };
+    let entries = Signal::stored(vec![
+        MenuEntry::command_chorded(&copy, &ambre_chrome::language()),
+        MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard),
+    ]);
+    let title = Some(Signal::stored("Cells".to_owned()));
+    let count = Some(Signal::stored("12 cells".to_owned()));
+    let handle = mount_to(inner.body().unwrap(), move || {
+        view! {
+            <ContextMenu pos=pos entries=entries on_command=Callback::new(|_| {}) title=title count=count />
+        }
+    });
+    leptos::task::tick().await;
+    let _ = frame.offset_width();
+    let shown = |sel: &str| {
+        inner
+            .query_selector(sel)
+            .unwrap()
+            .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
+            .is_some_and(|e| e.offset_height() > 0)
+    };
+    let menu: web_sys::HtmlElement = inner
+        .query_selector(".ambre-ctx-menu")
+        .unwrap()
+        .expect("the menu is on screen")
+        .dyn_into()
+        .unwrap();
+    let look = MenuLook {
+        width: menu.offset_width(),
+        chord: shown(".ambre-ctx-kbd"),
+        head: shown(".ambre-ctx-sheet-head"),
+        scrim: shown(".ambre-ctx-scrim"),
+    };
+    pos.set(None);
+    leptos::task::tick().await;
+    drop(handle);
+    frame.remove();
+    look
+}
+
+/// On a desktop the context menu floats at 252 pixels or more, its rows show
+/// their chord, and it shows no sheet head (`CHROME-400`, `CHROME-403`). On a
+/// phone a row shows no chord (`CHROME-401`). The sheet rises over a scrim,
+/// headed by the title and the count of the selection (`CHROME-406`).
+#[wasm_bindgen_test]
+async fn the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone() {
+    let desk = menu_look_at(1280).await;
+    assert!(desk.width >= 252, "the desktop menu is {} px", desk.width);
+    assert!(desk.chord, "a desktop row shows its chord");
+    assert!(!desk.head && !desk.scrim, "a desktop menu floats");
+    let phone = menu_look_at(360).await;
+    assert!(!phone.chord, "a phone row shows no chord");
+    assert!(phone.head, "the phone sheet shows its head");
+    assert!(phone.scrim, "the phone sheet lies over a scrim");
 }

@@ -197,11 +197,12 @@ impl PanelKind {
     }
 }
 
-/// The commands the actions section shows: the link, the comment, then
-/// clearing the formatting.
+/// The commands the actions section shows: the link, the comment of the
+/// selection, then clearing the formatting. The comment is the panel's own
+/// command, so the section reaches no command of the creation bar.
 pub const ACTION_COMMANDS: [StaticKey<Commands>; 3] = [
     commands::LINK,
-    commands::COMMENT,
+    commands::COMMENT_SELECTION,
     commands::CLEAR_FORMATTING,
 ];
 
@@ -711,11 +712,26 @@ mod tests {
         assert_eq!(with_margins(a4, Margins::Custom), None);
     }
 
-    /// The page's context menu lists its clipboard entries first, in the
-    /// order cut, copy, paste, then commands the text section shows
-    /// (`CHROME-179`, `CHROME-182`, `CHROME-209`).
+    /// The page's context menu lists cut, copy and paste first. Then come
+    /// commands the text and actions sections show (`CHROME-182`,
+    /// `CHROME-209`). They are bold, italic and the link, then the comment
+    /// and clearing the formatting (`CHROME-179`, `CHROME-214`).
     #[test]
     fn the_page_menu_opens_on_the_clipboard_then_reaches_the_panel() {
+        assert_eq!(
+            commands::CONTEXT_MENU,
+            [
+                commands::CUT,
+                commands::COPY,
+                commands::PASTE,
+                commands::BOLD,
+                commands::ITALIC,
+                commands::LINK,
+                commands::COMMENT_SELECTION,
+                commands::CLEAR_FORMATTING,
+            ]
+        );
+        assert_eq!(commands::MENU_GROUP_ENDS, [commands::PASTE, commands::LINK]);
         let menu: Vec<Reach> = commands::CONTEXT_MENU
             .into_iter()
             .map(Reach::Command)
@@ -726,8 +742,10 @@ mod tests {
         );
         for id in commands::CONTEXT_MENU {
             assert!(
-                commands::MENU_CLIPBOARD.contains(&id) || TEXT_COMMANDS.contains(&id),
-                "{id:?} is a control of the text section"
+                commands::MENU_CLIPBOARD.contains(&id)
+                    || TEXT_COMMANDS.contains(&id)
+                    || ACTION_COMMANDS.contains(&id),
+                "{id:?} is a control of the text or actions section"
             );
         }
     }

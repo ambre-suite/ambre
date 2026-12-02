@@ -1541,6 +1541,20 @@ fn the_comment_of_the_creation_bar_opens_its_field_over_a_selection_alone() {
     assert_eq!(rig.ui.prompt(BOLD), None);
 }
 
+/// `CHROME-214`: the comment of the context menu and of the panel opens the
+/// comment field the creation bar opens, over a selection alone.
+#[test]
+fn the_comment_of_the_menu_opens_the_field_of_the_creation_bar() {
+    use crate::commands::COMMENT_SELECTION;
+    use crate::view::toolbar::BarPrompt;
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(3)));
+    assert_eq!(rig.ui.prompt(COMMENT_SELECTION), None, "a caret alone");
+    rig.select(block, 0, 5);
+    assert_eq!(rig.ui.prompt(COMMENT_SELECTION), Some(BarPrompt::Comment));
+}
+
 /// `CHROME-241`: the subtitle of the panel counts the words of the selected
 /// text, across blocks, and none with no selection.
 #[test]
@@ -2955,6 +2969,29 @@ fn the_menu_keys_open_the_page_menu_under_the_caret() {
     assert_eq!(rig.sent.len(), sent, "the key sends nothing");
     assert_eq!(rig.ui.cursor, cursor);
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
+}
+
+/// `PROSE-UI-238`, `CHROME-404`: over a selection, a menu key opens the
+/// page menu beside it. The point lies past the right end of its first line
+/// by the gap of the mockup, at the top of that line.
+#[test]
+fn over_a_selection_the_menu_key_opens_beside_it() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    // The caret after the word marks the right end the selection reaches.
+    caret_at(&mut rig, block, 5);
+    let end = caret_drawn(&mut rig);
+    rig.select(block, 0, 5);
+    assert!(rig.key(ProseKey::Menu, false, false));
+    let at = rig.ui.menu_at.expect("the key asks for the menu");
+    assert!(
+        (f64::from(at.x.get()) - (end.x0 + 10.0)).abs() < 1.0,
+        "{at:?} {end:?}"
+    );
+    assert!(
+        (f64::from(at.y.get()) - end.y0).abs() < 2.0,
+        "{at:?} {end:?}"
+    );
 }
 
 /// `PROSE-UI-238`: with no caret on the screen, a menu key opens the page

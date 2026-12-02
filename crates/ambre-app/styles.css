@@ -4007,25 +4007,40 @@ body {
 .ambre-ctx-menu {
     position: fixed;
     z-index: 1001;
-    min-width: 184px;
+    /* The context menu of the shared chrome mockup: a popover of 252 px on
+       the surface, its rows an icon, a name and a chord (CHROME-403). */
+    min-width: 252px;
     margin: 0;
-    padding: var(--space-2);
+    padding: var(--space-3);
     list-style: none;
     font-family: var(--font-sans);
-    font-size: var(--font-body);
+    font-size: var(--font-ui);
     font-weight: 400;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: 11px;
     box-shadow: var(--shadow-mid);
+    animation: ambre-ctx-in 0.09s ease-out;
+}
+
+@keyframes ambre-ctx-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 .ambre-ctx-item {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    padding: var(--space-3) var(--space-6);
-    border-radius: var(--radius);
+    padding: var(--space-3) 9px;
+    border-radius: 7px;
     color: var(--text);
     cursor: pointer;
     outline: none;
@@ -4034,10 +4049,21 @@ body {
 
 .ambre-ctx-item:hover,
 .ambre-ctx-item:focus {
-    /* Neutral highlight: amber is reserved for the cell-selection signature,
-       not standard chrome interaction (cf. Google Sheets' grey menu hover). */
-    background: var(--border);
+    /* Neutral highlight on the sunken ground, as the mockup's rows. */
+    background: var(--surface-2);
     color: var(--text);
+}
+
+.ambre-ctx-disabled,
+.ambre-ctx-disabled:hover,
+.ambre-ctx-disabled:focus {
+    color: var(--text-faint);
+    background: none;
+    cursor: default;
+}
+
+.ambre-ctx-disabled .ambre-ctx-icon {
+    opacity: 0.55;
 }
 
 /* Leading icon column: a fixed gutter so labels align whether or not a given
@@ -4045,15 +4071,15 @@ body {
 .ambre-ctx-icon {
     display: inline-flex;
     align-items: center;
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
     color: var(--text-dim);
 }
 
 .ambre-ctx-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 .ambre-ctx-label {
@@ -4063,16 +4089,47 @@ body {
 /* Group divider between item clusters. */
 .ambre-ctx-sep {
     height: 1px;
-    margin: var(--space-2) var(--space-4);
+    margin: 5px var(--space-2);
     background: var(--border);
 }
 
-/* Trailing keybinding chip in a menu row (menu-bar accelerators, toile-ui
-   SS5quinquies.E). Pushed to the right edge of the row so labels align left and
-   chords align right. */
+/* Trailing chord of a menu row, pushed to the right edge so labels align left
+   and chords align right. The mockup draws it as a key cap of 11.5 px, faint,
+   on the surface, its lower border 2 px (CHROME-400). */
 .ambre-ctx-kbd {
     margin-left: auto;
     padding-left: var(--space-8);
+    white-space: nowrap;
+}
+
+.ambre-ctx-kbd .ambre-kbd {
+    font: 11.5px ui-monospace, monospace;
+    color: var(--text-faint);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    padding: 0 5px;
+}
+
+/* The note the menu ends on (CHROME-402). It wraps to the width the rows
+   set, and never widens the menu. */
+.ambre-ctx-note {
+    box-sizing: border-box;
+    width: 0;
+    min-width: 100%;
+    margin-top: 5px;
+    padding: 7px 9px var(--space-3);
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-faint);
+}
+
+/* The head and the scrim of the phone sheet (CHROME-406): a desktop menu
+   floats and shows neither. */
+.ambre-ctx-sheet-head,
+.ambre-ctx-scrim {
+    display: none;
 }
 
 /* Shared keyboard-chord chip (ambre-chrome::Kbd). */
@@ -4189,12 +4246,81 @@ body {
         top: auto !important;
         bottom: 0 !important;
         min-width: 0;
-        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-        padding: var(--space-4);
+        max-height: 92%;
+        overflow: auto;
+        border: 0;
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -6px 24px #0002;
+        padding: 0 var(--space-4) var(--space-7);
+        font-size: var(--font-body);
+        animation: none;
     }
 
     .ambre-ctx-item {
-        padding: var(--space-6) var(--space-7);
+        gap: var(--space-6);
+        padding: var(--space-5);
+        border-radius: 9px;
+    }
+
+    /* The sheet ends on the note with no rule above it, as the mockup. */
+    .ambre-ctx-note {
+        border-top: 0;
+    }
+
+    /* A phone row names its command alone: no chord (CHROME-401). */
+    .ambre-ctx-kbd {
+        display: none;
+    }
+
+    /* The sheet of the mockup: a grab bar, the title and the count of the
+       selection, a close button, over a scrim (CHROME-406). */
+    .ambre-ctx-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: #1f1b1633;
+    }
+
+    .ambre-ctx-sheet-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-4);
+        padding: 0 var(--space-3) var(--space-4);
+    }
+
+    /* The side margins fill the line, so the bar sits alone and centred. */
+    .ambre-ctx-sheet-grab {
+        flex: 0 0 40px;
+        height: 5px;
+        margin: var(--space-4) calc(50% - 20px) var(--space-2);
+        border-radius: 9px;
+        background: var(--border-strong);
+    }
+
+    .ambre-ctx-sheet-title {
+        flex: 1 1 auto;
+        font-size: var(--font-body);
+    }
+
+    .ambre-ctx-sheet-count {
+        margin-left: var(--space-2);
+        font-size: var(--font-small);
+        font-weight: 500;
+        color: var(--text-faint);
+    }
+
+    .ambre-ctx-sheet-close {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: var(--text-dim);
     }
 }
 

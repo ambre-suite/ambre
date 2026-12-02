@@ -901,7 +901,7 @@ fn menu_labels(relay: MurmureRelay) -> Vec<String> {
         .iter()
         .map(|entry| match entry {
             MenuEntry::Item(item) => item.label().to_owned(),
-            MenuEntry::Separator => "-".to_owned(),
+            MenuEntry::Separator | MenuEntry::Note(_) => "-".to_owned(),
         })
         .collect()
 }

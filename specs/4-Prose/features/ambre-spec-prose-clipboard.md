@@ -57,7 +57,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-221` | `FAIL` | HTML nested deeper than the reader's depth cap MUST paste as its plain-text mirror, and MUST NOT be built into a tree. | this spec section 3 | `ambre_prose::logic::clipboard::html_paste::a_tree_nested_past_the_cap_reads_as_nothing` | none | verified |
 | `PROSE-UI-249` | `FAIL` | The depth count MUST count each level the tree builder keeps open, a misnested formatting element and a stray ruby element included. | this spec section 3; `PROSE-UI-221` | `ambre_convert::engine::html::tests::a_misnested_formatting_run_is_too_deep`; `::a_run_of_ruby_elements_counts_outside_a_ruby_alone`; `::the_cap_holds_on_plain_nesting` | none | verified |
 | `PROSE-UI-223` | `POST` | A paste of several blocks, or of one typed block, into an empty paragraph MUST give that paragraph the type of the first pasted block. | this spec section 3 | `ambre_prose::logic::clipboard::tests::the_html_half_alone_pastes_what_the_rich_half_does` | none | verified |
-| `PROSE-UI-227` | `POST` | The paste-as-plain-text chord and its context-menu entry MUST insert the plain-text mirror alone, whatever richer half the clipboard holds. | this spec section 4 | `ambre_prose::input_tests::a_plain_paste_carries_the_text_alone`; `ambre_prose::commands::tests::the_context_menu_entries_are_declared_and_left_unbound` | none | verified |
+| `PROSE-UI-227` | `POST` | The paste-as-plain-text chord and its palette entry MUST insert the plain-text mirror alone, whatever richer half the clipboard holds. | this spec section 4 | `ambre_prose::input_tests::a_plain_paste_carries_the_text_alone`; `ambre_prose::commands::tests::the_context_menu_entries_are_declared_and_left_unbound` | none | verified |
 | `PROSE-UI-112` | `FRAME` | A paste MUST NOT change a block outside the range it replaces, and MUST NOT reformat the text that surrounds it. | derived | `ambre_prose::logic::clipboard::tests::a_paste_mid_paragraph_leaves_the_neighbours_alone` | none | verified |
 
 ### 1.5 Open the page menu from the keyboard
@@ -66,7 +66,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-237` | `POST` | The context-menu key and `Shift+F10` MUST open the page menu, so a user without a pointer reaches its entries. | this spec section 3; `CHROME-027` | `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- each key asks for the menu, while a plain `F10` and a `Ctrl` chord stay the browser's; `ambre_belt::prose::tests::the_menu_key_opens_the_page_menu_and_runs_an_entry` -- browser tier: `Shift+F10` opens the menu under the caret with the focus on Cut (`CHROME-179`), and Escape closes it, then Enter on Cut over the last letter selected takes the letter out, Bold runs from the menu over the whole text, and the focus returns to the input pipe each time | none | verified |
 | `PROSE-UI-239` | `FRAME` | A menu key MUST NOT send a command, and MUST NOT move the caret or the page. | derived | `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- the sent commands, the caret and the scroll read the same after each key | none | verified |
-| `PROSE-UI-238` | `POST` | A page menu opened from the keyboard MUST appear under the caret and inside the canvas, or at the centre of the canvas when no caret is on the screen. | this spec section 3 | `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- the lower-left corner of the caret the paint drew; `ambre_prose::input_tests::with_no_caret_on_the_screen_the_menu_key_opens_at_the_centre`; `ambre_prose::input_tests::a_caret_past_the_canvas_holds_the_menu_inside_it` | none | verified |
+| `PROSE-UI-238` | `POST` | A page menu opened from the keyboard MUST appear beside a selection, as `CHROME-404` places it, or else under the caret, inside the canvas, or at the centre of the canvas when no caret is on the screen. | this spec section 3; `CHROME-404` | `ambre_prose::input_tests::over_a_selection_the_menu_key_opens_beside_it` -- past the right end of the selected word, at the top of its line; `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- the lower-left corner of the caret the paint drew; `ambre_prose::input_tests::with_no_caret_on_the_screen_the_menu_key_opens_at_the_centre`; `ambre_prose::input_tests::a_caret_past_the_canvas_holds_the_menu_inside_it` | none | verified |
 
 * **Budget.** the HTML read holds the "Prose HTML clipboard import" row of `ambre-spec-budgets.md`.
   A copy walks the selection once and a paste of the other halves is an ordinary insertion; the
@@ -211,8 +211,9 @@ A paste of several blocks into a band or a note is refused, as a split there is.
 line with neither a payload nor HTML is typing, and joins the draft.
 
 **The page menu from the keyboard.** The context-menu key and `Shift+F10` open the page menu
-(`PROSE-UI-237`). The view names the point: the lower-left corner of the drawn caret, held inside
-the canvas, or the centre of the canvas (`PROSE-UI-238`).
+(`PROSE-UI-237`). The view names the point, held inside the canvas. Over a selection, it is beside
+the selection, past the right end of its first line (`CHROME-404`). Otherwise it is the lower-left
+corner of the drawn caret, or the centre of the canvas (`PROSE-UI-238`).
 
 The key waits for no held input, because the browser's own menu event follows it at once. A plain
 `F10` stays the browser's (`TOILE-UI-422`). Closing the menu gives the focus back to the input pipe
@@ -236,7 +237,7 @@ the paste),
 | a paste over a selection | deletes it first, and one undo takes back both (`PROSE-UI-030`, `CHROME-184`) |
 | the paste-as-plain-text chord, or its menu entry | inserts the plain text alone, the kept copy ignored too (`PROSE-UI-227`) |
 | dropping text into the page | inserts at the drop point (`PROSE-UI-204`) |
-| the context-menu key, or `Shift+F10` | opens the page menu under the caret (`PROSE-UI-237`, `PROSE-UI-238`) |
+| the context-menu key, or `Shift+F10` | opens the page menu beside the selection, or under the caret (`PROSE-UI-237`, `PROSE-UI-238`) |
 
 The legacy chords and the fold of `Ctrl` and `Cmd` are decided for every application in
 `1-Foundations/ambre-spec-commands.md section 2`. Prose takes the shared clipboard identities and
