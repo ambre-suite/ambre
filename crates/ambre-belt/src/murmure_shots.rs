@@ -736,15 +736,21 @@ pub(crate) mod tests {
         {
             assert!(listed.iter().any(|e| e == name), "{name} in {listed:?}");
         }
+        // The menu of the spaces mounts its rows on the frame after the press,
+        // so the read waits for them, then closes the menu.
         let spaces =
             c.me.browser
-                .script(
-                    "document.querySelector('.murmure-space-button').click(); \
+                .wait_for(
+                    "the rows of the space menu",
+                    "const b = document.querySelector('.murmure-space-button'); \
+                 if (!b) return null; \
+                 if (b.getAttribute('aria-expanded') !== 'true') { b.click(); return null; } \
                  const o = [...document.querySelectorAll('.murmure-space-row-name')] \
                    .map(o => o.textContent); \
-                 document.querySelector('.murmure-space-button').click(); \
+                 if (o.length === 0) return null; \
+                 b.click(); \
                  return o;",
-                    json!([]),
+                    STEP,
                 )
                 .await
                 .to_string();
