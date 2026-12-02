@@ -31,8 +31,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-117` | `POST` | The menu MUST open scoped to what the pointer targeted: a cell, a column, a row or the corner. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_right_click_scopes_the_menu_to_its_target` | none | verified |
 | `TRAME-UI-118` | `POST` | A right-click landing outside the current selection MUST move the selection onto what it targets before the menu opens, as a left click would. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_right_click_outside_the_selection_reselects` | none | verified |
 | `TRAME-UI-088` | `FRAME` | A right-click inside the current selection MUST NOT change it. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_right_click_inside_the_selection_keeps_it` | none | verified |
-| `TRAME-UI-188` | `POST` | The context-menu key and `Shift+F10` MUST open the menu over the selection as it stands, so a user without a pointer reaches its entries. | this spec section 3; `CHROME-027` | `ambre_trame::ui::view::view_tests::the_menu_keys_open_the_menu_at_the_active_cell` -- each key opens the cell menu and keeps the selection, while nothing reaches the Logic thread, and a plain `F10`, a `Ctrl` chord and a key in an open editor stay the browser's; `ambre_trame::ui::view::view_tests::the_menu_key_scopes_the_menu_to_the_selection_shape` -- a band of columns or rows takes its header menu; `ambre_belt::trame_grid::tests::the_menu_key_opens_the_grid_menu_and_runs_an_entry` -- browser tier: `Shift+F10` opens the menu, the arrows reach Insert row above, Enter moves the value of `B2` down to `B3`, and the focus returns to the grid | none | verified |
-| `TRAME-UI-189` | `POST` | A menu opened from the keyboard MUST appear at the lower-left corner of the active cell, held inside the grid area. | this spec section 3 | `ambre_trame::ui::view::view_tests::the_menu_keys_open_the_menu_at_the_active_cell` -- the lower-left corner of the active cell of a range; `ambre_trame::ui::view::view_tests::an_active_cell_past_the_grid_holds_the_menu_inside_it` -- a cell scrolled out holds the menu at the edge it lies past, never over a header | none | verified |
+| `TRAME-UI-188` | `POST` | The context-menu key and `Shift+F10` MUST open the menu over the selection as it stands, so a user without a pointer reaches its entries. | this spec section 3; `CHROME-027` | `ambre_trame::ui::view::view_tests::the_menu_keys_open_the_menu_beside_the_selection` -- each key opens the cell menu and keeps the selection, while nothing reaches the Logic thread, and a plain `F10`, a `Ctrl` chord and a key in an open editor stay the browser's; `ambre_trame::ui::view::view_tests::the_menu_key_scopes_the_menu_to_the_selection_shape` -- a band of columns or rows takes its header menu; `ambre_belt::trame_grid::tests::the_menu_key_opens_the_grid_menu_and_runs_an_entry` -- browser tier: `Shift+F10` opens the menu, the arrows reach Insert row above, Enter moves the value of `B2` down to `B3`, and the focus returns to the grid | none | verified |
+| `TRAME-UI-189` | `POST` | A menu opened from the keyboard MUST appear beside the selected range, as `CHROME-404` places it, held inside the grid area. | this spec section 3; `CHROME-404` | `ambre_trame::ui::view::view_tests::the_menu_keys_open_the_menu_beside_the_selection` -- 10 pixels past the right edge of a range, at its top; `ambre_trame::ui::view::view_tests::an_active_cell_past_the_grid_holds_the_menu_inside_it` -- a cell scrolled out holds the menu at the edge it lies past, never over a header | none | verified |
 
 ### 1.3 Choose an entry
 
@@ -129,12 +129,12 @@ stays, and its shape picks the scope:
 | whole columns, the whole sheet included | a column header |
 | whole rows | a row header |
 
-The menu appears at the lower-left corner of the active cell, held inside the grid area
-(`TRAME-UI-189`). A plain `F10` stays the browser's, as on a Toile board (`TOILE-UI-422`). While a
-cell editor is open, the keys stay the editor's: the browser opens its own text menu there. The
-arrows move through the entries, Enter runs one, and Escape closes the menu. None of these keys
-reaches the grid while the menu is open (`TRAME-UI-190`). Closing the menu gives the focus back to
-the grid (`CHROME-027`).
+The menu appears beside the selected range, past its right edge and at its top, held inside the grid
+area (`TRAME-UI-189`, `CHROME-404`). A plain `F10` stays the browser's, as on a Toile board
+(`TOILE-UI-422`). While a cell editor is open, the keys stay the editor's: the browser opens its own
+text menu there. The arrows move through the entries, Enter runs one, and Escape closes the menu.
+None of these keys reaches the grid while the menu is open (`TRAME-UI-190`). Closing the menu gives
+the focus back to the grid (`CHROME-027`).
 
 **Where each entry is specified.**
 

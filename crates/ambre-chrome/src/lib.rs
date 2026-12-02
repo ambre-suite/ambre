@@ -77,7 +77,7 @@ pub use avatar::{Avatar, avatar_initials};
 pub use color::{AlphaEdit, ColorPopover, InlineColour, PickedColour};
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
-pub use context_menu::{ContextMenu, MenuEntry, MenuItem};
+pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth,
 };

@@ -2214,29 +2214,33 @@ impl Rig {
             .map(|at| (f64::from(at.x.get()), f64::from(at.y.get())))
     }
 
-    /// The lower-left corner of cell `(row, col)` on screen.
-    fn cell_lower_left(&self, row: u32, col: u32) -> (f64, f64) {
+    /// Where a key opens the menu beside a range (`CHROME-404`). The range
+    /// starts on row `row` and ends on column `col`. The point lies past the
+    /// right edge by the gap of the mockup, at the top.
+    fn range_side(&self, row: u32, col: u32) -> (f64, f64) {
         let s = &self.view.state;
+        let c = Pos::<Col>::new(col);
         (
-            s.col_x(Pos::<Col>::new(col)).get(),
-            s.row_y(Pos::<Row>::new(row)).get() + s.row_height_of(Pos::<Row>::new(row)).get(),
+            s.col_x(c).get() + s.col_width_of(c).get() + 10.0,
+            s.row_y(Pos::<Row>::new(row)).get(),
         )
     }
 }
 
-/// `TRAME-UI-188`, `TRAME-UI-189`: the context-menu key, alone or with
-/// Shift, and `Shift+F10` open the cell menu at the lower-left corner of the
-/// active cell. The selection stays, and nothing reaches the Logic thread.
+/// `TRAME-UI-188`, `TRAME-UI-189`, `CHROME-404`: the context-menu key,
+/// alone or with Shift, and `Shift+F10` open the cell menu beside the
+/// selected range. It lies past its right edge by the gap of the mockup.
+/// The selection stays, and nothing reaches the Logic thread.
 /// A plain `F10`, a key under `Ctrl` and a key in an open editor stay the
 /// browser's.
 #[test]
-fn the_menu_keys_open_the_menu_at_the_active_cell() {
+fn the_menu_keys_open_the_menu_beside_the_selection() {
     use crate::ui::grid::CtxScope;
     let mut rig = Rig::new();
     rig.frame();
     let range = rig.select_range((2, 1), (4, 3));
     let _ = rig.sent();
-    let corner = rig.cell_lower_left(4, 3);
+    let corner = rig.range_side(2, 3);
     rig.view.set_ctx_scope(CtxScope::Corner);
 
     assert!(rig.chord(Key::ContextMenu, ModifierKeys::NONE));

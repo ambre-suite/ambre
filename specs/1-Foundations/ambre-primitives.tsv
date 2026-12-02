@@ -825,6 +825,9 @@ ambre-chrome | src/composed.rs | crate::composed | ComposedName::untitled_hint()
 ambre-chrome | src/context_menu.rs | crate::context_menu | MenuItem.disabled | field | bool	generic	state flag/predicate
 ambre-chrome | src/context_menu.rs | crate::context_menu | MenuItem.label | field | String	free-text	text, label or user content
 ambre-chrome | src/context_menu.rs | crate::context_menu | MenuItem::label() | ret | &str	free-text	text, label or user content
+ambre-chrome | src/context_menu.rs | crate::context_menu | ContextMenu(count) | param | Option<Signal<String>>	free-text	the count a person reads after the title of the phone sheet, the subtitle of the context panel
+ambre-chrome | src/context_menu.rs | crate::context_menu | ContextMenu(title) | param | Option<Signal<String>>	free-text	the title a person reads at the head of the phone sheet, the header of the context panel
+ambre-chrome | src/context_menu.rs | crate::context_menu | MenuNote::words() | ret | &'static str	free-text	the sentence a person reads at the foot of the menu, a display label of the enum
 ambre-chrome | src/dialog.rs | crate::dialog | Dialog(label) | param | Option<String>	free-text	text, label or user content
 ambre-chrome | src/dialog.rs | crate::dialog | ModalHold.0 | field | Arc<dyn Fn(bool)+Send+Sync>	newtype-inner	newtype inner
 ambre-chrome | src/dialog.rs | crate::dialog | ModalHold::new(set) | param | impl Fn(bool)+Send+Sync+'static	newtype-inner	ModalHold constructor

@@ -572,6 +572,10 @@ pub mod shared {
     use super::{Key, KeyBinding, KeyChar, ModifierKeys};
     use ambre_core::{Categories, Commands, StaticKey};
 
+    /// The gap between the selection and a context menu a key opens beside
+    /// it, as the shared chrome mockup leaves it (`CHROME-404`).
+    pub const MENU_GAP: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(10.0);
+
     /// The group of every command that acts on the document as a file: save,
     /// import, export, share. Its home is the Ambre menu (`CHROME-154`).
     pub const FILE: StaticKey<Categories> = StaticKey::<Categories>::new("file");

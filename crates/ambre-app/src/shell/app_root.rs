@@ -1209,7 +1209,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
         if boot_is_toile {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
         } else if boot_is_prose {
-            ambre_prose::chrome::context_entries()
+            // The rows and the note follow whether text is selected
+            // (`CHROME-214`, `CHROME-402`).
+            ambre_prose::chrome::context_entries(if prose_signals.toolbar.with(|t| t.visible()) {
+                ambre_prose::chrome::MenuSelection::Text
+            } else {
+                ambre_prose::chrome::MenuSelection::Caret
+            })
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -1297,6 +1303,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
     } else {
         ambre_chrome::PanelContent::empty()
     };
+
+    // The phone sheet of the context menu names the selection as the
+    // panel does (`CHROME-406`). Murmure lays out no panel, and its menu no
+    // head.
+    let ctx_title = (!boot_is_murmure).then_some(panel_content.title);
+    let ctx_count = (!boot_is_murmure).then_some(panel_content.subtitle);
 
     // The rows of the Ambre menu the page holds unavailable: the undo and the
     // redo of a board report what the Logic thread holds (`UNDO-006`).
@@ -1604,7 +1616,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // new or a changed key. The relay pins and dispatches what it confirms.
         <crate::tofu::TofuDialog prompt=tofu_prompt confirmed=tofu_confirm />
 
-        <ContextMenu pos=ctx_menu entries=ctx_entries on_command=on_command />
+        <ContextMenu pos=ctx_menu entries=ctx_entries on_command=on_command title=ctx_title count=ctx_count />
 
         // Shared filter popover (`trame-shared-filter`), under the active column.
         <trame_chrome::FilterPopover

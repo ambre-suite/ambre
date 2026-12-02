@@ -254,7 +254,7 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
         registry::MenuRow::Command(id) => id,
     };
     let cmd = ambre_chrome::commands::find(COMMANDS, id)?;
-    let entry = MenuEntry::command(cmd, &ambre_chrome::language());
+    let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language());
     Some(match cmd.icon.and_then(icons::resolve) {
         Some(icon) => entry.icon(icon),
         None => entry,
@@ -263,11 +263,13 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
 
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
 /// separated (`trame-context-menu`). `scope` and `filter` select the
-/// layout; see [`registry::context_layout`].
+/// layout; see [`registry::context_layout`]. A cell or a header is always
+/// selected, so the menu ends on the note of a selection (`CHROME-402`).
 pub fn context_entries_for(scope: CtxScope, filter: super::SheetFilter) -> Vec<MenuEntry> {
     registry::context_layout(scope, filter)
         .into_iter()
         .filter_map(entry)
+        .chain([MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard)])
         .collect()
 }
 

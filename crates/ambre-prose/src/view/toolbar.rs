@@ -50,7 +50,7 @@ impl BarPrompt {
     pub fn of(id: StaticKey<Commands>) -> Option<Self> {
         if id == crate::commands::LINK {
             Some(Self::Link)
-        } else if id == crate::commands::COMMENT {
+        } else if id == crate::commands::COMMENT || id == crate::commands::COMMENT_SELECTION {
             Some(Self::Comment)
         } else {
             None
@@ -271,6 +271,30 @@ impl ProseUiState {
             }),
             TextValue::DefaultFont(..) => None,
         }
+    }
+
+    /// Where a key opens the page menu beside the selection (`CHROME-404`).
+    /// The point lies past the right end of the first line it covers, by the
+    /// gap of the mockup, at the top of that line. `None` when the layout
+    /// holds no line of the selection.
+    pub(crate) fn selection_side(&self) -> Option<Point<Px<View>>> {
+        let ((start, start_off), (end, end_off)) = self.selection()?;
+        let run = self.run_of(start)?;
+        let from = self.to_laid(start, start_off);
+        let to = if start == end {
+            self.to_laid(end, end_off)
+        } else {
+            run.len().as_end()
+        };
+        let first = run
+            .range_boxes(Span::<RunChar>::new(from, to.max(from)))
+            .into_iter()
+            .next()?;
+        let top = Px::<Doc>::new(first.y0 as f32);
+        let (page, piece) = self.fragment_at(start, top)?;
+        let corner = Point::new(Px::<Doc>::new(first.x1 as f32), top);
+        let at = self.to_screen(start, page, piece, corner);
+        Some(Point::new(at.x + ambre_commands::shared::MENU_GAP, at.y))
     }
 
     /// The top-centre of the selection's first line, on the canvas.

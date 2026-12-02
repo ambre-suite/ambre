@@ -4467,24 +4467,40 @@ body {
 .ambre-ctx-menu {
     position: fixed;
     z-index: 1001;
-    min-width: 184px;
+    /* The context menu of the shared chrome mockup: a popover of 252 px on
+       the surface, its rows an icon, a name and a chord (CHROME-403). Each
+       length takes the nearest token: the mockup's 11 px radius reads 12. */
+    min-width: 252px;
     margin: 0;
-    padding: var(--space-2);
+    padding: var(--space-3);
     list-style: none;
     font-family: var(--font-sans);
-    font-size: var(--font-body);
+    font-size: var(--font-ui);
     font-weight: 400;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-mid);
+    animation: ambre-ctx-in 0.09s ease-out;
+}
+
+@keyframes ambre-ctx-in {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 .ambre-ctx-item {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    padding: var(--space-3) var(--space-6);
+    padding: var(--space-3) var(--space-5);
     border-radius: var(--radius);
     color: var(--text);
     cursor: pointer;
@@ -4494,10 +4510,21 @@ body {
 
 .ambre-ctx-item:hover,
 .ambre-ctx-item:focus {
-    /* Neutral highlight: amber is reserved for the cell-selection signature,
-       not standard chrome interaction (cf. Google Sheets' grey menu hover). */
-    background: var(--border);
+    /* Neutral highlight on the sunken ground, as the mockup's rows. */
+    background: var(--surface-2);
     color: var(--text);
+}
+
+.ambre-ctx-disabled,
+.ambre-ctx-disabled:hover,
+.ambre-ctx-disabled:focus {
+    color: var(--text-faint);
+    background: none;
+    cursor: default;
+}
+
+.ambre-ctx-disabled .ambre-ctx-icon {
+    opacity: 0.55;
 }
 
 /* Leading icon column: a fixed gutter so labels align whether or not a given
@@ -4505,15 +4532,15 @@ body {
 .ambre-ctx-icon {
     display: inline-flex;
     align-items: center;
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
     color: var(--text-dim);
 }
 
 .ambre-ctx-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 .ambre-ctx-label {
@@ -4523,16 +4550,47 @@ body {
 /* Group divider between item clusters. */
 .ambre-ctx-sep {
     height: 1px;
-    margin: var(--space-2) var(--space-4);
+    margin: var(--space-2);
     background: var(--border);
 }
 
-/* Trailing keybinding chip in a menu row (menu-bar accelerators, toile-ui
-   SS5quinquies.E). Pushed to the right edge of the row so labels align left and
-   chords align right. */
+/* Trailing chord of a menu row, pushed to the right edge so labels align left
+   and chords align right. The mockup draws it as a key cap, faint, on the
+   surface, its lower border 2 px (CHROME-400). */
 .ambre-ctx-kbd {
     margin-left: auto;
     padding-left: var(--space-8);
+    white-space: nowrap;
+}
+
+.ambre-ctx-kbd .ambre-kbd {
+    font: var(--font-xs) ui-monospace, monospace;
+    color: var(--text-faint);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-sm);
+    padding: 0 var(--space-2);
+}
+
+/* The note the menu ends on (CHROME-402). It wraps to the width the rows
+   set, and never widens the menu. */
+.ambre-ctx-note {
+    box-sizing: border-box;
+    width: 0;
+    min-width: 100%;
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--border);
+    font-size: var(--font-xs);
+    color: var(--text-faint);
+}
+
+/* The head and the scrim of the phone sheet (CHROME-406): a desktop menu
+   floats and shows neither. */
+.ambre-ctx-sheet-head,
+.ambre-ctx-scrim {
+    display: none;
 }
 
 /* Shared keyboard-chord chip (ambre-chrome::Kbd). */
@@ -4662,12 +4720,88 @@ body {
         top: auto !important;
         bottom: 0 !important;
         min-width: 0;
+        max-height: 92%;
+        overflow: auto;
+        border: 0;
         border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-        padding: var(--space-4);
+        box-shadow: var(--shadow-high);
+        padding: 0 var(--space-4) var(--space-7);
+        font-size: var(--font-body);
+        animation: none;
     }
 
     .ambre-ctx-item {
-        padding: var(--space-6) var(--space-7);
+        gap: var(--space-6);
+        padding: var(--space-5);
+        border-radius: var(--radius-md);
+    }
+
+    /* The sheet ends on the note with no rule above it, as the mockup. */
+    .ambre-ctx-note {
+        border-top: 0;
+    }
+
+    /* A phone row names its command alone: no chord (CHROME-401). */
+    .ambre-ctx-kbd {
+        display: none;
+    }
+
+    /* The sheet of the mockup: a grab bar, the title and the count of the
+       selection, a close button, over a scrim (CHROME-406). */
+    .ambre-ctx-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: var(--scrim);
+    }
+
+    .ambre-ctx-sheet-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-4);
+        padding: 0 var(--space-3) var(--space-4);
+    }
+
+    /* The grab takes a line of its own, and draws its bar centred on it. */
+    .ambre-ctx-sheet-grab {
+        flex: 0 0 100%;
+        margin: var(--space-4) 0 var(--space-2);
+    }
+
+    .ambre-ctx-sheet-grab::before {
+        content: "";
+        display: block;
+        width: var(--space-20);
+        height: 5px;
+        margin: 0 auto;
+        border-radius: var(--radius-full);
+        background: var(--border-strong);
+    }
+
+    .ambre-ctx-sheet-title {
+        flex: 1 1 auto;
+        font-size: var(--font-body);
+    }
+
+    .ambre-ctx-sheet-count {
+        margin-left: var(--space-2);
+        font-size: var(--font-small);
+        font-weight: 500;
+        color: var(--text-faint);
+    }
+
+    .ambre-ctx-sheet-close {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius);
+        background: none;
+        color: var(--text-dim);
     }
 }
 

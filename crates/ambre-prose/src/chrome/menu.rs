@@ -1,26 +1,54 @@
 // ambre-prose/src/chrome/menu.rs
-// The page's context menu: the clipboard entries first, then the formatting
-// the context panel also holds, titled from the command table
-// (`PROSE-UI-227`, `CHROME-179`, `CHROME-182`). Built here so the shell only
+// The page's context menu lists the clipboard entries first. The actions on
+// the selection that the context panel also holds follow, titled from the
+// command table (`CHROME-179`, `CHROME-182`). Built here so the shell only
 // renders it (`ARCH-018`). Undo and redo live in the Ambre menu.
 
-use ambre_chrome::MenuEntry;
+use ambre_chrome::{MenuEntry, MenuNote};
 
-use crate::commands::{COMMANDS, CONTEXT_MENU, MENU_CLIPBOARD};
+use crate::commands::{COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS};
 
-/// The entries of the page's context menu, in menu order: the clipboard,
-/// a separator, then the formatting.
+/// Whether the page holds a selection the menu acts on, which picks the
+/// rows and the note of the menu (`CHROME-402`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuSelection {
+    /// A caret alone: the clipboard applies, and cut and copy show disabled.
+    Caret,
+    /// A selection of text: every row applies.
+    Text,
+}
+
+/// The entries of the page's context menu, in menu order. The clipboard
+/// comes first, then the marks and the link, then the comment and clearing
+/// the formatting. A separator closes each group, and the note ends the
+/// menu. A caret alone shows the clipboard alone, as the mockup does with
+/// nothing selected.
 #[must_use]
-pub fn context_entries() -> Vec<MenuEntry> {
-    let mut entries = Vec::with_capacity(CONTEXT_MENU.len() + 1);
-    for command in CONTEXT_MENU
-        .into_iter()
-        .filter_map(|id| ambre_commands::find(COMMANDS, id))
+pub fn context_entries(selection: MenuSelection) -> Vec<MenuEntry> {
+    let ids: &[_] = match selection {
+        MenuSelection::Text => &CONTEXT_MENU,
+        MenuSelection::Caret => &MENU_CLIPBOARD,
+    };
+    let mut entries = Vec::with_capacity(ids.len() + 3);
+    for command in ids
+        .iter()
+        .filter_map(|&id| ambre_commands::find(COMMANDS, id))
     {
-        entries.push(MenuEntry::command(command, &ambre_chrome::language()));
-        if Some(&command.id) == MENU_CLIPBOARD.last() {
+        let mut entry = MenuEntry::command_chorded(command, &ambre_chrome::language());
+        if let Some(icon) = super::icon_of(command) {
+            entry = entry.icon(icon);
+        }
+        if selection == MenuSelection::Caret && [CUT, COPY].contains(&command.id) {
+            entry = entry.disabled();
+        }
+        entries.push(entry);
+        if selection == MenuSelection::Text && MENU_GROUP_ENDS.contains(&command.id) {
             entries.push(MenuEntry::separator());
         }
     }
+    entries.push(MenuEntry::note(match selection {
+        MenuSelection::Text => MenuNote::AfterClipboard,
+        MenuSelection::Caret => MenuNote::ClipboardOnly,
+    }));
     entries
 }

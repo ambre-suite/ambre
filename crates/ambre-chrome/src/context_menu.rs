@@ -36,6 +36,36 @@ pub enum MenuEntry {
     Item(MenuItem),
     /// A horizontal divider between two groups of items.
     Separator,
+    /// The note the menu ends on (`CHROME-402`). Not focusable, and it
+    /// carries no command.
+    Note(MenuNote),
+}
+
+/// The note a context menu of a document page ends on, as the shared chrome
+/// mockup writes it (`CHROME-402`). The menu owns the words, so the three
+/// applications say the same thing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuNote {
+    /// Something is selected: the rows past the clipboard repeat the panel.
+    AfterClipboard,
+    /// Nothing is selected: the clipboard alone applies.
+    ClipboardOnly,
+}
+
+impl MenuNote {
+    /// The words a person reads at the foot of the menu.
+    fn words(self) -> &'static str {
+        match self {
+            Self::AfterClipboard => ambre_commands::tr!(
+                "After the clipboard, each row is also in the context panel.",
+                "Apr\u{e8}s le presse-papiers, chaque ligne est aussi dans le panneau contextuel."
+            ),
+            Self::ClipboardOnly => ambre_commands::tr!(
+                "Nothing selected: only the clipboard applies.",
+                "Rien de s\u{e9}lectionn\u{e9}\u{a0}: seul le presse-papiers s'applique."
+            ),
+        }
+    }
 }
 
 /// A selectable command row, with an optional leading icon and an optional
@@ -66,6 +96,28 @@ impl MenuItem {
     pub fn label(&self) -> &str {
         &self.label
     }
+
+    /// The icon the row leads with, if it carries one (`CHROME-400`).
+    #[must_use]
+    pub const fn icon(&self) -> Option<icondata::Icon> {
+        self.icon
+    }
+
+    /// Whether the row runs its command, or shows disabled (`CHROME-405`).
+    #[must_use]
+    pub const fn availability(&self) -> crate::Availability {
+        if self.disabled {
+            crate::Availability::Disabled
+        } else {
+            crate::Availability::Enabled
+        }
+    }
+
+    /// The chord the row ends on, if it shows one (`CHROME-400`).
+    #[must_use]
+    pub const fn shortcut(&self) -> Option<KeyBinding> {
+        self.shortcut
+    }
 }
 
 impl MenuEntry {
@@ -80,6 +132,18 @@ impl MenuEntry {
             shortcut: None,
             disabled: false,
         })
+    }
+
+    /// The entry for `command`, as [`MenuEntry::command`] makes it, with the
+    /// first chord the command declares as its trailing chip (`CHROME-400`).
+    /// A command with no chord shows none.
+    #[must_use]
+    pub fn command_chorded(command: &Command, locale: &Locale) -> Self {
+        let entry = Self::command(command, locale);
+        match command.keybindings.first() {
+            Some(binding) => entry.shortcut(*binding),
+            None => entry,
+        }
     }
 
     /// Attach a leading icon to an `Item` (no-op on a separator). The icon
@@ -117,6 +181,11 @@ impl MenuEntry {
     pub const fn separator() -> Self {
         Self::Separator
     }
+
+    /// The note the menu ends on (`CHROME-402`).
+    pub const fn note(note: MenuNote) -> Self {
+        Self::Note(note)
+    }
 }
 
 /// Context menu opened at a viewport point. `pos` is `Some(point)` to open,
@@ -130,6 +199,13 @@ pub fn ContextMenu(
     #[prop(into)]
     entries: Signal<Vec<MenuEntry>>,
     on_command: Callback<StaticKey<Commands>>,
+    /// The title of the selection, which the menu shows at its head as a
+    /// sheet on a phone (`CHROME-406`). With none, the sheet has no head.
+    #[prop(optional_no_strip)]
+    title: Option<Signal<String>>,
+    /// The count of the selection, shown after the title on a phone.
+    #[prop(optional_no_strip)]
+    count: Option<Signal<String>>,
 ) -> impl IntoView {
     let menu_ref = NodeRef::<html::Ul>::new();
     let focused = RwSignal::new(0usize);
@@ -262,7 +338,7 @@ pub fn ContextMenu(
             .iter()
             .filter_map(|e| match e {
                 MenuEntry::Item(item) => Some(item.command),
-                MenuEntry::Separator => None,
+                MenuEntry::Separator | MenuEntry::Note(_) => None,
             })
             .collect();
         // The inert flag for each item, parallel to `cmds`, so Enter/Space can
@@ -271,7 +347,7 @@ pub fn ContextMenu(
             .iter()
             .filter_map(|e| match e {
                 MenuEntry::Item(item) => Some(item.disabled),
-                MenuEntry::Separator => None,
+                MenuEntry::Separator | MenuEntry::Note(_) => None,
             })
             .collect();
         // Lowercased first chars for first-letter typeahead (WAI-ARIA menu pattern).
@@ -279,7 +355,7 @@ pub fn ContextMenu(
             .iter()
             .filter_map(|e| match e {
                 MenuEntry::Item(item) => Some(crate::menu::initial(&item.label)),
-                MenuEntry::Separator => None,
+                MenuEntry::Separator | MenuEntry::Note(_) => None,
             })
             .collect();
 
@@ -317,6 +393,10 @@ pub fn ContextMenu(
             .map(|e| match e {
                 MenuEntry::Separator => view! {
                     <li class="ambre-ctx-sep" role="separator"></li>
+                }
+                .into_any(),
+                MenuEntry::Note(note) => view! {
+                    <li class="ambre-ctx-note" role="presentation">{note.words()}</li>
                 }
                 .into_any(),
                 MenuEntry::Item(MenuItem {
@@ -363,7 +443,33 @@ pub fn ContextMenu(
             })
             .collect_view();
 
+        // The head of the sheet a phone shows: a grab bar, the title and
+        // the count of the selection, and a close button. The stylesheet
+        // hides it on a desktop, where the menu floats (`CHROME-406`).
+        let head = title.map(|title| {
+            let close = ambre_commands::tr!("Close", "Fermer");
+            view! {
+                <li class="ambre-ctx-sheet-head" role="presentation">
+                    <span class="ambre-ctx-sheet-grab" aria-hidden="true"></span>
+                    <span class="ambre-ctx-sheet-title">
+                        <b>{move || title.get()}</b>
+                        {count.map(|count| view! { <span class="ambre-ctx-sheet-count">{move || count.get()}</span> })}
+                    </span>
+                    <button
+                        type="button"
+                        class="ambre-ctx-sheet-close"
+                        aria-label=close
+                        title=close
+                        on:click=move |_| pos.set(None)
+                    >
+                        <Icon icon=icondata::LuX />
+                    </button>
+                </li>
+            }
+        });
+
         Some(view! {
+            <div class="ambre-ctx-scrim" aria-hidden="true"></div>
             <ul
                 node_ref=menu_ref
                 class="ambre-ctx-menu"
@@ -375,6 +481,7 @@ pub fn ContextMenu(
                 style:top=move || format!("{}px", menu_at.get().y.get())
                 on:keydown=on_keydown
             >
+                {head}
                 {items}
             </ul>
         })

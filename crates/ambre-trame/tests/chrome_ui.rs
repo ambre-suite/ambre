@@ -554,32 +554,48 @@ fn item_commands(
         .iter()
         .filter_map(|e| match e {
             ambre_chrome::MenuEntry::Item(item) => Some(item.command()),
-            ambre_chrome::MenuEntry::Separator => None,
+            ambre_chrome::MenuEntry::Separator | ambre_chrome::MenuEntry::Note(_) => None,
         })
         .collect()
 }
 
+/// `CHROME-215`, `CHROME-400`, `CHROME-402`: the cell menu lists the rows of
+/// the mockup in its three groups, each row with its icon. It ends on the
+/// note of a selection. A row shows the chord its command declares, and none
+/// for a command that declares none.
 #[wasm_bindgen_test]
 fn cell_menu_has_clipboard_and_merge() {
+    use ambre_chrome::MenuEntry;
     let entries =
         chrome::context_entries_for(chrome::CtxScope::Cell, chrome::SheetFilter::Unfiltered);
     let cmds = item_commands(&entries);
-    // Clipboard + merge are cell-only; structural + sort/filter are shared.
-    for expected in [
-        chrome::CUT,
-        chrome::COPY,
-        chrome::PASTE,
-        chrome::MERGE,
-        chrome::UNMERGE,
-    ] {
+    for expected in [chrome::CUT, chrome::COPY, chrome::PASTE, chrome::MERGE] {
         assert!(cmds.contains(&expected), "cell menu must list {expected:?}");
     }
-    // Separators group the entries (clipboard | structural | sort/filter | merge | freeze).
+    assert!(
+        !cmds.contains(&chrome::UNMERGE),
+        "the mockup lists no unmerge"
+    );
     let seps = entries
         .iter()
-        .filter(|e| matches!(e, ambre_chrome::MenuEntry::Separator))
+        .filter(|e| matches!(e, MenuEntry::Separator))
         .count();
-    assert_eq!(seps, 4, "cell menu has four group separators");
+    assert_eq!(
+        seps, 2,
+        "clipboard | rows and columns | sort, filter and merge"
+    );
+    for entry in &entries {
+        if let MenuEntry::Item(item) = entry {
+            assert!(item.icon().is_some(), "{:?} has an icon", item.command());
+            let declared = ambre_chrome::commands::find(chrome::COMMANDS, item.command())
+                .and_then(|c| c.keybindings.first().copied());
+            assert_eq!(item.shortcut(), declared, "{:?}", item.command());
+        }
+    }
+    assert!(matches!(
+        entries.last(),
+        Some(MenuEntry::Note(ambre_chrome::MenuNote::AfterClipboard))
+    ));
 }
 
 #[wasm_bindgen_test]

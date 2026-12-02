@@ -2401,16 +2401,18 @@ fn menu_opened_at() -> Option<(f64, f64)> {
         .map(|at| (f64::from(at.x.get()), f64::from(at.y.get())))
 }
 
-/// `TOILE-UI-422`, `TOILE-UI-423`: the context-menu key and `Shift+F10`
-/// open the menu at the lower-left corner of the selection's box. The
+/// `TOILE-UI-422`, `TOILE-UI-423`, `CHROME-404`: the context-menu key and
+/// `Shift+F10` open the menu beside the selection's box. It lies past the
+/// right edge by the gap of the mockup, at the top. The
 /// selection, the queue and the camera stay as they were. A plain `F10`
 /// and a key under `Ctrl` stay the browser's.
 #[test]
-fn the_menu_keys_open_the_menu_under_the_selection() {
+fn the_menu_keys_open_the_menu_beside_the_selection() {
     let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
     rig.view.selection = vec![eid("a"), eid("b")];
     let cam = rig.view.cam;
-    let corner = rig.screen(A.x0, B.y1);
+    let (right, top) = rig.screen(A.x1.max(B.x1), A.y0.min(B.y0));
+    let corner = (right + 10.0, top);
     menu_opened_at();
 
     assert!(rig.key(Key::ContextMenu, ModifierKeys::NONE));

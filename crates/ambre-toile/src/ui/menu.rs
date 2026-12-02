@@ -367,13 +367,16 @@ fn containing_frame(
 /// The context-menu rows for `scope`, as an ordered id list. A `None` is a
 /// separator. Pure and host-tested; the wasm entry builder maps each id to an
 /// iconed `MenuEntry`. A locked selection omits the entries that would move or
-/// remove it (`TOILE-UI-126`): cut, delete, duplicate and the four z-order moves.
+/// remove it (`TOILE-UI-126`): cut, delete, duplicate and the two z-order moves.
+/// Past the clipboard, the rows are those of the mockup (`CHROME-216`).
 pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     let mut ids: Vec<Option<StaticKey<Commands>>> = Vec::new();
 
     if scope.site == ClickSite::Canvas {
-        // Empty canvas: Paste + Select-All only.
-        ids.extend([Some(PASTE), Some(SELECT_ALL)]);
+        // Empty canvas: the clipboard alone, as the mockup draws it with
+        // nothing selected. The entry builder shows cut and copy disabled
+        // (`CHROME-216`).
+        ids.extend([Some(CUT), Some(COPY), Some(PASTE)]);
         return ids;
     }
     let multi = scope.multi();
@@ -381,61 +384,35 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     let framed = scope.framed == FrameHeld::Framed;
     let (any_locked, any_unlocked) = (scope.locks.any_locked(), scope.locks.any_unlocked());
 
-    // Clipboard: a locked selection keeps copy and paste, and drops the three
-    // that move or remove (`TOILE-UI-126`).
+    // Clipboard: a locked selection keeps copy and paste, and drops the cut
+    // that removes it (`TOILE-UI-126`).
     if any_locked {
         ids.extend([Some(COPY), Some(PASTE)]);
     } else {
-        ids.extend([
-            Some(CUT),
-            Some(COPY),
-            Some(PASTE),
-            Some(DUPLICATE),
-            Some(DELETE),
-        ]);
+        ids.extend([Some(CUT), Some(COPY), Some(PASTE)]);
+        // Duplicate and delete, the first group of the mockup.
+        ids.push(None);
+        ids.extend([Some(DUPLICATE), Some(DELETE)]);
     }
 
-    // Reactions.
+    // The arrangement, in the order of the mockup: the order, the grouping
+    // and the lock. A locked selection omits the order (`TOILE-UI-126`), and
+    // the grouping and the lock show the side that applies.
     ids.push(None);
-    ids.extend([
-        Some(REACT_THUMBSUP),
-        Some(REACT_HEART),
-        Some(REACT_CHECK),
-        Some(REACT_PARTY),
-        Some(REACT_CLEAR),
-    ]);
-
-    // Grouping (only the applicable side).
-    if multi || group {
-        ids.push(None);
-        if multi {
-            ids.push(Some(GROUP));
-        }
-        if group {
-            ids.push(Some(UNGROUP));
-        }
-    }
-
-    // Z-order: a locked selection omits all four (`TOILE-UI-126`).
     if !any_locked {
-        ids.push(None);
-        ids.extend([
-            Some(BRING_FRONT),
-            Some(FORWARD),
-            Some(BACKWARD),
-            Some(SEND_BACK),
-        ]);
+        ids.extend([Some(BRING_FRONT), Some(SEND_BACK)]);
     }
-
-    // Lock / unlock (only the applicable side).
-    if any_unlocked || any_locked {
-        ids.push(None);
-        if any_unlocked {
-            ids.push(Some(LOCK));
-        }
-        if any_locked {
-            ids.push(Some(UNLOCK));
-        }
+    if multi {
+        ids.push(Some(GROUP));
+    }
+    if group {
+        ids.push(Some(UNGROUP));
+    }
+    if any_unlocked {
+        ids.push(Some(LOCK));
+    }
+    if any_locked {
+        ids.push(Some(UNLOCK));
     }
 
     // Align and distribute: below two boxes there is no reference edge, below
@@ -787,7 +764,58 @@ mod tests {
             .into_iter()
             .flatten()
             .collect();
-        assert_eq!(empty, [PASTE, SELECT_ALL]);
+        assert_eq!(empty, [CUT, COPY, PASTE], "the clipboard alone");
+    }
+
+    /// `CHROME-216`: over a lone unlocked element, the menu lists the rows of
+    /// the mockup in its groups. The clipboard comes first, then duplicate and
+    /// delete, then the order and the lock. Group joins two elements or more,
+    /// so a lone shape shows none. No reaction and no single step shows.
+    #[test]
+    fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
+        let dv = viewport(vec![elem(
+            "a",
+            ElementKind::Sticky,
+            r(0.0, 0.0, 10.0, 10.0),
+            crate::message::LockState::Unlocked,
+        )]);
+        let scope = ctx_scope_for(&[eid("a")], None, &els(&dv), &[], &dv);
+        assert_eq!(
+            context_menu_ids(&scope),
+            [
+                Some(CUT),
+                Some(COPY),
+                Some(PASTE),
+                None,
+                Some(DUPLICATE),
+                Some(DELETE),
+                None,
+                Some(BRING_FRONT),
+                Some(SEND_BACK),
+                Some(LOCK),
+            ]
+        );
+        let dv = viewport(vec![
+            elem(
+                "a",
+                ElementKind::Sticky,
+                r(0.0, 0.0, 10.0, 10.0),
+                crate::message::LockState::Unlocked,
+            ),
+            elem(
+                "b",
+                ElementKind::Sticky,
+                r(20.0, 0.0, 30.0, 10.0),
+                crate::message::LockState::Unlocked,
+            ),
+        ]);
+        let scope = ctx_scope_for(&[eid("a"), eid("b")], None, &els(&dv), &[], &dv);
+        let ids: Vec<Option<StaticKey<Commands>>> = context_menu_ids(&scope);
+        assert_eq!(
+            ids.get(7..11),
+            Some(&[Some(BRING_FRONT), Some(SEND_BACK), Some(GROUP), Some(LOCK)][..]),
+            "a pair adds group between the order and the lock"
+        );
     }
 
     /// `TOILE-UI-150`: where two frames hold the selection, the entries
@@ -1415,17 +1443,7 @@ mod tests {
         let scope = ctx_scope_for(&[eid("a")], None, &els(&dv), &[], &dv);
         let ids: Vec<StaticKey<Commands>> =
             context_menu_ids(&scope).into_iter().flatten().collect();
-        for kept in [
-            CUT,
-            COPY,
-            PASTE,
-            DUPLICATE,
-            DELETE,
-            BRING_FRONT,
-            FORWARD,
-            BACKWARD,
-            SEND_BACK,
-        ] {
+        for kept in [CUT, COPY, PASTE, DUPLICATE, DELETE, BRING_FRONT, SEND_BACK] {
             assert!(ids.contains(&kept), "{kept:?} must stay when unlocked");
         }
     }

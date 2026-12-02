@@ -2192,3 +2192,123 @@ fn an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content() {
     );
     root.remove();
 }
+
+/// A row of the context menu shows the icon of its command, its name, then
+/// the first chord the command declares (`CHROME-400`). A command with no
+/// chord shows none. The menu ends on its note, which takes no focus and
+/// runs nothing (`CHROME-402`). The head of the phone sheet names the
+/// selection, and its close button closes the menu (`CHROME-406`). The
+/// stylesheet shows that head on a phone alone.
+#[wasm_bindgen_test]
+async fn a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note() {
+    const CHORDS: &[ambre_commands::KeyBinding] = &[ambre_commands::KeyBinding::primary(
+        ambre_commands::KeyChar::B,
+    )];
+    let owner = Owner::new();
+    owner.set();
+    let pos = RwSignal::new(None::<ambre_core::Point<ambre_core::Px<ambre_core::Css>>>);
+    let command = |id: &'static str, en: &'static str, keybindings| ambre_commands::Command {
+        id: StaticKey::<Commands>::new(id),
+        title: ambre_commands::TitleWords { en, fr: en },
+        icon: None,
+        keybindings,
+        category: StaticKey::<Categories>::new("test"),
+        home: ambre_commands::Home::ContextPanel,
+        description: None,
+    };
+    let bold = command("test.bold", "Bold", CHORDS);
+    let link = command("test.link", "Link", &[]);
+    let en = ambre_commands::Locale::En;
+    let entries = vec![
+        MenuEntry::command_chorded(&bold, &en).icon(icondata::LuPlus),
+        MenuEntry::command_chorded(&link, &en).icon(icondata::LuMinus),
+        MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard),
+    ];
+    let title = Signal::stored("Selection".to_owned());
+    let count = Signal::stored("4 words".to_owned());
+    let ran = RwSignal::new(Vec::<StaticKey<Commands>>::new());
+    let root = mount_in_container(move || {
+        view! {
+            <ContextMenu
+                pos=pos
+                entries=entries
+                on_command=Callback::new(move |id| ran.update(|r| r.push(id)))
+                title=Some(title)
+                count=Some(count)
+            />
+        }
+    });
+    pos.set(Some(css_point(10.0, 10.0)));
+    leptos::task::tick().await;
+    let menu = root.query_selector(".ambre-ctx-menu").unwrap().unwrap();
+    let items = menu.query_selector_all(".ambre-ctx-item").unwrap();
+    assert_eq!(items.length(), 2);
+    let row = |i: u32| {
+        items
+            .item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+    };
+    let parts = |el: &web_sys::Element| -> Vec<String> {
+        let kids = el.children();
+        (0..kids.length())
+            .filter_map(|i| kids.item(i))
+            .map(|k| k.class_name())
+            .collect()
+    };
+    assert_eq!(
+        parts(&row(0)),
+        ["ambre-ctx-icon", "ambre-ctx-label", "ambre-ctx-kbd"],
+        "the icon, the name, then the chord"
+    );
+    let chord = row(0).query_selector(".ambre-ctx-kbd").unwrap().unwrap();
+    assert_eq!(
+        chord.text_content().unwrap(),
+        ambre_commands::KeyBinding::primary(ambre_commands::KeyChar::B).to_string()
+    );
+    assert_eq!(
+        parts(&row(1)),
+        ["ambre-ctx-icon", "ambre-ctx-label"],
+        "no chord for a command that declares none"
+    );
+    let last = menu.last_element_child().unwrap();
+    assert_eq!(last.class_name(), "ambre-ctx-note");
+    assert_eq!(
+        last.text_content().unwrap(),
+        "After the clipboard, each row is also in the context panel."
+    );
+    assert!(
+        last.get_attribute("data-idx").is_none(),
+        "the note takes no focus"
+    );
+    last.dyn_ref::<web_sys::HtmlElement>().unwrap().click();
+    leptos::task::tick().await;
+    assert!(ran.get_untracked().is_empty(), "the note runs nothing");
+
+    let head = menu
+        .query_selector(".ambre-ctx-sheet-head")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        head.query_selector(".ambre-ctx-sheet-title")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap(),
+        "Selection4 words"
+    );
+    head.query_selector(".ambre-ctx-sheet-close")
+        .unwrap()
+        .unwrap()
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    leptos::task::tick().await;
+    assert!(
+        pos.get_untracked().is_none(),
+        "the close button closes the menu"
+    );
+    assert!(root.query_selector(".ambre-ctx-menu").unwrap().is_none());
+    root.remove();
+}
