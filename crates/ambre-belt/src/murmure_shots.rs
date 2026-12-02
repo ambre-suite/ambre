@@ -1475,13 +1475,15 @@ pub(crate) mod tests {
                 phone_channel_shots(&c, &mockup, &dir, &mut written).await;
             }
         }
-        screen_shots(&c, &mockup, &dir, &mut written).await;
-        // The call of ten others comes last: it is the heaviest state, and a failure there
-        // leaves every other shot written. The share stops, so the filled call shows its grid.
+        // The call of ten others comes after every state of the call. It is the heaviest, and a
+        // failure there leaves the other shots of the call written. The share stops, so the
+        // filled call shows its grid. The screen that creates a space loads the page again, which
+        // leaves the call, so it comes after.
         open(&c.me, "design").await;
         press_header(&c.ines, ".murmure-call-share").await;
         share_pressed(&c.ines, "false").await;
         twenty_shots(&c, &crowd, &mockup, &dir, &mut written).await;
+        screen_shots(&c, &mockup, &dir, &mut written).await;
         println!(
             "MURMURE-SHOTS {}",
             json!({ "dir": dir.display().to_string(), "app": written })
