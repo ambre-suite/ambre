@@ -579,9 +579,9 @@ pub fn reply_count(replies: Count<crate::message::Replies>) -> String {
 }
 
 /// The words of the root of a thread at the head of its pane: its header,
-/// its body and its files (`MURMURE-798`). It shows no reaction, and no
+/// its body and its files (`MURMURE-806`). It shows no reaction, and no
 /// summary of the thread the pane shows. The second words count its replies
-/// (`MURMURE-799`), read from its thread, else from the `listed` replies.
+/// (`MURMURE-807`), read from its thread, else from the `listed` replies.
 pub fn root_words(
     root: &MessageView,
     listed: Count<crate::message::Replies>,

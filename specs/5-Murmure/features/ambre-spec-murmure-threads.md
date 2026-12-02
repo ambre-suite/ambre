@@ -74,8 +74,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-798` | `OBS` | An open thread MUST show its root at the head of its replies: its header, its body and its files, with no reaction and no summary of the thread. | this spec section 3, the pane; `features/ambre-spec-murmure-layout.md section 3`, the thread pane | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- the root above the replies, no count in the accent, one avatar for the reply's author, and a thread with no reply listed showing its root alone | none | verified |
-| `MURMURE-799` | `OBS` | Under the root, a divider MUST count the replies of the thread, in place of the day divider of the first reply. | this spec section 3, the pane; `MURMURE-106`; `MURMURE-749` | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- one faint label, `2 replies`, between the root and the first reply, and no day | none | verified |
+| `MURMURE-806` | `OBS` | An open thread MUST show its root at the head of its replies: its header, its body and its files, with no reaction and no summary of the thread. | this spec section 3, the pane; `features/ambre-spec-murmure-layout.md section 3`, the thread pane | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- the root above the replies, no count in the accent, one avatar for the reply's author, and a thread with no reply listed showing its root alone | none | verified |
+| `MURMURE-807` | `OBS` | Under the root, a divider MUST count the replies of the thread, in place of the day divider of the first reply. | this spec section 3, the pane; `MURMURE-106`; `MURMURE-749` | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- one faint label, `2 replies`, between the root and the first reply, and no day | none | verified |
 
 * **Budget.** a thread head is a small read per visible root, inside the memory rows of
   `ambre-spec-budgets.md section 6`.
@@ -111,8 +111,8 @@ canvas of its own (`MURMURE-420`, `MURMURE-421`). Reactions, attachments, edits 
 there as in the channel, with no second renderer (`MURMURE-485`).
 
 **The pane.** The root heads the replies, as the channel draws it but bare: no reaction, and no
-summary of the thread the pane already shows (`MURMURE-798`). A divider under it counts the replies
-in the words of that summary, in place of the day of the first reply (`MURMURE-799`). The count is
+summary of the thread the pane already shows (`MURMURE-806`). A divider under it counts the replies
+in the words of that summary, in place of the day of the first reply (`MURMURE-807`). The count is
 the one the root reads from its thread, else the replies the pane lists. A thread with no reply
 yet shows its root alone, so the member sees what they answer.
 

@@ -1418,7 +1418,7 @@ impl MurmureView {
         let lists = lists.borrow();
         let empty = MessageList::default();
         let list = self.shown(&lists.conversations, pane).unwrap_or(&empty);
-        // A thread shows its root at the head of its replies (`MURMURE-798`).
+        // A thread shows its root at the head of its replies (`MURMURE-806`).
         let root = match (self.region, pane) {
             (Region::Thread, MurmurePane::Thread { channel, root }) => lists
                 .conversations

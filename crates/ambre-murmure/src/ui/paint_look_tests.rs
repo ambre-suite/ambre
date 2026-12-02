@@ -445,7 +445,7 @@ fn all_runs(surface: &RecordingSurface) -> Vec<(f64, usize)> {
     runs
 }
 
-/// `MURMURE-798`, `MURMURE-799`: a thread paints its root at the head of its
+/// `MURMURE-806`, `MURMURE-807`: a thread paints its root at the head of its
 /// replies, with no summary of the thread it heads. A divider under it counts
 /// the replies in place of the day. A thread with no reply listed shows its
 /// root alone, under no divider.

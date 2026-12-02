@@ -290,7 +290,7 @@ pub struct Shown<'a> {
     /// with no age.
     pub calendar: Option<Calendar<'a>>,
     /// The root of the thread the list holds, at the head of its replies
-    /// (`MURMURE-798`). `None` in a channel.
+    /// (`MURMURE-806`). `None` in a channel.
     pub root: Option<&'a crate::message::MessageView>,
 }
 
@@ -491,7 +491,7 @@ struct Above {
     /// row, nothing above any other.
     lead: Px<View>,
     /// The root of a thread over its first reply, whose divider then counts
-    /// the replies (`MURMURE-798`, `MURMURE-799`).
+    /// the replies (`MURMURE-806`, `MURMURE-807`).
     root: Option<Box<RowWords>>,
 }
 
@@ -762,7 +762,7 @@ pub fn paint_list<S: DrawSurface>(
     let days = shown.calendar.map(Days::of);
     let pics = shown.pictures;
     // The root of a thread heads its replies, and the divider under it
-    // counts them in place of the day (`MURMURE-798`, `MURMURE-799`).
+    // counts them in place of the day (`MURMURE-806`, `MURMURE-807`).
     let listed = rows.iter().filter(|row| row.message().is_some()).fold(
         ambre_core::Count::<crate::message::Replies>::ZERO,
         |n, _| n.incremented(),
@@ -957,7 +957,7 @@ pub fn paint_list<S: DrawSurface>(
 }
 
 /// Paint the root of a thread, its top at `top`: its body grounds, then the
-/// row as the list draws it (`MURMURE-798`).
+/// row as the list draws it (`MURMURE-806`).
 fn paint_root<S: DrawSurface>(
     pen: Pen<'_, S>,
     words: &RowWords,

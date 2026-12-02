@@ -186,10 +186,10 @@ pub fn ChannelHeader(
     }
 }
 
-/// The header of the thread pane, over its canvas (`MURMURE-796`). It reads
+/// The header of the thread pane, over its canvas (`MURMURE-804`). It reads
 /// `Thread` in bold, then a middle dot and `#name` of its channel in a
 /// faint ink. A close at its right end goes back to the channel at the
-/// root, as Escape in the thread does (`MURMURE-797`, `MURMURE-168`). The stylesheet shows it over
+/// root, as Escape in the thread does (`MURMURE-805`, `MURMURE-168`). The stylesheet shows it over
 /// the desktop width alone, where the thread docks beside the channel.
 #[component]
 pub fn ThreadHeader(
