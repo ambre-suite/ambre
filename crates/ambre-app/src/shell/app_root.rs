@@ -599,6 +599,7 @@ fn DocProperties(
                     icon=icondata::LuSlidersVertical
                     label=Signal::stored(ambre_chrome::commands::tr!("Document properties", "Propri\u{e9}t\u{e9}s du document").to_owned())
                     class="ambre-doc-props"
+                    look=ambre_chrome::IconLook::Ghost
                     on_press=Callback::new(move |()| fold.set(ambre_chrome::Fold::Open))
                 />
             }
