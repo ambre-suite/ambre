@@ -110,7 +110,7 @@ pub fn ChannelHeader(
     let (name, topic) = (relay.channel_name(), relay.channel_topic());
     let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
     // A space that waits for its first channel names itself in place of the channel
-    // (`MURMURE-814`).
+    // (`MURMURE-824`).
     let ready = relay.ready_space();
     let members_open = move || matches!(pane.get(), MurmurePane::Members { .. });
     let toggle_members = move |()| {
@@ -526,7 +526,7 @@ pub struct MurmureRelay {
     pub space: RwSignal<Option<Id<Space>>>,
     /// The tab of the bar of the phone (`MURMURE-717`).
     pub tab: RwSignal<PhoneTab>,
-    /// The view of the `Unread` shortcut: every channel, or the unread ones (`MURMURE-810`).
+    /// The view of the `Unread` shortcut: every channel, or the unread ones (`MURMURE-820`).
     pub narrowing: RwSignal<Narrowing>,
     /// When the open call message of each channel was written, which the line under the entry
     /// of the channel shown counts from (`MURMURE-763`).
@@ -1950,10 +1950,10 @@ pub fn ChannelList(
     }
 }
 
-/// The three shortcuts that head the channel list (`MURMURE-808`). `Unread` counts the channels
-/// of the space shown with unread messages (`MURMURE-809`), and a press narrows the list to them
-/// (`MURMURE-810`). `Followed threads` and `Bookmarks` open no view yet (`MURMURE-811`). No press
-/// sends anything (`MURMURE-812`).
+/// The three shortcuts that head the channel list (`MURMURE-818`). `Unread` counts the channels
+/// of the space shown with unread messages (`MURMURE-819`), and a press narrows the list to them
+/// (`MURMURE-820`). `Followed threads` and `Bookmarks` open no view yet (`MURMURE-821`). No press
+/// sends anything (`MURMURE-822`).
 #[component]
 pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
     let shown_space = relay.shown_space();

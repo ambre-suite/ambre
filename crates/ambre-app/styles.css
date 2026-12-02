@@ -1401,8 +1401,8 @@ body {
 
 /* The Murmure channel list (the Murmure layout spec): one section per group,
    one row per channel, its icon first and its counts at the end. */
-/* The three shortcuts over the groups (`MURMURE-808`), in the look of an entry. `Unread`
-   pressed narrows the list (`MURMURE-810`); the two others wait for their view. */
+/* The three shortcuts over the groups (`MURMURE-818`), in the look of an entry. `Unread`
+   pressed narrows the list (`MURMURE-820`); the two others wait for their view. */
 .murmure-shortcuts {
     display: grid;
     gap: 1px;
@@ -1421,7 +1421,7 @@ body {
 }
 
 /* The card of a space that waits for its first channel, over the canvas of the channel
-   (`MURMURE-813`): the mark, the name, a line, then the two controls of the space. */
+   (`MURMURE-823`): the mark, the name, a line, then the two controls of the space. */
 .murmure-ready {
     position: absolute;
     inset: 0;
@@ -1892,7 +1892,7 @@ body {
     gap: var(--space-1);
 }
 
-/* The ready card of a space leaves no control of a channel (`MURMURE-814`). */
+/* The ready card of a space leaves no control of a channel (`MURMURE-824`). */
 .murmure-channel-tools[hidden] {
     display: none;
 }
@@ -2117,14 +2117,77 @@ body {
     color: var(--error);
 }
 
-.murmure-call-refusal {
-    font-size: var(--font-xs);
+/* The pill of a call in the header of its channel, as the Murmure calls mockup draws it: the
+   time beside a live dot, mute, the camera, the share, the fill, the people and a red Leave,
+   on a faint tint of the success ink (the Murmure calls spec, the call controls). */
+.murmure-call-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--success) 16%, var(--surface));
+}
+
+.murmure-call-clock {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-3) 0 var(--space-4);
+    color: var(--success);
+    font-size: var(--font-ui);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.murmure-call-clock::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+}
+
+.murmure-call-pill .ambre-icon-button {
+    width: var(--control-lg);
+    height: var(--control-lg);
+    border-radius: var(--radius-md);
+}
+
+/* A muted microphone reads in the ink of an error, on no ground. */
+.murmure-call-pill .ambre-icon-button.murmure-call-mute[aria-pressed="true"] {
+    background: transparent;
     color: var(--error);
 }
 
-.murmure-call-ringing,
-.murmure-call-unanswered {
+/* The people button counts the participants under its icon. */
+.murmure-call-count {
+    position: absolute;
+    right: var(--space-1);
+    bottom: var(--space-1);
     font-size: var(--font-xs);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text-dim);
+}
+
+.murmure-call-pill .ambre-icon-button.murmure-call-leave,
+.murmure-call-pill .ambre-icon-button.murmure-call-leave:hover {
+    display: inline-flex;
+    gap: var(--space-3);
+    width: auto;
+    height: var(--control);
+    margin-left: var(--space-2);
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-md);
+    background: var(--error);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.murmure-call-pill .ambre-icon-button.murmure-call-leave > svg {
+    width: var(--icon);
+    height: var(--icon);
 }
 
 /* The alert of a call that rings on the page (the Murmure calls spec, the ring). It floats

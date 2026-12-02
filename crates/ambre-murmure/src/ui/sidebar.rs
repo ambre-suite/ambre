@@ -763,7 +763,7 @@ impl PhoneTab {
 }
 
 /// Whether the channel list shows every channel, or the channels with unread messages alone:
-/// the view of the `Unread` shortcut (`MURMURE-810`).
+/// the view of the `Unread` shortcut (`MURMURE-820`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Narrowing {
     /// Every channel of the space shown.
@@ -793,7 +793,7 @@ impl Narrowing {
     }
 
     /// The sections this view draws. The unread view keeps each channel with activity and the
-    /// channel `shown`, and leaves out a section it empties (`MURMURE-810`).
+    /// channel `shown`, and leaves out a section it empties (`MURMURE-820`).
     #[must_use]
     pub fn narrow(
         self,
@@ -816,7 +816,7 @@ impl Narrowing {
 }
 
 /// A count of the channels with unread messages, which the `Unread` shortcut shows:
-/// `Count<UnreadChannels>` (`MURMURE-809`).
+/// `Count<UnreadChannels>` (`MURMURE-819`).
 pub enum UnreadChannels {}
 
 impl ambre_core::NarrowCount for UnreadChannels {
@@ -824,7 +824,7 @@ impl ambre_core::NarrowCount for UnreadChannels {
         ambre_core::StaticKey::new("UnreadChannels");
 }
 
-/// The channels of `sections` with activity past the read cursor of the user (`MURMURE-809`).
+/// The channels of `sections` with activity past the read cursor of the user (`MURMURE-819`).
 #[must_use]
 pub fn unread_channels(sections: &[SidebarSection]) -> ambre_core::Count<UnreadChannels> {
     ambre_core::Count::<UnreadChannels>::of(
@@ -1893,7 +1893,7 @@ mod tests {
         assert_eq!(labels, ["Channels", "Direct messages", "Search"]);
     }
 
-    /// `MURMURE-809`, `MURMURE-810`: the count reads the channels with activity, and the
+    /// `MURMURE-819`, `MURMURE-820`: the count reads the channels with activity, and the
     /// unread view keeps them and the channel shown. It leaves out a section it empties, and
     /// the whole view keeps every channel.
     #[test]

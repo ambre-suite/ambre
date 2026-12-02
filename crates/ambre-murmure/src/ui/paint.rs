@@ -405,7 +405,7 @@ const MENTION_GROUND: ambre_core::Bounded<ambre_core::Opacity> =
 /// The outline of `rect` with corners of `corner`, as four arcs and four
 /// sides. A corner wider than half a side is clamped to it, so a square
 /// with half its side for a corner is a circle.
-fn rounded(rect: Rect, corner: Px<Surface>) -> BezPath {
+pub(crate) fn rounded(rect: Rect, corner: Px<Surface>) -> BezPath {
     let r = corner
         .get()
         .min(rect.width() / 2.0)
@@ -430,7 +430,7 @@ fn rounded(rect: Rect, corner: Px<Surface>) -> BezPath {
 
 /// Fill `rect` with corners of `corner` in `ground`, and draw its border in
 /// `border` when given.
-fn fill_rounded<S: DrawSurface>(
+pub(crate) fn fill_rounded<S: DrawSurface>(
     surface: &mut S,
     rect: Rect,
     corner: Px<Surface>,
