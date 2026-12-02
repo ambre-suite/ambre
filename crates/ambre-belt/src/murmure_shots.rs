@@ -422,14 +422,10 @@ pub(crate) mod tests {
             "Review on Thursday.",
         ] {
             // Each message shows in Lea's list before the next one is typed, so no two
-            // drafts merge. The first message after a join is lost now and then, and the
-            // seed then sends it once more and says so.
+            // drafts merge. The first one may leave before the open of the channel ends,
+            // and waits for it (`MURMURE-838`).
             send(&c.lea, CHANNEL, text).await;
-            if !shows(&c.lea, CHANNEL, text, ROSTER_WAIT).await {
-                eprintln!("SEED-LOST {text:?} never showed in the list of its author; sent again");
-                send(&c.lea, CHANNEL, text).await;
-                focus_message(&c.lea, CHANNEL, text).await;
-            }
+            focus_message_within(&c.lea, CHANNEL, text, ROSTER_WAIT).await;
         }
         wait_unread(&c.me, "roadmap", 4).await;
         // #incidents: two mentions of the user.
