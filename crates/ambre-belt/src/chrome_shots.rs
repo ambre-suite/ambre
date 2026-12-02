@@ -103,8 +103,9 @@ pub(crate) mod tests {
     /// status bar counts them once each import has landed.
     const LETTER_PARAGRAPHS: [&str; 2] = ["5 paragraphs", "12 paragraphs"];
 
-    /// The figures of the letter the status bar reads once it is whole.
-    const LETTER_FIGURES: [&str; 2] = ["312 words", "2 pages"];
+    /// The figures of the letter the status bar reads once it is whole, the
+    /// caret on the first of its two pages.
+    const LETTER_FIGURES: [&str; 2] = ["312 words", "page 1 of 2"];
 
     /// The tabs of the mockup's workbook, in their order. The first is the
     /// sheet the mockup draws.
@@ -411,7 +412,7 @@ pub(crate) mod tests {
         (at.0 - seeded.0 + centre.0, at.1 - seeded.1 + centre.1)
     }
 
-    /// Polls until the status bar reads `figure`, such as `2 pages`. Answers
+    /// Polls until the status bar reads `figure`, such as `page 1 of 2`. Answers
     /// whether it did.
     async fn counted(page: &Page, figure: &str) -> bool {
         let figure = Value::String(figure.to_owned());
