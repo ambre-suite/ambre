@@ -214,8 +214,9 @@ fn ShellHeader(
     #[prop(optional)]
     booted: Option<DocType>,
     /// Whether the document holds a selection, and the fold of its context
-    /// panel. A phone offers the properties of the document while nothing is
-    /// selected (`CHROME-265`). A page with no panel passes neither.
+    /// panel. The header offers the properties of the document while nothing
+    /// is selected and the panel is folded (`CHROME-265`). A page with no
+    /// panel passes neither.
     #[prop(optional_no_strip)]
     properties: Option<(
         Signal<ambre_chrome::Selection>,
@@ -576,10 +577,10 @@ fn HeaderPeers(
     }
 }
 
-/// The button that opens the properties of the document, on a phone while
-/// nothing is selected (`CHROME-265`). It opens the context panel, which
-/// shows the document when nothing is selected. The stylesheet hides it from
-/// the tablet width up.
+/// The button that opens the properties of the document, while nothing is
+/// selected and the context panel is folded to its rail (`CHROME-265`). It
+/// opens the panel, which shows the document when nothing is selected. No
+/// width decides it, so a wider window only adds (`CHROME-031`).
 #[component]
 fn DocProperties(
     selection: Signal<ambre_chrome::Selection>,
@@ -587,7 +588,9 @@ fn DocProperties(
     current_doc: RwSignal<Option<Id<Document>>>,
 ) -> impl IntoView {
     let shown = move || {
-        current_doc.with(Option::is_some) && selection.get() == ambre_chrome::Selection::Empty
+        current_doc.with(Option::is_some)
+            && selection.get() == ambre_chrome::Selection::Empty
+            && fold.get() == ambre_chrome::Fold::Rail
     };
     move || {
         shown().then(|| {
@@ -2399,15 +2402,17 @@ mod tests {
             "{title}"
         );
         assert!(!title.contains("Alice"), "{title}");
-        // The properties of the document are a phone's alone.
+        // The open panel shows the document, so no button repeats it.
+        h.fold.set(ambre_chrome::Fold::Open);
+        leptos::task::tick().await;
         assert!(!h.shown(".ambre-doc-props"));
         h.frame.remove();
     }
 
     /// A phone header drops the search field of a document, its sync state
-    /// and Share (`CHROME-266`). While nothing is selected it shows the
-    /// properties of the document, whose press opens the context panel
-    /// (`CHROME-265`).
+    /// and Share (`CHROME-266`). While nothing is selected and the panel is
+    /// folded, it shows the properties of the document. A press opens the
+    /// context panel (`CHROME-265`).
     #[wasm_bindgen_test]
     async fn a_phone_header_drops_search_and_share_and_offers_the_properties() {
         use wasm_bindgen::JsCast as _;
@@ -2425,6 +2430,8 @@ mod tests {
             .click();
         leptos::task::tick().await;
         assert_eq!(h.fold.get_untracked(), ambre_chrome::Fold::Open);
+        assert!(!h.shown(".ambre-doc-props"), "the open panel hides it");
+        h.fold.set(ambre_chrome::Fold::Rail);
         h.selection.set(ambre_chrome::Selection::Held);
         leptos::task::tick().await;
         assert!(!h.shown(".ambre-doc-props"), "a selection hides it");

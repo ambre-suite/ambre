@@ -381,8 +381,8 @@ body {
     margin-left: calc(-1 * var(--space-4));
 }
 
-/* The properties of the document, on a phone with nothing selected
-   (`CHROME-265`). */
+/* The properties of the document, while nothing is selected and the panel
+   is folded (`CHROME-265`). */
 .ambre-doc-props {
     appearance: none;
     display: grid;
@@ -4118,6 +4118,15 @@ body {
     display: none;
 }
 
+/* A phone drops the search field of a document, its sync state and Share
+   (`CHROME-266`); a tablet restores them below. The Ambre menu still offers
+   the palette. */
+.ambre-header:has(.ambre-doc-name) .ambre-command-search,
+.ambre-header:has(.ambre-doc-name) .ambre-sync,
+.ambre-primary-button {
+    display: none;
+}
+
 /* A phone folds the palette field to its icon (`CHROME-240`). The Ambre menu
    offers the palette at every width (`CHROME-169`). Share and the brand keep
    their icons. A tablet restores each one below. */
@@ -4146,14 +4155,6 @@ body {
     .ambre-header {
         gap: var(--space-4);
         padding: 0 var(--space-5);
-    }
-
-    /* A phone drops the search field of a document, its sync state and
-       Share (`CHROME-266`). The Ambre menu still offers the palette. */
-    .ambre-header:has(.ambre-doc-name) .ambre-command-search,
-    .ambre-header:has(.ambre-doc-name) .ambre-sync,
-    .ambre-primary-button {
-        display: none;
     }
 
     .ambre-header .ambre-doc-name {
@@ -4193,8 +4194,13 @@ body {
         background: var(--surface-2);
     }
 
-    .ambre-doc-props {
-        display: none;
+    .ambre-header:has(.ambre-doc-name) .ambre-command-search {
+        display: flex;
+    }
+
+    .ambre-header:has(.ambre-doc-name) .ambre-sync,
+    .ambre-primary-button {
+        display: inline-flex;
     }
 
     .ambre-command-search-label,
