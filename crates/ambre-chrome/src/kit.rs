@@ -125,8 +125,8 @@ pub(crate) struct LabelledButton {
     pub on_click: Callback<()>,
 }
 
-/// A button that shows an icon, a label and, at its end, its chord: the one
-/// body of a labelled command and of a view toggle of the status bar.
+/// A button that shows an icon, a label and, at its end, its chord. It is
+/// the one body of a labelled command, a view toggle and a zoom fit row.
 pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
     let LabelledButton {
         class,
