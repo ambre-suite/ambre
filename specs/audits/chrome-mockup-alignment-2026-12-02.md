@@ -179,10 +179,10 @@ below stays in the mockup.
 
 ### 4.1 No registry entry and no roadmap row
 
-| Command | Application | Where the mockup shows it |
-| :--- | :--- | :--- |
-| Chart of the selection | Trame | the Actions section of the context panel, desktop and the phone format sheet. The open row "Trame's creation bar offers a chart, a picture and a comment" inserts a chart from the creation bar, which is a different command |
-| Page margins, Page format | Toile | the palette. A board has no page |
+| Command | Application | Where the mockup shows it | Ruling |
+| :--- | :--- | :--- | :--- |
+| Chart of the selection | Trame | the Actions section of the context panel, desktop and the phone format sheet. The open row "Trame's creation bar offers a chart, a picture and a comment" inserts a chart from the creation bar, which is a different command | 6.1 |
+| Page margins, Page format | Toile | the palette. A board has no page | 6.2 |
 
 ### 4.2 Homed outside the palette, with no palette row
 
@@ -190,23 +190,23 @@ The palette lists the table of the application alone (`CHROME-008`). These comma
 control of the shell, or an open row promises their menu row, but no table and no row puts them in
 the palette.
 
-| Command | Where it is homed today | Where the mockup shows it |
-| :--- | :--- | :--- |
-| Show the panel (`Ctrl+.`) | a button of the panel head and of the rail, `crates/ambre-chrome/src/context_panel.rs` | the palette, the three applications |
-| Back to home | the link "All documents" of the Ambre menu; the row "The Ambre and avatar menus of the chrome mockup" | the palette, the three applications |
-| Dark theme | the theme toggle of the avatar menu, `crates/ambre-app/src/shell/app_root.rs` | the palette, the three applications |
-| Settings (`Ctrl+,`), Sign out | the row "The Ambre and avatar menus of the chrome mockup" | the palette, the three applications |
+| Command | Where it is homed today | Where the mockup shows it | Ruling |
+| :--- | :--- | :--- | :--- |
+| Show the panel (`Ctrl+.`) | a button of the panel head and of the rail, `crates/ambre-chrome/src/context_panel.rs` | the palette, the three applications | 6.3 |
+| Back to home | the link "All documents" of the Ambre menu; the row "The Ambre and avatar menus of the chrome mockup" | the palette, the three applications | 6.3 |
+| Dark theme | the theme toggle of the avatar menu, `crates/ambre-app/src/shell/app_root.rs` | the palette, the three applications | 6.3 |
+| Settings (`Ctrl+,`), Sign out | the row "The Ambre and avatar menus of the chrome mockup" | the palette, the three applications | 6.3 |
 
 ### 4.3 Rows of one application shown in the palette of another
 
 The mockup drew one palette for the three applications. These rows have a home in another
 application only.
 
-| Application | Rows with no entry in its table |
-| :--- | :--- |
-| Prose | Merge cells, Sort A to Z, Sort Z to A, Filter the column, Duplicate, Group, Lock, Rectangle, Insert a chart, Insert a function, Show gridlines; Page margins and Page format exist as panel fields alone |
-| Trame | Underline, Link, Comment, Duplicate, Group, Lock, Insert a table, Rectangle, Show the ruler |
-| Toile | Bold, Italic, Underline, Merge cells, Sort A to Z, Sort Z to A, Filter the column, Insert a table, Insert a chart, Insert a function, Show the ruler |
+| Application | Rows with no entry in its table | Ruling |
+| :--- | :--- | :--- |
+| Prose | Merge cells, Sort A to Z, Sort Z to A, Filter the column, Duplicate, Group, Lock, Rectangle, Insert a chart, Insert a function, Show gridlines; Page margins and Page format exist as panel fields alone | 6.4 |
+| Trame | Underline, Link, Comment, Duplicate, Group, Lock, Insert a table, Rectangle, Show the ruler | 6.4 |
+| Toile | Bold, Italic, Underline, Merge cells, Sort A to Z, Sort Z to A, Filter the column, Insert a table, Insert a chart, Insert a function, Show the ruler | 6.4 |
 
 ### 4.4 Chords no table declares
 
@@ -214,7 +214,7 @@ Trame Sort A to Z (`Alt+S`), Sort Z to A (`Alt+Shift+S`), Filter the column (`Ct
 Merge cells (`Ctrl+Shift+M`). Toile Bring to front (`Ctrl+]`), Send to back (`Ctrl+[`) and Lock
 (`Ctrl+Shift+L`). Trame Add a sheet (`Shift+F11`). Prose Align left (`Ctrl+Shift+L`). The rows "The
 context menu of the chrome mockup" and "The status bar and zoom menu of the chrome mockup" promise
-the chords of their menus, which cover the zoom chords `Shift+1` and `Shift+2`.
+the chords of their menus, which cover the zoom chords `Shift+1` and `Shift+2`. Ruling 6.4 resolves the nine chords before the zoom chords.
 
 ## 5. Verification
 
@@ -227,3 +227,14 @@ One difference is wider than its edit. The interface face of the render machine 
 wider than Noto Sans. In the Prose panel, the Alignment row then wraps `Justified` to a second line.
 With Noto Sans forced at the new sizes, the row holds one line, so the face causes the wrap. The app
 draws its chrome in `system-ui` too, so the mockup now shows the wrap the app meets.
+
+## 6. Rulings of 2026-12-02
+
+The owner of the project ruled on 2026-12-02 on the commands of section 4, one line each.
+
+| # | Ruling |
+| :--- | :--- |
+| 6.1 | Chart of the selection folds into the row "Trame's creation bar offers a chart, a picture and a comment". Insert a chart is one command, in the creation bar and the panel Actions. The mockup panel now reads Insert a chart |
+| 6.2 | Page margins and Page format leave the Toile palette. A board has no page, and the export gesture chooses the page format |
+| 6.3 | The new row "The command palette of the chrome mockup lists the shell rows" puts the five shell rows in the three palettes. It amends `CHROME-008` |
+| 6.4 | The mockup draws one palette per application: its table rows in table order, then the shell rows. The new row "The command tables declare the chords of the chrome mockup" holds the nine chords |

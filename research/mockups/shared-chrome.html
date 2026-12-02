@@ -421,7 +421,6 @@ def("Context panel","doc",[["bold","bold","Bold","Ctrl B"],["italic","italic","I
  ["sortd","sortd","Sort Z to A","Alt Shift S"],["filter","filter","Filter the column","Ctrl Shift F","Shows only the rows that match"],
  ["rowup","rowup","Insert a row above"],["rowdn","rowdn","Insert a row below"],["colins","colins","Insert a column to the left"],
  ["rowdel","rowdel","Delete the row"],["coldel","coldel","Delete the column"],["bordout","square","Outside border"],["bordall","grid","All borders"],
- ["chartsel","chart","Chart of the selection","","Plots the selected range"],
  ["tfill","fill","Fill","","Background colour of the shape"],["stroke","pen","Stroke","","Width, colour and style of the outline"],["ttext","type","Text","Enter","Edits the text of the shape"],
  ["dup","dup","Duplicate","Ctrl D"],["del","trash","Delete","Del"],["front","front","Bring to front","Ctrl ]","Puts the shape in front of the others"],
  ["back","back","Send to back","Ctrl [","Puts the shape behind the others"],["group","group","Group","Ctrl G","Joins the shapes so they move together"],
@@ -470,7 +469,7 @@ const APP={
    +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Borders",`<div class="chips">${chipBtn("bordout")}${chipBtn("bordall")}<span class="chip">None</span></div>`)+row("Alignment",`<div class="chips"><span class="chip">Left</span><span class="chip on">Right</span></div>`))
    +sec("Rows and columns",acts(["rowup","rowdn","colins","rowdel","coldel"]))
    +sec("Sort and filter",acts(["sort","sortd","filter"]))
-   +sec("Actions",acts(["merge","chartsel"])),
+   +sec("Actions",acts(["merge","chart"])),
   docPanel:()=>sec("Sheet",row("Name",field("Expenses"))+row("Tab",`<div class="chips"><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span></div>`))
    +sec("Freeze",row("Rows",field("1 ▾"))+row("Columns",field("1 ▾")))
    +sec("Workbook",row("Locale",field("French · € ▾"))+row("Calculation",field("Automatic ▾")))
@@ -499,14 +498,13 @@ function acts(ids){return ids.map(id=>{const c=CMD[id];return `<button class="ac
 const CLIP=["cut","copy","paste"];
 
 /* ---------- commands for the palette ----------
-   one list per application: first the commands its registry table declares, in the order of the table (CHROME-008),
-   then the commands the mockup shows that the table lacks, in the order the mockup drew them */
-const CMDS_ALL=["cut","copy","paste","home","import","export","print","history","rename","zin","zout","z100","zsel","ruler","gridv","panelopen",
- "bold","italic","underline","link","comment","merge","sort","sortd","filter","dup","group","lock","margins","pageformat","pimage","ptable","rect","chart","fx","theme","settings","logout"];
+   one list per application: the commands its registry table declares, in the order of the table (CHROME-008),
+   then the rows of the shell, the same in the three applications (ruling of 2026-12-02) */
+const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
 const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pimage","ptable","comment","cut","copy","paste"],
  trame:["bold","italic","merge","sort","sortd","filter","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment"]};
-const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_ALL.filter(id=>!CMDS_FIRST[app].includes(id))].map(id=>CMD[id]);
+const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
 
 /* ---------- builders ---------- */
 const roleAttr=(rc,label)=>`data-rc="${rc}" data-role="${label}"`;
@@ -708,7 +706,7 @@ function paletteList(){
   const q=S.q.trim().toLowerCase();
   const norm=s=>s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
   const nq=norm(q);
-  return cmdsOf(S.app).filter(c=>!nq||norm(c.name+" "+c.home).includes(nq)).slice(0,12);
+  return cmdsOf(S.app).filter(c=>!nq||norm(c.name+" "+c.home).includes(nq));
 }
 function paletteHTML(){
   const list=paletteList();
