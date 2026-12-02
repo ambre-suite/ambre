@@ -2164,7 +2164,7 @@ body {
     display: flex;
     justify-content: center;
     box-sizing: border-box;
-    padding: 10px 0 18px;
+    padding: var(--space-5) 0 calc(var(--space-4) + var(--space-5));
     pointer-events: none;
 }
 
@@ -2174,7 +2174,7 @@ body {
 
 .murmure-call-dock-row {
     display: flex;
-    gap: 10px;
+    gap: var(--space-5);
     pointer-events: auto;
 }
 
@@ -2191,8 +2191,8 @@ body {
 }
 
 .murmure-call-dock-row .ambre-icon-button > svg {
-    width: 20px;
-    height: 20px;
+    width: var(--icon-lg);
+    height: var(--icon-lg);
 }
 
 .murmure-call-dock-row .ambre-icon-button.murmure-call-mute[aria-pressed="true"] {
@@ -6041,7 +6041,7 @@ body {
    phone mockup does; the bubble paints it red (MURMURE-907, MURMURE-796). */
 .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {
     border-color: transparent;
-    background: color-mix(in srgb, #000 20%, transparent);
+    background: color-mix(in srgb, var(--scrim) 45%, transparent);
     color: var(--on-accent);
 }
 
