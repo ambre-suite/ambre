@@ -335,6 +335,7 @@ pub(crate) mod tests {
         if device.mobile {
             out.extend([
                 ("file", false),
+                ("file-export", false),
                 ("account", false),
                 ("doc-sheet", false),
                 ("insert-sheet", false),
@@ -347,6 +348,7 @@ pub(crate) mod tests {
             out.extend([
                 ("panel-closed", false),
                 ("file", false),
+                ("file-export", false),
                 ("account", false),
                 ("zoom", false),
                 ("palette", false),
@@ -374,6 +376,11 @@ pub(crate) mod tests {
             "file" => {
                 until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
                 None
+            }
+            // The Ambre menu of the app lists its exports as rows: no submenu opens.
+            "file-export" => {
+                until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
+                Some("file")
             }
             "account" => {
                 until(
@@ -467,6 +474,7 @@ pub(crate) mod tests {
           const closed = !!q('.panel.closed'); \
           if (closed !== (over === 'panel-closed')) q('.panel [data-act=panel]').click(); } \
         if (over === 'file') q('[data-menu=file]').click(); \
+        if (over === 'file-export') press('seg-menu', 'file-export'); \
         if (over === 'account') q('[data-menu=account]').click(); \
         if (over === 'zoom') q('[data-menu=zoom]').click(); \
         if (over === 'palette') q('[data-act=palette]').click(); \
