@@ -185,7 +185,7 @@ pub fn Gallery() -> impl IntoView {
                     command=&ACTION
                     icon=icondata::MdiTableRowPlusBefore
                     on_command=no_command
-                    pressed=Signal::stored(Pressed::On)
+                    pressed=Some(Signal::stored(Pressed::On))
                     labelled=crate::Labelled::Text
                 />
             </Specimen>

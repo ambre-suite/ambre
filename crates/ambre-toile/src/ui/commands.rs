@@ -149,15 +149,17 @@ describe! {
     EXPORT_SHOWCASE: menu_bar::EXPORT_SHOWCASE, "Export a showcase page (.html, not encrypted, readable by anyone)", "Exporter une page vitrine (.html, non chiffr\u{e9}e, lisible par tous)", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
     PRESENT_DECK: menu_bar::DECK, "Order the deck", "Ordonner la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("view-carousel-outline")), &[], PRESENT, ContextPanel;
     TOOL_SELECT: palette::TOOL_SELECT, "Select", "S\u{e9}lection", Some(StaticKey::<Icons>::new("cursor-default")), &[letter(KeyChar::V)], TOOL, CreationBar;
-    TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::P)], TOOL, CreationBar;
-    TOOL_SHAPE: palette::TOOL_SHAPE, "Shape", "Forme", Some(StaticKey::<Icons>::new("shape-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
-    TOOL_CONNECTOR: palette::TOOL_CONNECTOR, "Connector", "Connecteur", Some(StaticKey::<Icons>::new("vector-line")), &[letter(KeyChar::C)], TOOL, CreationBar => "Draw a line that links two elements", "Tracer une ligne qui relie deux \u{e9}l\u{e9}ments";
-    TOOL_DRAW: palette::TOOL_DRAW, "Draw", "Dessin", Some(StaticKey::<Icons>::new("draw")), &[letter(KeyChar::D)], TOOL, CreationBar;
-    TOOL_STICKY: palette::TOOL_STICKY, "Sticky note", "Note adh\u{e9}sive", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar;
+    TOOL_HAND: palette::TOOL_HAND, "Hand", "Main", Some(StaticKey::<Icons>::new("hand-back-right")), &[letter(KeyChar::H)], TOOL, CreationBar => "Drag to move the view of the board", "Faites glisser pour d\u{e9}placer la vue du tableau";
+    TOOL_SHAPE: palette::TOOL_SHAPE, "Rectangle", "Rectangle", Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
+    TOOL_ELLIPSE: palette::TOOL_ELLIPSE, "Ellipse", "Ellipse", Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
+    TOOL_CONNECTOR: palette::TOOL_CONNECTOR, "Arrow", "Fl\u{e8}che", Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => "Draw a line that links two elements", "Tracer une ligne qui relie deux \u{e9}l\u{e9}ments";
+    TOOL_DRAW: palette::TOOL_DRAW, "Pencil", "Crayon", Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => "Draw by hand", "Dessiner \u{e0} main lev\u{e9}e";
     TOOL_TEXT: palette::TOOL_TEXT, "Text", "Texte", Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
+    TOOL_STICKY: palette::TOOL_STICKY, "Note", "Note", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => "A sticky note on the board", "Une note adh\u{e9}sive sur le tableau";
+    INSERT_PICTURE: menu_bar::INSERT_PICTURE, "Insert a picture", "Ins\u{e9}rer une image", Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
+    TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
     TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
     TOOL_LASER: palette::TOOL_LASER, "Highlighter", "Surligneur", Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => "Point at the board for the other members; the trail fades", "Montrer un point du tableau aux autres membres\u{a0}; la trace s'efface";
-    TOOL_HAND: palette::TOOL_HAND, "Hand", "Main", Some(StaticKey::<Icons>::new("hand-back-right")), &[letter(KeyChar::H)], TOOL, CreationBar => "Drag to move the view of the board", "Faites glisser pour d\u{e9}placer la vue du tableau";
     EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
     EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
     FIND_OPEN: FIND, "Find", "Rechercher", None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
@@ -198,6 +200,37 @@ mod tests {
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-473`, `CHROME-474`: the creation bar offers the nine modes of
+    /// the mockup first, in its order and under its names. Then come the
+    /// tools and the embeds the mockup does not draw.
+    #[test]
+    fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
+        let names: Vec<String> = COMMANDS
+            .iter()
+            .filter(|c| c.home == Home::CreationBar)
+            .map(|c| c.title.pick(&Locale::En).as_str().to_owned())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "Select",
+                "Hand",
+                "Rectangle",
+                "Ellipse",
+                "Arrow",
+                "Pencil",
+                "Text",
+                "Note",
+                "Insert a picture",
+                "Pen",
+                "Comment",
+                "Highlighter",
+                "Embed a web page...",
+                "Embed a document...",
+            ]
+        );
     }
 
     /// `DOCFILE-009`: the surface that offers the export states that the file

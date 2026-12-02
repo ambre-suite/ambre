@@ -292,7 +292,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         let toggle = move |id, pressed: Signal<Pressed>| {
             ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
                 let icon = c.icon.and_then(super::icons::resolve);
-                view! { <CommandButton command=c icon=icon on_command=on_command pressed=pressed /> }
+                view! { <CommandButton command=c icon=icon on_command=on_command pressed=Some(pressed) /> }
             })
         };
         let decimals = Signal::derive(move || {

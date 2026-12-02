@@ -72,7 +72,7 @@ pub fn CommandButton(
     command: &'static Command,
     #[prop(into)] icon: Option<icondata::Icon>,
     on_command: Callback<StaticKey<Commands>>,
-    #[prop(optional, into)] pressed: Option<Signal<Pressed>>,
+    #[prop(optional_no_strip)] pressed: Option<Signal<Pressed>>,
     /// Show the label beside the icon. A button with no icon always shows it.
     #[prop(optional)]
     labelled: Labelled,

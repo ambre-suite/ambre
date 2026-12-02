@@ -3493,6 +3493,7 @@ fn each_command_keeps_the_rules_of_its_home() {
         crate::ui::menu_bar::IMPORT_FILE,
         crate::ui::menu_bar::EMBED_WEB,
         crate::ui::menu_bar::EMBED_DOC,
+        crate::ui::menu_bar::INSERT_PICTURE,
         crate::ui::menu_bar::LINK_SET,
         crate::ui::menu_bar::SAVE_SEALED_FILE,
     ] {

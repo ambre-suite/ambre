@@ -101,7 +101,8 @@ use ambre_chrome::commands::Keymap;
 pub use crate::ui::commands::PALETTE;
 pub use crate::ui::find::FIND;
 pub use crate::ui::menu_bar::{
-    EMBED_DOC, EMBED_WEB, IMPORT_FILE, LINK_CLEAR, LINK_SET, REDO, SAVE_SEALED_FILE, UNDO,
+    EMBED_DOC, EMBED_WEB, IMPORT_FILE, INSERT_PICTURE, LINK_CLEAR, LINK_SET, REDO,
+    SAVE_SEALED_FILE, UNDO,
 };
 
 /// The document type Toile's landing "new document" button creates.
