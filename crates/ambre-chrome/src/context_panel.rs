@@ -4,8 +4,9 @@
 // (`ambre-spec-shell.md` section 2, `CHROME-190`).
 //
 // The frame is the shell's. A header names the selection, sections fold, and
-// the panel collapses to a rail of the section icons. An application hands the
-// frame its sections and writes their content alone, from the kit (`kit`).
+// the panel collapses to a rail of three buttons: show the panel, Formatting
+// and Arrange (`CHROME-191`). An application hands the frame its sections and
+// writes their content alone, from the kit (`kit`).
 //
 // Collapsing hides the body and keeps it in the page, so the open sections,
 // the scroll and an edit in progress outlive a collapse (`CHROME-177`). The
@@ -69,7 +70,7 @@ pub enum Fold {
     /// The header and the sections show.
     #[default]
     Open,
-    /// The rail of the section icons shows alone.
+    /// The rail shows alone.
     Rail,
 }
 
@@ -110,8 +111,8 @@ impl PanelWidth {
     pub const MIN: Self = Self(Px::<Css>::new(240.0));
     /// The widest width.
     pub const MAX: Self = Self(Px::<Css>::new(480.0));
-    /// The width of a first boot.
-    pub const DEFAULT: Self = Self(Px::<Css>::new(300.0));
+    /// The width of a first boot (`CHROME-258`).
+    pub const DEFAULT: Self = Self(Px::<Css>::new(284.0));
 
     /// The width `px` asks for, held between the two bounds.
     #[must_use]
@@ -170,15 +171,17 @@ impl PanelPrefs {
     }
 }
 
-/// One section of the panel: an icon and a label for the rail and the
-/// header of the section, and the content its application writes.
+/// One section of the panel: a label for the head of the section, an icon,
+/// and the content its application writes.
 #[derive(Clone)]
 pub struct PanelSection {
     /// The key the rail and the fold state name the section by.
     pub key: StaticKey<PanelSections>,
     /// The label a person reads in the header of the section.
     pub label: &'static str,
-    /// The icon of the section on the rail (`CHROME-191`).
+    /// The icon of the section. The frame draws it nowhere: the head shows
+    /// the label alone (`CHROME-260`), and the rail holds three fixed buttons
+    /// (`CHROME-191`). It stays so that a section keeps one description.
     pub icon: icondata::Icon,
     /// The content, written by the application from the kit.
     pub body: ViewFn,
@@ -241,40 +244,18 @@ impl PanelContent {
     }
 }
 
-/// The words of the button that moves the panel to the other side.
-fn dock_label(side: DockSide) -> &'static str {
-    match side {
-        DockSide::Right => ambre_commands::tr!(
-            "Dock the panel to the left",
-            "Ancrer le panneau \u{e0} gauche"
-        ),
-        DockSide::Left => ambre_commands::tr!(
-            "Dock the panel to the right",
-            "Ancrer le panneau \u{e0} droite"
-        ),
-    }
-}
-
-/// The icon of the button that moves the panel: the side it goes to.
-fn dock_icon(side: DockSide) -> icondata::Icon {
-    match side {
-        DockSide::Right => icondata::LuPanelLeft,
-        DockSide::Left => icondata::LuPanelRight,
-    }
-}
-
 /// How far one arrow key moves the edge of the panel.
 const KEY_STEP: Px<Css> = Px::<Css>::new(16.0);
 
 /// The chord the tooltips of the frame name: the first of the toggle chords.
 const PANEL_CHORD: KeyBinding = KeyBinding::primary(ambre_commands::KeyChar::new('.'));
 
-/// The icon of the button that leaves `fold`, on `side`: it points the way
-/// the panel moves.
-fn side_icon(side: DockSide, fold: Fold) -> icondata::Icon {
-    match (side, fold) {
-        (DockSide::Right, Fold::Open) | (DockSide::Left, Fold::Rail) => icondata::LuPanelRightClose,
-        (DockSide::Left, Fold::Open) | (DockSide::Right, Fold::Rail) => icondata::LuPanelRightOpen,
+/// The icon of the buttons that collapse and show the panel: one panel
+/// glyph, its bar on the side the panel docks to.
+fn side_icon(side: DockSide) -> icondata::Icon {
+    match side {
+        DockSide::Right => icondata::LuPanelRight,
+        DockSide::Left => icondata::LuPanelLeft,
     }
 }
 
@@ -286,8 +267,9 @@ fn is_toggle(chord: KeyBinding) -> bool {
 /// The context panel. `title` names the selection, `subtitle` counts it,
 /// and `sections` lists the sections it shows now; the three follow the
 /// selection. `prefs` holds the side, the width and the fold the shell
-/// keeps. The header holds the two controls of the frame: the side and the
-/// fold, view state of the panel alone (`ambre-spec-shell.md` section 2).
+/// keeps. The header holds one control, the collapse button (`CHROME-242`).
+/// No control of the frame moves the panel to the other side: the shell
+/// hands the side in.
 #[component]
 pub fn ContextPanel(
     prefs: PanelPrefs,
@@ -322,21 +304,6 @@ pub fn ContextPanel(
         }
     });
     on_cleanup(move || keys.remove());
-
-    // Open the panel at one section: unfold it, then bring it into view
-    // (`CHROME-192`).
-    let open_at = move |key: StaticKey<PanelSections>| {
-        folded.update(|f| {
-            f.remove(&key);
-        });
-        fold.set(Fold::Open);
-        if let Some(panel) = panel_ref.get_untracked() {
-            let selector = format!(".ambre-ctx-section[data-section=\"{}\"]", key.as_str());
-            if let Ok(Some(section)) = panel.query_selector(&selector) {
-                section.scroll_into_view();
-            }
-        }
-    };
 
     // A drag of the inner edge sets the width (`CHROME-197`).
     let dragging = StoredValue::new(None::<i32>);
@@ -385,26 +352,20 @@ pub fn ContextPanel(
         width.update(|w| *w = PanelWidth::clamped(Px::<Css>::new(w.get().get() + step)));
     };
 
-    let rail = move || {
-        sections
-            .get()
-            .into_iter()
-            .map(|section| {
-                let key = section.key;
-                view! {
-                    <crate::IconButton
-                        look=crate::IconLook::Ghost
-                        icon=section.icon
-                        label=section.label
-                        size=crate::ControlSize::Large
-                                                on_press=Callback::new(move |()| open_at(key))
-                        {..}
-                        class:ambre-ctx-rail-icon=true
-                        data-section=key.as_str()
-                    />
-                }
-            })
-            .collect_view()
+    // The rail of the mockup: Formatting and Arrange after the button that
+    // shows the panel. Each one opens the panel (`CHROME-191`, `CHROME-192`).
+    let rail_button = move |icon: icondata::Icon, label: &'static str, hook: &'static str| {
+        view! {
+            <crate::IconButton
+                look=crate::IconLook::Ghost
+                icon=icon
+                label=label
+                on_press=Callback::new(move |()| fold.set(Fold::Open))
+                {..}
+                class:ambre-ctx-rail-icon=true
+                data-rail=hook
+            />
+        }
     };
 
     view! {
@@ -431,22 +392,30 @@ pub fn ContextPanel(
                 on:pointercancel=on_edge_up
                 on:keydown=on_edge_key
             ></div>
-            <nav class="ambre-ctx-rail" aria-label="Panel sections">
+            <nav class="ambre-ctx-rail" aria-label=ambre_commands::tr!("Panel rail", "Rail du panneau")>
                 {move || {
                     view! {
                         <crate::IconButton
-                        look=crate::IconLook::Ghost
-                            icon=side_icon(side.get(), Fold::Rail)
-                            label=ambre_commands::tr!("Open the panel", "Ouvrir le panneau")
+                            look=crate::IconLook::Ghost
+                            icon=side_icon(side.get())
+                            label=ambre_commands::tr!("Show the panel", "Afficher le panneau")
                             chord=Some(PANEL_CHORD)
-                            size=crate::ControlSize::Large
-                                                        on_press=Callback::new(move |()| fold.set(Fold::Open))
+                            on_press=Callback::new(move |()| fold.set(Fold::Open))
                             {..}
                             class:ambre-ctx-open=true
                         />
                     }
                 }}
-                {rail}
+                {rail_button(
+                    icondata::LuALargeSmall,
+                    ambre_commands::tr!("Formatting", "Mise en forme"),
+                    "formatting",
+                )}
+                {rail_button(
+                    icondata::LuSlidersVertical,
+                    ambre_commands::tr!("Arrange", "Disposition"),
+                    "arrange",
+                )}
             </nav>
             <div class="ambre-ctx-body">
                 <header class="ambre-ctx-head">
@@ -460,22 +429,10 @@ pub fn ContextPanel(
                         view! {
                             <crate::IconButton
                                 look=crate::IconLook::Ghost
-                                icon=dock_icon(side.get())
-                                label=dock_label(side.get())
-                                on_press=Callback::new(move |()| side.update(|s| *s = s.flipped()))
-                                {..}
-                                class:ambre-ctx-dock=true
-                            />
-                        }
-                    }}
-                    {move || {
-                        view! {
-                            <crate::IconButton
-                        look=crate::IconLook::Ghost
-                                icon=side_icon(side.get(), Fold::Open)
+                                icon=side_icon(side.get())
                                 label=ambre_commands::tr!("Collapse the panel", "R\u{e9}duire le panneau")
                                 chord=Some(PANEL_CHORD)
-                                                                on_press=Callback::new(move |()| fold.set(Fold::Rail))
+                                on_press=Callback::new(move |()| fold.set(Fold::Rail))
                                 {..}
                                 class:ambre-ctx-collapse=true
                             />
@@ -511,7 +468,6 @@ pub fn ContextPanel(
                                             }
                                         })
                                     >
-                                        <leptos_icons::Icon icon=section.icon />
                                         <span>{section.label}</span>
                                     </button>
                                     <div class="ambre-ctx-section-body">{section.body.run()}</div>

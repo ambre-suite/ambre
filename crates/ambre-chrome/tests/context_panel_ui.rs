@@ -108,13 +108,15 @@ fn two_sections() -> Vec<PanelSection> {
 
 /// The shell stylesheet, as the page loads it.
 const STYLES: &str = include_str!("../../ambre-app/styles.css");
+/// The design tokens the shell stylesheet reads.
+const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
 
-/// Put the shell stylesheet into the page once.
+/// Put the tokens and the shell stylesheet into the page once.
 fn with_styles() {
     if document().get_element_by_id("t-shell-styles").is_none() {
         let sheet = document().create_element("style").unwrap();
         sheet.set_id("t-shell-styles");
-        sheet.set_text_content(Some(STYLES));
+        sheet.set_text_content(Some(&format!("{TOKENS}\n{STYLES}")));
         document().head().unwrap().append_child(&sheet).unwrap();
     }
 }
@@ -173,16 +175,12 @@ async fn the_panel_takes_one_frame_a_header_then_sections_that_fold() {
     );
 }
 
-#[wasm_bindgen_test]
-async fn the_rail_shows_one_icon_for_each_section() {
-    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Rail);
-    let root = mount_panel(prefs);
-    leptos::task::tick().await;
-    let icons = root.query_selector_all(".ambre-ctx-rail-icon").unwrap();
-    assert_eq!(icons.length(), 2);
-    let labels: Vec<String> = (0..icons.length())
+/// The labels of the buttons under `sel`, in order.
+fn labels(root: &web_sys::Element, sel: &str) -> Vec<String> {
+    let found = root.query_selector_all(sel).unwrap();
+    (0..found.length())
         .map(|i| {
-            icons
+            found
                 .item(i)
                 .unwrap()
                 .dyn_into::<web_sys::Element>()
@@ -190,13 +188,28 @@ async fn the_rail_shows_one_icon_for_each_section() {
                 .get_attribute("aria-label")
                 .unwrap()
         })
-        .collect();
-    assert_eq!(labels, ["Page", "Text"]);
-    for i in 0..icons.length() {
-        let icon: web_sys::Element = icons.item(i).unwrap().dyn_into().unwrap();
+        .collect()
+}
+
+/// The rail of the mockup: show the panel, Formatting and Arrange, each an
+/// icon, whatever sections the application hands (`CHROME-191`).
+#[wasm_bindgen_test]
+async fn the_rail_shows_the_panel_button_then_formatting_and_arrange() {
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Rail);
+    let root = mount_panel(prefs);
+    leptos::task::tick().await;
+    assert_eq!(
+        labels(&root, ".ambre-ctx-rail .ambre-icon-button"),
+        ["Show the panel", "Formatting", "Arrange"]
+    );
+    let buttons = root
+        .query_selector_all(".ambre-ctx-rail .ambre-icon-button")
+        .unwrap();
+    for i in 0..buttons.length() {
+        let button: web_sys::Element = buttons.item(i).unwrap().dyn_into().unwrap();
         assert!(
-            icon.query_selector("svg").unwrap().is_some(),
-            "each rail entry shows an icon"
+            button.query_selector("svg").unwrap().is_some(),
+            "each rail button shows an icon"
         );
     }
 }
@@ -261,19 +274,67 @@ async fn a_collapse_keeps_the_open_sections_the_scroll_and_the_edit() {
     assert_eq!(prefs.width.get_untracked(), PanelWidth::DEFAULT);
 }
 
+/// Formatting and Arrange each open the collapsed panel, and keep the fold
+/// of each section (`CHROME-192`).
 #[wasm_bindgen_test]
-async fn a_rail_icon_opens_the_panel_at_its_section() {
+async fn each_rail_button_opens_the_panel() {
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
     let root = mount_panel(prefs);
     leptos::task::tick().await;
     let text = q(&root, ".ambre-ctx-section[data-section=\"t.text\"]");
     click(&q(&text, ".ambre-ctx-section-head"));
+    for hook in ["formatting", "arrange"] {
+        prefs.fold.set(Fold::Rail);
+        leptos::task::tick().await;
+        click(&q(
+            &root,
+            &format!(".ambre-ctx-rail-icon[data-rail=\"{hook}\"]"),
+        ));
+        leptos::task::tick().await;
+        assert_eq!(prefs.fold.get_untracked(), Fold::Open, "{hook}");
+    }
+    assert_eq!(text.get_attribute("data-folded").unwrap(), "true");
+}
+
+/// The frame takes the widths of the mockup under the shell stylesheet. It
+/// takes 284 px open at a first boot and 46 px collapsed, borders included
+/// (`CHROME-258`, `CHROME-259`).
+#[wasm_bindgen_test]
+async fn the_frame_takes_the_widths_of_the_mockup() {
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    let root = mount_panel(prefs);
+    leptos::task::tick().await;
+    let panel = q(&root, ".ambre-ctx-panel");
+    assert_eq!(panel.get_bounding_client_rect().width(), 284.0);
     prefs.fold.set(Fold::Rail);
     leptos::task::tick().await;
-    click(&q(&root, ".ambre-ctx-rail-icon[data-section=\"t.text\"]"));
+    assert_eq!(panel.get_bounding_client_rect().width(), 46.0);
+}
+
+/// A section head shows its label alone, in small capitals: no icon
+/// (`CHROME-260`).
+#[wasm_bindgen_test]
+async fn a_section_head_shows_its_label_alone_in_capitals() {
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    let root = mount_panel(prefs);
     leptos::task::tick().await;
-    assert_eq!(prefs.fold.get_untracked(), Fold::Open);
-    assert_eq!(text.get_attribute("data-folded").unwrap(), "false");
+    let heads = root.query_selector_all(".ambre-ctx-section-head").unwrap();
+    assert_eq!(heads.length(), 2);
+    for i in 0..heads.length() {
+        let head: web_sys::Element = heads.item(i).unwrap().dyn_into().unwrap();
+        assert!(head.query_selector("svg").unwrap().is_none(), "no icon");
+        assert_eq!(head.children().length(), 1, "the label alone");
+        let style = web_sys::window()
+            .unwrap()
+            .get_computed_style(&head)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            style.get_property_value("text-transform").unwrap(),
+            "uppercase"
+        );
+        assert_eq!(style.get_property_value("font-size").unwrap(), "11px");
+    }
 }
 
 fn pointer(kind: &str, x: i32) -> web_sys::PointerEvent {
@@ -465,28 +526,21 @@ async fn the_subtitle_counts_the_selection_under_the_title() {
     );
 }
 
-/// The header of the panel moves it to the other side, and the side is the
-/// one the shell keeps (`CHROME-242`).
+/// The header of the panel holds one control, the collapse button: no
+/// control moves the panel to the other side (`CHROME-242`).
 #[wasm_bindgen_test]
-async fn the_panel_header_moves_the_panel_to_the_other_side() {
+async fn the_panel_header_holds_the_collapse_button_alone() {
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
     let root = mount_panel(prefs);
     leptos::task::tick().await;
-    let dock = q(&root, ".ambre-ctx-head .ambre-ctx-dock");
     assert_eq!(
-        dock.get_attribute("aria-label").unwrap(),
-        "Dock the panel to the left"
+        labels(&root, ".ambre-ctx-head button"),
+        ["Collapse the panel"]
     );
-    click(&dock);
+    let collapse = q(&root, ".ambre-ctx-head .ambre-ctx-collapse");
+    assert!(collapse.query_selector("svg").unwrap().is_some());
+    click(&collapse);
     leptos::task::tick().await;
-    assert_eq!(prefs.side.get_untracked(), DockSide::Left);
-    assert_eq!(
-        q(&root, ".ambre-ctx-panel")
-            .get_attribute("data-side")
-            .unwrap(),
-        "left"
-    );
-    click(&q(&root, ".ambre-ctx-head .ambre-ctx-dock"));
-    leptos::task::tick().await;
+    assert_eq!(prefs.fold.get_untracked(), Fold::Rail);
     assert_eq!(prefs.side.get_untracked(), DockSide::Right);
 }
