@@ -77,16 +77,6 @@ pub fn ZoomChip<S: ScalesTo<View>>(
             zoom.set(range.clamp(z));
         }
     });
-    let note = app.map(|app| {
-        let pct = |factor: Scale<S, View>| percent(factor.get());
-        ambre_commands::trf!(
-            "The same ladder of steps everywhere; {} shows only {} to {}.",
-            "Le m\u{ea}me bar\u{e8}me partout\u{a0}; {} n\u{2019}affiche que {} \u{e0} {}.",
-            app,
-            pct(range.floor()),
-            pct(range.ceiling())
-        )
-    });
     let foot = on_command.map_or_else(Vec::new, |_| foot);
     zoom_chip(
         Signal::derive(move || zoom.get().get()),
@@ -96,7 +86,7 @@ pub fn ZoomChip<S: ScalesTo<View>>(
         ZoomMenuFoot {
             rows: foot,
             on_command,
-            note,
+            app,
         },
     )
 }
@@ -110,7 +100,9 @@ fn percent(factor: f64) -> String {
 struct ZoomMenuFoot {
     rows: Vec<ZoomFoot>,
     on_command: Option<Callback<StaticKey<Commands>>>,
-    note: Option<String>,
+    /// The application the note names, with the first and the last stop
+    /// the menu lists.
+    app: Option<&'static str>,
 }
 
 /// The chip of [`ZoomChip`], over bare factors. `factors` lists the stops
@@ -124,13 +116,24 @@ fn zoom_chip(
 ) -> AnyView {
     // The preset menu is collapsed by default: only the readout shows.
     let show = RwSignal::new(crate::Openness::Closed);
-    // Stored so the (repeatable) `Show` child can iterate it without moving it.
-    let presets = StoredValue::new(factors);
     let ZoomMenuFoot {
         rows,
         on_command,
-        note,
+        app,
     } = foot;
+    let note = app
+        .zip(factors.first().zip(factors.last()))
+        .map(|(app, (low, high))| {
+            ambre_commands::trf!(
+                "The same ladder of steps everywhere; {} shows only {} to {}.",
+                "Le m\u{ea}me bar\u{e8}me partout\u{a0}; {} n\u{2019}affiche que {} \u{e0} {}.",
+                app,
+                percent(*low),
+                percent(*high)
+            )
+        });
+    // Stored so the (repeatable) `Show` child can iterate it without moving it.
+    let presets = StoredValue::new(factors);
     let rows = StoredValue::new(rows);
     let note = StoredValue::new(note);
     let menu_ref = NodeRef::<leptos::html::Ul>::new();
@@ -251,9 +254,9 @@ fn zoom_foot(
 pub fn ViewToggle(
     /// The icon before the label.
     icon: icondata::Icon,
-    /// The short label the band shows.
+    /// The short label the band shows, and the accessible name.
     label: &'static str,
-    /// The tooltip and accessible description: the name of the command.
+    /// The tooltip: the name of the command.
     #[prop(into)]
     title: String,
     /// Whether the view shows what the toggle names.
@@ -265,20 +268,16 @@ pub fn ViewToggle(
     /// What a press does.
     on_press: Callback<()>,
 ) -> impl IntoView {
-    view! {
-        <button
-            class="statusbar-toggle"
-            title=title
-            data-reach=command.map(|id| ambre_commands::Reach::Command(id).marker())
-            aria-pressed=move || pressed.get().aria()
-            on:mousedown=move |ev| ev.prevent_default()
-            on:click=move |_| on_press.run(())
-        >
-            <leptos_icons::Icon icon=icon />
-            <span>{label}</span>
-        </button>
-    }
-    .into_any()
+    crate::kit::labelled_button(crate::kit::LabelledButton {
+        class: "statusbar-toggle",
+        reach: command.map(|id| ambre_commands::Reach::Command(id).marker()),
+        label: label.to_owned(),
+        title,
+        chord: None,
+        pressed: Some(pressed),
+        icon: Some(icon),
+        on_click: on_press,
+    })
 }
 
 /// The expandable render-diagnostics panel behind [`PerfChip`]. App-supplied so

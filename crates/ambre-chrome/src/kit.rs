@@ -97,28 +97,63 @@ pub fn CommandButton(
             }
             .into_any()
         }
-        (icon, _) => {
-            let (aria, tip) = (label.clone(), label.clone());
-            view! {
-                <button
-                    class="ambre-kit-command"
-                    data-reach=reach.marker()
-                    aria-label=aria
-                    aria-keyshortcuts=command.chord().map(|c| c.to_string())
-                    title=tip
-                    aria-pressed=move || pressed.map(|p| p.get().aria())
-                    on:mousedown=move |ev| ev.prevent_default()
-                    on:click=move |_| on_command.run(id)
-                >
-                    {icon.map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
-                    <span>{label}</span>
-                    // A labelled row names its chord at its end (`CHROME-250`).
-                    {command.chord().map(|c| view! { <crate::Kbd binding=c /> })}
-                </button>
-            }
-            .into_any()
-        }
+        (icon, _) => labelled_button(LabelledButton {
+            class: "ambre-kit-command",
+            reach: Some(reach.marker()),
+            title: label.clone(),
+            label,
+            chord: command.chord(),
+            pressed,
+            icon,
+            on_click: Callback::new(move |()| on_command.run(id)),
+        }),
     }
+}
+
+/// What [`labelled_button`] renders.
+pub(crate) struct LabelledButton {
+    pub class: &'static str,
+    pub reach: Option<String>,
+    pub label: String,
+    pub title: String,
+    pub chord: Option<ambre_commands::KeyBinding>,
+    pub pressed: Option<Signal<Pressed>>,
+    pub icon: Option<icondata::Icon>,
+    pub on_click: Callback<()>,
+}
+
+/// A button that shows an icon, a label and, at its end, its chord: the one
+/// body of a labelled command and of a view toggle of the status bar.
+pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
+    let LabelledButton {
+        class,
+        reach,
+        label,
+        title,
+        chord,
+        pressed,
+        icon,
+        on_click,
+    } = button;
+    let aria = label.clone();
+    view! {
+        <button
+            class=class
+            data-reach=reach
+            aria-label=aria
+            aria-keyshortcuts=chord.map(|c| c.to_string())
+            title=title
+            aria-pressed=move || pressed.map(|p| p.get().aria())
+            on:mousedown=move |ev| ev.prevent_default()
+            on:click=move |_| on_click.run(())
+        >
+            {icon.map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
+            <span>{label}</span>
+            // A labelled row names its chord at its end (`CHROME-250`).
+            {chord.map(|c| view! { <crate::Kbd binding=c /> })}
+        </button>
+    }
+    .into_any()
 }
 
 /// A toggle of a property that holds one of two values, such as the weight
