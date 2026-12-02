@@ -76,7 +76,7 @@ pub fn FormulaBar(
     view! {
         <span class="name-box">{move || cell_ref.get()}</span>
         // The mark of the content field, as the mockup draws it
-        // (`TRAME-UI-406`). It is drawn for the eye: a screen reader skips
+        // (`TRAME-UI-202`). It is drawn for the eye: a screen reader skips
         // it.
         <span class="formula-fx" aria-hidden="true">"fx"</span>
         <input

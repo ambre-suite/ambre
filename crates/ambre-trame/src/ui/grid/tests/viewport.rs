@@ -441,7 +441,7 @@ fn a_zoom_to_the_selection_clamps_to_the_grid_range() {
     assert_eq!(grid.zoom, TrameUiState::ZOOM_RANGE.ceiling());
 }
 
-/// `TRAME-UI-400` to `TRAME-UI-403`: the grid of the shared chrome mockup.
+/// `TRAME-UI-196` to `TRAME-UI-199`: the grid of the shared chrome mockup.
 /// At zoom 1, a column never resized takes 92 px and a row 26 px. The row
 /// strip takes 40 px and the column strip 26 px. B2 starts one strip and one
 /// cell in.

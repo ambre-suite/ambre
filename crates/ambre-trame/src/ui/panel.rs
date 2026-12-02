@@ -5,7 +5,7 @@
 //
 // The shape of the selection picks the sections, never its content
 // (`CHROME-253`). The sections and the titles are those of the shared chrome
-// mockup (`CHROME-530` to `CHROME-533`). A lone cell reads as nothing selected:
+// mockup (`CHROME-315` to `CHROME-318`). A lone cell reads as nothing selected:
 // the sheet, its frozen panes, then the cells and the print setup, both
 // folded first. A range of two cells or more shows no sheet. It shows the
 // number, the cell, the rows and columns, the sort and filter and the
@@ -119,7 +119,7 @@ pub const RANGE_SECTIONS: [StaticKey<PanelSections>; 6] =
 
 /// The sections that start folded the first time they show: the mockup
 /// draws neither, and each keeps a control no other home holds
-/// (`CHROME-225`, `CHROME-534`).
+/// (`CHROME-225`, `CHROME-319`).
 pub const FOLDED_FIRST: [StaticKey<PanelSections>; 2] = [CELLS, PRINT];
 
 /// The shape of the selection, which picks the sections (`CHROME-253`).
@@ -154,8 +154,8 @@ impl SelectionShape {
     }
 
     /// The title of the panel: the sheet named in quotes over a lone cell,
-    /// `Cells` over a range, as the mockup heads them (`CHROME-530`,
-    /// `CHROME-532`).
+    /// `Cells` over a range, as the mockup heads them (`CHROME-315`,
+    /// `CHROME-317`).
     #[must_use]
     pub fn title(self, sheet: &str) -> String {
         match self {
@@ -206,7 +206,7 @@ impl Default for PanelSelection {
 }
 
 impl PanelSelection {
-    /// The subtitle of the panel (`CHROME-531`, `CHROME-533`). A lone cell
+    /// The subtitle of the panel (`CHROME-316`, `CHROME-318`). A lone cell
     /// reads as nothing selected, as the mockup's cursor does. A range reads
     /// its reference and the cells it spans, such as `B2:D5 \u{b7} 12 cells`.
     #[must_use]
@@ -237,7 +237,7 @@ pub struct ActiveSheet {
 
 /// The choices of the rows list of the freeze section, in order: no pane,
 /// then the rows through the active cell. The one unfreeze command clears
-/// both axes, as the context menu's does (`CHROME-535`).
+/// both axes, as the context menu's does (`CHROME-320`).
 pub const FROZEN_ROWS_COMMANDS: [StaticKey<Commands>; 2] = [cmd::UNFREEZE, cmd::FREEZE_ROWS];
 
 /// The choices of the columns list of the freeze section, in order: no
@@ -423,7 +423,7 @@ mod tests {
         assert!(!range.sections().contains(&SHEET));
     }
 
-    /// `CHROME-530` to `CHROME-533`: over a lone cell, the head reads the
+    /// `CHROME-315` to `CHROME-318`: over a lone cell, the head reads the
     /// sheet in quotes and nothing selected. Over a range, it reads `Cells`,
     /// and its reference and its count under it.
     #[test]

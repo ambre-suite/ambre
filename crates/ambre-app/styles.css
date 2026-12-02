@@ -945,8 +945,8 @@ body {
 }
 
 /* Formula bar: the name box, an italic `fx`, then the editable content, as
-   the `.formula` row of the shared chrome mockup draws them (`TRAME-UI-404` to
-   `TRAME-UI-407`). The row is 32 px with its border; the content and the name
+   the `.formula` row of the shared chrome mockup draws them (`TRAME-UI-200` to
+   `TRAME-UI-203`). The row is 32 px with its border; the content and the name
    box take the platform's monospace face, as the chrome loads no web face. */
 .ambre-formulabar {
     display: flex;

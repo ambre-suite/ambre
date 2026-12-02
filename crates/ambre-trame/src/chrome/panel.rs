@@ -184,7 +184,7 @@ pub(super) fn fill(
 }
 
 /// The fills the cell section offers inline after no fill: the three of the
-/// mockup's fill row (`CHROME-538`).
+/// mockup's fill row (`CHROME-323`).
 const FILLS: [ambre_chrome::InlineColour; 3] = [
     (
         ambre_commands::words!("Peach", "P\u{ea}che"),
@@ -273,7 +273,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     };
 
     // The rows and the columns that stay in view, one list each, as the
-    // mockup's freeze section lays them (`CHROME-226`, `CHROME-535`).
+    // mockup's freeze section lays them (`CHROME-226`, `CHROME-320`).
     let freeze_section = move || {
         let none = ambre_commands::tr!("None", "Aucun");
         view! {
@@ -374,8 +374,8 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     };
 
     // The font, the style, the fill, the borders and the alignment: the
-    // mockup's cell section, in its order (`CHROME-536`, `CHROME-537`,
-    // `CHROME-546`). The text colour joins the style. The vertical alignment
+    // mockup's cell section, in its order (`CHROME-321`, `CHROME-322`,
+    // `CHROME-331`). The text colour joins the style. The vertical alignment
     // and the wrap take a row of their own: the mockup draws neither, and the
     // panel is their one home.
     let cell_section = move || {
@@ -453,7 +453,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 </span>
             </Field>
             // The common fills inline, then the picker, as the mockup's fill
-            // row lays them (`CHROME-538`).
+            // row lays them (`CHROME-323`).
             <Field label=ambre_commands::tr!("Fill", "Remplissage")>
                 {property(panel::FILL).map(|fill_property| view! {
                 <ColourField

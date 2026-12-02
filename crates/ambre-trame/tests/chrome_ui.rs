@@ -953,7 +953,7 @@ async fn the_range_bar_shows_the_declared_entries_over_a_range() {
     {
         assert!(markers.iter().any(|m| entry.matches_marker(m)), "{entry:?}");
     }
-    // `CHROME-541`, `CHROME-542`: the bar of the mockup names its list
+    // `CHROME-326`, `CHROME-327`: the bar of the mockup names its list
     // `Format` and sets a rule before merge. It holds one sort, and centres
     // on the top edge of the range.
     let bar = container
@@ -1035,7 +1035,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .text_content()
             .unwrap_or_default()
     };
-    // `CHROME-532`, `CHROME-533`: a range reads `Cells`, then its reference and the cells
+    // `CHROME-317`, `CHROME-318`: a range reads `Cells`, then its reference and the cells
     // it spans (`CHROME-241`).
     assert_eq!(text(".ambre-ctx-title"), "Cells");
     assert_eq!(text(".ambre-ctx-subtitle"), "B2:D5 \u{b7} 12 cells");
@@ -1056,7 +1056,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .map(|k| k.as_str().to_owned())
             .collect::<Vec<_>>()
     );
-    // `CHROME-536` to `CHROME-538`: the cell section lists the rows of the
+    // `CHROME-321` to `CHROME-323`: the cell section lists the rows of the
     // mockup in its order, then the vertical alignment it does not draw. The
     // fill shows its common colours inline.
     let labels = |key: ambre_core::StaticKey<ambre_core::PanelSections>| {
@@ -1096,9 +1096,9 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .unwrap()
             .length()
     };
-    // `CHROME-539`: the actions hold the merge alone.
+    // `CHROME-324`: the actions hold the merge alone.
     assert_eq!(within(panel::ACTIONS, ".ambre-kit-command"), 1);
-    // `CHROME-543`: the decimals step with two buttons.
+    // `CHROME-328`: the decimals step with two buttons.
     assert_eq!(
         within(
             panel::NUMBER,
@@ -1107,7 +1107,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
         2
     );
     let reach_of = |id| ambre_chrome::commands::Reach::Property(id).marker();
-    // `CHROME-544`: the borders open the shared picker.
+    // `CHROME-329`: the borders open the shared picker.
     assert_eq!(
         within(
             panel::CELL,
@@ -1115,7 +1115,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
         ),
         1
     );
-    // `CHROME-545`: the alignment is one bar of exclusive choices.
+    // `CHROME-330`: the alignment is one bar of exclusive choices.
     assert_eq!(
         within(
             panel::CELL,
@@ -1123,7 +1123,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
         ),
         1
     );
-    // `CHROME-546`: the style row holds the underline, the strikethrough and
+    // `CHROME-331`: the style row holds the underline, the strikethrough and
     // the text colour beside bold and italic.
     let style_row = container
         .query_selector_all(&format!(
@@ -1735,7 +1735,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
 }
 
 /// The formula bar of a sheet takes the row of the mockup under the shell
-/// and token sheets (`TRAME-UI-404` to `TRAME-UI-407`). The row is 32 px
+/// and token sheets (`TRAME-UI-200` to `TRAME-UI-203`). The row is 32 px
 /// with its border. A name box of 78 px comes first, then an italic `fx`,
 /// then the content in the platform's monospace face.
 #[wasm_bindgen_test]
