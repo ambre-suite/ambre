@@ -36,7 +36,7 @@
 | `toile-z-order` | What overlaps what. | implemented | 16 |  |
 | `toile-auto-layout` | A frame lays its children out by a rule instead of by their coordinates. | partial | 27 |  |
 | `toile-clipboard` | A user copies a selection and pastes it, on this board or another, in this tab or another. | partial | 19 |  |
-| `toile-connectors` | A user drags from one shape to another and gets an arrow. | partial | 51 |  |
+| `toile-connectors` | A user drags from one shape to another and gets an arrow. | partial | 52 |  |
 | `toile-freehand` | A user drags with the pen and a line follows the pointer. | partial | 14 |  |
 | `toile-groups` | A user selects several elements and binds them: from then on one click takes the set, and one drag moves it. | partial | 32 |  |
 | `toile-links` | A user makes an element clickable: a web address, a frame on this board, or another Ambre document. | partial | 19 |  |
@@ -47,4 +47,4 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 45 |  |
 
-**31 features: 19 implemented, 12 partial, 0 design-only. 1014 contract rows, 0 loose.**
+**31 features: 19 implemented, 12 partial, 0 design-only. 1015 contract rows, 0 loose.**

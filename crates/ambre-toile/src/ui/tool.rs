@@ -2374,6 +2374,51 @@ mod tests {
         ));
     }
 
+    /// `TOILE-UI-920`: an arrow's end binds the shape whose outline is under
+    /// the pointer, not the shape whose box is. A drawn ellipse paints as an
+    /// ellipse and the ellipse of an imported drawing as a path: both hold.
+    #[test]
+    fn an_arrow_end_binds_the_outline_under_it_not_the_box() {
+        let oval = Rect::new(200.0, 0.0, 370.0, 110.0);
+        let drawn = (ShapeKind::Ellipse, DisplayGeom::Ellipse);
+        let imported = (
+            ShapeKind::Path,
+            DisplayGeom::Path(kurbo::Shape::to_path(&kurbo::Ellipse::from_rect(oval), 0.1)),
+        );
+        let id = |s: &str| Id::<Element>::from_text(s.to_owned());
+        for (shape, geom) in [drawn, imported] {
+            let DisplayNode::Element(mut top) = rect_elem("oval", oval) else {
+                panic!("rect_elem builds an element")
+            };
+            top.kind = ElementKind::Shape(shape);
+            top.geom = geom;
+            // The shape behind reaches into the corner of the oval's box,
+            // where the oval paints nothing.
+            let disp = viewport(vec![
+                rect_elem("source", Rect::new(0.0, 0.0, 100.0, 100.0)),
+                rect_elem("behind", Rect::new(180.0, 80.0, 260.0, 160.0)),
+                DisplayNode::Element(top),
+            ]);
+            let cam = cam();
+            let bound = |release: Point| {
+                let mut m = ToolMachine::new();
+                m.set_tool(Tool::Connector);
+                let down = Point::new(95.0, 50.0);
+                m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
+                match m.pointer_up(release, &disp) {
+                    ToolOutcome::Command(ToileCommand::CreateConnector { from, to, .. }) => {
+                        assert_eq!(from, id("source"));
+                        to
+                    }
+                    other => panic!("expected CreateConnector, got {other:?}"),
+                }
+            };
+            assert_eq!(bound(Point::new(285.0, 55.0)), id("oval"), "{shape:?}");
+            assert_eq!(bound(Point::new(220.0, 40.0)), id("oval"), "{shape:?}");
+            assert_eq!(bound(Point::new(205.0, 105.0)), id("behind"), "{shape:?}");
+        }
+    }
+
     #[test]
     fn pen_clicks_then_double_click_emits_path() {
         let mut m = ToolMachine::new();

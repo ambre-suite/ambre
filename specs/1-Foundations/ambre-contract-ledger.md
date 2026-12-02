@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5501 rows: 5098 shipped, of which 15 loose. 403 unbuilt.**
+**5502 rows: 5099 shipped, of which 15 loose. 403 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 1953 | 592 | 1005 | 864 | 669 | 5083 |
+| `verified` | 1953 | 592 | 1006 | 864 | 669 | 5084 |
 | `failing` |  |  |  | 1 |  | 1 |
 | `human-review` | 14 |  |  |  |  | 14 |
 | `unimplemented` | 152 | 42 | 20 | 21 | 168 | 403 |
@@ -116,7 +116,7 @@
 | `ambre-spec-toile-board-rendering.md` | 31 | 31 | 31 |  |  |
 | `ambre-spec-toile-clipboard.md` | 19 | 18 | 18 |  | 1 |
 | `ambre-spec-toile-comments.md` | 33 | 33 | 33 |  |  |
-| `ambre-spec-toile-connectors.md` | 51 | 50 | 50 |  | 1 |
+| `ambre-spec-toile-connectors.md` | 52 | 51 | 51 |  | 1 |
 | `ambre-spec-toile-elements.md` | 39 | 39 | 39 |  |  |
 | `ambre-spec-toile-embeds.md` | 54 | 54 | 54 |  |  |
 | `ambre-spec-toile-engine.md` | 43 | 43 | 43 |  |  |
@@ -312,7 +312,7 @@
 | `ambre-spec-toile-board-rendering.md` | TOILE-UI-001,011..013,020..021,043..046,262..277,356..358,362,420 |
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107; TOILE-UI-022..024,082,306..310,411..412 |
-| `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400 |
+| `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400,920 |
 | `ambre-spec-toile-elements.md` | TOILE-012,022,031..037,186..204,234..235,239,242..243,271,274,277..280 |
 | `ambre-spec-toile-embeds.md` | TOILE-021,083..088,224..226,267,299..305; TOILE-UI-015..017,090..098,320..341,413..414 |
 | `ambre-spec-toile-engine.md` | TOILE-001..002,004..005,017,023,089..093,206..215,217..223,236,240,244..245,265,270,286,289,293; TOILE-UI-099..101,312..314 |
