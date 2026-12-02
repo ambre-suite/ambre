@@ -1399,8 +1399,8 @@ body {
 
 /* The Murmure channel list (the Murmure layout spec): one section per group,
    one row per channel, its icon first and its counts at the end. */
-/* The three shortcuts over the groups (`MURMURE-796`), in the look of an entry. `Unread`
-   pressed narrows the list (`MURMURE-798`); the two others wait for their view. */
+/* The three shortcuts over the groups (`MURMURE-800`), in the look of an entry. `Unread`
+   pressed narrows the list (`MURMURE-802`); the two others wait for their view. */
 .murmure-shortcuts {
     display: grid;
     gap: 1px;
@@ -1419,7 +1419,7 @@ body {
 }
 
 /* The card of a space that waits for its first channel, over the canvas of the channel
-   (`MURMURE-801`): the mark, the name, a line, then the two controls of the space. */
+   (`MURMURE-805`): the mark, the name, a line, then the two controls of the space. */
 .murmure-ready {
     position: absolute;
     inset: 0;
@@ -1890,7 +1890,7 @@ body {
     gap: var(--space-1);
 }
 
-/* The ready card of a space leaves no control of a channel (`MURMURE-802`). */
+/* The ready card of a space leaves no control of a channel (`MURMURE-806`). */
 .murmure-channel-tools[hidden] {
     display: none;
 }

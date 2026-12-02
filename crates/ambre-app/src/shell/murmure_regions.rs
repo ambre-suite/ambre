@@ -3576,11 +3576,11 @@ async fn a_file_picked_by_attach_joins_the_files_of_the_draft() {
     assert_eq!(field.value(), "", "the field forgets it");
 }
 
-/// Three shortcuts head the channel list, above its groups (`MURMURE-796`). `Unread` counts
-/// the channels with unread messages (`MURMURE-797`). A press narrows the list to them and the
-/// channel shown, and a second press shows the whole list again (`MURMURE-798`). `Followed
-/// threads` and `Bookmarks` open no view yet (`MURMURE-799`). No press sends anything
-/// (`MURMURE-800`).
+/// Three shortcuts head the channel list, above its groups (`MURMURE-800`). `Unread` counts
+/// the channels with unread messages (`MURMURE-801`). A press narrows the list to them and the
+/// channel shown, and a second press shows the whole list again (`MURMURE-802`). `Followed
+/// threads` and `Bookmarks` open no view yet (`MURMURE-803`). No press sends anything
+/// (`MURMURE-804`).
 #[wasm_bindgen_test]
 async fn the_shortcuts_head_the_list_and_unread_narrows_it() {
     let acme = Acme::new();
@@ -3650,10 +3650,10 @@ async fn the_shortcuts_head_the_list_and_unread_narrows_it() {
 
 /// A space with no channel yet shows its ready card to its owner, in place of the channel.
 /// The card holds its mark, `<name> is ready` and the line that the user owns it alone
-/// (`MURMURE-801`). It sends nothing before a form submits (`MURMURE-806`). The
+/// (`MURMURE-805`). It sends nothing before a form submits (`MURMURE-810`). The
 /// command bar reads the name of the space and `Only you, for now`, and no control of a
-/// channel (`MURMURE-802`). The card holds the controls of the space: a create sends the
-/// channel (`MURMURE-803`). A viewer of an empty space, or a space with channels, shows no card.
+/// channel (`MURMURE-806`). The card holds the controls of the space: a create sends the
+/// channel (`MURMURE-807`). A viewer of an empty space, or a space with channels, shows no card.
 #[wasm_bindgen_test]
 async fn a_space_with_no_channel_shows_its_ready_card() {
     let space = Id::<Space>::mint();
