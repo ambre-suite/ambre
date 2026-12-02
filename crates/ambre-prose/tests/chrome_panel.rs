@@ -460,7 +460,6 @@ async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
         panel::MARGIN_BOTTOM,
         panel::MARGIN_LEFT,
         panel::MARGIN_RIGHT,
-        panel::MARGINS,
     ] {
         let reach = ambre_chrome::commands::Reach::Property(id);
         assert!(
@@ -473,68 +472,42 @@ async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
         .unwrap()
         .unwrap();
     assert_eq!(checked.get_attribute("aria-label").unwrap(), "Landscape");
+    // The orientation reads as two labelled chips (`PROSE-UI-406`).
+    for name in ["Portrait", "Landscape"] {
+        let chip = root
+            .query_selector(&format!("[role=\"radio\"][aria-label=\"{name}\"]"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(chip.text_content().unwrap(), name);
+    }
+    // A margin reads in centimetres, with no stepper.
     let left: web_sys::HtmlInputElement = root
         .query_selector("[aria-label=\"Left margin\"]")
         .unwrap()
         .unwrap()
         .dyn_into()
         .unwrap();
-    assert_eq!(left.value(), "31", "a whole length shows no decimal");
-    // Margins no preset names read as custom, and the four steppers show.
-    let preset = root
-        .query_selector("[aria-label=\"Margins\"] .ambre-select-value")
+    assert_eq!(left.value(), "3.1", "31 mm read in centimetres");
+    assert!(
+        left.closest(".ambre-prose-minis-4 .ambre-prose-mini")
+            .unwrap()
+            .is_some(),
+        "a margin is a mini field, whose steppers the sheet hides"
+    );
+    let format = root
+        .query_selector("[aria-label=\"Paper\"] .ambre-select-value")
         .unwrap()
         .unwrap()
         .text_content()
         .unwrap();
-    assert_eq!(preset, "Custom...");
-    // Portrait and landscape draw two glyphs of distinct shapes.
-    let glyph = |name: &str| {
-        root.query_selector(&format!("[role=\"radio\"][aria-label=\"{name}\"] svg"))
-            .unwrap()
-            .unwrap()
-            .inner_html()
-    };
-    assert_ne!(glyph("Portrait"), glyph("Landscape"));
-    root.remove();
-}
-
-/// The margins show as one list of presets. A preset hides the four
-/// steppers and hands its four margins to the view; custom shows them.
-#[wasm_bindgen_test]
-async fn a_margin_preset_hides_the_steppers_and_custom_shows_them() {
-    use ambre_core::{Mm, PrintLength};
-    use ambre_prose::doc::PageFormat;
-    let signals = ProseSignals::new();
-    signals.page.set(Some(PageFormat::default()));
-    let root = mount_prose_panel(signals);
-    leptos::task::tick().await;
-    let steppers = || {
-        root.query_selector("[aria-label=\"Top margin\"]")
-            .unwrap()
-            .is_some()
-    };
-    assert!(!steppers(), "a preset hides the steppers");
-    let option = |label: &str| -> web_sys::HtmlElement {
-        let list = root
-            .query_selector("[role=\"listbox\"][aria-label=\"Margins\"]")
-            .unwrap()
-            .unwrap();
-        let found = list.query_selector_all("[role=\"option\"]").unwrap();
-        (0..found.length())
-            .filter_map(|i| found.item(i))
-            .filter_map(|n| n.dyn_into::<web_sys::HtmlElement>().ok())
-            .find(|o| o.text_content().unwrap_or_default() == label)
-            .unwrap()
-    };
-    option("Wide").click();
-    let asked = signals.page_write.get_untracked().expect("a format");
-    assert_eq!(asked.margin_left, PrintLength::<Mm>::new(50.8));
-    assert_eq!(asked.margin_top, PrintLength::<Mm>::new(25.4));
-    assert_eq!(asked.width, PageFormat::default().width, "the paper stays");
-    option("Custom...").click();
-    leptos::task::tick().await;
-    assert!(steppers(), "custom shows the steppers");
+    assert_eq!(format, "A4 \u{b7} 21 \u{d7} 29.7 cm");
+    let note = root
+        .query_selector(".ambre-prose-hint")
+        .unwrap()
+        .unwrap()
+        .text_content()
+        .unwrap();
+    assert!(note.starts_with("In centimetres."), "{note}");
     root.remove();
 }
 
@@ -547,27 +520,16 @@ async fn a_page_control_hands_the_whole_format_to_the_view() {
     signals.page.set(Some(PageFormat::default()));
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
-    // A pick of custom shows the steppers before any margin moves.
-    let custom: web_sys::HtmlElement = root
-        .query_selector("[role=\"listbox\"][aria-label=\"Margins\"] [role=\"option\"]:last-child")
+    // A margin typed in centimetres reaches the view in millimetres.
+    let top: web_sys::HtmlInputElement = root
+        .query_selector("[aria-label=\"Top margin\"]")
         .unwrap()
         .unwrap()
         .dyn_into()
         .unwrap();
-    custom.click();
-    assert_eq!(
-        signals.page_write.get_untracked(),
-        None,
-        "custom writes nothing"
-    );
-    leptos::task::tick().await;
-    let more: web_sys::HtmlElement = root
-        .query_selector("[aria-label=\"Top margin: more\"]")
-        .unwrap()
-        .unwrap()
-        .dyn_into()
+    top.set_value("2.5");
+    top.dispatch_event(&web_sys::Event::new("change").unwrap())
         .unwrap();
-    more.click();
     let asked = signals
         .page_write
         .get_untracked()
@@ -575,7 +537,7 @@ async fn a_page_control_hands_the_whole_format_to_the_view() {
     assert_eq!(
         asked,
         PageFormat {
-            margin_top: PageFormat::default().margin_top + PrintLength::<Mm>::new(1.0),
+            margin_top: PrintLength::<Mm>::new(25.0),
             ..PageFormat::default()
         }
     );
@@ -646,6 +608,131 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
         button.click();
         assert_eq!(signals.format.get_untracked(), Some(id));
     }
+    root.remove();
+}
+
+/// The sections of a selection follow the mockup (`PROSE-UI-407`,
+/// `PROSE-UI-408`, `PROSE-UI-409`). The test reads the style row, the four
+/// swatches and the chips. It reads the indents and the three actions too.
+#[wasm_bindgen_test]
+async fn the_sections_of_a_selection_follow_the_mockup() {
+    use ambre_prose::commands::{
+        BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, ITALIC, LINK, STRIKETHROUGH, UNDERLINE,
+    };
+    use ambre_prose::view::panel::TextValue;
+    let signals = ProseSignals::new();
+    signals
+        .toolbar
+        .set(ambre_prose::view::toolbar::ToolbarState {
+            anchor: Some(ambre_core::Point::default()),
+            active: None,
+        });
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let heads: Vec<String> = {
+        let found = root
+            .query_selector_all(".ambre-ctx-section-head > span")
+            .unwrap();
+        (0..found.length())
+            .filter_map(|i| found.item(i)?.text_content())
+            .collect()
+    };
+    assert_eq!(
+        heads[..4],
+        ["Text", "Paragraph", "Paragraph style", "Actions"].map(str::to_owned)
+    );
+    // The style row: the three marks of the mockup, then the two marks no
+    // other control reaches.
+    let markers = ambre_chrome::reach_markers(&root);
+    let order: Vec<usize> = [BOLD, ITALIC, UNDERLINE, STRIKETHROUGH, CODE]
+        .into_iter()
+        .map(|id| {
+            let reach = ambre_chrome::commands::Reach::Command(id);
+            markers
+                .iter()
+                .position(|m| reach.matches_marker(m))
+                .expect("each mark shows")
+        })
+        .collect();
+    assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?}");
+    // Four swatches, the ink first; a swatch writes its colour.
+    let swatches = root
+        .query_selector_all(".ambre-prose-chips > .ambre-swatch")
+        .unwrap();
+    assert_eq!(swatches.length(), 4);
+    let amber: web_sys::HtmlElement = root
+        .query_selector("[aria-label=\"Amber\"]")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    amber.click();
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::Colour(Some(ambre_core::Rgba::from_bits(
+            0xb453_0bff
+        ))))
+    );
+    // The chips of a choice read their words.
+    let chip = |name: &str| {
+        root.query_selector(&format!(
+            ".ambre-prose-chips [role=\"radio\"][aria-label=\"{name}\"]"
+        ))
+        .unwrap()
+        .expect("the chip")
+    };
+    for name in [
+        "Centre",
+        "Justified",
+        "Body",
+        "Heading 1",
+        "Heading 2",
+        "Quote",
+        "List",
+    ] {
+        assert_eq!(chip(name).text_content().unwrap(), name);
+    }
+    for name in ["Left", "Right"] {
+        assert!(
+            chip(name).query_selector("svg").unwrap().is_some(),
+            "{name} keeps its glyph"
+        );
+    }
+    // The indents read in centimetres.
+    let unit = root
+        .query_selector("[aria-label=\"Left indent\"] ~ .ambre-stepper-unit")
+        .unwrap()
+        .unwrap()
+        .text_content()
+        .unwrap();
+    assert_eq!(unit, "cm");
+    // The actions: the link, the comment and clearing, each a labelled row.
+    let rows = root.query_selector_all(".ambre-kit-command").unwrap();
+    let named: Vec<String> = (0..rows.length().min(3))
+        .filter_map(|i| rows.item(i))
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .filter_map(|e| e.get_attribute("data-reach"))
+        .collect();
+    let expected: Vec<String> = [LINK, COMMENT_SELECTION, CLEAR_FORMATTING]
+        .into_iter()
+        .map(|id| {
+            ambre_chrome::commands::Reach::Command(id)
+                .marker()
+                .to_string()
+        })
+        .collect();
+    assert_eq!(named, expected);
+    let comment = root
+        .query_selector(&format!(
+            "[data-reach=\"{}\"]",
+            ambre_chrome::commands::Reach::Command(COMMENT_SELECTION).marker()
+        ))
+        .unwrap()
+        .unwrap();
+    assert!(
+        comment.query_selector(".ambre-kbd, kbd").unwrap().is_some(),
+        "the chord shows"
+    );
     root.remove();
 }
 
@@ -933,12 +1020,10 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
         signals.text_write.get_untracked().map(|w| w.value),
         Some(TextValue::Kind(ParagraphKind::Quote))
     );
-    radio(&root, "Numbered list").click();
+    radio(&root, "List").click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::Kind(ParagraphKind::List(ListStyle::Ordered(
-            ambre_prose::message::OrderedStyle::Decimal
-        ))))
+        Some(TextValue::Kind(ParagraphKind::List(ListStyle::Bullet)))
     );
     let more: web_sys::HtmlElement = root
         .query_selector("[aria-label=\"Left indent: more\"]")

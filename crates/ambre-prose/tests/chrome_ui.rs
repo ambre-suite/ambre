@@ -527,13 +527,16 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         ))
     );
 
-    // The comment of the creation bar opens its field under the bar; Enter
-    // hands the text to the view.
-    assert!(
-        one(&root, "[aria-label=\"Comment\"]").is_none(),
-        "the bar holds no comment"
-    );
-    signals.prompt.set(Some(BarPrompt::Comment));
+    // The list reads Heading whatever the selection holds (`PROSE-UI-405`).
+    let trigger = one(&root, ".ambre-format-bar .ambre-select .ambre-select-value")
+        .expect("the list trigger");
+    assert_eq!(trigger.text_content().unwrap_or_default(), "Heading");
+
+    // The comment of the bar opens its field under the bar; Enter hands the
+    // text to the view.
+    let comment = one(&root, ".ambre-format-bar [aria-label=\"Comment\"]")
+        .expect("the bar holds the comment");
+    comment.click();
     leptos::task::tick().await;
     assert_eq!(signals.prompt.get_untracked(), Some(BarPrompt::Comment));
     let field: web_sys::HtmlInputElement = one(&root, ".ambre-format-prompt")

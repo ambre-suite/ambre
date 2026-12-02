@@ -80,6 +80,16 @@ const fn heading_scale(level: HeadingLevel) -> f32 {
     }
 }
 
+/// The size a heading of `level` is set in. It is the body size at the
+/// scale of its level, held under the largest size a mark may name. The cascade and
+/// the layout read it alike, so a heading is measured at the size it is
+/// drawn at (`PROSE-UI-402`).
+#[must_use]
+pub fn heading_size(level: HeadingLevel, defaults: &DocDefaults) -> FontSize {
+    FontSize::new(defaults.font_size.points() * heading_scale(level))
+        .map_or(defaults.font_size, |size| size.at_most(mark::FONT_SIZE_MAX))
+}
+
 /// The family a code block and an inline code run are drawn in.
 const MONOSPACE: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
 
@@ -108,8 +118,7 @@ fn block_defaults(context: BlockContext, defaults: &DocDefaults) -> ResolvedStyl
                 resolved.font_family = Some(family.clone());
             }
             let level = context.heading_level.unwrap_or(HeadingLevel::H1);
-            resolved.font_size = FontSize::new(defaults.font_size.points() * heading_scale(level))
-                .map_or(defaults.font_size, |size| size.at_most(mark::FONT_SIZE_MAX));
+            resolved.font_size = heading_size(level, defaults);
         }
         BlockType::CodeBlock => {
             resolved.code_inline = InlineCode::Code;

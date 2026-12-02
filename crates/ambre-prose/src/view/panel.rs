@@ -35,6 +35,8 @@ pub const PARAGRAPH: StaticKey<PanelSections> = StaticKey::new("prose.paragraph"
 pub const PARAGRAPH_STYLE: StaticKey<PanelSections> = StaticKey::new("prose.paragraph_style");
 /// The actions over the selection: link, comment, clear the formatting.
 pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("prose.actions");
+/// The four margins of the page, with no text selected (`PROSE-UI-406`).
+pub const PAGE_MARGINS: StaticKey<PanelSections> = StaticKey::new("prose.page_margins");
 /// The default fonts of the document, with no text selected.
 pub const DEFAULT_STYLES: StaticKey<PanelSections> = StaticKey::new("prose.default_styles");
 
@@ -42,6 +44,9 @@ pub const DEFAULT_STYLES: StaticKey<PanelSections> = StaticKey::new("prose.defau
 pub const FONT: StaticKey<Properties> = StaticKey::new("prose.text.font");
 /// The size of the selection.
 pub const SIZE: StaticKey<Properties> = StaticKey::new("prose.text.size");
+/// The place of the text of the selection on its line: the baseline, raised
+/// or lowered (`PROSE-UI-407`).
+pub const SCRIPT: StaticKey<Properties> = StaticKey::new("prose.text.script");
 /// The colour of the text of the selection.
 pub const COLOUR: StaticKey<Properties> = StaticKey::new("prose.text.colour");
 /// The highlight behind the text of the selection.
@@ -77,8 +82,6 @@ pub const MARGIN_BOTTOM: StaticKey<Properties> = StaticKey::new("prose.page.marg
 pub const MARGIN_LEFT: StaticKey<Properties> = StaticKey::new("prose.page.margin_left");
 /// The right margin.
 pub const MARGIN_RIGHT: StaticKey<Properties> = StaticKey::new("prose.page.margin_right");
-/// The four margins, as a preset.
-pub const MARGINS: StaticKey<Properties> = StaticKey::new("prose.page.margins");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -98,9 +101,9 @@ properties! {
     MARGIN_BOTTOM: MARGIN_BOTTOM, "Bottom margin", "Marge basse";
     MARGIN_LEFT: MARGIN_LEFT, "Left margin", "Marge gauche";
     MARGIN_RIGHT: MARGIN_RIGHT, "Right margin", "Marge droite";
-    MARGINS: MARGINS, "Margins", "Marges";
     FONT: FONT, "Font", "Police";
     SIZE: SIZE, "Font size", "Taille de police";
+    SCRIPT: SCRIPT, "Position", "Position";
     COLOUR: COLOUR, "Text colour", "Couleur du texte";
     HIGHLIGHT: HIGHLIGHT, "Highlight", "Surlignage";
     ALIGN: ALIGN, "Alignment", "Alignement";
@@ -173,15 +176,15 @@ impl PanelKind {
     #[must_use]
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
-            Self::Page => &[PAGE, DEFAULT_STYLES],
+            Self::Page => &[PAGE, PAGE_MARGINS, DEFAULT_STYLES],
             Self::Text => &[TEXT, PARAGRAPH, PARAGRAPH_STYLE, ACTIONS],
         }
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`), in the
-    /// mockup's order. Over a selection, they are three marks, the link and
-    /// the paragraph style list. The comment is a creation command, so the
-    /// bar holds none (`CHROME-150`, `CHROME-180`). Over the page, none.
+    /// mockup's order. Over a selection, they are three marks, the link, the
+    /// paragraph style list and the comment of the actions section
+    /// (`PROSE-UI-262`, `PROSE-UI-405`). Over the page, none.
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
         match self {
@@ -191,6 +194,7 @@ impl PanelKind {
                 Reach::Command(commands::UNDERLINE),
                 Reach::Command(commands::LINK),
                 Reach::Property(KIND),
+                Reach::Command(commands::COMMENT_SELECTION),
             ],
             Self::Page => &[],
         }
@@ -201,7 +205,7 @@ impl PanelKind {
 /// clearing the formatting.
 pub const ACTION_COMMANDS: [StaticKey<Commands>; 3] = [
     commands::LINK,
-    commands::COMMENT,
+    commands::COMMENT_SELECTION,
     commands::CLEAR_FORMATTING,
 ];
 
@@ -498,6 +502,26 @@ impl Paper {
         }
     }
 
+    /// The label of the format list: the paper and its portrait size in
+    /// centimetres, as `A4 . 21 x 29.7 cm` with a middle dot and a times
+    /// sign (`PROSE-UI-406`).
+    #[must_use]
+    pub fn format_label(self) -> &'static str {
+        match self {
+            Self::A4 => "A4 \u{b7} 21 \u{d7} 29.7 cm",
+            Self::A5 => "A5 \u{b7} 14.8 \u{d7} 21 cm",
+            Self::Letter => ambre_commands::tr!(
+                "Letter \u{b7} 21.59 \u{d7} 27.94 cm",
+                "Lettre US \u{b7} 21,59 \u{d7} 27,94 cm"
+            ),
+            Self::Legal => ambre_commands::tr!(
+                "Legal \u{b7} 21.59 \u{d7} 35.56 cm",
+                "L\u{e9}gal US \u{b7} 21,59 \u{d7} 35,56 cm"
+            ),
+            Self::Other => self.label(),
+        }
+    }
+
     /// The paper of a page, whatever its orientation.
     #[must_use]
     pub fn of(format: &PageFormat) -> Self {
@@ -516,80 +540,6 @@ impl Paper {
             })
             .unwrap_or(Self::Other)
     }
-}
-
-/// A set of four margins the page section offers in one list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Margins {
-    /// 20 mm on each edge: what a new document holds.
-    Normal,
-    /// 12.7 mm on each edge.
-    Narrow,
-    /// 25.4 mm at the top and the bottom, 50.8 mm at the sides.
-    Wide,
-    /// Margins no preset names: the four steppers show.
-    Custom,
-}
-
-impl Margins {
-    /// The presets, then custom, in the order the list offers them.
-    pub const ALL: [Self; 4] = [Self::Normal, Self::Narrow, Self::Wide, Self::Custom];
-
-    /// The top and bottom margin, and the side margin, or `None` for
-    /// [`Margins::Custom`].
-    #[must_use]
-    pub fn bands(self) -> Option<(PrintLength<Mm>, PrintLength<Mm>)> {
-        let mm = PrintLength::<Mm>::new;
-        match self {
-            Self::Normal => Some((mm(20.0), mm(20.0))),
-            Self::Narrow => Some((mm(12.7), mm(12.7))),
-            Self::Wide => Some((mm(25.4), mm(50.8))),
-            Self::Custom => None,
-        }
-    }
-
-    /// The label a person reads.
-    #[must_use]
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Normal => ambre_commands::tr!("Normal", "Normales"),
-            Self::Narrow => ambre_commands::tr!("Narrow", "\u{c9}troites"),
-            Self::Wide => ambre_commands::tr!("Wide", "Larges"),
-            Self::Custom => ambre_commands::tr!("Custom...", "Personnalis\u{e9}es..."),
-        }
-    }
-
-    /// The preset the four margins of `format` match, or custom.
-    #[must_use]
-    pub fn of(format: &PageFormat) -> Self {
-        let near =
-            |a: PrintLength<Mm>, b: PrintLength<Mm>| (a - b).abs() < PrintLength::<Mm>::new(0.05);
-        Self::ALL
-            .into_iter()
-            .find(|m| {
-                m.bands().is_some_and(|(ends, sides)| {
-                    near(format.margin_top, ends)
-                        && near(format.margin_bottom, ends)
-                        && near(format.margin_left, sides)
-                        && near(format.margin_right, sides)
-                })
-            })
-            .unwrap_or(Self::Custom)
-    }
-}
-
-/// The page with the four margins of `margins`, its paper kept. `None` for
-/// [`Margins::Custom`], which names no margins.
-#[must_use]
-pub fn with_margins(format: PageFormat, margins: Margins) -> Option<PageFormat> {
-    let (ends, sides) = margins.bands()?;
-    Some(PageFormat {
-        margin_top: ends,
-        margin_bottom: ends,
-        margin_left: sides,
-        margin_right: sides,
-        ..format
-    })
 }
 
 /// The orientation the panel shows: landscape when the page is wider than
@@ -698,19 +648,6 @@ mod tests {
         assert_eq!(with_paper(a4, Paper::Other), None);
     }
 
-    #[test]
-    fn a_margin_preset_reads_back_and_keeps_the_paper() {
-        let a4 = PageFormat::default();
-        assert_eq!(Margins::of(&a4), Margins::Normal, "a new document");
-        let wide = with_margins(a4, Margins::Wide).expect("a preset");
-        assert_eq!(Margins::of(&wide), Margins::Wide);
-        assert_eq!((wide.width, wide.height), (a4.width, a4.height));
-        let mut odd = a4;
-        odd.margin_left = PrintLength::<Mm>::new(31.0);
-        assert_eq!(Margins::of(&odd), Margins::Custom);
-        assert_eq!(with_margins(a4, Margins::Custom), None);
-    }
-
     /// The page's context menu lists its clipboard entries first, in the
     /// order cut, copy, paste, then commands the text section shows
     /// (`CHROME-179`, `CHROME-182`, `CHROME-209`).
@@ -755,7 +692,11 @@ mod tests {
         let bar: Vec<Reach> = commands::BAR_MARKS
             .iter()
             .map(|(id, _)| Reach::Command(*id))
-            .chain([Reach::Command(commands::LINK), Reach::Property(KIND)])
+            .chain([
+                Reach::Command(commands::LINK),
+                Reach::Property(KIND),
+                Reach::Command(commands::COMMENT_SELECTION),
+            ])
             .collect();
         assert_eq!(bar, PanelKind::Text.bar());
     }

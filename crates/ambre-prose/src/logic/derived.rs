@@ -220,6 +220,26 @@ mod tests {
         append(state, BlockInit::Heading { level }, text)
     }
 
+    /// A level-two heading is measured at one and a half times the body
+    /// size, the scale the cascade draws it at (`PROSE-UI-402`).
+    #[test]
+    fn a_heading_is_measured_at_the_size_of_its_level() {
+        let mut state = fresh();
+        let title = heading(&mut state, 2, "Meeting of 12 December");
+        let body = append(&mut state, BlockInit::Paragraph, "Meeting of 12 December");
+        let layout = state.paginate(&[]).clone();
+        let height = |id: BlockId| {
+            layout
+                .blocks
+                .iter()
+                .find(|block| block.block_id == tree_id(id))
+                .map(|block| block.height.get())
+                .expect("the block is laid out")
+        };
+        let ratio = height(title) / height(body);
+        assert!((ratio - 1.5).abs() < 0.1, "a heading of level 2 at {ratio}");
+    }
+
     /// A table of contents after the first block, answering its id and the
     /// events the insert produced.
     fn insert_toc(state: &mut ProseState, max_level: u8, numbered: TocNumbering) -> BlockId {

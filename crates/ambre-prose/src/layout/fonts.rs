@@ -41,6 +41,28 @@ pub fn missing_scripts(font_cx: &mut FontContext, text: &str) -> Flags<LazyScrip
     missing
 }
 
+/// The page serif, when `families` asks for it and `font_cx` cannot cover
+/// it yet (`PROSE-UI-401`).
+///
+/// A run set in the page serif before its face arrives shapes on the sans.
+/// Its heights are then not the ones a peer holding the face measures. The
+/// layout names the face as missing, and the arrival lays it out again
+/// (`PROSE-111`), as it does for a script.
+#[must_use]
+pub fn missing_family(
+    font_cx: &mut FontContext,
+    mut families: impl Iterator<Item = BundledFamily>,
+) -> Flags<LazyScripts> {
+    let face = ambre_draw::LazyFont::PageSerif;
+    if families.any(|family| family == BundledFamily::PageSerif)
+        && font_cx.collection.family_id(face.face_name()).is_none()
+    {
+        face.as_set()
+    } else {
+        Flags::EMPTY
+    }
+}
+
 /// Load the faces of the font file `face` into `font_cx`, sharing its bytes
 /// (`CANVAS-097`).
 ///
@@ -69,13 +91,16 @@ pub fn coverage_grew(font_cx: &mut FontContext, missing: Flags<LazyScripts>) -> 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn shipped_faces() -> Vec<ambre_draw::FontFace> {
     const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
-    const FILES: [&str; 6] = [
+    const FILES: [&str; 9] = [
         "NotoSans-Regular.ttf",
         "NotoSans-Bold.ttf",
         "NotoSans-Italic.ttf",
         "NotoSans-BoldItalic.ttf",
         "DejaVuSerif.ttf",
         "DejaVuSansMono.ttf",
+        "NotoSerif-Regular.ttf",
+        "NotoSerif-Bold.ttf",
+        "NotoSerif-Italic.ttf",
     ];
     FILES
         .iter()

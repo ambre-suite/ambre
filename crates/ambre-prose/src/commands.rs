@@ -161,6 +161,11 @@ pub const LINK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.l
 /// so the creation bar homes it (`CHROME-180`). The press opens the comment
 /// field under the format bar, which shows over a selection alone.
 pub const COMMENT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.comment.add");
+/// Open a discussion thread over the selection, from the context bar and the
+/// actions of the context panel (`PROSE-UI-405`). It opens the same field as
+/// [`COMMENT`]; the panel homes it, so the bar may show it (`CHROME-150`).
+pub const COMMENT_SELECTION: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.format.comment");
 
 /// The three marks the floating bar shows, in the mockup's order. The bar
 /// adds the link and the paragraph style list after them.
@@ -225,8 +230,13 @@ const LINK_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
 };
 
 const COMMENT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Add a comment",
+    fr: "Ajouter un commentaire",
+};
+
+const COMMENT_SELECTION_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Comment",
-    fr: "Commentaire",
+    fr: "Commenter",
 };
 
 const BOLD_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -469,6 +479,18 @@ pub const COMMANDS: &[Command] = &[
         title: LINK_TITLE,
         icon: Some(StaticKey::<Icons>::new("link")),
         keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: COMMENT_SELECTION,
+        title: COMMENT_SELECTION_TITLE,
+        icon: Some(StaticKey::<Icons>::new("comment-outline")),
+        keybindings: &[KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::M),
+        )],
         category: FORMAT,
         home: Home::ContextPanel,
         description: None,

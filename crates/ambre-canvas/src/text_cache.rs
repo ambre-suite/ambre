@@ -391,6 +391,15 @@ impl TextCache {
         faces
     }
 
+    /// Start the fetch of a lazy face no codepoint asks for, once: the page
+    /// serif, on the first open of a Prose page. A cache over held faces
+    /// fetches nothing.
+    pub fn require_lazy(&mut self, font: crate::fonts::LazyFont) {
+        if let LazyFaces::Fetch(loader) = &mut self.lazy_fonts {
+            loader.require(font);
+        }
+    }
+
     /// Number of lazy scripts a fetch has been started for, over every string
     /// shaped so far (test/diagnostic hook).
     #[cfg(any(test, not(target_arch = "wasm32")))]
@@ -899,7 +908,7 @@ mod tests {
             let mut cx = font_cx();
             let mut cache = TextCache::new();
             shape(&mut cache, &mut cx, text);
-            let url = script.asset_url();
+            let url = script.asset_urls().first().copied().expect("one file");
             let file = url.as_str().trim_start_matches("/fonts/");
             let face = std::fs::read(format!("{DIR}{file}")).expect("the workspace ships the face");
             cache.loader().deliver(face);

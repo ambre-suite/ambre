@@ -31,6 +31,10 @@ pub enum BundledFamily {
     Serif,
     /// DejaVu Sans Mono.
     Mono,
+    /// Noto Serif in a Latin subset, in regular, bold and italic: the face of
+    /// the Prose page. It is a lazy face, fetched on the first open of a
+    /// Prose page. A run in it falls back to the sans until it arrives.
+    PageSerif,
 }
 
 impl BundledFamily {
@@ -41,6 +45,7 @@ impl BundledFamily {
             BundledFamily::Sans => "Noto Sans",
             BundledFamily::Serif => "DejaVu Serif",
             BundledFamily::Mono => "DejaVu Sans Mono",
+            BundledFamily::PageSerif => "Noto Serif",
         }
     }
 }
@@ -61,6 +66,9 @@ pub fn resolve_family(family: &FontFamily) -> BundledFamily {
     match family {
         FontFamily::Serif => BundledFamily::Serif,
         FontFamily::Mono => BundledFamily::Mono,
+        FontFamily::Other(name) if name == BundledFamily::PageSerif.face_name() => {
+            BundledFamily::PageSerif
+        }
         FontFamily::Sans | FontFamily::Other(_) => BundledFamily::Sans,
     }
 }
@@ -80,15 +88,20 @@ pub enum LazyFont {
     Devanagari,
     /// Full-color emoji, from the CBDT bitmap build of Noto Color Emoji.
     Emoji,
+    /// The page serif, [`BundledFamily::PageSerif`]. No codepoint asks for
+    /// it; the first open of a Prose page does. A run set in it that a
+    /// context cannot cover is missing it, as a run misses a script.
+    PageSerif,
 }
 
 impl LazyFont {
     /// Every lazy script, in the order [`LazyScripts::iter`] reports them.
-    pub const ALL: [LazyFont; 4] = [
+    pub const ALL: [LazyFont; 5] = [
         LazyFont::Cjk,
         LazyFont::Arabic,
         LazyFont::Devanagari,
         LazyFont::Emoji,
+        LazyFont::PageSerif,
     ];
 
     /// Classify a codepoint into the lazy script covering it.
@@ -144,6 +157,7 @@ impl LazyFont {
             LazyFont::Arabic => "Noto Sans Arabic",
             LazyFont::Devanagari => "Noto Sans Devanagari",
             LazyFont::Emoji => "Noto Color Emoji",
+            LazyFont::PageSerif => "Noto Serif",
         }
     }
 
@@ -171,21 +185,36 @@ impl LazyFont {
             LazyFont::Arabic => &ARABIC,
             LazyFont::Devanagari => &DEVANAGARI,
             LazyFont::Emoji => &EMOJI,
+            // A family, not a script: a run reaches it by its family alone.
+            LazyFont::PageSerif => &[],
         }
     }
 
-    /// The same-origin asset this script's face is fetched from.
+    /// Every same-origin asset this face is fetched from: one file for a
+    /// script, the three styles for the page serif.
     ///
     /// The files live under `crates/ambre-app/fonts/` and Trunk copies them to
     /// `dist/fonts/`. A missing file leaves tofu rather than failing a boot.
     #[must_use]
-    pub fn asset_url(self) -> StaticKey<AssetPaths> {
-        StaticKey::new(match self {
-            LazyFont::Cjk => "/fonts/NotoSansSC-Regular.otf",
-            LazyFont::Arabic => "/fonts/NotoSansArabic-Regular.ttf",
-            LazyFont::Devanagari => "/fonts/NotoSansDevanagari-Regular.ttf",
-            LazyFont::Emoji => "/fonts/NotoColorEmoji.ttf",
-        })
+    pub fn asset_urls(self) -> &'static [StaticKey<AssetPaths>] {
+        const PAGE_SERIF_FILES: [StaticKey<AssetPaths>; 3] = [
+            StaticKey::new("/fonts/NotoSerif-Regular.ttf"),
+            StaticKey::new("/fonts/NotoSerif-Bold.ttf"),
+            StaticKey::new("/fonts/NotoSerif-Italic.ttf"),
+        ];
+        const CJK: [StaticKey<AssetPaths>; 1] = [StaticKey::new("/fonts/NotoSansSC-Regular.otf")];
+        const ARABIC: [StaticKey<AssetPaths>; 1] =
+            [StaticKey::new("/fonts/NotoSansArabic-Regular.ttf")];
+        const DEVANAGARI: [StaticKey<AssetPaths>; 1] =
+            [StaticKey::new("/fonts/NotoSansDevanagari-Regular.ttf")];
+        const EMOJI: [StaticKey<AssetPaths>; 1] = [StaticKey::new("/fonts/NotoColorEmoji.ttf")];
+        match self {
+            LazyFont::Cjk => &CJK,
+            LazyFont::Arabic => &ARABIC,
+            LazyFont::Devanagari => &DEVANAGARI,
+            LazyFont::Emoji => &EMOJI,
+            LazyFont::PageSerif => &PAGE_SERIF_FILES,
+        }
     }
 
     /// The set that holds this script alone: its bit in a set of
@@ -197,6 +226,7 @@ impl LazyFont {
             LazyFont::Arabic => Flags::of::<2>(),
             LazyFont::Devanagari => Flags::of::<4>(),
             LazyFont::Emoji => Flags::of::<8>(),
+            LazyFont::PageSerif => Flags::of::<16>(),
         }
     }
 }
@@ -216,7 +246,7 @@ impl FlagsKind for LazyScripts {
     type Repr = u8;
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("ScriptSet");
-    const ALL: u8 = 0b1111;
+    const ALL: u8 = 0b1_1111;
 }
 
 impl LazyScripts {
@@ -339,6 +369,7 @@ mod tests {
             BundledFamily::Sans,
             BundledFamily::Serif,
             BundledFamily::Mono,
+            BundledFamily::PageSerif,
         ] {
             assert_eq!(resolve_label(family.face_name()), family);
         }
@@ -458,8 +489,7 @@ pub(crate) mod fallback_tests {
         for file in BASE {
             register_face(&mut font_cx, &FontFace::new(read(file)));
         }
-        for script in lazy {
-            let url = script.asset_url();
+        for url in lazy.iter().flat_map(|script| script.asset_urls()) {
             register_face(
                 &mut font_cx,
                 &FontFace::new(read(url.as_str().trim_start_matches("/fonts/"))),
@@ -509,6 +539,45 @@ pub(crate) mod fallback_tests {
                 );
             }
         }
+    }
+
+    /// The page serif shapes on the sans until its face arrives, then on
+    /// itself, and a script outside its Latin subset still reaches the sans.
+    #[test]
+    fn the_page_serif_shapes_on_the_sans_until_its_face_arrives() {
+        let mut waiting = context_with_all(&[]);
+        let before = glyphs(&mut waiting, "Dear members", BundledFamily::PageSerif);
+        let sans = glyphs(&mut waiting, "Dear members", BundledFamily::Sans);
+        assert_eq!(before, sans, "the sans stands in");
+        let mut arrived = context_with(LazyFont::PageSerif);
+        assert!(
+            arrived
+                .collection
+                .family_id(BundledFamily::PageSerif.face_name())
+                .is_some(),
+            "registered"
+        );
+        let after = glyphs(&mut arrived, "Dear members", BundledFamily::PageSerif);
+        assert!(!after.contains(&0), "the serif draws Latin");
+        // Both Noto faces number Latin alike, so the advances tell them
+        // apart.
+        let width = |font_cx: &mut FontContext, family| {
+            let mut layout_cx: LayoutContext<ParleyBrush> = LayoutContext::new();
+            let mut builder =
+                text_builder(&mut layout_cx, font_cx, "Wimbledon iiiijjj MMMM", family);
+            builder.push_default(StyleProperty::FontSize(16.0));
+            let mut layout = builder.build();
+            layout.break_all_lines(None);
+            layout.width()
+        };
+        let serif = width(&mut arrived, BundledFamily::PageSerif);
+        let stand_in = width(&mut waiting, BundledFamily::PageSerif);
+        assert!((serif - stand_in).abs() > 1.0, "{serif} against {stand_in}");
+        let greek = glyphs(&mut arrived, "\u{3b1}\u{3b2}", BundledFamily::PageSerif);
+        assert!(
+            !greek.is_empty() && !greek.contains(&0),
+            "Greek reaches the sans"
+        );
     }
 
     #[test]

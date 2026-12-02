@@ -3004,6 +3004,106 @@ body {
     background: transparent;
 }
 
+/* The Prose panel of the chrome mockup (`PROSE-UI-406` to `PROSE-UI-409`):
+   a choice reads as a labelled chip, a length as a mini field with its label
+   above it, and a note closes the margins. */
+.ambre-prose-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.ambre-prose-chips .ambre-segments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.ambre-prose-chips .ambre-segments > button {
+    min-width: 0;
+    height: auto;
+    min-height: 24px;
+    padding: var(--space-1) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: var(--font-small);
+    font-weight: 400;
+    box-shadow: none;
+}
+
+.ambre-prose-chips .ambre-segments > button[aria-checked="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: none;
+}
+
+.ambre-prose-chips > .ambre-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-sm);
+}
+
+.ambre-prose-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.ambre-prose-minis {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.ambre-prose-minis-4 {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ambre-prose-minis-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ambre-prose-mini {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+}
+
+.ambre-prose-mini .ambre-stepper {
+    width: 100%;
+    min-width: 0;
+}
+
+.ambre-prose-mini .ambre-stepper-step {
+    display: none;
+}
+
+.ambre-prose-mini .ambre-stepper > input {
+    text-align: left;
+}
+
+/* The note under the margins names the unit, so a margin shows none. */
+.ambre-prose-minis-4 .ambre-stepper-unit {
+    display: none;
+}
+
+.ambre-prose-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--text-faint);
+    font-size: var(--font-small);
+}
+
 /* A stepper: one field, the number and its unit between two steps. */
 .ambre-stepper {
     box-sizing: border-box;

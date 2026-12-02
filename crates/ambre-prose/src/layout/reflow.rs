@@ -1075,6 +1075,68 @@ mod convergence {
         assert!(layout.missing_scripts.contains(LazyFont::Cjk.as_set()));
     }
 
+    /// A body set in the page serif names the face as missing until it
+    /// arrives. Its arrival lays every block out again on it
+    /// (`PROSE-UI-401`).
+    #[test]
+    fn the_page_serif_is_missing_until_it_arrives_then_lays_the_page_out_again() {
+        let paragraphs: Vec<String> = (0..4)
+            .map(|_| "Dear members, the autumn workshop showed it. ".repeat(6))
+            .collect();
+        let document = LoroDoc::new();
+        crate::doc::seed(&document).expect("a seeded document");
+        for text in &paragraphs {
+            let id =
+                crate::doc::create_block(&document, None, BlockType::Paragraph).expect("a block");
+            let _ = crate::doc::get_block_text(&document, &id).insert(0, text);
+        }
+        crate::doc::write_default_font(
+            &document,
+            &ambre_core::FontFamily::Other(
+                ambre_draw::BundledFamily::PageSerif.face_name().to_owned(),
+            ),
+        )
+        .expect("the body font is written");
+        let mut paginator = Paginator::new();
+        for file in [
+            "NotoSans-Regular.ttf",
+            "NotoSans-Bold.ttf",
+            "NotoSans-Italic.ttf",
+            "NotoSans-BoldItalic.ttf",
+        ] {
+            let bytes = std::fs::read(format!("{FONT_DIR}{file}")).expect("a base face");
+            paginator.register_faces(&ambre_draw::FontFace::new(ambre_core::Payload::<
+                ambre_core::FontBytes,
+            >::new(bytes)));
+        }
+        let roots = crate::logic::Roots::watch(&document);
+        let after_full = {
+            let layout = paginator.full(&document, &roots);
+            assert!(
+                layout
+                    .missing_scripts
+                    .contains(LazyFont::PageSerif.as_set())
+            );
+            paginator.shaped()
+        };
+        for file in [
+            "NotoSerif-Regular.ttf",
+            "NotoSerif-Bold.ttf",
+            "NotoSerif-Italic.ttf",
+        ] {
+            let bytes = std::fs::read(format!("{FONT_DIR}{file}")).expect("a page face");
+            paginator.register_faces(&ambre_draw::FontFace::new(ambre_core::Payload::<
+                ambre_core::FontBytes,
+            >::new(bytes)));
+        }
+        let layout = paginator.reflow(&document, &roots, &[]).clone();
+        assert!(
+            paginator.shaped().get() > after_full.get(),
+            "the arrival re-shapes the page"
+        );
+        assert!(layout.missing_scripts.is_empty());
+    }
+
     /// A face that arrives after a layout was measured throws it away
     /// (`PROSE-111`).
     ///

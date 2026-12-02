@@ -125,9 +125,18 @@ impl<B: Brush> TextBuilder<'_, B> {
     }
 }
 
-/// The family property that names `family` alone.
+/// The family property that names `family`. The page serif names the sans
+/// after it. Until its lazy face arrives, a run in it shapes on the sans,
+/// never into nothing. A script it lacks reaches the sans too.
 fn single(family: BundledFamily) -> FontFamily<'static> {
-    FontFamily::Single(FontFamilyName::Named(family.face_name().into()))
+    const PAGE_STACK: [FontFamilyName<'static>; 2] = [
+        FontFamilyName::Named(std::borrow::Cow::Borrowed("Noto Serif")),
+        FontFamilyName::Named(std::borrow::Cow::Borrowed("Noto Sans")),
+    ];
+    match family {
+        BundledFamily::PageSerif => FontFamily::List(std::borrow::Cow::Borrowed(&PAGE_STACK)),
+        other => FontFamily::Single(FontFamilyName::Named(other.face_name().into())),
+    }
 }
 
 /// Whether `text` holds an emoji sequence closed by a presentation selector.

@@ -50,7 +50,7 @@ impl BarPrompt {
     pub fn of(id: StaticKey<Commands>) -> Option<Self> {
         if id == crate::commands::LINK {
             Some(Self::Link)
-        } else if id == crate::commands::COMMENT {
+        } else if id == crate::commands::COMMENT || id == crate::commands::COMMENT_SELECTION {
             Some(Self::Comment)
         } else {
             None
