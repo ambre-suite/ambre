@@ -671,7 +671,11 @@ jobs:
         with:
           geckodriver-version: 0.37.1
           token: ${{ secrets.GITHUB_TOKEN }}
-      # One build for the four parts: the Chrome part of Murmure saves it.
+      # One build for the four parts: the Chrome part of Murmure saves it. It
+      # saves it when a test fails too: the build is the same, and a part that
+      # failed on every run of main since 2026-12-01 left no cache once the
+      # runner image moved its Rust, so each Chrome part then built cold for
+      # 22 minutes and ran past the limit of the job.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: test-browser
@@ -679,6 +683,7 @@ jobs:
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
           cache-directories: target
+          cache-on-failure: true
           save-if: ${{ env.CACHE_WRITE == 'true' && matrix.engine == 'chrome' && matrix.part == 'murmure' }}
       - name: Date the std sources
         run: just ci-cache pin-std
@@ -714,7 +719,7 @@ jobs:
           path: target/belt-shots
           if-no-files-found: ignore
       - name: Prune the cache
-        if: env.CACHE_WRITE == 'true' && matrix.engine == 'chrome' && matrix.part == 'murmure'
+        if: always() && env.CACHE_WRITE == 'true' && matrix.engine == 'chrome' && matrix.part == 'murmure'
         run: just ci-cache prune
 
   # ---------------------------------------------------------------------------
