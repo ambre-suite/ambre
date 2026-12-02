@@ -3207,10 +3207,10 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
     );
 }
 
-/// The header of the thread pane over the desktop width (`MURMURE-796`, `MURMURE-797`).
-/// It reads `Thread` in bold, then a middle dot and `#name` in the faint ink, over the canvas of the thread.
-/// Its close is a named button that takes the focus, and shows the channel at the root.
-/// It sends nothing. Below the desktop width the pane shows no header.
+/// The header of the thread pane over the desktop width (`MURMURE-796`, `MURMURE-797`,
+/// `MURMURE-803`). It reads `Thread` in bold, then a middle dot and `#name` in the faint ink,
+/// over the canvas of the thread. Its close is a named button that takes the focus, and shows
+/// the channel at the root. It sends nothing. Below the desktop width the pane shows no header.
 #[wasm_bindgen_test]
 async fn the_thread_pane_names_its_channel_and_closes_to_the_root() {
     let pane = thread();

@@ -1943,6 +1943,7 @@ body {
     flex: none;
     align-items: center;
     gap: var(--space-5);
+    box-sizing: border-box;
     height: 52px;
     padding: 0 var(--space-6) 0 var(--space-8);
     border-bottom: 1px solid var(--border);

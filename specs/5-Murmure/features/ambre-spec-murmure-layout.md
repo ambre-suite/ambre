@@ -117,17 +117,23 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-783` | `POST` | A press on the search control MUST open the search box of the command bar, and a second press MUST close it. | this spec section 3, the channel header; `MURMURE-213` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: two presses open the box and close it, and the control reads its expanded state | none | verified |
 | `MURMURE-794` | `FRAME` | A press on the join or the search control of the channel header MUST NOT move a read cursor. | this spec section 3, the channel header; `MURMURE-413` | `ambre_app::shell::murmure_regions::the_search_control_opens_the_box_and_closes_it` -- wasm tier: the search sends nothing; structural -- the join opens the call client of the page, as the call button does, and that client moves no read cursor | none | verified |
 
-### 1.10 Read and close the thread pane
+### 1.10 Read the thread pane
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-796` | `OBS` | Over the desktop width, the thread pane MUST head its canvas with `Thread` in bold, then a middle dot, `#` and the name of its channel in the faint ink, then a close at its right end. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier at 1025 pixels: the words, the weight, the ink, a header 52 pixels tall over the canvas; at 1024 pixels no header shows | none | verified |
-| `MURMURE-797` | `POST` | A press on the close of the thread pane MUST show the channel at the root, and send nothing. | this spec section 3, the thread pane; `MURMURE-168` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier: a named button, the pane after the press, and no command | none | verified |
+| `MURMURE-796` | `OBS` | Over the desktop width, the thread pane MUST head its canvas with `Thread` in bold, then a middle dot, `#` and the name of its channel in the faint ink, then a close at its right end. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier at 1025 pixels: the words, the weight, the ink, a header 52 pixels tall over the canvas, and no header at 1024 pixels | none | verified |
+
+### 1.11 Close the thread pane
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-797` | `POST` | A press on the close of the thread pane MUST show the channel at the root. | this spec section 3, the thread pane; `MURMURE-168` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier: a named button, and the pane after the press | none | verified |
+| `MURMURE-803` | `FRAME` | A press on the close of the thread pane MUST NOT send anything. | this spec section 3, the thread pane; `MURMURE-169` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier: no command after the press | none | verified |
 
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 57 `verified`, 6 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 58 `verified`, 6 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -229,9 +235,9 @@ the header keeps the back control, the name, the join as the phone and its count
 
 **The thread pane.** Over the desktop width the thread docks at the right of the channel, under
 a header of its own (`MURMURE-796`). It reads `Thread` in bold, then a middle dot, `#` and the
-name of its channel in the faint ink. A close ends it at the right, and goes back to the channel
-at the root, as Escape in the thread does (`MURMURE-797`). So the header of the command bar shows
-no back control for a thread there (`MURMURE-786`).
+name of its channel in the faint ink. A close ends it at the right. It goes back to the channel
+at the root, as Escape in the thread does, and sends nothing (`MURMURE-797`, `MURMURE-803`). So
+the header of the command bar shows no back control for a thread there (`MURMURE-786`).
 
 Below the desktop width the thread takes the place of the channel, and that back control stays:
 the pane shows no header. The root heads the replies, and its composer draws the frame of a

@@ -74,7 +74,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-798` | `OBS` | An open thread MUST show its root at the head of its replies: its header, its body and its files, with no reaction and no summary of the thread. | this spec section 3, the pane; `features/ambre-spec-murmure-layout.md section 3`, the thread pane | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- the root above the replies, no count in the accent, one avatar for the reply's author; a thread with no reply listed shows its root alone | none | verified |
+| `MURMURE-798` | `OBS` | An open thread MUST show its root at the head of its replies: its header, its body and its files, with no reaction and no summary of the thread. | this spec section 3, the pane; `features/ambre-spec-murmure-layout.md section 3`, the thread pane | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- the root above the replies, no count in the accent, one avatar for the reply's author, and a thread with no reply listed showing its root alone | none | verified |
 | `MURMURE-799` | `OBS` | Under the root, a divider MUST count the replies of the thread, in place of the day divider of the first reply. | this spec section 3, the pane; `MURMURE-106`; `MURMURE-749` | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- one faint label, `2 replies`, between the root and the first reply, and no day | none | verified |
 
 * **Budget.** a thread head is a small read per visible root, inside the memory rows of
