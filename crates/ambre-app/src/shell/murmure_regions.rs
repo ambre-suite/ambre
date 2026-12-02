@@ -885,6 +885,116 @@ async fn the_header_groups_the_call_on_one_pill() {
     phase.set(CallPhase::Idle);
 }
 
+/// `MURMURE-835`, `MURMURE-832`: under the phone width, the header of the channel of a call keeps
+/// the fill alone of the pill, then the members. A filled call of a phone lays the round call
+/// controls at the foot of the region, in place of the controls of the composer. They are mute,
+/// the camera, the share, the messages and hang up. The messages button brings back the band, and
+/// the controls of the composer with it.
+#[wasm_bindgen_test]
+async fn a_phone_keeps_the_fill_in_its_header_and_the_round_controls_at_its_foot() {
+    use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
+    use ambre_murmure::ui::call_videos::{Fill, Layout, Width};
+    let pane = channel();
+    let shown = pane.shown_channel().unwrap();
+    let frame = Frame::new(390, pane).await;
+    let phase = crate::call::phase();
+    crate::call::where_from().set(Some((shown, crate::host::now())));
+    phase.set(CallPhase::InCall(Microphone::Live));
+    leptos::task::tick().await;
+    for gone in [
+        ".murmure-call-pill .murmure-call-clock",
+        ".murmure-call-pill .murmure-call-mute",
+        ".murmure-call-pill .murmure-call-camera",
+        ".murmure-call-pill .murmure-call-share",
+        ".murmure-call-pill .murmure-call-roster",
+        ".murmure-call-pill .murmure-call-leave",
+        ".murmure-channel-header .murmure-call-devices",
+    ] {
+        assert_eq!(frame.style_of(gone, "display"), "none", "{gone}");
+    }
+    for kept in [
+        ".murmure-back",
+        ".murmure-channel-name",
+        ".murmure-call-pill .murmure-call-fill",
+    ] {
+        assert_ne!(frame.style_of(kept, "display"), "none", "{kept}");
+    }
+    assert_eq!(
+        frame.style_of(".murmure-call-pill", "background-color"),
+        "rgba(0, 0, 0, 0)",
+        "the fill stands on no pill"
+    );
+    // The band keeps the composer and shows no round controls.
+    let shape = crate::call_stage::shape();
+    shape.set((Layout::Band, Width::Phone));
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-call-dock-row").is_none());
+    assert_ne!(
+        frame.style_of(".murmure-composer-bar[data-region=\"channel\"]", "display"),
+        "none"
+    );
+    // A filled call of a phone takes the place of the composer.
+    shape.set((Layout::Grid, Width::Phone));
+    leptos::task::tick().await;
+    let row = frame
+        .query(".murmure-call-dock-row")
+        .expect("the round controls");
+    assert_eq!(row.get_attribute("role").as_deref(), Some("group"));
+    let children = row.children();
+    let classes: Vec<String> = (0..children.length())
+        .filter_map(|i| children.item(i))
+        .map(|c| c.class_name())
+        .collect();
+    let order = [
+        "murmure-call-mute",
+        "murmure-call-camera",
+        "murmure-call-share",
+        "murmure-call-messages",
+        "murmure-call-hang-up",
+    ];
+    assert_eq!(classes.len(), order.len(), "{classes:?}");
+    for (class, want) in classes.iter().zip(order) {
+        assert!(
+            class.split_whitespace().any(|w| w == want),
+            "{want} in {classes:?}"
+        );
+    }
+    assert_eq!(
+        frame.style_of(".murmure-call-dock-row .murmure-call-mute", "width"),
+        "52px"
+    );
+    assert_eq!(
+        frame.style_of(
+            ".murmure-call-dock-row .murmure-call-hang-up",
+            "background-color"
+        ),
+        frame.token("--error")
+    );
+    assert_eq!(
+        frame.style_of(".murmure-composer-bar[data-region=\"channel\"]", "display"),
+        "none",
+        "the round controls take the place of the composer"
+    );
+    // The messages button brings back the band.
+    crate::call_stage::fill().set(Fill::Region);
+    frame
+        .query(".murmure-call-dock-row .murmure-call-messages")
+        .unwrap()
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    leptos::task::tick().await;
+    assert_eq!(crate::call_stage::fill().get_untracked(), Fill::Band);
+    // A wider page lays no round controls.
+    shape.set((Layout::Grid, Width::Wider));
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-call-dock-row").is_none());
+    shape.set((Layout::Band, Width::Wider));
+    crate::call_stage::fill().set(Fill::Band);
+    crate::call::where_from().set(None);
+    phase.set(CallPhase::Idle);
+}
+
 /// The participants button of a call (`MURMURE-668`, `MURMURE-669`). A call offers
 /// it in the header. It is a button with an accessible name that takes the focus, and reports
 /// whether its list is open. The list names the member and each other participant. Each other
@@ -2895,6 +3005,26 @@ async fn the_call_floats_away_from_its_channel_and_brings_it_back() {
         assert!(shown(".murmure-call-mute") && shown(".murmure-call-hang-up"));
         assert_eq!(shown(".murmure-call-camera"), width > 599, "{width}");
         assert_eq!(shown(".murmure-float-back"), width > 599, "{width}");
+        // The pill of a phone opens on a phone, and tints hang up darker on its green ground
+        // (`MURMURE-836`). The bubble keeps hang up on the error ink.
+        two_frames().await;
+        assert_eq!(shown(".murmure-float-phone"), width <= 599, "{width}");
+        let hang_up = within(".murmure-call-hang-up").unwrap();
+        let ground = frame
+            .frame
+            .content_window()
+            .unwrap()
+            .get_computed_style(&hang_up)
+            .unwrap()
+            .unwrap()
+            .get_property_value("background-color")
+            .unwrap();
+        if width > 599 {
+            assert_eq!(ground, frame.token("--error"), "{width}");
+        } else {
+            assert_ne!(ground, frame.token("--error"), "{width}");
+            assert_ne!(ground, "rgba(0, 0, 0, 0)", "{width}");
+        }
         let before = frame.sent.get_untracked().len();
         let grip: web_sys::HtmlElement = within(".murmure-float-grip").unwrap().unchecked_into();
         grip.click();

@@ -16,7 +16,7 @@ use ambre_murmure::ui::call_controls::{
 };
 use ambre_murmure::ui::call_devices::{DeviceKind, Entry, Panel};
 use ambre_murmure::ui::call_ring::{Ring, ring_title};
-use ambre_murmure::ui::call_videos::{GridPages, Turn, Voice};
+use ambre_murmure::ui::call_videos::{GridPages, Layout, Turn, Voice, Width};
 use ambre_murmure::ui::call_volumes::{
     Gain, gain_from_slider, slider_of_gain, slider_of_volume, volume_from_slider,
 };
@@ -112,6 +112,50 @@ pub(super) fn CallBar(
                 })
             }}
         </span>
+    }
+}
+
+/// The round call controls of a phone (the Murmure calls spec, the call on a phone). They lie
+/// at the foot of a filled call, in place of the composer. They are mute, the camera, the share, the
+/// messages and hang up, as the phone mockup draws them. The messages button brings the band back over the list and the composer. The
+/// controls lie over the foot the video region keeps for them.
+#[component]
+pub(super) fn PhoneCallControls(
+    /// The pane the user is in, which names the shown channel.
+    pane: RwSignal<MurmurePane>,
+    /// The phase of the call of the page.
+    phase: Signal<CallPhase>,
+    /// The members of the spaces, which `run` takes.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    let from = crate::call::where_from();
+    let shape = crate::call_stage::shape();
+    let microphone = Signal::derive(move || {
+        let call = from.get().map(|(channel, _)| channel);
+        let (layout, width) = shape.get();
+        let covers = width == Width::Phone && layout != Layout::Band;
+        match CallControls::of(phase.get(), pane.get().shown_channel(), call) {
+            CallControls::During(microphone) if covers => Some(microphone),
+            _ => None,
+        }
+    });
+    view! {
+        <div class="murmure-call-dock" class:murmure-call-dock-shown=move || microphone.get().is_some()>
+            {move || microphone.get().map(|microphone| view! {
+                <div class="murmure-call-dock-row" role="group" aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")>
+                    <MuteButton microphone=Signal::stored(microphone) relay=relay />
+                    <CameraButton relay=relay />
+                    <ShareButton relay=relay />
+                    <CallIcon
+                        verb=Signal::stored(CallVerb::Shrink)
+                        icon=icondata::MdiMessageTextOutline
+                        relay=relay
+                        class="murmure-call-messages"
+                    />
+                    <HangUpButton relay=relay />
+                </div>
+            })}
+        </div>
     }
 }
 
@@ -1060,7 +1104,25 @@ pub(super) fn CallFloat(
         );
         request_animation_frame(measure);
     });
+    // The width picks the pill of a phone or the bubble. It reads the window of the float once
+    // it shows, and again at each resize.
+    let width = RwSignal::new(crate::call_stage::width());
+    let read_width = move || {
+        let window = node
+            .get_untracked()
+            .and_then(|el| el.owner_document())
+            .and_then(|d| d.default_view());
+        if window.is_some() {
+            width.set(crate::call_stage::width_in(window));
+        }
+    };
+    Effect::new(move |_| {
+        if shown.get() {
+            request_animation_frame(read_width);
+        }
+    });
     let on_resize = window_event_listener(leptos::ev::resize, move |_| {
+        read_width();
         request_animation_frame(measure);
     });
     on_cleanup(move || {
@@ -1105,6 +1167,13 @@ pub(super) fn CallFloat(
                         }
                     }
                 >
+                    // The pill of a phone opens on the phone of the mockup (the Murmure calls spec, the
+                    // call on a phone).
+                    <Show when=move || width.get() == Width::Phone>
+                        <span class="murmure-float-phone" aria-hidden="true">
+                            <Icon icon=icondata::LuPhone />
+                        </span>
+                    </Show>
                     <span class="murmure-float-channel">
                         <Show when=move || !direct.get()>
                             <span class="murmure-float-hash" aria-hidden="true">"#"</span>

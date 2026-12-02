@@ -41,6 +41,28 @@ use crate::ui::paint::{
 /// The height the band takes in a tall region: a row of tiles and its margins.
 pub const VIDEO_BAND: Px<View> = Px::<View>::new(204.0);
 
+/// The height the band takes under the phone width: a row of three tiles and its margins.
+pub const PHONE_BAND: Px<View> = Px::<View>::new(150.0);
+
+/// The height of the foot a filled call keeps under the phone width. The round call controls
+/// sit there in place of the composer: a row of 52 pixels, 10 above it and 18 under it.
+pub const PHONE_CONTROLS: Px<View> = Px::<View>::new(80.0);
+
+/// The margin of the region around its tiles under the phone width.
+const PHONE_MARGIN: Px<View> = Px::<View>::new(8.0);
+
+/// The width of a tile of the strip of a phone over its height: four by five.
+const PHONE_STRIP_ASPECT: f32 = 4.0 / 5.0;
+
+/// The width of the member's own tile in the scene of a phone, under the strip.
+const PHONE_OWN_WIDTH: Px<View> = Px::<View>::new(96.0);
+
+/// The width of the own tile of a phone scene over its height: three by four.
+const PHONE_OWN_ASPECT: f32 = 3.0 / 4.0;
+
+/// The width of the screen of a phone scene over its height: sixteen by ten.
+const PHONE_SCREEN_ASPECT: f32 = 16.0 / 10.0;
+
 /// The share of the height of the region the band takes at most, so a short window keeps a list.
 const BAND_SHARE: f32 = 0.4;
 
@@ -55,9 +77,6 @@ const CAMERA_ROW_SHARE: f32 = 0.3;
 
 /// The width of the strip of faces of a wide scene, beside the subject.
 const STRIP_WIDTH: Px<View> = Px::<View>::new(176.0);
-
-/// The share of the height of a narrow scene its strip of faces takes, under the subject.
-const STRIP_ROW_SHARE: f32 = 0.28;
 
 /// The gap between two tiles.
 const TILE_GAP: Px<View> = Px::<View>::new(10.0);
@@ -132,6 +151,9 @@ const CHIP_TALL: Px<View> = Px::<View>::new(20.0);
 
 /// The space at each end of the words of a chip.
 const CHIP_PAD: Px<View> = Px::<View>::new(8.0);
+
+/// The width a chip lays its words in: wider than any tile, so a name never wraps.
+const CHIP_LINE: Px<View> = Px::<View>::new(4096.0);
 
 /// The radius of the corners of a chip.
 const CHIP_CORNER: Px<View> = Px::<View>::new(7.0);
@@ -212,20 +234,20 @@ impl Layout {
     }
 
     /// The most other participants a page of this layout shows at `width` (the Murmure calls
-    /// spec, section 3, the video region). The fill grid shows as many as the SFU forwards a
-    /// desktop, and keeps one cell more for the own tile. On a phone its cells are the videos the
-    /// phone asks for, the own tile among them. Both read the call row of the budgets, written
-    /// once in `ambre_core::call`.
+    /// spec, section 3, the video region). The fill grid of a desktop shows as many as the SFU
+    /// forwards a desktop, and keeps one cell more for the own tile. That count is the call row
+    /// of the budgets, written once in `ambre_core::call`. A phone shows three faces in a row,
+    /// as its mockup does. The band, the strip of a scene and the strip under the speaker of a
+    /// filled call each hold three (`MURMURE-829`).
     #[must_use]
     pub const fn page_size(self, width: Width) -> Count<Tiles> {
         match (self, width) {
             (Self::Band, Width::Wider) => Count::<Tiles>::new(5),
             (Self::Band, Width::Phone) => Count::<Tiles>::new(3),
             (Self::Grid, Width::Wider) => Count::<Tiles>::recount(ambre_core::VIDEOS_PER_RECEIVER),
-            (Self::Grid, Width::Phone) => {
-                Count::<Tiles>::recount(ambre_core::PHONE_VIDEOS).minus(Count::<Tiles>::new(1))
-            }
-            (Self::Scene, _) => Count::<Tiles>::new(4),
+            (Self::Grid, Width::Phone) => Count::<Tiles>::new(4),
+            (Self::Scene, Width::Wider) => Count::<Tiles>::new(4),
+            (Self::Scene, Width::Phone) => Count::<Tiles>::new(3),
         }
     }
 }
@@ -703,7 +725,18 @@ pub fn band_height(size: Size<Px<View>>, stage: Option<&CallStage>) -> Px<View> 
     if stage.screen.is_some() {
         return SCREEN_BAND.min(size.height * SCREEN_BAND_SHARE);
     }
-    VIDEO_BAND.min(size.height * BAND_SHARE)
+    let band = match stage.width {
+        Width::Phone => PHONE_BAND,
+        Width::Wider => VIDEO_BAND,
+    };
+    band.min(size.height * BAND_SHARE)
+}
+
+/// Whether the call of `stage` takes the place of the composer. A filled call does so under the
+/// phone width, and its round call controls sit at the foot of the region (`MURMURE-832`).
+#[must_use]
+pub fn covers_composer(stage: &CallStage) -> bool {
+    stage.width == Width::Phone && stage.layout() != Layout::Band
 }
 
 /// The height of the video region in a region of `size`, whose composer takes `composer`. A
@@ -741,10 +774,27 @@ pub fn place(at: Band, stage: &CallStage) -> Placed {
     };
     let grid = stage.grid();
     let layout = stage.layout();
-    let placed = match layout {
-        Layout::Band => place_band(area, stage, &grid),
-        Layout::Grid => place_grid(area, stage, &grid),
-        Layout::Scene => place_scene(area, stage, &grid),
+    // A filled call of a phone keeps its foot for the round call controls (`MURMURE-832`).
+    let area = match (stage.width, layout) {
+        (Width::Phone, Layout::Grid | Layout::Scene) => Area {
+            height: (area.height - PHONE_CONTROLS).max(Px::<View>::ZERO),
+            ..area
+        },
+        _ => area,
+    };
+    let placed = match (layout, stage.width) {
+        (Layout::Band, _) => place_band(area, stage, &grid),
+        (Layout::Grid, Width::Wider) => place_grid(area, stage, &grid),
+        (Layout::Grid, Width::Phone) => {
+            let shown = shown_of(stage, &grid);
+            let speaker = shown
+                .iter()
+                .find(|p| p.voice == Voice::Speaks)
+                .or(shown.first())
+                .copied();
+            place_speaker(area, stage, &grid, speaker)
+        }
+        (Layout::Scene, _) => place_scene(area, stage, &grid),
     };
     Placed { layout, ..placed }
 }
@@ -755,7 +805,15 @@ pub fn place(at: Band, stage: &CallStage) -> Placed {
 /// (`MURMURE-668`). Past one page, an arrow takes each end of the row, and the dots of the
 /// pages its foot (`MURMURE-654`).
 fn place_band(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
-    let inner = area.inset(MARGIN, MARGIN + SIDE, BAND_FOOT);
+    // A phone draws the band of its mockup: a row of three across the width. The own tile
+    // stays out, so the faces of the others take its room (`MURMURE-830`).
+    let (inner, cap) = match stage.width {
+        Width::Wider => (area.inset(MARGIN, MARGIN + SIDE, BAND_FOOT), BAND_TILE),
+        Width::Phone => (
+            area.inset(PHONE_MARGIN, PHONE_MARGIN, PHONE_MARGIN),
+            area.width,
+        ),
+    };
     let (screen, people) = match stage.screen {
         Some(slot) => {
             let row = inner.height * CAMERA_ROW_SHARE;
@@ -772,7 +830,10 @@ fn place_band(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
         }
         None => (None, inner),
     };
-    let (own_frame, row) = own_corner(people);
+    let (own_frame, row) = match stage.width {
+        Width::Wider => own_corner(people),
+        Width::Phone => (None, people),
+    };
     let mut tiles = Vec::new();
     let (row, widest) = match grid.pinned.and_then(|m| stage.participant(m)) {
         Some(pinned) => {
@@ -801,9 +862,9 @@ fn place_band(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
                 height: tall,
                 ..row
             };
-            (w.min(BAND_TILE), row)
+            (w.min(cap), row)
         }
-        None => (BAND_TILE, row),
+        None => (cap, row),
     };
     let frames = row_cells(row, Count::<Tiles>::of(shown.len()), widest);
     tiles.extend(
@@ -853,35 +914,27 @@ fn place_grid(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
 /// The scene: the screen, else the pinned tile, across the region in a frame. A strip of faces
 /// sits beside it, or under it on a phone, the own tile last (`MURMURE-687`, `MURMURE-652`).
 fn place_scene(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
+    if stage.width == Width::Phone {
+        return match stage.screen {
+            Some(slot) => place_phone_screen(area, stage, grid, slot),
+            None => {
+                let pinned = grid.pinned.and_then(|m| stage.participant(m));
+                place_speaker(area, stage, grid, pinned)
+            }
+        };
+    }
     let inner = area.inset(MARGIN, MARGIN, MARGIN);
-    let (subject, strip, axis) = match stage.width {
-        Width::Wider => {
-            let side = STRIP_WIDTH.min(inner.width * OWN_SHARE);
-            let subject = Area {
-                width: (inner.width - side - TILE_GAP).max(Px::<View>::ZERO),
-                ..inner
-            };
-            let strip = Area {
-                left: inner.right() - side,
-                width: side,
-                ..inner
-            };
-            (subject, strip, Axis2::Down)
-        }
-        Width::Phone => {
-            let row = inner.height * STRIP_ROW_SHARE;
-            let subject = Area {
-                height: (inner.height - row - TILE_GAP).max(Px::<View>::ZERO),
-                ..inner
-            };
-            let strip = Area {
-                top: inner.bottom() - row,
-                height: row,
-                ..inner
-            };
-            (subject, strip, Axis2::Across)
-        }
+    let side = STRIP_WIDTH.min(inner.width * OWN_SHARE);
+    let subject = Area {
+        width: (inner.width - side - TILE_GAP).max(Px::<View>::ZERO),
+        ..inner
     };
+    let strip = Area {
+        left: inner.right() - side,
+        width: side,
+        ..inner
+    };
+    let axis = Axis2::Down;
     let mut tiles = Vec::new();
     let screen = match stage.screen {
         Some(slot) => Some((slot, subject.rect())),
@@ -916,6 +969,129 @@ fn place_scene(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
         indicator,
         ..Placed::default()
     }
+}
+
+/// The filled call of a phone, as its mockup draws it: `subject` large across the region. A
+/// strip of three faces under it holds the other tiles of the page. The own tile shows nowhere, so
+/// the faces of the others take its room. The subject is the pinned participant, else the one
+/// who speaks, else the first of the page (`MURMURE-831`).
+fn place_speaker(
+    area: Area,
+    stage: &CallStage,
+    grid: &Grid,
+    subject: Option<Participant>,
+) -> Placed {
+    let inner = area.inset(PHONE_MARGIN, PHONE_MARGIN, PHONE_MARGIN);
+    let rest: Vec<Participant> = shown_of(stage, grid)
+        .into_iter()
+        .filter(|p| subject.is_none_or(|s| s.member != p.member))
+        .collect();
+    let strip_tall = phone_strip_tall(inner.width);
+    let (big, strip) = if rest.is_empty() && grid.paging.pages <= Len::<GridPages>::ONE {
+        (inner, None)
+    } else {
+        let strip = Area {
+            top: inner.bottom() - strip_tall,
+            height: strip_tall,
+            ..inner
+        };
+        let big = Area {
+            height: (inner.height - strip_tall - STRIP_GAP).max(Px::<View>::ZERO),
+            ..inner
+        };
+        (big, Some(strip))
+    };
+    let mut tiles = Vec::new();
+    if let Some(s) = subject {
+        tiles.push(tile(Who::Member(s.member), big.rect(), s.video, s.voice));
+    }
+    let Some(strip) = strip else {
+        return Placed {
+            tiles,
+            ..Placed::default()
+        };
+    };
+    let (pager, strip, indicator) = pager(strip, stage, grid, Axis2::Across);
+    let frames = phone_strip(strip, Count::<Tiles>::of(rest.len()));
+    tiles.extend(
+        rest.iter()
+            .zip(&frames)
+            .map(|(p, frame)| tile(Who::Member(p.member), *frame, p.video, p.voice)),
+    );
+    Placed {
+        tiles,
+        pager,
+        indicator,
+        ..Placed::default()
+    }
+}
+
+/// The scene of a phone with a received screen, as its mockup draws it. The screen lies across
+/// the top at sixteen by ten, with a strip of three faces under it. The own tile lies under the
+/// strip, at the right (`MURMURE-833`).
+fn place_phone_screen(area: Area, stage: &CallStage, grid: &Grid, slot: Pos<VideoSlots>) -> Placed {
+    let inner = area.inset(PHONE_MARGIN, PHONE_MARGIN, PHONE_MARGIN);
+    let screen = Area {
+        height: (inner.width / PHONE_SCREEN_ASPECT).min(inner.height),
+        ..inner
+    };
+    let strip = Area {
+        top: screen.bottom() + STRIP_GAP,
+        height: phone_strip_tall(inner.width)
+            .min((inner.bottom() - screen.bottom() - STRIP_GAP).max(Px::<View>::ZERO)),
+        ..inner
+    };
+    let (pager, row, indicator) = pager(strip, stage, grid, Axis2::Across);
+    let shown = shown_of(stage, grid);
+    let frames = phone_strip(row, Count::<Tiles>::of(shown.len()));
+    let mut tiles: Vec<Tile> = shown
+        .iter()
+        .zip(&frames)
+        .map(|(p, frame)| tile(Who::Member(p.member), *frame, p.video, p.voice))
+        .collect();
+    let own_top = strip.bottom() + STRIP_GAP;
+    let own_tall = PHONE_OWN_WIDTH / PHONE_OWN_ASPECT;
+    if own_top + own_tall <= inner.bottom() {
+        let right = inner.right();
+        let frame = view_rect(right - PHONE_OWN_WIDTH, own_top, right, own_top + own_tall);
+        tiles.push(tile(Who::Own, frame, stage.own.video, Voice::Quiet));
+    }
+    Placed {
+        screen: Some((slot, screen.rect())),
+        tiles,
+        pager,
+        indicator,
+        ..Placed::default()
+    }
+}
+
+/// The height of the strip of a phone across `width`: three tiles of four by five and their
+/// gaps.
+fn phone_strip_tall(width: Px<View>) -> Px<View> {
+    phone_strip_wide(width) / PHONE_STRIP_ASPECT
+}
+
+/// The width of a tile of the strip of a phone across `width`.
+fn phone_strip_wide(width: Px<View>) -> Px<View> {
+    ((width - STRIP_GAP * 2.0) / 3.0).max(Px::<View>::ZERO)
+}
+
+/// `count` tiles of the strip of a phone in `area`, from its left. Each tile takes a third of
+/// the strip, and its whole height.
+fn phone_strip(area: Area, count: Count<Tiles>) -> Vec<Rect> {
+    let wide = phone_strip_wide(area.width);
+    let Ok(count) = u16::try_from(count.get()) else {
+        return Vec::new();
+    };
+    if wide <= Px::<View>::ZERO || area.height <= Px::<View>::ZERO {
+        return Vec::new();
+    }
+    (0..count)
+        .map(|i| {
+            let x = area.left + (wide + STRIP_GAP) * f32::from(i);
+            view_rect(x, area.top, x + wide, area.bottom())
+        })
+        .collect()
 }
 
 /// The participants of the tiles of the page, in its order.
@@ -972,12 +1148,20 @@ fn pager(area: Area, stage: &CallStage, grid: &Grid, axis: Axis2) -> (Pager, Are
         Axis2::Across => {
             let middle = area.top + area.height / 2.0;
             let (top, bottom) = (middle - ARROW_SIDE / 2.0, middle + ARROW_SIDE / 2.0);
-            let left = area.left - SIDE;
-            let right = area.right() + SIDE;
+            // A phone lays its arrows over the ends of its row, so its three faces keep the
+            // width of the mockup (`MURMURE-834`).
+            let (left, right, rest) = match stage.width {
+                Width::Wider => (
+                    area.left - SIDE,
+                    area.right() + SIDE,
+                    area.inset(Px::<View>::ZERO, PAGER_ROOM, Px::<View>::ZERO),
+                ),
+                Width::Phone => (area.left + SIDE, area.right() - SIDE, area),
+            };
             (
                 view_rect(left, top, left + ARROW_SIDE, bottom),
                 view_rect(right - ARROW_SIDE, top, right, bottom),
-                area.inset(Px::<View>::ZERO, PAGER_ROOM, Px::<View>::ZERO),
+                rest,
             )
         }
         Axis2::Down => (
@@ -1287,12 +1471,23 @@ enum Face {
 }
 
 impl Face {
-    /// The face of `tile` in `layout`.
-    fn of(tile: &Tile, layout: Layout) -> Self {
-        match (tile.who, layout) {
-            (Who::Own, _) => Self::Small,
-            (Who::Member(_), Layout::Grid) => Self::Grid,
-            (Who::Member(_), Layout::Band | Layout::Scene) => Self::Band,
+    /// The face of `tile` in `layout` at `width`. A phone fills its call with one large tile
+    /// and a strip of small ones, so the height of a tile there picks its face.
+    fn of(tile: &Tile, layout: Layout, width: Width) -> Self {
+        let tall = painter_px(Px::<Surface>::new(tile.picture.height()));
+        match (tile.who, layout, width) {
+            (Who::Own, _, _) => Self::Small,
+            (Who::Member(_), Layout::Grid | Layout::Scene, Width::Phone) => {
+                if tall >= FACE_GRID * 2.0 {
+                    Self::Grid
+                } else {
+                    Self::Small
+                }
+            }
+            (Who::Member(_), Layout::Grid, Width::Wider) => Self::Grid,
+            (Who::Member(_), Layout::Band, _) | (Who::Member(_), Layout::Scene, Width::Wider) => {
+                Self::Band
+            }
         }
     }
 
@@ -1353,7 +1548,7 @@ pub fn words(stage: &CallStage, placed: &Placed, name_of: NameOf<'_>) -> Vec<Wor
         let name = member.and_then(name_of);
         let name = name.as_ref();
         if tile.video.is_none() {
-            let face = Face::of(tile, placed.layout);
+            let face = Face::of(tile, placed.layout, stage.width);
             out.push(Words {
                 text: initials(name),
                 inside: face.in_tile(tile.picture),
@@ -1522,7 +1717,7 @@ pub fn paint<S: DrawSurface>(
         if tile.video.is_some() {
             continue;
         }
-        let face = Face::of(tile, placed.layout).in_tile(tile.picture);
+        let face = Face::of(tile, placed.layout, stage.width).in_tile(tile.picture);
         let ground = match tile.who {
             Who::Member(member) => peer_color(&member),
             Who::Own => stage.own.member.map_or(chrome.accent, |m| peer_color(&m)),
@@ -1649,12 +1844,14 @@ fn chip<S: DrawSurface>(
         return;
     }
     let icon_room = icon.map_or(Px::<View>::ZERO, |_| Px::<View>::new(18.0));
+    // A name keeps one line, and the chip clips what its tile has no room for, as the mockup
+    // clips it (`MURMURE-837`).
     let layout = shape(
         pen.font_cx,
         pen.cache,
         &words.text,
         words.size,
-        (room - CHIP_PAD * 2.0 - icon_room).max(Px::<View>::new(1.0)),
+        CHIP_LINE,
         ambre_canvas::Weight::Bold,
     );
     let (wide, tall) = (text_width(layout), text_height(layout));
@@ -1990,7 +2187,13 @@ mod tests {
                     // A video moves no tile: the order is that of the admission.
                     let admitted: Vec<Id<User>> = shown.others.iter().map(|p| p.member).collect();
                     assert_eq!(member_ids(&placed), admitted);
-                    assert!(own(&placed).is_some(), "the member's own tile");
+                    // A phone draws no own tile in its band or its filled call (`MURMURE-830`,
+                    // `MURMURE-831`).
+                    assert_eq!(
+                        own(&placed).is_some(),
+                        width == Width::Wider,
+                        "{fill:?} {width:?}"
+                    );
                 }
             }
         }
@@ -1998,11 +2201,10 @@ mod tests {
 
     /// `MURMURE-652`, `MURMURE-686`: on a wide desktop, the fill grid lays out nine others and
     /// the own tile in four columns of three rows. The own tile takes the last cell, at the size
-    /// of each other tile. Under the phone width, eight others and the own tile take three by
-    /// three.
+    /// of each other tile. A phone fills its call otherwise.
     #[test]
     fn the_fill_grid_ends_on_the_own_tile_at_the_size_of_every_cell() {
-        for (width, count, columns) in [(Width::Wider, 9, 4), (Width::Phone, 8, 3)] {
+        for (width, count, columns) in [(Width::Wider, 9, 4)] {
             let mut shown = stage(count, 4);
             (shown.fill, shown.width) = (Fill::Region, width);
             let at = match width {
@@ -2033,7 +2235,8 @@ mod tests {
 
     /// `MURMURE-687`: widened, a received screen or a pin lays out the scene. The screen, else
     /// the pinned tile, takes the region. The other tiles take a strip beside it, down its right
-    /// on a desktop and across its foot on a phone. The own tile comes last, at the size of each.
+    /// on a desktop and across its foot on a phone. On a desktop the own tile comes last, at the
+    /// size of each. A phone lays its own tile apart (`MURMURE-833`).
     #[test]
     fn a_screen_or_a_pin_widened_lays_out_the_scene() {
         for width in [Width::Wider, Width::Phone] {
@@ -2046,20 +2249,27 @@ mod tests {
             shown.screen = Some(SCREEN_SLOT);
             assert_eq!(shown.layout(), Layout::Scene);
             let placed = place(at, &shown);
-            let (_, screen) = placed.screen.unwrap_or_else(|| panic!("a screen"));
-            holds_its_tiles(at, &placed);
-            let last = placed
-                .tiles
-                .last()
-                .copied()
-                .unwrap_or_else(|| panic!("tiles"));
-            assert_eq!(last.who, Who::Own);
-            for t in &placed.tiles {
-                assert!(t.frame.height() < screen.height(), "{t:?}");
-                assert!((t.frame.width() - last.frame.width()).abs() < 1e-3);
-                match width {
-                    Width::Wider => assert!(t.frame.x0 >= screen.x1 - 1e-3, "{t:?} {screen:?}"),
-                    Width::Phone => assert!(t.frame.y0 >= screen.y1 - 1e-3, "{t:?} {screen:?}"),
+            if width == Width::Phone {
+                let (_, screen) = placed.screen.unwrap_or_else(|| panic!("a screen"));
+                for t in &placed.tiles {
+                    assert!(t.frame.y0 >= screen.y1 - 1e-3, "{t:?} {screen:?}");
+                }
+            } else {
+                let (_, screen) = placed.screen.unwrap_or_else(|| panic!("a screen"));
+                holds_its_tiles(at, &placed);
+                let last = placed
+                    .tiles
+                    .last()
+                    .copied()
+                    .unwrap_or_else(|| panic!("tiles"));
+                assert_eq!(last.who, Who::Own);
+                for t in &placed.tiles {
+                    assert!(t.frame.height() < screen.height(), "{t:?}");
+                    assert!((t.frame.width() - last.frame.width()).abs() < 1e-3);
+                    match width {
+                        Width::Wider => assert!(t.frame.x0 >= screen.x1 - 1e-3, "{t:?} {screen:?}"),
+                        Width::Phone => assert!(t.frame.y0 >= screen.y1 - 1e-3, "{t:?} {screen:?}"),
+                    }
                 }
             }
             // A pin with no screen takes the place of the screen.
@@ -2075,6 +2285,116 @@ mod tests {
                 assert!(t.frame.height() < subject.frame.height(), "{t:?}");
             }
         }
+    }
+
+    /// A copy of `stage` under the phone width, with `fill`.
+    fn phone(mut shown: CallStage, fill: Fill) -> CallStage {
+        (shown.fill, shown.width) = (fill, Width::Phone);
+        shown
+    }
+
+    /// `MURMURE-830`, `MURMURE-834`: under the phone width, the band is 150 pixels tall. It lays
+    /// three tiles of one size across its width past margins of 8 pixels, and no own tile. Past
+    /// one page, its arrows lie over the ends of the row, inside the region.
+    #[test]
+    fn a_phone_band_lays_three_faces_across_its_width_and_no_own_tile() {
+        let shown = phone(stage(5, 2), Fill::Band);
+        let size = Size::new(px(390.0), px(748.0));
+        assert_eq!(band_height(size, Some(&shown)), PHONE_BAND);
+        let at = band(0.0, 150.0, 390.0);
+        let placed = place(at, &shown);
+        assert!(own(&placed).is_none(), "no own tile on a phone");
+        let tiles = members(&placed);
+        assert_eq!(tiles.len(), 3);
+        let wide = (390.0 - 16.0 - 2.0 * f64::from(TILE_GAP.get())) / 3.0;
+        for t in &tiles {
+            assert!((t.frame.width() - wide).abs() < 0.5, "{t:?}");
+            assert!((t.frame.height() - 134.0).abs() < 0.5, "{t:?}");
+        }
+        assert!((tiles[0].frame.x0 - 8.0).abs() < 0.5, "{:?}", tiles[0]);
+        let next = placed.pager.next.unwrap_or_else(|| panic!("two pages"));
+        assert!(
+            next.frame.x1 <= 390.0 && next.frame.x0 >= tiles[2].frame.x0,
+            "{next:?}"
+        );
+        holds_its_tiles(at, &placed);
+    }
+
+    /// `MURMURE-829`, `MURMURE-831`, `MURMURE-832`: under the phone width, a filled call shows
+    /// one participant large. A strip of three tiles of four by five lies under it, and no own
+    /// tile shows. The large one is the pinned one, else the one who speaks, else the first of the
+    /// page. The foot of the region stays free for the round call controls.
+    #[test]
+    fn a_filled_phone_shows_the_speaker_large_over_a_strip_of_three() {
+        let at = band(0.0, 700.0, 390.0);
+        let mut shown = phone(stage(6, 2), Fill::Region);
+        assert!(covers_composer(&shown));
+        assert!(!covers_composer(&phone(stage(6, 2), Fill::Band)));
+        assert_eq!(shown.grid().shown.len(), 4, "a page of four");
+        let placed = place(at, &shown);
+        assert!(own(&placed).is_none(), "no own tile");
+        assert_eq!(placed.tiles[0].who, Who::Member(shown.others[0].member));
+        let big = placed.tiles[0].frame;
+        let strip = &placed.tiles[1..];
+        assert_eq!(strip.len(), 3);
+        for t in strip {
+            let aspect = t.frame.width() / t.frame.height();
+            assert!((aspect - 0.8).abs() < 0.01, "{t:?}");
+            assert!(t.frame.y0 >= big.y1, "{t:?} under {big:?}");
+        }
+        for t in &placed.tiles {
+            assert!(
+                t.frame.y1 <= f64::from(700.0 - PHONE_CONTROLS.get()) + 1e-3,
+                "{t:?}"
+            );
+        }
+        // The one who speaks takes the large tile; the others keep their order in the strip.
+        shown.others[2].voice = Voice::Speaks;
+        let placed = place(at, &shown);
+        assert_eq!(placed.tiles[0].who, Who::Member(shown.others[2].member));
+        let rest: Vec<Who> = placed.tiles[1..].iter().map(|t| t.who).collect();
+        let want: Vec<Who> = [0, 1, 3]
+            .iter()
+            .map(|i| Who::Member(shown.others[*i].member))
+            .collect();
+        assert_eq!(rest, want);
+        // A pin takes it from the speaker.
+        shown.pinned = Some(shown.others[4].member);
+        let placed = place(at, &shown);
+        assert_eq!(placed.tiles[0].who, Who::Member(shown.others[4].member));
+    }
+
+    /// `MURMURE-833`: under the phone width, the scene lays the screen across its top at sixteen
+    /// by ten. A strip of three faces lies under it. The own tile of 96 by 128 lies under the
+    /// strip, at the right.
+    #[test]
+    fn a_phone_scene_frames_the_screen_over_a_strip_and_the_own_tile() {
+        let at = band(0.0, 668.0, 390.0);
+        let mut shown = phone(stage(5, 3), Fill::Region);
+        shown.screen = Some(SCREEN_SLOT);
+        let placed = place(at, &shown);
+        let (_, screen) = placed.screen.unwrap_or_else(|| panic!("a screen"));
+        assert!(
+            (screen.width() / screen.height() - 1.6).abs() < 0.01,
+            "{screen:?}"
+        );
+        let tiles = members(&placed);
+        assert_eq!(tiles.len(), 3, "a strip of three");
+        for t in &tiles {
+            assert!(t.frame.y0 >= screen.y1, "{t:?}");
+        }
+        let mine = own(&placed).unwrap_or_else(|| panic!("the own tile"));
+        assert!((mine.frame.width() - 96.0).abs() < 0.5, "{mine:?}");
+        assert!((mine.frame.height() - 128.0).abs() < 0.5, "{mine:?}");
+        assert!(
+            (mine.frame.x1 - 382.0).abs() < 0.5,
+            "at the right: {mine:?}"
+        );
+        assert!(
+            mine.frame.y0 >= tiles[0].frame.y1,
+            "under the strip: {mine:?}"
+        );
+        holds_its_tiles(at, &placed);
     }
 
     /// `MURMURE-688`: while a participant on another page speaks, the arrow toward that page is
@@ -2285,7 +2605,8 @@ mod tests {
 
     /// `MURMURE-654`: past the page size of its layout and its width, the region shows pages of
     /// that size, in the order of the admission. The band holds five, or three on a phone. The
-    /// fill grid holds nine, or eight, and the strip of the scene four. An arrow
+    /// fill grid holds nine, a filled phone four, and the strip of the scene four, or three on a
+    /// phone (`MURMURE-829`). An arrow
     /// turns to each other page, the turns stop at the ends, and a page past the last shows the
     /// last.
     #[test]
@@ -2294,9 +2615,9 @@ mod tests {
             (Fill::Band, None, Width::Wider, 5),
             (Fill::Band, None, Width::Phone, 3),
             (Fill::Region, None, Width::Wider, 9),
-            (Fill::Region, None, Width::Phone, 8),
+            (Fill::Region, None, Width::Phone, 4),
             (Fill::Region, Some(SCREEN_SLOT), Width::Wider, 4),
-            (Fill::Region, Some(SCREEN_SLOT), Width::Phone, 4),
+            (Fill::Region, Some(SCREEN_SLOT), Width::Phone, 3),
         ];
         for (fill, screen, width, size) in sizes {
             let mut twenty = stage(20, 3);
@@ -2733,6 +3054,30 @@ mod tests {
         for (x, t) in runs.iter().zip(members(&placed)) {
             assert!(*x < t.frame.center().x, "a name at the left: {x}");
         }
+    }
+
+    /// `MURMURE-837`: a name keeps one line on its chip, in a tile too narrow for it. The chip
+    /// clips it to the tile.
+    #[test]
+    fn a_name_keeps_one_line_in_a_narrow_tile() {
+        let at = band(0.0, 150.0, 240.0);
+        let shown = phone(stage(3, 3), Fill::Band);
+        let over = layer_of(&shown, at, Layer::Over);
+        let white = ambre_draw::Color::from_rgba8(255, 255, 255, 255);
+        let tops: Vec<f64> = over
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Glyphs {
+                    color: Some(c),
+                    transform,
+                    ..
+                } if *c == white => Some(transform.translation().y),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(tops.len(), 3, "one run per name: {tops:?}");
+        assert!(tops.iter().all(|y| (y - tops[0]).abs() < 1e-3), "{tops:?}");
     }
 
     /// `MURMURE-810`: a tile without video shows the initials of its member in white. They sit

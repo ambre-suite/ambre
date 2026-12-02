@@ -3878,6 +3878,10 @@ ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | Unanswered::notice(
 ambre-murmure | src/ui/call_ring.rs | crate::ui::call_ring | ring_title() | ret | String	free-text	the title of the ring alert, which a person reads and a screen reader announces
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region the video band takes at most
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | TILE_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a video tile over its height, the aspect of a camera
+ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PHONE_STRIP_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of a tile of the strip of a phone over its height
+ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PHONE_OWN_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of the own tile of a phone scene over its height
+ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PHONE_SCREEN_ASPECT | const | f32	math	a scalar multiplier: a ratio, the width of the screen of a phone scene over its height
+ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | covers_composer() | ret | bool	generic	a predicate: whether a filled call of a phone takes the place of the composer, a fact that selects no mode
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | CAMERA_ROW_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of a band with a screen that the row of the cameras takes
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | SCREEN_BAND_SHARE | const | f32	math	a scalar multiplier: a ratio, the share of the height of the region a band with a screen takes at most
 ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Device::is_named() | ret | bool	generic	predicate result: whether the browser gives the device an identifier and a label
@@ -5058,7 +5062,6 @@ ambre-prose | src/count.rs | crate::count | words_in(text) | param | &str	free-t
 ambre-prose | src/view/panel.rs | crate::view::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | STRIP_ROW_SHARE | const | f32	math	the share of the height of a narrow scene its strip of faces takes, a scalar multiplier of that height
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | initials_of() | ret | String	free-text	the initials a tile or the mark of a space draws for a person to read
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | initials_of(text) | param | &str	free-text	the words of a name a person typed, which no rule binds
 ambre-murmure | src/ui/call_float.rs | crate::ui::call_float | Corner::word() | ret | &'static str	newtype-inner	the fieldless enum's own word in the data-corner attribute, which the stylesheet matches back

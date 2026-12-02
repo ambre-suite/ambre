@@ -206,12 +206,18 @@ const PHONE_WIDTH: ambre_core::Px<ambre_core::View> =
 
 /// The width of the page, read from the window as the stylesheet reads it (the Murmure layout
 /// spec, section 1).
-fn width() -> Width {
+pub(crate) fn width() -> Width {
+    width_in(web_sys::window())
+}
+
+/// The width of `window`, as [`width`] reads the window of the page. An element reads the window
+/// of its own document, which a frame of a test sets apart.
+pub(crate) fn width_in(window: Option<web_sys::Window>) -> Width {
     #[expect(
         clippy::cast_possible_truncation,
         reason = "the width of a window fits an f32"
     )]
-    let wide = web_sys::window()
+    let wide = window
         .and_then(|w| w.inner_width().ok())
         .and_then(|w| w.as_f64())
         .is_none_or(|w| ambre_core::Px::<ambre_core::View>::new(w as f32) >= PHONE_WIDTH);
@@ -225,6 +231,11 @@ pub(crate) const fn videos_of(width: Width) -> ambre_core::Count<ReceivedVideos>
         Width::Phone => PHONE_VIDEOS,
         Width::Wider => VIDEOS_PER_RECEIVER,
     }
+}
+
+/// The layout and the width of the last stage, for the round call controls of a phone.
+pub(crate) fn shape() -> ArcRwSignal<(Layout, Width)> {
+    SHAPE.with(ArcRwSignal::clone)
 }
 
 /// How much of the channel region the call takes, for the fill button.
