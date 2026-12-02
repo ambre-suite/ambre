@@ -837,11 +837,10 @@ pub(crate) mod tests {
     }
 
     /// Imports the shapes of the board and sets it at the zoom of the mockup.
-    /// The user draws `Discovery` and paints it through the panel, places the
-    /// note, and writes the three labels. No arrow: a connector to a shape of
-    /// a drawing binds the wrong shape, and one between two free points is
-    /// never made. Answers the
-    /// centre of the canvas the board was seeded under.
+    /// The user draws `Discovery` and paints it through the panel. The user
+    /// places the note, writes the three labels, and draws the arrow from
+    /// `Discovery` to `First trial`. Answers the centre of the canvas the
+    /// board was seeded under.
     async fn seed_toile(page: &Page) -> (f64, f64) {
         let centre = canvas_centre(page).await;
         let file = board(centre);
@@ -906,6 +905,19 @@ pub(crate) mod tests {
             )
             .await;
         }
+
+        // The arrow leaves the right side of `Discovery` for the left side
+        // of `First trial`, as the mockup draws it. The connector tool takes
+        // `A` (`CHROME-292`). Each end stays clear of the label over its
+        // shape, which would take the end.
+        let from = (DISCOVERY.centre.0 + w - 2.0, DISCOVERY.centre.1 - h / 2.0);
+        let to = (
+            FIRST_TRIAL.centre.0 - FIRST_TRIAL.size.0 * BOARD_SCALE / 2.0 + 4.0,
+            FIRST_TRIAL.centre.1,
+        );
+        drag_tool(page, "a", from, to).await;
+        // Escape disarms the tool, so the clicks of the shots select.
+        press(page, &[ESCAPE]).await;
 
         centre
     }
