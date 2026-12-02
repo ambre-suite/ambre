@@ -5391,8 +5391,9 @@ body {
 
 /* The sunken ground of the mockup's highlighted row: amber is reserved for
    the cell-selection signature, not standard chrome interaction. */
-.ambre-palette-row.focused,
-.ambre-palette-row:hover {
+/* A pointer move takes the focus, so the pointer needs no hover rule of its
+   own: a row at rest under the pointer never shows a second highlight. */
+.ambre-palette-row.focused {
     background: var(--surface-2);
 }
 
