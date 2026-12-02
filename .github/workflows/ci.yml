@@ -574,11 +574,19 @@ jobs:
   # headless Chrome through chromedriver, then by headless Firefox through
   # geckodriver. The relay needs the db-tier services.
   #
-  # The belt runs one test at a time, and took 23 min of tests on Chrome (run
-  # 43574018216 of 2026-11-14). Each engine splits it in two parts on two
-  # runners by a libtest filter: the Murmure module, 11 min 26 s of it, and
-  # every other test, through `--skip` of the same filter. The two parts of an
-  # engine run each test once.
+  # The belt runs one test at a time. Each engine splits it into parts on as
+  # many runners by libtest filters, and the parts of an engine run each test
+  # once: a part names its tests, and the last part of the module or of the
+  # belt skips every filter the others name. A test that lands in no named
+  # part falls in that last one.
+  #
+  # Firefox runs two parts: the Murmure module, and every other test. Chrome
+  # runs each test about twice as slowly, and on 2026-12-02 took 20 min of
+  # Murmure tests and 28 min of the others (run of 4600d28a). A cold build
+  # takes 23 min, and the job stops at 40, so Chrome runs four parts of 9 to
+  # 14 min of tests each: the media tests of Murmure, the rest of Murmure,
+  # the document applications (Prose, Toile, Trame, the settings and the
+  # local store), and every other test.
   # ---------------------------------------------------------------------------
   test-browser:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
@@ -587,12 +595,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chrome, firefox]
-        part: [murmure, rest]
         include:
-          - part: murmure
+          # The media tests of Murmure: the calls of three members, the video
+          # grid and the screen share, about 11 min of tests on Chrome.
+          - engine: chrome
+            part: murmure-media
+            filter: 'murmure::tests::three_ murmure::tests::a_member_ murmure::tests::a_page_switch murmure::tests::the_page_restarts murmure::tests::a_participant'
+          # Every other test of Murmure, about 9 min: the part that saves the
+          # build cache, so a cold build still ends inside the limit.
+          - engine: chrome
+            part: murmure
+            filter: 'murmure:: --skip murmure::tests::three_ --skip murmure::tests::a_member_ --skip murmure::tests::a_page_switch --skip murmure::tests::the_page_restarts --skip murmure::tests::a_participant'
+          # The document applications, about 14 min.
+          - engine: chrome
+            part: documents
+            filter: 'prose:: toile:: trame:: trame_grid:: settings:: store::'
+          # Every other test, about 14 min.
+          - engine: chrome
+            part: rest
+            filter: '--skip murmure:: --skip prose:: --skip toile:: --skip trame:: --skip trame_grid:: --skip settings:: --skip store::'
+          - engine: firefox
+            part: murmure
             filter: 'murmure::'
-          - part: rest
+          - engine: firefox
+            part: rest
             filter: '--skip murmure::'
     services:
       postgres:
@@ -671,11 +697,17 @@ jobs:
         with:
           geckodriver-version: 0.37.1
           token: ${{ secrets.GITHUB_TOKEN }}
-      # One build for the four parts: the Chrome part of Murmure saves it. It
-      # saves it when a test fails too: the build is the same, and a part that
-      # failed on every run of main since 2026-12-01 left no cache once the
-      # runner image moved its Rust, so each Chrome part then built cold for
-      # 22 minutes and ran past the limit of the job.
+      # `rust-cache` hashes every toolchain rustup lists into the key it
+      # restores, and the image carries a stable Rust that no step here builds
+      # with. On 2026-12-02, one runner image held 1.100.1 and the others
+      # 1.100.0: the Chrome part on 1.100.1 found no cache and built cold for
+      # 23 min. With the stable Rust gone, the key reads the pinned nightly
+      # alone, which `rustc` installs from `rust-toolchain.toml`.
+      - name: Keep the pinned toolchain alone
+        run: rm -rf "${RUSTUP_HOME:-$HOME/.rustup}"/toolchains/stable-*
+      # One build for every part: the Chrome part of Murmure saves it. It
+      # saves it when a test fails too, since the build is the same. A job the
+      # limit cancels saves nothing, so the saving part is one of the shortest.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: test-browser

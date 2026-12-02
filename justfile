@@ -334,8 +334,9 @@ stdio:
 # starts the SFU binary instead, and two browsers on fake capture devices. The
 # TURN test also starts coturn (`BELT_TURNSERVER`) behind a TCP front on port
 # 443 (`BELT_TURN_PORT`). `filter` goes to libtest as written: CI runs the
-# belt in two parts, `murmure::` and `--skip murmure::`. The print gate reads
-# the debug Main wasm the build just wrote, so it costs no build of its own.
+# belt in parts, each a set of filters in `.github/workflows/ci.yml`. The print
+# gate reads the debug Main wasm the build just wrote, so it costs no build of
+# its own.
 # The belt signs in by a bare name, so the build turns on the development
 # sign-in, which no release carries (`ZK-045`), and the gallery page of the
 # visual system, which no release carries either.
