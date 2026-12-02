@@ -22,6 +22,7 @@ use ambre_murmure::ui::call_volumes::{
 };
 use ambre_murmure::ui::commands::{call_command, pin_command};
 use leptos::prelude::*;
+use leptos_icons::Icon;
 
 use crate::{call_devices, call_volumes};
 
@@ -1152,25 +1153,31 @@ pub(super) fn FollowBanner(
             .get()
             .map(|u| ambre_draw::peer_rgb(&u).to_string())
     };
+    // The slot stays mounted: the banner needs a parent to mount into once a presenter is set.
+    // The slot adds no box of its own.
     view! {
-        <Show when=move || presenter.get().is_some()>
-            <div node_ref=node class="murmure-follow" role="status">
-                <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=colour>
-                    {move || ambre_chrome::avatar_initials(&name())}
-                </span>
-                <span class="murmure-follow-text">
-                    {ambre_chrome::commands::tr!("You are following ", "Vous suivez ")}
-                    <b>{name}</b>
-                </span>
-                <button
-                    r#type="button"
-                    class="murmure-follow-stop"
-                    on:click=move |_| following.set(Following::Free)
-                >
-                    {ambre_chrome::commands::tr!("Stop following", "Ne plus suivre")}
-                </button>
-            </div>
-        </Show>
+        <div class="murmure-follow-slot">
+            {move || {
+                presenter.get().map(|_| view! {
+                    <div node_ref=node class="murmure-follow" role="status">
+                        <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=colour>
+                            {move || ambre_chrome::avatar_initials(&name())}
+                        </span>
+                        <span class="murmure-follow-text">
+                            {move || ambre_chrome::commands::tr!("You are following ", "Vous suivez ")}
+                            <b>{name}</b>
+                        </span>
+                        <button
+                            r#type="button"
+                            class="murmure-follow-stop"
+                            on:click=move |_| following.set(Following::Free)
+                        >
+                            {move || ambre_chrome::commands::tr!("Stop following", "Ne plus suivre")}
+                        </button>
+                    </div>
+                })
+            }}
+        </div>
     }
 }
 

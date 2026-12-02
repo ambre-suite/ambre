@@ -5828,6 +5828,10 @@ body {
     box-shadow: var(--shadow-mid);
 }
 
+.murmure-follow-slot {
+    display: contents;
+}
+
 .murmure-follow-face {
     box-sizing: border-box;
     width: 22px;
