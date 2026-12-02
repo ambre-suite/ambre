@@ -59,7 +59,7 @@ other six documents of the DOM side.
 | `CHROME-216` | `OBS` | In Toile, the context menu MUST reach after the clipboard duplicate, delete, the reactions, the grouping, the order, the lock, the alignment and the frame entries that apply. | this spec section 2; `CHROME-182`; `TOILE-UI-047` | Toile `ambre_toile::tests::chrome_ui::each_entry_of_the_board_menu_is_a_control_of_the_panel` -- every scope, each entry a control the panel shows | none | verified |
 | `CHROME-171` | `INV` | Each floating surface of the shell MUST publish the part of the canvas it covers. | this spec section 2; `ambre-spec-zoom.md section 3` (`ZOOM-011`) | type-level -- `ambre_client_core::cover::Surface` closes the set of floating surfaces, and `FormatBar`, `ContextPanel`, `ToolPalette`, `SelectionToolbar` and `CallFloat` each take a required cover, so a surface mounted with none does not compile; `ambre_client_core::cover::tests::a_surface_records_and_reads_back_alone`; `ambre_chrome::chrome_ui::the_format_bar_publishes_its_reach_and_clears_it_when_it_leaves` -- wasm tier, the context bar of Prose and of Murmure; `ambre_app::shell::narrow::the_panel_publishes_its_cover_and_a_fit_clears_the_sheet_alone` -- wasm tier, a desktop panel covers nothing and a phone sheet the bottom strip; `ambre_app::shell::murmure_regions::the_call_bubble_publishes_its_box_and_clears_it_when_it_leaves` -- wasm tier (`MURMURE-698`); `ambre_toile::tests::chrome_ui::the_palette_publishes_the_edge_it_covers_and_clears_it_when_it_hides`; `ambre_toile::tests::chrome_ui::the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves` -- wasm tier, the board's creation bar and context bar | none | verified |
 | `CHROME-190` | `OBS` | In Prose, Trame and Toile, the context panel MUST take one frame: a header naming the selection, then sections that fold. | this spec section 2 | `ambre_chrome::context_panel_ui::the_panel_takes_one_frame_a_header_then_sections_that_fold` -- wasm tier, the frame; Toile `ambre_toile::tests::chrome_ui::the_board_panel_shows_the_board_then_what_applies_to_the_selection`; Prose `ambre_prose::tests::chrome_panel::with_no_selection_the_panel_shows_the_page_the_layout_holds`; Trame `ambre_trame::tests::chrome_ui::the_panel_announces_the_registry_labels` -- each application's content in that one frame | none | verified |
-| `CHROME-191` | `OBS` | The rail of a collapsed panel MUST show one icon for each section of the panel. | this spec section 2 | `ambre_chrome::context_panel_ui::the_rail_shows_one_icon_for_each_section` -- wasm tier, one labelled icon per section, in order | none | verified |
+| `CHROME-191` | `OBS` | The rail of a collapsed panel MUST show three icons: show the panel, then Formatting, then Arrange. | this spec section 2 | `ambre_chrome::context_panel_ui::the_rail_shows_the_panel_button_then_formatting_and_arrange` -- wasm tier, three labelled icons in order, whatever sections the application hands | none | verified |
 | `CHROME-193` | `OBS` | On a desktop, the context panel MUST dock to the side the user chose, the right by default. | this spec section 2; `ambre-spec-adaptive-layout.md` | `ambre_app::shell::narrow::a_desktop_panel_docks_beside_the_canvas_on_its_side` -- wasm tier, a 1280 px frame under the shell stylesheet: the panel meets the right edge by default and the left edge when the side is left; `ambre_app::shell::panel::tests::the_side_is_one_setting_for_the_three_applications` -- the right by default | none | verified |
 | `CHROME-194` | `INV` | The side of the context panel MUST be one setting for Prose, Trame and Toile. | this spec section 2 | `ambre_app::shell::panel::tests::the_side_is_one_setting_for_the_three_applications` -- wasm tier, a side set in Prose reads back in Trame and Toile | none | verified |
 | `CHROME-198` | `OBS` | A docked context panel MUST NOT cover the canvas, on either side. | this spec section 2; `ZOOM-011` | `ambre_app::shell::narrow::a_desktop_panel_docks_beside_the_canvas_on_its_side` -- wasm tier, on either side the content cell ends where the panel starts, and the canvas sizes to its cell | none | verified |
@@ -95,11 +95,14 @@ other six documents of the DOM side.
 | `CHROME-239` | `OBS` | The search field of the header MUST open the command palette, through the palette command of the application. | this spec section 2, the header; `CHROME-008` | `ambre_chrome::chrome_ui::the_search_field_runs_the_palette_command` -- wasm tier, a press runs the palette command through the one command path, and the field carries its reach and its chord | none | verified |
 | `CHROME-240` | `OBS` | On a phone, the search field of the header MUST show its icon without its label. | this spec section 2, the placement table; `ambre-spec-adaptive-layout.md` | `ambre_app::shell::app_root::tests::a_phone_folds_the_search_field_and_offers_the_palette_in_the_menu` -- wasm tier, frames of 400 and 599 px under the shell stylesheet hide the label, and frames of 600 and 1280 px show it | none | verified |
 | `CHROME-241` | `OBS` | Under its title, the context panel MUST show a short count read from the view state of the document. | this spec section 2, one frame | `ambre_chrome::context_panel_ui::the_subtitle_counts_the_selection_under_the_title` -- wasm tier, the line follows its signal and an empty one shows nothing; Prose `ambre_prose::view::panel::tests::the_subtitle_counts_the_selected_words`; `ambre_prose::input_tests::the_selected_words_are_counted_across_blocks`; Trame `ambre_trame::tests::chrome_ui::the_sheet_panel_names_the_selection_and_folds_its_print_group` -- wasm tier, the cells of the selection; `ambre_trame::ui::view::view_tests::the_panel_header_names_the_selection`; Toile `ambre_toile::tests::chrome_ui::the_board_panel_shows_the_board_then_what_applies_to_the_selection` -- wasm tier, nothing selected, then the elements; `ambre_toile::ui::panel::tests::the_subtitle_counts_the_selection` | none | verified |
-| `CHROME-242` | `OBS` | The control that moves the context panel to the other side MUST sit in the header of the panel. | this spec section 2, one frame; `CHROME-193` | `ambre_chrome::context_panel_ui::the_panel_header_moves_the_panel_to_the_other_side` -- wasm tier, the control of the header flips the side the shell keeps, and back | none | verified |
+| `CHROME-242` | `OBS` | The header of the context panel MUST hold one control, the collapse button. | this spec section 2, one frame; `CHROME-193` | `ambre_chrome::context_panel_ui::the_panel_header_holds_the_collapse_button_alone` -- wasm tier, the one button of the header folds the frame and leaves the side the shell keeps | none | verified |
 | `CHROME-243` | `OBS` | The end of the header MUST hold nothing but the avatars of the collaborators, the share button and the avatar menu. | this spec section 2, the header | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the end of the header holds the share button then the avatar menu, and the header holds no icon button of its own | none | verified |
 | `CHROME-244` | `OBS` | The share button MUST be the primary button of the header, with an icon and a label, and open the share dialog. | this spec section 2, the header | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, a press opens the share dialog, and a page with no document shows no share button | none | verified |
 | `CHROME-245` | `OBS` | The sync state MUST sit right after the name of the document in the header. | this spec section 2, the header; `CHROME-203` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the header reads the Ambre menu, the name, the sync state, the search field, then its end | none | verified |
 | `CHROME-257` | `OBS` | The sync state MUST mirror the link of the routed document, and on a Murmure page the link of each document it opened. | this spec section 2, the header; `CHROME-245` | `ambre_app::switchboard::tests::a_murmure_header_follows_the_link_of_any_opened_document` -- a Murmure page with no routed document follows each link change of a space and a channel; `ambre_app::switchboard::tests::the_header_follows_the_routed_document_alone` -- a document page ignores another document | none | verified |
+| `CHROME-258` | `OBS` | On a desktop, the open context panel MUST take 284 CSS pixels at a first boot, its border included. | this spec section 2, one frame; `CHROME-197` | `ambre_chrome::context_panel_ui::the_frame_takes_the_widths_of_the_mockup` -- wasm tier under the shell stylesheet, the box of the open frame | none | verified |
+| `CHROME-259` | `OBS` | On a desktop, the collapsed context panel MUST take 46 CSS pixels, its border included. | this spec section 2, one frame; `CHROME-191` | `ambre_chrome::context_panel_ui::the_frame_takes_the_widths_of_the_mockup` -- wasm tier under the shell stylesheet, the box of the folded frame | none | verified |
+| `CHROME-260` | `OBS` | The head of a section of the context panel MUST show its label alone, in capitals, with no icon. | this spec section 2, one frame; `CHROME-190` | `ambre_chrome::context_panel_ui::a_section_head_shows_its_label_alone_in_capitals` -- wasm tier under the shell stylesheet, no glyph and an 11 px uppercase label in each head | none | verified |
 | `CHROME-246` | `OBS` | In Trame, a selection of two cells or more MUST show the range bar: bold, the fill, the number format, merge and the two sorts, drawn by the format bar of Prose. | this spec section 2, one visual system; `CHROME-208`; `CHROME-105` | Trame `ambre_trame::ui::view::view_tests::the_range_bar_shows_over_a_range_alone` -- a lone cell, a range and a drag; `ambre_trame::tests::chrome_ui::the_range_bar_shows_the_declared_entries_over_a_range` -- wasm tier, each declared entry; `ambre_trame::ui::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command` -- each entry is a control of the panel | none | verified |
 | `CHROME-247` | `OBS` | In Toile, the context panel of a lone shape the user can move MUST show its place, its size and its rotation as length fields. | this spec section 2, one visual system | `ambre_toile::ui::style::tests::a_lone_movable_shape_carries_its_placement` -- two shapes and a locked shape show none; `ambre_toile::tests::chrome_ui::the_position_section_shows_a_lone_shape_and_writes_one_field` -- wasm tier; `ambre_chrome::kit::tests::a_place_reads_either_sign_and_a_rotation_reads_degrees` | none | verified |
 | `CHROME-249` | `OBS` | In Trame, each command of the rows and columns and of the sort and filter MUST show as a row that names it. | this spec section 2, one visual system; `CHROME-218` | Trame `ambre_trame::tests::chrome_ui::the_panel_announces_the_registry_labels` -- wasm tier, each command a labelled row | none | verified |
@@ -129,7 +132,7 @@ other six documents of the DOM side.
 | `CHROME-175` | `POST` | `Ctrl+.` MUST collapse an open context panel to a rail. | this spec section 3 | `ambre_chrome::context_panel_ui::ctrl_period_collapses_an_open_panel_and_opens_a_collapsed_one` -- wasm tier, the chord on the window folds the open frame to its rail | none | verified |
 | `CHROME-176` | `POST` | `Ctrl+.` or a click on the rail MUST open a collapsed context panel. | this spec section 3 | `ambre_chrome::context_panel_ui::ctrl_period_collapses_an_open_panel_and_opens_a_collapsed_one` -- wasm tier, the chord and a click on the rail each open the folded frame | none | verified |
 | `CHROME-177` | `FRAME` | Collapsing or opening the context panel MUST NOT write to the document, nor drop the open section, the scroll or the edit in progress of the panel. | this spec section 3 | `ambre_chrome::context_panel_ui::a_collapse_keeps_the_open_sections_the_scroll_and_the_edit` -- wasm tier under the shell stylesheet: the same field holds its typed text, the list its scroll, a folded section its fold; structural -- the frame takes no command sink, so a collapse has no path to the document | none | verified |
-| `CHROME-192` | `POST` | A click on an icon of the rail MUST open the panel at the section of that icon. | this spec section 3 | `ambre_chrome::context_panel_ui::a_rail_icon_opens_the_panel_at_its_section` -- wasm tier, the icon of a folded section opens the panel with that section unfolded | none | verified |
+| `CHROME-192` | `POST` | A click on Formatting or on Arrange MUST open a collapsed context panel. | this spec section 3; `CHROME-191` | `ambre_chrome::context_panel_ui::each_rail_button_opens_the_panel` -- wasm tier, each of the two opens the folded frame and keeps the fold of each section | none | verified |
 | `CHROME-195` | `FRAME` | Collapsing the context panel in one application MUST NOT collapse it in another. | this spec section 2 | `ambre_app::shell::panel::tests::a_fold_in_one_application_leaves_the_others_open` -- wasm tier, a fold kept in Trame leaves Prose and Toile open | none | verified |
 | `CHROME-196` | `POST` | The context panel MUST open in an application as the user last left it there, collapsed or open. | this spec section 2 | `ambre_app::shell::panel::tests::the_panel_opens_as_it_was_last_left_in_that_application` -- wasm tier, the fold and the width read back as they were kept, then open again once opened | none | verified |
 | `CHROME-197` | `POST` | A drag of the edge of the context panel MUST set its width, held between the narrowest and the widest width of section 2. | this spec section 2, the placement table | `ambre_chrome::context_panel_ui::a_drag_of_the_edge_sets_the_width_between_the_two_bounds` -- wasm tier, pointer events on the edge set 360 px, then clamp to 480 and 240, and a move after the release sets nothing; `ambre_chrome::context_panel::tests::a_width_is_held_between_the_two_bounds` | none | verified |
@@ -156,7 +159,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 98 `verified`, 4 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 101 `verified`, 4 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -210,8 +213,7 @@ header, in this order:
 
 The search field is no second search engine: it opens the one palette. Share is the primary
 button of the header, on the accent (`CHROME-244`). The header holds no setting of its own. The
-theme lives in the avatar menu, the about dialog in the Ambre menu. The side of the context panel
-is view state of the panel, so its control sits in the header of the panel (`CHROME-242`).
+theme lives in the avatar menu, the about dialog in the Ambre menu.
 
 **What is contextual repeats the panel.** The context panel is the home of every command of the
 selection. Two surfaces show part of it again, at the pointer, and are the exceptions to one place.
@@ -229,9 +231,11 @@ every application (`CHROME-179`).
 
 **One frame, three contents.** The shell owns the frame of the context panel, the same in the
 three applications (`CHROME-190`). A header names the selection, sections fold, and the panel
-collapses to a rail. Each section declares an icon and a label, and the rail shows those icons
-(`CHROME-191`): a click opens the panel at that section (`CHROME-192`). An application writes the
-content of its sections and nothing else, from the widgets the chrome toolkit shares.
+collapses to a rail. The head of a section shows its label alone, in capitals (`CHROME-260`).
+
+The rail shows the button that opens the panel, then Formatting and Arrange, as the mockup draws it
+(`CHROME-191`). Each of the three opens the panel (`CHROME-176`, `CHROME-192`). An application
+writes the content of its sections and nothing else, from the widgets the chrome toolkit shares.
 
 Under the title, a short line counts the selection from the view state of the document. It reads
 "nothing selected", "4 words", "12 cells" or "3 elements" (`CHROME-241`). The frame holds the slot,
@@ -273,13 +277,15 @@ and its rail draw ghost buttons, with no border until the pointer comes.
 property shim maps a value to its place. A generic control compiles once per value type, and the
 main wasm sits near its ceiling (`ambre-spec-budgets.md section 5`).
 
-**The user chooses the side.** The panel docks to the right by default, or to the left, and the
-choice holds in the three applications (`CHROME-193`, `CHROME-194`). The control sits in the header
-of the panel, beside the collapse (`CHROME-242`).
+**The side is a setting.** The panel docks to the right by default, or to the left, and the side
+holds in the three applications (`CHROME-193`, `CHROME-194`). The header of the panel holds the
+collapse button alone (`CHROME-242`), as the owner ruled on 2026-12-01. No control of the shell
+sets the side today: section 5 names the gap.
 
 Whether it is collapsed is remembered for each application (`CHROME-195`, `CHROME-196`): a
 writer folds it in Prose and keeps it open in Trame. A drag of its inner edge sets its width, from
-240 to 480 CSS pixels, 300 by default (`CHROME-197`). The bounds are CSS pixels, which keep their
+240 to 480 CSS pixels, 284 by default (`CHROME-197`, `CHROME-258`). Collapsed, it takes 46 CSS
+pixels (`CHROME-259`). The bounds are CSS pixels, which keep their
 size from a 1080p screen to a 4K one at its scale. The panel docks beside the canvas and never over
 it (`CHROME-198`), so a fit frames inside what is left, on either side.
 
@@ -375,6 +381,7 @@ draws it.
 | A context bar beside the panel | the formatting in the side panel alone | bold and italic are the actions a user repeats most. The pointer would cross the screen to the panel for each one |
 | Shared primitives for every control of the panel | the native select and range input, dressed by the stylesheet | the list a native select opens and the track of a native range keep the look of the browser, whatever the sheet says. Two controls in one row then read as two toolkits |
 | A primitive names a choice by its place | one generic control per value type | each value type compiles its own copy of the control. The main wasm sits near its ceiling, and a property shim that maps a value to its place costs a few lines |
+| The header of the panel holds the collapse alone | a button in the header that docks the panel to the other side | the mockup draws one collapse button, and the owner ruled on 2026-12-01 to keep it alone. A rare choice took a place beside the one control a user presses often |
 | One map for three applications | one chrome per application | a user would learn three places for the same command. Each application keeps its commands, and the map of regions is shared |
 
 ---
@@ -385,6 +392,10 @@ draws it.
   travels between devices yet, and the theme itself is read from the system at each boot
   (`UI-THREAD-066`). A setting that follows the account needs a sealed store of its own, which no
   spec owns yet. That store is the work of a branch of its own, which brings its spec and its story.
+* **No control sets the side of the panel.** The dock button left the header of the panel on
+  2026-12-01 (`CHROME-242`). The side stays a setting that follows the account, so a side chosen
+  before then still holds. No menu, palette command or setting page sets it, so a user keeps the
+  right side.
 * **The sheet tabs in the status bar are a trial.** The owner chose on 2026-11-21 to try them there.
   A workbook of many sheets may not fit beside the
   counters and the zoom. If the trial fails, the tabs keep a strip of their own, and `CHROME-162`

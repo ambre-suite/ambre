@@ -133,11 +133,6 @@ async fn wait_language(page: &Page, tag: &str) {
         .await;
 }
 
-/// Docks the panel to the left, as a person does.
-async fn dock_left(page: &Page) {
-    press(page, "Dock the panel to the left").await;
-}
-
 /// Collapses the panel of the application the page shows.
 async fn collapse(page: &Page) {
     press(page, "Collapse the panel").await;
@@ -155,8 +150,8 @@ mod tests {
     /// account shows on the other, through the relay. A switch back on the
     /// second shows on the first. The interface language picked in the
     /// avatar menu follows the account into the boot hint of the other device
-    /// (`SETTINGS-046`). The side of the panel follows the account in every
-    /// application, and its fold in one application alone.
+    /// (`SETTINGS-046`). The fold of the panel follows the account in one
+    /// application alone.
     #[tokio::test(flavor = "multi_thread")]
     #[cfg_attr(
         not(feature = "browser"),
@@ -192,12 +187,10 @@ mod tests {
         wait_language(&phone, "en").await;
         wait_language(&laptop, "en").await;
 
-        // One side for every application (`SETTINGS-041`).
-        wait_panel(&phone, "data-side", "right").await;
-        dock_left(&laptop).await;
-        wait_panel(&laptop, "data-side", "left").await;
-        wait_panel(&phone, "data-side", "left").await;
-
+        // No control of the header sets the side (`CHROME-242`). The
+        // browser tier follows the fold alone, the wasm tier the side
+        // (`SETTINGS-041`).
+        //
         // One fold per application: Trame folds on the phone, and Prose stays
         // open on the laptop until it opens Trame.
         collapse(&phone).await;
@@ -206,6 +199,5 @@ mod tests {
         wait_panel(&laptop, "data-fold", "open").await;
         laptop.open_new("trame").await;
         wait_panel(&laptop, "data-fold", "rail").await;
-        wait_panel(&laptop, "data-side", "left").await;
     }
 }
