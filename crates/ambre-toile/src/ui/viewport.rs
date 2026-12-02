@@ -368,7 +368,7 @@ mod tests {
         // must not move when zooming about the center.
         assert!(approx(vt.center, center_before));
         assert!(
-            (vt.zoom.get() - 1.25).abs() < 1e-9,
+            (vt.zoom.get() - 1.1).abs() < 1e-9,
             "the next stop of the ladder"
         );
     }

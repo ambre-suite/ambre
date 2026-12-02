@@ -35,12 +35,18 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-228` | `POST` | A released handle MUST stay inside the content column. | this spec section 3 | `ambre_prose::view::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
 | `PROSE-UI-229` | `POST` | A released handle MUST leave at least 36 points between the two indents. | this spec section 3 | `ambre_prose::view::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
 
+### 1.3 Toggle the ruler
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-284` | `FRAME` | The ruler toggle of the status bar MUST write nothing; a hidden ruler MUST leave the page bare for that user alone. | this spec section 3; `CHROME-149`, `CHROME-272` | `ambre_prose::tests::chrome_ui::a_hidden_ruler_leaves_the_page_bare` -- wasm tier, the handles leave and come back and no release is handed back; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the toggle of the band flips the view state alone | none | verified |
+
 * **Budget.** none of its own. A drag paints the handle and nothing else until release, the point
   of `PROSE-UI-063`. The frame it sits inside is the row of `ambre-spec-budgets.md section 2`, and
   no document write happens during the gesture.
 * **Boundary.** none: the ruler reads view state and emits one command on release. It holds no key
   and opens no socket (`PROSE-UI-002`).
-* **Verification.** 9 `verified`. Host tests hold every row on the view's state: a drag of any
+* **Verification.** 10 `verified`. Host tests hold every row on the view's state: a drag of any
   length yields one command on release, and the motion writes nothing. The element has no command
   queue, so it cannot write during the gesture. The browser tier holds the placement in CSS pixels
   at three zooms (`ambre-spec-testing.md section 6`).
@@ -127,6 +133,7 @@ both from the layout. A zoom moves the ruler with the page (`PROSE-UI-065`,
 |---|---|
 | a press on a handle | the handle follows the pointer, and nothing is written |
 | the release | the paragraph's indent is set, in one operation |
+| the ruler toggle of the status bar | the ruler hides or shows for this user, and nothing is written (`PROSE-UI-284`) |
 | a caret move to another block | the three handles jump to that block's values |
 | a zoom, or a horizontal scroll | the scale and the handles move with the page column |
 | the pointer over a handle | the handle takes the accent |

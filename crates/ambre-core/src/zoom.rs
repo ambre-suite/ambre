@@ -42,15 +42,15 @@ pub const fn ladder<S: ScalesTo<View>>() -> [Scale<S, View>; STOPS] {
         Scale::positive(0.1),
         Scale::positive(0.25),
         Scale::positive(0.5),
+        Scale::positive(0.67),
         Scale::positive(0.75),
+        Scale::positive(0.9),
         Scale::ONE,
+        Scale::positive(1.1),
         Scale::positive(1.25),
         Scale::positive(1.5),
         Scale::positive(2.0),
-        Scale::positive(3.0),
         Scale::positive(4.0),
-        Scale::positive(6.0),
-        Scale::positive(8.0),
         Scale::positive(10.0),
     ]
 }
@@ -407,8 +407,23 @@ mod tests {
         assert!(stops.windows(2).all(|pair| pair[0] < pair[1]));
         assert!(stops.contains(&Scale::ONE));
         let page: Vec<_> = PAGE.presets().map(Scale::get).collect();
-        assert_eq!(page, [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0]);
+        assert_eq!(
+            page,
+            [0.25, 0.5, 0.67, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 4.0]
+        );
         assert_eq!(BOARD.presets().count(), stops.len());
+        // `ZOOM-012`: the stops of the chrome mockup, in per cent.
+        let percents: Vec<_> = stops
+            .iter()
+            .map(|stop| (stop.get() * 100.0).round())
+            .collect();
+        assert_eq!(
+            percents,
+            [
+                10.0, 25.0, 50.0, 67.0, 75.0, 90.0, 100.0, 110.0, 125.0, 150.0, 200.0, 400.0,
+                1000.0
+            ]
+        );
     }
 
     /// A step past either end of the range keeps the factor.
@@ -419,8 +434,8 @@ mod tests {
         let bottom = Zoom::at(PAGE, Scale::positive(0.25));
         assert_eq!(bottom.step(ZoomStep::Out), bottom);
         // A factor between two stops steps to the nearer stop on its side.
-        let between = Zoom::at(PAGE, Scale::positive(1.1));
+        let between = Zoom::at(PAGE, Scale::positive(1.05));
         assert_eq!(between.step(ZoomStep::Out).factor(), Scale::ONE);
-        assert_eq!(between.step(ZoomStep::In).factor().get(), 1.25);
+        assert_eq!(between.step(ZoomStep::In).factor().get(), 1.1);
     }
 }

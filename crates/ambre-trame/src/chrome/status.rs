@@ -3,8 +3,8 @@
 // The status bar (`trame-status-bar`): a thin band under the grid, which
 // holds the sheet tabs before its zoom (`CHROME-162`).
 //
-// Left  : selection aggregates (Sum / Average / Count / Min / Max), Excel/Sheets
-//         style. A lone cell shows nothing. The Logic thread computes the totals
+// Left  : the sheet tabs, then the sum and the average of the numbers a
+//         selection holds. A lone cell shows nothing. The Logic thread computes the totals
 //         for a multi-cell selection, since the UI holds only the viewport
 //         (`trame-status-bar`). They arrive as `SelectionStats`.
 //
@@ -19,12 +19,11 @@
 
 use crate::message::CellFloat;
 use ambre_canvas::PerfSnapshot;
-use ambre_chrome::{PerfChip, PerfDetail, StatusLabel, ZoomChip};
+use ambre_chrome::{PerfChip, PerfDetail, ZoomChip};
 use ambre_core::Bounded;
+use ambre_core::Flag as _;
 use ambre_core::{Doc, Scale, View};
 use leptos::prelude::*;
-
-use crate::chrome::commands::status_label;
 
 /// Selection aggregates rendered by the status bar, mirrored from
 /// [`TrameEvent::SelectionStats`](crate::message::TrameEvent::SelectionStats). `count`
@@ -51,7 +50,7 @@ fn fmt_num(v: Option<Bounded<CellFloat>>) -> String {
     }
 }
 
-/// The status bar component: app label, selection aggregates, a clickable grid
+/// The status bar component: the sheet tabs, the selection aggregates, a clickable grid
 /// zoom menu, and a clickable perf chip backed by `perf`. `stats` is `None` for a
 /// single-cell selection. `zoom` is the shared grid zoom factor (`1.0` = 100%):
 /// the menu writes it and the canvas view polls it each frame.
@@ -67,6 +66,10 @@ pub fn StatusBar(
     /// A band given none keeps the room empty.
     #[prop(optional, into)]
     tabs: ViewFn,
+    /// The sink of the grid's commands, which the zoom to the selection runs
+    /// through. A band handed none offers it nowhere.
+    #[prop(optional)]
+    on_command: Option<Callback<ambre_core::StaticKey<ambre_core::Commands>>>,
 ) -> impl IntoView {
     // A view in another locale than the workbook's says so (`LOCALE-021`).
     let notice = move || {
@@ -77,26 +80,35 @@ pub fn StatusBar(
             .map(|text| view! { <span class="stat statusbar-locale" role="status">{text}</span> })
     };
     // The aggregates line, recomputed whenever the selection stats change.
+    // It holds the sum and the average of the numbers selected, and nothing
+    // for a selection that holds none (`TRAME-UI-195`).
     let aggregates = move || {
-        stats.get().map(|s| {
-            // Numeric aggregates only when at least one number is selected.
-            let nums = s.numbers.map(|n| {
-                view! {
-                    <span class="stat">"Sum: " {fmt_num(n.sum())}</span>
-                    <span class="stat">"Avg: " {fmt_num(n.avg())}</span>
-                    <span class="stat">"Min: " {fmt_num(Some(n.min()))}</span>
-                    <span class="stat">"Max: " {fmt_num(Some(n.max()))}</span>
-                }
-            });
+        stats.get().and_then(|s| s.numbers).map(|n| {
             view! {
-                {nums}
-                <span class="stat">"Count: " {s.count.to_string()}</span>
+                <span class="stat">{ambre_commands::trf!("Sum {}", "Somme {}", fmt_num(n.sum()))}</span>
+                <span class="stat">{ambre_commands::trf!("Average {}", "Moyenne {}", fmt_num(n.avg()))}</span>
             }
         })
     };
+    // A zoom to the selection frames a range, so it shows while one is
+    // selected (`CHROME-271`).
+    let foot = on_command
+        .and_then(|_| {
+            ambre_chrome::commands::find(
+                super::commands::COMMANDS,
+                super::commands::ZOOM_TO_SELECTION,
+            )
+        })
+        .map(|command| ambre_chrome::ZoomFoot {
+            command,
+            availability: Signal::derive(move || {
+                ambre_core::Availability::from_bool(stats.with(Option::is_some))
+            }),
+        })
+        .into_iter()
+        .collect::<Vec<_>>();
 
     view! {
-        <StatusLabel label=status_label() />
         // The sheet tabs take the room the band leaves, so a long list
         // scrolls and never pushes the zoom off the band (`CHROME-162`).
         <div class="statusbar-tabs">{tabs.run()}</div>
@@ -133,6 +145,9 @@ pub fn StatusBar(
             zoom=zoom
             range=crate::ui::grid::TrameUiState::ZOOM_RANGE
             title=ambre_commands::tr!("Grid zoom (scales the sheet only, not the toolbar)", "Zoom de la grille (agrandit la feuille seule, pas la barre d'outils)")
+            app="Trame"
+            foot=foot
+            on_command=on_command.unwrap_or_else(|| Callback::new(|_| {}))
         />
     }
 }

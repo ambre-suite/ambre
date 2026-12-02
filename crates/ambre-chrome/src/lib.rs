@@ -114,6 +114,6 @@ pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
 pub use shortcut::{Kbd, KeyCap, spaced_chord};
-pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ZoomChip};
+pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};
 pub use toast::{ToastHost, ToastKind, ToastVoice, Toasts};

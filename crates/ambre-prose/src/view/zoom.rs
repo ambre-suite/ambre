@@ -233,18 +233,18 @@ mod tests {
     fn a_step_moves_one_preset_and_stops_at_the_ends() {
         let mut ui = a_view(10, 1200.0);
         assert_eq!(ui.step_zoom(ZoomStep::In), ZoomChange::Moved);
-        assert_eq!(ui.viewport.zoom, zoom_stop(4));
+        assert_eq!(ui.viewport.zoom, zoom_stop(6));
         for _ in 0..20 {
             let _ = ui.step_zoom(ZoomStep::In);
         }
-        assert_eq!(ui.viewport.zoom, zoom_stop(8));
+        assert_eq!(ui.viewport.zoom, zoom_stop(10));
         assert_eq!(ui.step_zoom(ZoomStep::In), ZoomChange::Same);
         assert_eq!(ui.step_zoom(ZoomStep::Out), ZoomChange::Moved);
-        assert_eq!(ui.viewport.zoom, zoom_stop(7));
+        assert_eq!(ui.viewport.zoom, zoom_stop(9));
         assert_eq!(ui.step_zoom(ZoomStep::Reset), ZoomChange::Moved);
         assert_eq!(ui.viewport.zoom, Scale::<Doc, View>::ONE);
         // A factor between two presets steps to the nearer one on its side.
-        let _ = ui.zoom_to(Scale::<Doc, View>::positive(1.1));
+        let _ = ui.zoom_to(Scale::<Doc, View>::positive(1.05));
         assert_eq!(ui.step_zoom(ZoomStep::Out), ZoomChange::Moved);
         assert_eq!(ui.viewport.zoom, Scale::<Doc, View>::ONE);
         for _ in 0..20 {
