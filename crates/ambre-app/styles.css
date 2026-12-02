@@ -23,7 +23,9 @@
     --panel-w: 380px;
     /* The context panel's width; the panel overrides it inline with the
        width the user dragged (`CHROME-198`). */
-    --ctx-panel-w: 300px;
+    --ctx-panel-w: 284px;
+    /* The collapsed context panel: the rail of the mockup, border included. */
+    --ctx-rail-w: 46px;
     /* The label column of every section of the context panel: one width, so
        the controls of the three applications start on one line. */
     --ctx-label-w: 84px;
@@ -2353,6 +2355,7 @@ body {
 .ambre-body > .ambre-ctx-panel {
     position: relative;
     display: flex;
+    box-sizing: border-box;
     flex: 0 0 var(--ctx-panel-w);
     min-width: 0;
     min-height: 0;
@@ -2368,7 +2371,7 @@ body {
 }
 
 .ambre-body > .ambre-ctx-panel[data-fold="rail"] {
-    flex-basis: var(--sidebar-strip);
+    flex-basis: var(--ctx-rail-w);
 }
 
 /* The edge that drags the width. A phone's sheet takes the full width, so
@@ -2426,9 +2429,9 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     width: 100%;
-    padding: var(--space-3) 0;
+    padding: var(--space-5) 0;
 }
 
 .ambre-ctx-body {
@@ -2443,14 +2446,15 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    min-height: var(--header-h);
-    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-7);
+    padding: var(--space-6) var(--space-6) var(--space-5) var(--space-7);
     border-bottom: 1px solid var(--border);
 }
 
 .ambre-ctx-heading {
     flex: 1 1 auto;
     min-width: 0;
+    /* The mockup sets both lines on the line of its 13 px title. */
+    line-height: calc(var(--font-ui) * 1.45);
 }
 
 /* The count under the title, read from the view state (`CHROME-241`). */
@@ -2477,35 +2481,30 @@ body {
 .ambre-ctx-sections {
     flex: 1 1 auto;
     overflow: auto;
-    padding-bottom: var(--space-8);
+    padding: var(--space-2) 0 var(--space-8);
 }
 
 .ambre-ctx-section {
     border-bottom: 1px solid var(--border);
 }
 
-/* A section heading is a small capital label, as the mockup draws it, and
-   folds its section on a click. */
+/* A section heading is a small capital label with no icon, as the mockup
+   draws it (`CHROME-260`), and folds its section on a click. */
 .ambre-ctx-section-head {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
     width: 100%;
-    padding: var(--space-6) var(--space-7) var(--space-4);
+    padding: var(--space-6) var(--space-7) var(--space-5);
     border: 0;
     background: transparent;
     color: var(--text-faint);
     font: inherit;
     font-size: var(--font-xs);
     font-weight: 600;
+    line-height: 1.45;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     cursor: pointer;
-}
-
-.ambre-ctx-section-head svg {
-    width: var(--icon-sm);
-    height: var(--icon-sm);
 }
 
 .ambre-ctx-section-head:hover {
@@ -3140,12 +3139,6 @@ body {
 .ambre-ctx-section-body .ambre-kit-control > button:not(.ambre-icon-button):hover {
     background: var(--surface-hover);
     color: var(--text);
-}
-
-/* The rail and the frame of the panel: icon buttons, never a native box. */
-.ambre-ctx-rail .ambre-icon-button {
-    width: var(--control-lg);
-    height: var(--control-lg);
 }
 
 /* On a phone the panel is a sheet from the bottom edge, whatever its side
