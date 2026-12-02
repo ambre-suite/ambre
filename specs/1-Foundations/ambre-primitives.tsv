@@ -1432,6 +1432,8 @@ ambre-murmure | src/ui/composer.rs | crate::ui::composer | UPLOADING | const | &
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | also_said() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | span_of(text) | param | &str	free-text	the draft text a style mark indexes; the mark range is a CharSpan and char_span_to_bytes turns it into a ByteSpan
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | typing_line() | ret | Option<String>	free-text	text, label or user content
+ambre-murmure | src/ui/composer.rs | crate::ui::composer | also_words() | ret | String	free-text	the words beside the box of a thread, a display label
+ambre-murmure | src/ui/composer.rs | crate::ui::composer | Hint.also | field | &'a str	free-text	the words beside the box of a thread, a display label
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | channel_hint() | ret | String	free-text	the words an empty composer shows, a display label
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | Hint.words | field | &'a str	free-text	the words an empty composer shows, a display label
 ambre-murmure | src/ui/composer.rs | crate::ui::composer | rounded::ARC | const | f64	math	a ratio: the handle length of a cubic curve over the radius it follows
@@ -1469,6 +1471,9 @@ ambre-murmure | src/ui/list.rs | crate::ui::list | Row<'a>::words(time_of) | par
 ambre-murmure | src/ui/list.rs | crate::ui::list | RowWords.body | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/list.rs | crate::ui::list | RowWords.replies | field | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/list.rs | crate::ui::list | band_words(time_of) | param | impl Fn(Instant<Authored>)->String	free-text	text, label or user content
+ambre-murmure | src/ui/list.rs | crate::ui::list | reply_count() | ret | String	free-text	the count of replies in words, a display label
+ambre-murmure | src/ui/list.rs | crate::ui::list | root_words() | ret | (RowWords,String)	free-text	the words of a root and its count of replies, display text
+ambre-murmure | src/ui/list.rs | crate::ui::list | root_words(time_of) | param | impl Fn(Instant<Authored>)->String	free-text	text, label or user content
 ambre-murmure | src/ui/list.rs | crate::ui::list | chip_label() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list.rs | crate::ui::list | file_label() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/list.rs | crate::ui::list | fill_down() | ret | bool	generic	state flag/predicate

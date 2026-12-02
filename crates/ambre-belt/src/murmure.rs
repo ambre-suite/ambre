@@ -191,15 +191,15 @@ pub(crate) mod tests {
     /// A point of the canvas `selector` where a press reaches the canvas
     /// itself, the first from the left on one line. A toast may lie over the
     /// rest. The line is near the top, in the list, or `from_bottom` in the
-    /// composer's field. That is above the row of a thread's composer that
-    /// also sends the reply to the channel.
+    /// composer's field. That is above the row of the controls, where a
+    /// thread's box also sends the reply to the channel.
     pub(crate) async fn reachable(page: &Page, selector: &str, from_bottom: bool) -> (f64, f64) {
         let at = page
             .browser
             .script(
                 "const c = document.querySelector(arguments[0]); \
                  const r = c.getBoundingClientRect(); \
-                 const y = arguments[1] ? r.bottom - 45 : r.top + 20; \
+                 const y = arguments[1] ? r.bottom - 65 : r.top + 20; \
                  for (let x = r.left + 40; x < r.right; x += 20) \
                    if (document.elementFromPoint(x, y) === c) return [x, y]; \
                  return null;",

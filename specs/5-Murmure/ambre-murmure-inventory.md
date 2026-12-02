@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `murmure-composer` | The field where a member writes. | implemented | 53 |  |
+| `murmure-composer` | The field where a member writes. | implemented | 56 |  |
 | `murmure-engine` | A channel opens, shows its latest messages, and carries what the user writes to every member. | implemented | 19 |  |
 | `murmure-keyboard` | No frequent action in Murmure needs the mouse. | implemented | 21 |  |
 | `murmure-mentions` | A member names another in a message with `@`. | implemented | 23 |  |
@@ -28,14 +28,14 @@
 | `murmure-calls` | A member starts an audio and video call from a channel in one click. | partial | 118 |  |
 | `murmure-channels` | A few people talk where nobody else reads: a private channel of a space, or a direct message between two or more members. | partial | 58 |  |
 | `murmure-emoji` | A member writes an emoji in a message, or reacts with one, from a picker. | partial | 14 |  |
-| `murmure-layout` | Murmure shows the channels, the conversation and a thread side by side on a desktop, and one of them at a time on a phone. | partial | 61 |  |
+| `murmure-layout` | Murmure shows the channels, the conversation and a thread side by side on a desktop, and one of them at a time on a phone. | partial | 64 |  |
 | `murmure-members` | A member sees who else belongs to the space, who is online, and writes to any of them in one gesture. | partial | 23 |  |
 | `murmure-message-list` | The conversation of a channel, newest at the bottom. | partial | 48 |  |
 | `murmure-notifications` | A member learns that someone mentioned them or wrote to them directly. | partial | 19 |  |
 | `murmure-search` | A member finds a message by its words, in the channels they have loaded. | partial | 19 |  |
 | `murmure-sidebar` | Each member arranges the channel list for themselves: groups and order of their own, channels muted or hidden, and messages bookmarked. | partial | 22 |  |
 | `murmure-spaces` | A team gathers in a space. | partial | 52 |  |
-| `murmure-threads` | A member replies to a message, and the replies gather in a thread beside the channel. | partial | 38 |  |
+| `murmure-threads` | A member replies to a message, and the replies gather in a thread beside the channel. | partial | 40 |  |
 | `murmure-typing-presence` | A member sees who is in the channel and who is typing. | partial | 16 |  |
 | `murmure-bots` | A program takes part in a conversation: it answers a slash command, posts an alert, or offers buttons. | design-only | 12 |  |
 | `murmure-forums` | A forum is a channel of posts. | design-only | 11 |  |
@@ -45,4 +45,4 @@
 | `murmure-moderation` | A moderator removes the message of another member. | design-only | 10 |  |
 | `murmure-pins` | A member pins a message for every member of the channel: a decision, a link, the rules of the room. | design-only | 10 |  |
 
-**29 features: 9 implemented, 13 partial, 7 design-only. 784 contract rows, 0 loose.**
+**29 features: 9 implemented, 13 partial, 7 design-only. 792 contract rows, 0 loose.**

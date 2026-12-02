@@ -17,7 +17,7 @@ use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::{
     ChannelHeader, ChannelList, ChannelMentionConfirm, DeleteConfirm, EmojiPicker, InviteControl,
     KeyList, MarkBarPanel, MemberList, MentionPanel, MessageSearch, MurmureRelay, PhoneTabs,
-    SpaceActions, SpaceList, SpaceScreen, UnprovenThreadsConfirm,
+    SpaceActions, SpaceList, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
 };
 
 /// The table the command palette searches: the booted application's whole
@@ -122,14 +122,22 @@ pub(crate) fn MurmureShell(
             // The controls of the channel's composer, over the foot of its
             // frame (the Murmure composer spec, the frame).
             <CanvasOverlay slot>
-                <super::composer_bar::ComposerBar relay=relay />
+                <super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Channel />
             </CanvasOverlay>
             <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
                 <Show
                     when=move || matches!(pane.get(), MurmurePane::Members { .. })
                     // The thread is a canvas of its own, in the panel's cell
-                    // (the Murmure message list spec). The host binds it by id.
-                    fallback=|| view! { <CanvasCell id=crate::host::THREAD_CANVAS label=ambre_chrome::commands::tr!("Thread", "Fil") /> }
+                    // (the Murmure message list spec). Its header sits over
+                    // it, and the controls of its composer over its foot.
+                    // The host binds the canvas by id.
+                    fallback=move || view! {
+                        <ThreadHeader pane=pane relay=relay />
+                        <div class="murmure-thread-body">
+                            <CanvasCell id=crate::host::THREAD_CANVAS label=ambre_chrome::commands::tr!("Thread", "Fil") />
+                            <super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Thread />
+                        </div>
+                    }
                 >
                     <MemberList relay=relay send=send />
                 </Show>

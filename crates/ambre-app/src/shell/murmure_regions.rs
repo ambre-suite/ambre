@@ -813,7 +813,7 @@ async fn the_camera_button_names_itself_and_carries_its_pressed_state() {
     phase.set(CallPhase::Idle);
 }
 
-/// `MURMURE-805`: in a call, the header groups the controls of the call on one pill. The pill
+/// `MURMURE-813`: in a call, the header groups the controls of the call on one pill. The pill
 /// holds the time since the call started, mute, the camera, the share and the fill. The people
 /// follow with their count, the member counted, then `Leave` on the ground of an error. Out of
 /// a call the header shows no pill.
@@ -3435,6 +3435,127 @@ async fn the_channel_header_reads_the_name_the_topic_and_its_controls() {
         "a thread"
     );
     assert_eq!(frame.named_button(".murmure-back"), "Back");
+}
+
+/// The header of the thread pane over the desktop width (`MURMURE-804`, `MURMURE-805`,
+/// `MURMURE-803`). It reads `Thread` in bold, then a middle dot and `#name` in the faint ink,
+/// over the canvas of the thread. Its close is a named button that takes the focus, and shows
+/// the channel at the root. It sends nothing. Below the desktop width the pane shows no header.
+#[wasm_bindgen_test]
+async fn the_thread_pane_names_its_channel_and_closes_to_the_root() {
+    let pane = thread();
+    let MurmurePane::Thread { channel, root } = pane else {
+        panic!("a thread pane")
+    };
+    let frame = Frame::new(1025, pane).await;
+    let header = ".ambre-panel > .murmure-thread-header";
+    assert_eq!(
+        frame.texts(&format!("{header} .murmure-thread-title")),
+        ["Thread\u{b7} #general"]
+    );
+    assert_eq!(
+        frame.style_of(".murmure-thread-title", "font-weight"),
+        "700"
+    );
+    assert_eq!(
+        frame.style_of(".murmure-thread-channel", "color"),
+        frame.token("--text-faint")
+    );
+    let rect = |selector: &str| frame.query(selector).unwrap().get_bounding_client_rect();
+    let canvas = format!("#{}", crate::host::THREAD_CANVAS);
+    assert!((rect(header).height() - 52.0).abs() < 0.5);
+    assert!(
+        rect(header).bottom() <= rect(&canvas).top() + 0.5,
+        "over the canvas"
+    );
+    assert_eq!(
+        frame.named_button(".murmure-thread-close"),
+        "Close the thread"
+    );
+    let before = frame.sent.get_untracked().len();
+    frame.click(".murmure-thread-close").await;
+    assert_eq!(
+        frame.pane.get_untracked(),
+        MurmurePane::Channel {
+            channel,
+            at: Some(root)
+        }
+    );
+    assert_eq!(frame.sent.get_untracked().len(), before, "nothing is sent");
+    let tablet = Frame::new(1024, thread()).await;
+    assert_eq!(tablet.style_of(".murmure-thread-header", "display"), "none");
+}
+
+/// The controls of the thread's composer (`MURMURE-802`). Emoji, mention and send sit at the
+/// right end of its frame, with no attach: a reply carries no file. Each is a named button.
+/// Emoji opens the picker of the thread's composer, and mention and send reach the thread's
+/// region alone. No press sends a command.
+#[wasm_bindgen_test]
+async fn the_thread_composer_lays_emoji_mention_and_send() {
+    use ambre_murmure::Region;
+    use ambre_murmure::ui::composer::BarPress;
+    let frame = Frame::new(1025, thread()).await;
+    let before = frame.sent.get_untracked().len();
+    let bar = frame
+        .query(".ambre-panel .murmure-composer-bar[data-region=\"thread\"]")
+        .expect("the controls of the thread");
+    let order: Vec<String> = (0..bar.children().length())
+        .filter_map(|i| bar.children().item(i))
+        .filter(|el| el.tag_name() == "BUTTON")
+        .map(|el| el.get_attribute("aria-label").unwrap_or_default())
+        .collect();
+    assert_eq!(order, ["Insert an emoji", "Mention someone", "Send"]);
+    assert!(
+        bar.query_selector(".murmure-composer-files")
+            .unwrap()
+            .is_none()
+    );
+    let rect = |el: &web_sys::Element| el.get_bounding_client_rect();
+    let cell = rect(&frame.query(".murmure-thread-body").unwrap());
+    let send = rect(
+        &bar.query_selector(".murmure-composer-send")
+            .unwrap()
+            .unwrap(),
+    );
+    assert!((cell.right() - send.right() - 27.0).abs() < 0.5);
+    assert!((cell.bottom() - send.bottom() - 22.0).abs() < 0.5);
+    let press = |control: &str| {
+        let el: web_sys::HtmlElement = bar
+            .query_selector(&format!(".murmure-composer-{control}"))
+            .unwrap()
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        el.click();
+    };
+    press("emoji");
+    leptos::task::tick().await;
+    assert!(matches!(
+        frame.relay.picking.get_untracked(),
+        Some(ambre_murmure::ui::commands::Picking::Composer {
+            region: Region::Thread
+        })
+    ));
+    frame.relay.picking.set(None);
+    press("mention");
+    leptos::task::tick().await;
+    assert_eq!(
+        frame.relay.take_bar(Region::Channel),
+        None,
+        "the thread's alone"
+    );
+    assert_eq!(
+        frame.relay.take_bar(Region::Thread),
+        Some(BarPress::Mention)
+    );
+    press("send");
+    leptos::task::tick().await;
+    assert_eq!(frame.relay.take_bar(Region::Thread), Some(BarPress::Send));
+    assert_eq!(
+        frame.sent.get_untracked().len(),
+        before,
+        "the region sends, the bar never"
+    );
 }
 
 /// A call runs in the shown channel, and the page is in none. The header shows the join in

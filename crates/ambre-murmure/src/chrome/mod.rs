@@ -184,6 +184,43 @@ pub fn ChannelHeader(
     }
 }
 
+/// The header of the thread pane, over its canvas (`MURMURE-804`). It reads
+/// `Thread` in bold, then a middle dot and `#name` of its channel in a
+/// faint ink. A close at its right end goes back to the channel at the
+/// root, as Escape in the thread does (`MURMURE-805`, `MURMURE-168`). The stylesheet shows it over
+/// the desktop width alone, where the thread docks beside the channel.
+#[component]
+pub fn ThreadHeader(
+    /// The pane the user is in.
+    pane: RwSignal<MurmurePane>,
+    /// The name of the thread's channel.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    let name = relay.channel_name();
+    view! {
+        <div class="murmure-thread-header">
+            <h2 class="murmure-thread-title">
+                {ambre_commands::tr!("Thread", "Fil")}
+                <span class="murmure-thread-channel">
+                    {move || {
+                        name.get()
+                            .map(|name| format!("\u{b7} #{}", name.as_str()))
+                            .unwrap_or_default()
+                    }}
+                </span>
+            </h2>
+            <ambre_chrome::IconButton
+                icon=icondata::LuX
+                label=Signal::stored(ambre_commands::tr!("Close the thread", "Fermer le fil").to_owned())
+                look=ambre_chrome::IconLook::Ghost
+                size=ambre_chrome::ControlSize::Large
+                class="murmure-thread-close"
+                on_press=Callback::new(move |()| pane.update(|p| *p = p.back()))
+            />
+        </div>
+    }
+}
+
 /// The member list of the space the current channel lies in (the Murmure
 /// members spec). Each row shows the avatar, the display name and the
 /// presence mark of one member (`MURMURE-441`, `MURMURE-442`). A member who
