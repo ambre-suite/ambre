@@ -1544,7 +1544,8 @@ impl MurmureView {
             self.reveal_focus(&painted, focus, &keys);
         }
         let latest_shown = painted.latest_shown == OnScreen::Shown;
-        let higher_up = !latest_shown && !list.is_empty();
+        // A filled call leaves the list no height, and so no control back to its latest message.
+        let higher_up = !latest_shown && !list.is_empty() && list_size.height > Px::<View>::ZERO;
         let palette = self.theme.palette();
         let shown_before = self.jump.is_some();
         self.jump = higher_up.then(|| paint_jump(surface, font_cx, text_cache, list_size, palette));
@@ -4765,6 +4766,10 @@ mod tests {
         let (full, _, drawn) = painted_videos(&mut page);
         assert!(full, "the list gives up its height");
         assert_eq!(page.view.list_height().get(), 0.0);
+        assert!(
+            page.view.jump.is_none(),
+            "no control back to the latest message over the composer"
+        );
         for tile in drawn.iter().map(|p| p.dest) {
             assert!(
                 tile.y1 <= f64::from(400.0 - composer),
