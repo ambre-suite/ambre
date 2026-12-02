@@ -287,10 +287,28 @@ body {
 }
 
 /* Search for a command shows on a phone alone, where the field of the header
-   keeps its icon (`CHROME-297`). */
+   keeps its icon (`CHROME-297`). A width query only adds (`CHROME-031`), so
+   the entry starts hidden and the phone query restores it. */
+.ambre-menu-search {
+    display: none;
+}
+
+/* On a phone the open submenu takes the place of the menu (`CHROME-302`), so
+   the other entries start hidden while it is open, and a wider window
+   restores them beside it (`CHROME-031`). */
+.ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > :not(.ambre-menu-sub),
+.ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) .ambre-menu-export {
+    display: none;
+}
+
 @media (min-width: 600px) {
-    .ambre-menu-search {
-        display: none;
+    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > .ambre-menu-item:not(.ambre-menu-search),
+    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) .ambre-menu-export {
+        display: flex;
+    }
+
+    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > .ambre-menu-sep {
+        display: block;
     }
 
     .ambre-export-menu {
@@ -335,9 +353,8 @@ body {
         box-shadow: none;
     }
 
-    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > :not(.ambre-menu-sub),
-    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) .ambre-menu-export {
-        display: none;
+    .ambre-menu-search {
+        display: flex;
     }
 
     .ambre-brand:has(.ambre-export-menu) .ambre-header-menu-backdrop {
@@ -4778,6 +4795,9 @@ body {
    and chords align right. The mockup draws it as a key cap, faint, on the
    surface, its lower border 2 px (CHROME-353). */
 .ambre-ctx-kbd {
+    /* A phone row names its command alone: no chord (CHROME-354). A width
+       query only adds (CHROME-031), so the tablet query restores it. */
+    display: none;
     margin-left: auto;
     padding-left: var(--space-8);
     white-space: nowrap;
@@ -4961,11 +4981,6 @@ body {
         border-top: 0;
     }
 
-    /* A phone row names its command alone: no chord (CHROME-354). */
-    .ambre-ctx-kbd {
-        display: none;
-    }
-
     /* The sheet of the mockup: a grab bar, the title and the count of the
        selection, a close button, over a scrim (CHROME-359). */
     .ambre-ctx-scrim {
@@ -5028,6 +5043,10 @@ body {
 /* -- Tablet (>= 600 dp): icons + short labels -- restore the sync label. ---- */
 @media (min-width: 600px) {
     .ambre-sync .label {
+        display: inline;
+    }
+
+    .ambre-ctx-kbd {
         display: inline;
     }
 
