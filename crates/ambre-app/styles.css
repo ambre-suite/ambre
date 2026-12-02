@@ -1438,13 +1438,13 @@ body {
 .murmure-ready-card .murmure-space-mark {
     width: 64px;
     height: 64px;
-    border-radius: 18px;
-    font-size: 24px;
+    border-radius: calc(var(--radius-lg) * 1.5);
+    font-size: calc(var(--font-heading) * 1.2);
 }
 
 .murmure-ready-card h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--font-heading);
 }
 
 .murmure-ready-card p {
