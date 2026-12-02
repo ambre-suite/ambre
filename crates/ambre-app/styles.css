@@ -414,8 +414,9 @@ body {
 /* The creation bar (`CHROME-152`, `CHROME-153`): one bar of what a page can
    add, the same in Prose, Trame and Toile. It floats centred at the bottom of
    the content cell, so a context panel on either side covers none of it. The
-   sizes are the mockup's (`CHROME-470`): buttons of 36 px in a bar of 48 px,
-   corners of 11 px. No token of the scale holds 5, 7, 11 or 36 px. */
+   sizes are the mockup's (`CHROME-470`): buttons of 36 px in a bar of 48 px.
+   The radii take the nearest tokens, 12 px and 6 px for the 11 px and 7 px of
+   the mockup: the token scale holds neither. */
 .ambre-creation-bar {
     position: absolute;
     left: 50%;
@@ -425,10 +426,12 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    padding: 5px;
+    box-sizing: border-box;
+    height: 48px;
+    padding: 0 var(--space-2);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 11px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-mid);
 }
 
@@ -437,7 +440,7 @@ body {
 .ambre-creation-bar .ambre-icon-button[data-size] {
     width: 36px;
     height: 36px;
-    border-radius: 7px;
+    border-radius: var(--radius);
     color: var(--text);
 }
 
@@ -457,7 +460,7 @@ body {
 .ambre-creation-bar .sep {
     width: 1px;
     height: var(--space-10);
-    margin: 0 3px;
+    margin: 0 var(--space-2);
     background: var(--border);
 }
 

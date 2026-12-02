@@ -432,7 +432,7 @@ async fn the_creation_bar_takes_the_shape_of_the_mockup() {
             "{kind:?}: a bar of 48 px, read {}",
             edges.bar.height()
         );
-        assert_eq!(edges.radius, "11px", "{kind:?}");
+        assert_eq!(edges.radius, "12px", "{kind:?}");
         for (i, b) in edges.buttons.iter().enumerate() {
             assert!(
                 (b.width - 36.0).abs() < 0.5 && (b.height - 36.0).abs() < 0.5,
