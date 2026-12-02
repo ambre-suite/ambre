@@ -44,6 +44,9 @@ Tokens(
             // The mention ink of the Murmure calls mockup
             // (`research/mockups/murmure-calls.html`).
             mention:   "#c23a78",
+            // The ground of the video region of a call, under its tiles, in
+            // the Murmure calls mockup (`research/mockups/murmure-calls.html`).
+            stage:     "#e9e5de",
             // The palette of the space marks of the Murmure calls mockup
             // (`research/mockups/murmure-calls.html`), the same in both themes.
             mark_amber:  "#b4530b",
@@ -86,6 +89,7 @@ Tokens(
             on_identity: "#ffffff",
             brand_glow: "#f2a24a",
             mention:   "#ec6aa6",
+            stage:     "#100e0b",
             // The palette of the space marks of the Murmure calls mockup
             // (`research/mockups/murmure-calls.html`), the same in both themes.
             mark_amber:  "#b4530b",

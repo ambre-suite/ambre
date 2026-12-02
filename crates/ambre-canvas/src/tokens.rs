@@ -245,6 +245,9 @@ struct ChromeColors {
     /// The ink of a mention: its chip, its badge and the unread separator of
     /// a message list.
     mention: OpaqueColour,
+    /// The ground of the video region of a call, under its tiles: a shade
+    /// apart from the sunken ground of a tile.
+    stage: OpaqueColour,
     /// The grounds of the mark of a space, one per colour of the switcher
     /// palette (the Murmure layout spec). White initials read on each, in both themes.
     mark_amber: OpaqueColour,
@@ -267,7 +270,7 @@ struct ChromeColors {
 
 impl ChromeColors {
     /// The CSS variable name of each colour, in declaration order.
-    fn vars(&self) -> [(&'static str, OpaqueColour); 34] {
+    fn vars(&self) -> [(&'static str, OpaqueColour); 35] {
         [
             ("bg", self.bg),
             ("surface", self.surface),
@@ -288,6 +291,7 @@ impl ChromeColors {
             ("on-identity", self.on_identity),
             ("brand-glow", self.brand_glow),
             ("mention", self.mention),
+            ("stage", self.stage),
             ("mark-amber", self.mark_amber),
             ("mark-brick", self.mark_brick),
             ("mark-rose", self.mark_rose),

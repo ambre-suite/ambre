@@ -228,6 +228,9 @@ struct LayerBatches {
     image_vertices: Vec<ImageVertex>,
     image_indices: Vec<u32>,
     image_runs: Vec<ImageRun>,
+    /// The quad indices pushed before the first picture of the layer. The pass draws them
+    /// under the pictures and the rest over them, so a mark painted after a picture covers it.
+    quads_under_images: Option<Len<IndexSlots>>,
     quad_vb: wgpu::Buffer,
     quad_ib: wgpu::Buffer,
     glyph_vb: wgpu::Buffer,
@@ -245,6 +248,8 @@ struct LayerBatches {
     /// same draws against the same buffer, as the `drawn_*` counts do for the
     /// other three batches.
     drawn_image_runs: Vec<ImageRun>,
+    /// The quad indices under the pictures in the last upload.
+    drawn_quads_under_images: Option<Len<IndexSlots>>,
     /// Armed by `begin_rebuild()`. When armed, `upload_if_rebuilding()`
     /// transfers the CPU vecs to the GPU and refreshes `drawn_*`. Otherwise
     /// the GPU buffer state is preserved across frames.
@@ -332,6 +337,7 @@ impl LayerBatches {
             image_vertices: Vec::new(),
             image_indices: Vec::new(),
             image_runs: Vec::new(),
+            quads_under_images: None,
             quad_vb,
             quad_ib,
             glyph_vb,
@@ -344,6 +350,7 @@ impl LayerBatches {
             drawn_glyph_indices: Len::ZERO,
             drawn_color_glyph_indices: Len::ZERO,
             drawn_image_runs: Vec::new(),
+            drawn_quads_under_images: None,
             rebuilding: RebuildLatch::default(),
         }
     }
@@ -360,6 +367,7 @@ impl LayerBatches {
         self.image_vertices.clear();
         self.image_indices.clear();
         self.image_runs.clear();
+        self.quads_under_images = None;
         self.rebuilding.arm();
     }
 
@@ -475,6 +483,7 @@ impl LayerBatches {
         self.drawn_image_runs.clear();
         self.drawn_image_runs.extend_from_slice(&self.image_runs);
         self.drawn_quad_indices = indices_len(&self.quad_indices);
+        self.drawn_quads_under_images = self.quads_under_images;
         self.drawn_glyph_indices = indices_len(&self.glyph_indices);
         self.drawn_color_glyph_indices = indices_len(&self.color_glyph_indices);
     }

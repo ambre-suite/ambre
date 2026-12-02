@@ -352,9 +352,10 @@ pub(crate) fn stage(
         .into_iter()
         .map(|member| Participant {
             member,
+            // The screen slot draws in the scene, never in the tile of its sharer.
             video: call_volumes::videos_of(member)
                 .into_iter()
-                .find(|slot| live.contains(slot)),
+                .find(|slot| *slot != SCREEN_SLOT && live.contains(slot)),
             voice: VOICES.with(|voices| voices.borrow().of(member, now)),
         })
         .collect();
@@ -363,6 +364,13 @@ pub(crate) fn stage(
         .with(GetUntracked::get_untracked)
         .filter(|member| others.iter().any(|p| p.member == *member));
     let screen = live.contains(&SCREEN_SLOT).then_some(SCREEN_SLOT);
+    // The scene names the member whose sender the screen slot carries.
+    let sharer = screen.and_then(|_| {
+        others
+            .iter()
+            .map(|p| p.member)
+            .find(|member| call_volumes::videos_of(*member).contains(&SCREEN_SLOT))
+    });
     // The first picture of a screen widens the call into the scene, once (the Murmure calls
     // spec, the video region).
     let now_screen = Subject::of(screen.as_ref());
@@ -377,6 +385,7 @@ pub(crate) fn stage(
         page: PAGE.with(GetUntracked::get_untracked),
         pinned,
         screen,
+        sharer,
         own: Own {
             member: me,
             video: live.contains(&OWN_SLOT).then_some(OWN_SLOT),

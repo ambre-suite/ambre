@@ -96,6 +96,7 @@ pub(crate) mod tests {
         karim: Page,
         ines: Page,
         tom: Page,
+        relay: Arc<Relay>,
         _sfu: Sfu,
     }
 
@@ -122,6 +123,7 @@ pub(crate) mod tests {
             karim,
             ines,
             tom,
+            relay,
             _sfu: sfu,
         }
     }
@@ -268,6 +270,69 @@ pub(crate) mod tests {
             .await;
     }
 
+    /// The sixteen other participants of the mockup's call of twenty.
+    const CROWD: [&str; 16] = [
+        "Samia Haddad",
+        "No\u{e9} Garnier",
+        "Julie Petit",
+        "Beno\u{ee}t Faure",
+        "Amandine Roy",
+        "Hugo Morel",
+        "Claire Dubois",
+        "Yann Le Gall",
+        "Fatou Diallo",
+        "Lucas Girard",
+        "\u{c9}lise Bonnet",
+        "Mathis Lambert",
+        "Sarah Cohen",
+        "Ad\u{e8}le Fontaine",
+        "Victor Chevalier",
+        "Zo\u{e9} Mercier",
+    ];
+
+    /// The members of the crowd who join the call of the fill shots of twenty.
+    const CROWD_IN_CALL: usize = 6;
+
+    /// Whether a seed enrols the crowd of the mockup's call of twenty.
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Crowd {
+        /// The five members of the mockup alone.
+        Without,
+        /// The sixteen others of the call of twenty too.
+        Twenty,
+    }
+
+    /// Signs each member of the crowd in and invites it into the space, and answers the link of
+    /// each invite. The seed does it before the call starts: a live call paints the sidebar
+    /// again, which closes the invite form. Each browser closes once its member followed the
+    /// link, so the seed keeps five browsers open, not twenty-one.
+    async fn enrol_crowd(c: &Cast) -> Vec<(&'static str, String)> {
+        let mut links = Vec::new();
+        for name in CROWD.into_iter().take(CROWD_IN_CALL) {
+            let page = murmure(Arc::clone(&c.relay), name).await;
+            // The toast of the last invite leaves first, so the next one is the one awaited.
+            c.me.browser
+                .wait_for(
+                    "the toast of the last invite gone",
+                    "return ![...document.querySelectorAll('[role=status]')] \
+                       .some(t => t.textContent.includes('Invited'));",
+                    STEP,
+                )
+                .await;
+            let link = invite_into_space(&c.me, name).await;
+            follow(&page, &link).await;
+            drop(page);
+            links.push((name, link));
+        }
+        c.me.browser
+            .script(
+                "document.querySelector('.murmure-invite-link-close')?.click(); return true;",
+                json!([]),
+            )
+            .await;
+        links
+    }
+
     /// Joins the live call of the shown channel from its call message.
     async fn join_call(page: &Page) {
         // The menu offers the join once the page read the call it names, so a menu without
@@ -322,7 +387,7 @@ pub(crate) mod tests {
     /// Seeds the space of the mockup in the order of the mockup's `#design`. The root comes
     /// first, with its reactions and its thread, then two messages of Karim. The call and the
     /// mention land past the user's read cursor. The user shows `#general` at the end.
-    async fn seed(c: &Cast) {
+    async fn seed(c: &Cast, crowd: Crowd) -> Vec<(&'static str, String)> {
         let n = &c.names;
         create_space(&c.me, SPACE, "amber").await;
         for channel in CHANNELS {
@@ -341,6 +406,10 @@ pub(crate) mod tests {
             follow(page, &link).await;
         }
         other_spaces(c).await;
+        let crowd = match crowd {
+            Crowd::Twenty => enrol_crowd(c).await,
+            Crowd::Without => Vec::new(),
+        };
         prompt(&c.lea, ".murmure-space", "murmure-new-channel", TO_JOIN).await;
         open(&c.lea, TO_JOIN).await;
 
@@ -475,6 +544,7 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
+        crowd
     }
 
     /// Types `text`, which ends on the backtick that closes its inline code, then `rest` and
@@ -656,7 +726,7 @@ pub(crate) mod tests {
     )]
     async fn the_seed_holds_the_space_of_the_murmure_mockup() {
         let c = cast(Names::fresh(), None).await;
-        seed(&c).await;
+        seed(&c, Crowd::Without).await;
         let n = &c.names;
         let listed = entries(&c.me).await;
         for name in CHANNELS
@@ -811,7 +881,7 @@ pub(crate) mod tests {
                 None
             }
             "band" => {
-                // Escape gives the thread back, and the call band shows above the composer.
+                // Escape gives the thread back, and the call band shows above the list.
                 close_thread(me).await;
                 join_call(&c.tom).await;
                 camera_on(&c.tom).await;
@@ -975,6 +1045,8 @@ pub(crate) mod tests {
         switcher: bool,
         /// The state of the screen that creates or joins a space, `off` for none.
         sj: &'static str,
+        /// The count of the participants of the call of the mockup's `#seg-count`.
+        count: &'static str,
     }
 
     /// The mockup on its channel, the switcher closed and no screen.
@@ -982,6 +1054,13 @@ pub(crate) mod tests {
         list: false,
         switcher: false,
         sj: "off",
+        count: "4",
+    };
+
+    /// The mockup with twenty participants in its call.
+    const TWENTY: Shown = Shown {
+        count: "20",
+        ..PLAIN
     };
 
     /// The render of the mockup in `state`, on `device`, in `theme`: the toggles pressed as
@@ -1000,7 +1079,7 @@ pub(crate) mod tests {
                     "const press = (seg, v) => document.querySelector(`#${{seg}} button[data-v=\"${{v}}\"]`).click(); \
                      S.pview = {list} ? 'list' : 'channel'; \
                      press('seg-state', {state}); press('seg-device', {device}); \
-                     press('seg-theme', {theme}); \
+                     press('seg-theme', {theme}); press('seg-count', {count}); \
                      if ({sj} !== 'off') press('seg-sj', {sj}); \
                      const s = document.getElementById('stage'); \
                      if (!s.firstElementChild) return null; \
@@ -1012,6 +1091,7 @@ pub(crate) mod tests {
                     device = Value::String(device.to_owned()),
                     theme = Value::String(theme.to_owned()),
                     sj = Value::String(shown.sj.to_owned()),
+                    count = Value::String(shown.count.to_owned()),
                     list = shown.list,
                     switcher = shown.switcher,
                 ),
@@ -1133,6 +1213,7 @@ pub(crate) mod tests {
                     list: device.mobile,
                     switcher: true,
                     sj: "off",
+                    count: "4",
                 };
                 let render = mockup_shot(mockup, "channel", device.name, theme, shown).await;
                 if device.mobile {
@@ -1271,6 +1352,7 @@ pub(crate) mod tests {
                         list: device.mobile,
                         switcher: false,
                         sj,
+                        count: "4",
                     };
                     let render = mockup_shot(mockup, "channel", device.name, theme, shown).await;
                     let app = capture(&c.me.browser, None).await;
@@ -1285,6 +1367,72 @@ pub(crate) mod tests {
         }
     }
 
+    /// The shots of the fill grid of a call of ten other participants, beside the mockup's call
+    /// of twenty. Ten is the closest call the session container holds. The crowd then hangs
+    /// up.
+    async fn twenty_shots(
+        c: &Cast,
+        crowd: &[(&'static str, String)],
+        mockup: &Browser,
+        dir: &Path,
+        written: &mut Vec<String>,
+    ) {
+        let mut pages = Vec::new();
+        // Twenty browsers in one call outrun the memory of the session container. Ten others
+        // still give the grid two pages and their dots.
+        for (name, link) in crowd.iter().take(CROWD_IN_CALL) {
+            let page = murmure(Arc::clone(&c.relay), name).await;
+            follow(&page, link).await;
+            open(&page, "design").await;
+            // The page reads the live call of the channel before its header offers the join.
+            page.browser
+                .wait_for(
+                    "the crowd member in the call",
+                    "const h = '.murmure-channel-header'; \
+                     if (document.querySelector(h + ' .murmure-call-hang-up')) return true; \
+                     const j = document.querySelector(h + ' .murmure-call-join'); \
+                     if (j && !window.__beltJoined) { window.__beltJoined = true; j.click(); } \
+                     return false;",
+                    ROSTER_WAIT * 2,
+                )
+                .await;
+            pages.push(page);
+        }
+        c.me.browser
+            .wait_for(
+                "twenty others in the call",
+                "const n = document.querySelector('.murmure-call-count'); \
+                 return !!n && n.textContent === '11';",
+                ROSTER_WAIT,
+            )
+            .await;
+        for device in &DEVICES {
+            for theme in THEMES {
+                emulate(&c.me.browser, device, theme).await;
+                app_theme(&c.me, theme).await;
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                let app = capture(&c.me.browser, None).await;
+                let render = mockup_shot(mockup, "fill", device.name, theme, TWENTY).await;
+                let stem = format!("fill-20-{}-{theme}", device.name);
+                let app_name = format!("{stem}.app-closest-fill-10.png");
+                write_pair(dir, &stem, &app_name, &app, &render);
+                written.push(app_name);
+            }
+        }
+        emulate(&c.me.browser, &DEVICES[0], "light").await;
+        for page in &pages {
+            click_header(page, ".murmure-call-hang-up").await;
+        }
+        c.me.browser
+            .wait_for(
+                "the crowd out of the call",
+                "const n = document.querySelector('.murmure-call-count'); \
+                 return !!n && n.textContent === '5';",
+                ROSTER_WAIT,
+            )
+            .await;
+    }
+
     /// The recipe murmure-shots runs this test. The seed writes to the database that
     /// `SHOTS_DATABASE_URL` names. Each state, device and theme then writes its app shot, its
     /// mockup render and the pair into the shots directory of the target.
@@ -1296,7 +1444,7 @@ pub(crate) mod tests {
         );
         let dir = shots_dir();
         let c = cast(Names::mockup(), Some(database)).await;
-        seed(&c).await;
+        let crowd = seed(&c, Crowd::Twenty).await;
         let mockup = open_mockup().await;
         let mut written = Vec::new();
         for state in STATES {
@@ -1327,6 +1475,14 @@ pub(crate) mod tests {
                 phone_channel_shots(&c, &mockup, &dir, &mut written).await;
             }
         }
+        // The call of ten others comes after every state of the call. It is the heaviest, and a
+        // failure there leaves the other shots of the call written. The share stops, so the
+        // filled call shows its grid. The screen that creates a space loads the page again, which
+        // leaves the call, so it comes after.
+        open(&c.me, "design").await;
+        press_header(&c.ines, ".murmure-call-share").await;
+        share_pressed(&c.ines, "false").await;
+        twenty_shots(&c, &crowd, &mockup, &dir, &mut written).await;
         screen_shots(&c, &mockup, &dir, &mut written).await;
         println!(
             "MURMURE-SHOTS {}",
