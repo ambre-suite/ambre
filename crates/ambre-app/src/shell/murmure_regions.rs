@@ -3544,11 +3544,18 @@ async fn a_space_with_no_channel_shows_its_ready_card() {
     assert_eq!(frame.texts(".murmure-channel-name"), ["Climbing Club"]);
     assert_eq!(frame.texts(".murmure-channel-topic"), ["Only you, for now"]);
     assert!(frame.query(".murmure-channel-hash").is_none());
-    assert!(
+    assert_eq!(frame.style_of(".murmure-channel-tools", "display"), "none");
+    let top = |selector: &str| {
         frame
-            .query(".murmure-channel-tools")
+            .query(selector)
             .unwrap()
-            .has_attribute("hidden")
+            .get_bounding_client_rect()
+            .top()
+    };
+    assert_eq!(
+        top(".murmure-ready-acts .murmure-new-channel-toggle"),
+        top(".murmure-ready-acts .murmure-space-invite-toggle"),
+        "the two controls sit on one line"
     );
     assert!(frame.query(".murmure-composer-bar").is_none());
 

@@ -1469,6 +1469,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: var(--space-3);
+    width: auto;
     height: 34px;
     padding: 0 var(--space-8);
     border: 1px solid var(--border-strong);
@@ -1885,6 +1886,11 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+}
+
+/* The ready card of a space leaves no control of a channel (`MURMURE-802`). */
+.murmure-channel-tools[hidden] {
+    display: none;
 }
 
 .murmure-channel-sep {
