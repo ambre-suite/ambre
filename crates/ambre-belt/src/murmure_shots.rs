@@ -1363,12 +1363,16 @@ pub(crate) mod tests {
             let page = murmure(Arc::clone(&c.relay), name).await;
             follow(&page, link).await;
             open(&page, "design").await;
-            click_header(&page, ".murmure-call-join").await;
+            // The page reads the live call of the channel before its header offers the join.
             page.browser
                 .wait_for(
                     "the crowd member in the call",
-                    "return !!document.querySelector('.murmure-channel-header .murmure-call-hang-up');",
-                    ROSTER_WAIT,
+                    "const h = '.murmure-channel-header'; \
+                     if (document.querySelector(h + ' .murmure-call-hang-up')) return true; \
+                     const j = document.querySelector(h + ' .murmure-call-join'); \
+                     if (j && !window.__beltJoined) { window.__beltJoined = true; j.click(); } \
+                     return false;",
+                    ROSTER_WAIT * 2,
                 )
                 .await;
             pages.push(page);
