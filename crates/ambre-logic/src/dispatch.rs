@@ -3773,7 +3773,7 @@ mod tests {
     }
 
     /// A workbook of 100 labels down column A, with the shipped faces
-    /// delivered, so a PDF export of it walks three pages of 39 rows at most.
+    /// delivered. A PDF export of it walks three pages of 39 rows at most.
     #[cfg(not(target_arch = "wasm32"))]
     fn printable_trame(state: &mut LogicState) -> Id<Document> {
         state.handle_logic_command(LogicCommand::LoadFonts {
