@@ -21,7 +21,9 @@ digest in hex into `target/converter/`, as `ambre-convert-<family>.wasm` and
 digest, so the worker refuses any other bytes (`ARCH-080`), and the
 post-build hook names each served copy by it (`scripts/trunk_post_build.py`).
 
-Run by Trunk, or by hand: `python3 scripts/converter_build.py`.
+Run by Trunk, or by hand: `python3 scripts/converter_build.py`. Family names
+as arguments build those modules alone: `just test-wasm` builds the boards
+module, which a loader test runs in the browser (`ARCH-900`).
 """
 
 from __future__ import annotations
@@ -88,15 +90,20 @@ def build_env(base: dict[str, str]) -> dict[str, str]:
     return env
 
 
-def main() -> int:
+def main(argv: list[str]) -> int:
+    families = tuple(argv) or FAMILIES
+    unknown = [family for family in families if family not in FAMILIES]
+    if unknown:
+        print(f"converter_build: no family named {', '.join(unknown)}", file=sys.stderr)
+        return 2
     OUT.mkdir(parents=True, exist_ok=True)
     env = build_env(dict(os.environ))
     # One after the other: each build writes the same cargo output, which is
     # copied out before the next one starts.
-    for index, family in enumerate(FAMILIES, start=1):
+    for index, family in enumerate(families, start=1):
         # The build runs `--quiet`, so this line is all Trunk shows while a
         # cold build of the modules takes minutes.
-        print(f"converter_build: {family} ({index}/{len(FAMILIES)})", file=sys.stderr, flush=True)
+        print(f"converter_build: {family} ({index}/{len(families)})", file=sys.stderr, flush=True)
         result = subprocess.run(command(family), cwd=ROOT, env=env, check=False)
         if result.returncode != 0:
             print(f"converter_build: the {family} module did not build", file=sys.stderr)
@@ -111,4 +118,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

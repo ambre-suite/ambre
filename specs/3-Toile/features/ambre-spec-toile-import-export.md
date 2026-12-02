@@ -134,11 +134,10 @@ status values are normative in `ambre-spec-template.md`.
   the pixels an import produces reach the relay as ciphertext alone
   (`features/ambre-spec-toile-media.md section 1`, `TOILE-IO-013`). The showcase bundle is the one
   deliberate exit from the zero-knowledge boundary (`ZK-037`), and `TOILE-IO-096` makes it say so.
-* **Verification.** 75 `verified`. What holds carries a test of its own: the
-  drop point, the reader's structure, the writer's own and the report. So do the sliced apply on a
-  populated board and the two foreign boards, each read from an authored fixture. The browser tier
-  drives the glue underneath: a drop, a picked file and a download. No browser opens a showcase
-  page in CI.
+* **Verification.** 75 `verified`. What holds carries a test of its own: the drop point, the
+  reader's structure, the writer's own and the report. So do the sliced apply on a populated board
+  and the two foreign boards, each read from an authored fixture. The browser tier drives the glue
+  underneath: a drop, a picked file and a download. No browser opens a showcase page in CI.
 ---
 
 ## 2. WHAT EACH USER SEES
@@ -415,6 +414,7 @@ view past its own gate.
 | A showcase page is the picture alone | embedding the board state beside the picture | nothing reads it back, and it hands every reader what the picture leaves out: the sticky notes, the frames, the speaker notes. The page leaves the boundary for good, so it carries what the user shows and nothing more |
 | A Figma or Miro import reads the REST JSON a user saved | reading the `.fig` file or the Miro `.rtb` backup | both are private binary formats with no published schema. A reader of either follows the tool's changes by trial, and a board the tool rewrites breaks it without a word |
 | A Figma or Miro import reads a file | calling the tool's REST interface from Ambre with the user's token | it hands a third party's token to the client and opens a socket from a conversion. The pillar is that a conversion runs on the device and reaches nothing (`TOILE-IO-068`) |
+| The boards reader keys its ids in a B-tree | the keyed hash table of `ambre_core::hash` | that table draws its key from `crypto.getRandomValues`, a function the module imports. The loader answers every import with a trap (`ARCH-079`), so each Figma or Miro import stopped in the browser while the host read the same file. A B-tree draws no key, and a hostile file cannot make its lookups collide (`ARCH-900`) |
 | The PNG raster runs in the PDF module, on the converter thread | rendering the page offscreen on the UI thread's GPU surface, then reading it back | the read back stalls the frame it must not block (`TOILE-IO-097`): WebGL2, the default backend, reads a buffer back synchronously. The UI thread would then also encode the PNG, which costs tens of milliseconds for a large board. A GPU raster is testable only with a real adapter, where the CPU raster is a host test over pixels |
 | The PNG raster runs in the PDF module, on the converter thread | a rasterizer of its own module, or of the images module | the PDF module already links the face parser, the stroker and the zlib stream the raster needs. A new family adds a fetch, a digest and a size budget for one export |
 | The PDF module rasterizes the paths itself | `tiny-skia`, a full 2D renderer, or `zeno`, a path rasterizer | they cost the module about 250 KB and 125 KB of raw wasm more than its own raster, measured on 2026-11-15 (`ambre-spec-budgets.md section 5`). The page needs a solid fill, a rect clip and a picture alone, which a coverage rasterizer and a bilinear sample hold in a few hundred lines |
