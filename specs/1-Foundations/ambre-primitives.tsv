@@ -4983,7 +4983,6 @@ ambre-chrome | src/kit.rs | crate::kit | length_core(value) | param | Signal<Opt
 ambre-chrome | src/kit.rs | crate::kit | length_core(on_write) | param | Callback<f64>	local	the number the field writes, to the typed adapter of LengthField alone; private
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(subtitle) | param | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtitle | field | Signal<String>	free-text	the count a person reads under the title of the panel
-ambre-chrome | src/context_panel.rs | crate::context_panel | dock_label() | ret | &'static str	free-text	the accessible name and tooltip of the control that moves the panel
 ambre-chrome | src/header.rs | crate::header | HeaderMenu(label) | param | String	free-text	the accessible name of the button of a header menu
 ambre-chrome | src/header.rs | crate::header | PrimaryButton(label) | param | &'static str	free-text	the words a person reads on the primary button of the header
 ambre-chrome | src/status.rs | crate::status | Build::shows_diagnostics() | ret | bool	generic	predicate result
