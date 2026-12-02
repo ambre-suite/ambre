@@ -1,7 +1,13 @@
-//! The shared chrome screenshots beside the mockup. One user opens a Prose
-//! document, a Trame sheet and a Toile board, each seeded with the content of
-//! the shared chrome mockup under `research/mockups`. The shots then put each
-//! state of the app beside the render of the same state in the mockup.
+//! The shared chrome screenshots beside the mockup. The seed writes the
+//! content of the shared chrome mockup under `research/mockups`. It goes
+//! through the belt relay and the commands of the app, as three people write
+//! it. The shots then put each state of the app beside the render of the same
+//! state in the mockup. A pair then differs by the app alone, never by data.
+//!
+//! The user, whose avatar reads `AL`, imports the letter, the workbook and
+//! the board of the mockup, and names each document from the home screen.
+//! The user invites Bruno and Chloe into each document, and both stay in the
+//! document the shots take.
 //!
 //! The mockup draws its desktop frame at 1280 by 660 pixels and its phone
 //! screen at 370 by 726 under the system bar. The app takes the same
@@ -44,16 +50,22 @@ pub(crate) mod tests {
 
     /// The WebDriver codes of the keys the shots press.
     const CONTROL: &str = "\u{E009}";
+    const ENTER: &str = "\u{E007}";
     const ESCAPE: &str = "\u{E00C}";
+    const END: &str = "\u{E010}";
     const HOME: &str = "\u{E011}";
     const RIGHT: &str = "\u{E014}";
     const DOWN: &str = "\u{E015}";
 
-    /// The three applications, in the order the shots take them. The seed
-    /// leaves each document untitled: the header shows no field to name it.
-    const KINDS: [&str; 3] = ["prose", "trame", "toile"];
+    /// The three applications, in the order the shots take them, and the
+    /// name the mockup gives the document of each.
+    const DOCS: [(&str, &str); 3] = [
+        ("prose", "Letter to members"),
+        ("trame", "Budget 2027"),
+        ("toile", "Customer journey workshop"),
+    ];
 
-    /// The letter of the Prose canvas of the mockup.
+    /// The first page of the Prose letter: the page the mockup draws.
     const LETTER: &str = "## Meeting of 12 December\n\n\
         Dear members, the autumn workshop showed that several people can write one document \
         without ever waiting for anyone. Each keeps their own copy, and convergence without a \
@@ -64,32 +76,163 @@ pub(crate) mod tests {
         the margin, with no attachment and no message thread.\n\n\
         The committee\n";
 
-    /// The sheet of the Trame canvas of the mockup.
-    const BUDGET: &str = "Item,Q1,Q2,Q3,Q4,Total\n\
-        Rent,2400,2400,2400,2400,9600\n\
-        Energy,610,380,290,720,2000\n\
-        Equipment,1150,300,0,900,2350\n\
-        Workshops,800,1200,650,1400,4050\n\
-        Communication,240,180,300,240,960\n\
-        Total,5200,4460,3640,5660,18960\n";
+    /// The second page of the letter. The mockup counts it and does not draw
+    /// it: its status bar reads 312 words, 1,840 characters and page 1 of 2. The two pages hold 312 words and 1,840 characters with the spaces.
+    const LETTER_NEXT: &str = "## Practical details\n\n\
+        The session opens at seven in the spacious hall of the community centre. Doors open \
+        from half past six, and tea and coffee will be served at the entrance while members \
+        arrive.\n\n\
+        Budget. The treasurer presents the accounts of the year and the draft budget for 2027. \
+        Rent stays the largest item, and the workshops grow with the number of participants. \
+        Each member receives the sheet a week before the meeting, so questions can be prepared \
+        unhurriedly at home.\n\n\
+        Calendar. The workshops return every second Saturday of the month, from January to \
+        June. Two evening sessions are added in spring for members who work at weekends. \
+        Volunteers can register for a date directly in the shared calendar.\n\n\
+        Welcome. New members receive a comprehensive guide and an invitation to the documents \
+        of the association. A mentor stays in touch during the first three months and answers \
+        practical questions.\n\n\
+        Members who cannot attend may give a proxy to another member. Please send it to the \
+        secretary before Friday, so that the votes can be counted fairly.\n\n\
+        After the votes, the evening continues with a shared meal. Everyone is welcome to bring \
+        a plate, a drink or a dessert to share. The kitchen stays open until eleven, and \
+        volunteers will clean the room together before closing the doors of the centre for the \
+        night.\n";
 
-    /// The other shapes of the Toile canvas of the mockup, at their places
-    /// on the board of the mockup. An import lands the top-left corner of
-    /// the drawing on its drop point, so the seed drops it on the screen
-    /// point of [`BOARD_CORNER`]. The rectangle the shots select is drawn by
-    /// hand, so the board selects it.
-    const BOARD: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"900\" height=\"500\">\
-        <ellipse cx=\"685\" cy=\"85\" rx=\"85\" ry=\"55\" fill=\"#dbe9f7\" stroke=\"#5d8fc9\" stroke-width=\"2\"/>\
-        <rect x=\"560\" y=\"260\" width=\"200\" height=\"100\" rx=\"10\" fill=\"#dff0e3\" stroke=\"#4f9a62\" stroke-width=\"2\"/>\
-        <rect x=\"10\" y=\"300\" width=\"170\" height=\"130\" fill=\"#fff3a8\"/>\
-        <text x=\"645\" y=\"90\">First trial</text>\
-        <text x=\"625\" y=\"315\">Retention</text>\
-        <text x=\"20\" y=\"325\">Word of mouth</text>\
-        </svg>";
+    /// The paragraphs of the first page, then of the whole letter, as the
+    /// status bar counts them once each import has landed.
+    const LETTER_PARAGRAPHS: [&str; 2] = ["5 paragraphs", "12 paragraphs"];
 
-    /// The top-left corner of [`BOARD`] on the board: the left of the note
-    /// and the top of the ellipse.
-    const BOARD_CORNER: (f64, f64) = (10.0, 30.0);
+    /// The figures of the letter the status bar reads once it is whole.
+    const LETTER_FIGURES: [&str; 2] = ["312 words", "2 pages"];
+
+    /// The tabs of the mockup's workbook, in their order. The first is the
+    /// sheet the mockup draws.
+    const SHEETS: [&str; 3] = ["Expenses", "Income", "Summary"];
+
+    /// The rows of each sheet of the workbook, the header first. A number
+    /// shows with a thousands separator and no decimal, as the mockup shows
+    /// `2,400`. The first and the last row of a sheet are bold.
+    const BUDGET: [&[&[&str]]; 3] = [
+        &[
+            &["Item", "Q1", "Q2", "Q3", "Q4", "Total"],
+            &["Rent", "2400", "2400", "2400", "2400", "9600"],
+            &["Energy", "610", "380", "290", "720", "2000"],
+            &["Equipment", "1150", "300", "0", "900", "2350"],
+            &["Workshops", "800", "1200", "650", "1400", "4050"],
+            &["Communication", "240", "180", "300", "240", "960"],
+            &["Total", "5200", "4460", "3640", "5660", "18960"],
+        ],
+        &[
+            &["Item", "Q1", "Q2", "Q3", "Q4", "Total"],
+            &["Membership fees", "3200", "800", "400", "1600", "6000"],
+            &["Workshop fees", "1400", "2100", "1200", "2500", "7200"],
+            &["Grants", "0", "2500", "0", "2500", "5000"],
+            &["Donations", "300", "150", "200", "650", "1300"],
+            &["Total", "4900", "5550", "1800", "7250", "19500"],
+        ],
+        &[
+            &["Item", "Amount"],
+            &["Income", "19500"],
+            &["Expenses", "18960"],
+            &["Balance", "540"],
+        ],
+    ];
+
+    /// The number format of every number of the workbook.
+    const THOUSANDS: &str = "#,##0";
+
+    /// The media type of an Excel workbook.
+    const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    /// The zoom of the mockup's board, as the zoom menu of the app names it.
+    const BOARD_ZOOM: &str = "75%";
+
+    /// The scale of the mockup's board: its zoom of 75 %.
+    const BOARD_SCALE: f64 = 0.75;
+
+    /// One item of the mockup's board. The centre is on the screen at 75 %,
+    /// from the top-left corner of the board. The size is on the board.
+    struct Item {
+        centre: (f64, f64),
+        size: (f64, f64),
+    }
+
+    /// The rectangle `Discovery`, which the `selection` state selects. The
+    /// mockup draws it at 240 by 140 from the corner, 165 by 90 at 75 %.
+    const DISCOVERY: Item = Item {
+        centre: (322.5, 185.0),
+        size: (220.0, 120.0),
+    };
+
+    /// The sticky note of the mockup, turned by 2 degrees.
+    const NOTE: Item = Item {
+        centre: (131.25, 323.75),
+        size: (170.0, 130.0),
+    };
+
+    /// The ellipse `First trial`, which the arrow from `Discovery` reaches.
+    const FIRST_TRIAL: Item = Item {
+        centre: (573.75, 113.75),
+        size: (170.0, 110.0),
+    };
+
+    /// The green rectangle `Retention`.
+    const RETENTION: Item = Item {
+        centre: (555.0, 282.5),
+        size: (200.0, 100.0),
+    };
+
+    /// The display names of one seed. The dev sign-in derives the keys from
+    /// the name, and the avatar its initials (`PROFILE-002`).
+    pub(crate) struct Names {
+        pub(crate) me: String,
+        pub(crate) bruno: String,
+        pub(crate) chloe: String,
+    }
+
+    impl Names {
+        /// The names whose initials the mockup draws: `AL`, `BR` and `CH`.
+        /// They are the same on every run, so a run needs a database of its
+        /// own. The home screen would list the documents of each run.
+        pub(crate) fn mockup() -> Self {
+            Self {
+                me: "Alice".to_owned(),
+                bruno: "Bruno".to_owned(),
+                chloe: "Chlo\u{e9}".to_owned(),
+            }
+        }
+
+        /// The same initials, each name with a fresh second word, so a run on
+        /// a shared database meets no account of an earlier run.
+        pub(crate) fn fresh() -> Self {
+            let tag = uuid::Uuid::new_v4().simple().to_string();
+            let tag = &tag[..6];
+            Self {
+                me: format!("Alice L{tag}"),
+                bruno: format!("Bruno R{tag}"),
+                chloe: format!("Chlo\u{e9} H{tag}"),
+            }
+        }
+    }
+
+    /// The three members of one seed, each in a browser of their own.
+    pub(crate) struct Cast {
+        pub(crate) names: Names,
+        pub(crate) me: Page,
+        pub(crate) bruno: Page,
+        pub(crate) chloe: Page,
+    }
+
+    /// One seeded document: its kind and its address for the user. It also
+    /// holds the invite path of the two peers, and the centre of the canvas
+    /// the board was seeded under.
+    pub(crate) struct Doc {
+        pub(crate) kind: &'static str,
+        pub(crate) url: String,
+        pub(crate) invite: String,
+        pub(crate) centre: (f64, f64),
+    }
 
     /// Where the shots land: an ignored directory, emptied by each run.
     fn shots_dir() -> PathBuf {
@@ -202,8 +345,10 @@ pub(crate) mod tests {
         30
     }
 
-    /// The selection of each application, set or cleared.
-    async fn select(page: &Page, kind: &str, selected: bool, words: usize) {
+    /// The selection of each application, set or cleared. `words` counts the
+    /// word moves to the Prose target, and `seeded` is the centre of the
+    /// canvas the board was seeded under.
+    async fn select(page: &Page, kind: &str, selected: bool, words: usize, seeded: (f64, f64)) {
         match (kind, selected) {
             ("prose", true) => {
                 click_canvas(page, (300.0, 200.0)).await;
@@ -228,24 +373,12 @@ pub(crate) mod tests {
                 }
             }
             ("toile", true) => {
-                // The board opens at 75 %, its origin near the corner of the
-                // canvas. The point (300, 160) of the board lies inside the
-                // rectangle the seed drew.
-                let width = page
-                    .browser
-                    .script(
-                        "return document.querySelector('canvas').getBoundingClientRect().width;",
-                        json!([]),
-                    )
-                    .await
-                    .as_f64()
-                    .unwrap_or(0.0);
-                let (ox, oy) = if width < 600.0 {
-                    (-40.0, 40.0)
-                } else {
-                    (60.0, 50.0)
-                };
-                click_canvas(page, (ox + 0.75 * 300.0, oy + 0.75 * 160.0)).await;
+                // The camera keeps the centre of the canvas on one point of
+                // the board, so `Discovery` moves with the centre.
+                // Above its label, which covers the centre of the shape.
+                let above = (DISCOVERY.centre.0, DISCOVERY.centre.1 - 28.0);
+                let at = on_screen(above, canvas_centre(page).await, seeded);
+                click_canvas(page, at).await;
             }
             ("toile", false) => {
                 page.focus_canvas().await;
@@ -256,84 +389,582 @@ pub(crate) mod tests {
         tokio::time::sleep(Duration::from_millis(400)).await;
     }
 
-    /// Shows the sheet the CSV import landed on: the import adds a sheet of
-    /// its own, and a reload opens the first one.
-    async fn show_import(page: &Page) {
+    /// The centre of the canvas, in canvas pixels.
+    async fn canvas_centre(page: &Page) -> (f64, f64) {
+        let size = page
+            .browser
+            .script(
+                "const r = document.querySelector('canvas').getBoundingClientRect(); \
+                 return [r.width, r.height];",
+                json!([]),
+            )
+            .await;
+        (
+            size[0].as_f64().unwrap_or(0.0) / 2.0,
+            size[1].as_f64().unwrap_or(0.0) / 2.0,
+        )
+    }
+
+    /// Where the mockup point `at` of the board shows on a canvas centred on
+    /// `centre`, for a board seeded under a canvas centred on `seeded`.
+    fn on_screen(at: (f64, f64), centre: (f64, f64), seeded: (f64, f64)) -> (f64, f64) {
+        (at.0 - seeded.0 + centre.0, at.1 - seeded.1 + centre.1)
+    }
+
+    /// Polls until the status bar reads `figure`, such as `2 pages`. Answers
+    /// whether it did.
+    async fn counted(page: &Page, figure: &str) -> bool {
+        let figure = Value::String(figure.to_owned());
         until(
             page,
-            "const t = [...document.querySelectorAll('.statusbar-tabs .tab')] \
-               .find(t => t.textContent.includes('CSV')); \
-             if (!t) return false; t.click(); return true;",
+            &format!(
+                "return [...document.querySelectorAll('.ambre-statusbar .stat')] \
+                   .some(s => s.textContent === {figure});"
+            ),
+            STEP,
+        )
+        .await
+    }
+
+    /// The names of the sheet tabs, in their order.
+    async fn tabs(page: &Page) -> Vec<String> {
+        page.browser
+            .script(
+                "return [...document.querySelectorAll('.statusbar-tabs .tab')] \
+                   .map(t => t.textContent);",
+                json!([]),
+            )
+            .await
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|t| t.as_str().map(str::to_owned))
+            .collect()
+    }
+
+    /// Starts the relay and signs the three members in, each in a browser of
+    /// their own. `database` names the database of the relay, when the run
+    /// has one of its own.
+    pub(crate) async fn cast(names: Names, database: Option<String>) -> Cast {
+        let env: Vec<(&str, String)> = database
+            .map(|url| ("DATABASE_URL", url))
+            .into_iter()
+            .collect();
+        let relay = Arc::new(Relay::start_with(&env).await);
+        let (me, bruno, chloe) = tokio::join!(
+            member(Arc::clone(&relay), &names.me),
+            member(Arc::clone(&relay), &names.bruno),
+            member(relay, &names.chloe),
+        );
+        Cast {
+            names,
+            me,
+            bruno,
+            chloe,
+        }
+    }
+
+    /// A page of `relay`, signed in as `name`.
+    async fn member(relay: Arc<Relay>, name: &str) -> Page {
+        let page = Page::home(relay).await;
+        page.sign_in(name).await;
+        page
+    }
+
+    /// Invites `name` to the open document through the share dialog, and
+    /// answers the invite path the dialog shows. The first invite of a member
+    /// confirms the first sight of their key, and a later one finds it known.
+    async fn invite(page: &Page, name: &str) -> String {
+        let name = Value::String(name.to_owned());
+        page.browser
+            .wait_for(
+                "the share dialog",
+                &format!(
+                    "const i = document.querySelector('.ambre-share-input'); \
+                     if (!i || !i.checkVisibility()) {{ \
+                       document.querySelector('.ambre-header-end .ambre-primary-button').click(); \
+                       return false; }} \
+                     i.value = {name}; \
+                     i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                     document.querySelector('.ambre-share-invite').requestSubmit(); \
+                     return true;"
+                ),
+                STEP,
+            )
+            .await;
+        let path = page
+            .browser
+            .wait_for(
+                &format!("{name} among the members"),
+                &format!(
+                    "const k = document.querySelector('.ambre-tofu-confirm'); \
+                     if (k) {{ k.click(); return false; }} \
+                     if (![...document.querySelectorAll('.ambre-share-member-name')] \
+                       .some(e => e.textContent.includes({name}))) return false; \
+                     const l = document.querySelector('.ambre-share-link-input'); \
+                     if (!l || !l.value) return false; \
+                     const u = new URL(l.value); \
+                     document.querySelector('.ambre-share-panel .ambre-dialog-actions button').click(); \
+                     return u.pathname + u.hash;"
+                ),
+                STEP,
+            )
+            .await;
+        path.as_str().expect("the invite path").to_owned()
+    }
+
+    /// Gives the document of `kind` the name the mockup gives it. The user
+    /// renames its card on the home screen, right after leaving the document. Answers once the card shows the name the rename sent.
+    async fn rename(page: &Page, kind: &str) {
+        let name = DOCS
+            .iter()
+            .find(|(k, _)| *k == kind)
+            .map(|(_, name)| *name)
+            .expect("a name for each kind");
+        page.browser.goto(&format!("{}/", page.origin)).await;
+        let (kind, name) = (
+            Value::String(kind.to_owned()),
+            Value::String(name.to_owned()),
+        );
+        page.browser
+            .wait_for(
+                &format!("the {kind} card named {name}"),
+                &format!(
+                    "const card = [...document.querySelectorAll('.ambre-doc-item')] \
+                       .find(c => c.querySelector('.ambre-doc-icon-' + {kind})); \
+                     if (!card) return false; \
+                     const shown = card.querySelector('.ambre-doc-name'); \
+                     if (shown && shown.textContent === {name}) return true; \
+                     const input = card.querySelector('.ambre-doc-rename-input'); \
+                     if (!input) {{ card.querySelector('.ambre-doc-action').click(); return false; }} \
+                     input.value = {name}; \
+                     input.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                     input.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Enter', bubbles: true }})); \
+                     return false;"
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// Writes the letter in two imports, with a page break between its two
+    /// pages. The break lands after the block the slash menu opens in. So
+    /// the slash goes at the start of the closing line of the first page. A
+    /// second import lands after the last block.
+    async fn seed_prose(page: &Page) {
+        let md = "text/markdown";
+        import(
+            page,
+            "Import a Markdown file",
+            "letter.md",
+            md,
+            LETTER.as_bytes(),
+        )
+        .await;
+        counted(page, LETTER_PARAGRAPHS[0]).await;
+        click_canvas(page, (300.0, 200.0)).await;
+        chord(page, &[CONTROL], END).await;
+        press(page, &[HOME, "/", "p", "a", "g", "e"]).await;
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        press(page, &[ENTER]).await;
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        import(
+            page,
+            "Import a Markdown file",
+            "details.md",
+            md,
+            LETTER_NEXT.as_bytes(),
+        )
+        .await;
+        counted(page, LETTER_PARAGRAPHS[1]).await;
+    }
+
+    /// The workbook of the mockup as an Excel file: three sheets, each number
+    /// under the thousands format, the first and the last row bold.
+    fn workbook() -> Vec<u8> {
+        use ambre_core::Validated;
+        use ambre_core::index::Pos;
+        use ambre_xlsx::cellref::CellRef;
+        use ambre_xlsx::model::{Cell, CellStyle, Content, NumberFormat, Sheet, StyleId};
+
+        let format = NumberFormat::Custom(Validated::parse(THOUSANDS).expect("a number format"));
+        let bold = ambre_core::Weight::Bold;
+        let styles = vec![
+            CellStyle::default(),
+            CellStyle {
+                format: format.clone(),
+                ..CellStyle::default()
+            },
+            CellStyle {
+                weight: bold,
+                ..CellStyle::default()
+            },
+            CellStyle {
+                weight: bold,
+                format,
+                ..CellStyle::default()
+            },
+        ];
+        let sheets = SHEETS
+            .iter()
+            .zip(BUDGET)
+            .map(|(name, rows)| {
+                let mut sheet = Sheet::named(Validated::parse(*name).expect("a sheet name"));
+                for (r, row) in rows.iter().enumerate() {
+                    let strong = if r == 0 || r + 1 == rows.len() { 2 } else { 0 };
+                    for (c, text) in row.iter().enumerate() {
+                        let at = CellRef::new(Pos::from_usize(r), Pos::from_usize(c))
+                            .expect("a cell of the sheet");
+                        let (value, numeric) = match text.parse::<f64>() {
+                            Ok(n) => (ambre_xlsx::model::Value::Number(n), 1),
+                            Err(_) => (ambre_xlsx::model::Value::Text((*text).to_owned()), 0),
+                        };
+                        sheet.cells.push(Cell {
+                            at,
+                            content: Content::Value(value),
+                            style: StyleId::at(Pos::from_usize(strong + numeric)),
+                        });
+                    }
+                }
+                sheet
+            })
+            .collect();
+        let book = ambre_xlsx::Workbook { sheets, styles };
+        ambre_xlsx::write(&book)
+            .expect("the workbook writes")
+            .bytes
+            .into_bytes()
+    }
+
+    /// Imports the workbook, then deletes the default sheet the import adds
+    /// its sheets beside, through the menu of its tab, and shows the first
+    /// sheet.
+    async fn seed_trame(page: &Page) {
+        import(
+            page,
+            "Import Excel workbook",
+            "budget-2027.xlsx",
+            XLSX,
+            &workbook(),
+        )
+        .await;
+        let keep = json!(SHEETS);
+        until(
+            page,
+            &format!(
+                "const keep = {keep}; \
+                 const tabs = [...document.querySelectorAll('.statusbar-tabs .tab')]; \
+                 if (!keep.every(k => tabs.some(t => t.textContent === k))) return false; \
+                 const extra = tabs.find(t => !keep.includes(t.textContent)); \
+                 if (!extra) return true; \
+                 const item = [...document.querySelectorAll('.ambre-tab-menu button')] \
+                   .find(b => b.textContent === 'Delete'); \
+                 if (item) {{ item.click(); return false; }} \
+                 const r = extra.getBoundingClientRect(); \
+                 extra.dispatchEvent(new MouseEvent('contextmenu', {{ bubbles: true, \
+                   cancelable: true, clientX: r.left + 4, clientY: r.top + 4 }})); \
+                 return false;"
+            ),
             STEP,
         )
         .await;
+        until(
+            page,
+            "const t = [...document.querySelectorAll('.statusbar-tabs .tab')] \
+               .find(t => t.textContent === 'Expenses'); \
+             if (!t) return false; t.click(); return t.classList.contains('active');",
+            STEP,
+        )
+        .await;
+    }
+
+    /// The shapes of the mockup's board as an SVG drawing. Each shows where
+    /// the mockup draws it, once the board is at 75 % on a canvas centred on
+    /// `centre`. The board puts the origin of a drawing
+    /// at the centre of the canvas. `Discovery` is not in it: a rectangle of
+    /// a drawing lands as a path, and the user draws a rectangle by hand.
+    fn board(centre: (f64, f64)) -> String {
+        let at = |x: f64, y: f64| ((x - centre.0) / BOARD_SCALE, (y - centre.1) / BOARD_SCALE);
+        let corner = |item: &Item| {
+            let (x, y) = at(item.centre.0, item.centre.1);
+            (x - item.size.0 / 2.0, y - item.size.1 / 2.0)
+        };
+        let (ex, ey) = at(FIRST_TRIAL.centre.0, FIRST_TRIAL.centre.1);
+        let (rx, ry) = corner(&RETENTION);
+        format!(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"900\" height=\"500\">\
+             <ellipse cx=\"{ex:.1}\" cy=\"{ey:.1}\" rx=\"{}\" ry=\"{}\" \
+               fill=\"#dbe9f7\" stroke=\"#5d8fc9\" stroke-width=\"2\"/>\
+             <rect x=\"{rx:.1}\" y=\"{ry:.1}\" width=\"{}\" height=\"{}\" rx=\"10\" \
+               fill=\"#dff0e3\" stroke=\"#4f9a62\" stroke-width=\"2\"/></svg>",
+            FIRST_TRIAL.size.0 / 2.0,
+            FIRST_TRIAL.size.1 / 2.0,
+            RETENTION.size.0,
+            RETENTION.size.1,
+        )
+    }
+
+    /// Picks `hex` as the custom colour of the colour control of the field
+    /// `label` of the context panel. Answers whether the field was there.
+    async fn paint_field(page: &Page, label: &str, hex: &str) -> bool {
+        let slot = page
+            .browser
+            .script(
+                "const all = [...document.querySelectorAll('.ambre-ctx-panel .ambre-color')]; \
+                 return all.findIndex(c => c.closest('.ambre-kit-field') \
+                   ?.querySelector('.ambre-kit-label')?.textContent.trim() === arguments[0]);",
+                json!([label]),
+            )
+            .await
+            .as_i64()
+            .and_then(|i| usize::try_from(i).ok());
+        match slot {
+            Some(slot) => paint(page, slot, hex).await,
+            None => false,
+        }
+    }
+
+    /// Picks `hex` as the custom colour of the colour control at `slot` of the
+    /// context panel, as the native colour picker reports a pick. Answers
+    /// whether the control was there.
+    async fn paint(page: &Page, slot: usize, hex: &str) -> bool {
+        let hex = Value::String(hex.to_owned());
+        let done = until(
+            page,
+            &format!(
+                "const c = document.querySelectorAll('.ambre-ctx-panel .ambre-color')[{slot}]; \
+                 if (!c) return false; \
+                 const i = c.querySelector('input[type=color]'); \
+                 if (!i) {{ c.querySelector('button').click(); return false; }} \
+                 i.value = {hex}; \
+                 i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                 return true;"
+            ),
+            STEP,
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        done
+    }
+
+    /// The width of a letter of a label on the screen at 75 %, to centre the
+    /// label over its shape.
+    const LETTER_WIDTH: f64 = 6.0;
+
+    /// Types `text` at the caret, one key at a time.
+    async fn type_text(page: &Page, text: &str) {
+        let typed: Vec<String> = text.chars().map(String::from).collect();
+        press(page, &typed.iter().map(String::as_str).collect::<Vec<_>>()).await;
+    }
+
+    /// Writes `words` with the text tool, from `at` in canvas pixels, in the
+    /// ink `hex`. The editor opens once the
+    /// Logic thread answers the new text, so the keys wait for it: a key
+    /// before it would arm a tool.
+    async fn place_text(page: &Page, at: (f64, f64), words: &str, hex: &str) {
+        page.focus_canvas().await;
+        page.browser.perform(json!([key("t")])).await;
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        click_canvas(page, at).await;
+        tokio::time::sleep(Duration::from_millis(1200)).await;
+        type_text(page, words).await;
+        press(page, &[ESCAPE]).await;
+        paint_field(page, "Colour", hex).await;
+        press(page, &[ESCAPE, ESCAPE]).await;
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
+
+    /// Enters `value` in the field `label` of the context panel, as a person
+    /// types it and confirms it. Answers whether the field was there.
+    async fn set_field(page: &Page, label: &str, value: &str) -> bool {
+        let (label, value) = (
+            Value::String(label.to_owned()),
+            Value::String(value.to_owned()),
+        );
+        let done = until(
+            page,
+            &format!(
+                "const f = [...document.querySelectorAll('.ambre-ctx-panel .ambre-kit-field')] \
+                   .find(f => f.querySelector('.ambre-kit-label')?.textContent.trim() === {label}); \
+                 const i = f && f.querySelector('input'); \
+                 if (!i) return false; \
+                 i.focus(); i.value = {value}; \
+                 i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                 i.dispatchEvent(new Event('change', {{ bubbles: true }})); \
+                 i.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Enter', bubbles: true }})); \
+                 i.blur(); return true;"
+            ),
+            STEP,
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        done
+    }
+
+    /// Drags the pointer from `a` to `b`, in canvas pixels, with the tool
+    /// that `tool` arms.
+    async fn drag_tool(page: &Page, tool: &str, a: (f64, f64), b: (f64, f64)) {
+        let (ox, oy) = page.canvas_origin().await;
+        page.focus_canvas().await;
+        page.browser.perform(json!([key(tool)])).await;
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        page.browser
+            .perform(json!([drag((ox + a.0, oy + a.1), (ox + b.0, oy + b.1), 8)]))
+            .await;
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
 
-    /// Opens a new document of `kind` and seeds it with the content of the
-    /// mockup. Answers its address and the word count of the Prose target.
-    async fn seed(page: &Page, kind: &str) -> (String, usize) {
-        page.open_new(kind).await;
-        let url = page
-            .browser
-            .script("return location.href;", json!([]))
-            .await
-            .as_str()
-            .expect("the address of the document")
-            .to_owned();
-        let mut words = 0;
-        match kind {
-            "prose" => {
-                import(
-                    page,
-                    "Import a Markdown file",
-                    "letter.md",
-                    "text/markdown",
-                    LETTER.as_bytes(),
-                )
-                .await;
-                words = words_to_target(page).await;
-            }
-            "trame" => {
-                import(
-                    page,
-                    "Import CSV",
-                    "budget.csv",
-                    "text/csv",
-                    BUDGET.as_bytes(),
-                )
-                .await;
-            }
-            "toile" => {
-                // The board opens at 75 %, its origin at (60, 50) of the
-                // canvas.
-                let at = (60.0 + 0.75 * BOARD_CORNER.0, 50.0 + 0.75 * BOARD_CORNER.1);
-                page.drop_file(at, "board.svg", "image/svg+xml", BOARD.as_bytes())
-                    .await;
-                tokio::time::sleep(Duration::from_millis(1500)).await;
-                page.focus_canvas().await;
-                press(page, &[ESCAPE]).await;
-                // The rectangle of the mockup: (240, 120) on the board, 220 by
-                // 120, drawn at 75 % from the origin at (60, 50).
-                crate::toile::tests::draw_rect(page, (240.0, 140.0), (405.0, 230.0)).await;
-                let (ox, oy) = page.canvas_origin().await;
-                let at = json!({ "type": "pointerMove", "x": (ox + 322.0) as i64, "y": (oy + 185.0) as i64 });
-                let (down, up) = (
-                    json!({ "type": "pointerDown", "button": 0 }),
-                    json!({ "type": "pointerUp", "button": 0 }),
-                );
-                page.browser
-                    .perform(json!([{ "type": "pointer", "id": "mouse", "parameters": { "pointerType": "mouse" },
-                        "actions": [at, down, up, down, up] }]))
-                    .await;
-                tokio::time::sleep(Duration::from_millis(300)).await;
-                let typed: Vec<String> = "Discovery".chars().map(String::from).collect();
-                press(page, &typed.iter().map(String::as_str).collect::<Vec<_>>()).await;
-                press(page, &[ESCAPE]).await;
-            }
-            _ => panic!("no application {kind}"),
+    /// Sets the board at the zoom of the mockup through the zoom menu of the
+    /// status bar. Answers whether the menu offered it.
+    async fn zoom_board(page: &Page) -> bool {
+        let zoom = Value::String(BOARD_ZOOM.to_owned());
+        let done = until(
+            page,
+            &format!(
+                "const b = document.querySelector('.statusbar-zoom-btn'); \
+                 if (!b) return false; \
+                 if (b.textContent.trim().startsWith({zoom})) return true; \
+                 const i = [...document.querySelectorAll('.statusbar-zoom-item')] \
+                   .find(i => i.textContent.trim() === {zoom}); \
+                 if (i) {{ i.click(); return false; }} \
+                 b.click(); return false;"
+            ),
+            STEP,
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        done
+    }
+
+    /// Imports the shapes of the board and sets it at the zoom of the mockup.
+    /// The user draws `Discovery` and paints it through the panel, places the
+    /// note, and writes the three labels. No arrow: a connector to a shape of
+    /// a drawing binds the wrong shape, and one between two free points is
+    /// never made. Answers the
+    /// centre of the canvas the board was seeded under.
+    async fn seed_toile(page: &Page) -> (f64, f64) {
+        let centre = canvas_centre(page).await;
+        let file = board(centre);
+        import(
+            page,
+            "Import a file...",
+            "workshop.svg",
+            "image/svg+xml",
+            file.as_bytes(),
+        )
+        .await;
+        page.focus_canvas().await;
+        press(page, &[ESCAPE]).await;
+        zoom_board(page).await;
+        let (x, y) = DISCOVERY.centre;
+        let (w, h) = (
+            DISCOVERY.size.0 * BOARD_SCALE / 2.0,
+            DISCOVERY.size.1 * BOARD_SCALE / 2.0,
+        );
+        crate::toile::tests::draw_rect(page, (x - w, y - h), (x + w, y + h)).await;
+        // The fill, the stroke and the ink of the mockup's rectangle, through
+        // the custom colour of each colour control of the panel, in order.
+        for (slot, hex) in ["#fbe7d2", "#d98a3d", "#5b3412"].iter().enumerate() {
+            paint(page, slot, hex).await;
         }
-        (url, words)
+        set_field(page, "Width", "2").await;
+        press(page, &[ESCAPE]).await;
+
+        let half = (
+            NOTE.size.0 * BOARD_SCALE / 2.0,
+            NOTE.size.1 * BOARD_SCALE / 2.0,
+        );
+        let (nx, ny) = NOTE.centre;
+        drag_tool(
+            page,
+            "n",
+            (nx - half.0, ny - half.1),
+            (nx + half.0, ny + half.1),
+        )
+        .await;
+        type_text(page, "Customers find the offer mostly by word of mouth.").await;
+        press(page, &[ESCAPE]).await;
+        // A click drops a note of the default size: the panel sizes it.
+        click_canvas(page, (nx, ny)).await;
+        set_field(page, "W", &NOTE.size.0.to_string()).await;
+        set_field(page, "H", &NOTE.size.1.to_string()).await;
+        press(page, &[ESCAPE, ESCAPE]).await;
+
+        // A board shape holds no words of its own. So each label is a text
+        // over its shape, as the board import lands a shape with words.
+        for (item, words, ink) in [
+            (&DISCOVERY, "Discovery", "#5b3412"),
+            (&FIRST_TRIAL, "First trial", "#1d3c63"),
+            (&RETENTION, "Retention", "#1f4a2b"),
+        ] {
+            let width = words.len() as f64 * LETTER_WIDTH;
+            place_text(
+                page,
+                (item.centre.0 - width / 2.0, item.centre.1 - 6.0),
+                words,
+                ink,
+            )
+            .await;
+        }
+
+        centre
+    }
+
+    /// Seeds what the mockup shows. The user opens a document of each kind
+    /// and writes its content through the commands of the app. The user then
+    /// invites the two peers into each, and names each document from the
+    /// home screen once it leaves it.
+    pub(crate) async fn seed(c: &Cast) -> Vec<Doc> {
+        let page = &c.me;
+        emulate(&page.browser, &DESKTOP, "light").await;
+        let mut docs = Vec::new();
+        for (kind, _) in DOCS {
+            page.open_new(kind).await;
+            let url = page
+                .browser
+                .script("return location.href;", json!([]))
+                .await
+                .as_str()
+                .expect("the address of the document")
+                .to_owned();
+            let mut centre = (0.0, 0.0);
+            match kind {
+                "prose" => seed_prose(page).await,
+                "trame" => seed_trame(page).await,
+                "toile" => centre = seed_toile(page).await,
+                _ => panic!("no application {kind}"),
+            }
+            invite(page, &c.names.bruno).await;
+            let invite_path = invite(page, &c.names.chloe).await;
+            rename(page, kind).await;
+            docs.push(Doc {
+                kind,
+                url,
+                invite: invite_path,
+                centre,
+            });
+        }
+        docs
+    }
+
+    /// Opens `doc` on the pages of the two peers, from the invite link, so
+    /// the user meets them in the document.
+    pub(crate) async fn join(c: &Cast, doc: &Doc) {
+        for peer in [&c.bruno, &c.chloe] {
+            peer.browser
+                .goto(&format!("{}{}", peer.origin, doc.invite))
+                .await;
+            peer.wait_canvas().await;
+        }
+    }
+
+    /// Opens `doc` on the user's page, at the zoom of the mockup for a board.
+    pub(crate) async fn open_doc(page: &Page, doc: &Doc) {
+        page.browser.goto(&doc.url).await;
+        page.wait_canvas().await;
+        if doc.kind == "toile" {
+            zoom_board(page).await;
+        }
     }
 
     /// The states of the mockup the shots take on each device: the selection,
@@ -576,43 +1207,129 @@ pub(crate) mod tests {
         "#mock .palette",
     ];
 
-    /// The recipe chrome-shots runs this test. Each application, theme,
+    /// The seed of the chrome screenshots lands what the mockup shows and the
+    /// app can hold (`CHROME-600` to `CHROME-605`).
+    #[tokio::test(flavor = "multi_thread")]
+    #[cfg_attr(
+        not(feature = "browser"),
+        ignore = "needs a build, chromedriver and the services; run just test-browser"
+    )]
+    async fn the_seed_holds_the_content_of_the_chrome_mockup() {
+        let c = cast(Names::fresh(), None).await;
+        // The seed renames each document, and waits until its card shows the
+        // name the rename sent.
+        let docs = seed(&c).await;
+        let page = &c.me;
+        for doc in &docs {
+            join(&c, doc).await;
+            open_doc(page, doc).await;
+            let avatar = page
+                .browser
+                .script(
+                    "const a = document.querySelector('.ambre-account-menu .ambre-avatar'); \
+                     return a && a.textContent;",
+                    json!([]),
+                )
+                .await;
+            assert_eq!(avatar.as_str(), Some("AL"), "the avatar on {}", doc.kind);
+            match doc.kind {
+                "prose" => {
+                    for figure in LETTER_FIGURES {
+                        assert!(counted(page, figure).await, "the letter counts {figure}");
+                    }
+                }
+                "trame" => {
+                    assert_eq!(tabs(page).await, SHEETS, "the tabs of the workbook");
+                    click_canvas(page, (170.0, 54.0)).await;
+                    for k in [RIGHT, RIGHT, DOWN, DOWN, DOWN] {
+                        chord(page, &[SHIFT], k).await;
+                    }
+                    // The panel names the range, and the number format of
+                    // its cells: the pattern of the workbook, which no
+                    // family of the panel names.
+                    page.browser
+                        .wait_for(
+                            "the panel of B2:D5",
+                            "const p = document.querySelector('.ambre-ctx-panel'); \
+                             return !!p && p.innerText.includes('B2:D5') \
+                               && p.innerText.includes('12 cells') \
+                               && p.innerText.includes('Custom');",
+                            STEP,
+                        )
+                        .await;
+                }
+                "toile" => {
+                    assert!(zoom_board(page).await, "the board at {BOARD_ZOOM}");
+                    select(page, "toile", true, 0, doc.centre).await;
+                    page.wait_announced("Rectangle").await;
+                    page.focus_canvas().await;
+                    chord(page, &[CONTROL], "a").await;
+                    page.wait_announced("7 elements selected").await;
+                }
+                other => panic!("no application {other}"),
+            }
+        }
+        // The two peers stand in the last document, so the user's share
+        // dialog lists them as members.
+        for name in [&c.names.bruno, &c.names.chloe] {
+            let name = Value::String(name.clone());
+            page.browser
+                .wait_for(
+                    &format!("{name} among the members"),
+                    &format!(
+                        "const i = document.querySelector('.ambre-share-member-name'); \
+                         if (!i || !i.checkVisibility()) {{ \
+                           document.querySelector('.ambre-header-end .ambre-primary-button').click(); \
+                           return false; }} \
+                         return [...document.querySelectorAll('.ambre-share-member-name')] \
+                           .some(e => e.textContent.includes({name}));"
+                    ),
+                    STEP,
+                )
+                .await;
+        }
+    }
+
+    /// The recipe chrome-shots runs this test. The seed writes to the
+    /// database that `SHOTS_DATABASE_URL` names. Each application, theme,
     /// device and state writes four files to the shots directory: the app
     /// shot, the render, the pair and the measures.
     #[tokio::test(flavor = "multi_thread")]
     #[ignore = "writes the chrome screenshots for a person; run just chrome-shots"]
     async fn write_the_chrome_shots() {
+        let database = std::env::var("SHOTS_DATABASE_URL").expect(
+            "SHOTS_DATABASE_URL names an empty database: run just chrome-shots, which makes one",
+        );
         let dir = shots_dir();
-        let page = Page::home(Arc::new(Relay::start().await)).await;
-        page.sign_in("Alice Martin").await;
-        emulate(&page.browser, &DESKTOP, "light").await;
-        let mut docs = Vec::new();
-        for kind in KINDS {
-            docs.push((kind, seed(&page, kind).await));
-        }
+        let c = cast(Names::mockup(), Some(database)).await;
+        let docs = seed(&c).await;
+        let page = &c.me;
         let mockup = open_mockup().await;
         let mut written = Vec::new();
-        for (kind, (url, words)) in docs {
-            page.browser.goto(&url).await;
-            page.wait_canvas().await;
-            if kind == "trame" {
-                show_import(&page).await;
-            }
+        for doc in &docs {
+            let kind = doc.kind;
+            join(&c, doc).await;
+            emulate(&page.browser, &DESKTOP, "light").await;
+            open_doc(page, doc).await;
+            let words = if kind == "prose" {
+                words_to_target(page).await
+            } else {
+                0
+            };
             for theme in ["light", "dark"] {
                 emulate(&page.browser, &DESKTOP, theme).await;
-                app_theme(&page, theme).await;
+                app_theme(page, theme).await;
                 for device in [&DESKTOP, &PHONE] {
                     emulate(&page.browser, device, theme).await;
                     // A board opens on the camera of its canvas, so each
                     // device opens the board again.
                     if kind == "toile" {
-                        page.browser.goto(&url).await;
-                        page.wait_canvas().await;
+                        open_doc(page, doc).await;
                     }
                     tokio::time::sleep(Duration::from_millis(1200)).await;
                     for (state, selected) in states(device, kind) {
-                        select(&page, kind, selected, words).await;
-                        let closest = open_over(&page, state).await;
+                        select(page, kind, selected, words, doc.centre).await;
+                        let closest = open_over(page, state).await;
                         tokio::time::sleep(Duration::from_millis(700)).await;
                         let app = capture(&page.browser, None).await;
                         let render =
@@ -633,7 +1350,7 @@ pub(crate) mod tests {
                         )
                         .expect("the measures written");
                         written.push(app_name);
-                        close_over(&page, state).await;
+                        close_over(page, state).await;
                     }
                 }
             }

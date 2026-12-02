@@ -114,13 +114,24 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-278` | `OBS` | The zoom menu of the page and of the grid MUST offer Fit to window, and that of the page a zoom to the selection while something is selected. | this spec section 2; `CHROME-271` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). The board alone fits its window, and the page frames no selection (`ambre-spec-zoom.md`) | unimplemented |
 | `CHROME-279` | `INV` | Fit to window MUST answer `Shift 1`, and the zoom to the selection `Shift 2`, in every application. | this spec section 3; `CHROME-271` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). No application binds either chord, so the menu shows none | unimplemented |
 
+### 1.9 The screenshots are seeded
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `CHROME-600` | `OBS` | The seed of the chrome screenshots MUST rename each document to the name the mockup gives it, through the rename of the home screen. | `ambre-spec-testing.md section 4`; `ambre-spec-launcher.md` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the card of each document shows `Letter to members`, `Budget 2027` or `Customer journey workshop` once the rename is sent | none | verified |
+| `CHROME-601` | `OBS` | The seed MUST sign in a user whose avatar reads the initials of the mockup avatar, `AL`. | `ambre-spec-testing.md section 4`; `PROFILE-002` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the avatar of the header reads `AL` in each document | none | verified |
+| `CHROME-602` | `OBS` | The seed MUST make the two peers of the mockup members of each document, and each peer MUST open it. | `ambre-spec-testing.md section 4`; `ambre-spec-presence.md` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, each peer opens each document from its invite link, and the share dialog of the user lists both | none | verified |
+| `CHROME-603` | `OBS` | The seeded letter MUST hold the page the mockup draws and the figures its status bar reads: 312 words on 2 pages. | `ambre-spec-testing.md section 4` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the status bar of the letter reads `312 words` and `2 pages` | none | verified |
+| `CHROME-604` | `OBS` | The seeded workbook MUST hold the tabs of the mockup in its order, `Expenses` first, its numbers under the format `#,##0`, and the `selection` state MUST select `B2:D5`. | `ambre-spec-testing.md section 4` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the tabs read `Expenses`, `Income` and `Summary`, and the panel of the selection the shots make names `B2:D5`, `12 cells` and the custom number format of the workbook | none | verified |
+| `CHROME-605` | `OBS` | The seeded board MUST show the shapes, the labels and the note of the mockup at its zoom of 75 %, and the `selection` state MUST select the rectangle `Discovery`. | `ambre-spec-testing.md section 4` | `ambre_belt::chrome_shots::tests::the_seed_holds_the_content_of_the_chrome_mockup` -- browser tier, the zoom chip reads `75 %`, the click of the shots selects a rectangle, and a selection of all counts the 7 elements the seed lands | none | verified |
+
 * **Budget.** none: the chrome renders in the DOM, off the frame loop, and
   `ambre-spec-budgets.md` budgets no chrome operation. What it does spend on the frame is the pause
   of `CHROME-011`, which saves rather than costs.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 49 `verified`, 6 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 55 `verified`, 6 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.

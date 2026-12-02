@@ -421,14 +421,17 @@ murmure-shots:
     SHOTS_DATABASE_URL="postgres://ambre:ambre@localhost:5432/ambre_shots" S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture murmure_shots::tests::write_the_murmure_shots
 
 # The shared chrome screenshots beside the mockup (`crates/ambre-belt/src/chrome_shots.rs`). No
-# CI job runs them. One member seeds a Prose letter, a Trame sheet and a Toile board with the
-# content of `research/mockups/shared-chrome.html` through the belt relay. Each application,
-# state, device and theme writes the app shot, the mockup render, the two side by side and the
-# measures of both into `target/chrome-shots`. The services must be up (`just services-up`).
+# CI job runs them. Three members seed the Prose letter, the Trame workbook and the Toile board of
+# `research/mockups/shared-chrome.html` through the belt relay, and the two peers stay in each
+# document while the user shoots it. The relay writes to `ambre_chrome_shots`, a database this
+# recipe empties first in the Postgres of `just services-up`: the names of the mockup are the same
+# on every run. Each application, state, device and theme writes the app shot, the mockup render,
+# the two side by side and the measures of both into `target/chrome-shots`.
 chrome-shots:
     trunk build --features dev-login,chrome-gallery
     cargo build -p ambre-server
-    S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture chrome_shots::tests::write_the_chrome_shots
+    docker compose exec -T postgres psql -q -U ambre -d ambre_dev -c 'DROP DATABASE IF EXISTS ambre_chrome_shots WITH (FORCE)' -c 'CREATE DATABASE ambre_chrome_shots'
+    SHOTS_DATABASE_URL="postgres://ambre:ambre@localhost:5432/ambre_chrome_shots" S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture chrome_shots::tests::write_the_chrome_shots
 
 # The seed of the phone stack (`ambre-spec-murmure-phone-measures.md section 3.2`). No CI
 # job runs it. A headless Chrome opens the stack at `SEED_ORIGIN`, by default
