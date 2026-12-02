@@ -692,7 +692,7 @@ fn the_board_creation_bar_holds_its_tools_and_its_embeds_alone() {
     root.remove();
 }
 
-/// `CHROME-475`, `CHROME-476`: a press on the picture runs its command and
+/// `CHROME-290`, `CHROME-291`: a press on the picture runs its command and
 /// arms no tool. The handler opens a picker of the pictures Prose offers, each
 /// one a type the board reads. A
 /// press on the ellipse arms the shape tool on an ellipse, and presses the
@@ -760,7 +760,7 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
     }
 }
 
-/// `CHROME-479`: the note of the board bar opens the note swatches. A pick
+/// `CHROME-294`: the note of the board bar opens the note swatches. A pick
 /// arms the note in that colour, presses the note and tints its strip.
 #[wasm_bindgen_test]
 async fn the_note_of_the_board_bar_opens_its_swatches() {

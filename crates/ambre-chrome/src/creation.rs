@@ -40,9 +40,9 @@ pub struct CreationSlot {
 /// The creation bar of a page. `table` is the whole table of the booted
 /// application, and the bar keeps its creation entries alone. `resolve` gives
 /// the glyph of a command. `armed` names the current mode, which reads pressed
-/// on the accent (`CHROME-471`). The bar draws one rule, before the command
+/// on the accent (`CHROME-286`). The bar draws one rule, before the command
 /// `rule_before` names, and no other: the mockup draws none in Prose and
-/// Trame (`CHROME-474`). A table that homes nothing in the bar lays out no
+/// Trame (`CHROME-289`). A table that homes nothing in the bar lays out no
 /// bar, and covers nothing.
 #[component]
 pub fn CreationBar(

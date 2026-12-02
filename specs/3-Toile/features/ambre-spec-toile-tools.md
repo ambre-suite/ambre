@@ -178,7 +178,7 @@ two.
 
 **The chords.** One bare key per tool, bound in the launcher keymap and refused while the pointer
 is in a text field (`TOILE-UI-040`). The modes of the mockup take its letters, and the three other
-tools take B, M and L (`CHROME-477`).
+tools take B, M and L (`CHROME-292`).
 
 **The cursor.** A note-shaped cursor arms the sticky tool, a crosshair the other creation tools, a
 grab hand the Hand tool, an arrow Select. Over a single selection it also follows the hovered handle.

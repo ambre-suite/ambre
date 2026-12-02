@@ -37,7 +37,7 @@ pub const TOOL_PEN: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool
 /// Shape drag-rect (defaults to a rectangle; the kind sub-option is a local
 /// palette signal folded into `CreateElement`, `toile-tools`).
 pub const TOOL_SHAPE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.shape");
-/// The shape tool on an ellipse (`CHROME-476`): the mockup draws the ellipse
+/// The shape tool on an ellipse (`CHROME-291`): the mockup draws the ellipse
 /// as a mode of its own, beside the rectangle.
 pub const TOOL_ELLIPSE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.ellipse");
 /// Connector (anchor to anchor).
@@ -57,7 +57,7 @@ pub const TOOL_LASER: StaticKey<Commands> = StaticKey::<Commands>::new("toile.to
 pub const TOOL_HAND: StaticKey<Commands> = StaticKey::<Commands>::new("toile.tool.hand");
 
 /// Every tool `StaticKey<Commands>`, in the order of the creation bar
-/// (`CHROME-473`). The launcher intercepts these ids (UI-only intents).
+/// (`CHROME-288`). The launcher intercepts these ids (UI-only intents).
 pub const TOOL_COMMANDS: &[StaticKey<Commands>] = &[
     TOOL_SELECT,
     TOOL_HAND,
@@ -97,7 +97,7 @@ pub fn tool_for_command(id: StaticKey<Commands>) -> Option<Tool> {
 /// The tool command that arms `tool`, whatever its sub-option. Any note colour
 /// names the one command. So does any shape kind but the ellipse, which has a
 /// mode of its own. The creation bar reads it to press one button
-/// (`toile-tools`, `CHROME-476`).
+/// (`toile-tools`, `CHROME-291`).
 #[must_use]
 pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
     if tool == Tool::Shape(ShapeKind::Ellipse) {
@@ -125,7 +125,7 @@ pub const STICKY_SWATCHES: &[Rgba] = &[
 ];
 
 /// Bind the bare-key tool chords into the launcher keymap. The letters are the
-/// mockup's (V/H/R/O/A/P/T/N, `CHROME-477`), then B, M and L for the three
+/// mockup's (V/H/R/O/A/P/T/N, `CHROME-292`), then B, M and L for the three
 /// tools it does not draw. `toile-tools` promises the palette click and the
 /// keyboard resolve to the same tool selection. The launcher guards them
 /// with [`is_editable_tag`] so a letter typed into an inline editor is not stolen.

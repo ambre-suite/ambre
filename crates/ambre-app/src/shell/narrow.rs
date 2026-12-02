@@ -417,7 +417,7 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
     edges
 }
 
-/// `CHROME-470`, `CHROME-471`, `CHROME-472`, `CHROME-474`: under the shell
+/// `CHROME-285`, `CHROME-286`, `CHROME-287`, `CHROME-289`: under the shell
 /// stylesheet each bar takes the sizes of the mockup. Prose marks text and
 /// Toile marks Select on the accent, and Trame marks no mode. Toile alone draws
 /// one rule, after the nine modes of the mockup.

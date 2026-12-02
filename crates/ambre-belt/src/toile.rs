@@ -382,7 +382,7 @@ pub(crate) mod tests {
 
         let (ox, oy) = second.canvas_origin().await;
         second.focus_canvas().await;
-        // The arrow takes `A`, the letter of the mockup (`CHROME-477`).
+        // The arrow takes `A`, the letter of the mockup (`CHROME-292`).
         second.browser.perform(json!([key("a")])).await;
         second
             .browser

@@ -101,7 +101,7 @@ impl CommandHandler for ToileHandler {
             // of the file only once its bytes are read.
             IMPORT_FILE => open_picker(Picker::Import, self.dropped, self.toasts),
             // The picture lands as an import does, in the middle of the
-            // viewport (`CHROME-475`).
+            // viewport (`CHROME-290`).
             INSERT_PICTURE => open_picker(Picker::Picture, self.dropped, self.toasts),
             EMBED_WEB => {
                 dialogs.embed_web_text.set(String::new());
@@ -180,7 +180,7 @@ pub fn import_dropped_file(
 }
 
 /// The two file pickers of the board: every format it imports, or the
-/// pictures alone that the creation bar asks for (`CHROME-475`).
+/// pictures alone that the creation bar asks for (`CHROME-290`).
 #[derive(Clone, Copy)]
 enum Picker {
     Import,

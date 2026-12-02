@@ -3,7 +3,7 @@
 // The board's creation bar (`toile-tools`, `CHROME-152`), wasm-only. The board
 // lays out the shared `ambre_chrome::CreationBar` over its own table. The nine
 // modes of the mockup come first, then a rule and what the mockup does not
-// draw (`CHROME-473`, `CHROME-474`). Exactly one tool reads pressed:
+// draw (`CHROME-288`, `CHROME-289`). Exactly one tool reads pressed:
 // the shared `RwSignal<Tool>` names it. A press on a tool arms it, and a
 // press on an embed runs its command.
 //

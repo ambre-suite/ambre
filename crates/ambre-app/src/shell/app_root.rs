@@ -50,7 +50,7 @@ pub(crate) fn palette_icon(
 /// The creation bar of a page of `kind`: the one shared bar, over the table of
 /// that application (`CHROME-152`, `CHROME-153`). The board arms its tools
 /// through it. Prose writes text as its one mode, so the bar marks it current;
-/// Trame has no mode, and marks none (`CHROME-472`). A page with no creation
+/// Trame has no mode, and marks none (`CHROME-287`). A page with no creation
 /// command lays out none.
 pub(crate) fn creation_bar(
     kind: DocType,

@@ -499,7 +499,7 @@ body {
 /* The creation bar (`CHROME-152`, `CHROME-153`): one bar of what a page can
    add, the same in Prose, Trame and Toile. It floats centred at the bottom of
    the content cell, so a context panel on either side covers none of it. The
-   sizes are the mockup's (`CHROME-470`): buttons of 36 px in a bar of 48 px.
+   sizes are the mockup's (`CHROME-285`): buttons of 36 px in a bar of 48 px.
    The radii take the nearest tokens, 12 px and 6 px for the 11 px and 7 px of
    the mockup: the token scale holds neither. */
 .ambre-creation-bar {
@@ -534,14 +534,14 @@ body {
 }
 
 /* The current mode sits on the accent itself, not its soft tint
-   (`CHROME-471`). */
+   (`CHROME-286`). */
 .ambre-creation-bar .ambre-icon-button[aria-pressed="true"] {
     background: var(--accent);
     color: var(--on-accent);
 }
 
 /* The one rule of the bar, before the board's tools the mockup does not draw
-   (`CHROME-474`). */
+   (`CHROME-289`). */
 .ambre-creation-bar .sep {
     width: 1px;
     height: var(--space-10);

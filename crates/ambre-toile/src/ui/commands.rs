@@ -202,7 +202,7 @@ mod tests {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
     }
 
-    /// `CHROME-473`, `CHROME-474`: the creation bar offers the nine modes of
+    /// `CHROME-288`, `CHROME-289`: the creation bar offers the nine modes of
     /// the mockup first, in its order and under its names. Then come the
     /// tools and the embeds the mockup does not draw.
     #[test]
