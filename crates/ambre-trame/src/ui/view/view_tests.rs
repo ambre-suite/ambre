@@ -754,7 +754,7 @@ fn the_panel_header_names_the_selection() {
     let mut rig = Rig::new();
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "A1");
-    assert_eq!(rig.view.selection_ref().subtitle(), "1 cell");
+    assert_eq!(rig.view.selection_ref().subtitle(), "nothing selected");
     let (b2, d5) = (
         CellPos::new(Pos::new(1), Pos::new(1)),
         CellPos::new(Pos::new(4), Pos::new(3)),
@@ -764,7 +764,7 @@ fn the_panel_header_names_the_selection() {
     rig.view.state.selection = range;
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "B2:D5");
-    assert_eq!(rig.view.selection_ref().subtitle(), "12 cells");
+    assert_eq!(rig.view.selection_ref().subtitle(), "B2:D5 \u{b7} 12 cells");
 }
 
 /// `CHROME-246`: the range bar shows over two cells or more, centred on the
@@ -1423,6 +1423,10 @@ fn a_wheel_delta_lands_once_and_keeps_its_remainder() {
     let page = (rig.view.state.canvas_height.get() / row) as u32;
     assert!(rig.wheel(1.0, 2, ModifierKeys::NONE));
     assert_eq!(rig.top(), 3 + page, "a page is a screen of rows");
+    // A page of pixels leaves the part of a row it did not fill; a fresh
+    // grid starts the pixel case from an empty remainder.
+    let mut rig = Rig::new();
+    rig.frame();
     let at = rig.top();
     assert!(rig.wheel(row * 1.5, 0, ModifierKeys::NONE));
     assert_eq!(rig.top(), at + 1, "a row and a half moves one row");

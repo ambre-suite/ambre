@@ -62,9 +62,9 @@ pub use logic::{
 
 /// The width of a column never resized, before the zoom. The Logic thread fills
 /// the viewport slice with it, and the UI lays out the columns past the slice.
-pub const COL_WIDTH: Px<Doc> = Px::<Doc>::new(80.0);
+pub const COL_WIDTH: Px<Doc> = Px::<Doc>::new(92.0);
 /// The height of a row never resized, before the zoom.
-pub const ROW_HEIGHT: Px<Doc> = Px::<Doc>::new(20.0);
+pub const ROW_HEIGHT: Px<Doc> = Px::<Doc>::new(26.0);
 /// The narrowest a resize leaves a column. The UI preview and the stored width
 /// clamp to the same value.
 pub const MIN_COL_WIDTH: Px<Doc> = Px::<Doc>::new(24.0);

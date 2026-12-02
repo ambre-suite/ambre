@@ -4,11 +4,16 @@
 // Pure, so the host tier reads it.
 //
 // The shape of the selection picks the sections, never its content
-// (`CHROME-253`). A lone cell shows the sheet first, then the cells, the rows
-// and columns, the sort and filter, and the print setup, folded first. A range
-// of two cells or more shows the cells first and no sheet. The docked format toolbar
-// left once the panel held its controls (`CHROME-159`). Find and replace has
-// no control here: the Edit menu, its chord and the palette reach it.
+// (`CHROME-253`). The sections and the titles are those of the shared chrome
+// mockup (`CHROME-530` to `CHROME-533`). A lone cell reads as nothing selected:
+// the sheet, its frozen panes, then the cells and the print setup, both
+// folded first. A range of two cells or more shows no sheet. It shows the
+// number, the cell, the rows and columns, the sort and filter and the
+// actions, then the print setup folded.
+//
+// The docked format toolbar left once the panel held its controls
+// (`CHROME-159`). Find and replace has no control here: the Edit menu, its
+// chord and the palette reach it.
 // ============================================================================
 
 use ambre_commands::{Property, Reach};
@@ -16,12 +21,21 @@ use ambre_core::{Commands, PanelSections, Properties, StaticKey};
 
 use super::commands as cmd;
 
-/// The sheet: its frozen panes.
+/// The sheet: its name.
 pub const SHEET: StaticKey<PanelSections> = StaticKey::new("trame.sheet");
+/// The rows and the columns of the sheet that stay in view.
+pub const FREEZE_PANES: StaticKey<PanelSections> = StaticKey::new("trame.freeze");
 /// The page setup the sheet prints on, folded the first time it shows.
 pub const PRINT: StaticKey<PanelSections> = StaticKey::new("trame.print");
-/// The style and the format of the selected cells.
+/// Every style and format control of the active cell, folded the first time
+/// it shows: a lone cell stays formattable.
 pub const CELLS: StaticKey<PanelSections> = StaticKey::new("trame.cells");
+/// The number format of a range and its decimals.
+pub const NUMBER: StaticKey<PanelSections> = StaticKey::new("trame.number");
+/// The font, the style, the fill, the borders and the alignment of a range.
+pub const CELL: StaticKey<PanelSections> = StaticKey::new("trame.cell");
+/// The merge of a range.
+pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("trame.actions");
 /// The rows and the columns of the selection.
 pub const ROWS_COLS: StaticKey<PanelSections> = StaticKey::new("trame.rows_cols");
 /// The sort and the filter of the selection.
@@ -51,8 +65,10 @@ pub const V_ALIGN: StaticKey<Properties> = StaticKey::new("trame.cell.v_align");
 pub const BORDERS: StaticKey<Properties> = StaticKey::new("trame.cell.borders");
 /// Whether a cell wraps its text.
 pub const WRAP: StaticKey<Properties> = StaticKey::new("trame.cell.wrap");
-/// The rows and the columns that stay in view.
-pub const FREEZE: StaticKey<Properties> = StaticKey::new("trame.sheet.freeze");
+/// The rows that stay in view.
+pub const FROZEN_ROWS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_rows");
+/// The columns that stay in view.
+pub const FROZEN_COLS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_cols");
 /// The name of the active sheet.
 pub const SHEET_NAME: StaticKey<Properties> = StaticKey::new("trame.sheet.name");
 /// The paper a sheet prints on.
@@ -86,18 +102,25 @@ properties! {
     V_ALIGN: V_ALIGN, "Vertical alignment", "Alignement vertical";
     BORDERS: BORDERS, "Borders", "Bordures";
     WRAP: WRAP, "Wrap text", "Renvoyer \u{e0} la ligne";
-    FREEZE: FREEZE, "Freeze", "Figer";
+    FROZEN_ROWS: FROZEN_ROWS, "Frozen rows", "Lignes fig\u{e9}es";
+    FROZEN_COLS: FROZEN_COLS, "Frozen columns", "Colonnes fig\u{e9}es";
     SHEET_NAME: SHEET_NAME, "Sheet name", "Nom de la feuille";
     PAPER: PAPER, "Paper", "Papier";
     ORIENTATION: ORIENTATION, "Orientation", "Orientation";
     MARGINS: MARGINS, "Margins", "Marges";
 }
 
-/// The sections the panel shows over a lone cell, in order.
-pub const SECTIONS: [StaticKey<PanelSections>; 5] = [SHEET, CELLS, ROWS_COLS, SORT_FILTER, PRINT];
+/// The sections the panel shows over a lone cell, in order (`CHROME-253`).
+pub const SECTIONS: [StaticKey<PanelSections>; 4] = [SHEET, FREEZE_PANES, CELLS, PRINT];
 
 /// The sections the panel shows over a range of two cells or more, in order.
-pub const RANGE_SECTIONS: [StaticKey<PanelSections>; 4] = [CELLS, ROWS_COLS, SORT_FILTER, PRINT];
+pub const RANGE_SECTIONS: [StaticKey<PanelSections>; 6] =
+    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, ACTIONS, PRINT];
+
+/// The sections that start folded the first time they show: the mockup
+/// draws neither, and each keeps a control no other home holds
+/// (`CHROME-225`, `CHROME-534`).
+pub const FOLDED_FIRST: [StaticKey<PanelSections>; 2] = [CELLS, PRINT];
 
 /// The shape of the selection, which picks the sections (`CHROME-253`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -127,6 +150,21 @@ impl SelectionShape {
         match self {
             Self::Cell => &SECTIONS,
             Self::Range => &RANGE_SECTIONS,
+        }
+    }
+
+    /// The title of the panel: the sheet named in quotes over a lone cell,
+    /// `Cells` over a range, as the mockup heads them (`CHROME-530`,
+    /// `CHROME-532`).
+    #[must_use]
+    pub fn title(self, sheet: &str) -> String {
+        match self {
+            Self::Cell => ambre_commands::trf!(
+                "Sheet \u{201c}{}\u{201d}",
+                "Feuille \u{ab}\u{a0}{}\u{a0}\u{bb}",
+                sheet
+            ),
+            Self::Range => ambre_commands::tr!("Cells", "Cellules").to_owned(),
         }
     }
 }
@@ -168,13 +206,22 @@ impl Default for PanelSelection {
 }
 
 impl PanelSelection {
-    /// The subtitle of the panel: the cells the selection spans, such as
-    /// "12 cells" (`CHROME-241`). A sheet always has an active cell, so a
-    /// sheet never reads as nothing selected.
+    /// The subtitle of the panel (`CHROME-531`, `CHROME-533`). A lone cell
+    /// reads as nothing selected, as the mockup's cursor does. A range reads
+    /// its reference and the cells it spans, such as `B2:D5 \u{b7} 12 cells`.
     #[must_use]
     pub fn subtitle(&self) -> String {
-        let n = self.cells.get();
-        format!("{n} {}", if n == 1 { "cell" } else { "cells" })
+        match SelectionShape::of(&self.reference) {
+            SelectionShape::Cell => ambre_commands::NOTHING_SELECTED.to_owned(),
+            SelectionShape::Range => {
+                let n = self.cells.get();
+                format!(
+                    "{} \u{b7} {n} {}",
+                    self.reference.as_str(),
+                    if n == 1 { "cell" } else { "cells" }
+                )
+            }
+        }
     }
 }
 
@@ -188,10 +235,14 @@ pub struct ActiveSheet {
     pub frozen: crate::message::FrozenPane,
 }
 
-/// The choices of the freeze list of the sheet section, in order: no pane,
-/// the rows through the active cell, the columns through it.
-pub const FREEZE_COMMANDS: [StaticKey<Commands>; 3] =
-    [cmd::UNFREEZE, cmd::FREEZE_ROWS, cmd::FREEZE_COLS];
+/// The choices of the rows list of the freeze section, in order: no pane,
+/// then the rows through the active cell. The one unfreeze command clears
+/// both axes, as the context menu's does (`CHROME-535`).
+pub const FROZEN_ROWS_COMMANDS: [StaticKey<Commands>; 2] = [cmd::UNFREEZE, cmd::FREEZE_ROWS];
+
+/// The choices of the columns list of the freeze section, in order: no
+/// pane, then the columns through the active cell.
+pub const FROZEN_COLS_COMMANDS: [StaticKey<Commands>; 2] = [cmd::UNFREEZE, cmd::FREEZE_COLS];
 
 /// The choices of the paper list of the print section, in order.
 pub const PAPER_COMMANDS: [StaticKey<Commands>; 4] = [
@@ -225,15 +276,23 @@ pub const SHEET_COMMANDS: [StaticKey<Commands>; 12] = [
     cmd::MARGINS_WIDE,
 ];
 
-/// The choice of the freeze list that `pane` reads: none, the rows, or the
-/// columns. `None` when both axes freeze, which no single choice names.
+/// The choice of the rows list that `pane` reads: none, or the rows.
 #[must_use]
-pub fn freeze_choice(pane: crate::message::FrozenPane) -> Option<StaticKey<Commands>> {
-    match (pane.rows.is_zero(), pane.cols.is_zero()) {
-        (true, true) => Some(cmd::UNFREEZE),
-        (false, true) => Some(cmd::FREEZE_ROWS),
-        (true, false) => Some(cmd::FREEZE_COLS),
-        (false, false) => None,
+pub fn frozen_rows_choice(pane: crate::message::FrozenPane) -> StaticKey<Commands> {
+    if pane.rows.is_zero() {
+        cmd::UNFREEZE
+    } else {
+        cmd::FREEZE_ROWS
+    }
+}
+
+/// The choice of the columns list that `pane` reads: none, or the columns.
+#[must_use]
+pub fn frozen_cols_choice(pane: crate::message::FrozenPane) -> StaticKey<Commands> {
+    if pane.cols.is_zero() {
+        cmd::UNFREEZE
+    } else {
+        cmd::FREEZE_COLS
     }
 }
 
@@ -294,16 +353,16 @@ pub const SORT_FILTER_COMMANDS: [StaticKey<Commands>; 7] = [
 ];
 
 /// The entries of the range bar over a selection of two cells or more, in
-/// order (`CHROME-246`). Each one is a control of the context panel
-/// (`CHROME-208`). The bar shows unmerge in place of merge on a merged cell.
-pub const BAR: [Reach; 7] = [
+/// order: those of the mockup's range bar (`CHROME-246`). Each one is a
+/// control of the context panel (`CHROME-208`). The bar shows unmerge in
+/// place of merge on a merged cell.
+pub const BAR: [Reach; 6] = [
     Reach::Command(cmd::BOLD),
     Reach::Property(FILL),
     Reach::Property(NUMBER_FORMAT),
     Reach::Command(cmd::MERGE),
     Reach::Command(cmd::UNMERGE),
     Reach::Command(cmd::SORT_RANGE_ASC),
-    Reach::Command(cmd::SORT_RANGE_DESC),
 ];
 
 #[cfg(test)]
@@ -314,17 +373,23 @@ mod tests {
     fn each_list_reads_the_setup_it_writes() {
         use crate::message::{FrozenPane, PageMargins, PageOrientation, PaperSize};
         use ambre_core::index::Len;
-        assert_eq!(freeze_choice(FrozenPane::NONE), Some(cmd::UNFREEZE));
+        assert_eq!(frozen_rows_choice(FrozenPane::NONE), cmd::UNFREEZE);
+        assert_eq!(frozen_cols_choice(FrozenPane::NONE), cmd::UNFREEZE);
         let rows = FrozenPane {
             rows: Len::new(2),
             ..FrozenPane::NONE
         };
-        assert_eq!(freeze_choice(rows), Some(cmd::FREEZE_ROWS));
+        assert_eq!(frozen_rows_choice(rows), cmd::FREEZE_ROWS);
+        assert_eq!(frozen_cols_choice(rows), cmd::UNFREEZE);
         let both = FrozenPane {
             cols: Len::new(1),
             ..rows
         };
-        assert_eq!(freeze_choice(both), None, "no one choice names both axes");
+        assert_eq!(
+            (frozen_rows_choice(both), frozen_cols_choice(both)),
+            (cmd::FREEZE_ROWS, cmd::FREEZE_COLS),
+            "each list reads its axis"
+        );
         assert_eq!(paper_choice(PaperSize::Letter), cmd::PAPER_LETTER);
         assert_eq!(
             orientation_choice(PageOrientation::Landscape),
@@ -337,21 +402,50 @@ mod tests {
         );
     }
 
-    /// `CHROME-253`: a lone cell shows the sheet first and keeps the cells; a
-    /// range shows the cells first and no sheet. The content never decides.
+    /// `CHROME-253`: a lone cell shows the sheet and its frozen panes, then
+    /// the cells and the print folded. A range shows the sections of the
+    /// mockup's cells and no sheet. The content never decides.
     #[test]
     fn the_shape_of_the_selection_picks_the_sections() {
         let cell = SelectionShape::of(&ambre_core::Validated::new("B2"));
         assert_eq!(cell, SelectionShape::Cell);
-        assert_eq!(cell.sections().first(), Some(&SHEET));
+        assert_eq!(cell.sections(), [SHEET, FREEZE_PANES, CELLS, PRINT]);
         assert!(
-            cell.sections().contains(&CELLS),
-            "a lone cell stays formattable"
+            FOLDED_FIRST.contains(&CELLS),
+            "a lone cell stays formattable, folded"
         );
         let range = SelectionShape::of(&ambre_core::Validated::new("B2:D5"));
         assert_eq!(range, SelectionShape::Range);
-        assert_eq!(range.sections().first(), Some(&CELLS));
+        assert_eq!(
+            range.sections(),
+            [NUMBER, CELL, ROWS_COLS, SORT_FILTER, ACTIONS, PRINT]
+        );
         assert!(!range.sections().contains(&SHEET));
+    }
+
+    /// `CHROME-530` to `CHROME-533`: over a lone cell, the head reads the
+    /// sheet in quotes and nothing selected. Over a range, it reads `Cells`,
+    /// and its reference and its count under it.
+    #[test]
+    fn the_head_reads_the_sheet_or_the_cells_as_the_mockup_does() {
+        let cell = PanelSelection {
+            reference: ambre_core::Validated::new("B2"),
+            cells: ambre_core::Count::new(1),
+        };
+        assert_eq!(
+            SelectionShape::of(&cell.reference).title("Expenses"),
+            "Sheet \u{201c}Expenses\u{201d}"
+        );
+        assert_eq!(cell.subtitle(), "nothing selected");
+        let range = PanelSelection {
+            reference: ambre_core::Validated::new("B2:D5"),
+            cells: ambre_core::Count::new(12),
+        };
+        assert_eq!(
+            SelectionShape::of(&range.reference).title("Expenses"),
+            "Cells"
+        );
+        assert_eq!(range.subtitle(), "B2:D5 \u{b7} 12 cells");
     }
 
     /// Find and replace has no control in the panel: the Edit menu, its chord

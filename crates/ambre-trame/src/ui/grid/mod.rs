@@ -35,10 +35,10 @@ mod geometry;
 mod state;
 
 /// Height of the column-letter strip at zoom 1.
-pub const HEADER_HEIGHT: Px<Surface> = Px::<Surface>::new(24.0);
+pub const HEADER_HEIGHT: Px<Surface> = Px::<Surface>::new(26.0);
 
 /// Width of the row-number strip at zoom 1.
-pub const HEADER_WIDTH: Px<Surface> = Px::<Surface>::new(50.0);
+pub const HEADER_WIDTH: Px<Surface> = Px::<Surface>::new(40.0);
 
 pub use crate::{
     COL_WIDTH, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,

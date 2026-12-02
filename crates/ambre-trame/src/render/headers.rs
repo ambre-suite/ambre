@@ -259,7 +259,7 @@ pub fn draw_row_headers_on<S: DrawSurface>(
             font_cx,
             &label,
             ambre_canvas::Look {
-                align: Alignment::End,
+                align: Alignment::Center,
                 ..ambre_canvas::Look::body(
                     HEADER_SIZE.zoomed(layout.zoom),
                     Px::<View>::new(max_width),

@@ -165,12 +165,17 @@ pub fn ColourField<C: PickedColour>(
     /// Lay out the common colours inline, before the picker.
     #[prop(optional)]
     layout: ColourLayout,
+    /// The colours of the inline row, the shared ones by default. An
+    /// application whose mockup draws its own row hands it here.
+    #[prop(default = &crate::color::INLINE)]
+    palette: &'static [crate::color::InlineColour],
 ) -> impl IntoView {
     // The picker edits a signal of its own; a reading seeds it.
     let current = RwSignal::new(value.get_untracked().uniform().flatten());
     Effect::new(move |_| current.set(value.get().uniform().flatten()));
     let inline = (layout == ColourLayout::Swatches).then(|| {
         swatch_row(
+            palette,
             reset_label,
             Signal::derive(move || current.get().map(C::as_rgba)),
             Callback::new(move |c: Option<ambre_core::Rgba>| on_write.run(c.map(C::from_rgba))),
@@ -205,15 +210,16 @@ pub enum ColourLayout {
 }
 
 /// The inline swatches of a colour field: no colour first, then each colour
-/// of [`INLINE`](crate::color::INLINE). One copy of the view serves every
-/// packing, which the caller converts.
+/// of `palette`. One copy of the view serves every packing, which the caller
+/// converts.
 fn swatch_row(
+    palette: &'static [crate::color::InlineColour],
     none_label: &'static str,
     current: Signal<Option<ambre_core::Rgba>>,
     on_pick: Callback<Option<ambre_core::Rgba>>,
 ) -> AnyView {
     let choices = std::iter::once((none_label, None, None)).chain(
-        crate::color::INLINE
+        palette
             .iter()
             .map(|&(name, css, c)| (ambre_commands::shown(&name), Some(css), Some(c))),
     );

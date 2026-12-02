@@ -590,16 +590,18 @@ mod tests {
         CellRect::spanning(CellPos::ORIGIN, CellPos::new(row(rows - 1), col(cols - 1)))
     }
 
-    /// The axes of a sheet with default sizes, but for `widths`, `heights`
-    /// and `hidden`.
+    /// The axes of a sheet whose columns default to 80 px and rows to 20 px,
+    /// but for `widths`, `heights` and `hidden`. The cases below derive their
+    /// breaks from these figures. The pagination reads the defaults it is
+    /// handed, so the cases hold whatever the grid draws.
     fn axes<'a>(
         widths: &'a HashMap<Pos<Col>, Px<Doc>>,
         heights: &'a HashMap<Pos<Row>, Px<Doc>>,
         hidden: &'a [Pos<Row>],
     ) -> SheetAxes<'a> {
         SheetAxes {
-            col_width: COL_WIDTH,
-            row_height: ROW_HEIGHT,
+            col_width: Px::<Doc>::new(80.0),
+            row_height: Px::<Doc>::new(20.0),
             col_widths: widths,
             row_heights: heights,
             hidden_rows: hidden,
@@ -831,7 +833,7 @@ mod tests {
     /// over once, and a module that did not run fails the export.
     #[test]
     fn the_last_page_owes_its_write_to_the_converter_thread() {
-        let mut state = sheet(120, 1, |r, _| format!("r{r}"));
+        let mut state = sheet(100, 1, |r, _| format!("r{r}"));
         let mut font_cx = shipped_font_context();
         let converter = converter();
         state
@@ -886,12 +888,13 @@ mod tests {
         ));
     }
 
-    /// `TRAME-IO-074`, `TRAME-IO-076`: a column of 120 labels prints on three
+    /// `TRAME-IO-074`, `TRAME-IO-076`: a column of 100 labels prints on three
     /// pages, one slice each. The second and the third page start with the
-    /// repeated first row, then their own first row.
+    /// repeated first row, then their own first row. A page holds 39 rows of
+    /// the default height, and 38 under the repeated row.
     #[test]
     fn the_repeated_row_heads_each_printed_page() {
-        let mut state = sheet(120, 1, |r, _| format!("r{r}"));
+        let mut state = sheet(100, 1, |r, _| format!("r{r}"));
         let mut font_cx = shipped_font_context();
         let (outcomes, file) = export(
             &mut state,
@@ -901,12 +904,12 @@ mod tests {
         assert_eq!(outcomes.len(), 3, "one page per slice");
         let pages = page_words(&file);
         let heads: Vec<&[String]> = pages.iter().map(|p| &p[..2]).collect();
-        assert_eq!(heads, [["r0", "r1"], ["r0", "r51"], ["r0", "r101"]]);
-        assert_eq!(pages[2].last().map(String::as_str), Some("r119"));
+        assert_eq!(heads, [["r0", "r1"], ["r0", "r39"], ["r0", "r77"]]);
+        assert_eq!(pages[2].last().map(String::as_str), Some("r99"));
     }
 
     /// `TRAME-IO-072`, `TRAME-IO-077`: twelve labelled columns print on two
-    /// pages at their size, the break after the eighth column. Each label
+    /// pages at their size, the break after the seventh column. Each label
     /// reads back whole, on one page.
     #[test]
     fn a_wide_row_breaks_at_a_column_edge() {
@@ -921,7 +924,7 @@ mod tests {
         let label = |range: std::ops::Range<u32>| -> Vec<String> {
             range.map(|c| format!("c{c}")).collect()
         };
-        assert_eq!(pages, [label(0..8), label(8..12)]);
+        assert_eq!(pages, [label(0..7), label(7..12)]);
         // Fit to width puts the twelve columns on one page.
         let (_, fitted) = export(
             &mut state,

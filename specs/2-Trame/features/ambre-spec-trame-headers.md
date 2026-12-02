@@ -27,6 +27,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-122` | `OBS` | The header of the active row MUST be marked. | this spec section 3 | `ambre_trame::render::tests::row_headers_draw_active_tint` -- one tint, over the active row alone | none | verified |
 | `TRAME-UI-046` | `OBS` | A header under the pointer MUST be marked as reachable, unless it already carries the active mark. | this spec section 3 | `ambre_trame::render::tests::col_headers_draw_hover_tint`; `::row_headers_draw_hover_tint`; `::row_headers_draw_corner_hover_tint` -- the mark on both strips and the corner; `::col_headers_skip_hover_tint_on_active_column` -- the exception on the column strip alone | none | verified |
 | `TRAME-UI-047` | `OBS` | A whole-axis selection MUST be visible in the strip, since no rectangle bounds it on screen. | this spec section 3 | `ambre_trame::ui::renderer::tests::a_whole_axis_selection_tints_its_strip` -- a column band and a row band | none | verified |
+| `TRAME-UI-402` | `OBS` | At zoom 1, the row-number strip MUST take 40 CSS pixels, as the shared chrome mockup draws it. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the width of the strip and the left edge of B2 | none | verified |
+| `TRAME-UI-403` | `OBS` | At zoom 1, the column-letter strip MUST take 26 CSS pixels, as the shared chrome mockup draws it. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the height of the strip and the top edge of B2 | none | verified |
 
 ### 1.2 Insert from a boundary
 
@@ -39,7 +41,7 @@ status values are normative in `ambre-spec-template.md`.
   the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the strips are view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path.
-* **Verification.** 9 `verified`, 1 `unimplemented`. What holds is both strips: their labels, the
+* **Verification.** 11 `verified`, 1 `unimplemented`. What holds is both strips: their labels, the
   tint that marks the active line, and the tint of a whole-axis selection. The insert gesture is
   driven from a click on each strip to the command it sends. What is open is the mark on every
   header the selection spans (`TRAME-UI-187`). The strips reach a band selection

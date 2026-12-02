@@ -681,34 +681,53 @@ body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239aa0a6'%3E%3Cpath d='M11.178 19.569a.998.998 0 0 0 1.644 0l9-13A.999.999 0 0 0 21 5H3a1.002 1.002 0 0 0-.822 1.569l9 14z'/%3E%3C/svg%3E");
 }
 
-/* Formula bar: name box (cell reference) + editable input. */
+/* Formula bar: the name box, an italic `fx`, then the editable content, as
+   the `.formula` row of the shared chrome mockup draws them (`TRAME-UI-404` to
+   `TRAME-UI-407`). The row is 32 px with its border; the content and the name
+   box take the platform's monospace face, as the chrome loads no web face. */
 .ambre-formulabar {
     display: flex;
     align-items: center;
-    height: var(--control);
+    gap: var(--space-4);
+    box-sizing: border-box;
+    height: var(--control-lg);
+    padding: 0 var(--space-5);
     background: var(--surface);
     border-bottom: 1px solid var(--border);
+    font-family: ui-monospace, monospace;
+    font-size: var(--font-ui);
 }
 
 .ambre-formulabar .name-box {
-    width: 64px;
+    box-sizing: border-box;
+    width: 78px;
     flex-shrink: 0;
-    text-align: center;
-    font-size: var(--font-xs);
     color: var(--text-dim);
     border-right: 1px solid var(--border);
-    padding: 0 var(--space-2);
-    line-height: 26px;
+    padding-right: var(--space-4);
+    user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The `fx` mark: italic, faint, in the serif of the mockup's page face. It
+   says what the field holds and takes no click. */
+.ambre-formulabar .formula-fx {
+    flex-shrink: 0;
+    font-family: Georgia, serif;
+    font-style: italic;
+    color: var(--text-faint);
     user-select: none;
 }
 
 .ambre-formulabar .formula-input {
     flex: 1;
+    align-self: stretch;
     border: none;
-    background: var(--bg);
-    font-size: var(--font-ui);
-    font-family: inherit;
-    padding: 0 var(--space-4);
+    background: transparent;
+    font: inherit;
+    padding: 0;
     outline: none;
     color: var(--text);
     min-width: 0;

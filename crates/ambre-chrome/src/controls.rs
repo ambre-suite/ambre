@@ -450,6 +450,11 @@ pub fn Select(
     #[prop(into, default = Signal::stored("Mixed".to_owned()))] placeholder: Signal<String>,
     #[prop(optional)] reach: Option<Reach>,
     #[prop(optional)] size: ControlSize,
+    /// A trigger that names the list instead of its current choice, as a
+    /// menu button of a floating bar does, with its glyph. The list still
+    /// marks the current choice (`CHROME-246`).
+    #[prop(default = None)]
+    caption: Option<(icondata::Icon, String)>,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
     let at = RwSignal::new(None::<Point<Px<Css>>>);
@@ -563,8 +568,14 @@ pub fn Select(
         }
     };
     let current_face = current.clone();
-    let shown = move || current().map_or_else(|| placeholder.get(), |c| c.label);
+    let caption_text = caption.as_ref().map(|(_, text)| text.clone());
+    let shown = move || {
+        caption_text
+            .clone()
+            .unwrap_or_else(|| current().map_or_else(|| placeholder.get(), |c| c.label))
+    };
     let shown_face = move || current_face().and_then(|c| c.face);
+    let caption_icon = caption.map(|(icon, _)| view! { <Icon icon=icon /> });
     let rows = choices
         .into_iter()
         .enumerate()
@@ -608,6 +619,7 @@ pub fn Select(
                 }
                 on:keydown=on_trigger_key
             >
+                {caption_icon}
                 <span class="ambre-select-value" style:font-family=shown_face>
                     {shown}
                 </span>
