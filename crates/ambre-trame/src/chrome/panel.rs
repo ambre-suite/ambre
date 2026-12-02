@@ -13,9 +13,11 @@
 
 use crate::message::{DecimalsStep, StylePatch};
 use ambre_chrome::commands::Reach;
+use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    Availability, ChoiceRow, ChoiceView, CommandButton, Field, FontSizeSelect, IconButton,
-    Labelled, PanelContent, PanelSection, Pressed, Row, SegmentBar, Select,
+    Availability, ChoiceRow, ChoiceView, ColourField, ColourLayout, CommandButton, Field,
+    FontSizeSelect, IconButton, Labelled, PanelContent, PanelSection, Pressed, Row, SegmentBar,
+    Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -121,8 +123,14 @@ fn run_place(
 }
 
 /// The number format list of the cells, which the panel and the range bar
-/// share: one copy of the view serves both (`CHROME-246`).
-pub(super) fn number_format(style: StyleState, on_style: Callback<StylePatch>) -> AnyView {
+/// share: one copy of the view serves both (`CHROME-246`). The panel shows
+/// the current format; the bar names the list, as the mockup's `Format`
+/// button does (`caption`).
+pub(super) fn number_format(
+    style: StyleState,
+    on_style: Callback<StylePatch>,
+    caption: Option<(icondata::Icon, String)>,
+) -> AnyView {
     let selected = Signal::derive(move || {
         let format = style.format.get();
         NUMBER_FORMATS
@@ -146,6 +154,7 @@ pub(super) fn number_format(style: StyleState, on_style: Callback<StylePatch>) -
             on_pick=pick
             placeholder=ambre_commands::tr!("Custom", "Personnalis\u{e9}")
             reach=Reach::Property(panel::NUMBER_FORMAT)
+            caption=caption
         />
     }
     .into_any()
@@ -172,6 +181,31 @@ pub(super) fn fill(
         </span>
     }
     .into_any()
+}
+
+/// The fills the cell section offers inline after no fill: the three of the
+/// mockup's fill row (`CHROME-538`).
+const FILLS: [ambre_chrome::InlineColour; 3] = [
+    (
+        ambre_commands::words!("Peach", "P\u{ea}che"),
+        "#fbe7d2",
+        Rgb::from_bits(0xfb_e7d2),
+    ),
+    (
+        ambre_commands::words!("Light blue", "Bleu clair"),
+        "#dbe9f7",
+        Rgb::from_bits(0xdb_e9f7),
+    ),
+    (
+        ambre_commands::words!("Light green", "Vert clair"),
+        "#dff0e3",
+        Rgb::from_bits(0xdf_f0e3),
+    ),
+];
+
+/// The property `id`, as the panel describes it.
+fn property(id: StaticKey<ambre_core::Properties>) -> Option<&'static ambre_commands::Property> {
+    panel::PROPERTIES.iter().find(|p| p.id == id)
 }
 
 /// The title and the sections of the sheet's context panel.
@@ -234,17 +268,37 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     }
                 />
             </Field>
-            <Field label=title(panel::FREEZE)>
+        }
+        .into_any()
+    };
+
+    // The rows and the columns that stay in view, one list each, as the
+    // mockup's freeze section lays them (`CHROME-226`, `CHROME-535`).
+    let freeze_section = move || {
+        let none = ambre_commands::tr!("None", "Aucun");
+        view! {
+            <Field label=ambre_commands::tr!("Rows", "Lignes")>
                 <Select
-                    label=label(panel::FREEZE)
+                    label=label(panel::FROZEN_ROWS)
                     choices=command_choices(
-                        &panel::FREEZE_COMMANDS,
-                        &[ambre_commands::tr!("None", "Aucun"), ambre_commands::tr!("Up to this row", "Jusqu'\u{e0} cette ligne"), ambre_commands::tr!("Up to this column", "Jusqu'\u{e0} cette colonne")],
+                        &panel::FROZEN_ROWS_COMMANDS,
+                        &[none, ambre_commands::tr!("Up to this row", "Jusqu'\u{e0} cette ligne")],
                     )
-                    selected=place(&panel::FREEZE_COMMANDS, |s| panel::freeze_choice(s.frozen))
-                    on_pick=run_place(&panel::FREEZE_COMMANDS, on_command)
-                    placeholder=ambre_commands::tr!("Rows and columns", "Lignes et colonnes")
-                    reach=Reach::Property(panel::FREEZE)
+                    selected=place(&panel::FROZEN_ROWS_COMMANDS, |s| Some(panel::frozen_rows_choice(s.frozen)))
+                    on_pick=run_place(&panel::FROZEN_ROWS_COMMANDS, on_command)
+                    reach=Reach::Property(panel::FROZEN_ROWS)
+                />
+            </Field>
+            <Field label=ambre_commands::tr!("Columns", "Colonnes")>
+                <Select
+                    label=label(panel::FROZEN_COLS)
+                    choices=command_choices(
+                        &panel::FROZEN_COLS_COMMANDS,
+                        &[none, ambre_commands::tr!("Up to this column", "Jusqu'\u{e0} cette colonne")],
+                    )
+                    selected=place(&panel::FROZEN_COLS_COMMANDS, |s| Some(panel::frozen_cols_choice(s.frozen)))
+                    on_pick=run_place(&panel::FROZEN_COLS_COMMANDS, on_command)
+                    reach=Reach::Property(panel::FROZEN_COLS)
                 />
             </Field>
         }
@@ -288,13 +342,8 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         .into_any()
     };
 
-    let cells = move || {
-        let toggle = move |id, pressed: Signal<Pressed>| {
-            ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-                let icon = c.icon.and_then(super::icons::resolve);
-                view! { <CommandButton command=c icon=icon on_command=on_command pressed=Some(pressed) /> }
-            })
-        };
+    // The number format and its decimals: the mockup's number section.
+    let number_section = move || {
         let decimals = Signal::derive(move || {
             if style.format.get().has_decimals() {
                 Availability::Enabled
@@ -302,22 +351,8 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 Availability::Disabled
             }
         });
-        let h_place = Signal::derive(move || {
-            let at = style.h_align.get();
-            H_ALIGNS
-                .iter()
-                .position(|(a, _, _)| *a == at)
-                .map(Pos::<ChoiceRow>::from_usize)
-        });
-        let v_place = Signal::derive(move || {
-            let at = style.v_align.get();
-            V_ALIGNS
-                .iter()
-                .position(|(a, _, _)| *a == at)
-                .map(Pos::<ChoiceRow>::from_usize)
-        });
         view! {
-            <Field label=ambre_commands::tr!("Number", "Nombre")>{number_format(style, on_style)}</Field>
+            <Field label=ambre_commands::tr!("Format", "Format")>{number_format(style, on_style, None)}</Field>
             <Field label=title(panel::DECIMALS)>
                 <span class="ambre-kit-control" data-reach=reach(panel::DECIMALS)>
                     <IconButton
@@ -334,12 +369,41 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     />
                 </span>
             </Field>
+        }
+        .into_any()
+    };
+
+    // The font, the style, the fill, the borders and the alignment: the
+    // mockup's cell section, in its order (`CHROME-536`, `CHROME-537`,
+    // `CHROME-546`). The text colour joins the style. The vertical alignment
+    // and the wrap take a row of their own: the mockup draws neither, and the
+    // panel is their one home.
+    let cell_section = move || {
+        let toggle = move |id, pressed: Signal<Pressed>| {
+            ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
+                let icon = c.icon.and_then(super::icons::resolve);
+                view! { <CommandButton command=c icon=icon on_command=on_command pressed=Some(pressed) /> }
+            })
+        };
+        let h_place = Signal::derive(move || {
+            let at = style.h_align.get();
+            H_ALIGNS
+                .iter()
+                .position(|(a, _, _)| *a == at)
+                .map(Pos::<ChoiceRow>::from_usize)
+        });
+        let v_place = Signal::derive(move || {
+            let at = style.v_align.get();
+            V_ALIGNS
+                .iter()
+                .position(|(a, _, _)| *a == at)
+                .map(Pos::<ChoiceRow>::from_usize)
+        });
+        view! {
             <Field label=title(panel::FONT)>
                 <span class="ambre-kit-control" data-reach=reach(panel::FONT)>
                     <FontPopover style=style on_style=on_style />
                 </span>
-            </Field>
-            <Field label=title(panel::SIZE)>
                 <span class="ambre-kit-control" data-reach=reach(panel::SIZE)>
                     <FontSizeSelect
                         current=Signal::derive(move || style.size.get())
@@ -375,8 +439,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         }))
                     />
                 </span>
-            </Field>
-            <Field label=ambre_commands::tr!("Colours", "Couleurs")>
                 <span class="ambre-kit-control" data-reach=reach(panel::TEXT_COLOUR)>
                     <ColorPopover
                         title=label(panel::TEXT_COLOUR)
@@ -389,9 +451,31 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         })
                     />
                 </span>
-                {fill(style, theme, on_style)}
             </Field>
-            <Field label=ambre_commands::tr!("Horizontal", "Horizontal")>
+            // The common fills inline, then the picker, as the mockup's fill
+            // row lays them (`CHROME-538`).
+            <Field label=ambre_commands::tr!("Fill", "Remplissage")>
+                {property(panel::FILL).map(|fill_property| view! {
+                <ColourField
+                    property=fill_property
+                    icon=icondata::BiColorFillSolid
+                    value=Signal::derive(move || Reading::Uniform(style.bg.get()))
+                    default=Signal::derive(move || theme_bg_default(theme.get()))
+                    reset_label=ambre_commands::tr!("No fill (transparent)", "Aucun remplissage (transparent)")
+                    on_write=Callback::new(move |bg: Option<Rgb>| {
+                        on_style.run(StylePatch { bg: Some(bg), ..Default::default() })
+                    })
+                    layout=ColourLayout::Swatches
+                    palette=&FILLS
+                />
+                })}
+            </Field>
+            <Field label=title(panel::BORDERS)>
+                <span class="ambre-kit-control" data-reach=reach(panel::BORDERS)>
+                    <BordersPopover style=style on_style=on_style />
+                </span>
+            </Field>
+            <Field label=ambre_commands::tr!("Alignment", "Alignement")>
                 <SegmentBar
                     label=label(panel::H_ALIGN)
                     choices=H_ALIGNS.iter().map(|(_, i, l)| ChoiceView::icon(ambre_commands::shown(l), i)).collect()
@@ -428,13 +512,15 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     />
                 </span>
             </Field>
-            <Field label=title(panel::BORDERS)>
-                <span class="ambre-kit-control" data-reach=reach(panel::BORDERS)>
-                    <BordersPopover style=style on_style=on_style />
-                </span>
-            </Field>
-            // The label and the reach name the command the click will send,
-            // so a merged cell announces "Unmerge cells".
+        }
+        .into_any()
+    };
+
+    // The merge, a labelled row with its chord: the mockup's actions
+    // section. The label and the reach name the command the click will
+    // send, so a merged cell announces "Unmerge cells".
+    let actions_section = move || {
+        view! {
             <Row>
             {move || {
                 let id = merge_command(style.merged.get());
@@ -444,6 +530,16 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 })
             }}
             </Row>
+        }
+        .into_any()
+    };
+
+    // A lone cell keeps every control of the three, folded under one head.
+    let cells = move || {
+        view! {
+            {number_section()}
+            {cell_section()}
+            {actions_section()}
         }
         .into_any()
     };
@@ -497,18 +593,36 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             .sections()
             .iter()
             .filter_map(|&key| {
-                Some(match key {
+                let section = match key {
                     k if k == panel::SHEET => PanelSection::new(
                         k,
                         ambre_commands::tr!("Sheet", "Feuille"),
                         icondata::MdiTableLarge,
                         sheet_section,
                     ),
+                    k if k == panel::FREEZE_PANES => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Freeze", "Figer"),
+                        icondata::MdiTableLarge,
+                        freeze_section,
+                    ),
                     k if k == panel::CELLS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Cells", "Cellules"),
                         icondata::MdiFormatPaint,
                         cells,
+                    ),
+                    k if k == panel::NUMBER => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Number", "Nombre"),
+                        icondata::MdiFormatPaint,
+                        number_section,
+                    ),
+                    k if k == panel::CELL => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Cell", "Cellule"),
+                        icondata::MdiFormatPaint,
+                        cell_section,
                     ),
                     k if k == panel::ROWS_COLS => PanelSection::new(
                         k,
@@ -522,20 +636,40 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         icondata::MdiFilterOutline,
                         sort_filter,
                     ),
+                    k if k == panel::ACTIONS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Actions", "Actions"),
+                        icondata::MdiFormatPaint,
+                        actions_section,
+                    ),
                     k if k == panel::PRINT => PanelSection::new(
                         k,
                         ambre_commands::tr!("Print", "Imprimer"),
                         icondata::LuPrinter,
                         print_section,
-                    )
-                    .folded_first(),
+                    ),
                     _ => return None,
+                };
+                Some(if panel::FOLDED_FIRST.contains(&key) {
+                    section.folded_first()
+                } else {
+                    section
                 })
             })
             .collect::<Vec<_>>()
     });
+    // The name of the active sheet, which the title of a lone cell quotes.
+    let sheet_name = move || {
+        let id = active_sheet.get();
+        sheets.with(|all| {
+            all.iter()
+                .find(|s| s.id == id)
+                .map(|s| s.name.as_str().to_owned())
+                .unwrap_or_default()
+        })
+    };
     PanelContent {
-        title: Signal::derive(move || selection.with(|s| s.reference.as_str().to_owned())),
+        title: Signal::derive(move || shape.get().title(&sheet_name())),
         subtitle: Signal::derive(move || selection.with(PanelSelection::subtitle)),
         sections,
     }

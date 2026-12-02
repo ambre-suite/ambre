@@ -440,3 +440,22 @@ fn a_zoom_to_the_selection_clamps_to_the_grid_range() {
     grid.zoom_to_selection(Clearance::default());
     assert_eq!(grid.zoom, TrameUiState::ZOOM_RANGE.ceiling());
 }
+
+/// `TRAME-UI-400` to `TRAME-UI-403`: the grid of the shared chrome mockup.
+/// At zoom 1, a column never resized takes 92 px and a row 26 px. The row
+/// strip takes 40 px and the column strip 26 px. B2 starts one strip and one
+/// cell in.
+#[test]
+fn the_grid_lays_the_cells_and_strips_of_the_mockup() {
+    let state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    assert_eq!((COL_WIDTH.get(), ROW_HEIGHT.get()), (92.0, 26.0));
+    assert_eq!(
+        (state.header_w().get(), state.header_h().get()),
+        (40.0, 26.0)
+    );
+    let b2 = state
+        .cell_pixel_rect(crate::CellPos::new(Pos::new(1), Pos::new(1)))
+        .expect("B2 is on screen");
+    assert_eq!((b2.x0, b2.y0), (40.0 + 92.0, 26.0 + 26.0));
+    assert_eq!((b2.width(), b2.height()), (92.0, 26.0));
+}

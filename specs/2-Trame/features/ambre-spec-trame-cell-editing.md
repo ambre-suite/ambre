@@ -30,6 +30,10 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-091` | `OBS` | The formula bar MUST show the reference of the cell the edit will reach. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_bar_names_the_active_cell`; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
+| `TRAME-UI-404` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included, as the shared chrome mockup draws it. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
+| `TRAME-UI-405` | `OBS` | The name box of the formula bar MUST take 78 CSS pixels. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the box of the name box | none | verified |
+| `TRAME-UI-406` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome may not name (`CHROME-201`). | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
+| `TRAME-UI-407` | `OBS` | The name box and the content of the formula bar MUST take the platform's monospace face at 13 pixels. The mockup sets 12.5 pixels of JetBrains Mono, but the chrome loads no web face and its type scale holds no half step. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the computed face and size of both | none | verified |
 
 ### 1.2 Open an edit session and type
 
@@ -111,7 +115,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 30 `verified`, 12 `unimplemented`. What holds is the commit path into the
+* **Verification.** 34 `verified`, 12 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. The session holds
   too: a native test drives `TrameView` key by key, through the commit, the cancel and the fill. The
   formula bar sync runs on plain state, which the browser copies its signals into and out of, so the

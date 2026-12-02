@@ -4,8 +4,10 @@
 // more (`ambre-spec-shell.md` section 2, `CHROME-236`), wasm-only.
 //
 // It is the shared `FormatBar` of Prose, so the three applications draw one
-// bar. Bold, merge and the two sorts go through the shared command path, as
-// the context panel sends them. The fill and the number format emit a
+// bar. It lists the entries of the mockup's range bar: bold, the fill, the
+// `Format` list, a rule, merge and the ascending sort (`CHROME-246`). Bold,
+// merge and the sort go through the shared command path, as the context
+// panel sends them. The fill and the number format emit a
 // `StylePatch`, as the cells section does. Each entry is a control the panel
 // shows for a range (`CHROME-208`), and `ui::panel::BAR` declares the list.
 // ============================================================================
@@ -67,13 +69,17 @@ pub fn RangeBar(
         // One list of erased views: the bar adds no nested view type of its
         // own (`CHROME-246`).
         let bold = Signal::derive(move || Pressed::from_bool(style.bold.get().as_bool()));
+        let caption = (
+            icondata::LuPercent,
+            ambre_commands::tr!("Format", "Format").to_owned(),
+        );
         let controls: Vec<AnyView> = vec![
             command(registry::BOLD, Some(bold)).into_any(),
             super::panel::fill(style, theme, on_style),
-            super::panel::number_format(style, on_style),
+            super::panel::number_format(style, on_style, Some(caption)),
+            view! { <span class="ambre-format-sep" aria-hidden="true"></span> }.into_any(),
             merge.into_any(),
             command(registry::SORT_RANGE_ASC, None).into_any(),
-            command(registry::SORT_RANGE_DESC, None).into_any(),
         ];
         Some(view! { <FormatBar anchor=at>{controls}</FormatBar> })
     }

@@ -3812,15 +3812,15 @@ mod tests {
         assert_eq!(file.map(|d| d.as_bytes().to_vec()), Some(b"42\n".to_vec()));
     }
 
-    /// A workbook of 150 labels down column A, with the shipped faces
-    /// delivered, so a PDF export of it walks three pages.
+    /// A workbook of 100 labels down column A, with the shipped faces
+    /// delivered. A PDF export of it walks three pages of 39 rows at most.
     #[cfg(not(target_arch = "wasm32"))]
     fn printable_trame(state: &mut LogicState) -> Id<Document> {
         state.handle_logic_command(LogicCommand::LoadFonts {
             faces: shipped_faces(),
         });
         let doc_id = live_trame(state, Role::Editor);
-        let cells = (0..150)
+        let cells = (0..100)
             .map(|r| {
                 (
                     ambre_trame::CellPos::new(Pos::<Row>::new(r), Pos::<Col>::new(0)),

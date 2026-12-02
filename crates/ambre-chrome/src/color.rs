@@ -51,7 +51,10 @@ const PALETTE: &[Rgb] = &[
 /// palette, in its order.
 /// Each one carries its name and its CSS text as constants, so a swatch
 /// formats nothing at run time.
-pub(crate) const INLINE: [(ambre_commands::TitleWords, &str, Rgb); 7] = [
+/// One colour of an inline row: its name, its CSS value and its channels.
+pub type InlineColour = (ambre_commands::TitleWords, &'static str, Rgb);
+
+pub(crate) const INLINE: [InlineColour; 7] = [
     (
         ambre_commands::words!("Black", "Noir"),
         "#000000",

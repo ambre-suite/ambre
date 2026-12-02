@@ -1,7 +1,7 @@
 // ambre-trame/src/chrome/formula_bar.rs
 // ============================================================================
-// The formula bar: a name box plus an editable HTML `<input>` bound to the
-// active cell's raw value / live edit buffer. Caret, selection, IME and
+// The formula bar: a name box, the `fx` mark, then an editable HTML `<input>`.
+// The input binds to the active cell's raw value or its live edit buffer. Caret, selection, IME and
 // clipboard are handled natively by the input element.
 // ============================================================================
 
@@ -75,6 +75,10 @@ pub fn FormulaBar(
 
     view! {
         <span class="name-box">{move || cell_ref.get()}</span>
+        // The mark of the content field, as the mockup draws it
+        // (`TRAME-UI-406`). It is drawn for the eye: a screen reader skips
+        // it.
+        <span class="formula-fx" aria-hidden="true">"fx"</span>
         <input
             type="text"
             id="ambre-formula-input"
