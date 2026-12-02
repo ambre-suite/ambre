@@ -1399,8 +1399,8 @@ body {
 
 /* The Murmure channel list (the Murmure layout spec): one section per group,
    one row per channel, its icon first and its counts at the end. */
-/* The three shortcuts over the groups (`MURMURE-800`), in the look of an entry. `Unread`
-   pressed narrows the list (`MURMURE-802`); the two others wait for their view. */
+/* The three shortcuts over the groups (`MURMURE-808`), in the look of an entry. `Unread`
+   pressed narrows the list (`MURMURE-810`); the two others wait for their view. */
 .murmure-shortcuts {
     display: grid;
     gap: 1px;
@@ -1419,7 +1419,7 @@ body {
 }
 
 /* The card of a space that waits for its first channel, over the canvas of the channel
-   (`MURMURE-805`): the mark, the name, a line, then the two controls of the space. */
+   (`MURMURE-813`): the mark, the name, a line, then the two controls of the space. */
 .murmure-ready {
     position: absolute;
     inset: 0;
@@ -1890,7 +1890,7 @@ body {
     gap: var(--space-1);
 }
 
-/* The ready card of a space leaves no control of a channel (`MURMURE-806`). */
+/* The ready card of a space leaves no control of a channel (`MURMURE-814`). */
 .murmure-channel-tools[hidden] {
     display: none;
 }
@@ -2039,6 +2039,66 @@ body {
     .murmure-channel-header .murmure-call-join-word {
         display: inline;
     }
+}
+
+/* The header of the thread pane (MURMURE-804): `Thread` and `· #name`, then
+   the close at the right end. It shows over the desktop width alone, where
+   the thread docks beside the channel. The header of the command bar keeps
+   its way back at every width. */
+.murmure-thread-header {
+    display: none;
+    flex: none;
+    align-items: center;
+    gap: var(--space-5);
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 var(--space-6) 0 var(--space-8);
+    border-bottom: 1px solid var(--border);
+}
+
+.murmure-thread-title {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-body);
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.murmure-thread-channel {
+    color: var(--text-faint);
+    font-weight: 500;
+}
+
+.murmure-thread-header .murmure-thread-close {
+    margin-left: auto;
+    border-radius: var(--radius-md);
+}
+
+@media (min-width: 1025px) {
+    .murmure-thread-header {
+        display: flex;
+    }
+}
+
+/* The canvas of the thread, with the controls of its composer over its
+   foot: emoji, mention and send at the right end, past the box. */
+.murmure-thread-body {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.murmure-composer-bar[data-region="thread"] {
+    justify-content: flex-end;
+}
+
+.murmure-composer-bar[data-region="thread"] .ambre-icon-button.murmure-composer-send {
+    margin-left: var(--space-2);
 }
 
 /* The call controls of the header, and the refusal of a microphone beside

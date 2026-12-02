@@ -270,6 +270,15 @@ impl MessageList {
         self.segments.first().map(|s| s.id)
     }
 
+    /// The message `message` of the list, `None` when no loaded segment
+    /// holds it.
+    pub fn message(&self, message: Id<Message>) -> Option<&MessageView> {
+        self.segments
+            .iter()
+            .flat_map(|segment| &segment.messages)
+            .find(|m| m.id == message)
+    }
+
     /// The segment that holds `message`, `None` when the list holds no such
     /// message.
     pub fn segment_of(&self, message: Id<Message>) -> Option<Id<id::Segment>> {
@@ -561,6 +570,44 @@ fn call_words(view: &CallView, name: &impl Fn(Id<User>) -> String) -> String {
     }
 }
 
+/// How many replies a thread holds, in words: `1 reply`, `4 replies`.
+pub fn reply_count(replies: Count<crate::message::Replies>) -> String {
+    match replies.get() {
+        1 => ambre_commands::tr!("1 reply", "1 r\u{e9}ponse").to_owned(),
+        n => ambre_commands::trf!("{} replies", "{} r\u{e9}ponses", n),
+    }
+}
+
+/// The words of the root of a thread at the head of its pane: its header,
+/// its body and its files (`MURMURE-806`). It shows no reaction, and no
+/// summary of the thread the pane shows. The second words count its replies
+/// (`MURMURE-807`), read from its thread, else from the `listed` replies.
+pub fn root_words(
+    root: &MessageView,
+    listed: Count<crate::message::Replies>,
+    name_of: impl Fn(Id<User>) -> Option<ambre_core::Validated<ambre_core::DisplayName>>,
+    time_of: impl Fn(Instant<Authored>) -> String,
+) -> (RowWords, String) {
+    let row = Row::Message {
+        message: root,
+        header: Header::Opens,
+    };
+    let mut words = row.words(name_of, time_of);
+    words.reactions.clear();
+    words.thread = None;
+    words.replies = None;
+    let held = root
+        .thread
+        .as_ref()
+        .map_or(Count::<crate::message::Replies>::ZERO, |t| t.replies);
+    let count = if held > Count::<crate::message::Replies>::ZERO {
+        held
+    } else {
+        listed
+    };
+    (words, reply_count(count))
+}
+
 impl<'a> Row<'a> {
     /// The message of this row, `None` on a band.
     pub fn message(&self) -> Option<&'a MessageView> {
@@ -632,10 +679,7 @@ impl<'a> Row<'a> {
             .thread
             .as_ref()
             .filter(|t| t.replies > ambre_core::Count::<crate::message::Replies>::ZERO)
-            .map(|t| match t.replies.get() {
-                1 => ambre_commands::tr!("1 reply", "1 r\u{e9}ponse").to_owned(),
-                n => ambre_commands::trf!("{} replies", "{} r\u{e9}ponses", n),
-            })
+            .map(|t| reply_count(t.replies))
             .or_else(|| {
                 message
                     .also_in_thread

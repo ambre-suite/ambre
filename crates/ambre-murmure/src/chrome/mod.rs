@@ -110,7 +110,7 @@ pub fn ChannelHeader(
     let (name, topic) = (relay.channel_name(), relay.channel_topic());
     let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
     // A space that waits for its first channel names itself in place of the channel
-    // (`MURMURE-806`).
+    // (`MURMURE-814`).
     let ready = relay.ready_space();
     let members_open = move || matches!(pane.get(), MurmurePane::Members { .. });
     let toggle_members = move |()| {
@@ -191,6 +191,43 @@ pub fn ChannelHeader(
                     />
                 })}
             </div>
+        </div>
+    }
+}
+
+/// The header of the thread pane, over its canvas (`MURMURE-804`). It reads
+/// `Thread` in bold, then a middle dot and `#name` of its channel in a
+/// faint ink. A close at its right end goes back to the channel at the
+/// root, as Escape in the thread does (`MURMURE-805`, `MURMURE-168`). The stylesheet shows it over
+/// the desktop width alone, where the thread docks beside the channel.
+#[component]
+pub fn ThreadHeader(
+    /// The pane the user is in.
+    pane: RwSignal<MurmurePane>,
+    /// The name of the thread's channel.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    let name = relay.channel_name();
+    view! {
+        <div class="murmure-thread-header">
+            <h2 class="murmure-thread-title">
+                {ambre_commands::tr!("Thread", "Fil")}
+                <span class="murmure-thread-channel">
+                    {move || {
+                        name.get()
+                            .map(|name| format!("\u{b7} #{}", name.as_str()))
+                            .unwrap_or_default()
+                    }}
+                </span>
+            </h2>
+            <ambre_chrome::IconButton
+                icon=icondata::LuX
+                label=Signal::stored(ambre_commands::tr!("Close the thread", "Fermer le fil").to_owned())
+                look=ambre_chrome::IconLook::Ghost
+                size=ambre_chrome::ControlSize::Large
+                class="murmure-thread-close"
+                on_press=Callback::new(move |()| pane.update(|p| *p = p.back()))
+            />
         </div>
     }
 }
@@ -489,7 +526,7 @@ pub struct MurmureRelay {
     pub space: RwSignal<Option<Id<Space>>>,
     /// The tab of the bar of the phone (`MURMURE-717`).
     pub tab: RwSignal<PhoneTab>,
-    /// The view of the `Unread` shortcut: every channel, or the unread ones (`MURMURE-802`).
+    /// The view of the `Unread` shortcut: every channel, or the unread ones (`MURMURE-810`).
     pub narrowing: RwSignal<Narrowing>,
     /// When the open call message of each channel was written, which the line under the entry
     /// of the channel shown counts from (`MURMURE-763`).
@@ -1913,10 +1950,10 @@ pub fn ChannelList(
     }
 }
 
-/// The three shortcuts that head the channel list (`MURMURE-800`). `Unread` counts the channels
-/// of the space shown with unread messages (`MURMURE-801`), and a press narrows the list to them
-/// (`MURMURE-802`). `Followed threads` and `Bookmarks` open no view yet (`MURMURE-803`). No press
-/// sends anything (`MURMURE-804`).
+/// The three shortcuts that head the channel list (`MURMURE-808`). `Unread` counts the channels
+/// of the space shown with unread messages (`MURMURE-809`), and a press narrows the list to them
+/// (`MURMURE-810`). `Followed threads` and `Bookmarks` open no view yet (`MURMURE-811`). No press
+/// sends anything (`MURMURE-812`).
 #[component]
 pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
     let shown_space = relay.shown_space();

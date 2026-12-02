@@ -272,9 +272,9 @@ fn EmptySpace(
 }
 
 /// The card of a space that waits for its first channel, in place of the channel
-/// (`MURMURE-805`). It shows the mark, `<name> is ready` and a line that the user owns it
-/// alone. It holds the two controls of the space (`MURMURE-807`), and sends nothing by itself
-/// (`MURMURE-810`). The shell lays it over the canvas of the channel.
+/// (`MURMURE-813`). It shows the mark, `<name> is ready` and a line that the user owns it
+/// alone. It holds the two controls of the space (`MURMURE-815`), and sends nothing by itself
+/// (`MURMURE-818`). The shell lays it over the canvas of the channel.
 #[component]
 pub fn SpaceReady(
     relay: MurmureRelay,
@@ -566,7 +566,7 @@ impl MurmureRelay {
     }
 
     /// The head of the space shown while it waits for its first channel: no channel, and the
-    /// user owns it. The content region then shows its ready card (`MURMURE-805`).
+    /// user owns it. The content region then shows its ready card (`MURMURE-813`).
     pub fn ready_space(&self) -> Memo<Option<SpaceHead>> {
         let (heads, shown, empty) = (
             self.space_heads(),
