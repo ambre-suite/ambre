@@ -115,7 +115,7 @@ pub struct StyleModel {
     /// several, a group, a locked element and an arrow.
     pub placement: Option<super::panel::Placement>,
     /// The kind and the text of a selection of one element, which the head
-    /// of the panel names (`CHROME-561`). `None` for a selection of several
+    /// of the panel names (`CHROME-333`). `None` for a selection of several
     /// and an arrow.
     pub lone: Option<super::panel::Lone>,
 }
@@ -489,7 +489,7 @@ mod tests {
         assert_eq!(field, Mix::Mixed);
     }
 
-    /// `CHROME-561`: a selection of one element carries its kind and its
+    /// `CHROME-333`: a selection of one element carries its kind and its
     /// text, and a selection of two carries neither.
     #[test]
     fn a_lone_element_carries_its_kind_and_its_text() {

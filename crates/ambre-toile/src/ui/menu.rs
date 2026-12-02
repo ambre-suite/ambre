@@ -107,7 +107,7 @@ pub const DISTRIBUTE_V: StaticKey<Commands> =
 pub const ADD_TO_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.frame.add");
 /// Remove the selection from its containing frame.
 pub const REMOVE_FROM_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.frame.remove");
-/// Open the text of the lone selected note or text (`CHROME-566`). A view
+/// Open the text of the lone selected note or text (`CHROME-338`). A view
 /// intent: the inline editor is the view's.
 pub const EDIT_TEXT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.edit.text");
 /// Select every element on the board (local, never synced).

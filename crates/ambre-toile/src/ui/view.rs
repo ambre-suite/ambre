@@ -48,7 +48,7 @@ const NO_FRAME_HOLDS: ambre_commands::TitleWords = ambre_commands::words!(
     "La s\u{e9}lection n'est dans aucun cadre\u{a0}: rien n'a \u{e9}t\u{e9} retir\u{e9}."
 );
 /// What the user is told when the Text entry finds no text to open: only a
-/// note and a text hold one (`CHROME-566`).
+/// note and a text hold one (`CHROME-338`).
 #[cfg(any(test, target_arch = "wasm32"))]
 const NO_TEXT_HERE: ambre_commands::TitleWords = ambre_commands::words!(
     "Only a note or a text holds text to edit.",
@@ -3363,7 +3363,7 @@ impl ToileView {
                 // Local select-all over every displayed element (connectors are
                 // selected with their endpoints, not directly).
                 Key::Char(KeyChar::A) => self.select_all(),
-                // The chords the arrange rows of the panel name (`CHROME-573`).
+                // The chords the arrange rows of the panel name (`CHROME-345`).
                 Key::Char(c) if c == KeyChar::new(']') && !self.selection.is_empty() => {
                     self.run_chord(super::menu::BRING_FRONT);
                 }
@@ -3401,7 +3401,7 @@ impl ToileView {
             return Consumed::No;
         }
         // Enter opens the text of the lone note or text and keeps its body,
-        // as the Text entry of the context bar does (`CHROME-566`).
+        // as the Text entry of the context bar does (`CHROME-338`).
         if key == Key::Enter && mods == ModifierKeys::NONE {
             return if self.edit_text() {
                 Consumed::Yes
@@ -3720,7 +3720,7 @@ impl ToileView {
     /// such element (the target of type-to-edit, `toile-text-editing`). `None` for
     /// an empty, multi, or non-text selection.
     /// Run the command a chord of the panel names, as a press of its row
-    /// does (`CHROME-573`).
+    /// does (`CHROME-345`).
     #[cfg(any(test, target_arch = "wasm32"))]
     fn run_chord(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
         self.apply_menu_command(id);
@@ -3729,7 +3729,7 @@ impl ToileView {
     fn run_chord(&mut self, _id: ambre_core::StaticKey<ambre_core::Commands>) {}
 
     /// Open the inline editor on the lone selected note or text, its body
-    /// kept. Answers whether an editor opened (`CHROME-566`).
+    /// kept. Answers whether an editor opened (`CHROME-338`).
     fn edit_text(&mut self) -> bool {
         let Some(id) = self.single_editable_selection() else {
             return false;

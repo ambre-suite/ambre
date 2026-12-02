@@ -9,7 +9,7 @@
 // It is the board's context bar (`ambre-spec-shell.md` section 2). It reads the fill, the
 // stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Each
 // entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
-// declares the list (`CHROME-208`, `CHROME-566`). The command buttons are `ui::menu`
+// declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
 // reuse the shared picker. They emit a single-field
 // `StyleEdit` the view folds into a whole-register `RestyleElements` over the live

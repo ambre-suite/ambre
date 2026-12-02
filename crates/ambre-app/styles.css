@@ -6761,8 +6761,8 @@ body {
     height: 220px;
 }
 
-/* The Toile panel, as `shared-chrome.html` draws it (`CHROME-562` to
-   `CHROME-565`). The place and the size of a shape take four columns, each a
+/* The Toile panel, as `shared-chrome.html` draws it (`CHROME-334` to
+   `CHROME-337`). The place and the size of a shape take four columns, each a
    faint label over a field; a plain field shows its number alone. */
 .toile-place {
     grid-column: 1 / -1;
@@ -6850,7 +6850,7 @@ body {
 }
 
 /* A command row of a Toile section reads as a plain line, an icon, the
-   name and the chord, with no box (`CHROME-565`). */
+   name and the chord, with no box (`CHROME-337`). */
 .ambre-ctx-section[data-section^="toile."] .ambre-kit-command {
     min-height: 0;
     padding: var(--space-3) var(--space-4);
@@ -6868,7 +6868,7 @@ body {
     gap: 0;
 }
 
-/* The separator of the board's context bar (`CHROME-566`). */
+/* The separator of the board's context bar (`CHROME-338`). */
 .ambre-selbar-sep {
     width: 1px;
     height: 20px;

@@ -166,7 +166,7 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         Callback::new(move |id| ran.set(Some(id))),
     );
     leptos::task::tick().await;
-    // `CHROME-562`: the Grid row names the dots and the unit, and a pick of
+    // `CHROME-334`: the Grid row names the dots and the unit, and a pick of
     // None runs the grid command of the status bar.
     let grid_marker =
         ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::GRID).marker();
@@ -184,7 +184,7 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         .unwrap()
         .click();
     assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::GRID));
-    // `CHROME-562`: the Snap row reads Off, and a pick of On writes the
+    // `CHROME-334`: the Snap row reads Off, and a pick of On writes the
     // snap of the board.
     let snap_marker =
         ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::SNAP).marker();
@@ -214,7 +214,7 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
     });
     leptos::task::tick().await;
     assert!(snap.text_content().unwrap_or_default().contains("On"));
-    // `CHROME-562`, `TOILE-UI-430`: three swatches, the ground of the theme,
+    // `CHROME-334`, `TOILE-UI-430`: three swatches, the ground of the theme,
     // white and the ink. The board's own is pressed, and a press writes another.
     let ground_marker =
         ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::BACKGROUND).marker();
@@ -2210,7 +2210,7 @@ async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
     root.remove();
 }
 
-/// `CHROME-564`: under the shell stylesheet, the place and the size take
+/// `CHROME-336`: under the shell stylesheet, the place and the size take
 /// four columns on one line. Each is a label over a field with no step.
 #[wasm_bindgen_test]
 async fn the_position_section_lays_out_four_columns() {
@@ -2334,8 +2334,8 @@ fn mount_rectangle(count: u32) -> web_sys::Element {
     )
 }
 
-/// `CHROME-563`, `CHROME-565`, `CHROME-567`, `CHROME-568`, `CHROME-570` to
-/// `CHROME-572`: the sections of a rectangle follow the mockup, and keep the
+/// `CHROME-335`, `CHROME-337`, `CHROME-339`, `CHROME-340`, `CHROME-342` to
+/// `CHROME-344`: the sections of a rectangle follow the mockup, and keep the
 /// differences their rows name.
 #[wasm_bindgen_test]
 async fn the_shape_sections_follow_the_mockup() {
@@ -2455,7 +2455,7 @@ async fn the_shape_sections_follow_the_mockup() {
     pair.remove();
 }
 
-/// `CHROME-560`: with nothing selected the panel reads the board of the
+/// `CHROME-332`: with nothing selected the panel reads the board of the
 /// mockup: its head, the board section of three rows, then the frames.
 #[wasm_bindgen_test]
 async fn the_board_panel_reads_the_board_of_the_mockup() {
@@ -2482,7 +2482,7 @@ async fn the_board_panel_reads_the_board_of_the_mockup() {
         })
         .collect();
     assert_eq!(keys, ["toile.board", "toile.frames"]);
-    // `CHROME-574`: the header repeats the label of the board section.
+    // `CHROME-346`: the header repeats the label of the board section.
     assert_eq!(
         ambre_chrome::repeated_title(&root).as_deref(),
         Some("Board")
@@ -2630,7 +2630,7 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
     for (marker, entry) in shown.iter().zip(PanelKind::Shape.bar()) {
         assert!(entry.matches_marker(marker), "{marker} is {entry:?}");
     }
-    // `CHROME-566`: the separator falls between the text and duplicate.
+    // `CHROME-338`: the separator falls between the text and duplicate.
     let bar = toolbar
         .query_selector(".ambre-selbar")
         .unwrap()

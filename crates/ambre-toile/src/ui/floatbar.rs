@@ -100,7 +100,7 @@ pub enum StyleEdit {
     /// Strikethrough toggle.
     Strikethrough(ambre_core::Strikethrough),
     /// The corner radius of a rectangle or a sticky, floored at zero. The
-    /// panel alone emits it (`CHROME-563`).
+    /// panel alone emits it (`CHROME-335`).
     Corner(Px<StoredBoard>),
 }
 
@@ -714,7 +714,7 @@ mod tests {
         assert_eq!(bar.fill, shared_fill);
     }
 
-    /// `CHROME-563`: a corner edit writes the radius alone, floored at zero.
+    /// `CHROME-335`: a corner edit writes the radius alone, floored at zero.
     #[test]
     fn a_corner_edit_writes_the_radius_alone() {
         let before = ElementStyle::default();

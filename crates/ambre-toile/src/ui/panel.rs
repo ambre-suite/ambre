@@ -63,7 +63,7 @@ pub const Y: StaticKey<Properties> = StaticKey::new("toile.place.y");
 pub const WIDTH: StaticKey<Properties> = StaticKey::new("toile.place.width");
 /// The height of a shape.
 pub const HEIGHT: StaticKey<Properties> = StaticKey::new("toile.place.height");
-/// The corner radius of a rectangle or a sticky (`CHROME-563`).
+/// The corner radius of a rectangle or a sticky (`CHROME-335`).
 pub const CORNERS: StaticKey<Properties> = StaticKey::new("toile.style.corner");
 /// The rotation of a shape about its centre.
 pub const ROTATION: StaticKey<Properties> = StaticKey::new("toile.place.rotation");
@@ -74,7 +74,7 @@ pub const SNAP: StaticKey<Properties> = StaticKey::new("toile.board.snap");
 pub const BACKGROUND: StaticKey<Properties> = StaticKey::new("toile.board.background");
 
 /// The fills of the Appearance section, as the mockup draws them
-/// (`CHROME-563`). The full picker is the Fill entry of the context bar.
+/// (`CHROME-335`). The full picker is the Fill entry of the context bar.
 pub const FILLS: [(ambre_commands::TitleWords, ambre_core::Rgba); 4] = [
     (
         ambre_commands::words!("Apricot", "Abricot"),
@@ -210,7 +210,7 @@ pub fn property(id: StaticKey<Properties>) -> &'static Property {
 }
 
 /// The kind and the text of a selection of one element, which the head of
-/// the panel names (`CHROME-561`).
+/// the panel names (`CHROME-333`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Lone {
     /// What the element is.
@@ -282,7 +282,7 @@ impl PanelKind {
         }
     }
 
-    /// The header of the panel for this kind (`CHROME-560`, `CHROME-561`):
+    /// The header of the panel for this kind (`CHROME-332`, `CHROME-333`):
     /// the board, the name of the kind of a lone element, or the selection.
     #[must_use]
     pub fn title(self, lone: Option<&Lone>) -> &'static str {
@@ -324,7 +324,7 @@ impl PanelKind {
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`,
-    /// `CHROME-566`). The bar reads the fill, the stroke and the text, then
+    /// `CHROME-338`). The bar reads the fill, the stroke and the text, then
     /// duplicate, bring to front, the lock and delete.
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
@@ -336,7 +336,7 @@ impl PanelKind {
 }
 
 /// The context bar of a shape, in order. The separator falls after
-/// [`BAR_STYLE`] entries (`CHROME-566`).
+/// [`BAR_STYLE`] entries (`CHROME-338`).
 pub const BAR: &[Reach] = &[
     Reach::Property(FILL),
     Reach::Property(STROKE),
@@ -352,7 +352,7 @@ pub const BAR: &[Reach] = &[
 pub const BAR_STYLE: usize = 3;
 
 /// The rows of the arrange section that the mockup draws, in its order
-/// (`CHROME-565`). Group shows for two elements or more, and the lock shows
+/// (`CHROME-337`). Group shows for two elements or more, and the lock shows
 /// the side the selection takes.
 pub const ARRANGED: [StaticKey<ambre_core::Commands>; 7] = [
     menu::DUPLICATE,
@@ -365,7 +365,7 @@ pub const ARRANGED: [StaticKey<ambre_core::Commands>; 7] = [
 ];
 
 /// The further rows of a section, in the order of the menu (`CHROME-209`,
-/// `CHROME-569`). Each is a command the context menu reaches for `scope`
+/// `CHROME-341`). Each is a command the context menu reaches for `scope`
 /// and the panel shows nowhere else. The clipboard stays the menu's own.
 #[must_use]
 pub fn further_rows(scope: &menu::CtxScope) -> Vec<StaticKey<ambre_core::Commands>> {
@@ -399,7 +399,7 @@ mod tests {
         assert_eq!(PanelKind::Connector.subtitle(None, None), "1 connector");
     }
 
-    /// `CHROME-561`: the head names the kind of a lone element, over its
+    /// `CHROME-333`: the head names the kind of a lone element, over its
     /// text in quotes, or over one element when it holds no text.
     #[test]
     fn the_head_names_a_lone_element_and_quotes_its_text() {
@@ -422,7 +422,7 @@ mod tests {
         assert_eq!(PanelKind::Board.title(None), "Board");
     }
 
-    /// `CHROME-566`: the bar reads the fill, the stroke and the text, then
+    /// `CHROME-338`: the bar reads the fill, the stroke and the text, then
     /// duplicate, bring to front, the lock and delete.
     #[test]
     fn the_bar_reads_the_entries_of_the_mockup() {
@@ -443,7 +443,7 @@ mod tests {
         assert_eq!(BAR_STYLE, 3, "the separator follows the text");
     }
 
-    /// `CHROME-569`: the further rows are what the menu reaches beyond the
+    /// `CHROME-341`: the further rows are what the menu reaches beyond the
     /// rows of the mockup, in its order, with no clipboard entry.
     #[test]
     fn further_rows_add_what_the_menu_reaches_and_no_clipboard() {

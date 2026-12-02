@@ -140,7 +140,7 @@ impl Default for BoardLook {
 }
 
 /// The grounds the board section offers, as the mockup draws them
-/// (`CHROME-562`): the warm ground of the theme, then white, then a dark
+/// (`CHROME-334`): the warm ground of the theme, then white, then a dark
 /// ink. Each swatch shows the colour the light theme draws.
 pub const GROUNDS: [Ground; 3] = [
     Ground {

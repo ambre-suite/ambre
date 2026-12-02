@@ -3608,7 +3608,7 @@ fn a_set_link_keeps_the_zoom_and_is_one_undo_item() {
     assert_eq!(settled(wired.state.deep_value()), before);
 }
 
-/// `CHROME-573`: the chords of the arrange rows run their rows on the
+/// `CHROME-345`: the chords of the arrange rows run their rows on the
 /// selection. Enter opens the text of a lone note and keeps its body.
 #[test]
 fn the_chords_of_the_panel_run_their_rows() {

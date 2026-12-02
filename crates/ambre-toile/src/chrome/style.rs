@@ -141,7 +141,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     };
 
     // A row of each command the context menu reaches that the panel shows
-    // nowhere else, in the order of the menu (`CHROME-569`).
+    // nowhere else, in the order of the menu (`CHROME-341`).
     let further = move || {
         (move || {
             scope
@@ -156,7 +156,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     // The place and the size of a lone shape take four columns. Each is a
     // label over a field of the number alone, and the rotation follows in
     // degrees. Each write is one command, so one undo step (`CHROME-247`,
-    // `CHROME-248`, `CHROME-564`).
+    // `CHROME-248`, `CHROME-336`).
     let position = move || {
         let placed = move || model.get().and_then(|m| m.placement);
         let field = move |get: fn(&panel::Placement) -> Px<Board>| {
@@ -276,7 +276,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     };
 
     // The ground, the grid and the snap of the board, as the mockup draws
-    // them (`CHROME-562`). The snap is document state, so it lives here and
+    // them (`CHROME-334`). The snap is document state, so it lives here and
     // never in the status bar (`CHROME-163`, `TOILE-UI-429`).
     let board = move || {
         view! {
@@ -289,7 +289,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     };
 
     // The fill, the stroke, the corners and the opacity of the selection
-    // (`CHROME-563`, `CHROME-567`).
+    // (`CHROME-335`, `CHROME-339`).
     let shape = move || {
         let corner = Signal::derive(move || {
             base().map_or(Reading::Uniform(Px::<StoredBoard>::ZERO), |(b, m)| {
@@ -387,14 +387,14 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     |on| StyleEdit::Strikethrough(ambre_core::Strikethrough::from_bool(on)))}
             </Field>
             // The Text entry of the context bar has its home here
-            // (`CHROME-208`, `CHROME-568`).
+            // (`CHROME-208`, `CHROME-340`).
             <Row>{labelled(menu::EDIT_TEXT)}</Row>
         }
         .into_any()
     };
 
     // The rows of the mockup, each with its chord, then what the context
-    // menu adds (`CHROME-565`, `CHROME-569`).
+    // menu adds (`CHROME-337`, `CHROME-341`).
     let arrange = move || {
         // A row that shows while the scope meets `when`. The predicate is a
         // function pointer, so every such row shares one view type.
@@ -504,7 +504,7 @@ fn ask(look: RwSignal<crate::ui::grid::BoardLook>, edit: crate::message::BoardEd
 
 /// The grounds a board lies on, as three swatches: the ground of the theme,
 /// white and the dark ink of the mockup. The board's own is pressed, and a
-/// press writes another (`CHROME-562`, `TOILE-UI-430`).
+/// press writes another (`CHROME-334`, `TOILE-UI-430`).
 fn grounds(look: RwSignal<crate::ui::grid::BoardLook>) -> AnyView {
     let swatches = crate::ui::grid::GROUNDS
         .iter()
@@ -544,7 +544,7 @@ fn css_of(c: Rgba) -> String {
 
 /// The grid of this user, named by the unit of the board: the dots, or none.
 /// A pick of the other choice runs the grid command of the status bar, so
-/// both controls show one state (`CHROME-562`).
+/// both controls show one state (`CHROME-334`).
 fn grid_select(
     look: RwSignal<crate::ui::grid::BoardLook>,
     on_command: Callback<StaticKey<Commands>>,
@@ -581,7 +581,7 @@ fn grid_select(
     .into_any()
 }
 
-/// The snap of the board, as On or Off; a pick writes it (`CHROME-562`,
+/// The snap of the board, as On or Off; a pick writes it (`CHROME-334`,
 /// `TOILE-UI-429`).
 fn snap_select(look: RwSignal<crate::ui::grid::BoardLook>) -> AnyView {
     use crate::message::GridSnap;
@@ -611,7 +611,7 @@ fn snap_select(look: RwSignal<crate::ui::grid::BoardLook>) -> AnyView {
 }
 
 /// The four fills of the mockup as swatches, the selection's own pressed
-/// (`CHROME-563`). The full picker is the Fill entry of the context bar.
+/// (`CHROME-335`). The full picker is the Fill entry of the context bar.
 fn fills(
     current: Signal<Option<Rgba>>,
     commit: impl Fn(StyleEdit) + Copy + Send + Sync + 'static,
@@ -647,7 +647,7 @@ fn fills(
 
 /// The stroke row a shape and a connector share: the width, then the colour.
 /// The colour takes the place of the dash style, which the board does not
-/// store (`CHROME-563`, `CHROME-570`).
+/// store (`CHROME-335`, `CHROME-342`).
 fn stroke_fields(
     base: impl Fn() -> Option<(ElementStyle, crate::ui::style::MixedFlags)>
     + Copy
@@ -688,7 +688,7 @@ fn stroke_fields(
 }
 
 /// The opacity of the selection, which no other control of the board writes
-/// (`CHROME-567`).
+/// (`CHROME-339`).
 fn opacity_field(
     base: impl Fn() -> Option<(ElementStyle, crate::ui::style::MixedFlags)>
     + Copy
