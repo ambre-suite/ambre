@@ -1368,8 +1368,8 @@ pub(crate) mod tests {
     }
 
     /// The shots of the fill grid of a call of ten other participants, beside the mockup's call
-    /// of twenty. Ten is the closest call the session container holds. The crowd then hangs up, so
-    /// the scene shows the call of four.
+    /// of twenty. Ten is the closest call the session container holds. The crowd then hangs
+    /// up.
     async fn twenty_shots(
         c: &Cast,
         crowd: &[(&'static str, String)],
@@ -1474,11 +1474,14 @@ pub(crate) mod tests {
                 switcher_shots(&c, &mockup, &dir, &mut written).await;
                 phone_channel_shots(&c, &mockup, &dir, &mut written).await;
             }
-            if state == "fill" {
-                twenty_shots(&c, &crowd, &mockup, &dir, &mut written).await;
-            }
         }
         screen_shots(&c, &mockup, &dir, &mut written).await;
+        // The call of ten others comes last: it is the heaviest state, and a failure there
+        // leaves every other shot written. The share stops, so the filled call shows its grid.
+        open(&c.me, "design").await;
+        press_header(&c.ines, ".murmure-call-share").await;
+        share_pressed(&c.ines, "false").await;
+        twenty_shots(&c, &crowd, &mockup, &dir, &mut written).await;
         println!(
             "MURMURE-SHOTS {}",
             json!({ "dir": dir.display().to_string(), "app": written })
