@@ -44,6 +44,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-697` | `OBS` | While the page is in a call and shows no channel region of it, under the phone width it MUST show the call pill under the header: the channel, the time since the member entered the call, the faces, mute and hang up. | this spec section 3, away from the channel of the call | `ambre_murmure::ui::call_float::tests::the_call_floats_away_from_its_channel_alone`; `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier, at a phone width: the camera, the share and the way back hide | none | verified |
 | `MURMURE-698` | `INV` | The call bubble MUST publish the part of the canvas it covers. | this spec section 3, away from the channel of the call; `1-Foundations/ambre-spec-shell.md section 2` (`CHROME-171`) | `ambre_app::shell::murmure_regions::the_call_bubble_publishes_its_box_and_clears_it_when_it_leaves` -- wasm tier: the bubble publishes its box, measures it again once a drag rests it in another corner, and clears it when it leaves | none | verified |
 | `MURMURE-699` | `OBS` | A press on the faces of the call bubble MUST show the video of the member who speaks, or the received screen, drawn by the render runtime of the page. | this spec section 3, away from the channel of the call; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`) | `ambre_belt::murmure::tests::a_press_on_the_faces_of_the_bubble_shows_the_video_of_the_speaker` -- browser tier, in Murmure: every moved pixel of Bob's canvas lies in the box, and the page shows them through it; `ambre_murmure::ui::call_float::tests::the_mini_video_draws_the_screen_then_the_speaker`; `ambre_murmure::ui::call_float::tests::the_mini_video_lands_at_its_box_less_the_corner_of_the_canvas`; `ambre_app::shell::murmure_regions::the_bubble_publishes_the_box_of_its_mini_video` -- wasm tier: over a picture, the box is topmost and paints nothing; structural -- `FrameHost` draws the mini video after the overlay of every application, so only Murmure verifies it end to end until `MURMURE-726` ships | none | verified |
+| `MURMURE-796` | `OBS` | Over the phone width, the call bubble MUST name the channel after a hash, and the time after a live dot in the success colour. Its faces MUST read the identity colour of each member, a ring MUST mark the member who speaks, and hang up MUST paint the error colour. | this spec section 3, away from the channel of the call; `MURMURE-696` | `ambre_app::shell::murmure_regions::the_bubble_draws_the_faces_and_the_controls_of_the_mockup` -- wasm tier: the computed colours of the clock, of each face and of hang up, the ring of the speaker alone and the rule over the controls | none | verified |
+| `MURMURE-797` | `OBS` | While the member follows a presenter, the page MUST show the follow banner in the mention ink: the face of the presenter on their identity colour, their name, and `Stop following`. | this spec section 3, present a document; `MURMURE-705` | `ambre_murmure::ui::call_float::tests::the_banner_names_the_presenter_until_the_member_stops`; `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier: no banner while the member follows nobody, then the name of the presenter, the mention ink of the banner and the identity colour of the face | none | verified |
+| `MURMURE-799` | `INV` | The follow banner MUST publish the part of the canvas it covers. | this spec section 3, present a document; `1-Foundations/ambre-spec-shell.md section 2` (`CHROME-171`) | `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier: the banner publishes its box, and clears it when it leaves | none | verified |
 | `MURMURE-629` | `OBS` | While the page receives a screen, the video region MUST draw it in a tile taller than each tile of a camera. | this spec section 3, the video region; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`) | `ambre_murmure::ui::call_videos::tests::a_screen_takes_a_tile_taller_than_each_camera_above_their_row`; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: the moved pixels of Bob's canvas span more than the tallest tile of a camera | none | verified |
 | `MURMURE-630` | `OBS` | Given a share that the screen of another member took over, the header MUST say that another member shares. | this spec section 3, the screen; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-107`) | `ambre_murmure::ui::call_controls::tests::another_screen_takes_over_a_share_and_the_header_says_so`; `ambre_app::shell::murmure_regions::the_share_button_names_itself_and_carries_its_pressed_state` -- wasm tier: the take-over is a status; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: Ada's header reads that another member shares | none | verified |
 | `MURMURE-645` | `OBS` | Given a ring of the caller that ended with no answer, the header MUST say whether the member declined or did not answer, until the next call gesture. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::the_header_says_why_a_ring_ended_with_no_answer`; `ambre_app::shell::murmure_regions::the_header_says_why_a_call_rang_with_no_answer` -- wasm tier: the notice is a status beside the call button | none | verified |
@@ -201,21 +204,22 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-708` | `POST` | A press on the follow bar MUST bring the follower back to the view of the presenter. | this spec section 3, present a document | not built | unbuilt -- lands with the `Present a document in a call` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `MURMURE-709` | `FRAME` | Presenting MUST NOT derive a key of the call from a key of the document, nor carry any part of the document over the media of the call. | this spec section 3, present a document; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-002`, `CALL-010`) | not built | unbuilt -- lands with the `Present a document in a call` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `MURMURE-710` | `FRAME` | Presenting MUST NOT change the membership of the document. | this spec section 3, present a document; `ZK-001` | not built | unbuilt -- lands with the `Present a document in a call` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MURMURE-798` | `POST` | A press on `Stop following` MUST leave the member following nobody, remove the banner and send nothing. | this spec section 3, present a document | `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier: the state reads free, the banner leaves and the relay receives no command | none | verified |
 
 ### 1.18 The look of a call
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-796` | `OBS` | In the band, the video region MUST lay its tiles on the ground of the stage, each tile rounded, as tall as the band past its margins and 200 pixels wide at most, centred across the band, the own tile at its right end on the foot of the row. | this spec section 3, the look of a call; `MURMURE-684` | `ambre_murmure::ui::call_videos::tests::the_band_lays_rounded_tiles_on_the_stage` | none | verified |
-| `MURMURE-797` | `OBS` | Each tile MUST name its member on a chip at the left of its foot, and the own tile MUST read `You` on a chip at the right of its foot. The chips MUST paint over the picture of the tile. | this spec section 3, the look of a call; `MURMURE-651` | `ambre_murmure::ui::call_videos::tests::each_tile_names_its_member_on_a_chip_over_its_picture`; structural -- `ambre_app::host::AppView::paint_overlay` draws the videos, then the marks of the view, and the overlay pass of the render runtime draws each quad pushed after the first picture over the pictures | none | verified |
-| `MURMURE-798` | `OBS` | A tile without video MUST show the initials of its member in white, on a round face of the peer colour of the member, in the middle of the tile. | this spec section 3, the look of a call; `MURMURE-651`; `PRESENCE-006` | `ambre_murmure::ui::call_videos::tests::a_tile_without_video_shows_its_initials_on_a_round_face` | none | verified |
-| `MURMURE-799` | `OBS` | The outline of a speaker MUST be a ring of the success ink around its tile, inside a faint halo of that ink. | this spec section 3, the look of a call; `MURMURE-653` | `ambre_murmure::ui::call_videos::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the ring on the frame of the tile, and the halo around it | none | verified |
-| `MURMURE-800` | `OBS` | The mark of a mute on the own tile MUST be a square of the error ink at the top left of the tile, with a microphone struck out in white. | this spec section 3, the look of a call; `MURMURE-685` | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
-| `MURMURE-801` | `OBS` | During a call, the header of the channel of the call MUST hold the call controls on one pill of a faint tint of the success ink: the time since the call started beside a live dot, mute, the camera, the share, the fill, the people with the count of the participants, and `Leave` on the ground of an error. | this spec section 3, the look of a call; `MURMURE-603` | `ambre_app::shell::murmure_regions::the_header_groups_the_call_on_one_pill` -- wasm tier: the order, the time, the count and the ground of `Leave` | none | verified |
-| `MURMURE-802` | `OBS` | In the fill grid, the tiles MUST fill the region past its margins in cells of one size, the last row from its left, and the own tile MUST take the strong line. | this spec section 3, the look of a call; `MURMURE-686` | `ambre_murmure::ui::call_videos::tests::the_fill_grid_fills_the_region_from_the_left_of_its_last_row` | none | verified |
-| `MURMURE-803` | `OBS` | Past one page, the band and the fill grid MUST show a round arrow at each side they turn to, and at their foot a dot per page, the page shown in the accent, beside the rank of the participants of the page among all of them. | this spec section 3, the look of a call; `MURMURE-654` | `ambre_murmure::ui::call_videos::tests::the_pages_show_round_arrows_and_dots_with_the_rank_of_the_page` | none | verified |
-| `MURMURE-804` | `OBS` | In the scene, the screen MUST sit in a rounded frame, with a chip at the left of its foot that names whose screen it is. | this spec section 3, the look of a call; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_scene_frames_the_screen_and_names_whose_it_is` | none | verified |
-| `MURMURE-805` | `OBS` | On a desktop, the strip of the scene MUST be 176 pixels wide at the right of the screen, its tiles of one size down its height, the own tile last. | this spec section 3, the look of a call; `MURMURE-652`; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_strip_of_the_scene_takes_its_tiles_down_its_height` | none | verified |
+| `MURMURE-800` | `OBS` | In the band, the video region MUST lay its tiles on the ground of the stage, each tile rounded, as tall as the band past its margins and 200 pixels wide at most, centred across the band, the own tile at its right end on the foot of the row. | this spec section 3, the look of a call; `MURMURE-684` | `ambre_murmure::ui::call_videos::tests::the_band_lays_rounded_tiles_on_the_stage` | none | verified |
+| `MURMURE-801` | `OBS` | Each tile MUST name its member on a chip at the left of its foot, and the own tile MUST read `You` on a chip at the right of its foot. The chips MUST paint over the picture of the tile. | this spec section 3, the look of a call; `MURMURE-651` | `ambre_murmure::ui::call_videos::tests::each_tile_names_its_member_on_a_chip_over_its_picture`; structural -- `ambre_app::host::AppView::paint_overlay` draws the videos, then the marks of the view, and the overlay pass of the render runtime draws each quad pushed after the first picture over the pictures | none | verified |
+| `MURMURE-802` | `OBS` | A tile without video MUST show the initials of its member in white, on a round face of the peer colour of the member, in the middle of the tile. | this spec section 3, the look of a call; `MURMURE-651`; `PRESENCE-006` | `ambre_murmure::ui::call_videos::tests::a_tile_without_video_shows_its_initials_on_a_round_face` | none | verified |
+| `MURMURE-803` | `OBS` | The outline of a speaker MUST be a ring of the success ink around its tile, inside a faint halo of that ink. | this spec section 3, the look of a call; `MURMURE-653` | `ambre_murmure::ui::call_videos::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the ring on the frame of the tile, and the halo around it | none | verified |
+| `MURMURE-804` | `OBS` | The mark of a mute on the own tile MUST be a square of the error ink at the top left of the tile, with a microphone struck out in white. | this spec section 3, the look of a call; `MURMURE-685` | `ambre_murmure::ui::call_videos::tests::the_own_tile_is_small_and_marks_a_mute` | none | verified |
+| `MURMURE-805` | `OBS` | During a call, the header of the channel of the call MUST hold the call controls on one pill of a faint tint of the success ink: the time since the call started beside a live dot, mute, the camera, the share, the fill, the people with the count of the participants, and `Leave` on the ground of an error. | this spec section 3, the look of a call; `MURMURE-603` | `ambre_app::shell::murmure_regions::the_header_groups_the_call_on_one_pill` -- wasm tier: the order, the time, the count and the ground of `Leave` | none | verified |
+| `MURMURE-806` | `OBS` | In the fill grid, the tiles MUST fill the region past its margins in cells of one size, the last row from its left, and the own tile MUST take the strong line. | this spec section 3, the look of a call; `MURMURE-686` | `ambre_murmure::ui::call_videos::tests::the_fill_grid_fills_the_region_from_the_left_of_its_last_row` | none | verified |
+| `MURMURE-807` | `OBS` | Past one page, the band and the fill grid MUST show a round arrow at each side they turn to, and at their foot a dot per page, the page shown in the accent, beside the rank of the participants of the page among all of them. | this spec section 3, the look of a call; `MURMURE-654` | `ambre_murmure::ui::call_videos::tests::the_pages_show_round_arrows_and_dots_with_the_rank_of_the_page` | none | verified |
+| `MURMURE-808` | `OBS` | In the scene, the screen MUST sit in a rounded frame, with a chip at the left of its foot that names whose screen it is. | this spec section 3, the look of a call; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_scene_frames_the_screen_and_names_whose_it_is` | none | verified |
+| `MURMURE-809` | `OBS` | On a desktop, the strip of the scene MUST be 176 pixels wide at the right of the screen, its tiles of one size down its height, the own tile last. | this spec section 3, the look of a call; `MURMURE-652`; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_strip_of_the_scene_takes_its_tiles_down_its_height` | none | verified |
 
 * **Budget.** the interval between two asks of who is in a call is the call roster row of
   `ambre-spec-budgets.md section 1`. The time a call rings is the call ring row. The call rows of
@@ -224,7 +228,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 107 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 111 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -618,19 +622,19 @@ lies on a stage, a ground of its own token, a shade apart from the sunken ground
 
 | Element | Look |
 |---|---|
-| band | 204 pixels tall; tiles 200 pixels wide at most, centred; the own tile 150 by 94 at the right end, on the foot of the row (`MURMURE-796`) |
-| tile | rounded corners on the sunken ground; a chip at its foot names its member, `You` at the right on the own tile (`MURMURE-797`) |
-| no video | the initials in white on a round face of the peer colour (`MURMURE-798`) |
-| speaker | a ring of the success ink inside a faint halo of it (`MURMURE-799`) |
-| mute | a square of the error ink with a microphone struck out, at the top left of the own tile (`MURMURE-800`) |
-| fill grid | cells of one size that fill the region, the last row from its left, the own tile on the strong line (`MURMURE-802`) |
-| pages | a round arrow at each side, and dots at the foot beside `1-9 of 20` (`MURMURE-803`) |
-| scene | the screen in a rounded frame, a chip that names whose screen it is, and a strip 176 pixels wide (`MURMURE-804`, `MURMURE-805`) |
+| band | 204 pixels tall; tiles 200 pixels wide at most, centred; the own tile 150 by 94 at the right end, on the foot of the row (`MURMURE-800`) |
+| tile | rounded corners on the sunken ground; a chip at its foot names its member, `You` at the right on the own tile (`MURMURE-801`) |
+| no video | the initials in white on a round face of the peer colour (`MURMURE-802`) |
+| speaker | a ring of the success ink inside a faint halo of it (`MURMURE-803`) |
+| mute | a square of the error ink with a microphone struck out, at the top left of the own tile (`MURMURE-804`) |
+| fill grid | cells of one size that fill the region, the last row from its left, the own tile on the strong line (`MURMURE-806`) |
+| pages | a round arrow at each side, and dots at the foot beside `1-9 of 20` (`MURMURE-807`) |
+| scene | the screen in a rounded frame, a chip that names whose screen it is, and a strip 176 pixels wide (`MURMURE-808`, `MURMURE-809`) |
 
 The render runtime draws each picture over the ground of its tile. The chips, the marks and the
-rings paint after the pictures, so a picture hides none of them (`MURMURE-797`).
+rings paint after the pictures, so a picture hides none of them (`MURMURE-801`).
 
-The header holds the controls of a call on one pill (`MURMURE-801`). It reads the time since the
+The header holds the controls of a call on one pill (`MURMURE-805`). It reads the time since the
 call started beside a live dot. Mute, the camera, the share, the fill and the people with their
 count follow. A red `Leave` ends it, and hangs up as the hang up of the bubble does. The pages and
 the devices stay beside the pill.
@@ -650,6 +654,11 @@ Another channel shows no video region: the call floats over it instead (`MURMURE
 back of the bubble, and a press on the pill, show the channel of the call in Murmure
 (`MURMURE-700`). Neither writes into a channel, moves a read cursor or changes the choice of
 videos (`MURMURE-702`). Each control names itself and takes the focus (`MURMURE-693`).
+
+The bubble draws as the mockup of calls. The grip names the channel after a hash, and the time in
+the success colour after a live dot. Each face is an avatar on the identity colour of its member,
+and a ring in the success colour marks the member who speaks. The controls sit under a rule, and
+hang up paints the error colour (`MURMURE-796`).
 
 The bubble rests in a corner of the content. A drag moves it, and its release rests it in the
 nearest corner (`MURMURE-703`). It floats over the canvas, so it publishes the box it covers
@@ -674,6 +683,12 @@ could open. Present opens the document itself for each participant who is a memb
 each follows the view of the presenter (`MURMURE-705`). Each keeps their own panel, selection and
 tools. An edit or a scroll stops following, and a press on the follow bar resumes it
 (`MURMURE-707`, `MURMURE-708`).
+
+A member who follows reads the follow banner over the top of the content, in the mention ink. The
+banner shows the face of the presenter on their identity colour, their name, and `Stop following`
+(`MURMURE-797`). A press on `Stop following` leaves the member free, and the banner leaves
+(`MURMURE-798`). The banner floats over the canvas, so it publishes the box it covers
+(`MURMURE-799`, `CHROME-171`). Present sets the presenter once it lands (`MURMURE-705`).
 
 A participant who is no member sees nothing of the document (`MURMURE-706`). The presenter is
 offered to invite them as a viewer, and to share the screen meanwhile. An invite hands the key

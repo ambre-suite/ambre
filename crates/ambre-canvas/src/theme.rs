@@ -647,6 +647,119 @@ mod stylesheet_tests {
             .is_some()
         );
     }
+
+    /// The style sheet of the shared chrome mockup, the source of truth of
+    /// the chrome's colours and body size.
+    fn mockup_style() -> String {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../research/mockups/shared-chrome.html"
+        );
+        let page = std::fs::read_to_string(path).expect("the shared chrome mockup");
+        let start = page.find("<style>").expect("a style element") + "<style>".len();
+        let end = page.find("</style>").expect("a closed style element");
+        page[start..end].to_owned()
+    }
+
+    /// The body of the rule `selector` in `css`.
+    fn rule_body(css: &str, selector: &str) -> String {
+        rules(css)
+            .into_iter()
+            .find(|(found, _)| found == selector)
+            .map(|(_, body)| body)
+            .unwrap_or_else(|| panic!("a `{selector}` rule"))
+    }
+
+    /// `UI-THREAD-070`: each chrome colour the mockup names, and the canvas
+    /// selection, holds the value of the mockup in both themes. The light
+    /// strong border is the one kept difference: a shade darker, so the
+    /// border of a control reads on the sunken ground.
+    #[test]
+    fn the_chrome_colours_are_the_mockup_values_but_the_light_strong_border() {
+        // (mockup property, generated property)
+        const NAMES: [(&str, &str); 12] = [
+            ("--bg", "--bg"),
+            ("--surface", "--surface"),
+            ("--sunken", "--surface-2"),
+            ("--line", "--border"),
+            ("--line-strong", "--border-strong"),
+            ("--ink", "--text"),
+            ("--muted", "--text-dim"),
+            ("--faint", "--text-faint"),
+            ("--accent", "--accent"),
+            ("--accent-ink", "--on-accent"),
+            ("--accent-soft", "--accent-soft"),
+            ("--ok", "--success"),
+        ];
+        const KEPT: (super::Theme, &str) = (super::Theme::Light, "--line-strong");
+        let mockup = mockup_style();
+        for (theme, selector) in [
+            (super::Theme::Light, ":root"),
+            (super::Theme::Dark, ":root[data-theme=\"dark\"]"),
+        ] {
+            let drawn = rule_body(&mockup, selector);
+            let generated = rule_body(THEME_CSS, selector);
+            for (name, token) in NAMES {
+                let want = value_of(&drawn, name).expect("a mockup colour");
+                let have = value_of(&generated, token).expect("a generated colour");
+                if (theme, name) == KEPT {
+                    assert_ne!(have, want, "{theme:?} {token}: the kept difference is gone");
+                } else {
+                    assert_eq!(have, want, "{theme:?} {token} against the mockup {name}");
+                }
+            }
+            let accent = value_of(&drawn, "--accent").expect("a mockup accent");
+            assert_eq!(
+                hex(theme.palette().selection),
+                accent,
+                "{theme:?}: the canvas selection"
+            );
+        }
+    }
+
+    /// `UI-THREAD-071`: the body and the shell set the body size, and the
+    /// mockup sets its body text at that size.
+    #[test]
+    fn the_chrome_text_takes_the_body_size_of_the_mockup() {
+        let drawn = rule_body(&mockup_style(), "body");
+        let size = super::FONT_BODY.get();
+        assert_eq!(
+            value_of(&drawn, "font-size"),
+            Some(format!("{size}px").as_str())
+        );
+        for selector in ["body", ".ambre-shell"] {
+            assert_eq!(
+                value_of(&rule_body(SHELL_CSS, selector), "font-size"),
+                Some("var(--font-body)"),
+                "`{selector}`"
+            );
+        }
+    }
+
+    /// `UI-THREAD-072`: the Ambre and avatar menus, the context menu and the
+    /// palette lie on the surface, as each popover of the mockup does.
+    #[test]
+    fn every_popover_lies_on_the_surface() {
+        let mockup = mockup_style();
+        for selector in [".pop", ".palette"] {
+            assert_eq!(
+                value_of(&rule_body(&mockup, selector), "background"),
+                Some("var(--surface)"),
+                "the mockup `{selector}`"
+            );
+        }
+        for selector in [
+            ".ambre-header-menu-list",
+            ".ambre-ctx-menu",
+            ".ambre-palette",
+        ] {
+            assert_eq!(
+                value_of(&rule_body(SHELL_CSS, selector), "background"),
+                Some("var(--surface)"),
+                "`{selector}`"
+            );
+        }
+    }
 }
 
 #[cfg(test)]

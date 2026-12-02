@@ -443,8 +443,8 @@
 * **The ceiling of Main went up to 11 200 000 on 2026-12-01.** Wave 2 of Murmure draws the call
   views and the call bubble of the mockup. With wave 1 on `main` at `3efdabb`, Main measures
   11 128 161 raw bytes. The channel header and the composer added 22 545 of them. The call band,
-  the fill grid and the scene add 12 488 over their base. The bubble adds about 20 000, so Main
-  reaches about 11 161 000.
+  the fill grid and the scene add 12 488 over their base. The bubble adds 18 826, so Main reaches
+  about 11 159 500.
 
   No cut was tried first: the owner of the project chose mockup fidelity and set
   one ceiling for the wave. By the Main ceiling has room for Murmure wave 2 Story

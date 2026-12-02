@@ -813,7 +813,7 @@ async fn the_camera_button_names_itself_and_carries_its_pressed_state() {
     phase.set(CallPhase::Idle);
 }
 
-/// `MURMURE-801`: in a call, the header groups the controls of the call on one pill. The pill
+/// `MURMURE-805`: in a call, the header groups the controls of the call on one pill. The pill
 /// holds the time since the call started, mute, the camera, the share and the fill. The people
 /// follow with their count, the member counted, then `Leave` on the ground of an error. Out of
 /// a call the header shows no pill.
@@ -2884,7 +2884,7 @@ async fn the_call_floats_away_from_its_channel_and_brings_it_back() {
             within(".murmure-float-channel")
                 .and_then(|c| c.text_content())
                 .as_deref(),
-            Some("sales")
+            Some("#sales")
         );
         let label = |selector: &str| within(selector).and_then(|b| b.get_attribute("aria-label"));
         assert_eq!(label(".murmure-call-mute").as_deref(), Some("Mute"));
@@ -2920,6 +2920,170 @@ async fn the_call_floats_away_from_its_channel_and_brings_it_back() {
         drop(bar);
         drop(handle);
     }
+}
+
+/// The colour `css` resolves to in `doc`, as a computed style reads it, so a token and a colour
+/// the page sets compare alike.
+fn resolved(doc: &web_sys::Document, css: &str) -> String {
+    let probe: web_sys::HtmlElement = doc.create_element("span").unwrap().unchecked_into();
+    probe.style().set_property("color", css).unwrap();
+    doc.body().unwrap().append_child(&probe).unwrap();
+    let read = computed(&probe, "color");
+    probe.remove();
+    read
+}
+
+/// The computed value of `property` on `el`.
+fn computed(el: &web_sys::Element, property: &str) -> String {
+    web_sys::window()
+        .unwrap()
+        .get_computed_style(el)
+        .unwrap()
+        .unwrap()
+        .get_property_value(property)
+        .unwrap()
+}
+
+/// `MURMURE-796`: over the phone width the bubble draws as the mockup. The grip names the channel
+/// after a hash and the time in the success colour. Each face is an avatar on the identity
+/// colour of its member, and a ring marks the member who speaks. The controls sit under a rule,
+/// and hang up paints the error colour.
+#[wasm_bindgen_test]
+async fn the_bubble_draws_the_faces_and_the_controls_of_the_mockup() {
+    use super::call_bar::CallFloat;
+    use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
+    let acme = Acme::new();
+    let frame = Frame::with(1025, MurmureRelay::new()).await;
+    frame.absorb(acme.members(&[])).await;
+    frame.absorb(acme.catalogue()).await;
+    frame.relay.pane.set(MurmurePane::channel(acme.board));
+    let root = frame.inner.create_element("div").unwrap();
+    frame.inner.body().unwrap().append_child(&root).unwrap();
+    let phase = RwSignal::new(CallPhase::InCall(Microphone::Live));
+    let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let (pane, relay) = (frame.relay.pane, frame.relay);
+    let (lea, karim) = (Id::<User>::mint(), Id::<User>::mint());
+    let participants = crate::call_volumes::participants();
+    crate::call::where_from().set(Some((acme.sales, crate::host::now())));
+    let handle = mount_to(root.clone().unchecked_into(), move || {
+        view! { <CallFloat pane=pane phase=Signal::from(phase) relay=relay cover=cover /> }
+    });
+    crate::call_stage::heard(karim);
+    participants.set(vec![lea, karim]);
+    two_frames().await;
+    let doc = &frame.inner;
+    let within = |selector: &str| root.query_selector(selector).unwrap().unwrap();
+    assert_eq!(
+        within(".murmure-float-hash").text_content().as_deref(),
+        Some("#")
+    );
+    assert_eq!(
+        computed(&within(".murmure-float-clock"), "color"),
+        resolved(doc, "var(--success)")
+    );
+    let faces = root.query_selector_all(".murmure-float-face").unwrap();
+    assert_eq!(faces.length(), 2);
+    let face = |i: u32| -> web_sys::Element { faces.item(i).unwrap().unchecked_into() };
+    for (i, member) in [(0, lea), (1, karim)] {
+        assert_eq!(
+            computed(&face(i), "background-color"),
+            resolved(doc, &ambre_draw::peer_rgb(&member).to_string()),
+            "the identity colour of each face"
+        );
+    }
+    assert_eq!(face(0).get_attribute("data-voice"), None);
+    assert_eq!(
+        face(1).get_attribute("data-voice").as_deref(),
+        Some("speaks")
+    );
+    assert_eq!(computed(&face(0), "box-shadow"), "none");
+    assert_ne!(
+        computed(&face(1), "box-shadow"),
+        "none",
+        "the speaker is ringed"
+    );
+    let controls = within(".murmure-float-controls");
+    assert_eq!(computed(&controls, "border-top-style"), "solid");
+    assert_eq!(
+        computed(&within(".murmure-call-hang-up"), "background-color"),
+        resolved(doc, "var(--error)")
+    );
+    participants.set(Vec::new());
+    crate::call::where_from().set(None);
+    drop(handle);
+}
+
+/// `MURMURE-797`, `MURMURE-798`, `MURMURE-799`: while the member follows a presenter, the
+/// banner names the presenter in the mention ink. Its face reads the identity colour of the
+/// presenter, and it publishes the box it covers. A press on `Stop following` follows nobody:
+/// the banner leaves and covers nothing.
+#[wasm_bindgen_test]
+async fn the_follow_banner_names_the_presenter_until_stop_following() {
+    use super::call_bar::FollowBanner;
+    use ambre_client_core::cover::{Cover, Covered, Surface};
+    use ambre_murmure::ui::call_float::Following;
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    let (alice, members) = alice_and_bob(&acme);
+    frame.absorb(members).await;
+    let root = frame.inner.create_element("div").unwrap();
+    frame.inner.body().unwrap().append_child(&root).unwrap();
+    let cover = RwSignal::new(Cover::default());
+    let relay = frame.relay;
+    let handle = mount_to(root.clone().unchecked_into(), move || {
+        view! { <FollowBanner relay=relay cover=cover /> }
+    });
+    two_frames().await;
+    let banner = || root.query_selector(".murmure-follow").unwrap();
+    assert!(
+        banner().is_none(),
+        "a member who follows nobody reads no banner"
+    );
+    let following = crate::call_stage::following();
+    following.set(Following::Presenter(alice));
+    two_frames().await;
+    let shown = banner().expect("the banner shows");
+    assert_eq!(
+        shown.text_content().as_deref(),
+        Some("AMYou are following Alice MartinStop following")
+    );
+    assert_eq!(
+        computed(&shown, "background-color"),
+        resolved(&frame.inner, "var(--mention)")
+    );
+    let face = root
+        .query_selector(".murmure-follow-face")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        computed(&face, "background-color"),
+        resolved(&frame.inner, &ambre_draw::peer_rgb(&alice).to_string())
+    );
+    let rect = shown.get_bounding_client_rect();
+    let near = |a: ambre_core::Px<ambre_core::Css>, b: f64| (f64::from(a.get()) - b).abs() < 0.5;
+    match cover.get_untracked().of(Surface::FollowBanner) {
+        Some(Covered::Fixed(at)) => {
+            assert!(near(at.top_left.x, rect.left()) && near(at.bottom_right.y, rect.bottom()));
+        }
+        other => panic!("the banner publishes its box: {other:?}"),
+    }
+    let before = frame.sent.get_untracked().len();
+    let stop: web_sys::HtmlElement = root
+        .query_selector(".murmure-follow-stop")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    stop.click();
+    two_frames().await;
+    assert_eq!(following.get_untracked(), Following::Free);
+    assert!(banner().is_none(), "stop following removes the banner");
+    assert_eq!(cover.get_untracked().of(Surface::FollowBanner), None);
+    assert_eq!(
+        frame.sent.get_untracked().len(),
+        before,
+        "stop sends nothing"
+    );
+    drop(handle);
 }
 
 /// Wait for the page to lay out and paint twice, so a surface has measured

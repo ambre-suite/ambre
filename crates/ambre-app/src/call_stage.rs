@@ -27,10 +27,10 @@ use ambre_core::id::{Id, User};
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, FracMs, Instant, MeterLevel, OWN_SLOT, PageLoad, SCREEN_SLOT, TimeSpan};
 use ambre_murmure::ui::call_controls::CallPhase;
-use ambre_murmure::ui::call_float::{Mini, MiniBox, Received};
+use ambre_murmure::ui::call_float::{Following, Mini, MiniBox, Received};
 use ambre_murmure::ui::call_videos::{
     CallPress, CallStage, Fill, GridPages, Layout, Own, Paging, Participant, Picture, Subject,
-    Turn, Voices, Width, grid,
+    Turn, Voice, Voices, Width, grid,
 };
 use ambre_protocol::signaling::{PHONE_VIDEOS, ReceivedVideos, VIDEOS_PER_RECEIVER, VideoChoice};
 use leptos::prelude::{ArcRwSignal, Get, GetUntracked, Set};
@@ -75,6 +75,8 @@ thread_local! {
     static MINI_SHOWS: ArcRwSignal<MiniShows> = ArcRwSignal::new(MiniShows::Faces);
     /// The picture of the mini video the last frame drew, so the frame after it erases it.
     static MINI_DRAWN: Cell<Option<Picture>> = const { Cell::new(None) };
+    /// The presenter the member follows, which the follow banner shows (the Murmure calls spec, section 3).
+    static FOLLOWING: ArcRwSignal<Following> = ArcRwSignal::new(Following::Free);
 }
 
 /// What the mini video of the bubble shows.
@@ -103,6 +105,29 @@ pub(crate) fn mini_box() -> Option<MiniBox> {
 /// Whether the bubble shows its mini video, for the faces button.
 pub(crate) fn mini() -> ArcRwSignal<Mini> {
     MINI.with(ArcRwSignal::clone)
+}
+
+/// The presenter the member follows, for the follow banner.
+pub(crate) fn following() -> ArcRwSignal<Following> {
+    FOLLOWING.with(ArcRwSignal::clone)
+}
+
+/// Whether `member` speaks now, for the ring of its face on the bubble. The page reads the
+/// levels of the audio slots first, at most once per interval.
+pub(crate) fn voice_of(member: Id<User>) -> Voice {
+    let now = crate::host::now();
+    hear(now);
+    VOICES.with(|voices| voices.borrow().of(member, now))
+}
+
+/// Hears `member` speak now, as a slot at the speech level would: the ring of a test.
+#[cfg(test)]
+pub(crate) fn heard(member: Id<User>) {
+    VOICES.with(|voices| {
+        voices
+            .borrow_mut()
+            .hear(member, Bounded::<MeterLevel>::SPEECH, crate::host::now());
+    });
 }
 
 /// What the mini video shows now, for the box of the bubble.
@@ -444,6 +469,7 @@ pub(crate) fn forget() {
     VOICES.with(|voices| voices.borrow_mut().clear());
     READ_AT.with(|at| at.set(None));
     OWN_CAMERA.with(|own| *own.borrow_mut() = None);
+    FOLLOWING.with(|following| following.set(Following::Free));
     FILL.with(|fill| fill.set(Fill::Band));
     ROSTER.with(|roster| roster.set(ambre_chrome::Openness::Closed));
     PAGE.with(|page| page.set(Pos::<GridPages>::new(0)));

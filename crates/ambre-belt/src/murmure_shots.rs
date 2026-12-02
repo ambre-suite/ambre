@@ -907,9 +907,30 @@ pub(crate) mod tests {
                 open(me, "general").await;
                 Some("bubble-over-a-channel")
             }
-            "present" => Some("bubble-over-a-channel"),
+            "present" => {
+                // Present lands later (`MURMURE-705`): the hook of the gallery build follows
+                // Ines, and the banner shows over the channel beside the bubble.
+                follow_presenter(me, Some(&c.names.ines)).await;
+                Some("bubble-and-banner-over-a-channel")
+            }
             other => panic!("no state {other} in the mockup"),
         }
+    }
+
+    /// Follows the participant named `name` through the hook of the gallery build, or nobody,
+    /// and waits for the banner to show or to leave (`MURMURE-797`).
+    async fn follow_presenter(page: &Page, name: Option<&str>) {
+        let name = name.map_or(Value::Null, |n| Value::String(n.to_owned()));
+        page.browser
+            .wait_for(
+                "the follow banner",
+                &format!(
+                    "window.__ambreFollow({name}); \
+                     return !!document.querySelector('.murmure-follow') === ({name} !== null);"
+                ),
+                STEP,
+            )
+            .await;
     }
 
     /// Sets the viewport of `browser` to `device` at a device scale of 2, and its colour
@@ -1446,6 +1467,9 @@ pub(crate) mod tests {
                 }
             }
             emulate(&c.me.browser, &DEVICES[0], "light").await;
+            if state == "present" {
+                follow_presenter(&c.me, None).await;
+            }
             if state == "channel" {
                 switcher_shots(&c, &mockup, &dir, &mut written).await;
                 phone_channel_shots(&c, &mockup, &dir, &mut written).await;
