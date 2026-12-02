@@ -419,7 +419,8 @@ impl SyncState {
     /// with no request (`SYNC-308`). A chain the kept log no longer extends
     /// is refused, and so is one of a log this session walked from another
     /// anchor. A chain this session already holds is the later one, and
-    /// stays.
+    /// stays. So do the writers a listed name is checked against
+    /// (`SYNC-940`).
     pub(crate) fn hold_kept_log(&mut self, log_document: Id<Document>, kept: ambre_bus::KeptLog) {
         let footing = crate::key_vouch::Footing::kept(log_document, &kept);
         let other_anchor = self
@@ -435,6 +436,16 @@ impl SyncState {
                 "Sync: the kept chain of {log_document:?} is refused: its log no longer extends it"
             ),
         }
+        // A listed name of this log opens under the writers the earlier
+        // walk granted, until a walk of this session replaces them. A log
+        // this session walked from another anchor keeps its own (`SYNC-940`).
+        if !other_anchor && !self.walked_writers.contains_key(&log_document) {
+            let writers = kept.writers.iter().copied().collect();
+            self.walked_writers.insert(
+                log_document,
+                crate::membership_log::Writers::granted(writers),
+            );
+        }
         self.kept_logs.entry(log_document).or_insert(kept);
     }
 
@@ -444,15 +455,19 @@ impl SyncState {
     /// `SYNC-313`). It is a no-op before a footing or a
     /// key exists.
     pub(crate) fn keep_log(&mut self, document_id: Id<Document>) {
-        let (Some(footing), Some((key, links))) = (
+        let (Some(footing), Some((key, links, writers))) = (
             self.footing(document_id),
-            self.documents
-                .get(&document_id)
-                .map(|doc| (doc.doc_key.id(), doc.chain.kept_links(doc.doc_key.id()))),
+            self.documents.get(&document_id).map(|doc| {
+                (
+                    doc.doc_key.id(),
+                    doc.chain.kept_links(doc.doc_key.id()),
+                    doc.writers.kept_keys(),
+                )
+            }),
         ) else {
             return;
         };
-        let kept = footing.to_kept(key, links);
+        let kept = footing.to_kept(key, links, writers);
         let log_document = footing.document();
         self.keep_chain(document_id);
         if self.kept_logs.get(&log_document) == Some(&kept) {
@@ -859,7 +874,10 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(kept, [(DOC, walked.to_kept(key.id(), Vec::new()))]);
+        assert_eq!(
+            kept,
+            [(DOC, walked.to_kept(key.id(), Vec::new(), Vec::new()))]
+        );
 
         // The next session: the store hands the kept log back first.
         let (mut next, _rx) = bare_state();
@@ -878,6 +896,78 @@ mod tests {
             "a log cut before the kept head installs nothing"
         );
         assert!(walk(&texts).is_ok());
+    }
+
+    /// Holds `SYNC-940`. A log this client walked in an earlier session
+    /// goes to the local store with the keys its walk granted a writing
+    /// role. The next session walks nothing, and a listed name of a writer
+    /// opens once the store hands the kept log back. A stranger who holds
+    /// the key still seals no name that shows.
+    #[test]
+    fn a_listed_name_opens_after_a_reload_under_the_writers_of_the_kept_log() {
+        use crate::key_vouch::Footing;
+        use crate::membership_log::tests::{DOC, Person, created};
+        use crate::membership_log::{LogRule, Writers, digest, encode};
+        let (mut state, rx) = bare_state();
+        let (alice, stranger) = (Person::new(1), Person::new(9));
+        let entries = created(&alice, &Person::new(2));
+        let texts: Vec<_> = entries.iter().map(|e| encode(e).unwrap()).collect();
+        let anchor = digest(&entries[0]).expect("an anchor");
+        let key = DocumentKey::generate();
+        let mut doc = SyncDocumentState::new(
+            DOC,
+            key.clone(),
+            DocType::Prose,
+            crate::Existence::LocalOnly,
+        );
+        doc.set_writers(Writers::granted(std::iter::once(alice.public()).collect()));
+        state.documents.insert(DOC, doc);
+        let walked = Footing::sealed_in_catalogue(DOC, anchor)
+            .walk(&texts, &LogRule::document())
+            .expect("the whole log walks")
+            .footing();
+        state.handle_sync_event(SyncEvent::FootingAdvanced {
+            document_id: DOC,
+            footing: walked,
+        });
+        let kept = rx
+            .try_iter()
+            .find_map(|event| match event {
+                LogicEvent::LogKept { kept, .. } => Some(kept),
+                _ => None,
+            })
+            .expect("the log is kept");
+        let row = ambre_bus::KeptLog::from_row(&kept.to_row().unwrap()).expect("a row");
+
+        // The next session lists the document before any open.
+        let name = ambre_core::Validated::<ambre_core::Name>::parse("Budget").unwrap();
+        let by_alice = SyncState::seal_document_name(DOC, &key, &alice.key, &name).unwrap();
+        let by_stranger = SyncState::seal_document_name(DOC, &key, &stranger.key, &name).unwrap();
+        let own = x25519_dalek::StaticSecret::from([1; 32]);
+        let own_pub = crate::sharing::own_exchange_key(&own);
+        let doc_key_enc = ambre_crypto::ecdh::wrap_document_key(&own, &own_pub, DOC, &key).unwrap();
+        let listed = |state: &SyncState, sealed| {
+            let kept = state.kept_names();
+            crate::documents::ListedName {
+                document_id: DOC,
+                doc_key_enc: &doc_key_enc,
+                wrapper_exchange_pub_key: None,
+                name_enc: sealed,
+                kept: kept.keys.get(&DOC).copied(),
+                chain: kept.chains.get(&DOC),
+                authors: &state.name_authors(),
+            }
+            .open(&own)
+            .map(|name| name.as_str().to_owned())
+        };
+        let (mut next, _rx) = bare_state();
+        assert_eq!(listed(&next, &by_alice), None, "no kept log yet");
+        next.handle_command(SyncCommand::KeepLog {
+            document_id: DOC,
+            kept: row,
+        });
+        assert_eq!(listed(&next, &by_alice).as_deref(), Some("Budget"));
+        assert_eq!(listed(&next, &by_stranger), None, "a stranger to the log");
     }
 
     /// Holds `SYNC-308`. The chain an open holds goes to the local store

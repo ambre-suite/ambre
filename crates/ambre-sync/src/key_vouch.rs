@@ -613,19 +613,22 @@ impl Footing {
         }
     }
 
-    /// What the local store keeps of this footing, beside `key`, the key the
-    /// checks accepted last (`SYNC-290`), and `links`, the chain the log
-    /// held (`SYNC-308`).
+    /// What the local store keeps of this footing. `key` is the key the
+    /// checks accepted last (`SYNC-290`), and `links` the chain the log held
+    /// (`SYNC-308`). `writers` are the keys its walk granted a writing role
+    /// (`SYNC-940`).
     pub(crate) fn to_kept(
         self,
         key: FixedBytes<ambre_core::KeyId>,
         links: Vec<ambre_protocol::KeyLink>,
+        writers: Vec<FixedBytes<ambre_core::PublicKey>>,
     ) -> ambre_bus::KeptLog {
         ambre_bus::KeptLog {
             anchor: self.anchor,
             head: self.head,
             key,
             links,
+            writers,
         }
     }
 

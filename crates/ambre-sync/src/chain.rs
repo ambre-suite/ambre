@@ -527,6 +527,7 @@ mod tests {
             head: heads[2],
             key: k1.id(),
             links: vec![pipeline::seal_link(document_id, &k0, &k1, head, &rotator()).unwrap()],
+            writers: Vec::new(),
         };
         assert!(Chain::kept(document_id, &kept_at(heads[1])).is_some());
         assert!(Chain::kept(document_id, &kept_at(heads[2])).is_some());

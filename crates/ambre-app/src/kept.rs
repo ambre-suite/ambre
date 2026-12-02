@@ -133,6 +133,28 @@ impl KeptInviters {
             .collect()
     }
 
+    /// Every kept log of the session's user, each as a command for the Sync
+    /// worker, then a read of the document list. The listing of the session
+    /// left before the logs, so it showed no name. The read after them shows
+    /// each name the kept writers admit (`SYNC-941`). With no kept log, no
+    /// command goes.
+    pub(crate) fn log_commands(&self) -> Vec<ambre_logic::app::LogicCommand> {
+        let mut commands: Vec<_> = self
+            .logs()
+            .into_iter()
+            .map(
+                |(document_id, kept)| ambre_logic::app::LogicCommand::KeepLog { document_id, kept },
+            )
+            .collect();
+        if !commands.is_empty() {
+            commands.push(ambre_logic::app::LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: ambre_bus::RestCommand::ListDocuments,
+            });
+        }
+        commands
+    }
+
     /// The user the session names, `None` before a session.
     pub(crate) fn user(&self) -> Option<Id<User>> {
         self.0.borrow().user
@@ -306,6 +328,7 @@ mod tests {
             },
             key: FixedBytes::from_array([byte; 16]),
             links: Vec::new(),
+            writers: Vec::new(),
         }
     }
 
@@ -329,5 +352,32 @@ mod tests {
         assert_eq!(logs, expected);
         assert_eq!(kept.signed_in(user(5)), Load::Needed);
         assert!(kept.logs().is_empty(), "a second account holds none");
+    }
+
+    /// Holds `SYNC-941`. The kept logs go to the Sync worker, then one read
+    /// of the document list follows them. That listing opens each name under
+    /// the kept writers. No kept log reads nothing again.
+    #[test]
+    fn the_document_list_is_read_again_behind_the_kept_logs() {
+        use ambre_logic::app::LogicCommand;
+        let kept = KeptInviters::default();
+        kept.signed_in(user(1));
+        assert!(kept.log_commands().is_empty(), "no kept log");
+        let (one, two) = (Id::<Document>::mint(), Id::<Document>::mint());
+        kept.read_logs(user(1), vec![(one, log(3)), (two, log(4))]);
+        let commands = kept.log_commands();
+        assert_eq!(commands.len(), 3);
+        assert!(
+            commands[..2]
+                .iter()
+                .all(|command| matches!(command, LogicCommand::KeepLog { .. }))
+        );
+        assert!(matches!(
+            commands[2],
+            LogicCommand::Rest {
+                cmd: ambre_bus::RestCommand::ListDocuments,
+                ..
+            }
+        ));
     }
 }

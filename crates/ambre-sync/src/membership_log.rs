@@ -284,6 +284,16 @@ impl Writers {
         Self::capped(keys, HashMap::new())
     }
 
+    /// The keys the walk granted a writing role, as a kept log holds them
+    /// (`SYNC-940`). A log with no anchor grants none: a later session never
+    /// reads it as a log that admits every author.
+    pub(crate) fn kept_keys(&self) -> Vec<FixedBytes<PublicKey>> {
+        match self {
+            Self::Unchecked => Vec::new(),
+            Self::Granted { keys, .. } => keys.iter().copied().collect(),
+        }
+    }
+
     /// The writers `keys`, each key of `caps` capped at its clock, none of
     /// them readmitted.
     pub(crate) fn capped(

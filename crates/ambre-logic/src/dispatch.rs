@@ -1975,6 +1975,7 @@ mod tests {
             },
             key: ambre_core::FixedBytes::from_array([3; 16]),
             links: Vec::new(),
+            writers: Vec::new(),
         };
         state.handle_logic_event(LogicEvent::LogKept {
             document_id,
