@@ -4058,7 +4058,7 @@ pub(crate) mod tests {
         assert!(moved >= 1_000, "only {moved} pixels moved under a video");
         let [_, top, _, bottom] = bounds.expect("a box of moved pixels");
         assert!(
-            f64::from(bottom - top) <= 180.0 * ratio,
+            f64::from(bottom - top) <= 204.0 * ratio,
             "the moved pixels span {top} to {bottom}, past the band"
         );
         for page in [&ada_page, &bob_page] {

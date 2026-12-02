@@ -351,10 +351,10 @@ ambre-murmure | src/message/mod.rs | crate::message | MurmureCommand::is_mutatin
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SealedChannelKey.0 | field | Vec<u8>	newtype-inner	newtype
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SealedChannelKey::as_bytes() | ret | &[u8]	newtype-inner	newtype
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SealedChannelKey::from_bytes(bytes) | param | Vec<u8>	newtype-inner	newtype
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | Turn::arrow() | ret | &'static str	free-text	the sign an arrow of the grid draws for a person to read, which no code matches back
+ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | Icon::svg() | ret | &'static str	foreign-api	the SVG path data of an icon of the video region, which BezPath::from_svg alone reads
+ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | pages_words() | ret | String	free-text	the words beside the dots of the pages, the rank of the participants of the page, which a person reads and no code matches back
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | PINNED_SHARE | const | f32	math	the share of the area of the grid a pinned tile takes at most, a scalar multiplier of that width
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | BESIDE_PINNED | const | f32	math	the share of the width of a pinned tile a tile of the grid beside it takes at most, a scalar multiplier of that width
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | NAME_SHARE | const | f32	math	the share of a tile its name strip takes at most, a scalar multiplier of the height of the tile
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | OWN_SHARE | const | f32	math	the share of the width of the band the own tile takes at most, a scalar multiplier of that width
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | Words.text | field | String	free-text	the words the region draws for a person: a name, the initials of a name, "You" or the sign of an arrow
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | initials() | ret | String	free-text	the initials a tile draws for a person to read, made of a display name
@@ -792,7 +792,7 @@ ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit(text) 
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::Error | assoc | String	generic	an error that echoes the refused colour text
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::try_from(text) | param | String	newtype-inner	the colour text of the source that the fallible constructor of TokenColour parses into its channels
 ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);16]	generic	the codec of a struct that is no newtype: the Palette field name of each typed colour, which the generated Rust module spells and the compiler matches back
-ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);27]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
+ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);28]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
 ambre-canvas | src/tokens.rs | crate::tokens | Effects::vars() | ret | [(&'static str,&dyn fmt::Display);4]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed effect, written into the generated stylesheet
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.css | field | String	free-text	a whole generated file: the stylesheet or the Rust module
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.rust | field | String	free-text	a whole generated file: the stylesheet or the Rust module
@@ -4999,7 +4999,6 @@ ambre-prose | src/count.rs | crate::count | words_in(text) | param | &str	free-t
 ambre-prose | src/view/panel.rs | crate::view::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
-ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | STRIP_SHARE | const | f32	math	the share of the width of a wide scene its strip of faces takes, a scalar multiplier of that width
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | STRIP_ROW_SHARE | const | f32	math	the share of the height of a narrow scene its strip of faces takes, a scalar multiplier of that height
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | initials_of() | ret | String	free-text	the initials a tile or the mark of a space draws for a person to read
 ambre-murmure | src/ui/call_videos.rs | crate::ui::call_videos | initials_of(text) | param | &str	free-text	the words of a name a person typed, which no rule binds

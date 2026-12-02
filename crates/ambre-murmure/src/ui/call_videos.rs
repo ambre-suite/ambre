@@ -3,8 +3,8 @@
 //!
 //! While the page is in a call, the channel region gives the call one of three layouts, which the
 //! call picks and no menu offers:
-//! * the band, a row above the composer: pages of five, or three under the phone width. The
-//!   member's own tile sits apart at its end, smaller (`MURMURE-684`);
+//! * the band, a row at the top of the channel region, above the list: pages of five, or three
+//!   under the phone width. The member's own tile sits apart at its end, smaller (`MURMURE-684`);
 //! * the fill grid, after the fill button: pages of nine, or eight under the phone width. The
 //!   own tile takes the last cell (`MURMURE-652`, `MURMURE-686`);
 //! * the scene, widened with a received screen or a pin. The screen, else the pinned tile, takes
@@ -21,7 +21,7 @@
 //! inside its tile (`CALL-015`).
 
 use ambre_canvas::TextCache;
-use ambre_canvas::theme::{FONT_DISPLAY, FONT_UI};
+use ambre_canvas::theme::{FONT_BODY, FONT_HERO, FONT_SMALL, FONT_XS};
 use ambre_canvas::video::Facing;
 use ambre_core::id::{Id, User};
 use ambre_core::index::{Axis, Len, Numbered, Pos, Shown};
@@ -29,13 +29,17 @@ use ambre_core::{
     Bounded, Count, DisplayName, FracMs, Instant, MeterLevel, Ordinal, OrdinalKind, PageLoad, Px,
     Size, Surface, TimeSpan, Validated, VideoSlots, View,
 };
-use ambre_draw::{DrawSurface, FontContext, Point, Rect};
+use ambre_draw::{
+    Affine, BezPath, Brush, Color, DrawSurface, FontContext, Point, Rect, Stroke, peer_color,
+};
 
 use crate::ui::call_controls::Microphone;
-use crate::ui::paint::{draw, painter_px, shape, surface_px, text_height, text_width, view_rect};
+use crate::ui::paint::{
+    draw, fill_rounded, painter_px, rounded, shape, surface_px, text_height, text_width, view_rect,
+};
 
-/// The height the band takes in a tall region.
-pub const VIDEO_BAND: Px<View> = Px::<View>::new(180.0);
+/// The height the band takes in a tall region: a row of tiles and its margins.
+pub const VIDEO_BAND: Px<View> = Px::<View>::new(204.0);
 
 /// The share of the height of the region the band takes at most, so a short window keeps a list.
 const BAND_SHARE: f32 = 0.4;
@@ -49,14 +53,32 @@ const SCREEN_BAND_SHARE: f32 = 0.6;
 /// The share of a band with a screen that the row of the participants takes, below the screen.
 const CAMERA_ROW_SHARE: f32 = 0.3;
 
-/// The share of the width of a wide scene its strip of faces takes, beside the subject.
-const STRIP_SHARE: f32 = 0.22;
+/// The width of the strip of faces of a wide scene, beside the subject.
+const STRIP_WIDTH: Px<View> = Px::<View>::new(176.0);
 
 /// The share of the height of a narrow scene its strip of faces takes, under the subject.
 const STRIP_ROW_SHARE: f32 = 0.28;
 
-/// The gap around each tile.
-const TILE_GAP: Px<View> = Px::<View>::new(8.0);
+/// The gap between two tiles.
+const TILE_GAP: Px<View> = Px::<View>::new(10.0);
+
+/// The gap between two tiles of the strip of a scene.
+const STRIP_GAP: Px<View> = Px::<View>::new(8.0);
+
+/// The margin of the region above its tiles and at each side of them.
+const MARGIN: Px<View> = Px::<View>::new(10.0);
+
+/// The margin at each side of a row of tiles, past the margin of the region.
+const SIDE: Px<View> = Px::<View>::new(2.0);
+
+/// The margin of the band under its tiles, where the dots of its pages sit.
+const BAND_FOOT: Px<View> = Px::<View>::new(16.0);
+
+/// The margin of the fill grid under its tiles, where the dots of its pages sit.
+const GRID_FOOT: Px<View> = Px::<View>::new(18.0);
+
+/// The room each side of a row or a grid keeps for the arrow that turns the page.
+const PAGER_ROOM: Px<View> = Px::<View>::new(30.0);
 
 /// The width of a tile over its height: the aspect of a camera.
 const TILE_ASPECT: f32 = 16.0 / 9.0;
@@ -78,27 +100,68 @@ const PINNED_SHARE: f32 = 0.5;
 /// stays the larger (`MURMURE-668`).
 const BESIDE_PINNED: f32 = 0.5;
 
-/// The breadth of the arrow at each end of a row or a strip of more than one page
-/// (`MURMURE-654`).
-const ARROW_WIDTH: Px<View> = Px::<View>::new(28.0);
+/// The side of the round arrow that turns the page across a row or a grid (`MURMURE-654`).
+const ARROW_SIDE: Px<View> = Px::<View>::new(28.0);
+
+/// The height of the arrow that turns the page down the strip of a scene.
+const ARROW_DOWN: Px<View> = Px::<View>::new(24.0);
+
+/// The widest a tile of the band grows.
+const BAND_TILE: Px<View> = Px::<View>::new(200.0);
 
 /// The widest the member's own tile grows in the band, so it stays small beside the others.
-const OWN_WIDTH: Px<View> = Px::<View>::new(160.0);
+const OWN_WIDTH: Px<View> = Px::<View>::new(150.0);
+
+/// The height of the member's own tile in the band at its widest: the aspect of 16 by 10.
+const OWN_HEIGHT: Px<View> = Px::<View>::new(94.0);
 
 /// The share of the width of the band the member's own tile takes at most.
 const OWN_SHARE: f32 = 0.25;
 
-/// The height of the strip under a picture that names its member.
-const NAME_STRIP: Px<View> = Px::<View>::new(18.0);
+/// The radius of the corners of a tile.
+const TILE_CORNER: Px<View> = Px::<View>::new(14.0);
 
-/// The share of a tile its name strip takes at most, so a small tile keeps a picture.
-const NAME_SHARE: f32 = 0.3;
+/// The radius of the corners of the frame of a screen.
+const SCREEN_CORNER: Px<View> = Px::<View>::new(12.0);
 
-/// The width of the outline of a tile whose member speaks.
-const SPEAKER_OUTLINE: Px<View> = Px::<View>::new(3.0);
+/// The distance of the name chip of a tile from its corner.
+const CHIP_INSET: Px<View> = Px::<View>::new(8.0);
 
-/// The height of a picture past which the initials take the display size.
-const LARGE_INITIALS: Px<View> = Px::<View>::new(60.0);
+/// The height of the name chip of a tile.
+const CHIP_TALL: Px<View> = Px::<View>::new(20.0);
+
+/// The space at each end of the words of a chip.
+const CHIP_PAD: Px<View> = Px::<View>::new(8.0);
+
+/// The radius of the corners of a chip.
+const CHIP_CORNER: Px<View> = Px::<View>::new(7.0);
+
+/// The width of the ring of a tile whose member speaks.
+const SPEAKER_OUTLINE: Px<View> = Px::<View>::new(2.5);
+
+/// How far the halo of a speaker reaches past its tile.
+const SPEAKER_HALO: Px<View> = Px::<View>::new(6.0);
+
+/// The side of the mark of a mute on the member's own tile.
+const MUTE_SIDE: Px<View> = Px::<View>::new(22.0);
+
+/// The distance of the mark of a mute from the corner of the tile.
+const MUTE_INSET: Px<View> = Px::<View>::new(7.0);
+
+/// The side of the round face of a tile without video, in the band.
+const FACE_BAND: Px<View> = Px::<View>::new(64.0);
+
+/// The side of the round face of a tile without video, in the fill grid.
+const FACE_GRID: Px<View> = Px::<View>::new(96.0);
+
+/// The side of the round face of a small tile without video: the own tile and the strip.
+const FACE_SMALL: Px<View> = Px::<View>::new(40.0);
+
+/// The side of a dot of the page indicator.
+const DOT: Px<View> = Px::<View>::new(6.0);
+
+/// The height of the page indicator.
+const INDICATOR_TALL: Px<View> = Px::<View>::new(20.0);
 
 /// How long a member stays outlined after its last speech. A pause between two words keeps the
 /// outline (`ambre-spec-budgets.md section 1`, call speaker).
@@ -126,9 +189,10 @@ pub enum Width {
 }
 
 /// The layout of the video region, which the call picks: no menu offers it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Layout {
-    /// A row above the composer, the own tile apart at its end (`MURMURE-684`).
+    /// A row above the message list, the own tile apart at its end (`MURMURE-684`).
+    #[default]
     Band,
     /// The whole height above the composer, a grid that ends on the own tile (`MURMURE-686`).
     Grid,
@@ -230,16 +294,6 @@ impl Turn {
         match self {
             Self::Previous => ambre_commands::CallVerb::PreviousPage,
             Self::Next => ambre_commands::CallVerb::NextPage,
-        }
-    }
-
-    /// The text of the arrow that turns this way, across a row or down a strip.
-    const fn arrow(self, axis: Axis2) -> &'static str {
-        match (self, axis) {
-            (Self::Previous, Axis2::Across) => "<",
-            (Self::Next, Axis2::Across) => ">",
-            (Self::Previous, Axis2::Down) => "^",
-            (Self::Next, Axis2::Down) => "v",
         }
     }
 }
@@ -396,7 +450,7 @@ pub struct Own {
 /// How much of the channel region the call takes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Fill {
-    /// A band above the composer, under the message list.
+    /// A band at the top of the channel region, above the message list.
     #[default]
     Band,
     /// The whole height above the composer: the list gives all of it up (`MURMURE-657`).
@@ -447,6 +501,8 @@ pub struct CallStage {
     pub pinned: Option<Id<User>>,
     /// The screen slot, while a received screen holds a picture.
     pub screen: Option<Pos<VideoSlots>>,
+    /// The member whose screen the slot carries, once the page knows it: the scene names it.
+    pub sharer: Option<Id<User>>,
     /// The member's own tile.
     pub own: Own,
     /// How much of the channel region the call takes.
@@ -560,12 +616,17 @@ impl Pager {
 /// Where each thing of the region lies.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Placed {
-    /// The tile of the received screen.
+    /// The layout the region takes.
+    pub layout: Layout,
+    /// The frame of the received screen, and its slot.
     pub screen: Option<(Pos<VideoSlots>, Rect)>,
     /// The tiles of the participants: the pinned one first, the member's own last.
     pub tiles: Vec<Tile>,
     /// The arrows that turn the page, when the call holds more than one.
     pub pager: Pager,
+    /// The box of the dots and the count of the pages, when the call holds more than one
+    /// (`MURMURE-654`).
+    pub indicator: Option<Rect>,
 }
 
 impl Placed {
@@ -606,6 +667,33 @@ struct Area {
     height: Px<View>,
 }
 
+impl Area {
+    /// The box inside, `top` under its top, `side` in from each side and `foot` over its foot.
+    fn inset(self, top: Px<View>, side: Px<View>, foot: Px<View>) -> Self {
+        Self {
+            left: self.left + side,
+            top: self.top + top,
+            width: (self.width - side * 2.0).max(Px::<View>::ZERO),
+            height: (self.height - top - foot).max(Px::<View>::ZERO),
+        }
+    }
+
+    /// The right side of the box.
+    fn right(self) -> Px<View> {
+        self.left + self.width
+    }
+
+    /// The foot of the box.
+    fn bottom(self) -> Px<View> {
+        self.top + self.height
+    }
+
+    /// The box as a rectangle of the surface.
+    fn rect(self) -> Rect {
+        view_rect(self.left, self.top, self.right(), self.bottom())
+    }
+}
+
 /// The height of the band in a region of `size` that shows `stage`: none out of a call
 /// (`MURMURE-621`).
 pub fn band_height(size: Size<Px<View>>, stage: Option<&CallStage>) -> Px<View> {
@@ -631,13 +719,11 @@ pub fn region_height(
     }
 }
 
-/// How cells may lie: in one row, in one column, or in three rows at most.
+/// How cells may lie: in one row, or in three rows at most.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Lanes {
     /// One row: the band and the strip of a narrow scene.
     Row,
-    /// One column: the strip of a wide scene.
-    Column,
     /// Three rows at most: the fill grid, four by three on a wide desktop.
     Grid,
 }
@@ -654,36 +740,37 @@ pub fn place(at: Band, stage: &CallStage) -> Placed {
         height: at.height,
     };
     let grid = stage.grid();
-    match stage.layout() {
+    let layout = stage.layout();
+    let placed = match layout {
         Layout::Band => place_band(area, stage, &grid),
         Layout::Grid => place_grid(area, stage, &grid),
         Layout::Scene => place_scene(area, stage, &grid),
-    }
+    };
+    Placed { layout, ..placed }
 }
 
-/// The band: a received screen at its top, above a row (`MURMURE-629`). The own tile takes the
-/// right end, smaller (`MURMURE-684`). A pinned participant takes a larger tile at the start of
-/// the row (`MURMURE-668`). Past one page, an arrow takes each end of the row (`MURMURE-654`).
+/// The band: a row of tiles above the list, a received screen above the row
+/// (`MURMURE-629`). The own tile takes the right end, smaller, on the foot of the row
+/// (`MURMURE-684`). A pinned participant takes a larger tile at the start of the row
+/// (`MURMURE-668`). Past one page, an arrow takes each end of the row, and the dots of the
+/// pages its foot (`MURMURE-654`).
 fn place_band(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
+    let inner = area.inset(MARGIN, MARGIN + SIDE, BAND_FOOT);
     let (screen, people) = match stage.screen {
         Some(slot) => {
-            let row = area.height * CAMERA_ROW_SHARE;
-            let screen_area = Area {
-                height: area.height - row,
-                ..area
+            let row = inner.height * CAMERA_ROW_SHARE;
+            let screen = Area {
+                height: (inner.height - row - TILE_GAP).max(Px::<View>::ZERO),
+                ..inner
             };
-            let screen = cells(screen_area, Count::<Tiles>::new(1), None, Lanes::Row)
-                .first()
-                .copied()
-                .map(|r| (slot, r));
             let people = Area {
-                top: area.top + area.height - row,
+                top: inner.bottom() - row,
                 height: row,
-                ..area
+                ..inner
             };
-            (screen, people)
+            (Some((slot, screen.rect())), people)
         }
-        None => (None, area),
+        None => (None, inner),
     };
     let (own_frame, row) = own_corner(people);
     let mut tiles = Vec::new();
@@ -703,9 +790,22 @@ fn place_band(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
         }
         None => (row, None),
     };
-    let (pager, row) = pager(row, stage, grid, Axis2::Across);
+    let (pager, row, indicator) = pager(row, stage, grid, Axis2::Across);
     let shown = shown_of(stage, grid);
-    let frames = cells(row, Count::<Tiles>::of(shown.len()), widest, Lanes::Row);
+    // Beside a pinned tile, each tile stays smaller than it, both ways.
+    let (widest, row) = match widest {
+        Some(w) => {
+            let tall = (w / TILE_ASPECT).min(row.height);
+            let row = Area {
+                top: row.top + (row.height - tall) / 2.0,
+                height: tall,
+                ..row
+            };
+            (w.min(BAND_TILE), row)
+        }
+        None => (BAND_TILE, row),
+    };
+    let frames = row_cells(row, Count::<Tiles>::of(shown.len()), widest);
     tiles.extend(
         shown
             .iter()
@@ -719,15 +819,21 @@ fn place_band(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
         screen,
         tiles,
         pager,
+        indicator,
+        ..Placed::default()
     }
 }
 
 /// The fill grid: the tiles of the page, then the own tile in the last cell, at the size of every
-/// cell. The cells take the columns that give the largest tiles (`MURMURE-652`, `MURMURE-686`).
+/// cell. The cells take the columns that give the largest tiles, and fill the region
+/// (`MURMURE-652`, `MURMURE-686`).
 fn place_grid(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
-    let (pager, area) = pager(area, stage, grid, Axis2::Across);
+    let inner = area.inset(MARGIN, MARGIN + SIDE, GRID_FOOT);
+    // The grid keeps the room of the arrows on one page too, so a turn moves no tile.
+    let (pager, _, indicator) = pager(inner, stage, grid, Axis2::Across);
+    let area = inner.inset(Px::<View>::ZERO, PAGER_ROOM, Px::<View>::ZERO);
     let shown = shown_of(stage, grid);
-    let frames = cells(area, Count::<Tiles>::of(shown.len() + 1), None, Lanes::Grid);
+    let frames = cells(area, Count::<Tiles>::of(shown.len() + 1), Lanes::Grid);
     let mut tiles: Vec<Tile> = shown
         .iter()
         .zip(&frames)
@@ -737,65 +843,63 @@ fn place_grid(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
         tiles.push(tile(Who::Own, *frame, stage.own.video, Voice::Quiet));
     }
     Placed {
-        screen: None,
         tiles,
         pager,
+        indicator,
+        ..Placed::default()
     }
 }
 
-/// The scene: the screen, else the pinned tile, across the region. A strip of faces sits beside
-/// it, or under it on a phone, the own tile last (`MURMURE-687`, `MURMURE-652`).
+/// The scene: the screen, else the pinned tile, across the region in a frame. A strip of faces
+/// sits beside it, or under it on a phone, the own tile last (`MURMURE-687`, `MURMURE-652`).
 fn place_scene(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
-    let (subject, strip, axis, lanes) = match stage.width {
+    let inner = area.inset(MARGIN, MARGIN, MARGIN);
+    let (subject, strip, axis) = match stage.width {
         Width::Wider => {
-            let side = area.width * STRIP_SHARE;
+            let side = STRIP_WIDTH.min(inner.width * OWN_SHARE);
             let subject = Area {
-                width: area.width - side,
-                ..area
+                width: (inner.width - side - TILE_GAP).max(Px::<View>::ZERO),
+                ..inner
             };
             let strip = Area {
-                left: area.left + area.width - side,
+                left: inner.right() - side,
                 width: side,
-                ..area
+                ..inner
             };
-            (subject, strip, Axis2::Down, Lanes::Column)
+            (subject, strip, Axis2::Down)
         }
         Width::Phone => {
-            let row = area.height * STRIP_ROW_SHARE;
+            let row = inner.height * STRIP_ROW_SHARE;
             let subject = Area {
-                height: area.height - row,
-                ..area
+                height: (inner.height - row - TILE_GAP).max(Px::<View>::ZERO),
+                ..inner
             };
             let strip = Area {
-                top: area.top + area.height - row,
+                top: inner.bottom() - row,
                 height: row,
-                ..area
+                ..inner
             };
-            (subject, strip, Axis2::Across, Lanes::Row)
+            (subject, strip, Axis2::Across)
         }
     };
-    let big = cells(subject, Count::<Tiles>::new(1), None, Lanes::Row)
-        .first()
-        .copied();
     let mut tiles = Vec::new();
-    let screen = match (stage.screen, big) {
-        (Some(slot), Some(frame)) => Some((slot, frame)),
-        (None, Some(frame)) => {
+    let screen = match stage.screen {
+        Some(slot) => Some((slot, subject.rect())),
+        None => {
             if let Some(pinned) = grid.pinned.and_then(|m| stage.participant(m)) {
                 tiles.push(tile(
                     Who::Member(pinned.member),
-                    frame,
+                    subject.rect(),
                     pinned.video,
                     pinned.voice,
                 ));
             }
             None
         }
-        (_, None) => None,
     };
-    let (pager, strip) = pager(strip, stage, grid, axis);
+    let (pager, strip, indicator) = pager(strip, stage, grid, axis);
     let shown = shown_of(stage, grid);
-    let frames = cells(strip, Count::<Tiles>::of(shown.len() + 1), None, lanes);
+    let frames = strip_cells(strip, Count::<Tiles>::of(shown.len() + 1), axis);
     tiles.extend(
         shown
             .iter()
@@ -809,6 +913,8 @@ fn place_scene(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
         screen,
         tiles,
         pager,
+        indicator,
+        ..Placed::default()
     }
 }
 
@@ -827,11 +933,11 @@ fn pinned_side(area: Area) -> (Option<Rect>, Area) {
         width: area.width * PINNED_SHARE,
         ..area
     };
-    let frame = cells(side, Count::<Tiles>::new(1), None, Lanes::Row)
+    let frame = cells(side, Count::<Tiles>::new(1), Lanes::Row)
         .first()
         .copied();
     let taken = frame.map_or(Px::<View>::ZERO, |f| {
-        painter_px(Px::<Surface>::new(f.x1)) - area.left
+        painter_px(Px::<Surface>::new(f.x1)) - area.left + TILE_GAP
     });
     let rest = Area {
         left: area.left + taken,
@@ -841,45 +947,48 @@ fn pinned_side(area: Area) -> (Option<Rect>, Area) {
     (frame, rest)
 }
 
-/// The arrows of more than one page, at each end of `area` along `axis`, and the area the tiles
-/// keep between them. An arrow shows while it turns to another page (`MURMURE-654`), marked
-/// while a member of the pages it turns to speaks (`MURMURE-688`).
-fn pager(area: Area, stage: &CallStage, grid: &Grid, axis: Axis2) -> (Pager, Area) {
+/// The arrows of more than one page at each end of `area` along `axis`. It answers them, the
+/// area the tiles keep between them, and the box of the dots of the pages. An arrow shows while
+/// it turns to another page (`MURMURE-654`). A member who speaks on those pages marks it
+/// (`MURMURE-688`).
+fn pager(area: Area, stage: &CallStage, grid: &Grid, axis: Axis2) -> (Pager, Area, Option<Rect>) {
     let paging = grid.paging;
     let room = match axis {
         Axis2::Across => area.width,
         Axis2::Down => area.height,
     };
-    if paging.pages <= Len::<GridPages>::ONE || room <= ARROW_WIDTH * 2.0 {
-        return (
-            Pager {
-                axis,
-                ..Pager::default()
-            },
-            area,
-        );
+    let reserved = match axis {
+        Axis2::Across => PAGER_ROOM,
+        Axis2::Down => ARROW_DOWN + STRIP_GAP,
+    };
+    if paging.pages <= Len::<GridPages>::ONE || room <= reserved * 2.0 {
+        let pager = Pager {
+            axis,
+            ..Pager::default()
+        };
+        return (pager, area, None);
     }
-    let gap = TILE_GAP;
-    let (left, top) = (area.left, area.top);
-    let (right, bottom) = (area.left + area.width, area.top + area.height);
     let (previous, next, rest) = match axis {
-        Axis2::Across => (
-            view_rect(left + gap, top + gap, left + ARROW_WIDTH, bottom - gap),
-            view_rect(right - ARROW_WIDTH, top + gap, right - gap, bottom - gap),
-            Area {
-                left: left + ARROW_WIDTH,
-                width: area.width - ARROW_WIDTH * 2.0,
-                ..area
-            },
-        ),
+        Axis2::Across => {
+            let middle = area.top + area.height / 2.0;
+            let (top, bottom) = (middle - ARROW_SIDE / 2.0, middle + ARROW_SIDE / 2.0);
+            let left = area.left - SIDE;
+            let right = area.right() + SIDE;
+            (
+                view_rect(left, top, left + ARROW_SIDE, bottom),
+                view_rect(right - ARROW_SIDE, top, right, bottom),
+                area.inset(Px::<View>::ZERO, PAGER_ROOM, Px::<View>::ZERO),
+            )
+        }
         Axis2::Down => (
-            view_rect(left + gap, top + gap, right - gap, top + ARROW_WIDTH),
-            view_rect(left + gap, bottom - ARROW_WIDTH, right - gap, bottom - gap),
-            Area {
-                top: top + ARROW_WIDTH,
-                height: area.height - ARROW_WIDTH * 2.0,
-                ..area
-            },
+            view_rect(area.left, area.top, area.right(), area.top + ARROW_DOWN),
+            view_rect(
+                area.left,
+                area.bottom() - ARROW_DOWN,
+                area.right(),
+                area.bottom(),
+            ),
+            area.inset(reserved, Px::<View>::ZERO, reserved),
         ),
     };
     let arrow = |frame: Rect, members: &[Id<User>]| Arrow {
@@ -892,19 +1001,27 @@ fn pager(area: Area, stage: &CallStage, grid: &Grid, axis: Axis2) -> (Pager, Are
         next: (paging.turned(Turn::Next) != paging.page).then(|| arrow(next, &grid.off.after)),
         axis,
     };
-    (pager, rest)
+    // The dots sit on the foot of the tiles, centred across them. A strip keeps none.
+    let indicator = (axis == Axis2::Across).then(|| {
+        let middle = area.left + area.width / 2.0;
+        let wide = INDICATOR_TALL * 6.0;
+        let foot = area.bottom();
+        view_rect(
+            middle - wide / 2.0,
+            foot - INDICATOR_TALL / 2.0,
+            middle + wide / 2.0,
+            foot + INDICATOR_TALL / 2.0,
+        )
+    });
+    (pager, rest, indicator)
 }
 
-/// The tile of `who` in `frame`: the picture above, the name strip below.
+/// The tile of `who` in `frame`: its picture takes the whole tile, under its name chip.
 fn tile(who: Who, frame: Rect, video: Option<Pos<VideoSlots>>, voice: Voice) -> Tile {
-    let tall = frame.height();
-    let strip = surface_px(NAME_STRIP)
-        .get()
-        .min(tall * f64::from(NAME_SHARE));
     Tile {
         who,
         frame,
-        picture: Rect::new(frame.x0, frame.y0, frame.x1, frame.y1 - strip),
+        picture: frame,
         video,
         voice,
     }
@@ -912,28 +1029,85 @@ fn tile(who: Who, frame: Rect, video: Option<Pos<VideoSlots>>, voice: Voice) -> 
 
 /// The member's own tile, at the bottom right of `area`, and the area the row keeps beside it.
 fn own_corner(area: Area) -> (Option<Rect>, Area) {
-    let gap = TILE_GAP;
     let width = OWN_WIDTH
         .min(area.width * OWN_SHARE)
-        .min((area.height - gap * 2.0) * TILE_ASPECT);
-    let height = width / TILE_ASPECT;
+        .min(area.height * (OWN_WIDTH / OWN_HEIGHT));
+    let height = width * (OWN_HEIGHT / OWN_WIDTH);
     if width <= Px::<View>::ZERO || height <= Px::<View>::ZERO {
         return (None, area);
     }
-    let right = area.left + area.width - gap;
-    let bottom = area.top + area.height - gap;
+    let (right, bottom) = (area.right(), area.bottom());
     let frame = view_rect(right - width, bottom - height, right, bottom);
     let row = Area {
-        width: (area.width - width - gap).max(Px::<View>::ZERO),
+        width: (area.width - width - TILE_GAP).max(Px::<View>::ZERO),
         ..area
     };
     (Some(frame), row)
 }
 
-/// `count` cells of the aspect of a camera inside `area`, row by row, within `lanes`. The cells
-/// take the count of columns that gives the largest cells, and sit centred; the last row too. A
-/// cell is `widest` wide at most, when one is given.
-fn cells(area: Area, count: Count<Tiles>, widest: Option<Px<View>>, lanes: Lanes) -> Vec<Rect> {
+/// `count` tiles across `area`, each as tall as the row and `widest` wide at most, centred
+/// across it: the row of the band.
+fn row_cells(area: Area, count: Count<Tiles>, widest: Px<View>) -> Vec<Rect> {
+    let Ok(count) = u16::try_from(count.get()) else {
+        return Vec::new();
+    };
+    if count == 0 {
+        return Vec::new();
+    }
+    let n = f32::from(count);
+    let width = ((area.width - TILE_GAP * (n - 1.0)) / n).min(widest);
+    if width <= Px::<View>::ZERO || area.height <= Px::<View>::ZERO {
+        return Vec::new();
+    }
+    let line = width * n + TILE_GAP * (n - 1.0);
+    let left = area.left + (area.width - line) / 2.0;
+    (0..count)
+        .map(|i| {
+            let x = left + (width + TILE_GAP) * f32::from(i);
+            view_rect(x, area.top, x + width, area.bottom())
+        })
+        .collect()
+}
+
+/// `count` tiles of the strip of a scene, along `axis`, each of one size, filling the strip.
+fn strip_cells(area: Area, count: Count<Tiles>, axis: Axis2) -> Vec<Rect> {
+    let Ok(count) = u16::try_from(count.get()) else {
+        return Vec::new();
+    };
+    if count == 0 {
+        return Vec::new();
+    }
+    let n = f32::from(count);
+    let along = match axis {
+        Axis2::Down => area.height,
+        Axis2::Across => area.width,
+    };
+    let step = (along - STRIP_GAP * (n - 1.0)) / n;
+    if step <= Px::<View>::ZERO {
+        return Vec::new();
+    }
+    (0..count)
+        .map(|i| {
+            let at = (step + STRIP_GAP) * f32::from(i);
+            match axis {
+                Axis2::Down => {
+                    view_rect(area.left, area.top + at, area.right(), area.top + at + step)
+                }
+                Axis2::Across => view_rect(
+                    area.left + at,
+                    area.top,
+                    area.left + at + step,
+                    area.bottom(),
+                ),
+            }
+        })
+        .collect()
+}
+
+/// `count` cells inside `area`, row by row, within `lanes`. The cells take the count of columns
+/// that gives the largest picture of a camera. In the fill grid they then fill the area, the
+/// last row from its left. In a row, a cell keeps the aspect of a camera and sits centred.
+fn cells(area: Area, count: Count<Tiles>, lanes: Lanes) -> Vec<Rect> {
     let Ok(count) = u16::try_from(count.get()) else {
         return Vec::new();
     };
@@ -944,16 +1118,13 @@ fn cells(area: Area, count: Count<Tiles>, widest: Option<Px<View>>, lanes: Lanes
     let fit = |columns: u16| {
         let rows = count.div_ceil(columns);
         let (c, r) = (f32::from(columns), f32::from(rows));
-        let across = (area.width.get() - (c + 1.0) * gap) / c;
-        let down = (area.height.get() - (r + 1.0) * gap) / r;
-        let largest = across.min(down * TILE_ASPECT);
-        let largest = widest.map_or(largest, |w| largest.min(w.get()));
-        (largest, columns, rows)
+        let across = (area.width.get() - (c - 1.0) * gap) / c;
+        let down = (area.height.get() - (r - 1.0) * gap) / r;
+        (across.min(down * TILE_ASPECT), columns, rows)
     };
-    let Some((width, columns, rows)) = (1..=count)
+    let Some((largest, columns, rows)) = (1..=count)
         .filter(|columns| match lanes {
             Lanes::Row => count.div_ceil(*columns) == 1,
-            Lanes::Column => *columns == 1,
             Lanes::Grid => count.div_ceil(*columns) <= 3,
         })
         .map(fit)
@@ -961,18 +1132,30 @@ fn cells(area: Area, count: Count<Tiles>, widest: Option<Px<View>>, lanes: Lanes
     else {
         return Vec::new();
     };
-    let height = width / TILE_ASPECT;
+    let (c, r) = (f32::from(columns), f32::from(rows));
+    let (width, height) = match lanes {
+        Lanes::Grid => (
+            (area.width.get() - (c - 1.0) * gap) / c,
+            (area.height.get() - (r - 1.0) * gap) / r,
+        ),
+        Lanes::Row => (largest, largest / TILE_ASPECT),
+    };
     if width <= 0.0 || height <= 0.0 {
         return Vec::new();
     }
-    let block = f32::from(rows) * height + f32::from(rows - 1) * gap;
+    let block = r * height + (r - 1.0) * gap;
     let top = area.top.get() + (area.height.get() - block) / 2.0;
     (0..count)
         .map(|i| {
             let (row, column) = (i / columns, i % columns);
-            let in_row = (count - row * columns).min(columns);
-            let line = f32::from(in_row) * width + f32::from(in_row - 1) * gap;
-            let left = area.left.get() + (area.width.get() - line) / 2.0;
+            let left = match lanes {
+                Lanes::Grid => area.left.get(),
+                Lanes::Row => {
+                    let in_row = f32::from((count - row * columns).min(columns));
+                    let line = in_row * width + (in_row - 1.0) * gap;
+                    area.left.get() + (area.width.get() - line) / 2.0
+                }
+            };
             let x = left + f32::from(column) * (width + gap);
             let y = top + f32::from(row) * (height + gap);
             view_rect(
@@ -1034,50 +1217,132 @@ pub fn initials_of(text: &str) -> String {
         .collect()
 }
 
-/// The words under a tile: the name of its member, or "You" on the member's own tile, which says
-/// a mute (`MURMURE-685`). A member the page cannot name yet reads as a participant.
-pub fn label(who: Who, name: Option<&Validated<DisplayName>>, microphone: Microphone) -> String {
-    match (who, microphone) {
-        (Who::Member(_), _) => name
+/// The words of the chip of a tile: the name of its member, or "You" on the own tile. A mark
+/// shows the mute of the member (`MURMURE-685`). A member the page cannot name yet reads as a
+/// participant.
+pub fn label(who: Who, name: Option<&Validated<DisplayName>>) -> String {
+    match who {
+        Who::Member(_) => name
             .map_or(
                 ambre_commands::tr!("A participant", "Un participant"),
                 Validated::as_str,
             )
             .to_owned(),
-        (Who::Own, Microphone::Live) => ambre_commands::tr!("You", "Vous").to_owned(),
-        (Who::Own, Microphone::Muted) => {
-            ambre_commands::tr!("You, muted", "Vous, micro coup\u{e9}").to_owned()
-        }
+        Who::Own => ambre_commands::tr!("You", "Vous").to_owned(),
     }
 }
 
 /// Reads of `name_of` for each member of the region: the page's directory of the spaces.
 pub type NameOf<'n> = &'n dyn Fn(Id<User>) -> Option<Validated<DisplayName>>;
 
-/// The paint context of the region: the shaped text and the palette.
+/// The paint context of the region: the shaped text and the palettes.
 pub struct Pen<'p> {
     /// The fonts the text shapes with.
     pub font_cx: &'p mut FontContext,
     /// The shaped texts, kept across paints.
     pub cache: &'p mut TextCache,
-    /// The colours of the theme.
+    /// The colours of the content of the theme.
     pub palette: &'p ambre_canvas::Palette,
+    /// The colours of the chrome of the theme: the stage, the tiles, the chips and the marks.
+    pub chrome: &'p ambre_canvas::theme::ChromePalette,
 }
 
-/// One text the region draws, centred in its box.
+/// Where the words of a [`Words`] sit in their box, and the ink they take.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Said {
+    /// The initials of a tile without video, centred on its round face.
+    Initials,
+    /// The name of a tile on a chip at the left of its foot.
+    Name,
+    /// "You" on a chip at the right of the foot of the own tile, which the camera mirrors.
+    Own,
+    /// Whose screen the scene shows, on a chip at the left of the foot of its frame.
+    Screen,
+    /// The rank of the participants of the page among all of them, beside the dots.
+    Pages,
+}
+
+/// One text the region draws in its box.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Words {
     /// What the text says.
     pub text: String,
-    /// The box the text sits centred in.
+    /// The box the text sits in: a face, a tile, a frame or the dots of the pages.
     pub inside: Rect,
     /// The size of its font.
     pub size: Px<View>,
+    /// Where the text sits in its box, and its ink.
+    pub said: Said,
+}
+
+/// The round face of a tile without video: its side and the size of its initials.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Face {
+    /// The member's own tile, which stays small.
+    Small,
+    /// A tile of the band or of the strip.
+    Band,
+    /// A tile of the fill grid.
+    Grid,
+}
+
+impl Face {
+    /// The face of `tile` in `layout`.
+    fn of(tile: &Tile, layout: Layout) -> Self {
+        match (tile.who, layout) {
+            (Who::Own, _) => Self::Small,
+            (Who::Member(_), Layout::Grid) => Self::Grid,
+            (Who::Member(_), Layout::Band | Layout::Scene) => Self::Band,
+        }
+    }
+
+    /// The side of the round face.
+    const fn side(self) -> Px<View> {
+        match self {
+            Self::Small => FACE_SMALL,
+            Self::Band => FACE_BAND,
+            Self::Grid => FACE_GRID,
+        }
+    }
+
+    /// The size of the initials on the face.
+    const fn font(self) -> Px<View> {
+        match self {
+            Self::Small => FONT_BODY,
+            Self::Band => Px::<View>::new(22.0),
+            Self::Grid => FONT_HERO,
+        }
+    }
+
+    /// The round face in the middle of `picture`, no taller than half of it.
+    fn in_tile(self, picture: Rect) -> Rect {
+        let tall = painter_px(Px::<Surface>::new(picture.height()));
+        let side = surface_px(self.side().min(tall / 2.0)).get();
+        let (cx, cy) = (picture.center().x, picture.center().y);
+        let half = side / 2.0;
+        Rect::new(cx - half, cy - half, cx + half, cy + half)
+    }
+}
+
+/// The words beside the dots of the pages. They rank the first and the last participant of the
+/// page, and count all of them (`MURMURE-654`).
+fn pages_words(stage: &CallStage) -> String {
+    let grid = stage.grid();
+    let first = grid.off.before.len() + 1;
+    let last = grid.off.before.len() + grid.shown.len();
+    let all = grid.off.before.len() + grid.shown.len() + grid.off.after.len();
+    ambre_commands::trf!(
+        "{}\u{2013}{} of {}",
+        "{}\u{2013}{} sur {}",
+        first,
+        last,
+        all
+    )
 }
 
 /// The texts of the region, in the order the paint draws them. Each tile with no picture gives
-/// its initials, then each tile its name. The arrows that turn the page come last
-/// (`MURMURE-651`, `MURMURE-685`, `MURMURE-654`).
+/// its initials, then each tile its name. The screen of a scene names whose it is, and the dots
+/// of the pages name the participants of the page (`MURMURE-651`, `MURMURE-654`).
 pub fn words(stage: &CallStage, placed: &Placed, name_of: NameOf<'_>) -> Vec<Words> {
     let mut out = Vec::new();
     for tile in &placed.tiles {
@@ -1088,39 +1353,121 @@ pub fn words(stage: &CallStage, placed: &Placed, name_of: NameOf<'_>) -> Vec<Wor
         let name = member.and_then(name_of);
         let name = name.as_ref();
         if tile.video.is_none() {
-            let size = if painter_px(Px::<Surface>::new(tile.picture.height())) >= LARGE_INITIALS {
-                FONT_DISPLAY
-            } else {
-                FONT_UI
-            };
+            let face = Face::of(tile, placed.layout);
             out.push(Words {
                 text: initials(name),
-                inside: tile.picture,
-                size,
+                inside: face.in_tile(tile.picture),
+                size: face.font(),
+                said: Said::Initials,
             });
         }
+        let said = match tile.who {
+            Who::Member(_) => Said::Name,
+            Who::Own => Said::Own,
+        };
         out.push(Words {
-            text: label(tile.who, name, stage.own.microphone),
-            inside: Rect::new(tile.frame.x0, tile.picture.y1, tile.frame.x1, tile.frame.y1),
-            size: FONT_UI,
+            text: label(tile.who, name),
+            inside: tile.frame,
+            size: FONT_SMALL,
+            said,
         });
     }
-    let axis = placed.pager.axis;
-    for (turn, arrow) in placed.pager.arrows() {
+    if let Some((_, frame)) = placed.screen {
+        let text = match stage.sharer.and_then(name_of) {
+            Some(name) => ambre_commands::trf!("{}'s screen", "\u{c9}cran de {}", name.as_str()),
+            None => ambre_commands::tr!("A shared screen", "Un \u{e9}cran partag\u{e9}").to_owned(),
+        };
         out.push(Words {
-            text: turn.arrow(axis).to_owned(),
-            inside: arrow.frame,
-            size: FONT_DISPLAY,
+            text,
+            inside: frame,
+            size: FONT_SMALL,
+            said: Said::Screen,
+        });
+    }
+    if let Some(indicator) = placed.indicator {
+        out.push(Words {
+            text: pages_words(stage),
+            inside: indicator,
+            size: FONT_XS,
+            said: Said::Pages,
         });
     }
     out.retain(|w| !w.text.is_empty());
     out
 }
 
-/// Paints the band `at` of `stage`: its backdrop, the backdrop of each tile, its words, and the
-/// outline of a member who speaks. The render runtime draws each picture over its tile
-/// (`CALL-015`). A video is screen state, which no primitive of the drawing surface takes
-/// (`CANVAS-056`).
+/// The ground of a chip over a picture: the ink of the shadow, mostly opaque.
+const CHIP_OPACITY: ambre_core::Bounded<ambre_core::Opacity> =
+    ambre_core::Bounded::<ambre_core::Opacity>::clamped(0.72);
+
+/// The share of the success ink in the halo of a speaker.
+const HALO_OPACITY: ambre_core::Bounded<ambre_core::Opacity> =
+    ambre_core::Bounded::<ambre_core::Opacity>::clamped(0.22);
+
+/// An icon the region strokes, in the 24 px box of the icon set.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Icon {
+    /// A microphone the member muted.
+    MicOff,
+    /// A screen.
+    Screen,
+    /// The chevron of the arrow to the page before, across a row.
+    Left,
+    /// The chevron of the arrow to the page after, across a row.
+    Right,
+    /// The chevron of the arrow to the page before, down a strip.
+    Up,
+    /// The chevron of the arrow to the page after, down a strip.
+    Down,
+}
+
+impl Icon {
+    /// The SVG path data of the icon.
+    const fn svg(self) -> &'static str {
+        match self {
+            Self::MicOff => concat!(
+                "M2 2l20 20M18.9 13.2A7 7 0 0 0 19 12v-2M5 10v2a7 7 0 0 0 12 5",
+                "M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v3a3 3 0 0 0 5.1 2.1M12 19v3"
+            ),
+            Self::Screen => "M4 4h16v11H4zM8 20h8M12 15v5",
+            Self::Left => "M15 18l-6-6 6-6",
+            Self::Right => "M9 18l6-6-6-6",
+            Self::Up => "M18 15l-6-6-6 6",
+            Self::Down => "M6 9l6 6 6-6",
+        }
+    }
+}
+
+impl Turn {
+    /// The chevron of the arrow that turns this way, across a row or down a strip.
+    const fn chevron(self, axis: Axis2) -> Icon {
+        match (self, axis) {
+            (Self::Previous, Axis2::Across) => Icon::Left,
+            (Self::Next, Axis2::Across) => Icon::Right,
+            (Self::Previous, Axis2::Down) => Icon::Up,
+            (Self::Next, Axis2::Down) => Icon::Down,
+        }
+    }
+}
+
+/// Strokes `icon`, `side` wide, centred on `centre`.
+fn glyph<S: DrawSurface>(surface: &mut S, icon: Icon, centre: Point, side: Px<View>, ink: Color) {
+    let Ok(mut path) = BezPath::from_svg(icon.svg()) else {
+        return;
+    };
+    let side = surface_px(side).get();
+    let scale = side / 24.0;
+    path.apply_affine(
+        Affine::translate((centre.x - side / 2.0, centre.y - side / 2.0)) * Affine::scale(scale),
+    );
+    // The icon set strokes 2 units of its 24 px box.
+    surface.stroke_path(&path, &Brush::Solid(ink), &Stroke::new(2.0 * scale));
+}
+
+/// Paints the region `at` of `stage` under the pictures. It paints the stage, the frame of a
+/// screen, the ground of each tile and the face of each tile without video. The render runtime
+/// then draws each picture over its tile (`CALL-015`), and [`paint_marks`] the marks over them.
+/// A video is screen state, which no primitive of the drawing surface takes (`CANVAS-056`).
 pub fn paint<S: DrawSurface>(
     surface: &mut S,
     pen: &mut Pen<'_>,
@@ -1134,48 +1481,270 @@ pub fn paint<S: DrawSurface>(
     if at.height <= Px::<View>::ZERO {
         return;
     }
-    let palette = pen.palette;
-    surface.fill_rect(
-        view_rect(Px::<View>::ZERO, at.top, at.width, at.top + at.height),
-        palette.header_bg,
-    );
+    let chrome = pen.chrome;
+    let region = view_rect(Px::<View>::ZERO, at.top, at.width, at.top + at.height);
+    surface.fill_rect(region, chrome.stage);
     let placed = place(at, stage);
-    // A tile shows its backdrop until its picture arrives.
-    let backdrops = placed
-        .screen
-        .map(|(_, screen)| screen)
-        .into_iter()
-        .chain(placed.tiles.iter().map(|t| t.frame))
-        .chain(
-            placed
-                .pager
-                .arrows()
-                .filter(|(_, a)| a.voice == Voice::Quiet)
-                .map(|(_, a)| a.frame),
+    if placed.layout == Layout::Band {
+        let foot = at.top + at.height - Px::<View>::new(1.0);
+        surface.fill_rect(
+            view_rect(
+                Px::<View>::ZERO,
+                foot,
+                at.width,
+                foot + Px::<View>::new(1.0),
+            ),
+            chrome.border,
         );
-    for backdrop in backdrops {
-        surface.fill_rect(backdrop, palette.content_pending);
     }
-    // An arrow toward a speaker on another page takes the colour of the outline (`MURMURE-688`).
-    for (_, arrow) in placed
-        .pager
-        .arrows()
-        .filter(|(_, a)| a.voice == Voice::Speaks)
+    if let Some((_, frame)) = placed.screen {
+        fill_rounded(
+            surface,
+            frame,
+            surface_px(SCREEN_CORNER),
+            chrome.surface,
+            Some(chrome.border),
+        );
+    }
+    for tile in &placed.tiles {
+        // The own tile of the fill grid takes a stronger line, so it reads apart.
+        let line = match (tile.who, placed.layout) {
+            (Who::Own, Layout::Grid) => chrome.border_strong,
+            _ => chrome.border,
+        };
+        fill_rounded(
+            surface,
+            tile.frame,
+            surface_px(TILE_CORNER),
+            chrome.surface_2,
+            Some(line),
+        );
+        if tile.video.is_some() {
+            continue;
+        }
+        let face = Face::of(tile, placed.layout).in_tile(tile.picture);
+        let ground = match tile.who {
+            Who::Member(member) => peer_color(&member),
+            Who::Own => stage.own.member.map_or(chrome.accent, |m| peer_color(&m)),
+        };
+        fill_rounded(
+            surface,
+            face,
+            Px::<Surface>::new(face.width() / 2.0),
+            ground,
+            None,
+        );
+    }
+    let white = Color::from_rgba8(255, 255, 255, 255);
+    for words in words(stage, &placed, name_of)
+        .iter()
+        .filter(|w| w.said == Said::Initials)
     {
-        surface.fill_rect(arrow.frame, palette.selection);
-    }
-    for words in words(stage, &placed, name_of) {
-        surface.push_clip(words.inside);
-        centred(surface, pen, &words);
-        surface.pop_clip();
-    }
-    for tile in placed.tiles.iter().filter(|t| t.voice == Voice::Speaks) {
-        surface.stroke_rect(tile.frame, palette.selection, surface_px(SPEAKER_OUTLINE));
+        centred(surface, pen, words, white);
     }
 }
 
-/// Draws `words` centred in their box, in the text colour of the theme.
-fn centred<S: DrawSurface>(surface: &mut S, pen: &mut Pen<'_>, words: &Words) {
+/// Paints the marks of the region over the pictures. It paints the chip of each name and of the
+/// screen, the mark of a mute and the ring of a speaker (`MURMURE-651`, `MURMURE-653`,
+/// `MURMURE-685`). The arrows and the dots of the pages come last (`MURMURE-654`,
+/// `MURMURE-688`).
+pub fn paint_marks<S: DrawSurface>(
+    surface: &mut S,
+    pen: &mut Pen<'_>,
+    stage: Option<&CallStage>,
+    at: Band,
+    name_of: NameOf<'_>,
+) {
+    let Some(stage) = stage else {
+        return;
+    };
+    if at.height <= Px::<View>::ZERO {
+        return;
+    }
+    let chrome = pen.chrome;
+    let placed = place(at, stage);
+    let white = Color::from_rgba8(255, 255, 255, 255);
+    let chip_ground = pen.palette.shadow.with_alpha(CHIP_OPACITY.get());
+    for words in words(stage, &placed, name_of) {
+        match words.said {
+            Said::Initials => {}
+            Said::Name | Said::Own | Said::Screen => {
+                let icon = (words.said == Said::Screen).then_some(Icon::Screen);
+                chip(surface, pen, &words, icon, chip_ground, white);
+            }
+            Said::Pages => dots(surface, pen, &words, &stage.grid().paging),
+        }
+    }
+    for tile in &placed.tiles {
+        if tile.who == Who::Own && stage.own.microphone == Microphone::Muted {
+            let inset = surface_px(MUTE_INSET).get();
+            let side = surface_px(MUTE_SIDE).get();
+            let (x, y) = (tile.frame.x0 + inset, tile.frame.y0 + inset);
+            let badge = Rect::new(x, y, x + side, y + side);
+            fill_rounded(surface, badge, surface_px(CHIP_CORNER), chrome.error, None);
+            glyph(
+                surface,
+                Icon::MicOff,
+                badge.center(),
+                Px::<View>::new(13.0),
+                white,
+            );
+        }
+        if tile.voice == Voice::Speaks {
+            let halo = surface_px(SPEAKER_HALO).get();
+            let ring = surface_px(SPEAKER_OUTLINE).get();
+            let corner = surface_px(TILE_CORNER);
+            let outer = tile.frame.inflate(halo / 2.0, halo / 2.0);
+            let path = rounded(outer, corner + surface_px(SPEAKER_HALO / 2.0));
+            let soft = chrome.success.with_alpha(HALO_OPACITY.get());
+            surface.stroke_path(&path, &Brush::Solid(soft), &Stroke::new(halo));
+            let path = rounded(tile.frame, corner);
+            surface.stroke_path(&path, &Brush::Solid(chrome.success), &Stroke::new(ring));
+        }
+    }
+    let axis = placed.pager.axis;
+    for (turn, arrow) in placed.pager.arrows() {
+        let corner = match axis {
+            Axis2::Across => Px::<Surface>::new(arrow.frame.height() / 2.0),
+            Axis2::Down => surface_px(CHIP_CORNER),
+        };
+        fill_rounded(
+            surface,
+            arrow.frame,
+            corner,
+            chrome.surface,
+            Some(chrome.border),
+        );
+        // An arrow toward a speaker on another page takes the ring of a speaker
+        // (`MURMURE-688`).
+        if arrow.voice == Voice::Speaks {
+            let path = rounded(arrow.frame, corner);
+            let ring = surface_px(SPEAKER_OUTLINE).get();
+            surface.stroke_path(&path, &Brush::Solid(chrome.success), &Stroke::new(ring));
+        }
+        glyph(
+            surface,
+            turn.chevron(axis),
+            arrow.frame.center(),
+            Px::<View>::new(16.0),
+            chrome.text,
+        );
+    }
+}
+
+/// Draws `words` on a chip at the foot of their box, at its left or at its right. The `icon`,
+/// when one is given, comes before them.
+fn chip<S: DrawSurface>(
+    surface: &mut S,
+    pen: &mut Pen<'_>,
+    words: &Words,
+    icon: Option<Icon>,
+    ground: Color,
+    ink: Color,
+) {
+    let inside = words.inside;
+    let inset = surface_px(CHIP_INSET).get();
+    let room = painter_px(Px::<Surface>::new(inside.width() - inset * 2.0));
+    if room <= CHIP_PAD * 2.0 {
+        return;
+    }
+    let icon_room = icon.map_or(Px::<View>::ZERO, |_| Px::<View>::new(18.0));
+    let layout = shape(
+        pen.font_cx,
+        pen.cache,
+        &words.text,
+        words.size,
+        (room - CHIP_PAD * 2.0 - icon_room).max(Px::<View>::new(1.0)),
+        ambre_canvas::Weight::Bold,
+    );
+    let (wide, tall) = (text_width(layout), text_height(layout));
+    let chip_wide = surface_px((wide + icon_room + CHIP_PAD * 2.0).min(room)).get();
+    let chip_tall = surface_px(CHIP_TALL).get();
+    let bottom = inside.y1 - inset;
+    let left = match words.said {
+        Said::Own => inside.x1 - inset - chip_wide,
+        _ => inside.x0 + inset,
+    };
+    let frame = Rect::new(left, bottom - chip_tall, left + chip_wide, bottom);
+    fill_rounded(surface, frame, surface_px(CHIP_CORNER), ground, None);
+    let x = painter_px(Px::<Surface>::new(frame.x0)) + CHIP_PAD;
+    if let Some(icon) = icon {
+        let centre = Point::new(surface_px(x + Px::<View>::new(7.0)).get(), frame.center().y);
+        glyph(surface, icon, centre, Px::<View>::new(14.0), ink);
+    }
+    let y = painter_px(Px::<Surface>::new(frame.y0)) + (CHIP_TALL - tall) / 2.0;
+    surface.push_clip(frame);
+    draw(
+        surface,
+        layout,
+        &words.text,
+        ambre_core::Point::new(x + icon_room, y),
+        ink,
+    );
+    surface.pop_clip();
+}
+
+/// Draws the dots of the pages, the page shown in the accent, then `words` beside them, on a pill
+/// of the surface (`MURMURE-654`).
+fn dots<S: DrawSurface>(surface: &mut S, pen: &mut Pen<'_>, words: &Words, paging: &Paging) {
+    let chrome = pen.chrome;
+    let count = paging.pages.to_usize();
+    let layout = shape(
+        pen.font_cx,
+        pen.cache,
+        &words.text,
+        words.size,
+        Px::<View>::new(400.0),
+        ambre_canvas::Weight::Regular,
+    );
+    let (wide, tall) = (text_width(layout), text_height(layout));
+    let dot = surface_px(DOT).get();
+    let step = dot + 5.0;
+    let pad = surface_px(CHIP_PAD).get();
+    let text_wide = surface_px(wide).get();
+    #[expect(clippy::cast_precision_loss, reason = "a count of pages is small")]
+    let dots_wide = count as f64 * step;
+    let pill_wide = pad + dots_wide + 3.0 + text_wide + pad;
+    let centre = words.inside.center();
+    let half_tall = surface_px(INDICATOR_TALL).get() / 2.0;
+    let pill = Rect::new(
+        centre.x - pill_wide / 2.0,
+        centre.y - half_tall,
+        centre.x + pill_wide / 2.0,
+        centre.y + half_tall,
+    );
+    fill_rounded(
+        surface,
+        pill,
+        Px::<Surface>::new(half_tall),
+        chrome.surface,
+        Some(chrome.border),
+    );
+    let shown = paging.page.to_usize();
+    for i in 0..count {
+        #[expect(clippy::cast_precision_loss, reason = "a count of pages is small")]
+        let x = pill.x0 + pad + i as f64 * step;
+        let at = Rect::new(x, centre.y - dot / 2.0, x + dot, centre.y + dot / 2.0);
+        let ink = if i == shown {
+            chrome.accent
+        } else {
+            chrome.border_strong
+        };
+        fill_rounded(surface, at, Px::<Surface>::new(dot / 2.0), ink, None);
+    }
+    let x = painter_px(Px::<Surface>::new(pill.x0 + pad + dots_wide + 3.0));
+    let y = painter_px(Px::<Surface>::new(centre.y)) - tall / 2.0;
+    draw(
+        surface,
+        layout,
+        &words.text,
+        ambre_core::Point::new(x, y),
+        chrome.text_dim,
+    );
+}
+
+/// Draws `words` centred in their box, in `ink`.
+fn centred<S: DrawSurface>(surface: &mut S, pen: &mut Pen<'_>, words: &Words, ink: Color) {
     let inside = words.inside;
     let width = painter_px(Px::<Surface>::new(inside.width())).max(Px::<View>::new(1.0));
     let layout = shape(
@@ -1196,7 +1765,7 @@ fn centred<S: DrawSurface>(surface: &mut S, pen: &mut Pen<'_>, words: &Words) {
         layout,
         &words.text,
         ambre_core::Point::new(x, y),
-        pen.palette.cell_text,
+        ink,
     );
 }
 
@@ -1273,6 +1842,7 @@ mod tests {
             page: Pos::<GridPages>::new(0),
             pinned: None,
             screen: None,
+            sharer: None,
             own: Own {
                 member: None,
                 video: None,
@@ -1312,7 +1882,7 @@ mod tests {
             },
             &shown,
         ));
-        assert!(large[0].frame.height() > small[0].frame.height() * 2.0);
+        assert!(large[0].frame.height() > small[0].frame.height() * 1.4);
         assert_eq!(shown.fill.toggled(), Fill::Band);
         assert_eq!(region_height(size, composer, None), Px::<View>::ZERO);
         assert_ne!(Fill::Band.verb(), Fill::Region.verb());
@@ -1358,14 +1928,11 @@ mod tests {
         );
     }
 
-    /// Asserts the tiles of `placed` keep the aspect of a camera, overlap none, and stay inside
-    /// the region `at`.
+    /// Asserts the tiles of `placed` overlap none and stay inside the region `at`.
     fn holds_its_tiles(at: Band, placed: &Placed) {
         let all = &placed.tiles;
         for (i, a) in all.iter().enumerate() {
             let f = a.frame;
-            let aspect = f.width() / f.height();
-            assert!((aspect - f64::from(TILE_ASPECT)).abs() < 1e-3, "{aspect}");
             assert!(
                 f.x0 >= 0.0 && f.x1 <= f64::from(at.width.get()) + 1e-3,
                 "{f:?}"
@@ -1530,12 +2097,18 @@ mod tests {
         assert_eq!(previous.voice, Voice::Quiet, "the speaker is on this page");
         shown.page = Pos::<GridPages>::new(0);
         let recorded = paint_of(&shown, at);
-        let marked = recorded
-            .fill_colors()
-            .contains(&ambre_canvas::Theme::Light.palette().selection);
+        let success = ambre_canvas::Theme::Light.chrome_palette().success;
+        let next = place(at, &shown)
+            .pager
+            .next
+            .unwrap_or_else(|| panic!("an arrow"));
+        let marked = recorded.ops().iter().any(|op| {
+            matches!(op, DrawOp::StrokePath { color: Some(c), bounds, .. }
+                if *c == success && *bounds == next.frame)
+        });
         assert!(
             marked,
-            "the arrow toward the speaker takes the outline colour"
+            "the arrow toward the speaker takes the ring of a speaker"
         );
     }
 
@@ -1569,26 +2142,13 @@ mod tests {
         );
         assert_eq!(initials(named("(Bob) [Smith]").as_ref()), "BS");
         assert_eq!(initials(None), "");
-        assert_eq!(
-            label(
-                Who::Member(Id::mint()),
-                named("Ada").as_ref(),
-                Microphone::Muted
-            ),
-            "Ada"
-        );
-        assert_eq!(
-            label(Who::Member(Id::mint()), None, Microphone::Live),
-            "A participant"
-        );
+        assert_eq!(label(Who::Member(Id::mint()), named("Ada").as_ref()), "Ada");
+        assert_eq!(label(Who::Member(Id::mint()), None), "A participant");
+        assert_eq!(label(Who::Own, named("Ada").as_ref()), "You");
         let shown = stage(2, 1);
         let placed = place(band(0.0, 180.0, 800.0), &shown);
         for tile in &placed.tiles {
-            assert!(
-                tile.picture.y1 < tile.frame.y1,
-                "a name strip under {tile:?}"
-            );
-            assert_eq!(tile.picture.y0, tile.frame.y0);
+            assert_eq!(tile.picture, tile.frame, "the picture takes the tile");
         }
         let names: HashMapNames = shown
             .others
@@ -1629,8 +2189,10 @@ mod tests {
             font_cx: &mut font_cx,
             cache: &mut cache,
             palette: ambre_canvas::Theme::Light.palette(),
+            chrome: ambre_canvas::Theme::Light.chrome_palette(),
         };
         paint(&mut surface, &mut pen, Some(stage), at, &|_| None);
+        paint_marks(&mut surface, &mut pen, Some(stage), at, &|_| None);
         surface
     }
 
@@ -1648,9 +2210,36 @@ mod tests {
         assert!(mine.frame.width() <= f64::from(OWN_WIDTH.get()) + 1e-6);
         let names = HashMapNames::new();
         assert!(painted_texts(&shown, &names).contains(&"You".to_owned()));
+        let error = ambre_canvas::Theme::Light.chrome_palette().error;
+        let white = ambre_draw::Color::from_rgba8(255, 255, 255, 255);
+        // The mark of a mute is a square in the ink of an error. It sits at the top left of the
+        // own tile, with a white microphone struck out.
+        let marks = |shown: &CallStage| {
+            let ops = paint_of(shown, at).ops().to_vec();
+            let badge = ops
+                .iter()
+                .any(|op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == error));
+            let corner = Rect::new(
+                mine.frame.x0,
+                mine.frame.y0,
+                mine.frame.center().x,
+                mine.frame.center().y,
+            );
+            let glyph = ops.iter().any(|op| {
+                matches!(op, DrawOp::StrokePath { color: Some(c), bounds, .. }
+                    if *c == white && corner.contains(bounds.center()))
+            });
+            (badge, glyph)
+        };
+        assert_eq!(
+            marks(&shown),
+            (false, false),
+            "a live microphone shows no mark"
+        );
         shown.own.microphone = Microphone::Muted;
+        assert_eq!(marks(&shown), (true, true), "a mute shows its mark");
         let texts = painted_texts(&shown, &names);
-        assert!(texts.contains(&"You, muted".to_owned()), "{texts:?}");
+        assert!(texts.contains(&"You".to_owned()), "{texts:?}");
     }
 
     /// `MURMURE-656`: while the member's camera goes into the call, its own tile draws it
@@ -1681,7 +2270,7 @@ mod tests {
         let name_of = |_: Id<User>| name.clone();
         let texts: Vec<String> = words(&shown, &placed, &name_of)
             .into_iter()
-            .filter(|w| w.inside == mine.picture)
+            .filter(|w| w.said == Said::Initials)
             .map(|w| w.text)
             .collect();
         assert!(texts.is_empty(), "no initials over the camera: {texts:?}");
@@ -1768,8 +2357,12 @@ mod tests {
             "a page past the last shows the last"
         );
         let texts = painted_texts(&twenty, &HashMapNames::new());
-        assert!(texts.contains(&"<".to_owned()), "{texts:?}");
-        assert!(!texts.contains(&">".to_owned()), "{texts:?}");
+        assert!(
+            texts.contains(&"16\u{2013}20 of 20".to_owned()),
+            "{texts:?}"
+        );
+        assert!(last.indicator.is_some(), "the dots of the pages");
+        assert!(last.pager.previous.is_some(), "an arrow to the page before");
         assert_ne!(Turn::Previous.verb(), Turn::Next.verb());
     }
 
@@ -1873,11 +2466,16 @@ mod tests {
         let at = band(0.0, 180.0, 800.0);
         let placed = place(at, &shown);
         let surface = paint_of(&shown, at);
+        let success = ambre_canvas::Theme::Light.chrome_palette().success;
         let outlined: Vec<Rect> = surface
             .ops()
             .iter()
             .filter_map(|op| match op {
-                DrawOp::StrokeRect { rect, .. } => Some(*rect),
+                DrawOp::StrokePath {
+                    color: Some(c),
+                    bounds,
+                    ..
+                } if *c == success => Some(*bounds),
                 _ => None,
             })
             .collect();
@@ -1887,6 +2485,14 @@ mod tests {
             .find(|t| t.voice == Voice::Speaks)
             .map(|t| t.frame);
         assert_eq!(outlined, speaker.into_iter().collect::<Vec<_>>());
+        // `MURMURE-811`: a faint halo of the success ink rings the ring.
+        let halo = success.with_alpha(HALO_OPACITY.get());
+        let haloed = surface.ops().iter().any(|op| {
+            matches!(op, DrawOp::StrokePath { color: Some(c), bounds, .. }
+                if *c == halo && speaker.is_some_and(|s| bounds.contains(s.center())
+                    && bounds.width() > s.width()))
+        });
+        assert!(haloed, "the halo of the speaker");
     }
 
     /// `MURMURE-629`: a received screen takes a taller band, and a tile above the grid, taller
@@ -1948,9 +2554,20 @@ mod tests {
                 _ => None,
             })
             .collect();
-        let mut expected = vec![Rect::new(0.0, 400.0, 800.0, 580.0)];
-        expected.extend(placed.tiles.iter().map(|t| t.frame));
-        assert_eq!(fills, expected);
+        // The stage, then the line at its foot. Each tile is a rounded path.
+        assert_eq!(
+            fills,
+            vec![
+                Rect::new(0.0, 400.0, 800.0, 580.0),
+                Rect::new(0.0, 579.0, 800.0, 580.0)
+            ]
+        );
+        let paths = surface
+            .ops()
+            .iter()
+            .filter(|op| matches!(op, DrawOp::FillPath { .. }))
+            .count();
+        assert!(paths >= placed.tiles.len(), "{paths} paths");
         // Each word shapes into glyphs: two names, each tile with a video.
         let runs = surface
             .ops()
@@ -1968,8 +2585,322 @@ mod tests {
             font_cx: &mut font_cx,
             cache: &mut cache,
             palette: ambre_canvas::Theme::Light.palette(),
+            chrome: ambre_canvas::Theme::Light.chrome_palette(),
         };
         paint(&mut none, &mut pen, None, at, &|_| None);
+        paint_marks(&mut none, &mut pen, None, at, &|_| None);
         assert!(none.ops().is_empty(), "no call paints no band");
+    }
+
+    /// The paint of `stage` in `at`: the grounds under the pictures, or the marks over them.
+    fn layer_of(stage: &CallStage, at: Band, layer: Layer) -> RecordingSurface {
+        let mut surface = RecordingSurface::new();
+        let mut font_cx = crate::ui::paint::tests::fonts();
+        let mut cache = TextCache::new();
+        let mut pen = Pen {
+            font_cx: &mut font_cx,
+            cache: &mut cache,
+            palette: ambre_canvas::Theme::Light.palette(),
+            chrome: ambre_canvas::Theme::Light.chrome_palette(),
+        };
+        let ada = Validated::<DisplayName>::parse("Ada Lovelace").ok();
+        let name_of = |_: Id<User>| ada.clone();
+        match layer {
+            Layer::Under => paint(&mut surface, &mut pen, Some(stage), at, &name_of),
+            Layer::Over => paint_marks(&mut surface, &mut pen, Some(stage), at, &name_of),
+        }
+        surface
+    }
+
+    /// Which pass of the paint a test reads.
+    #[derive(Clone, Copy)]
+    enum Layer {
+        Under,
+        Over,
+    }
+
+    /// Whether `ops` fill a path in `color`.
+    fn fills_path(ops: &[DrawOp], color: ambre_draw::Color) -> bool {
+        ops.iter()
+            .any(|op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == color))
+    }
+
+    /// `MURMURE-808`: the band lays its tiles on the stage, centred across it. Each is as tall
+    /// as the band past its margins, and 200 pixels wide at most. Each tile is rounded on the
+    /// sunken ground. The own tile sits at the right end, on the foot of the row.
+    #[test]
+    fn the_band_lays_rounded_tiles_on_the_stage() {
+        let at = band(0.0, 204.0, 1066.0);
+        let shown = stage(4, 0);
+        let placed = place(at, &shown);
+        let tiles = members(&placed);
+        assert_eq!(tiles.len(), 4);
+        let mine = own(&placed).unwrap_or_else(|| panic!("an own tile"));
+        for t in &tiles {
+            assert!(t.frame.width() <= 200.0 + 1e-3, "{t:?}");
+            assert!((t.frame.y0 - 10.0).abs() < 1e-3, "{t:?}");
+            assert!((t.frame.y1 - 188.0).abs() < 1e-3, "{t:?}");
+            assert!(t.frame.x1 <= mine.frame.x0, "{t:?} {mine:?}");
+        }
+        let (left, right) = (tiles[0].frame.x0, tiles[3].frame.x1);
+        let row_right = mine.frame.x0 - f64::from(TILE_GAP.get());
+        assert!(
+            ((left - 12.0) - (row_right - right)).abs() < 1e-3,
+            "centred: {left} {right} {row_right}"
+        );
+        assert!(
+            (mine.frame.y1 - tiles[0].frame.y1).abs() < 1e-3,
+            "on the foot"
+        );
+        assert!(
+            (mine.frame.x1 - (1066.0 - 12.0)).abs() < 1e-3,
+            "at the right end"
+        );
+        let chrome = ambre_canvas::Theme::Light.chrome_palette();
+        let under = layer_of(&shown, at, Layer::Under);
+        assert_eq!(
+            under.fill_colors().first(),
+            Some(&chrome.stage),
+            "the stage"
+        );
+        let grounds = under
+            .ops()
+            .iter()
+            .filter(
+                |op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == chrome.surface_2),
+            )
+            .count();
+        assert_eq!(grounds, placed.tiles.len(), "one rounded ground per tile");
+    }
+
+    /// `MURMURE-809`: each tile names its member on a chip at the left of its foot. The own
+    /// tile says "You" on a chip at the right of its foot. The chips paint over the pictures,
+    /// never under them.
+    #[test]
+    fn each_tile_names_its_member_on_a_chip_over_its_picture() {
+        let at = band(0.0, 204.0, 1066.0);
+        let shown = stage(2, 2);
+        let placed = place(at, &shown);
+        let names: Vec<(Said, Rect)> = words(&shown, &placed, &|_| None)
+            .into_iter()
+            .filter(|w| matches!(w.said, Said::Name | Said::Own))
+            .map(|w| (w.said, w.inside))
+            .collect();
+        let frames: Vec<(Said, Rect)> = placed
+            .tiles
+            .iter()
+            .map(|t| {
+                let said = if t.who == Who::Own {
+                    Said::Own
+                } else {
+                    Said::Name
+                };
+                (said, t.frame)
+            })
+            .collect();
+        assert_eq!(names, frames);
+        let under = layer_of(&shown, at, Layer::Under);
+        assert!(
+            !under
+                .ops()
+                .iter()
+                .any(|op| matches!(op, DrawOp::Glyphs { .. })),
+            "no name under the pictures"
+        );
+        let over = layer_of(&shown, at, Layer::Over);
+        let ground = ambre_canvas::Theme::Light
+            .palette()
+            .shadow
+            .with_alpha(CHIP_OPACITY.get());
+        assert!(fills_path(over.ops(), ground), "a chip under each name");
+        let white = ambre_draw::Color::from_rgba8(255, 255, 255, 255);
+        let runs: Vec<f64> = over
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Glyphs {
+                    color: Some(c),
+                    transform,
+                    ..
+                } if *c == white => Some(transform.translation().x),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(runs.len(), placed.tiles.len(), "{runs:?}");
+        let mine = own(&placed).unwrap_or_else(|| panic!("an own tile"));
+        let last = runs.last().copied().unwrap_or_default();
+        assert!(last > mine.frame.center().x, "You at the right: {last}");
+        for (x, t) in runs.iter().zip(members(&placed)) {
+            assert!(*x < t.frame.center().x, "a name at the left: {x}");
+        }
+    }
+
+    /// `MURMURE-810`: a tile without video shows the initials of its member in white. They sit
+    /// on a round face of the peer colour of the member, in the middle of the tile.
+    #[test]
+    fn a_tile_without_video_shows_its_initials_on_a_round_face() {
+        let at = band(0.0, 204.0, 1066.0);
+        let mut shown = stage(2, 0);
+        shown.own.member = Some(Id::<User>::mint());
+        let placed = place(at, &shown);
+        let under = layer_of(&shown, at, Layer::Under);
+        for t in members(&placed) {
+            let Who::Member(member) = t.who else {
+                panic!("another participant");
+            };
+            assert!(fills_path(under.ops(), peer_color(&member)), "{t:?}");
+        }
+        let faces: Vec<Rect> = words(&shown, &placed, &|_| {
+            Validated::<DisplayName>::parse("Ada Lovelace").ok()
+        })
+        .into_iter()
+        .filter(|w| w.said == Said::Initials)
+        .map(|w| w.inside)
+        .collect();
+        assert_eq!(faces.len(), placed.tiles.len());
+        for (face, t) in faces.iter().zip(&placed.tiles) {
+            assert!(
+                (face.width() - face.height()).abs() < 1e-3,
+                "round: {face:?}"
+            );
+            assert!(
+                (face.center() - t.frame.center()).hypot() < 1e-3,
+                "{face:?}"
+            );
+        }
+        let white = ambre_draw::Color::from_rgba8(255, 255, 255, 255);
+        let initials = under
+            .ops()
+            .iter()
+            .filter(|op| matches!(op, DrawOp::Glyphs { color: Some(c), .. } if *c == white))
+            .count();
+        assert_eq!(initials, placed.tiles.len(), "the initials in white");
+    }
+
+    /// `MURMURE-814`: the fill grid fills the region past its margins, the cells of one size,
+    /// the last row from its left. The own tile takes the strong line.
+    #[test]
+    fn the_fill_grid_fills_the_region_from_the_left_of_its_last_row() {
+        let at = band(0.0, 506.0, 1066.0);
+        let mut shown = stage(4, 0);
+        shown.fill = Fill::Region;
+        let placed = place(at, &shown);
+        assert_eq!(rows_of(&placed.tiles).len(), 2, "three by two");
+        let first = placed.tiles[0].frame;
+        let last = placed.tiles[4].frame;
+        assert!(
+            (placed.tiles[3].frame.x0 - first.x0).abs() < 1e-3,
+            "the last row from the left"
+        );
+        let right = placed.tiles[2].frame.x1;
+        assert!((first.x0 - 42.0).abs() < 1e-3, "{first:?}");
+        assert!((right - (1066.0 - 42.0)).abs() < 1e-3, "{right}");
+        assert!((first.y0 - 10.0).abs() < 1e-3 && (last.y1 - 488.0).abs() < 1e-3);
+        let chrome = ambre_canvas::Theme::Light.chrome_palette();
+        let under = layer_of(&shown, at, Layer::Under);
+        let strong = under.ops().iter().any(|op| {
+            matches!(op, DrawOp::StrokePath { color: Some(c), bounds, .. }
+                if *c == chrome.border_strong && *bounds == last)
+        });
+        assert!(strong, "the own tile takes the strong line");
+    }
+
+    /// `MURMURE-815`: past one page, the grid shows a round arrow at each side it turns to. Its
+    /// foot holds a dot per page, the page shown in the accent. The rank of the participants of
+    /// the page sits beside the dots.
+    #[test]
+    fn the_pages_show_round_arrows_and_dots_with_the_rank_of_the_page() {
+        let at = band(0.0, 506.0, 1066.0);
+        let mut shown = stage(20, 0);
+        shown.fill = Fill::Region;
+        shown.page = Pos::<GridPages>::new(1);
+        let placed = place(at, &shown);
+        let indicator = placed.indicator.unwrap_or_else(|| panic!("the dots"));
+        assert!((indicator.center().x - 533.0).abs() < 1e-3, "{indicator:?}");
+        let pages: Vec<String> = words(&shown, &placed, &|_| None)
+            .into_iter()
+            .filter(|w| w.said == Said::Pages)
+            .map(|w| w.text)
+            .collect();
+        assert_eq!(pages, ["10\u{2013}18 of 20"]);
+        for (_, arrow) in placed.pager.arrows() {
+            assert!(
+                (arrow.frame.width() - arrow.frame.height()).abs() < 1e-3,
+                "round"
+            );
+        }
+        let chrome = ambre_canvas::Theme::Light.chrome_palette();
+        let over = layer_of(&shown, at, Layer::Over);
+        let count = |color| {
+            over.ops()
+                .iter()
+                .filter(|op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == color))
+                .count()
+        };
+        assert_eq!(count(chrome.accent), 1, "the page shown");
+        assert_eq!(count(chrome.border_strong), 2, "the two other pages");
+        shown.others.truncate(4);
+        assert_eq!(place(at, &shown).indicator, None, "one page shows no dots");
+    }
+
+    /// `MURMURE-816`: the scene sets the screen in a rounded frame, and a chip at the left of
+    /// its foot names whose screen it is.
+    #[test]
+    fn the_scene_frames_the_screen_and_names_whose_it_is() {
+        let at = band(0.0, 506.0, 1066.0);
+        let mut shown = stage(4, 0);
+        (shown.fill, shown.screen) = (Fill::Region, Some(SCREEN_SLOT));
+        let ines = shown.others[2].member;
+        shown.sharer = Some(ines);
+        let placed = place(at, &shown);
+        let (_, frame) = placed.screen.unwrap_or_else(|| panic!("a screen"));
+        let name_of = |m: Id<User>| {
+            (m == ines)
+                .then(|| Validated::<DisplayName>::parse("In\u{e8}s Roux").ok())
+                .flatten()
+        };
+        let said: Vec<(String, Rect)> = words(&shown, &placed, &name_of)
+            .into_iter()
+            .filter(|w| w.said == Said::Screen)
+            .map(|w| (w.text, w.inside))
+            .collect();
+        assert_eq!(said, [("In\u{e8}s Roux's screen".to_owned(), frame)]);
+        shown.sharer = None;
+        let said: Vec<String> = words(&shown, &placed, &name_of)
+            .into_iter()
+            .filter(|w| w.said == Said::Screen)
+            .map(|w| w.text)
+            .collect();
+        assert_eq!(said, ["A shared screen"]);
+        let chrome = ambre_canvas::Theme::Light.chrome_palette();
+        let under = layer_of(&shown, at, Layer::Under);
+        let framed = under.ops().iter().any(|op| {
+            matches!(op, DrawOp::StrokePath { color: Some(c), bounds, .. }
+                if *c == chrome.border && *bounds == frame)
+        });
+        assert!(framed, "the frame of the screen");
+        assert!(fills_path(under.ops(), chrome.surface), "on the surface");
+    }
+
+    /// `MURMURE-817`: on a desktop, the strip of the scene is 176 pixels wide at the right of
+    /// the screen. Its tiles take one size down its height, the own tile last.
+    #[test]
+    fn the_strip_of_the_scene_takes_its_tiles_down_its_height() {
+        let at = band(0.0, 506.0, 1066.0);
+        let mut shown = stage(4, 0);
+        (shown.fill, shown.screen) = (Fill::Region, Some(SCREEN_SLOT));
+        let placed = place(at, &shown);
+        let (_, screen) = placed.screen.unwrap_or_else(|| panic!("a screen"));
+        let tiles = &placed.tiles;
+        assert_eq!(tiles.len(), 5);
+        assert_eq!(tiles.last().map(|t| t.who), Some(Who::Own));
+        for t in tiles {
+            assert!((t.frame.width() - 176.0).abs() < 1e-3, "{t:?}");
+            assert!((t.frame.x1 - (1066.0 - 10.0)).abs() < 1e-3, "{t:?}");
+            assert!(t.frame.x0 > screen.x1, "{t:?}");
+            assert!((t.frame.height() - tiles[0].frame.height()).abs() < 1e-3);
+        }
+        assert!((tiles[0].frame.y0 - 10.0).abs() < 1e-3);
+        assert!((tiles[4].frame.y1 - 496.0).abs() < 1e-3);
     }
 }

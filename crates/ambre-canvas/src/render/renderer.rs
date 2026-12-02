@@ -1108,6 +1108,10 @@ impl QuadRenderer {
             Layer::Content => &mut self.cells,
             Layer::Overlay => &mut self.overlay,
         };
+        // The quads pushed so far paint under the pictures; the later ones over them.
+        if b.quads_under_images.is_none() {
+            b.quads_under_images = Some(indices_len(&b.quad_indices));
+        }
         let base = b.image_vertices.len() as u32;
         for (pos, uv) in corners.into_iter().zip(UvBox::WHOLE.corners()) {
             b.image_vertices.push(ImageVertex::new(pos, uv));
@@ -1455,11 +1459,18 @@ impl QuadRenderer {
                 ..Default::default()
             });
             pass.set_bind_group(0, &self.uniform_bg, &[]);
-            if drawn(overlay_q) {
+            // The quads pushed before the first picture paint under the pictures, and the
+            // others over them, in the order of the calls.
+            let under = self
+                .overlay
+                .drawn_quads_under_images
+                .unwrap_or(overlay_q)
+                .min(overlay_q);
+            if drawn(under) {
                 pass.set_pipeline(&self.quad_pipeline);
                 pass.set_vertex_buffer(0, self.overlay.quad_vb.slice(..));
                 pass.set_index_buffer(self.overlay.quad_ib.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(0..overlay_q.get(), 0, 0..1);
+                pass.draw_indexed(0..under.get(), 0, 0..1);
             }
             for run in &self.overlay.drawn_image_runs {
                 if let Some(bg) = self.bound(run.key) {
@@ -1472,6 +1483,12 @@ impl QuadRenderer {
                     );
                     pass.draw_indexed(run.indices.start.get()..run.indices.end.get(), 0, 0..1);
                 }
+            }
+            if under < overlay_q {
+                pass.set_pipeline(&self.quad_pipeline);
+                pass.set_vertex_buffer(0, self.overlay.quad_vb.slice(..));
+                pass.set_index_buffer(self.overlay.quad_ib.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(under.get()..overlay_q.get(), 0, 0..1);
             }
             if drawn(overlay_g) {
                 pass.set_pipeline(&self.glyph_pipeline);
