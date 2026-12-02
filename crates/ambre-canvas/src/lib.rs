@@ -67,6 +67,10 @@ mod theme_gen;
 #[cfg(feature = "tokens")]
 pub mod tokens;
 
+// The generator of `render/shader_ir.rs`, for `just shaders-write`.
+#[cfg(feature = "shaders")]
+pub mod shaders;
+
 // -- The received videos of a call, which a paint copies into textures -------
 pub mod video;
 

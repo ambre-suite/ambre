@@ -30,6 +30,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `CANVAS`,
 | `CANVAS-097` | `INV` | The Logic thread MUST hold one copy of each face the application has loaded, however many documents and contexts measure on it. | this spec section 2; `CANVAS-067`; `ambre-spec-budgets.md section 6` | `ambre_logic::dispatch::tests::the_logic_thread_holds_one_copy_of_each_face` -- two Prose documents, one opened before the delivery and one after, a late face and a second delivery: every face handle of the export context, of each document list and of each measuring context is the registry copy by pointer identity; `ambre_draw::face::tests::a_face_built_apart_is_another_copy` -- the identity check refuses an equal copy | none | verified |
 | `CANVAS-069` | `INV` | The context the UI thread shapes on MUST hold only the faces the application loaded into it: a face of the machine MUST NOT be discoverable from it. | this spec section 2; `PROSE-114` | `ambre_canvas::fonts::tests::a_built_context_discovers_no_face_of_the_machine` -- it asks for families a desktop carries; structural -- `font_context_from` builds on `font_context_from_bytes`, the one constructor, which starts from `ambre_draw::sealed_font_context`; `ambre_draw::text::tests::a_sealed_context_discovers_no_face_of_the_machine` -- that context, asked for the same families | none | verified |
 | `CANVAS-018` | `INV` | A font MUST NOT be embedded in a binary. | this spec section 3; `ambre-spec-budgets.md section 5` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses each font file a compile loads, whatever macro included it (`ambre_primitives::driver::rules::a_font_a_foreign_macro_includes_is_refused`) | none | verified |
+| `CANVAS-100` | `INV` | The IR the renderer builds for a shader MUST hold the program that its WGSL source states. | this spec section 3; `ambre-spec-budgets.md section 5` | `ambre_canvas::shaders::tests::each_built_module_matches_its_parsed_source` -- the parsed source and the built IR of each shader validate, and write back to the same WGSL; `ambre_canvas::shaders::tests::the_committed_shader_ir_is_not_stale` -- the committed file is what the generator writes | none | verified |
 | `CANVAS-051` | `INV` | A font MUST be fetched from the same origin. | this spec section 3; `UI-THREAD-004` | `ambre_canvas::fonts::tests::every_face_is_fetched_from_the_page_origin` -- every base and lazy face path, refused a scheme or a host | none | verified |
 | `CANVAS-019` | `OBS` | A layout mixing text and colour emoji MUST paint both: a colour glyph through the colour atlas, a mask glyph through the alpha atlas. | this spec section 2 | `ambre_canvas::render::atlas::tests::an_emoji_rasterizes_to_colour_and_a_letter_to_a_mask` -- the raster; `ambre_canvas::render::surface::tests::a_mask_glyph_and_a_colour_glyph_land_in_their_own_batch` -- the batch each one is drawn through | none | verified |
 | `CANVAS-020` | `INV` | The colour atlas MUST NOT be allocated at full size before the first colour glyph appears. | this spec section 2; `ambre-spec-budgets.md section 6` | `ambre_canvas::render::atlas::tests::the_color_atlas_is_grown_only_for_a_color_glyph` -- no request without a colour glyph, one with the first | none | verified |
@@ -71,7 +72,7 @@ keep the allocation where it is.
 * **Boundary.** the font fetch is the one network path this layer opens, same-origin by
   `CANVAS-018` and the single exception `UI-THREAD-004` names to the UI thread's ban. This layer
   holds no key and reaches no relay.
-* **Verification.** 23 `verified`, 3 `unimplemented`. The atlases and the layout cache are driven on
+* **Verification.** 24 `verified`, 3 `unimplemented`. The atlases and the layout cache are driven on
   the host past their capacity, and what survives is compared with what it drew before. The font
   fetch and its origin are read from the paths, and a source gate refuses an embedded face. The send
   of a late face runs in the browser tier, through the function the boot send calls.
@@ -225,6 +226,7 @@ The icon pipeline and the shared image cache have no code.
 | the same string is drawn again | it is served from the layout cache with no shaping |
 | a document embeds an image | it is decoded once and served from the shared cache on every later frame |
 | an icon is drawn | its pre-tessellated vertex buffer is submitted, sharp at any density |
+| a render pipeline is built | its shader reaches wgpu as naga IR that generated code builds, so the client parses no WGSL |
 
 **Two rows above are designs.** No icon exists in the tree, and the shared image cache does not
 exist: an image reaches a surface only through the path
@@ -249,6 +251,9 @@ exist: an image reaches a surface only through the path
 | A lazy face is a script fallback | the fallback table in order of arrival | two peers fetch the faces in different orders, so a symbol two faces cover would shape on a different face per peer (`PROSE-108`). |
 | The family label is resolved in one place | each renderer mapping its own labels | it is what `CANVAS-017` withdrew: an unmatched `Named` family shapes zero glyphs, so the failure is invisible text rather than an error, and each renderer gets to have the bug once. |
 | Icons stay vector | a bitmap texture atlas | it blurs on a high-density screen and needs a second set at each density. A tessellated path is sharp at any density, so `ambre-spec-high-density.md` has nothing to say about icons; the tessellation is a build-time cost and the frame path pays a draw call and nothing else. |
+| A shader reaches wgpu as naga IR built by generated code | WGSL text, parsed at run time | the WGSL front end of naga weighs 177 321 raw bytes and 53 366 brotli bytes of Main, measured on 2026-12-02 (`ambre-spec-budgets.md section 5`). It parses five fixed files on every start. |
+| A shader reaches wgpu as naga IR built by generated code | the IR serialized at build time and deserialized at run time | the deserializer of every IR type links in place of the front end, and serde code is no smaller than a parser. |
+| A shader reaches wgpu as naga IR built by generated code | SPIR-V, through `ShaderSource::SpirV` | the SPIR-V front end of naga links `petgraph` and a parser of its own, so Main trades one front end for another. |
 | One image cache for the suite | a decoded-image cache per application | it is what exists today: three caches means the memory budget is the sum of three caps nobody set together, and a picture pasted from a board into a sheet is decoded twice. |
 
 ---
@@ -256,9 +261,9 @@ exist: an image reaches a surface only through the path
 ## 5. NOT BUILT, AND NOT YET RULED
 
 * **No icon exists.** There is no `assets/icons/` directory, no `Icon` type and no tessellation
-  step: the one generator of `ambre-canvas`, `src/tokens.rs`, writes the design tokens and
-  nothing else. The whole pipeline of section 2 is a design (`The icon pipeline`,
-  `ambre-roadmap.md` E6).
+  step. The two generators of `ambre-canvas` write the design tokens (`src/tokens.rs`) and the
+  shader IR (`src/shaders.rs`), and nothing else. The whole pipeline of section 2 is a design
+  (`The icon pipeline`, `ambre-roadmap.md` E6).
 * **The shared image cache does not exist.** Toile holds a `MediaCache` in its Logic thread, keyed
   by content hash, and it is a fetch deduplicator rather than a decoded-pixel cache. No application
   shares it and no budget row is read against it (`CANVAS-007`).

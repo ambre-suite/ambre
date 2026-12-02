@@ -3491,6 +3491,42 @@ ambre-canvas | src/render/atlas.rs | crate::render::atlas | rasterize(normalized
 ambre-canvas | src/render/mipmap.rs | crate::render::mipmap | sampler() | ret | wgpu::SamplerDescriptor<'static>	foreign-api	the sampler descriptor of wgpu, whose label is the Option<&str> wgpu takes
 ambre-canvas | src/render/surface.rs | crate::render::surface | screen_vertex(p) | param | lyon_path::math::Point	foreign-api	the point of lyon, an alias of Point2D<f32> the tessellator hands out
 ambre-canvas | src/theme.rs | crate::theme | ThemeControl.v | field | Arc<AtomicU8>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-canvas | src/shaders.rs | crate::shaders | Lines.defined | field | Vec<(String,String)>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | Lines.read | field | BTreeSet<String>	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::define(local) | param | String	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::define(rhs) | param | String	generic	the generated Rust lines of one scope, and the locals a later line reads: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::finish() | ret | String	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::finish(indent) | param | &str	generic	the indent of the generated Rust lines
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::handle() | ret | String	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::handle(index) | param | usize	generic	the index of a naga handle, which the generated Rust names as a local
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::handle(prefix) | param | &str	generic	the letter of the arena of a naga handle, which the generated Rust names as a local
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::optional() | ret | String	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::optional(index) | param | Option<usize>	generic	the index of a naga handle, which the generated Rust names as a local
+ambre-canvas | src/shaders.rs | crate::shaders | Lines::optional(prefix) | param | &str	generic	the letter of the arena of a naga handle, which the generated Rust names as a local
+ambre-canvas | src/shaders.rs | crate::shaders | Shader.file | field | &'static str	generic	an error that echoes the file name of the refused shader
+ambre-canvas | src/shaders.rs | crate::shaders | Shader.name | field | &'static str	generic	the Rust name of the function the generator writes for one shader
+ambre-canvas | src/shaders.rs | crate::shaders | Shader.source | field | &'static str	free-text	a whole WGSL shader, which the naga front end parses
+ambre-canvas | src/shaders.rs | crate::shaders | ShaderError::Parse.file | field | &'static str	generic	an error that echoes the file name of the refused shader
+ambre-canvas | src/shaders.rs | crate::shaders | ShaderError::Parse.message | field | String	generic	an error that echoes the diagnostic of the WGSL front end
+ambre-canvas | src/shaders.rs | crate::shaders | ShaderError::Unsupported.file | field | &'static str	generic	an error that echoes the file name of the refused shader
+ambre-canvas | src/shaders.rs | crate::shaders | Unsupported.0 | field | String	generic	an error that echoes the refused IR construct
+ambre-canvas | src/shaders.rs | crate::shaders | binding() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | block() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | expression() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | function() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | generate() | ret | Result<String,ShaderError>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | leaves() | ret | String	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | leaves(path) | param | &str	generic	the Rust path of a fieldless naga enum, which the generated Rust spells
+ambre-canvas | src/shaders.rs | crate::shaders | literal() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | module_body() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | name() | ret | String	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | name(n) | param | Option<&str>	generic	the optional name of a naga item, which the generated Rust spells
+ambre-canvas | src/shaders.rs | crate::shaders | optional_leaf() | ret | String	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | optional_leaf(path) | param | &str	generic	the Rust path of a fieldless naga enum, which the generated Rust spells
+ambre-canvas | src/shaders.rs | crate::shaders | scalar() | ret | String	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | space() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | statement() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
+ambre-canvas | src/shaders.rs | crate::shaders | type_inner() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
 ambre-chrome | src/dialog.rs | crate::dialog | OwnedHold.held | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-core | src/crdt.rs | crate::crdt | <FoundationRoot as crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-core | src/hash.rs | crate::hash | draw_key(fill) | param | impl FnOnce(&mut[u8])->Result<(),E>	foreign-api	the signature of getrandom::fill, which the key draw takes so a test stands in for the entropy source

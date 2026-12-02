@@ -146,10 +146,13 @@ leptos_router = { version = "0.8", default-features = false }
 leptos_icons = { version = "0.7" }
 icondata     = { version = "0.7" }
 # No default feature: the client drives two browser backends alone, WebGL2 by
-# default and WebGPU behind `?webgpu` (`ambre-canvas/src/host.rs`), from WGSL
-# shaders. No native backend and no `parking_lot` (`ambre-spec-budgets.md`
-# section 5).
-wgpu    = { version = "28.0", default-features = false, features = ["webgl", "webgpu", "wgsl", "std"] }
+# default and WebGPU behind `?webgpu` (`ambre-canvas/src/host.rs`). No native
+# backend and no `parking_lot`. The shaders reach wgpu as naga IR that
+# `ambre-canvas` builds, so no WGSL front end links (`ambre-spec-budgets.md`
+# section 5). The WebGPU backend writes that IR back to WGSL for the browser.
+wgpu    = { version = "28.0", default-features = false, features = ["webgl", "webgpu", "naga-ir", "std"] }
+# The shader IR of `ambre-canvas`: the version wgpu links, so one copy builds.
+naga    = "28.0"
 # 0.10, not 0.12: it reads fonts through the skrifa 0.42 and read-fonts 0.39
 # that krilla links, so Main carries one copy of each (`deny.toml` holds it).
 parley  = "0.10"
