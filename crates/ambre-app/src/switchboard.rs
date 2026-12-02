@@ -2049,6 +2049,40 @@ mod tests {
         );
     }
 
+    /// The collaborators of the routed document reach the header, and the
+    /// member list that names them is read again. Those of another document
+    /// reach nothing (`CHROME-261`).
+    #[test]
+    fn the_collaborators_of_the_routed_document_reach_the_header() {
+        let routed = Id::<Document>::mint();
+        let other = Id::<Document>::mint();
+        let bruno = Id::<User>::mint();
+        let mut switchboard = Switchboard::new(Page::Document);
+        let peers = |document_id| UiEvent::Peers {
+            document_id,
+            peers: vec![bruno],
+        };
+        let ev = peers(routed);
+        let effects = switchboard.service(&ev, on(Some(routed)), &nobody());
+        assert!(matches!(
+            effects.first(),
+            Some(Effect::ShowPeers { document_id, users }) if *document_id == routed && *users == [bruno]
+        ));
+        assert!(matches!(
+            effects.get(1),
+            Some(Effect::Send(LogicCommand::Rest {
+                cmd: RestCommand::ListDocumentMembers { document_id },
+                ..
+            })) if *document_id == routed
+        ));
+        let ev = peers(other);
+        assert!(
+            switchboard
+                .service(&ev, on(Some(routed)), &nobody())
+                .is_empty()
+        );
+    }
+
     /// The header follows the routed document alone. A link or a ready event
     /// of another document changes nothing. A failed open of the routed one
     /// lowers the loading screen and says so.
