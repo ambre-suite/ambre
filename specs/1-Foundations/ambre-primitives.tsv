@@ -3902,19 +3902,19 @@ ambre-convert | src/engine/html_sink.rs | crate::engine::html_sink | Arena::inse
 ambre-convert | src/engine/html_sink.rs | crate::engine::html_sink | Data::Text.0 | field | String	free-text	the text of a pasted HTML node, as the clipboard carries it
 ambre-convert | src/engine/markdown.rs | crate::engine::markdown | read(text) | param | &str	free-text	the Markdown text a file holds, before the parser reads it
 ambre-convert | src/engine/mod.rs | crate::engine | write_csv(records) | param | &[Vec<String>]	free-text	the fields of CSV records: text with no rule
-ambre-convert | src/engine/board.rs | crate::engine::board | FigmaWalk.ids | field | HashMap<&'v str,Pos<BoardNode>>	local	the node each Figma id of the file landed as, read by the private connector pass alone; the id is the file's own spelling and never leaves the reader
+ambre-convert | src/engine/board.rs | crate::engine::board | FigmaWalk.ids | field | BTreeMap<&'v str,Pos<BoardNode>>	local	the node each Figma id of the file landed as, read by the private connector pass alone; the id is the file's own spelling and never leaves the reader
 ambre-convert | src/engine/board.rs | crate::engine::board | FigmaWalk<'_,'v>::children(depth) | param | usize	local	how many nodes the private walk is inside, compared with MAX_DEPTH alone
 ambre-convert | src/engine/board.rs | crate::engine::board | FigmaWalk<'_,'v>::node(depth) | param | usize	local	how many nodes the private walk is inside, compared with MAX_DEPTH alone
 ambre-convert | src/engine/board.rs | crate::engine::board | MAX_DEPTH | const | usize	local	the deepest node the private walk enters, compared with its own depth alone
 ambre-convert | src/engine/board.rs | crate::engine::board | corner_of(parents) | param | &[Option<usize>]	local	the rank of each Miro item's parent in the private list of items, read by the corner pass alone
 ambre-convert | src/engine/board.rs | crate::engine::board | corner_of(rank) | param | usize	local	the rank of one Miro item in the private list of items, read by the corner pass alone
-ambre-convert | src/engine/board.rs | crate::engine::board | figma_link(ids) | param | &HashMap<&str,Pos<BoardNode>>	local	the node each Figma id landed as, the map the private walk built, read here to resolve a connector end
+ambre-convert | src/engine/board.rs | crate::engine::board | figma_link(ids) | param | &BTreeMap<&str,Pos<BoardNode>>	local	the node each Figma id landed as, the map the private walk built, read here to resolve a connector end
 ambre-convert | src/engine/board.rs | crate::engine::board | has_inline_markup() | ret | bool	generic	whether a Miro content field styles a run apart, a fact the reader turns into TextStyling at once
 ambre-convert | src/engine/board.rs | crate::engine::board | has_inline_markup(html) | param | &str	free-text	the HTML of a Miro content field, as the file spells it
 ambre-convert | src/engine/board.rs | crate::engine::board | in_cycle() | ret | bool	generic	whether the parents of a Miro item lead back to it, a fact the tree pass reads at once
 ambre-convert | src/engine/board.rs | crate::engine::board | in_cycle(parents) | param | &[Option<usize>]	local	the rank of each Miro item's parent in the private list of items, read by the cycle check alone
 ambre-convert | src/engine/board.rs | crate::engine::board | in_cycle(rank) | param | usize	local	the rank of one Miro item in the private list of items, read by the cycle check alone
-ambre-convert | src/engine/board.rs | crate::engine::board | miro_link(index) | param | &HashMap<&str,usize>	local	the rank of each Miro id in the private list of items, read here to resolve a connector end
+ambre-convert | src/engine/board.rs | crate::engine::board | miro_link(index) | param | &BTreeMap<&str,usize>	local	the rank of each Miro id in the private list of items, read here to resolve a connector end
 ambre-convert | src/engine/board.rs | crate::engine::board | plain_text() | ret | String	free-text	the plain lines of a Miro content field, which become the words of a node
 ambre-convert | src/engine/board.rs | crate::engine::board | plain_text(html) | param | &str	free-text	the HTML of a Miro content field, as the file spells it
 ambre-convert | src/engine/json.rs | crate::engine::json | Json::Bool.0 | field | bool	newtype-inner	the one field of the JSON boolean variant, as the format spells it
