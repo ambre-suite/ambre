@@ -711,11 +711,11 @@ body {
     text-overflow: ellipsis;
 }
 
-/* The `fx` mark: italic, faint, in the serif of the mockup's page face. It
-   says what the field holds and takes no click. */
+/* The `fx` mark: italic and faint. The mockup sets it in its page serif,
+   which the chrome may not name (`CHROME-201`), so it keeps the face of the
+   bar. It says what the field holds and takes no click. */
 .ambre-formulabar .formula-fx {
     flex-shrink: 0;
-    font-family: Georgia, serif;
     font-style: italic;
     color: var(--text-faint);
     user-select: none;
