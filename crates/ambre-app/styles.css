@@ -54,7 +54,7 @@ input[type="radio"] {
    browser (`CHROME-201`). */
 body {
     font-family: var(--font-sans);
-    font-size: var(--font-ui);
+    font-size: var(--font-body);
     color: var(--text);
 }
 
@@ -70,7 +70,7 @@ body {
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: var(--font-ui);
+    font-size: var(--font-body);
 }
 
 /* Header: the Ambre menu, the document and its sync state on the left, the
@@ -164,7 +164,7 @@ body {
     flex-direction: column;
     min-width: 220px;
     padding: var(--space-2);
-    background: var(--surface-2);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-mid);
@@ -275,6 +275,8 @@ body {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
+    /* The mockup sets the sync state a step under the body text. */
+    font-size: var(--font-ui);
     color: var(--text-dim);
 }
 
@@ -3896,7 +3898,7 @@ body {
     font-family: var(--font-sans);
     font-size: var(--font-body);
     font-weight: 400;
-    background: var(--surface-2);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-mid);
@@ -5343,7 +5345,7 @@ body {
     display: flex;
     flex-direction: column;
     font-family: var(--font-sans);
-    background: var(--surface-2);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-high);
