@@ -2506,6 +2506,7 @@ fn each_command_keeps_the_rules_of_its_home() {
         COPY,
         CUT,
         PASTE,
+        IMPORT,
         IMPORT_CSV,
         IMPORT_XLSX,
         IMPORT_ODS,

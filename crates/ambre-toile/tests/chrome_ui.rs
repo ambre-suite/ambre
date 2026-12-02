@@ -2436,3 +2436,40 @@ async fn each_entry_of_the_board_menu_is_a_control_of_the_panel() {
         root.remove();
     }
 }
+
+/// `CHROME-438`: the chord of Import... opens the one picker of the board, as
+/// the entry does. A hook on the click of an input reads what the board
+/// opens, so no file dialog of the browser shows.
+#[wasm_bindgen_test]
+fn the_chord_of_import_opens_the_one_picker_of_the_board() {
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
+    let hook = "window.__ambrePicked = []; \
+        window.__ambreClick = HTMLInputElement.prototype.click; \
+        HTMLInputElement.prototype.click = function () { \
+          window.__ambrePicked.push(this.type + ' ' + this.accept); };";
+    js_sys::eval(hook).expect("the hook");
+    let handler = ambre_toile::chrome::ToileHandler {
+        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        tool: RwSignal::new(ambre_toile::ui::Tool::Select),
+        menu_cmd: RwSignal::new(None),
+        dropped: RwSignal::new(None),
+        toasts: Toasts::new(),
+        dialogs: ambre_toile::chrome::ToileDialogs::new(),
+    };
+    let route = handler.on_key(ambre_toile::ui::menu_bar::IMPORT_FILE, KeyTarget::Canvas);
+    let picked = js_sys::eval(
+        "const p = window.__ambrePicked; \
+        HTMLInputElement.prototype.click = window.__ambreClick; p.join('|')",
+    )
+    .expect("the record")
+    .as_string()
+    .unwrap_or_default();
+    assert!(
+        matches!(route, KeyRoute::Run(_)),
+        "the chord is the board's"
+    );
+    assert_eq!(
+        picked,
+        format!("file {}", ambre_toile::ui::interop::IMPORT_ACCEPT)
+    );
+}

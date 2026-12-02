@@ -2133,6 +2133,22 @@ pub enum ImportFormat {
     Html,
 }
 
+impl ImportFormat {
+    /// The reader for a file whose bytes carry `sniffed`, for the one picker
+    /// of Import... (`CHROME-433`). Bytes of no known package read as
+    /// Markdown, the plain text format of Prose.
+    #[must_use]
+    pub const fn of(sniffed: Option<ambre_client_core::interop::FileFormat>) -> Self {
+        use ambre_client_core::interop::FileFormat;
+        match sniffed {
+            Some(FileFormat::Docx) => Self::Word,
+            Some(FileFormat::Odt) => Self::OpenDocument,
+            Some(FileFormat::Html) => Self::Html,
+            _ => Self::Markdown,
+        }
+    }
+}
+
 /// The formats a document leaves the editor in
 /// (`features/ambre-spec-prose-import-export.md section 3`). A writer adds its
 /// variant on the day it lands, so the view never offers a format no code

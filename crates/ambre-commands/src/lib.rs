@@ -302,6 +302,97 @@ impl Command {
     }
 }
 
+/// The picture a row of the Export submenu shows, after the shared chrome
+/// mockup. A paged file shows a printer, and an image a picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportGlyph {
+    Download,
+    Print,
+    Image,
+}
+
+/// One row of the Export submenu of the Ambre menu (`CHROME-434`).
+pub struct ExportRow {
+    /// The command the row runs.
+    pub command: StaticKey<Commands>,
+    /// The name of the format and its extension, as `Markdown (.md)`. A
+    /// trailing ellipsis names a row that asks for options first
+    /// (`CHROME-437`).
+    pub label: TitleWords,
+    pub glyph: ExportGlyph,
+}
+
+/// The file entries of the Ambre menu that an application declares
+/// (`ambre-spec-shell.md` section 2, the Ambre menu). The menu draws its other
+/// entries itself, in every application alike.
+pub struct FileMenu {
+    /// The one picker of Import..., which takes every format the application
+    /// reads (`CHROME-432`).
+    pub import: StaticKey<Commands>,
+    /// The rows of the Export submenu, in order (`CHROME-434`, `CHROME-435`).
+    pub exports: &'static [ExportRow],
+    /// The commands on the file that no entry shows: the `.ambre` save and
+    /// the import of one format. The palette reaches each (`CHROME-441`).
+    pub palette_only: &'static [StaticKey<Commands>],
+}
+
+/// A defect of a [`FileMenu`] against the table of its application.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileMenuDefect {
+    /// The menu names a command the table does not file under the file.
+    NotOnTheFile(StaticKey<Commands>),
+    /// The table files a command under the file, and the menu places it
+    /// nowhere.
+    Unplaced(StaticKey<Commands>),
+    /// The menu places one command twice.
+    PlacedTwice(StaticKey<Commands>),
+    /// The label of an export row names no extension in this language.
+    NoExtension(StaticKey<Commands>, Locale),
+}
+
+/// Every defect of `menu` against `table`. Each command on the file takes
+/// exactly one place: the import, an export row, or the palette alone.
+#[must_use]
+pub fn file_menu_defects(menu: &FileMenu, table: &[Command]) -> Vec<FileMenuDefect> {
+    let placed: Vec<StaticKey<Commands>> = std::iter::once(menu.import)
+        .chain(menu.exports.iter().map(|row| row.command))
+        .chain(menu.palette_only.iter().copied())
+        .collect();
+    let on_file = |id: StaticKey<Commands>| {
+        table
+            .iter()
+            .any(|c| c.id == id && c.category == shared::FILE)
+    };
+    let mut defects = Vec::new();
+    for (i, &id) in placed.iter().enumerate() {
+        if placed.iter().take(i).any(|&p| p == id) {
+            defects.push(FileMenuDefect::PlacedTwice(id));
+        }
+        if !on_file(id) {
+            defects.push(FileMenuDefect::NotOnTheFile(id));
+        }
+    }
+    defects.extend(
+        table
+            .iter()
+            .filter(|c| c.category == shared::FILE && !placed.contains(&c.id))
+            .map(|c| FileMenuDefect::Unplaced(c.id)),
+    );
+    for row in menu.exports {
+        for locale in Locale::ALL {
+            let label = row.label.pick(&locale);
+            let label = label.as_str().trim_end_matches("...");
+            let named = label
+                .rsplit_once(" (.")
+                .is_some_and(|(_, ext)| ext.len() > 1 && ext.ends_with(')'));
+            if !named {
+                defects.push(FileMenuDefect::NoExtension(row.command, locale));
+            }
+        }
+    }
+    defects
+}
+
 /// Static description of a property (`ambre-spec-shell.md` section 2, the
 /// property model). A property is a value of the selection that a control of
 /// the context panel reads and writes. A colour, a font or a size is a
@@ -518,6 +609,10 @@ pub mod shared {
     /// header finds the palette command of a table by it, so the shell names
     /// no command id of an application (`ARCH-018`).
     pub const PALETTE_CHORD: KeyBinding = KeyBinding::primary(KeyChar::K);
+
+    /// The one picker of Import... answers one chord in every application
+    /// (`CHROME-438`).
+    pub const IMPORT_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::O)];
 
     /// Undo answers one chord.
     pub const UNDO_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::Z)];
@@ -1017,6 +1112,63 @@ mod tests {
             [
                 TableDefect::HomedAway(save, Home::ContextPanel),
                 TableDefect::HomedAway(theme, Home::AmbreMenu),
+            ]
+        );
+    }
+
+    /// Each command on the file takes one place in the file menu. That is the
+    /// import, an export row that names its extension, or the palette alone
+    /// (`CHROME-434`, `CHROME-441`).
+    #[test]
+    fn a_file_menu_places_each_command_on_the_file_once() {
+        const IMPORT: StaticKey<Commands> = StaticKey::<Commands>::new("t.file.import");
+        const SAVE: StaticKey<Commands> = StaticKey::<Commands>::new("t.file.save");
+        let (import, csv, save, bold) = (IMPORT, CSV, SAVE, BOLD);
+        let entry = |id, category, home| Command {
+            id,
+            title: BOLD_TITLE,
+            icon: None,
+            keybindings: &[],
+            category,
+            home,
+            description: None,
+        };
+        let table = [
+            entry(import, shared::FILE, Home::AmbreMenu),
+            entry(csv, shared::FILE, Home::AmbreMenu),
+            entry(save, shared::FILE, Home::AmbreMenu),
+            entry(bold, FORMAT, Home::ContextPanel),
+        ];
+        const fn row(command: StaticKey<Commands>, en: &'static str) -> ExportRow {
+            ExportRow {
+                command,
+                label: crate::TitleWords { en, fr: en },
+                glyph: ExportGlyph::Download,
+            }
+        }
+        const CSV: StaticKey<Commands> = StaticKey::<Commands>::new("t.file.export_csv");
+        const BOLD: StaticKey<Commands> = StaticKey::<Commands>::new("t.format.bold");
+        const NAMED: &[ExportRow] = &[row(CSV, "Comma-separated values (.csv)")];
+        const BARE: &[ExportRow] = &[row(CSV, "CSV"), row(BOLD, "PDF (.pdf)...")];
+        let good = FileMenu {
+            import,
+            exports: NAMED,
+            palette_only: &[SAVE],
+        };
+        assert_eq!(file_menu_defects(&good, &table), []);
+        let bad = FileMenu {
+            import,
+            exports: BARE,
+            palette_only: &[IMPORT],
+        };
+        assert_eq!(
+            file_menu_defects(&bad, &table),
+            [
+                FileMenuDefect::NotOnTheFile(bold),
+                FileMenuDefect::PlacedTwice(import),
+                FileMenuDefect::Unplaced(save),
+                FileMenuDefect::NoExtension(csv, Locale::En),
+                FileMenuDefect::NoExtension(csv, Locale::Fr),
             ]
         );
     }

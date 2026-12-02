@@ -1327,6 +1327,31 @@ pub enum TrameImport {
     Ods(WorkbookImport),
 }
 
+impl TrameImport {
+    /// The import of a file whose bytes carry `sniffed`, for the one picker
+    /// of Import... (`CHROME-433`). Bytes of no known package read as CSV,
+    /// the plain text format of Trame, into a new sheet.
+    #[must_use]
+    pub fn of(
+        data: ambre_core::Payload<ambre_client_core::FileBytes>,
+        sniffed: Option<ambre_client_core::interop::FileFormat>,
+    ) -> Self {
+        use ambre_client_core::interop::FileFormat;
+        match sniffed {
+            Some(FileFormat::Xlsx) => Self::Xlsx(WorkbookImport { data }),
+            Some(FileFormat::Ods) => Self::Ods(WorkbookImport { data }),
+            _ => Self::Csv(CsvImport {
+                data,
+                delimiter: None,
+                header: HeaderRow::Absent,
+                target_sheet_id: None,
+                start_row: Pos::<Row>::ZERO,
+                start_col: Pos::<Col>::ZERO,
+            }),
+        }
+    }
+}
+
 /// An office workbook to bring into the workbook, its format named by the
 /// variant that carries it (`trame-import-export`).
 #[derive(Clone, Debug)]

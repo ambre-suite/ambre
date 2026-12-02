@@ -17,9 +17,9 @@ use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 
 use super::commands::{
-    BOLD, COPY, CUT, FILTER_COLUMN, FIND, IMPORT_CSV, IMPORT_ODS, IMPORT_XLSX, INSERT_FUNCTION,
-    ITALIC, PALETTE, PASTE, REPLACE, SAVE_SEALED_FILE, SORT_RANGE_MULTI, ZOOM_TO_SELECTION,
-    command_to_app,
+    BOLD, COPY, CUT, FILTER_COLUMN, FIND, IMPORT, IMPORT_CSV, IMPORT_ODS, IMPORT_XLSX,
+    INSERT_FUNCTION, ITALIC, PALETTE, PASTE, REPLACE, SAVE_SEALED_FILE, SORT_RANGE_MULTI,
+    ZOOM_TO_SELECTION, command_to_app,
 };
 use super::find_replace::{FindMode, FindReplaceState};
 use super::popovers::FilterPopoverState;
@@ -117,6 +117,21 @@ impl CommandHandler for TrameHandler {
             COPY => ShellAction::Copy(ClipboardWrite::Copy),
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),
+            // One picker takes every format, and the bytes name theirs
+            // (`CHROME-432`, `CHROME-433`).
+            IMPORT => ShellAction::PickFile(FilePick {
+                accept: FileAccept::Spreadsheet,
+                unreadable: ambre_commands::tr!(
+                    "Could not read the file",
+                    "Impossible de lire le fichier"
+                ),
+                read: Box::new(|data| {
+                    let sniffed = ambre_client_core::interop::sniff(&data);
+                    TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(
+                        crate::message::TrameImport::of(data, sniffed),
+                    ))
+                }),
+            }),
             // The CSV becomes a new sheet, converted on the client
             // (`trame-import-export`).
             IMPORT_CSV => ShellAction::PickFile(FilePick {
@@ -186,6 +201,9 @@ impl CommandHandler for TrameHandler {
         // their keys in the view and the browser.
         match id {
             PALETTE => return KeyRoute::Run(vec![ShellAction::OpenPalette]),
+            // The chord of Import... opens its picker, as the entry does
+            // (`CHROME-438`).
+            IMPORT => return KeyRoute::Run(self.on_command(id)),
             FIND => self.open_find(FindMode::Find),
             REPLACE => self.open_find(FindMode::Replace),
             _ => {

@@ -65,10 +65,10 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-032` | `POST` | A page with a boot hint MUST boot in the theme the hint names. | this spec section 3, the boot | `ambre_app::platform::tests::a_page_boots_in_the_theme_of_the_stored_boot_hint` -- wasm tier; `ambre_app::settings_view::tests::a_page_boots_in_the_theme_of_its_boot_hint` | none | verified |
 | `SETTINGS-033` | `POST` | A page with a boot hint MUST boot in the interface language the hint names. | this spec section 3, the boot | `ambre_app::platform::tests::a_page_boots_in_the_language_of_the_stored_boot_hint` -- wasm tier; `ambre_app::settings_view::tests::a_page_boots_in_the_language_of_its_boot_hint`; `ambre_chrome::language::tests::a_french_tag_of_any_region_shows_french`; `ambre_chrome::language::tests::a_tag_of_none_takes_the_browser_language` | none | verified |
 | `SETTINGS-034` | `FRAME` | Reading the boot hint MUST NOT wait on the network, on a key or on the local store. | this spec section 3, the boot | structural -- the page reads the hint through the synchronous local storage, before the first frame and before any wait | none | verified |
-| `SETTINGS-042` | `POST` | A pick in the language picker of the avatar menu MUST change the interface language of the page and of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the French option writes `fr` | none | verified |
+| `SETTINGS-042` | `POST` | A pick in the language picker of the settings dialog MUST change the interface language of the page and of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3`; `CHROME-447` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the French option writes `fr` | none | verified |
 | `SETTINGS-043` | `POST` | A new interface language MUST redraw every label that reads it, with no reload. | this spec section 3, the boot | `ambre_chrome::language::tests::a_label_read_in_a_reactive_scope_follows_a_new_language` | none | verified |
 | `SETTINGS-047` | `POST` | A word of the Prose chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_prose::view::slash::language_tests::the_slash_menu_reads_and_finds_its_items_in_the_interface_language` | none | verified |
-| `SETTINGS-048` | `POST` | A change of the interface language MUST show every word in the new language, the titles at once and the rest from the next load of the page. | this spec section 3, the interface language; `SETTINGS-035` | `ambre_logic::settings_flow::tests::a_language_change_reloads_the_page_after_its_copy` -- the reload follows its copy; `ambre_app::local_store::tests::the_page_reloads_once_the_copy_before_the_reload_landed` -- wasm tier, no reload while a write is in flight; `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the pick writes the boot hint first | none | verified |
+| `SETTINGS-048` | `POST` | A change of the interface language MUST show every word in the new language, the titles at once and the rest from the next load of the page. | this spec section 3, the interface language; `SETTINGS-035` | `ambre_logic::settings_flow::tests::a_language_change_reloads_the_page_after_its_copy` -- the reload follows its copy; `ambre_app::local_store::tests::the_page_reloads_once_the_copy_before_the_reload_landed` -- wasm tier, no reload while a write is in flight; `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the pick writes the boot hint first | none | verified |
 | `SETTINGS-049` | `POST` | After a reload, the page MUST keep the interface language of its local copy over an earlier one the relay replays. | this spec section 3, the interface language; `SETTINGS-035` | `ambre_logic::settings_flow::tests::the_reloaded_page_keeps_the_language_of_its_copy_over_the_replay` | none | verified |
 | `SETTINGS-051` | `POST` | A word of the Trame chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_trame::ui::locale::tests::the_locale_notice_reads_the_interface_language`; `ambre_trame::message::event::tests::a_refusal_reads_the_interface_language` | none | verified |
 | `SETTINGS-052` | `POST` | A word of the Toile chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_toile::ui::a11y::tests::a_board_announces_its_selection_in_the_interface_language` | none | verified |
@@ -228,11 +228,12 @@ empty map, so a later setting of an application adds a declaration and never a s
 A theme at `system` follows the scheme of each device. So two devices of one account can show two
 themes, each the one its system asks for.
 
-**The interface language.** The avatar menu holds a picker beside the theme, with one choice per
-language that ships: English and French (`SETTINGS-042`). A French tag of any region shows French,
-and every other tag shows English. A stored tag of none takes the browser's language. The page
-holds one language, and every label that reads it redraws on a change (`SETTINGS-043`). Each title
-carries its words in every language, on its description (`SETTINGS-044`).
+**The interface language.** The settings dialog, which Settings in the avatar menu opens, holds a
+picker with one choice per language that ships: English and French (`SETTINGS-042`, `CHROME-447`). A
+French tag of any region shows French, and every other tag shows English. A stored tag of none takes
+the browser's language. The page holds one language, and every label that reads it redraws on a
+change (`SETTINGS-043`). Each title carries its words in every language, on its description
+(`SETTINGS-044`).
 
 Every other word reads the language once, where the view draws it: in Prose (`SETTINGS-047`),
 Trame (`SETTINGS-051`), Toile (`SETTINGS-052`), Murmure (`SETTINGS-053`) and the shell

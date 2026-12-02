@@ -146,6 +146,9 @@ impl CommandHandler for ToileHandler {
         }
         match id {
             PALETTE => return KeyRoute::Run(vec![ShellAction::OpenPalette]),
+            // The chord of Import... opens its picker, as the entry does
+            // (`CHROME-438`).
+            IMPORT_FILE => return KeyRoute::Run(self.on_command(id)),
             FIND => self.find.set(FindPanelState::Open),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}

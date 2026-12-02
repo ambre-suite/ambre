@@ -360,6 +360,73 @@ impl<C: Construct> InteropAnswer<C> {
     }
 }
 
+/// The format that the bytes of a picked file carry. The bytes alone name it,
+/// so a renamed file still reaches its reader (`CHROME-433`).
+/// A zip package answers by its OpenDocument media type or its Office part
+/// names. A document that opens on an HTML root answers `Html`. Any other
+/// bytes answer `None`: the caller reads them as its plain text format.
+#[must_use]
+pub fn sniff(data: &Payload<FileBytes>) -> Option<FileFormat> {
+    let bytes = data.as_bytes();
+    if bytes.starts_with(b"PK\x03\x04") {
+        return sniff_package(data);
+    }
+    let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let start = text
+        .iter()
+        .position(|b| !b.is_ascii_whitespace())
+        .unwrap_or(text.len());
+    let head: Vec<u8> = text
+        .iter()
+        .skip(start)
+        .take(14)
+        .map(u8::to_ascii_lowercase)
+        .collect();
+    (head.starts_with(b"<!doctype html") || head.starts_with(b"<html")).then_some(FileFormat::Html)
+}
+
+/// The format of a zip package. OpenDocument stores its first entry,
+/// `mimetype`, uncompressed, so its value reads in clear after the local
+/// header. An Office package names its main part in a local header, and the
+/// names are never compressed.
+fn sniff_package(data: &Payload<FileBytes>) -> Option<FileFormat> {
+    let bytes = data.as_bytes();
+    let field = |at: usize| {
+        bytes
+            .get(at..at + 2)
+            .and_then(|b| <[u8; 2]>::try_from(b).ok())
+            .map(|b| usize::from(u16::from_le_bytes(b)))
+    };
+    let (name_len, extra_len) = (field(26)?, field(28)?);
+    if bytes.get(30..30 + name_len) == Some(b"mimetype".as_slice()) {
+        let value = bytes.get(30 + name_len + extra_len..)?;
+        let media = |kind: &[u8]| {
+            value
+                .strip_prefix(b"application/vnd.oasis.opendocument.".as_slice())
+                .is_some_and(|rest| rest.starts_with(kind))
+        };
+        return if media(b"text") {
+            Some(FileFormat::Odt)
+        } else if media(b"spreadsheet") {
+            Some(FileFormat::Ods)
+        } else if media(b"presentation") {
+            Some(FileFormat::Odp)
+        } else {
+            None
+        };
+    }
+    let names = |part: &[u8]| bytes.windows(part.len()).any(|w| w == part);
+    if names(b"word/document.xml") {
+        Some(FileFormat::Docx)
+    } else if names(b"xl/workbook.xml") {
+        Some(FileFormat::Xlsx)
+    } else if names(b"ppt/presentation.xml") {
+        Some(FileFormat::Pptx)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -462,5 +529,58 @@ mod tests {
         let mut lossy = import();
         lossy.record(Thing::Html, Outcome::Dropped);
         assert!(InteropAnswer::ImportCompleted { report: lossy }.is_warning());
+    }
+
+    /// `CHROME-433`: real packages from Word, LibreOffice and pandoc answer
+    /// their format, and so do HTML and plain text, whatever their name.
+    #[test]
+    fn the_bytes_of_a_file_name_its_format() {
+        let of = |bytes: &[u8]| sniff(&Payload::<FileBytes>::new(bytes.to_vec()));
+        let fixtures: [(&[u8], Option<FileFormat>); 8] = [
+            (
+                include_bytes!("../../ambre-docx/tests/fixtures/pandoc/headers.docx"),
+                Some(FileFormat::Docx),
+            ),
+            (
+                include_bytes!("../../ambre-docx/tests/fixtures/open-xml-sdk/Comment004.docx"),
+                Some(FileFormat::Docx),
+            ),
+            (
+                include_bytes!("../../ambre-docx/tests/fixtures/libreoffice/features.docx"),
+                Some(FileFormat::Docx),
+            ),
+            (
+                include_bytes!("../../ambre-odt/tests/fixtures/libreoffice/features.odt"),
+                Some(FileFormat::Odt),
+            ),
+            (
+                include_bytes!("../../ambre-odt/tests/fixtures/pandoc/inline.odt"),
+                Some(FileFormat::Odt),
+            ),
+            (
+                include_bytes!("../../ambre-xlsx/tests/fixtures/generated/trame.xlsx"),
+                Some(FileFormat::Xlsx),
+            ),
+            (
+                include_bytes!("../../ambre-xlsx/tests/fixtures/generated/trame.ods"),
+                Some(FileFormat::Ods),
+            ),
+            (
+                include_bytes!("../../ambre-pptx/tests/fixtures/generated/libreoffice.pptx"),
+                Some(FileFormat::Pptx),
+            ),
+        ];
+        for (i, (bytes, format)) in fixtures.iter().enumerate() {
+            assert_eq!(of(bytes), *format, "fixture {i}");
+        }
+        assert_eq!(
+            of(b"\xEF\xBB\xBF\n  <!DOCTYPE html><p>a</p>"),
+            Some(FileFormat::Html)
+        );
+        assert_eq!(of(b"<html lang=\"fr\">"), Some(FileFormat::Html));
+        assert_eq!(of(b"# Title\n\n<b>bold</b>"), None);
+        assert_eq!(of(b"a,b\n1,2\n"), None);
+        assert_eq!(of(b"PK\x03\x04"), None, "a cut package");
+        assert_eq!(of(b""), None);
     }
 }

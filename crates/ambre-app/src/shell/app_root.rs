@@ -47,6 +47,18 @@ pub(crate) fn palette_icon(
     }
 }
 
+/// The file entries of the Ambre menu of a page of `kind`, after the shared
+/// chrome mockup (`CHROME-430`). A Murmure page keeps the menu of its own
+/// mockup, so it declares none.
+pub(crate) fn file_menu(kind: DocType) -> Option<&'static ambre_chrome::commands::FileMenu> {
+    match kind {
+        DocType::Toile => Some(&toile_chrome::FILE_MENU),
+        DocType::Prose => Some(&ambre_prose::commands::FILE_MENU),
+        DocType::Trame => Some(&trame_chrome::FILE_MENU),
+        DocType::Murmure | DocType::Settings => None,
+    }
+}
+
 /// The creation bar of a page of `kind`: the one shared bar, over the table of
 /// that application (`CHROME-152`, `CHROME-153`). The board arms its tools
 /// through it. Prose writes text as its one mode, so the bar marks it current;
@@ -228,6 +240,9 @@ fn ShellHeader(
     current_doc: RwSignal<Option<Id<Document>>>,
     share_open: RwSignal<ambre_chrome::Openness>,
     about_open: RwSignal<ambre_chrome::Openness>,
+    /// The settings dialog, which the Settings entry of the avatar menu
+    /// opens (`CHROME-447`).
+    settings_open: RwSignal<ambre_chrome::Openness>,
     username: RwSignal<Option<ambre_core::Validated<ambre_core::DisplayName>>>,
     me: RwSignal<Option<Id<User>>>,
     /// The collaborators of a document, and the members who name them
@@ -291,45 +306,18 @@ fn ShellHeader(
         };
         toasts.info(label);
     };
-    // The interface language, beside the theme (`SETTINGS-024`). A pick
-    // redraws every label at once, then follows the account.
-    let languages: Vec<ambre_chrome::ChoiceView> = ambre_chrome::commands::Locale::ALL
-        .into_iter()
-        .map(|locale| ambre_chrome::ChoiceView::text(ambre_chrome::endonym(locale).into_string()))
-        .collect();
-    let language_shown = Signal::derive(|| {
-        let shown = ambre_chrome::language();
-        ambre_chrome::commands::Locale::ALL
-            .iter()
-            .position(|locale| *locale == shown)
-            .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
-    });
-    let pick_language = Callback::new(move |p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
-        let Some(locale) = p
-            .to_index()
-            .and_then(|index| ambre_chrome::commands::Locale::ALL.get(index).copied())
-        else {
-            return;
-        };
-        ambre_chrome::set_language(locale);
-        // The page that reloads boots in the language picked
-        // (`SETTINGS-033`, `SETTINGS-048`).
-        let hint = ambre_client_core::BootHint {
-            theme: crate::platform::boot_hint().map_or_else(
-                || crate::settings_view::chosen(theme_sig.get_untracked()),
-                |hint| hint.theme,
-            ),
-            interface_language: ambre_chrome::stored_tag(locale),
-        };
-        crate::platform::keep_boot_hint(&hint);
+    // The entry ends the session as the control of the home screen does
+    // (`CHROME-446`). The page boots home afresh once the Sync worker
+    // confirms, and a refused request leaves the menu to press again
+    // (`BUS-018`).
+    let sign_out = move |_| {
         to_logic.with_value(|outbox| {
-            outbox.send(LogicCommand::ChangeSetting {
-                change: ambre_client_core::SettingChange::InterfaceLanguage(
-                    ambre_chrome::stored_tag(locale),
-                ),
+            let _ = outbox.send(LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: RestCommand::Logout,
             });
         });
-    });
+    };
     // A rename from the name field takes the path of the document list
     // (`CHROME-263`). The list follows at once, and again on the relay's
     // `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
@@ -354,7 +342,7 @@ fn ShellHeader(
         },
     );
     view! {
-        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) />
+        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) />
         <SyncBadge status=chrome_status.into() />
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
@@ -386,32 +374,40 @@ fn ShellHeader(
                     }
                 }}
             >
+                // The name and the address, then Settings, the theme with its
+                // value, and Sign out (`CHROME-443`). The address is still to
+                // reach the page (`CHROME-444`).
                 <div class="ambre-menu-who">
-                    {move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())}
+                    <b>{move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())}</b>
                 </div>
-                <button role="menuitem" class="ambre-menu-item ambre-menu-theme" on:click=toggle_theme>
-                    {move || {
-                        let (icon, label) = if theme_sig.get() == ambre_canvas::Theme::Dark {
-                            (icondata::LuSun, ambre_chrome::commands::tr!("Light theme", "Th\u{e8}me clair"))
-                        } else {
-                            (icondata::LuMoon, ambre_chrome::commands::tr!("Dark theme", "Th\u{e8}me sombre"))
-                        };
-                        view! { <Icon icon=icon /><span>{label}</span> }
-                    }}
+                <hr class="ambre-menu-sep" />
+                <button
+                    role="menuitem"
+                    class="ambre-menu-item ambre-menu-settings"
+                    aria-haspopup="dialog"
+                    aria-keyshortcuts=super::header::SETTINGS_CHORD.to_string()
+                    on:click=move |_| settings_open.set(ambre_chrome::Openness::Open)
+                >
+                    <Icon icon=icondata::LuSlidersVertical />
+                    <span>{ambre_chrome::commands::tr!("Settings", "Param\u{e8}tres")}</span>
+                    <ambre_chrome::Kbd binding=super::header::SETTINGS_CHORD />
                 </button>
-                // The list of the picker opens inside the menu, so a press on
-                // it must not reach the menu, which closes on any click.
-                <div class="ambre-menu-language" on:click=|ev: leptos::ev::MouseEvent| ev.stop_propagation()>
-                    <ambre_chrome::Select
-                        label=ambre_chrome::commands::tr!("Language", "Langue")
-                        choices=languages.clone()
-                        selected=language_shown
-                        on_pick=pick_language
-                    />
-                </div>
-                // The settings of the person each page declares, such as
-                // the pointer of the board (`CHROME-156`).
-                <HomedRows table=table region=ambre_chrome::commands::Home::AvatarMenu on_command=on_command />
+                <button role="menuitem" class="ambre-menu-item ambre-menu-theme" on:click=toggle_theme>
+                    <Icon icon=icondata::LuMoon />
+                    <span>{ambre_chrome::commands::tr!("Theme", "Th\u{e8}me")}</span>
+                    <span class="ambre-menu-value">
+                        {move || if theme_sig.get() == ambre_canvas::Theme::Dark {
+                            ambre_chrome::commands::tr!("dark", "sombre")
+                        } else {
+                            ambre_chrome::commands::tr!("light", "clair")
+                        }}
+                    </span>
+                </button>
+                <hr class="ambre-menu-sep" />
+                <button role="menuitem" class="ambre-menu-item ambre-menu-sign-out" on:click=sign_out>
+                    <Icon icon=icondata::LuLogOut />
+                    <span>{ambre_chrome::commands::tr!("Sign out", "Se d\u{e9}connecter")}</span>
+                </button>
             </ambre_chrome::HeaderMenu>
         </div>
     }
@@ -494,18 +490,22 @@ pub(crate) fn HeaderTitle(
     /// Where a refused name is told.
     #[prop(optional_no_strip)]
     toasts: Option<Toasts>,
+    /// The file entries of the booted application. With them the menu takes
+    /// the entries of the shared chrome mockup (`CHROME-430`).
+    #[prop(optional_no_strip)]
+    file_menu: Option<&'static ambre_chrome::commands::FileMenu>,
 ) -> impl IntoView {
     let skip = palette.map(|c| c.id);
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
     let navigate = leptos_router::hooks::use_navigate();
-    let go_home = move |ev: web_sys::MouseEvent| {
+    let go_home = Callback::new(move |ev: web_sys::MouseEvent| {
         let modified =
             ev.button() != 0 || ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key();
         if !modified {
             ev.prevent_default();
             navigate("/", Default::default());
         }
-    };
+    });
     view! {
         <ambre_chrome::HeaderMenu
             label=ambre_chrome::commands::tr!("Ambre menu", "Menu Ambre")
@@ -517,40 +517,55 @@ pub(crate) fn HeaderTitle(
                 <Icon icon=icondata::LuChevronDown />
             }}
         >
-            <a role="menuitem" class="ambre-menu-item ambre-home" href="/" on:click=go_home.clone()>
-                <Icon icon=icondata::LuLayoutGrid />
-                <span>{ambre_chrome::commands::tr!("All documents", "Tous les documents")}</span>
-            </a>
-            {palette.map(|command| {
-                let id = command.id;
-                view! {
-                    <button
-                        role="menuitem"
-                        class="ambre-menu-item ambre-menu-palette"
-                        data-reach=ambre_chrome::commands::Reach::Command(id).marker()
-                        on:click=move |_| on_command.run(id)
-                    >
-                        <Icon icon=icondata::LuSearch />
-                        <span>{ambre_chrome::commands::shown(&ambre_chrome::SEARCH_LABEL)}</span>
-                    </button>
+            {match file_menu {
+                Some(menu) => view! {
+                    <super::header::FileRows
+                        menu=menu
+                        palette=palette
+                        on_command=on_command
+                        about_open=about_open
+                        go_home=go_home
+                    />
                 }
-            })}
-            <HomedRows
-                table=table
-                region=ambre_chrome::commands::Home::AmbreMenu
-                skip=skip
-                on_command=on_command
-                disabled=disabled
-            />
-            <button
-                role="menuitem"
-                class="ambre-menu-item ambre-menu-about"
-                aria-haspopup="dialog"
-                on:click=move |_| about_open.set(ambre_chrome::Openness::Open)
-            >
-                <Icon icon=icondata::AiQuestionCircleOutlined />
-                <span>{ambre_chrome::commands::tr!("About Ambre", "\u{c0} propos d'Ambre")}</span>
-            </button>
+                .into_any(),
+                None => view! {
+                        <a role="menuitem" class="ambre-menu-item ambre-home" href="/" on:click=move |ev| go_home.run(ev)>
+                            <Icon icon=icondata::LuLayoutGrid />
+                            <span>{ambre_chrome::commands::tr!("All documents", "Tous les documents")}</span>
+                        </a>
+                        {palette.map(|command| {
+                            let id = command.id;
+                            view! {
+                                <button
+                                    role="menuitem"
+                                    class="ambre-menu-item ambre-menu-palette"
+                                    data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                                    on:click=move |_| on_command.run(id)
+                                >
+                                    <Icon icon=icondata::LuSearch />
+                                    <span>{ambre_chrome::commands::shown(&ambre_chrome::SEARCH_LABEL)}</span>
+                                </button>
+                            }
+                        })}
+                        <HomedRows
+                            table=table
+                            region=ambre_chrome::commands::Home::AmbreMenu
+                            skip=skip
+                            on_command=on_command
+                            disabled=disabled
+                        />
+                        <button
+                            role="menuitem"
+                            class="ambre-menu-item ambre-menu-about"
+                            aria-haspopup="dialog"
+                            on:click=move |_| about_open.set(ambre_chrome::Openness::Open)
+                        >
+                            <Icon icon=icondata::AiQuestionCircleOutlined />
+                            <span>{ambre_chrome::commands::tr!("About Ambre", "\u{c0} propos d'Ambre")}</span>
+                        </button>
+                }
+                .into_any(),
+            }}
         </ambre_chrome::HeaderMenu>
         {move || current_doc.get().map(|document_id| view! { <DocNameField docs=docs document_id=document_id on_rename=on_rename toasts=toasts /> })}
     }
@@ -871,6 +886,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // About modal. Every `Dialog` suspends the canvas rAF through the
     // `ModalHold` the shell provides, so no modal here wires the loop.
     let about_open = RwSignal::new(ambre_chrome::Openness::Closed);
+    let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
 
     // Share modal. Opening it requests the current member list so the dialog
     // renders it; the relay fills `members` on the `DocumentMembers` response.
@@ -1314,6 +1330,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     current_doc=current_doc
                     share_open=share_open
                     about_open=about_open
+                    settings_open=settings_open
                     username=username
                     me=me
                     peers=peers
@@ -1450,6 +1467,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 move |passphrase: ambre_core::Confidential<ambre_core::Passphrase>| commands.seal(passphrase)
             })
         />
+
+        <super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() />
 
         <Dialog open=about_open class={StaticKey::<ambre_core::CssClasses>::new("ambre-about")}>
             <div class="ambre-about-panel">
@@ -1857,10 +1876,16 @@ mod tests {
     }
 
     /// The header names the open document (`CHROME-203`). The Ambre menu
-    /// opens on the way home (`CHROME-155`), then offers the palette
-    /// (`CHROME-169`) and the about dialog. The way home moves the address
-    /// bar home (`CHROME-204`) with no reload (`CHROME-205`). A page with no
-    /// document shows the menu alone.
+    /// lists the entries of the mockup in order, each with its icon
+    /// (`CHROME-430`), the way home first (`CHROME-155`), and no other
+    /// (`CHROME-441`).
+    ///
+    /// Import... runs the one picker (`CHROME-432`). Export
+    /// opens its rows in place (`CHROME-434`). An entry still to build runs
+    /// nothing (`CHROME-439`). Help opens the about dialog (`CHROME-440`).
+    ///
+    /// The way home moves the address bar home (`CHROME-204`) with no reload
+    /// (`CHROME-205`). A page with no document shows the menu alone.
     #[wasm_bindgen_test]
     async fn the_header_links_home_and_names_the_open_document() {
         use wasm_bindgen::JsCast as _;
@@ -1894,6 +1919,7 @@ mod tests {
                         table=ambre_prose::commands::COMMANDS
                         on_command=Callback::new(move |id| ran.set(Some(id)))
                         about_open=about_open
+                        file_menu=file_menu(DocType::Prose)
                     />
                 </leptos_router::components::Router>
             }
@@ -1910,48 +1936,111 @@ mod tests {
         assert!(query("a.ambre-home").is_none(), "the menu starts closed");
         assert!(query(".ambre-doc-name").is_none(), "no document, no name");
 
-        // The menu opens on the way home, then the palette, then about.
+        // The entries of the mockup, in order, each with its icon.
         click(brand);
         leptos::task::tick().await;
         let items = container
             .query_selector_all(".ambre-brand [role=\"menuitem\"]")
             .expect("the items");
-        let class = |i| {
-            items
-                .item(i)
-                .and_then(|n| n.dyn_into::<web_sys::Element>().ok())
-                .map(|e| e.class_name())
-                .unwrap_or_default()
-        };
-        // Each command the page homes in the Ambre menu sits between the
-        // palette and about, the saves and the exports among them
-        // (`CHROME-154`).
-        let last = items.length() - 1;
-        let homed = super::super::header::homed_rows(
-            ambre_prose::commands::COMMANDS,
-            ambre_chrome::commands::Home::AmbreMenu,
-            Some(ambre_prose::commands::PALETTE),
+        let entries: Vec<web_sys::Element> = (0..items.length())
+            .filter_map(|i| items.item(i)?.dyn_into::<web_sys::Element>().ok())
+            .collect();
+        let kinds: Vec<String> = entries
+            .iter()
+            .map(|e| {
+                e.class_name()
+                    .split_whitespace()
+                    .find(|w| *w != "ambre-menu-item")
+                    .unwrap_or("")
+                    .to_owned()
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                "ambre-home",
+                "ambre-menu-new",
+                "ambre-menu-import",
+                "ambre-menu-export",
+                "ambre-menu-print",
+                "ambre-menu-history",
+                "ambre-menu-rename",
+                "ambre-menu-search",
+                "ambre-menu-shortcuts",
+                "ambre-menu-help",
+            ]
         );
-        assert_eq!(items.length() as usize, 3 + homed.len());
-        assert!(class(0).contains("ambre-home"), "{}", class(0));
-        assert!(class(1).contains("ambre-menu-palette"), "{}", class(1));
-        assert!((2..last).all(|i| class(i).contains("ambre-menu-command")));
-        assert!(class(last).contains("ambre-menu-about"), "{}", class(last));
-        click(&format!(
-            "[data-reach=\"{}\"]",
-            ambre_chrome::commands::Reach::Command(ambre_prose::commands::SAVE_FILE).marker()
-        ));
+        let names: Vec<String> = entries
+            .iter()
+            .map(|e| e.text_content().unwrap_or_default().trim().to_owned())
+            .collect();
+        assert_eq!(names[0], "Ambre home");
+        assert!(names[2].starts_with("Import..."), "{}", names[2]);
+        assert!(names[4].starts_with("Print"), "{}", names[4]);
+        assert!(names[8].starts_with("Keyboard shortcuts"), "{}", names[8]);
+        assert!(
+            entries
+                .iter()
+                .all(|e| e.query_selector("svg").ok().flatten().is_some()),
+            "an icon per entry"
+        );
+        for still in [1, 4, 5, 6, 8] {
+            assert_eq!(
+                entries[still].get_attribute("aria-disabled").as_deref(),
+                Some("true"),
+                "{}",
+                kinds[still]
+            );
+        }
+
+        // An entry still to build runs nothing.
+        click(".ambre-menu-print");
         leptos::task::tick().await;
-        assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::SAVE_FILE));
+        assert_eq!(ran.get_untracked(), None);
+
+        // Import... runs the one picker of the application.
         click(brand);
         leptos::task::tick().await;
-        click(".ambre-menu-palette");
+        click(".ambre-menu-import");
+        leptos::task::tick().await;
+        assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::IMPORT));
+
+        // Export opens its rows in place: the menu stays open, and each row
+        // names its format and its extension.
+        click(brand);
+        leptos::task::tick().await;
+        assert!(
+            query(".ambre-export-menu").is_none(),
+            "the submenu starts closed"
+        );
+        click(".ambre-menu-export");
+        leptos::task::tick().await;
+        assert!(query("a.ambre-home").is_some(), "the menu stays open");
+        let rows = container
+            .query_selector_all(".ambre-export-menu .ambre-export-row")
+            .expect("the rows");
+        let labels: Vec<String> = (0..rows.length())
+            .filter_map(|i| rows.item(i)?.text_content())
+            .map(|t| t.trim().to_owned())
+            .collect();
+        assert_eq!(labels.len(), ambre_prose::commands::FILE_MENU.exports.len());
+        assert_eq!(
+            labels[..3],
+            ["PDF (.pdf)...", "Microsoft Word (.docx)", "Markdown (.md)"]
+        );
+        click(".ambre-export-menu .ambre-export-row");
+        leptos::task::tick().await;
+        assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
+        assert!(query("a.ambre-home").is_none(), "a row closes the menu");
+
+        click(brand);
+        leptos::task::tick().await;
+        click(".ambre-menu-search");
         leptos::task::tick().await;
         assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::PALETTE));
-        assert!(query("a.ambre-home").is_none(), "a pick closes the menu");
         click(brand);
         leptos::task::tick().await;
-        click(".ambre-menu-about");
+        click(".ambre-menu-help");
         leptos::task::tick().await;
         assert_eq!(about_open.get_untracked(), ambre_chrome::Openness::Open);
 
@@ -2018,7 +2107,7 @@ mod tests {
                 ambre_bus::conduit::ChannelSlots,
             >::of::<8>());
         let to_logic = crate::outbox::ShellOutbox::new(to_logic);
-        let ran = RwSignal::new(None::<StaticKey<Commands>>);
+        let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
         StoredValue::new_local(leptos::mount::mount_to(target, move || {
             view! {
                 <leptos_router::components::Router>
@@ -2032,6 +2121,7 @@ mod tests {
                             current_doc=current_doc
                             share_open=share_open
                             about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                            settings_open=settings_open
                             username=RwSignal::new(None)
                             me=RwSignal::new(None)
                             peers=RwSignal::new(None)
@@ -2039,7 +2129,7 @@ mod tests {
                             docs=RwSignal::new(Vec::new())
                             palette=palette_command(DocType::Toile)
                             table=ambre_toile::ui::commands::COMMANDS
-                            on_command=Callback::new(move |id| ran.set(Some(id)))
+                            on_command=Callback::new(|_| {})
                         />
                     </header>
                 </leptos_router::components::Router>
@@ -2130,22 +2220,38 @@ mod tests {
         leptos::task::tick().await;
         assert_eq!(share_open.get_untracked(), ambre_chrome::Openness::Open);
 
-        // The avatar menu holds the settings of the board, run through the
-        // one command path (`CHROME-156`).
+        // The avatar menu lists the name, Settings, the theme with its
+        // value, and Sign out, in that order (`CHROME-443`).
         press(".ambre-account-menu .ambre-header-menu-button");
         leptos::task::tick().await;
-        press(&format!(
-            ".ambre-account-menu [data-reach=\"{}\"]",
-            ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::POINTER_MOUSE)
-                .marker()
-        ));
-        leptos::task::tick().await;
-        assert_eq!(
-            ran.get_untracked(),
-            Some(ambre_toile::ui::menu_bar::POINTER_MOUSE)
+        let items = container
+            .query_selector_all(".ambre-account-menu [role=\"menuitem\"]")
+            .expect("a selector");
+        let kinds: Vec<String> = (0..items.length())
+            .filter_map(|i| items.item(i)?.dyn_into::<web_sys::Element>().ok())
+            .map(|e| e.class_name())
+            .collect();
+        assert_eq!(kinds.len(), 3, "{kinds:?}");
+        assert!(kinds[0].contains("ambre-menu-settings"), "{kinds:?}");
+        assert!(kinds[1].contains("ambre-menu-theme"), "{kinds:?}");
+        assert!(kinds[2].contains("ambre-menu-sign-out"), "{kinds:?}");
+        assert!(
+            container
+                .query_selector(".ambre-account-menu .ambre-menu-who + hr + .ambre-menu-settings")
+                .expect("a selector")
+                .is_some(),
+            "the name comes first"
         );
-        press(".ambre-account-menu .ambre-header-menu-button");
-        leptos::task::tick().await;
+        let value = || {
+            container
+                .query_selector(".ambre-menu-theme .ambre-menu-value")
+                .expect("a selector")
+                .and_then(|v| v.text_content())
+        };
+        assert_eq!(value().as_deref(), Some("light"));
+
+        // The theme switches, and the entry names the theme it holds
+        // (`CHROME-445`).
         press(".ambre-menu-theme");
         leptos::task::tick().await;
         assert_eq!(theme_sig.get_untracked(), ambre_canvas::Theme::Dark);
@@ -2156,40 +2262,33 @@ mod tests {
                 .is_none(),
             "a pick closes the avatar menu"
         );
-
-        // The language sits beside the theme. A pick redraws the labels at
-        // once and writes the setting of the account (`SETTINGS-042`).
-        ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
         press(".ambre-account-menu .ambre-header-menu-button");
         leptos::task::tick().await;
-        press(".ambre-menu-language .ambre-select-trigger");
+        assert_eq!(value().as_deref(), Some("dark"));
+
+        // Settings opens the settings dialog (`CHROME-447`).
+        press(".ambre-menu-settings");
         leptos::task::tick().await;
-        let options = container
-            .query_selector_all(".ambre-menu-language .ambre-select-option")
-            .expect("a selector");
-        assert_eq!(options.length(), 2, "English and French");
-        options
-            .item(1)
-            .and_then(|o| o.dyn_into::<web_sys::HtmlElement>().ok())
-            .expect("the French option")
-            .click();
+        assert_eq!(settings_open.get_untracked(), ambre_chrome::Openness::Open);
+
+        // Sign out asks the threads to end the session (`CHROME-446`).
+        while from_shell.try_recv().is_ok() {}
+        press(".ambre-account-menu .ambre-header-menu-button");
         leptos::task::tick().await;
-        assert_eq!(ambre_chrome::language(), ambre_chrome::commands::Locale::Fr);
-        let written = std::iter::from_fn(|| from_shell.try_recv().ok()).find_map(|cmd| match cmd {
-            LogicCommand::ChangeSetting {
-                change: ambre_client_core::SettingChange::InterfaceLanguage(tag),
-            } => Some(tag),
-            _ => None,
-        });
-        assert_eq!(written.as_ref().and_then(|t| t.as_str()), Some("fr"));
-        assert_eq!(
-            crate::platform::boot_hint()
-                .and_then(|hint| hint.interface_language.as_str().map(str::to_owned)),
-            Some("fr".to_owned()),
-            "the page that reloads boots in French"
-        );
-        crate::platform::forget_boot_hint();
-        ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+        press(".ambre-menu-sign-out");
+        leptos::task::tick().await;
+        let logouts = std::iter::from_fn(|| from_shell.try_recv().ok())
+            .filter(|cmd| {
+                matches!(
+                    cmd,
+                    LogicCommand::Rest {
+                        cmd: RestCommand::Logout,
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(logouts, 1);
         current_doc.set(None);
         leptos::task::tick().await;
         assert!(
@@ -2540,8 +2639,10 @@ mod tests {
 
     /// Mount the start of the header and the search field in a frame of
     /// `width` pixels, under the shell stylesheet. Open the Ambre menu, then
-    /// read whether the palette entry and the label of the field show.
-    async fn header_shown_at(width: u32) -> (bool, bool) {
+    /// read whether the palette entry and the label of the field show. Open
+    /// Export, then read whether its rows lie on the bottom edge as a sheet
+    /// and whether the way home still shows beside them.
+    async fn header_shown_at(width: u32) -> (bool, bool, bool, bool) {
         use wasm_bindgen::JsCast as _;
         let page = web_sys::window()
             .and_then(|w| w.document())
@@ -2582,6 +2683,7 @@ mod tests {
                                 table=trame_chrome::COMMANDS
                                 on_command=on_command
                                 about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                                file_menu=file_menu(DocType::Trame)
                             />
                             {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command /> })}
                         </header>
@@ -2611,28 +2713,61 @@ mod tests {
                 .expect("a display")
                 != "none"
         };
-        let out = (
-            shown(".ambre-menu-palette"),
-            shown(".ambre-command-search-label"),
-        );
+        let search = shown(".ambre-menu-search");
+        let label = shown(".ambre-command-search-label");
+        inner
+            .query_selector(".ambre-menu-export")
+            .expect("a selector")
+            .expect("the Export entry")
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .click();
+        leptos::task::tick().await;
+        let sheet = inner
+            .query_selector(".ambre-export-menu")
+            .expect("a selector")
+            .expect("the Export rows");
+        let style = view
+            .get_computed_style(&sheet)
+            .expect("a style")
+            .expect("a computed style");
+        let rect = sheet.get_bounding_client_rect();
+        let on_edge = style.get_property_value("position").expect("a position") == "fixed"
+            && (rect.bottom() - 400.0).abs() < 1.0
+            && (rect.width() - f64::from(width)).abs() < 1.0;
+        let home = shown(".ambre-home");
         frame.remove();
-        out
+        (search, label, on_edge, home)
     }
 
     /// On a phone the search field keeps its icon alone (`CHROME-240`), and
-    /// the Ambre menu offers the palette (`CHROME-169`). A tablet and a
-    /// desktop show the field whole. The menu keeps the entry at every width,
-    /// since the stylesheet hides nothing inside a width query.
+    /// the Ambre menu offers the palette (`CHROME-169`, `CHROME-431`). A
+    /// tablet and a desktop show the field whole, and their menu leaves the
+    /// entry to the field, as the mockup does. On a phone, Export lays its
+    /// rows out as a sheet on the bottom edge, in place of the menu
+    /// (`CHROME-436`). A wider window opens them beside the menu.
     #[wasm_bindgen_test]
     async fn a_phone_folds_the_search_field_and_offers_the_palette_in_the_menu() {
-        assert_eq!(header_shown_at(400).await, (true, false), "a phone");
+        assert_eq!(
+            header_shown_at(400).await,
+            (true, false, true, false),
+            "a phone"
+        );
         assert_eq!(
             header_shown_at(599).await,
-            (true, false),
+            (true, false, true, false),
             "the widest phone"
         );
-        assert_eq!(header_shown_at(600).await, (true, true), "a tablet");
-        assert_eq!(header_shown_at(1280).await, (true, true), "a desktop");
+        assert_eq!(
+            header_shown_at(600).await,
+            (false, true, false, true),
+            "a tablet"
+        );
+        assert_eq!(
+            header_shown_at(1280).await,
+            (false, true, false, true),
+            "a desktop"
+        );
     }
 
     /// Each application lays out its own rows (`CHROME-199`). The formula bar
@@ -2786,6 +2921,7 @@ mod tests {
                                 current_doc=RwSignal::new(None)
                                 share_open=RwSignal::new(ambre_chrome::Openness::Closed)
                                 about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                                settings_open=RwSignal::new(ambre_chrome::Openness::Closed)
                                 username=RwSignal::new(None)
                                 me=RwSignal::new(None)
                                 peers=RwSignal::new(None)

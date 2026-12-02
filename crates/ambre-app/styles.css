@@ -194,6 +194,9 @@ body {
     z-index: 1000;
 }
 
+/* The Ambre menu and the avatar menu take the popover of the shared chrome
+   mockup: 230 px wide, a padding of 6, the large radius, 13 px type
+   (`CHROME-430`, `CHROME-443`). */
 .ambre-header-menu-list {
     position: absolute;
     top: calc(100% + var(--space-3));
@@ -201,13 +204,15 @@ body {
     z-index: 1001;
     display: flex;
     flex-direction: column;
-    min-width: 220px;
-    padding: var(--space-2);
+    min-width: 230px;
+    padding: var(--space-3);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-mid);
-    font-size: var(--font-body);
+    font-size: var(--font-ui);
+    line-height: 1.45;
+    white-space: nowrap;
 }
 
 .ambre-account-menu .ambre-header-menu-list {
@@ -220,7 +225,8 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    padding: var(--space-3) var(--space-6);
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
     border: 0;
     border-radius: var(--radius);
     background: transparent;
@@ -234,15 +240,161 @@ body {
 
 .ambre-menu-item:hover,
 .ambre-menu-item:focus {
-    background: var(--border);
+    background: var(--surface-2);
+}
+
+.ambre-menu-item > svg {
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+}
+
+/* The chord, the value or the arrow of a submenu, at the end of the row. */
+.ambre-menu-item > .ambre-kbd,
+.ambre-menu-item > .ambre-menu-trail,
+.ambre-menu-item > .ambre-menu-value {
+    margin-left: auto;
+    padding-left: var(--space-6);
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+}
+
+/* An entry whose command is still to build (`CHROME-439`). */
+.ambre-menu-item[aria-disabled="true"] {
+    color: var(--text-faint);
+    cursor: default;
+}
+
+.ambre-menu-item[aria-disabled="true"]:hover {
+    background: transparent;
+}
+
+.ambre-menu-sep {
+    width: auto;
+    margin: var(--space-2) var(--space-2);
+    border: 0;
+    border-top: 1px solid var(--border);
 }
 
 .ambre-menu-who {
-    padding: var(--space-3) var(--space-6);
-    margin-bottom: var(--space-2);
-    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.ambre-menu-who small {
     color: var(--text-dim);
-    font-weight: 600;
+}
+
+/* Search for a command shows on a phone alone, where the field of the header
+   keeps its icon (`CHROME-431`). */
+@media (min-width: 600px) {
+    .ambre-menu-search {
+        display: none;
+    }
+
+    .ambre-export-menu {
+        top: calc(-1 * var(--space-3));
+    }
+}
+
+/* The Export submenu opens beside its entry (`CHROME-434`). */
+.ambre-menu-sub {
+    position: relative;
+}
+
+.ambre-export-menu {
+    position: absolute;
+    left: calc(100% + var(--space-5));
+    display: flex;
+    flex-direction: column;
+    min-width: 230px;
+    padding: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-export-grab,
+.ambre-export-head {
+    display: none;
+}
+
+/* On a phone the submenu is a sheet on the bottom edge, in place of the
+   menu, over a scrim (`CHROME-436`). */
+@media (max-width: 599px) {
+    .ambre-header-menu-list {
+        min-width: 250px;
+    }
+
+    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) {
+        padding: 0;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+
+    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > :not(.ambre-menu-sub),
+    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) .ambre-menu-export {
+        display: none;
+    }
+
+    .ambre-brand:has(.ambre-export-menu) .ambre-header-menu-backdrop {
+        top: var(--header-h);
+        background: var(--scrim);
+    }
+
+    .ambre-export-menu {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        min-width: 0;
+        padding: 0 var(--space-4) var(--space-7);
+        border: 0;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        box-shadow: var(--shadow-high);
+        font-size: var(--font-body);
+        white-space: normal;
+    }
+
+    .ambre-export-grab {
+        display: block;
+        width: 40px;
+        height: 5px;
+        margin: var(--space-4) auto var(--space-2);
+        border-radius: var(--radius-full);
+        background: var(--border-strong);
+    }
+
+    .ambre-export-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        padding: var(--space-1) var(--space-3) var(--space-4);
+    }
+
+    .ambre-export-head b {
+        flex: 1;
+    }
+
+    .ambre-export-close {
+        appearance: none;
+        display: grid;
+        place-items: center;
+        padding: var(--space-2);
+        border: 0;
+        border-radius: var(--radius);
+        background: transparent;
+        color: var(--text-dim);
+        cursor: pointer;
+    }
+
+    .ambre-export-menu .ambre-menu-item {
+        gap: var(--space-6);
+        padding: var(--space-5);
+    }
 }
 
 /* The field that opens the command palette, in the centre of the header

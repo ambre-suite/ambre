@@ -377,10 +377,12 @@ pub(crate) mod tests {
                 until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
                 None
             }
-            // The Ambre menu of the app lists its exports as rows: no submenu opens.
+            // Export opens its submenu beside the Ambre menu, and a sheet on
+            // a phone (`CHROME-434`, `CHROME-436`).
             "file-export" => {
                 until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
-                Some("file")
+                until(page, &click(".ambre-menu-export"), STEP).await;
+                None
             }
             "account" => {
                 until(
