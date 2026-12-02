@@ -84,7 +84,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             })
             .collect::<Vec<_>>();
         // The orientation shows two labelled chips, as the mockup draws
-        // them (`PROSE-UI-406`).
+        // them (`PROSE-UI-291`).
         view! {
             <Field label=ambre_commands::tr!("Format", "Format")>
                 <SelectField
@@ -122,7 +122,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     };
 
     // The four margins in centimetres, side by side, and the note the
-    // mockup writes under them (`PROSE-UI-406`).
+    // mockup writes under them (`PROSE-UI-291`).
     let margins_section = move || {
         let margin = move |id,
                            label: &'static str,
@@ -219,7 +219,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let text_section = move || {
         // Each group of the text section carries a label (`CHROME-218`).
         // The style row holds the three marks of the mockup, then the two
-        // marks no other control reaches (`PROSE-UI-407`).
+        // marks no other control reaches (`PROSE-UI-292`).
         let all: &'static [ambre_core::StaticKey<ambre_core::Commands>] = &panel::TEXT_COMMANDS;
         let (marks, _) = all.split_at(5);
         let size = Signal::derive(move || values.with(|v| v.font_size.uniform().flatten()));
@@ -306,7 +306,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             }
         };
         // The alignment shows labelled chips; left and right keep their
-        // glyph, so the four fit one line (`PROSE-UI-408`).
+        // glyph, so the four fit one line (`PROSE-UI-293`).
         view! {
             <Field label=ambre_commands::tr!("Alignment", "Alignement")>
                 <div class="ambre-prose-chips">
@@ -364,7 +364,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 value: Pick::Kind(Some(kind)),
                 label: ambre_commands::shown(&label),
                 // Each style reads as a labelled chip, as the mockup draws
-                // it (`PROSE-UI-409`).
+                // it (`PROSE-UI-294`).
                 icon: {
                     let _ = kind;
                     None
@@ -554,7 +554,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
 }
 
 /// A length of the panel in centimetres: a margin or an indent, stored in
-/// millimetres (`PROSE-UI-406`).
+/// millimetres (`PROSE-UI-291`).
 #[derive(Clone, Copy, PartialEq)]
 struct Centimetres(PrintLength<Mm>);
 
@@ -577,7 +577,7 @@ impl ambre_chrome::FieldLength for Centimetres {
 
 /// The four colours of the colour row, as the mockup draws them: the ink of
 /// the page first, which writes no colour, then three
-/// (`PROSE-UI-407`).
+/// (`PROSE-UI-292`).
 const SWATCHES: [(Option<Rgba>, &str, ambre_commands::TitleWords); 4] = [
     (
         None,
@@ -630,7 +630,7 @@ fn colour_swatches(current: Signal<Option<Rgba>>, on_pick: Callback<Option<Rgba>
 }
 
 /// The place of the text on its line: the baseline, raised or lowered
-/// (`PROSE-UI-407`). Each of the two last choices runs its command, so the
+/// (`PROSE-UI-292`). Each of the two last choices runs its command, so the
 /// list reaches superscript and subscript (`PROSE-UI-191`).
 fn script_list(signals: ProseSignals) -> AnyView {
     use crate::commands::{SUBSCRIPT, SUPERSCRIPT};

@@ -472,7 +472,7 @@ async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
         .unwrap()
         .unwrap();
     assert_eq!(checked.get_attribute("aria-label").unwrap(), "Landscape");
-    // The orientation reads as two labelled chips (`PROSE-UI-406`).
+    // The orientation reads as two labelled chips (`PROSE-UI-291`).
     for name in ["Portrait", "Landscape"] {
         let chip = root
             .query_selector(&format!("[role=\"radio\"][aria-label=\"{name}\"]"))
@@ -611,8 +611,8 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
     root.remove();
 }
 
-/// The sections of a selection follow the mockup (`PROSE-UI-407`,
-/// `PROSE-UI-408`, `PROSE-UI-409`). The test reads the style row, the four
+/// The sections of a selection follow the mockup (`PROSE-UI-292`,
+/// `PROSE-UI-293`, `PROSE-UI-294`). The test reads the style row, the four
 /// swatches and the chips. It reads the indents and the three actions too.
 #[wasm_bindgen_test]
 async fn the_sections_of_a_selection_follow_the_mockup() {

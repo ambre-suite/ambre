@@ -42,7 +42,7 @@ pub fn missing_scripts(font_cx: &mut FontContext, text: &str) -> Flags<LazyScrip
 }
 
 /// The page serif, when `families` asks for it and `font_cx` cannot cover
-/// it yet (`PROSE-UI-401`).
+/// it yet (`PROSE-UI-286`).
 ///
 /// A run set in the page serif before its face arrives shapes on the sans.
 /// Its heights are then not the ones a peer holding the face measures. The

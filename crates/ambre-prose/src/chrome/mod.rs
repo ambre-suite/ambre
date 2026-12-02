@@ -556,7 +556,7 @@ pub fn ProseFormatBar(
 /// The paragraph style list of the bar: body, three headings, quote
 /// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger reads
 /// `Heading` whatever the selection holds, as the mockup draws it
-/// (`PROSE-UI-405`); the panel shows the style of the selection.
+/// (`PROSE-UI-290`); the panel shows the style of the selection.
 fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
     use crate::view::panel::{BAR_KINDS, KIND, TextValue};
     let choices = BAR_KINDS
@@ -582,7 +582,7 @@ fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
 }
 
 /// The comment of the bar, after the paragraph style list
-/// (`PROSE-UI-405`): it opens the comment field under the bar.
+/// (`PROSE-UI-290`): it opens the comment field under the bar.
 fn bar_comment(signals: ProseSignals) -> impl IntoView {
     let command = ambre_commands::find(
         crate::commands::COMMANDS,

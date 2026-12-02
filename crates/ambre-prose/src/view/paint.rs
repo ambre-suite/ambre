@@ -825,7 +825,7 @@ pub(crate) fn margin_ink(palette: &PagePalette) -> ambre_draw::Color {
 }
 
 /// The dashed outline of the margins on a sheet, at `top` down the column
-/// (`PROSE-UI-403`). The screen alone draws it: a print walks no sheet of
+/// (`PROSE-UI-288`). The screen alone draws it: a print walks no sheet of
 /// this pass, so the paper never carries it.
 fn paint_margins<S: DrawSurface>(
     surface: &mut S,
@@ -1139,7 +1139,7 @@ mod tests {
     }
 
     /// Each sheet on screen carries the dashed outline of its margins, on
-    /// the content box and in the accent (`PROSE-UI-403`).
+    /// the content box and in the accent (`PROSE-UI-288`).
     #[test]
     fn each_sheet_shows_its_margins_as_a_dashed_box() {
         let (_, shaped) = laid_out(6, 30);

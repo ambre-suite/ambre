@@ -168,7 +168,7 @@ impl EffectiveStyle {
             style.font_family = family.clone();
         }
         // A heading is measured at the size of its level, as the cascade
-        // draws it (`PROSE-UI-402`).
+        // draws it (`PROSE-UI-287`).
         if let Some(level) = doc::heading_level_of(tree, id) {
             style.font_size = crate::style::heading_size(level.clamped(), defaults).to_px();
         }

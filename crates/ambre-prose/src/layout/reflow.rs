@@ -1077,7 +1077,7 @@ mod convergence {
 
     /// A body set in the page serif names the face as missing until it
     /// arrives. Its arrival lays every block out again on it
-    /// (`PROSE-UI-401`).
+    /// (`PROSE-UI-286`).
     #[test]
     fn the_page_serif_is_missing_until_it_arrives_then_lays_the_page_out_again() {
         let paragraphs: Vec<String> = (0..4)

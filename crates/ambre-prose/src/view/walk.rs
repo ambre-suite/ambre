@@ -45,7 +45,7 @@ pub struct PagePalette {
 /// They belong to the document, not to the theme. A page is the same paper
 /// in either theme, and the print lays down the same ink. A theme switch
 /// then reaches neither a page nor an export (`PROSE-UI-255`). The ink is the
-/// warm black of the chrome mockup (`PROSE-UI-404`); on this paper it reads at
+/// warm black of the chrome mockup (`PROSE-UI-289`); on this paper it reads at
 /// more than 14 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Paper {
@@ -776,7 +776,7 @@ mod tests {
     }
 
     /// The page is the cream paper and the warm black ink of the chrome
-    /// mockup, `#fffdf9` and `#29241e` (`PROSE-UI-404`).
+    /// mockup, `#fffdf9` and `#29241e` (`PROSE-UI-289`).
     #[test]
     fn the_page_takes_the_paper_and_the_ink_of_the_mockup() {
         assert_eq!(PAPER.sheet, Color::from_rgba8(0xff, 0xfd, 0xf9, 0xff));

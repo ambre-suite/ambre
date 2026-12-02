@@ -221,7 +221,7 @@ mod tests {
     }
 
     /// A level-two heading is measured at one and a half times the body
-    /// size, the scale the cascade draws it at (`PROSE-UI-402`).
+    /// size, the scale the cascade draws it at (`PROSE-UI-287`).
     #[test]
     fn a_heading_is_measured_at_the_size_of_its_level() {
         let mut state = fresh();

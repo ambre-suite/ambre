@@ -35,7 +35,7 @@ pub const PARAGRAPH: StaticKey<PanelSections> = StaticKey::new("prose.paragraph"
 pub const PARAGRAPH_STYLE: StaticKey<PanelSections> = StaticKey::new("prose.paragraph_style");
 /// The actions over the selection: link, comment, clear the formatting.
 pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("prose.actions");
-/// The four margins of the page, with no text selected (`PROSE-UI-406`).
+/// The four margins of the page, with no text selected (`PROSE-UI-291`).
 pub const PAGE_MARGINS: StaticKey<PanelSections> = StaticKey::new("prose.page_margins");
 /// The default fonts of the document, with no text selected.
 pub const DEFAULT_STYLES: StaticKey<PanelSections> = StaticKey::new("prose.default_styles");
@@ -45,7 +45,7 @@ pub const FONT: StaticKey<Properties> = StaticKey::new("prose.text.font");
 /// The size of the selection.
 pub const SIZE: StaticKey<Properties> = StaticKey::new("prose.text.size");
 /// The place of the text of the selection on its line: the baseline, raised
-/// or lowered (`PROSE-UI-407`).
+/// or lowered (`PROSE-UI-292`).
 pub const SCRIPT: StaticKey<Properties> = StaticKey::new("prose.text.script");
 /// The colour of the text of the selection.
 pub const COLOUR: StaticKey<Properties> = StaticKey::new("prose.text.colour");
@@ -184,7 +184,7 @@ impl PanelKind {
     /// The entries of the context bar for this kind (`CHROME-208`), in the
     /// mockup's order. Over a selection, they are three marks, the link, the
     /// paragraph style list and the comment of the actions section
-    /// (`PROSE-UI-262`, `PROSE-UI-405`). Over the page, none.
+    /// (`PROSE-UI-262`, `PROSE-UI-290`). Over the page, none.
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
         match self {
@@ -505,7 +505,7 @@ impl Paper {
 
     /// The label of the format list: the paper and its portrait size in
     /// centimetres, as `A4 . 21 x 29.7 cm` with a middle dot and a times
-    /// sign (`PROSE-UI-406`).
+    /// sign (`PROSE-UI-291`).
     #[must_use]
     pub fn format_label(self) -> &'static str {
         match self {

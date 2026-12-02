@@ -103,7 +103,7 @@ mod tests {
     }
 
     /// At a zoom of 100 %, an A4 page is its printed size at 96 DPI. It is
-    /// 794 CSS pixels wide, where the chrome mockup draws 500 (`PROSE-UI-411`).
+    /// 794 CSS pixels wide, where the chrome mockup draws 500 (`PROSE-UI-296`).
     #[test]
     fn an_a4_page_is_its_printed_width_at_96_dpi() {
         let width = a4().page_width.get();

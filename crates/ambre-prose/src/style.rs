@@ -83,7 +83,7 @@ const fn heading_scale(level: HeadingLevel) -> f32 {
 /// The size a heading of `level` is set in. It is the body size at the
 /// scale of its level, held under the largest size a mark may name. The cascade and
 /// the layout read it alike, so a heading is measured at the size it is
-/// drawn at (`PROSE-UI-402`).
+/// drawn at (`PROSE-UI-287`).
 #[must_use]
 pub fn heading_size(level: HeadingLevel, defaults: &DocDefaults) -> FontSize {
     FontSize::new(defaults.font_size.points() * heading_scale(level))

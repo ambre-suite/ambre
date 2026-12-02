@@ -3392,7 +3392,7 @@ body {
     background: transparent;
 }
 
-/* The Prose panel of the chrome mockup (`PROSE-UI-406` to `PROSE-UI-409`):
+/* The Prose panel of the chrome mockup (`PROSE-UI-291` to `PROSE-UI-294`):
    a choice reads as a labelled chip, a length as a mini field with its label
    above it, and a note closes the margins. */
 .ambre-prose-chips {

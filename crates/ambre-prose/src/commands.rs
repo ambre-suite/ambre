@@ -173,9 +173,9 @@ pub const LINK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.l
 pub const COMMENT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.comment.add");
 /// Open a discussion thread over the selection, from the context bar, the
 /// actions of the context panel and the context menu (`CHROME-214`,
-/// `PROSE-UI-405`). The mockup files the thread twice, and so does the
-/// table: [`COMMENT`] is a creation of the creation bar, this one an action
-/// on the selection homed in the panel, so the bar may show it
+/// `PROSE-UI-290`). The mockup files the thread twice, and so does the
+/// table. [`COMMENT`] is a creation of the creation bar. This one is an
+/// action on the selection homed in the panel, so the bar may show it
 /// (`CHROME-150`). Both open one comment field.
 pub const COMMENT_SELECTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.comment.selection");

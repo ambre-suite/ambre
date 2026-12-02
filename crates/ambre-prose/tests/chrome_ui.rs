@@ -560,7 +560,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         ))
     );
 
-    // The list reads Heading whatever the selection holds (`PROSE-UI-405`).
+    // The list reads Heading whatever the selection holds (`PROSE-UI-290`).
     let trigger = one(&root, ".ambre-format-bar .ambre-select .ambre-select-value")
         .expect("the list trigger");
     assert_eq!(trigger.text_content().unwrap_or_default(), "Heading");
