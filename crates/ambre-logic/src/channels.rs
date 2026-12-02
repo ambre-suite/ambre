@@ -6036,6 +6036,46 @@ mod tests {
         assert!(state.rt().channels()[&channel_id].live_calls().is_empty());
     }
 
+    /// A join shows the channel at once, and its composer takes a message before the
+    /// open ends. The message waits for the open, then leaves and shows in the list of
+    /// its author. It was dropped as a command for a channel not open.
+    #[test]
+    fn a_message_sent_while_its_channel_opens_leaves_once_it_is_open() {
+        let (mut state, ui, sync) = harness();
+        signed_in(&mut state, Id::<User>::mint());
+        let (channel_id, stored) = stored_channel();
+        state.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        assert_eq!(sent(&sync), [Sent::List(channel_id)]);
+        let text = "Q1 milestones are in the board.";
+        command(&mut state, channel_id, send(text, Vec::new()));
+        assert!(
+            summaries(&sync).is_empty(),
+            "nothing leaves before the open"
+        );
+        state.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents: listing(&stored),
+        });
+        for document_id in [
+            stored.meta_id().document_id(),
+            stored.active_id().document_id(),
+        ] {
+            serve(&mut state, &stored, document_id);
+        }
+        state.grant_identity(stored.active_id().document_id());
+        assert_eq!(summaries(&sync).len(), 1, "the message leaves once");
+        let shown = drain(&ui).into_iter().any(|event| {
+            matches!(
+                event,
+                UiEvent::Channel {
+                    event: MurmureEvent::Messages { messages, .. },
+                    ..
+                } if messages.iter().any(|m| m.text == text)
+            )
+        });
+        assert!(shown, "the message shows in the list of its author");
+    }
+
     /// The tick of a shown channel asks who is in each live call, once per
     /// interval at most. A call the relay holds no state of is asked about no more, and a
     /// channel with no live call asks nothing.

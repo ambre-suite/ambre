@@ -644,6 +644,7 @@ impl<D> Runtime<D> {
         self.close_successors.remove(&channel_id);
         self.drop_replays(channel_id);
         self.channel_members.remove(&channel_id);
+        self.held_for_open.remove(&channel_id);
         let documents = match (
             self.channels.remove(&channel_id),
             self.opening.remove(&channel_id),
@@ -920,8 +921,8 @@ impl<D> Runtime<D> {
                 self.open_amendments(channel_id);
                 self.open_threads(channel_id);
                 self.emit_count(channel_id);
-                for decline in self.declines.remove(&channel_id).unwrap_or_default() {
-                    self.handle_channel_command(channel_id, decline);
+                for held in self.held_for_open.remove(&channel_id).unwrap_or_default() {
+                    self.handle_channel_command(channel_id, held);
                 }
                 self.release_removals(channel_id);
             }
@@ -1167,8 +1168,8 @@ impl<D> Runtime<D> {
             }
         }
         self.end_light_channel(channel_id);
-        // A decline that waited on the open writes nothing: the ring ends at its timeout.
-        self.declines.remove(&channel_id);
+        // A command that waited on the open writes nothing: a ring ends at its timeout.
+        self.held_for_open.remove(&channel_id);
         self.fail_removals(channel_id);
         self.channel_open_failed(channel_id, cause);
     }
@@ -1346,8 +1347,20 @@ impl<D> Runtime<D> {
         if matches!(command, MurmureCommand::DeclineCall { .. })
             && !self.channels.contains_key(&channel_id)
         {
-            self.declines.entry(channel_id).or_default().push(command);
+            self.held_for_open
+                .entry(channel_id)
+                .or_default()
+                .push(command);
             return self.open_channel(channel_id);
+        }
+        // A join shows its channel before the open ends, and the composer takes a message
+        // at once. The command waits for the open (`MURMURE-838`).
+        if self.opening.contains_key(&channel_id) {
+            self.held_for_open
+                .entry(channel_id)
+                .or_default()
+                .push(command);
+            return;
         }
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             tracing::warn!("Logic: command for channel {channel_id}, which is not open; dropped");
