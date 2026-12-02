@@ -756,8 +756,10 @@ pub enum Successor {
 /// accepted it (`SYNC-290`, `SYNC-291`). The anchor and the head are the
 /// footing of the checks of an open. The key is the document key that open
 /// or the rotation after it accepted, and the links are the chain it held
-/// (`SYNC-308`). The Sync worker builds it, the local store keeps it, and
-/// nothing else reads it.
+/// (`SYNC-308`). The writers are the keys the walk granted a writing role,
+/// which a listed name is checked against after a reload (`SYNC-940`). The
+/// Sync worker builds it, the local store keeps it, and nothing else reads
+/// it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeptLog {
     /// The digest of the first entry the walk started from.
@@ -770,6 +772,10 @@ pub struct KeptLog {
     /// the log. A reload rebuilds the chain from them, and refuses a chain
     /// the log no longer extends (`SYNC-308`).
     pub links: Vec<ambre_protocol::KeyLink>,
+    /// The signing keys the walk granted a writing role, in ascending
+    /// order. A listed name opens only under one of them (`SYNC-135`,
+    /// `SYNC-940`).
+    pub writers: Vec<ambre_core::FixedBytes<ambre_core::PublicKey>>,
 }
 
 /// The role of a [`KeptLog`] as the local store holds it: its postcard

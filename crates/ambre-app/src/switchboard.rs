@@ -588,12 +588,15 @@ impl Switchboard {
             }
             // Initial hydration finished: dismiss the loading overlay. Guarded
             // on the active document so a late ready for a doc we already left
-            // does not clear the new doc's overlay.
+            // does not clear the new doc's overlay. The open walked the log,
+            // so the list is read again: the header then shows the name that
+            // walk admits (`CHROME-940`).
             UiEvent::DocumentReady { document_id, .. } if shown.current == Some(*document_id) => {
                 effects.push(Effect::Status(ChromeStatus {
                     hydrating: false,
                     ..shown.status
                 }));
+                effects.push(Effect::Send(list_documents()));
             }
             // The open failed: lower the loading overlay and say why the
             // canvas stays empty (`CHROME-104`).
@@ -2148,6 +2151,24 @@ mod tests {
             effects.get(1).and_then(notice),
             Some((Tone::Warning, "The document could not open."))
         );
+    }
+
+    /// `CHROME-940`: the open of the routed document walked its log. The
+    /// document list is read again, so the header shows the name that walk
+    /// admits. The ready event of another document reads nothing.
+    #[test]
+    fn the_document_list_is_read_again_once_the_routed_document_is_ready() {
+        let routed = Id::<Document>::mint();
+        let mut switchboard = Switchboard::new(Page::Document);
+        let ready = |document_id| UiEvent::DocumentReady {
+            document_id,
+            role: Role::Editor,
+        };
+        let (mine, other) = (ready(routed), ready(Id::<Document>::mint()));
+        let effects = switchboard.service(&mine, on(Some(routed)), &nobody());
+        assert!(effects.iter().any(asks_documents), "the list is read again");
+        let effects = switchboard.service(&other, on(Some(routed)), &nobody());
+        assert!(!effects.iter().any(asks_documents));
     }
 
     /// `CHROME-257`: a Murmure page routes no document, so its header

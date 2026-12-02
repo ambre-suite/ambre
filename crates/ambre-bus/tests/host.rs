@@ -1062,6 +1062,7 @@ fn kept_log() -> ambre_bus::KeptLog {
             },
             sealed: ambre_core::Payload::new(vec![15; 40]),
         }],
+        writers: vec![ambre_core::FixedBytes::from_array([16; 32])],
     }
 }
 
@@ -1072,6 +1073,35 @@ struct KeptLogBeforeTheChain {
     anchor: ambre_core::FixedBytes<ambre_core::EntryDigest>,
     head: ambre_bus::LogHead,
     key: ambre_core::FixedBytes<ambre_core::KeyId>,
+}
+
+/// The fields of a kept log as the store wrote them before it kept the
+/// writers.
+#[derive(serde::Serialize)]
+struct KeptLogBeforeTheWriters {
+    anchor: ambre_core::FixedBytes<ambre_core::EntryDigest>,
+    head: ambre_bus::LogHead,
+    key: ambre_core::FixedBytes<ambre_core::KeyId>,
+    links: Vec<ambre_protocol::KeyLink>,
+}
+
+/// `SYNC-940`: the row keeps the writers of the walk, so a reload reads
+/// them back. A row of the form before the writers reads as none, and the
+/// next open walks the log again.
+#[test]
+fn the_writers_of_a_kept_log_read_back_and_an_older_row_reads_as_none() {
+    let kept = kept_log();
+    let read = ambre_bus::KeptLog::from_row(&kept.to_row().unwrap()).unwrap();
+    assert_eq!(read.writers, kept.writers);
+    let older = KeptLogBeforeTheWriters {
+        anchor: kept.anchor,
+        head: kept.head,
+        key: kept.key,
+        links: kept.links.clone(),
+    };
+    let older =
+        ambre_core::Payload::<ambre_bus::KeptLogRow>::new(postcard::to_allocvec(&older).unwrap());
+    assert_eq!(ambre_bus::KeptLog::from_row(&older), None);
 }
 
 /// `SYNC-290`: a kept log reads back from the row the local store keeps,
