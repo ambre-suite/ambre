@@ -5006,6 +5006,7 @@ ambre-murmure | src/ui/call_float.rs | crate::ui::call_float | Corner::word() | 
 ambre-murmure | src/ui/call_float.rs | crate::ui::call_float | clock() | ret | String	free-text	the time in the call a person reads in the bubble, which no code matches back
 ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | Folding::expanded() | ret | &'static str	newtype-inner	the fieldless enum's own aria-expanded value, which the DOM attribute takes
 ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | Kept<'_>::keeps() | ret | bool	generic	predicate result
+ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | Narrowing::pressed() | ret | &'static str	newtype-inner	the fieldless enum's own aria-pressed value, which the DOM attribute takes
 ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | PhoneTab::keeps() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | PhoneTab::label() | ret | &'static str	free-text	the name of a tab a person reads and hears, which no code matches back
 ambre-chrome | src/command.rs | crate::command | digit_of_code(code) | param | &str	generic	the codec of a Key: the DOM KeyboardEvent.code name, which the caller reads and this parses into the digit it names

@@ -798,6 +798,7 @@ body {
 /* An icon drawn by a mask of its path, in the colour of its text. */
 .murmure-i-chevron,
 .murmure-entry-icon,
+.murmure-shortcut-icon,
 .murmure-i-plus,
 .murmure-space-tick,
 .murmure-toggle-icon,
@@ -828,6 +829,10 @@ body {
 .murmure-entry-icon[data-kind="private"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
 .murmure-new-channel-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .murmure-space-invite-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6'/%3E%3C/svg%3E"); }
+
+.murmure-shortcut-threads .murmure-shortcut-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v10h-7l-5 4v-4H4z'/%3E%3C/svg%3E"); }
+.murmure-shortcut-unread .murmure-shortcut-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13h5l1.5 3h5l1.5-3h5M5 5h14l2 8v6H3v-6z'/%3E%3C/svg%3E"); }
+.murmure-shortcut-bookmarks .murmure-shortcut-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z'/%3E%3C/svg%3E"); }
 
 .murmure-spaces {
     position: relative;
@@ -1396,6 +1401,99 @@ body {
 
 /* The Murmure channel list (the Murmure layout spec): one section per group,
    one row per channel, its icon first and its counts at the end. */
+/* The three shortcuts over the groups (`MURMURE-818`), in the look of an entry. `Unread`
+   pressed narrows the list (`MURMURE-820`); the two others wait for their view. */
+.murmure-shortcuts {
+    display: grid;
+    gap: 1px;
+    margin: var(--space-4) calc(var(--space-4) - var(--space-5)) 0;
+}
+
+.murmure-shortcut[aria-disabled="true"] {
+    cursor: default;
+}
+
+.murmure-shortcut[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: var(--shadow-low);
+}
+
+/* The card of a space that waits for its first channel, over the canvas of the channel
+   (`MURMURE-823`): the mark, the name, a line, then the two controls of the space. */
+.murmure-ready {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--space-12);
+    background: var(--bg);
+}
+
+.murmure-ready-card {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-6);
+    max-width: 420px;
+    text-align: center;
+}
+
+.murmure-ready-card .murmure-space-mark {
+    width: 64px;
+    height: 64px;
+    border-radius: calc(var(--radius-lg) * 1.5);
+    font-size: calc(var(--font-heading) * 1.2);
+}
+
+.murmure-ready-card h2 {
+    margin: 0;
+    font-size: var(--font-heading);
+}
+
+.murmure-ready-card p {
+    margin: 0;
+    color: var(--text-dim);
+}
+
+.murmure-ready-acts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-4);
+}
+
+.murmure-ready-acts form {
+    flex-basis: 100%;
+}
+
+.murmure-ready-acts .murmure-new-channel-toggle,
+.murmure-ready-acts .murmure-space-invite-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    width: auto;
+    height: 34px;
+    padding: 0 var(--space-8);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.murmure-ready-acts .murmure-new-channel-toggle {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.murmure-ready-acts .murmure-new-channel-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9h14M5 15h14M10 3 8 21M16 3l-2 18'/%3E%3C/svg%3E"); }
+
 .murmure-channel-list {
     padding: var(--space-1) var(--space-4) var(--space-6);
 }
@@ -1475,7 +1573,8 @@ body {
 /* An entry: its icon, its name, its call and its counts. Activity sets the
    name in bold (`MURMURE-760`), and the channel shown sits on the surface
    (`MURMURE-762`). */
-.murmure-entry {
+.murmure-entry,
+.murmure-shortcut {
     display: flex;
     align-items: center;
     gap: var(--space-4);
@@ -1492,7 +1591,8 @@ body {
     cursor: pointer;
 }
 
-.murmure-entry:hover {
+.murmure-entry:hover,
+.murmure-shortcut:hover {
     background: color-mix(in srgb, var(--surface) 70%, transparent);
 }
 
@@ -1521,7 +1621,8 @@ body {
     font-size: calc(var(--font-xs) * 0.73);
 }
 
-.murmure-entry-name {
+.murmure-entry-name,
+.murmure-shortcut-name {
     flex: 1 1 auto;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1789,6 +1890,11 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-1);
+}
+
+/* The ready card of a space leaves no control of a channel (`MURMURE-824`). */
+.murmure-channel-tools[hidden] {
+    display: none;
 }
 
 .murmure-channel-sep {
