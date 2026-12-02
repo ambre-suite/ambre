@@ -66,6 +66,7 @@ fn plain(list: &MessageList, me: Option<Id<User>>) -> Shown<'_> {
         pictures: None,
         theme: Theme::Light,
         calendar: None,
+        root: None,
     }
 }
 
@@ -424,4 +425,99 @@ fn a_click_on_join_names_the_call_of_its_card() {
     assert_eq!(on.join, Some((Pos::<ListRow>::ZERO, call)));
     let (_, beside) = paint_shown(click(button.x0 - 30.0, middle.y), 600.0);
     assert_eq!(beside.join, None);
+}
+
+/// Every glyph run of `surface`, as its height and its glyphs, top first.
+fn all_runs(surface: &RecordingSurface) -> Vec<(f64, usize)> {
+    let mut runs: Vec<(f64, usize)> = surface
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs {
+                glyph_count,
+                transform,
+                ..
+            } => Some((transform.translation().y, glyph_count.get() as usize)),
+            _ => None,
+        })
+        .collect();
+    runs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    runs
+}
+
+/// `MURMURE-798`, `MURMURE-799`: a thread paints its root at the head of its
+/// replies, with no summary of the thread it heads. A divider under it counts
+/// the replies in place of the day. A thread with no reply listed shows its
+/// root alone, under no divider.
+#[test]
+fn a_thread_heads_its_replies_with_its_root_and_their_count() {
+    let [me, karim, _] = apart();
+    let mut root = message(me, Instant::<Authored>::new(0), "root");
+    root.thread = Some(ThreadHead {
+        document: Id::<Document>::mint(),
+        replies: ambre_core::Count::<crate::message::Replies>::new(2),
+        last_replier: Some(karim),
+        repliers: vec![karim],
+        last_reply: Some(Instant::<Authored>::new(2)),
+    });
+    let replies = list_of(vec![
+        message(karim, Instant::<Authored>::new(1), "reply"),
+        message(me, Instant::<Authored>::new(2), "second!"),
+    ]);
+    let calendar = Some(Calendar {
+        now: Instant::<Authored>::new(5),
+        day_of: &day_of,
+    });
+    let shown = Shown {
+        calendar,
+        root: Some(&root),
+        ..plain(&replies, Some(me))
+    };
+    let (surface, painted) = paint_shown(shown, 600.0);
+    let labels: Vec<(f64, usize)> = runs(&surface, inks().faint)
+        .into_iter()
+        .filter(|r| r.1 != 1)
+        .collect();
+    assert_eq!(
+        labels.iter().map(|r| r.1).collect::<Vec<_>>(),
+        ["2 replies".chars().count()],
+        "the count, and no day"
+    );
+    let at = |glyphs: usize| {
+        all_runs(&surface)
+            .into_iter()
+            .find(|r| r.1 == glyphs)
+            .map(|r| r.0)
+            .expect("a body")
+    };
+    let divider = labels[0].0;
+    assert!(at("root".len()) < divider, "the root above the count");
+    assert!(divider < at("reply".len()), "the replies under it");
+    assert!(at("reply".len()) < at("second!".len()));
+    assert!(
+        runs(&surface, inks().accent).is_empty(),
+        "no summary of the thread it heads"
+    );
+    assert_eq!(
+        filled(&surface, peer_color(&karim)),
+        1,
+        "the reply's avatar alone"
+    );
+    assert_eq!(painted.rows.len(), 2, "the replies are the rows");
+
+    let empty = MessageList::default();
+    let shown = Shown {
+        calendar,
+        root: Some(&root),
+        ..plain(&empty, Some(me))
+    };
+    let (surface, _) = paint_shown(shown, 600.0);
+    assert!(
+        all_runs(&surface).iter().any(|r| r.1 == "root".len()),
+        "the root alone"
+    );
+    assert!(
+        runs(&surface, inks().faint).iter().all(|r| r.1 == 1),
+        "no divider"
+    );
 }

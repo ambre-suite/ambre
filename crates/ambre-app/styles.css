@@ -1933,6 +1933,70 @@ body {
     }
 }
 
+/* The header of the thread pane (MURMURE-796): `Thread` and `· #name`, then
+   the close at the right end. It shows over the desktop width alone, where
+   the thread docks beside the channel; below it, the header of the command
+   bar keeps the way back. On a desktop, that way back gives its place to the
+   close (MURMURE-786). */
+.murmure-thread-header {
+    display: none;
+    flex: none;
+    align-items: center;
+    gap: var(--space-5);
+    height: 52px;
+    padding: 0 var(--space-6) 0 var(--space-8);
+    border-bottom: 1px solid var(--border);
+}
+
+.murmure-thread-title {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-body);
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--text);
+}
+
+.murmure-thread-channel {
+    color: var(--text-faint);
+    font-weight: 500;
+}
+
+.murmure-thread-header .murmure-thread-close {
+    margin-left: auto;
+    border-radius: var(--radius-md);
+}
+
+@media (min-width: 1025px) {
+    .murmure-thread-header {
+        display: flex;
+    }
+
+    .murmure-channel-header[data-pane="thread"] .murmure-back {
+        display: none;
+    }
+}
+
+/* The canvas of the thread, with the controls of its composer over its
+   foot: emoji, mention and send at the right end, past the box. */
+.murmure-thread-body {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.murmure-composer-bar[data-region="thread"] {
+    justify-content: flex-end;
+}
+
+.murmure-composer-bar[data-region="thread"] .ambre-icon-button.murmure-composer-send {
+    margin-left: var(--space-2);
+}
+
 /* The call controls of the header, and the refusal of a microphone beside
    them (the Murmure calls spec). */
 .murmure-call {
