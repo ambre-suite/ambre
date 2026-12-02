@@ -4008,7 +4008,8 @@ body {
     position: fixed;
     z-index: 1001;
     /* The context menu of the shared chrome mockup: a popover of 252 px on
-       the surface, its rows an icon, a name and a chord (CHROME-403). */
+       the surface, its rows an icon, a name and a chord (CHROME-403). Each
+       length takes the nearest token: the mockup's 11 px radius reads 12. */
     min-width: 252px;
     margin: 0;
     padding: var(--space-3);
@@ -4018,7 +4019,7 @@ body {
     font-weight: 400;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 11px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-mid);
     animation: ambre-ctx-in 0.09s ease-out;
 }
@@ -4039,8 +4040,8 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    padding: var(--space-3) 9px;
-    border-radius: 7px;
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius);
     color: var(--text);
     cursor: pointer;
     outline: none;
@@ -4089,13 +4090,13 @@ body {
 /* Group divider between item clusters. */
 .ambre-ctx-sep {
     height: 1px;
-    margin: 5px var(--space-2);
+    margin: var(--space-2);
     background: var(--border);
 }
 
 /* Trailing chord of a menu row, pushed to the right edge so labels align left
-   and chords align right. The mockup draws it as a key cap of 11.5 px, faint,
-   on the surface, its lower border 2 px (CHROME-400). */
+   and chords align right. The mockup draws it as a key cap, faint, on the
+   surface, its lower border 2 px (CHROME-400). */
 .ambre-ctx-kbd {
     margin-left: auto;
     padding-left: var(--space-8);
@@ -4103,13 +4104,13 @@ body {
 }
 
 .ambre-ctx-kbd .ambre-kbd {
-    font: 11.5px ui-monospace, monospace;
+    font: var(--font-xs) ui-monospace, monospace;
     color: var(--text-faint);
     background: var(--surface);
     border: 1px solid var(--border-strong);
     border-bottom-width: 2px;
-    border-radius: 5px;
-    padding: 0 5px;
+    border-radius: var(--radius-sm);
+    padding: 0 var(--space-2);
 }
 
 /* The note the menu ends on (CHROME-402). It wraps to the width the rows
@@ -4118,10 +4119,10 @@ body {
     box-sizing: border-box;
     width: 0;
     min-width: 100%;
-    margin-top: 5px;
-    padding: 7px 9px var(--space-3);
+    margin-top: var(--space-2);
+    padding: var(--space-3) var(--space-5);
     border-top: 1px solid var(--border);
-    font-size: 11.5px;
+    font-size: var(--font-xs);
     color: var(--text-faint);
 }
 
@@ -4249,8 +4250,8 @@ body {
         max-height: 92%;
         overflow: auto;
         border: 0;
-        border-radius: 18px 18px 0 0;
-        box-shadow: 0 -6px 24px #0002;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        box-shadow: var(--shadow-high);
         padding: 0 var(--space-4) var(--space-7);
         font-size: var(--font-body);
         animation: none;
@@ -4259,7 +4260,7 @@ body {
     .ambre-ctx-item {
         gap: var(--space-6);
         padding: var(--space-5);
-        border-radius: 9px;
+        border-radius: var(--radius-md);
     }
 
     /* The sheet ends on the note with no rule above it, as the mockup. */
@@ -4279,7 +4280,7 @@ body {
         position: fixed;
         inset: 0;
         z-index: 1000;
-        background: #1f1b1633;
+        background: var(--scrim);
     }
 
     .ambre-ctx-sheet-head {
@@ -4290,12 +4291,19 @@ body {
         padding: 0 var(--space-3) var(--space-4);
     }
 
-    /* The side margins fill the line, so the bar sits alone and centred. */
+    /* The grab takes a line of its own, and draws its bar centred on it. */
     .ambre-ctx-sheet-grab {
-        flex: 0 0 40px;
+        flex: 0 0 100%;
+        margin: var(--space-4) 0 var(--space-2);
+    }
+
+    .ambre-ctx-sheet-grab::before {
+        content: "";
+        display: block;
+        width: var(--space-20);
         height: 5px;
-        margin: var(--space-4) calc(50% - 20px) var(--space-2);
-        border-radius: 9px;
+        margin: 0 auto;
+        border-radius: var(--radius-full);
         background: var(--border-strong);
     }
 
@@ -4318,7 +4326,7 @@ body {
         height: 28px;
         padding: 0;
         border: 0;
-        border-radius: 7px;
+        border-radius: var(--radius);
         background: none;
         color: var(--text-dim);
     }

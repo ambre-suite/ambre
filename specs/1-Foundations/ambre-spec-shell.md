@@ -117,6 +117,7 @@ other six documents of the DOM side.
 | `CHROME-403` | `OBS` | On a desktop, the context menu MUST be 252 CSS pixels wide or more. | this spec section 2, the context menu | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, the layout width of a one-row menu at 1280 px under the shell stylesheet | none | verified |
 | `CHROME-405` | `OBS` | In Prose and Toile, with nothing selected, the context menu MUST show cut and copy disabled, then paste, and no other row. | this spec section 2, the context menu; `CHROME-179` | Prose `ambre_prose::tests::chrome_panel::the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note` -- a caret alone; Toile `ambre_toile::tests::chrome_ui::context_menu_empty_canvas_shows_the_clipboard_alone` -- wasm tier, the empty board, a disabled row running nothing; `ambre_toile::ui::menu::tests::an_entry_that_does_not_apply_is_left_out` | none | verified |
 | `CHROME-406` | `OBS` | On a phone, the context menu MUST rise as a sheet over a scrim, headed by a grab bar, the title and the count of the selection, and a close button that closes it. | this spec section 2, the placement table; `CHROME-032` | `ambre_app::shell::narrow::the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone` -- wasm tier, the head and the scrim show at 360 px and hide at 1280 px; `ambre_chrome::chrome_ui::a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note` -- the title, the count, and the close button closing the menu | none | verified |
+| `CHROME-409` | `OBS` | The context menu MUST take each length and colour from the design tokens, the nearest token where the mockup draws a value no token holds. | this spec section 2, the context menu; `UI-THREAD-029` | `ambre_canvas::theme::stylesheet_tests::the_shell_stylesheet_spells_out_no_colour_and_no_scale` -- no rule of the shell stylesheet spells a colour or a length the token source does not declare | none | verified |
 
 ### 1.2 Run a command of the status bar
 
@@ -166,7 +167,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 110 `verified`, 4 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 111 `verified`, 4 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -263,6 +264,11 @@ text left the Prose menu, which the mockup lists with three clipboard rows. Its 
 palette still reach it (`PROSE-UI-227`). In Toile, group shows for two elements or more, as a group
 of one joins nothing (`CHROME-216`). A chord reads as `Ctrl+X`, where the mockup writes `Ctrl X`, as
 every chord of the chrome does.
+
+The menu draws its lengths and colours from the design tokens (`CHROME-409`). Where the mockup
+draws a value no token holds, the menu takes the nearest token. Its radius reads 12 pixels for 11,
+its note and chords 11 pixels for 11.5, and the phone sheet rounds at 12 pixels for 18. The scrim
+of the phone sheet is the scrim token, darker than the mockup's.
 
 **One frame, three contents.** The shell owns the frame of the context panel, the same in the
 three applications (`CHROME-190`). A header names the selection, sections fold, and the panel
