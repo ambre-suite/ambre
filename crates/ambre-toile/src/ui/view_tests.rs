@@ -64,6 +64,11 @@ impl Rig {
                 theme_ctl: ThemeControl::default(),
             },
         );
+        // The tests place their points about the world origin, at the centre
+        // of the canvas and at 1x. So the rig sets that camera in place of
+        // the opening one (`TOILE-UI-431`).
+        let mut view = view;
+        view.cam = ViewportTransform::new(view.cam.size);
         Self {
             view,
             to_logic,
@@ -3600,4 +3605,33 @@ fn a_set_link_keeps_the_zoom_and_is_one_undo_item() {
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::UNDO);
     wired.pump();
     assert_eq!(settled(wired.state.deep_value()), before);
+}
+
+/// `CHROME-573`: the chords of the arrange rows run their rows on the
+/// selection. Enter opens the text of a lone note and keeps its body.
+#[test]
+fn the_chords_of_the_panel_run_their_rows() {
+    use crate::message::{LockState, NodeId, ZTarget};
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.sent();
+    assert!(rig.key(Key::Char(KeyChar::new(']')), ModifierKeys::PRIMARY));
+    assert!(rig.key(Key::Char(KeyChar::new('[')), ModifierKeys::PRIMARY));
+    assert!(rig.key(Key::Char(KeyChar::L), ModifierKeys::PRIMARY_SHIFT));
+    let a = || vec![NodeId::Element(eid("a"))];
+    assert!(
+        matches!(
+            rig.sent().as_slice(),
+            [
+                ToileCommand::ReorderAll { nodes: front, to: ZTarget::Front },
+                ToileCommand::ReorderAll { nodes: back, to: ZTarget::Back },
+                ToileCommand::LockElements { ids, lock: LockState::Locked },
+            ] if *front == a() && *back == a() && ids == &[eid("a")]
+        ),
+        "front, back, then the lock"
+    );
+    assert!(rig.view.editor.is_none());
+    assert!(rig.key(Key::Enter, ModifierKeys::NONE));
+    assert!(rig.view.editor.is_some(), "Enter opens the text");
+    assert!(rig.sent().is_empty(), "and writes nothing");
 }

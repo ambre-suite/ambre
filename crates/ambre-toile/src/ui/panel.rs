@@ -13,7 +13,7 @@ use ambre_commands::{Property, Reach};
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Count, PanelSections, Properties, Px, Radians, StaticKey};
 
-use crate::message::{Elements, ToileCommand};
+use crate::message::{ElementKind, Elements, ShapeKind, ToileCommand};
 
 use super::menu;
 use super::style::{StyleModel, Styled};
@@ -63,6 +63,8 @@ pub const Y: StaticKey<Properties> = StaticKey::new("toile.place.y");
 pub const WIDTH: StaticKey<Properties> = StaticKey::new("toile.place.width");
 /// The height of a shape.
 pub const HEIGHT: StaticKey<Properties> = StaticKey::new("toile.place.height");
+/// The corner radius of a rectangle or a sticky (`CHROME-563`).
+pub const CORNERS: StaticKey<Properties> = StaticKey::new("toile.style.corner");
 /// The rotation of a shape about its centre.
 pub const ROTATION: StaticKey<Properties> = StaticKey::new("toile.place.rotation");
 
@@ -70,6 +72,27 @@ pub const ROTATION: StaticKey<Properties> = StaticKey::new("toile.place.rotation
 pub const SNAP: StaticKey<Properties> = StaticKey::new("toile.board.snap");
 /// What the board lies on (`TOILE-UI-430`).
 pub const BACKGROUND: StaticKey<Properties> = StaticKey::new("toile.board.background");
+
+/// The fills of the Appearance section, as the mockup draws them
+/// (`CHROME-563`). The full picker is the Fill entry of the context bar.
+pub const FILLS: [(ambre_commands::TitleWords, ambre_core::Rgba); 4] = [
+    (
+        ambre_commands::words!("Apricot", "Abricot"),
+        ambre_core::Rgba::from_bits(0xFBE7_D2FF),
+    ),
+    (
+        ambre_commands::words!("Sky", "Ciel"),
+        ambre_core::Rgba::from_bits(0xDBE9_F7FF),
+    ),
+    (
+        ambre_commands::words!("Lemon", "Citron"),
+        ambre_core::Rgba::from_bits(0xFFF3_A8FF),
+    ),
+    (
+        ambre_commands::words!("Mint", "Menthe"),
+        ambre_core::Rgba::from_bits(0xDFF0_E3FF),
+    ),
+];
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -99,6 +122,7 @@ properties! {
     WIDTH: WIDTH, "Width", "Largeur";
     HEIGHT: HEIGHT, "Height", "Hauteur";
     ROTATION: ROTATION, "Rotation", "Rotation";
+    CORNERS: CORNERS, "Corners", "Coins";
     SNAP: SNAP, "Snap to grid", "Aimanter \u{e0} la grille";
     BACKGROUND: BACKGROUND, "Background", "Arri\u{e8}re-plan";
 }
@@ -185,6 +209,51 @@ pub fn property(id: StaticKey<Properties>) -> &'static Property {
     PROPERTIES.iter().find(|p| p.id == id).unwrap_or(&UNNAMED)
 }
 
+/// The kind and the text of a selection of one element, which the head of
+/// the panel names (`CHROME-561`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lone {
+    /// What the element is.
+    pub kind: ElementKind,
+    /// Its text, trimmed: the body of a note or a text, the title of a frame.
+    /// Empty for an element that holds none.
+    pub text: String,
+}
+
+impl Lone {
+    /// The name of the kind of the element, as the head of the panel shows it.
+    #[must_use]
+    pub fn name(&self) -> &'static str {
+        use ambre_commands::tr;
+        match self.kind {
+            ElementKind::Sticky => tr!("Note", "Note"),
+            ElementKind::Shape(ShapeKind::Rect) => tr!("Rectangle", "Rectangle"),
+            ElementKind::Shape(ShapeKind::Ellipse) => tr!("Ellipse", "Ellipse"),
+            ElementKind::Shape(ShapeKind::Triangle) => tr!("Triangle", "Triangle"),
+            ElementKind::Shape(ShapeKind::Line) => tr!("Line", "Ligne"),
+            ElementKind::Shape(ShapeKind::Path) => tr!("Path", "Trac\u{e9}"),
+            ElementKind::Text => tr!("Text", "Texte"),
+            ElementKind::Image => tr!("Picture", "Image"),
+            ElementKind::Frame => tr!("Frame", "Cadre"),
+            ElementKind::Group => tr!("Group", "Groupe"),
+            ElementKind::Drawing => tr!("Drawing", "Dessin"),
+            ElementKind::Embed => tr!("Web page", "Page web"),
+            ElementKind::DocEmbed => tr!("Document", "Document"),
+        }
+    }
+
+    /// The line under the name: the text in quotes, or one element when the
+    /// element holds no text.
+    #[must_use]
+    pub fn context(&self) -> String {
+        if self.text.is_empty() {
+            "1 element".to_owned()
+        } else {
+            format!("\u{201c}{}\u{201d}", self.text)
+        }
+    }
+}
+
 /// What the selection is, as the panel reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PanelKind {
@@ -213,26 +282,30 @@ impl PanelKind {
         }
     }
 
-    /// The header of the panel for this kind.
+    /// The header of the panel for this kind (`CHROME-560`, `CHROME-561`):
+    /// the board, the name of the kind of a lone element, or the selection.
     #[must_use]
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Board => ambre_commands::tr!("Document", "Document"),
-            Self::Shape | Self::Placed | Self::Connector => {
+    pub fn title(self, lone: Option<&Lone>) -> &'static str {
+        match (self, lone) {
+            (Self::Board, _) => ambre_commands::tr!("Board", "Tableau"),
+            (Self::Connector, _) => ambre_commands::tr!("Arrow", "Fl\u{e8}che"),
+            (Self::Shape | Self::Placed, Some(lone)) => lone.name(),
+            (Self::Shape | Self::Placed, None) => {
                 ambre_commands::tr!("Selection", "S\u{e9}lection")
             }
         }
     }
 
-    /// The subtitle of the panel for this kind (`CHROME-241`): the elements
-    /// the selection holds, as the Logic thread last counted them. A count
-    /// not read yet shows nothing.
+    /// The subtitle of the panel for this kind (`CHROME-241`). It shows the
+    /// text of a lone element, or the count of the selection that the Logic
+    /// thread last sent. A count not read yet shows nothing.
     #[must_use]
-    pub fn subtitle(self, count: Option<Count<Elements>>) -> String {
-        match self {
-            Self::Board => ambre_commands::NOTHING_SELECTED.to_owned(),
-            Self::Connector => "1 connector".to_owned(),
-            Self::Shape | Self::Placed => count.map_or_else(String::new, |n| {
+    pub fn subtitle(self, lone: Option<&Lone>, count: Option<Count<Elements>>) -> String {
+        match (self, lone) {
+            (Self::Board, _) => ambre_commands::NOTHING_SELECTED.to_owned(),
+            (Self::Connector, _) => "1 connector".to_owned(),
+            (Self::Shape | Self::Placed, Some(lone)) => lone.context(),
+            (Self::Shape | Self::Placed, None) => count.map_or_else(String::new, |n| {
                 let n = n.get();
                 format!("{n} {}", if n == 1 { "element" } else { "elements" })
             }),
@@ -250,22 +323,59 @@ impl PanelKind {
         }
     }
 
-    /// The entries of the context bar for this kind (`CHROME-208`): the
-    /// fill, the text colour, duplicate, delete, and the lock.
+    /// The entries of the context bar for this kind (`CHROME-208`,
+    /// `CHROME-566`). The bar reads the fill, the stroke and the text, then
+    /// duplicate, bring to front, the lock and delete.
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
         match self {
-            Self::Shape | Self::Placed => &[
-                Reach::Property(FILL),
-                Reach::Property(TEXT_COLOUR),
-                Reach::Command(menu::DUPLICATE),
-                Reach::Command(menu::DELETE),
-                Reach::Command(menu::LOCK),
-                Reach::Command(menu::UNLOCK),
-            ],
+            Self::Shape | Self::Placed => BAR,
             Self::Board | Self::Connector => &[],
         }
     }
+}
+
+/// The context bar of a shape, in order. The separator falls after
+/// [`BAR_STYLE`] entries (`CHROME-566`).
+pub const BAR: &[Reach] = &[
+    Reach::Property(FILL),
+    Reach::Property(STROKE),
+    Reach::Command(menu::EDIT_TEXT),
+    Reach::Command(menu::DUPLICATE),
+    Reach::Command(menu::BRING_FRONT),
+    Reach::Command(menu::LOCK),
+    Reach::Command(menu::UNLOCK),
+    Reach::Command(menu::DELETE),
+];
+
+/// How many entries of [`BAR`] style the selection, before its separator.
+pub const BAR_STYLE: usize = 3;
+
+/// The rows of the arrange section that the mockup draws, in its order
+/// (`CHROME-565`). Group shows for two elements or more, and the lock shows
+/// the side the selection takes.
+pub const ARRANGED: [StaticKey<ambre_core::Commands>; 7] = [
+    menu::DUPLICATE,
+    menu::DELETE,
+    menu::BRING_FRONT,
+    menu::SEND_BACK,
+    menu::GROUP,
+    menu::LOCK,
+    menu::UNLOCK,
+];
+
+/// The further rows of a section, in the order of the menu (`CHROME-209`,
+/// `CHROME-569`). Each is a command the context menu reaches for `scope`
+/// and the panel shows nowhere else. The clipboard stays the menu's own.
+#[must_use]
+pub fn further_rows(scope: &menu::CtxScope) -> Vec<StaticKey<ambre_core::Commands>> {
+    menu::context_menu_ids(scope)
+        .into_iter()
+        .flatten()
+        .filter(|id| {
+            !ambre_commands::shared::BROWSER_SERVICED.contains(id) && !ARRANGED.contains(id)
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -276,11 +386,88 @@ mod tests {
     /// selected over the board alone (`CHROME-241`).
     #[test]
     fn the_subtitle_counts_the_selection() {
-        assert_eq!(PanelKind::Board.subtitle(None), "nothing selected");
-        assert_eq!(PanelKind::Shape.subtitle(Some(Count::new(1))), "1 element");
-        assert_eq!(PanelKind::Shape.subtitle(Some(Count::new(4))), "4 elements");
-        assert_eq!(PanelKind::Shape.subtitle(None), "");
-        assert_eq!(PanelKind::Connector.subtitle(None), "1 connector");
+        assert_eq!(PanelKind::Board.subtitle(None, None), "nothing selected");
+        assert_eq!(
+            PanelKind::Shape.subtitle(None, Some(Count::new(1))),
+            "1 element"
+        );
+        assert_eq!(
+            PanelKind::Shape.subtitle(None, Some(Count::new(4))),
+            "4 elements"
+        );
+        assert_eq!(PanelKind::Shape.subtitle(None, None), "");
+        assert_eq!(PanelKind::Connector.subtitle(None, None), "1 connector");
+    }
+
+    /// `CHROME-561`: the head names the kind of a lone element, over its
+    /// text in quotes, or over one element when it holds no text.
+    #[test]
+    fn the_head_names_a_lone_element_and_quotes_its_text() {
+        let rect = Lone {
+            kind: ElementKind::Shape(ShapeKind::Rect),
+            text: String::new(),
+        };
+        assert_eq!(PanelKind::Placed.title(Some(&rect)), "Rectangle");
+        assert_eq!(PanelKind::Placed.subtitle(Some(&rect), None), "1 element");
+        let note = Lone {
+            kind: ElementKind::Sticky,
+            text: "Discovery".to_owned(),
+        };
+        assert_eq!(PanelKind::Shape.title(Some(&note)), "Note");
+        assert_eq!(
+            PanelKind::Shape.subtitle(Some(&note), Some(Count::new(1))),
+            "\u{201c}Discovery\u{201d}"
+        );
+        assert_eq!(PanelKind::Shape.title(None), "Selection");
+        assert_eq!(PanelKind::Board.title(None), "Board");
+    }
+
+    /// `CHROME-566`: the bar reads the fill, the stroke and the text, then
+    /// duplicate, bring to front, the lock and delete.
+    #[test]
+    fn the_bar_reads_the_entries_of_the_mockup() {
+        assert_eq!(
+            PanelKind::Placed.bar(),
+            &[
+                Reach::Property(FILL),
+                Reach::Property(STROKE),
+                Reach::Command(menu::EDIT_TEXT),
+                Reach::Command(menu::DUPLICATE),
+                Reach::Command(menu::BRING_FRONT),
+                Reach::Command(menu::LOCK),
+                Reach::Command(menu::UNLOCK),
+                Reach::Command(menu::DELETE),
+            ]
+        );
+        assert_eq!(PanelKind::Shape.bar(), PanelKind::Placed.bar());
+        assert_eq!(BAR_STYLE, 3, "the separator follows the text");
+    }
+
+    /// `CHROME-569`: the further rows are what the menu reaches beyond the
+    /// rows of the mockup, in its order, with no clipboard entry.
+    #[test]
+    fn further_rows_add_what_the_menu_reaches_and_no_clipboard() {
+        use crate::ui::menu::CtxScope;
+        assert_eq!(further_rows(&CtxScope::default()), vec![menu::SELECT_ALL]);
+        for scope in super::menu_tests::scopes() {
+            let rows = further_rows(&scope);
+            let menu: Vec<_> = menu::context_menu_ids(&scope)
+                .into_iter()
+                .flatten()
+                .collect();
+            for id in &menu {
+                let held = rows.contains(id)
+                    || ARRANGED.contains(id)
+                    || ambre_commands::shared::BROWSER_SERVICED.contains(id);
+                assert!(held, "{id:?} of {scope:?}");
+            }
+            assert!(
+                rows.iter()
+                    .all(|id| menu.contains(id) && !ARRANGED.contains(id))
+            );
+            let order: Vec<_> = menu.iter().filter(|id| rows.contains(id)).collect();
+            assert_eq!(order, rows.iter().collect::<Vec<_>>(), "{scope:?}");
+        }
     }
 
     #[test]

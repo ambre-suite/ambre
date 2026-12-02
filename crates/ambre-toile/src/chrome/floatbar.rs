@@ -6,11 +6,12 @@
 // publishes it (`ui::floatbar::FloatBar`, `None` == hidden). This component only paints
 // the resolved bar at that anchor.
 //
-// It is the board's context bar (`ambre-spec-shell.md` section 2): the fill, the text
-// colour, duplicate, delete, and lock or unlock. Each entry is a control the context panel
-// shows for a shape, and `ui::panel::PanelKind::bar` declares the list (`CHROME-208`).
-// The command buttons are `ui::menu` `StaticKey<Commands>`s routed through the shared
-// `on_command` path. The two colours reuse the shared picker. They emit a single-field
+// It is the board's context bar (`ambre-spec-shell.md` section 2). It reads the fill, the
+// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Each
+// entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
+// declares the list (`CHROME-208`, `CHROME-566`). The command buttons are `ui::menu`
+// `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
+// reuse the shared picker. They emit a single-field
 // `StyleEdit` the view folds into a whole-register `RestyleElements` over the live
 // selection.
 //
@@ -70,7 +71,7 @@ pub fn SelectionToolbar(
         }
     });
     let fill = RwSignal::new(None::<Rgba>);
-    let text_color = RwSignal::new(None::<Rgba>);
+    let stroke = RwSignal::new(None::<Rgba>);
     Effect::new(move |_| {
         if let Some(b) = bar.get() {
             fill.set(b.fill);
@@ -78,16 +79,16 @@ pub fn SelectionToolbar(
     });
     Effect::new(move |_| {
         if let Some(m) = model.get() {
-            text_color.set(m.base.text_color);
+            stroke.set(m.base.stroke);
         }
     });
     let on_fill = Callback::new(move |c: Option<Rgba>| {
         fill.set(c);
         on_style.run(StyleEdit::Fill(c));
     });
-    let on_text_color = Callback::new(move |c: Option<Rgba>| {
-        text_color.set(c);
-        on_style.run(StyleEdit::TextColor(c));
+    let on_stroke = Callback::new(move |c: Option<Rgba>| {
+        stroke.set(c);
+        on_style.run(StyleEdit::Stroke(c));
     });
 
     // A command button routing through the shared sink, as the context menu
@@ -141,21 +142,24 @@ pub fn SelectionToolbar(
                                 />
                             </span>
                             {mixed_hint(b.mixed.fill.is_mixed())}
-                            <span data-reach=Reach::Property(panel::TEXT_COLOUR).marker()>
+                            <span data-reach=Reach::Property(panel::STROKE).marker()>
                                 <ColorPopover
-                                    title=property_title(panel::TEXT_COLOUR)
-                                    icon=icondata::MdiFormatColorText
-                                    current=text_color
-                                    default=Signal::derive(|| Rgba::from_bits(0x1a1a_1aff))
-                                    reset_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
-                                    on_pick=on_text_color
+                                    title=property_title(panel::STROKE)
+                                    icon=icondata::MdiPencilOutline
+                                    current=stroke
+                                    default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
+                                    reset_label=ambre_commands::tr!("No stroke", "Aucun contour")
+                                    on_pick=on_stroke
                                 />
                             </span>
-                            {mixed_hint(b.mixed.text_color.is_mixed())}
+                            {mixed_hint(b.mixed.stroke.is_mixed())}
+                            {cmd_button(menu::EDIT_TEXT)}
+                            <span class="ambre-selbar-sep" role="separator"></span>
                             {cmd_button(menu::DUPLICATE)}
-                            {cmd_button(menu::DELETE)}
+                            {cmd_button(menu::BRING_FRONT)}
                             {b.locks.any_unlocked().then(|| cmd_button(menu::LOCK))}
                             {b.locks.any_locked().then(|| cmd_button(menu::UNLOCK))}
+                            {cmd_button(menu::DELETE)}
                         </div>
                     }
                 })

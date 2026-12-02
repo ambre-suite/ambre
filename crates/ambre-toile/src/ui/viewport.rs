@@ -23,6 +23,15 @@ use ambre_draw::{Affine, Point, Rect, Size, Vec2};
 /// axis, so it never touches the viewport edge.
 pub const FIT_PAD: f64 = 0.08;
 
+/// The zoom a board opens at (`TOILE-UI-431`).
+const OPEN_ZOOM: f64 = 0.75;
+/// Where the origin of the board lands on a canvas at open, in CSS pixels
+/// from its top-left corner (`TOILE-UI-431`).
+const OPEN_INSET: Vec2 = Vec2::new(60.0, 50.0);
+/// The same place on a canvas narrower than 600 pixels: the mockup
+/// scrolls a phone board 40 pixels past its left edge.
+const OPEN_INSET_COMPACT: Vec2 = Vec2::new(-40.0, 40.0);
+
 /// The world <-> screen camera. `center` is the world point under the screen
 /// center; `zoom` is world-units-per... no: screen = (world - center) * zoom +
 /// size/2, so `zoom` is screen-pixels per world-unit. `size` is logical pixels.
@@ -50,6 +59,31 @@ impl ViewportTransform {
             center: Point::ZERO,
             zoom: Scale::<Board, View>::ONE,
             size: at_least_one(size),
+        }
+    }
+
+    /// The camera a board opens on (`TOILE-UI-431`). It shows the board at
+    /// 75 %, its origin near the top-left corner of the canvas, as the mockup
+    /// draws it. A canvas narrower than 600 pixels takes the inset of a
+    /// phone, which brings the origin 40 pixels past the left edge.
+    pub fn opening(size: Size) -> Self {
+        let size = at_least_one(size);
+        let zoom = Scale::<Board, View>::positive(OPEN_ZOOM);
+        // Under 600 pixels, the breakpoint of the adaptive layout, a canvas
+        // takes the inset of a phone.
+        let inset = if size.width < 600.0 {
+            OPEN_INSET_COMPACT
+        } else {
+            OPEN_INSET
+        };
+        let z = zoom.get();
+        Self {
+            center: Point::new(
+                (size.width / 2.0 - inset.x) / z,
+                (size.height / 2.0 - inset.y) / z,
+            ),
+            zoom,
+            size,
         }
     }
 
@@ -576,5 +610,24 @@ mod tests {
         // No room is left once the strips are taken, so the box is centred on
         // the canvas, as a fit without clearance would place it.
         assert!(approx(vt.center, world.center()));
+    }
+
+    /// `TOILE-UI-431`, `TOILE-UI-432`: a board opens at 75 %. Its origin
+    /// lies 60 by 50 pixels from the corner of a wide canvas, and -40 by 40
+    /// on a narrow one.
+    #[test]
+    fn a_board_opens_at_75_percent_with_its_origin_near_the_corner() {
+        for (size, at) in [
+            (Size::new(1000.0, 600.0), Point::new(60.0, 50.0)),
+            (Size::new(370.0, 600.0), Point::new(-40.0, 40.0)),
+        ] {
+            let cam = ViewportTransform::opening(size);
+            assert!((cam.zoom.get() - 0.75).abs() < 1e-12);
+            assert_eq!(cam.size, size, "TOILE-UI-432: the canvas stays");
+            let origin = cam.world_to_screen() * Point::ZERO;
+            assert!((origin - at).hypot() < 1e-9, "{size:?}: {origin:?}");
+            let corner = cam.world_to_screen() * Point::new(240.0, 120.0);
+            assert!((corner - (at + Vec2::new(180.0, 90.0))).hypot() < 1e-9);
+        }
     }
 }

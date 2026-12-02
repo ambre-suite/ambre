@@ -399,7 +399,7 @@ impl FieldLength for Px<Board> {
 /// A rotation, which the field shows and reads in degrees (`CHROME-247`).
 impl FieldLength for Radians {
     const UNIT: &'static LengthUnit = &LengthUnit {
-        suffix: "deg",
+        suffix: "\u{b0}",
         step: 1.0,
         floor: None,
         scale: 180.0 / std::f64::consts::PI,

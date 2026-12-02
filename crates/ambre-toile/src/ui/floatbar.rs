@@ -99,6 +99,9 @@ pub enum StyleEdit {
     Underline(ambre_core::Underline),
     /// Strikethrough toggle.
     Strikethrough(ambre_core::Strikethrough),
+    /// The corner radius of a rectangle or a sticky, floored at zero. The
+    /// panel alone emits it (`CHROME-563`).
+    Corner(Px<StoredBoard>),
 }
 
 impl StyleEdit {
@@ -125,6 +128,7 @@ impl StyleEdit {
             StyleEdit::Italic(i) => style.font.italic = i,
             StyleEdit::Underline(u) => style.font.underline = u,
             StyleEdit::Strikethrough(s) => style.font.strikethrough = s,
+            StyleEdit::Corner(r) => style.corner = r.max(Px::<StoredBoard>::ZERO),
         }
     }
 }
@@ -191,6 +195,7 @@ pub fn build_floatbar(
             None => base = Some(s),
             Some(b) => {
                 mixed.fill |= Mix::when(s.fill != b.fill);
+                mixed.stroke |= Mix::when(s.stroke != b.stroke);
                 mixed.text_color |= Mix::when(s.text_color != b.text_color);
                 mixed.font_family |= Mix::when(s.font.family != b.font.family);
                 mixed.font_size |= Mix::when(s.font.size != b.font.size);
@@ -707,5 +712,18 @@ mod tests {
         // The shared fill is not mixed, and it reaches the swatch.
         assert!(!bar.mixed.fill.is_mixed());
         assert_eq!(bar.fill, shared_fill);
+    }
+
+    /// `CHROME-563`: a corner edit writes the radius alone, floored at zero.
+    #[test]
+    fn a_corner_edit_writes_the_radius_alone() {
+        let before = ElementStyle::default();
+        let mut style = before.clone();
+        StyleEdit::Corner(Px::<StoredBoard>::new(10.0)).apply_to(&mut style);
+        assert_eq!(style.corner, Px::<StoredBoard>::new(10.0));
+        style.corner = before.corner;
+        assert_eq!(style, before, "no other field moved");
+        StyleEdit::Corner(Px::<StoredBoard>::new(-3.0)).apply_to(&mut style);
+        assert_eq!(style.corner, Px::<StoredBoard>::ZERO);
     }
 }

@@ -39,6 +39,7 @@ pub struct MixedFlags {
     pub italic: Mix,
     pub underline: Mix,
     pub strikethrough: Mix,
+    pub corner: Mix,
 }
 
 impl MixedFlags {
@@ -54,7 +55,8 @@ impl MixedFlags {
             | self.bold
             | self.italic
             | self.underline
-            | self.strikethrough)
+            | self.strikethrough
+            | self.corner)
             .is_mixed()
     }
 }
@@ -112,6 +114,10 @@ pub struct StyleModel {
     /// position section edits (`CHROME-247`). `None` for a selection of
     /// several, a group, a locked element and an arrow.
     pub placement: Option<super::panel::Placement>,
+    /// The kind and the text of a selection of one element, which the head
+    /// of the panel names (`CHROME-561`). `None` for a selection of several
+    /// and an arrow.
+    pub lone: Option<super::panel::Lone>,
 }
 
 /// What a styled selection holds. An arrow is a selection of its own, never
@@ -141,6 +147,7 @@ pub fn arrow_style_scope(id: &Id<Connector>, display: &DisplayViewport) -> Optio
         mixed: MixedFlags::default(),
         kind: Styled::Arrow,
         placement: None,
+        lone: None,
     })
 }
 
@@ -173,6 +180,7 @@ pub fn style_scope_for(
         mixed.italic |= Mix::when(s.font.italic != base.font.italic);
         mixed.underline |= Mix::when(s.font.underline != base.font.underline);
         mixed.strikethrough |= Mix::when(s.font.strikethrough != base.font.strikethrough);
+        mixed.corner |= Mix::when(s.corner != base.corner);
     }
 
     Some(StyleModel {
@@ -180,7 +188,23 @@ pub fn style_scope_for(
         mixed,
         kind: Styled::Elements,
         placement: placement_of(selection, selected),
+        lone: lone_of(selection, selected),
     })
+}
+
+/// The kind and the text of the lone selected element, locked or not.
+fn lone_of(selection: &[Id<Element>], selected: &[DisplayElement]) -> Option<super::panel::Lone> {
+    let [only] = selection else {
+        return None;
+    };
+    let e = selected.iter().find(|e| &e.id == only)?;
+    let text = match &e.geom {
+        crate::message::DisplayGeom::Sticky(t)
+        | crate::message::DisplayGeom::Text(t)
+        | crate::message::DisplayGeom::Frame(t) => t.trim().to_owned(),
+        _ => String::new(),
+    };
+    Some(super::panel::Lone { kind: e.kind, text })
 }
 
 /// The box and the rotation of the lone selected shape, when the user can
@@ -463,5 +487,32 @@ mod tests {
         field |= Mix::Mixed;
         field |= Mix::Uniform;
         assert_eq!(field, Mix::Mixed);
+    }
+
+    /// `CHROME-561`: a selection of one element carries its kind and its
+    /// text, and a selection of two carries neither.
+    #[test]
+    fn a_lone_element_carries_its_kind_and_its_text() {
+        let mut note = elem("n", ElementStyle::default());
+        if let DisplayNode::Element(e) = &mut note {
+            e.kind = ElementKind::Sticky;
+            e.geom = DisplayGeom::Sticky("  Discovery ".to_owned());
+        }
+        let dv = viewport(vec![note, elem("r", ElementStyle::default())]);
+        let lone = style_scope_for(&[eid("n")], &els(&dv)).and_then(|m| m.lone);
+        assert_eq!(
+            lone,
+            Some(crate::ui::panel::Lone {
+                kind: ElementKind::Sticky,
+                text: "Discovery".to_owned(),
+            })
+        );
+        let rect = style_scope_for(&[eid("r")], &els(&dv)).and_then(|m| m.lone);
+        assert_eq!(
+            rect.map(|l| (l.kind, l.text)),
+            Some((ElementKind::Shape(ShapeKind::Rect), String::new()))
+        );
+        let both = style_scope_for(&[eid("n"), eid("r")], &els(&dv)).expect("a model");
+        assert_eq!(both.lone, None);
     }
 }

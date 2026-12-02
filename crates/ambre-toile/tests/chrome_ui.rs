@@ -154,14 +154,45 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         panel_deck(),
         RwSignal::new(None),
         board,
+        Callback::new(move |id| ran.set(Some(id))),
     );
     leptos::task::tick().await;
+    // `CHROME-562`: the Grid row names the dots and the unit, and a pick of
+    // None runs the grid command of the status bar.
+    let grid_marker =
+        ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::GRID).marker();
+    let grid_row = panel
+        .query_selector(&format!("[data-reach=\"{grid_marker}\"]"))
+        .unwrap()
+        .expect("the board section shows the grid");
+    assert!(
+        grid_row.text_content().unwrap_or_default().contains("None"),
+        "a hidden grid reads None"
+    );
+    ran.set(None);
+    let dots = grid_row.query_selector_all(".ambre-select-option").unwrap();
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&dots.item(0).unwrap())
+        .unwrap()
+        .click();
+    assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::GRID));
+    // `CHROME-562`: the Snap row reads Off, and a pick of On writes the
+    // snap of the board.
+    let snap_marker =
+        ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::SNAP).marker();
     let snap = panel
-        .query_selector("[aria-label=\"Snap to grid\"]")
+        .query_selector(&format!(
+            "[data-reach=\"{snap_marker}\"] .ambre-select-trigger"
+        ))
         .unwrap()
         .expect("the board section shows the snap");
-    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
-    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&snap)
+    assert!(snap.text_content().unwrap_or_default().contains("Off"));
+    let options = panel
+        .query_selector(&format!("[data-reach=\"{snap_marker}\"]"))
+        .unwrap()
+        .unwrap()
+        .query_selector_all(".ambre-select-option")
+        .unwrap();
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&options.item(0).unwrap())
         .unwrap()
         .click();
     assert_eq!(
@@ -173,34 +204,41 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         ..BoardLook::default()
     });
     leptos::task::tick().await;
-    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
-    // `TOILE-UI-430`: the ground of the theme, then the six tints, in the
-    // shared list. The board's own is selected, and a pick writes another.
-    let rows = panel.query_selector_all(".ambre-select-option").unwrap();
-    assert_eq!(rows.length(), 7);
-    let selected = |i| {
-        rows.item(i)
+    assert!(snap.text_content().unwrap_or_default().contains("On"));
+    // `CHROME-562`, `TOILE-UI-430`: three swatches, the ground of the theme,
+    // white and the ink. The board's own is pressed, and a press writes another.
+    let ground_marker =
+        ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::BACKGROUND).marker();
+    let swatches = panel
+        .query_selector(&format!("[data-reach=\"{ground_marker}\"]"))
+        .unwrap()
+        .expect("the background row")
+        .query_selector_all(".ambre-swatch")
+        .unwrap();
+    assert_eq!(swatches.length(), 3);
+    let pressed = |i| {
+        swatches
+            .item(i)
             .and_then(|n| leptos::wasm_bindgen::JsCast::dyn_into::<web_sys::Element>(n).ok())
-            .and_then(|e| e.get_attribute("aria-selected"))
+            .and_then(|e| e.get_attribute("aria-pressed"))
     };
     assert_eq!(
-        selected(0).as_deref(),
+        pressed(0).as_deref(),
         Some("true"),
         "a new board lies on the theme"
     );
-    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&rows.item(3).unwrap())
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&swatches.item(2).unwrap())
         .unwrap()
         .click();
-    let (_, tint) = ambre_toile::ui::grid::TINTS[2];
-    let ground = ambre_toile::message::BoardGround::Tint(tint);
+    let ground = ambre_toile::ui::grid::GROUNDS[2].ground;
     assert_eq!(board.get_untracked().asked, Some(BoardEdit::Ground(ground)));
     board.set(BoardLook {
         ground,
         ..BoardLook::default()
     });
     leptos::task::tick().await;
-    assert_eq!(selected(0).as_deref(), Some("false"));
-    assert_eq!(selected(3).as_deref(), Some("true"));
+    assert_eq!(pressed(0).as_deref(), Some("false"));
+    assert_eq!(pressed(2).as_deref(), Some("true"));
     panel.remove();
 }
 
@@ -800,8 +838,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[data-reach^=\"command:\"] > [role=\"tooltip\"]")
             .unwrap()
             .length(),
-        4,
-        "duplicate, delete, lock and unlock each name themselves"
+        6,
+        "the text, duplicate, bring to front, lock, unlock and delete each name themselves"
     );
     toolbar.remove();
 }
@@ -1725,6 +1763,7 @@ fn styled(kind: ambre_toile::ui::style::Styled) -> StyleModel {
         mixed: Default::default(),
         kind,
         placement: None,
+        lone: None,
     }
 }
 
@@ -1772,6 +1811,7 @@ fn mount_toile_panel_with(
         deck,
         place,
         RwSignal::new(ambre_toile::ui::grid::BoardLook::default()),
+        Callback::new(|_| {}),
     )
 }
 
@@ -1782,6 +1822,7 @@ fn mount_toile_panel_full(
     deck: ambre_toile::chrome::DeckSignals,
     place: RwSignal<Option<ambre_toile::ui::panel::PlaceEdit>>,
     board: RwSignal<ambre_toile::ui::grid::BoardLook>,
+    on_command: Callback<StaticKey<Commands>>,
 ) -> web_sys::Element {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     let model = RwSignal::new(model);
@@ -1789,7 +1830,7 @@ fn mount_toile_panel_full(
     let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
         model,
         scope,
-        on_command: Callback::new(|_| {}),
+        on_command,
         restyle: RwSignal::new(None),
         place,
         board,
@@ -1900,43 +1941,297 @@ async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
         PlaceField::Width(ambre_core::Px::<ambre_core::Board>::new(40.0))
     );
 
-    // `CHROME-252`: the fill and the stroke lay out inline swatches, then the
-    // custom-colour button.
-    for id in [panel::FILL, panel::STROKE] {
-        let marker = ambre_chrome::commands::Reach::Property(id).marker();
-        let field = root
-            .query_selector(&format!(".ambre-kit-colour[data-reach=\"{marker}\"]"))
+    root.remove();
+}
+
+/// `CHROME-564`: under the shell stylesheet, the place and the size take
+/// four columns on one line. Each is a label over a field with no step.
+#[wasm_bindgen_test]
+async fn the_position_section_lays_out_four_columns() {
+    use ambre_toile::ui::panel::Placement;
+    let sheet = with_shell_stylesheet();
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.placement = Some(Placement {
+        id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
+        frame: kurbo::Rect::new(240.0, 120.0, 460.0, 240.0),
+        rotation: ambre_core::Radians::ZERO,
+    });
+    let root = mount_toile_panel_with(
+        Some(model),
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+    );
+    settle().await;
+    let columns = root
+        .query_selector_all(".toile-place > .toile-mini")
+        .unwrap();
+    assert_eq!(columns.length(), 4);
+    let el = |i| {
+        columns
+            .item(i)
             .unwrap()
-            .expect("the colour field");
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+    };
+    let top = el(0).get_bounding_client_rect().top();
+    let mut left = f64::MIN;
+    for i in 0..4 {
+        let rect = el(i).get_bounding_client_rect();
+        assert!((rect.top() - top).abs() < 0.5, "column {i} on the line");
+        assert!(rect.left() > left, "column {i} after the last");
+        left = rect.left();
+        let label = el(i)
+            .query_selector("span")
+            .unwrap()
+            .unwrap()
+            .get_bounding_client_rect();
+        let field = el(i)
+            .query_selector(".ambre-stepper")
+            .unwrap()
+            .unwrap()
+            .get_bounding_client_rect();
         assert!(
-            field.query_selector_all(".ambre-swatch").unwrap().length() >= 2,
-            "{id:?}"
-        );
-        assert!(
-            field
-                .query_selector("button[aria-haspopup], .ambre-icon-button, button")
-                .unwrap()
-                .is_some()
+            label.bottom() <= field.top() + 0.5,
+            "the label over the field"
         );
     }
-    // `CHROME-250`: an arrange row names its command and its chord, and the
-    // link is one compact row of icon buttons.
-    let duplicate = ambre_chrome::commands::Reach::Command(menu::DUPLICATE).marker();
-    assert!(
-        root.query_selector(&format!(
-            ".ambre-kit-command[data-reach=\"{duplicate}\"] .ambre-kbd"
-        ))
-        .unwrap()
-        .is_some(),
-        "duplicate names its chord"
-    );
-    let link = ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::LINK_SET).marker();
-    assert!(
-        root.query_selector(&format!(".ambre-kit-command[data-reach=\"{link}\"]"))
+    assert_eq!(
+        columns
+            .item(0)
             .unwrap()
-            .is_none(),
-        "the link is no full-width row"
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+            .query_selector("input")
+            .unwrap()
+            .unwrap()
+            .dyn_into::<web_sys::HtmlInputElement>()
+            .unwrap()
+            .value(),
+        "240"
     );
+    let steps = root
+        .query_selector_all(".toile-place .ambre-stepper-step, .toile-place .ambre-stepper-unit")
+        .unwrap();
+    for i in 0..steps.length() {
+        let step = steps
+            .item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap();
+        assert_eq!(
+            step.get_bounding_client_rect().width(),
+            0.0,
+            "no step and no unit"
+        );
+    }
+    root.remove();
+    sheet.remove();
+}
+
+/// The markers of the controls under `selector`, in document order.
+fn markers_in(root: &web_sys::Element, selector: &str) -> Vec<String> {
+    root.query_selector(selector)
+        .unwrap()
+        .map(|el| ambre_chrome::reach_markers(&el))
+        .unwrap_or_default()
+}
+
+/// The index of the first marker that names `reach`, if any.
+fn place_of(markers: &[String], reach: ambre_chrome::commands::Reach) -> Option<usize> {
+    markers.iter().position(|m| reach.matches_marker(m))
+}
+
+/// The panel of a lone rectangle, or of two shapes with `pair`.
+fn mount_rectangle(count: u32) -> web_sys::Element {
+    use ambre_toile::ui::panel::{Lone, Placement};
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    if count == 1 {
+        model.placement = Some(Placement {
+            id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
+            frame: kurbo::Rect::new(240.0, 120.0, 460.0, 240.0),
+            rotation: ambre_core::Radians::ZERO,
+        });
+        model.lone = Some(Lone {
+            kind: ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect),
+            text: String::new(),
+        });
+    }
+    mount_toile_panel_on(
+        Some(model),
+        CtxScope {
+            site: ClickSite::Selection,
+            count: Count::<Elements>::new(count),
+            locks: LockMix::Unlocked,
+            ..Default::default()
+        },
+    )
+}
+
+/// `CHROME-563`, `CHROME-565`, `CHROME-567`, `CHROME-568`, `CHROME-570` to
+/// `CHROME-572`: the sections of a rectangle follow the mockup, and keep the
+/// differences their rows name.
+#[wasm_bindgen_test]
+async fn the_shape_sections_follow_the_mockup() {
+    use ambre_chrome::commands::Reach;
+    use ambre_toile::ui::panel;
+    let root = mount_rectangle(1);
+    leptos::task::tick().await;
+    assert_eq!(
+        root.query_selector(".ambre-ctx-title")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap(),
+        "Rectangle"
+    );
+    let section = |key: StaticKey<ambre_core::PanelSections>| {
+        format!(".ambre-ctx-section[data-section=\"{}\"]", key.as_str())
+    };
+    let labels = |key| {
+        let host = root
+            .query_selector(&section(key))
+            .unwrap()
+            .expect("the section");
+        let list = host.query_selector_all(".ambre-kit-label").unwrap();
+        (0..list.length())
+            .map(|i| list.item(i).unwrap().text_content().unwrap_or_default())
+            .collect::<Vec<_>>()
+    };
+    // The appearance: four swatches of the fill and no picker, then the
+    // width and the colour of the stroke, then the corners.
+    assert_eq!(
+        labels(panel::SHAPE),
+        ["Fill", "Stroke", "Corners", "Opacity"]
+    );
+    let fill = Reach::Property(panel::FILL).marker();
+    let fill = root
+        .query_selector(&format!("[data-reach=\"{fill}\"]"))
+        .unwrap()
+        .expect("the fill");
+    assert_eq!(
+        fill.query_selector_all(".ambre-swatch").unwrap().length(),
+        4
+    );
+    assert_eq!(
+        fill.query_selector_all("button").unwrap().length(),
+        4,
+        "no picker"
+    );
+    let shape = markers_in(&root, &section(panel::SHAPE));
+    let width = place_of(&shape, Reach::Property(panel::STROKE_WIDTH)).expect("the width");
+    let stroke = place_of(&shape, Reach::Property(panel::STROKE)).expect("the stroke colour");
+    let corners = place_of(&shape, Reach::Property(panel::CORNERS)).expect("the corners");
+    assert!(width < stroke && stroke < corners, "{shape:?}");
+    assert!(place_of(&shape, Reach::Property(panel::OPACITY)).is_some());
+    // The text: the family and the size, the colour, the style, then the
+    // row that opens the text. No control aligns.
+    let text = markers_in(&root, &section(panel::TEXT));
+    for id in [
+        panel::FONT,
+        panel::SIZE,
+        panel::TEXT_COLOUR,
+        panel::BOLD,
+        panel::ITALIC,
+        panel::UNDERLINE,
+        panel::STRIKETHROUGH,
+    ] {
+        assert!(place_of(&text, Reach::Property(id)).is_some(), "{id:?}");
+    }
+    assert!(
+        text.last()
+            .is_some_and(|m| Reach::Command(menu::EDIT_TEXT).matches_marker(m)),
+        "{text:?}"
+    );
+    assert_eq!(labels(panel::TEXT), ["Font", "Colour", "Style"]);
+    // The arrangement: the rows of the mockup in order, each with its chord,
+    // then what the menu adds. A lone shape shows no Group.
+    let arrange = markers_in(&root, &section(panel::ARRANGE));
+    let order: Vec<usize> = [
+        menu::DUPLICATE,
+        menu::DELETE,
+        menu::BRING_FRONT,
+        menu::SEND_BACK,
+        menu::LOCK,
+    ]
+    .into_iter()
+    .map(|id| place_of(&arrange, Reach::Command(id)).expect("a row"))
+    .collect();
+    assert_eq!(order, [0, 1, 2, 3, 4], "{arrange:?}");
+    assert_eq!(place_of(&arrange, Reach::Command(menu::GROUP)), None);
+    for id in [
+        menu::DUPLICATE,
+        menu::DELETE,
+        menu::BRING_FRONT,
+        menu::SEND_BACK,
+        menu::LOCK,
+    ] {
+        let marker = Reach::Command(id).marker();
+        assert!(
+            root.query_selector(&format!(
+                ".ambre-kit-command[data-reach=\"{marker}\"] .ambre-kbd"
+            ))
+            .unwrap()
+            .is_some(),
+            "{id:?} names its chord"
+        );
+    }
+    root.remove();
+
+    let pair = mount_rectangle(2);
+    leptos::task::tick().await;
+    let arrange = markers_in(&pair, &section(panel::ARRANGE));
+    assert_eq!(
+        place_of(&arrange, Reach::Command(menu::GROUP)),
+        Some(4),
+        "{arrange:?}"
+    );
+    pair.remove();
+}
+
+/// `CHROME-560`: with nothing selected the panel reads the board of the
+/// mockup: its head, the board section of three rows, then the frames.
+#[wasm_bindgen_test]
+async fn the_board_panel_reads_the_board_of_the_mockup() {
+    let root = mount_toile_panel_on(None, CtxScope::default());
+    leptos::task::tick().await;
+    let text = |sel: &str| {
+        root.query_selector(sel)
+            .unwrap()
+            .and_then(|e| e.text_content())
+            .unwrap_or_default()
+    };
+    assert_eq!(text(".ambre-ctx-title"), "Board");
+    assert_eq!(text(".ambre-ctx-subtitle"), "nothing selected");
+    let sections = root.query_selector_all(".ambre-ctx-section").unwrap();
+    let keys: Vec<String> = (0..sections.length())
+        .map(|i| {
+            sections
+                .item(i)
+                .unwrap()
+                .dyn_into::<web_sys::Element>()
+                .unwrap()
+                .get_attribute("data-section")
+                .unwrap_or_default()
+        })
+        .collect();
+    assert_eq!(keys, ["toile.board", "toile.frames"]);
+    // `CHROME-574`: the header repeats the label of the board section.
+    assert_eq!(
+        ambre_chrome::repeated_title(&root).as_deref(),
+        Some("Board")
+    );
+    let labels = root
+        .query_selector(".ambre-ctx-section[data-section=\"toile.board\"]")
+        .unwrap()
+        .unwrap()
+        .query_selector_all(".ambre-kit-label")
+        .unwrap();
+    let labels: Vec<String> = (0..labels.length())
+        .map(|i| labels.item(i).unwrap().text_content().unwrap_or_default())
+        .collect();
+    assert_eq!(labels, ["Background", "Grid", "Snap"]);
+    assert!(text(".ambre-ctx-section[data-section=\"toile.board\"]").contains("Dots \u{b7} 20 px"));
     root.remove();
 }
 
@@ -1955,7 +2250,7 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
             .unwrap()
             .text_content()
             .unwrap(),
-        "Document"
+        "Board"
     );
     // The subtitle reads the view state: nothing selected (`CHROME-241`).
     let subtitle = |root: &web_sys::Element| {
@@ -1965,13 +2260,15 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
             .unwrap_or_default()
     };
     assert_eq!(subtitle(&board), "nothing selected");
-    assert_eq!(ambre_chrome::repeated_title(&board), None);
     assert_eq!(ambre_chrome::native_controls(&board), Vec::<String>::new());
     let markers = ambre_chrome::reach_markers(&board);
     assert!(
-        markers.first().is_some_and(
-            |m| ambre_chrome::commands::Reach::Command(menu::SELECT_ALL).matches_marker(m)
-        ),
+        markers
+            .first()
+            .is_some_and(|m| ambre_chrome::commands::Reach::Property(
+                ambre_toile::ui::panel::BACKGROUND
+            )
+            .matches_marker(m)),
         "{markers:?}"
     );
     // Find has no control in the board section: the palette and its chord
@@ -1983,25 +2280,10 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
     );
     board.remove();
 
-    // The link of an element sits in its shape section, out of the arrangement.
     let shape = mount_toile_panel(Some(styled(Styled::Elements)));
     leptos::task::tick().await;
     assert_eq!(subtitle(&shape), "3 elements");
-    for (id, section) in [
-        (ambre_toile::ui::menu_bar::LINK_SET, panel::SHAPE),
-        (ambre_toile::ui::menu_bar::LINK_CLEAR, panel::SHAPE),
-    ] {
-        let reach = ambre_chrome::commands::Reach::Command(id).marker();
-        let host = shape
-            .query_selector(&format!("[data-reach=\"{reach}\"]"))
-            .unwrap()
-            .expect("the link control")
-            .closest(".ambre-ctx-section")
-            .unwrap()
-            .expect("in a section")
-            .get_attribute("data-section");
-        assert_eq!(host.as_deref(), Some(section.as_str()), "{id:?}");
-    }
+    assert_eq!(ambre_chrome::repeated_title(&shape), None);
     shape.remove();
 
     for (kind, model) in [
@@ -2082,14 +2364,32 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
     for (marker, entry) in shown.iter().zip(PanelKind::Shape.bar()) {
         assert!(entry.matches_marker(marker), "{marker} is {entry:?}");
     }
+    // `CHROME-566`: the separator falls between the text and duplicate.
+    let bar = toolbar
+        .query_selector(".ambre-selbar")
+        .unwrap()
+        .expect("the bar");
+    let children = bar.children();
+    let sep = (0..children.length())
+        .find(|&i| {
+            children
+                .item(i)
+                .is_some_and(|c| c.class_list().contains("ambre-selbar-sep"))
+        })
+        .expect("a separator");
+    let before = (0..sep)
+        .filter_map(|i| children.item(i))
+        .map(|c| ambre_chrome::reach_markers(&c).len() + usize::from(c.has_attribute("data-reach")))
+        .sum::<usize>();
+    assert_eq!(before, ambre_toile::ui::panel::BAR_STYLE, "{shown:?}");
     toolbar.remove();
 }
 
-/// `CHROME-186`: the Fill and Text colour triggers of the board bar take
+/// `CHROME-186`: the Fill and Stroke triggers of the board bar take
 /// their names from the property registry, as the context panel does.
 #[wasm_bindgen_test]
 async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry() {
-    use ambre_toile::ui::panel::{FILL, TEXT_COLOUR, property};
+    use ambre_toile::ui::panel::{FILL, STROKE, property};
     use ambre_toile::ui::style::Styled;
     let bar = RwSignal::new(Some(FloatBar {
         at: css_point(40.0, 20.0),
@@ -2106,7 +2406,7 @@ async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry
         }
     });
     leptos::task::tick().await;
-    for id in [FILL, TEXT_COLOUR] {
+    for id in [FILL, STROKE] {
         let marker = ambre_commands::Reach::Property(id).marker();
         let trigger = toolbar
             .query_selector(&format!("[data-reach=\"{marker}\"] button"))

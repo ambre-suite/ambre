@@ -47,6 +47,13 @@ const NO_FRAME_HOLDS: ambre_commands::TitleWords = ambre_commands::words!(
     "The selection is in no frame, so nothing was removed.",
     "La s\u{e9}lection n'est dans aucun cadre\u{a0}: rien n'a \u{e9}t\u{e9} retir\u{e9}."
 );
+/// What the user is told when the Text entry finds no text to open: only a
+/// note and a text hold one (`CHROME-566`).
+#[cfg(any(test, target_arch = "wasm32"))]
+const NO_TEXT_HERE: ambre_commands::TitleWords = ambre_commands::words!(
+    "Only a note or a text holds text to edit.",
+    "Seuls une note ou un texte ont un texte \u{e0} modifier."
+);
 /// What the user is told when a fit to the selection has nothing to fit
 /// (`TOILE-UI-160`).
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -856,7 +863,7 @@ impl ToileView {
             busy_pub,
             notices,
             from_logic,
-            cam: ViewportTransform::new(ambre_draw::Size::new(
+            cam: ViewportTransform::opening(ambre_draw::Size::new(
                 canvas_width.get(),
                 canvas_height.get(),
             )),
@@ -2351,6 +2358,7 @@ impl ToileView {
     /// this user.
     pub fn board_look(&self) -> super::grid::BoardLook {
         super::grid::BoardLook {
+            unit: self.display.grid_unit,
             snap: self.display.snap,
             grid: self.grid,
             ground: self.display.ground,
@@ -3005,6 +3013,12 @@ impl ToileView {
             self.select_all();
             return;
         }
+        if id == super::menu::EDIT_TEXT {
+            if !self.edit_text() {
+                self.notices.publish(ambre_commands::shown(&NO_TEXT_HERE));
+            }
+            return;
+        }
         if id == super::menu::PASTE {
             // Menu paste uses the in-memory same-session blob; a cross-tab paste
             // still rides the native Ctrl+V `paste` DOM event
@@ -3349,6 +3363,16 @@ impl ToileView {
                 // Local select-all over every displayed element (connectors are
                 // selected with their endpoints, not directly).
                 Key::Char(KeyChar::A) => self.select_all(),
+                // The chords the arrange rows of the panel name (`CHROME-573`).
+                Key::Char(c) if c == KeyChar::new(']') && !self.selection.is_empty() => {
+                    self.run_chord(super::menu::BRING_FRONT);
+                }
+                Key::Char(c) if c == KeyChar::new('[') && !self.selection.is_empty() => {
+                    self.run_chord(super::menu::SEND_BACK);
+                }
+                Key::Char(KeyChar::L) if shift && !self.selection.is_empty() => {
+                    self.run_chord(super::menu::LOCK);
+                }
                 _ => return Consumed::No,
             }
             self.needs_full = true;
@@ -3375,6 +3399,15 @@ impl ToileView {
             self.open_editor(id);
             self.push_intent(EditIntent::SelectAll);
             return Consumed::No;
+        }
+        // Enter opens the text of the lone note or text and keeps its body,
+        // as the Text entry of the context bar does (`CHROME-566`).
+        if key == Key::Enter && mods == ModifierKeys::NONE {
+            return if self.edit_text() {
+                Consumed::Yes
+            } else {
+                Consumed::No
+            };
         }
         match key {
             Key::Space => {
@@ -3686,6 +3719,26 @@ impl ToileView {
     /// The single selected Sticky / Text element, if the selection is exactly one
     /// such element (the target of type-to-edit, `toile-text-editing`). `None` for
     /// an empty, multi, or non-text selection.
+    /// Run the command a chord of the panel names, as a press of its row
+    /// does (`CHROME-573`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    fn run_chord(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
+        self.apply_menu_command(id);
+    }
+    #[cfg(not(any(test, target_arch = "wasm32")))]
+    fn run_chord(&mut self, _id: ambre_core::StaticKey<ambre_core::Commands>) {}
+
+    /// Open the inline editor on the lone selected note or text, its body
+    /// kept. Answers whether an editor opened (`CHROME-566`).
+    fn edit_text(&mut self) -> bool {
+        let Some(id) = self.single_editable_selection() else {
+            return false;
+        };
+        self.open_editor(id);
+        self.needs_full = true;
+        true
+    }
+
     fn single_editable_selection(&self) -> Option<Id<Element>> {
         let [id] = self.selection.as_slice() else {
             return None;
