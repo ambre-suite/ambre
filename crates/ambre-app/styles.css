@@ -5769,10 +5769,13 @@ body {
     flex-direction: row;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--success) 14%, var(--surface));
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6);
+    border: 1px solid var(--success);
+    border-radius: var(--radius-lg);
+    background: var(--success);
+    color: var(--on-accent);
+    font-size: var(--font-small);
+    font-weight: 600;
     box-shadow: var(--shadow-high);
     touch-action: none;
 }
@@ -5791,26 +5794,32 @@ body {
     padding: 0;
     border: 0;
     background: none;
-    color: var(--success);
+    color: inherit;
     font: inherit;
-    font-weight: 600;
     cursor: grab;
 }
 
 .murmure-float-channel {
-    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
 }
 
 .murmure-float-clock {
-    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    opacity: 0.9;
     font-variant-numeric: tabular-nums;
-    font-weight: 400;
+    font-weight: 500;
 }
 
 /* The faces are a button: a press opens the mini video (`MURMURE-699`). */
 .murmure-float-faces {
     display: inline-flex;
     align-items: center;
+    margin-left: auto;
     padding: 0 0 0 var(--space-3);
     border: 0;
     border-radius: var(--radius-full);
@@ -5825,18 +5834,20 @@ body {
     display: none;
 }
 
+/* Each face is an avatar on the identity colour of its member. The ring in
+   the success colour marks who speaks (`MURMURE-796`). */
 .murmure-float-face {
-    display: inline-grid;
-    place-items: center;
+    box-sizing: border-box;
     width: 24px;
     height: 24px;
     margin-left: calc(-1 * var(--space-3));
-    border: 2px solid var(--surface);
-    border-radius: 50%;
-    background: var(--surface-2);
-    color: var(--text);
+    border: 2px solid var(--success);
     font-size: var(--font-xs);
     font-weight: 700;
+}
+
+.murmure-float-face[data-voice="speaks"] {
+    box-shadow: 0 0 0 2px var(--on-accent);
 }
 
 .murmure-float-controls,
@@ -5846,15 +5857,83 @@ body {
     gap: var(--space-2);
 }
 
+/* The pill draws its controls as tinted squares on its green ground. */
+.murmure-float-controls .ambre-icon-button {
+    width: 30px;
+    height: 30px;
+    border-color: transparent;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+    color: var(--on-accent);
+}
+
 /* The pill keeps mute and hang up alone (`MURMURE-697`). */
 .murmure-float-wide {
     display: none;
 }
 
 .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {
-    margin-left: auto;
+    border-color: var(--error);
     background: var(--error);
     color: var(--on-accent);
+}
+
+/* The follow banner, over the top of the content while the member follows a
+   presenter (`MURMURE-797`). It wears the mention ink, apart from the green
+   of the call; the face beside the name keeps the identity colour of the
+   presenter. */
+.murmure-follow {
+    position: fixed;
+    z-index: 30;
+    /* Under the call pill, which takes 44px under the header. */
+    top: calc(var(--header-h) + 56px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    max-width: calc(100vw - 2 * var(--space-6));
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--mention);
+    color: var(--on-accent);
+    font-size: var(--font-small);
+    white-space: nowrap;
+    box-shadow: var(--shadow-mid);
+}
+
+.murmure-follow-slot {
+    display: contents;
+}
+
+.murmure-follow-face {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--on-accent);
+    font-size: var(--font-xs);
+}
+
+.murmure-follow-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.murmure-follow-stop {
+    flex: none;
+    padding: var(--space-1) var(--space-5);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--on-accent) 18%, transparent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.murmure-follow-stop:focus-visible {
+    outline: var(--focus-width) solid var(--on-accent);
+    outline-offset: var(--focus-offset);
 }
 
 /* The bar of tabs of the phone list (`MURMURE-715`), on the list alone:
@@ -5895,10 +5974,20 @@ body {
         left: auto;
         flex-direction: column;
         align-items: stretch;
-        width: 260px;
-        padding: var(--space-3);
+        gap: 0;
+        width: 248px;
+        padding: 0;
+        overflow: hidden;
+        border-color: var(--border);
         border-radius: var(--radius-lg);
         background: var(--surface);
+        color: var(--text);
+        font-weight: 400;
+    }
+
+    /* Over the phone width, the banner sits under the channel bar. */
+    .murmure-follow {
+        top: calc(var(--header-h) + var(--commandbar-h) + var(--space-5));
     }
 
     .murmure-call-float[data-corner="top-left"] {
@@ -5918,16 +6007,88 @@ body {
         left: var(--space-6);
     }
 
+    /* The grip names the channel and the time, as the mockup draws it
+       (`MURMURE-796`). */
     .murmure-float-grip {
         flex: none;
+        padding: var(--space-4) var(--space-5) var(--space-3) var(--space-6);
+    }
+
+    .murmure-float-channel {
+        gap: var(--space-2);
+        color: var(--text);
+        font-weight: 650;
+    }
+
+    .murmure-float-hash {
+        color: var(--text-faint);
+    }
+
+    /* The time in the call reads in the success colour after a live dot
+       (`MURMURE-796`). */
+    .murmure-float-clock {
+        opacity: 1;
+        color: var(--success);
+        font-weight: 600;
+    }
+
+    .murmure-float-clock::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--success);
+        animation: ambre-sync-pulse 1.6s infinite;
     }
 
     .murmure-float-wide {
         display: flex;
+        gap: var(--space-1);
     }
 
     .murmure-float-faces {
         align-self: flex-start;
+        margin-left: 0;
+        gap: var(--space-3);
+        padding: var(--space-1) var(--space-6) var(--space-4);
+    }
+
+    .murmure-float-face {
+        width: 34px;
+        height: 34px;
+        margin-left: 0;
+        border: 0;
+        font-size: var(--font-xs);
+        font-weight: 600;
+        transition: box-shadow 0.2s;
+    }
+
+    .murmure-float-face[data-voice="speaks"] {
+        box-shadow: 0 0 0 2.5px var(--surface), 0 0 0 4.5px var(--success);
+    }
+
+    /* The controls sit under a rule, ghost icons and a red hang up at the end,
+       inside the bubble alone: the header keeps its own look. */
+    .murmure-float-controls {
+        gap: var(--space-1);
+        padding: var(--space-3) var(--space-4) var(--space-4);
+        border-top: 1px solid var(--border);
+    }
+
+    .murmure-float-controls .ambre-icon-button {
+        border-radius: var(--radius-md);
+        background: transparent;
+        color: var(--text-dim);
+    }
+
+    .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {
+        width: auto;
+        margin-left: auto;
+        height: 28px;
+        padding: 0 var(--space-5);
+        border-color: var(--error);
+        background: var(--error);
+        color: var(--on-accent);
     }
 
     /* An open bubble paints no background of its own: each row paints its
@@ -5947,17 +6108,8 @@ body {
         background: var(--surface);
     }
 
-    .murmure-call-float[data-mini] > .murmure-float-grip {
-        padding: var(--space-3) var(--space-3) var(--space-2);
-    }
-
     .murmure-call-float[data-mini] > .murmure-float-faces {
-        padding: 0 var(--space-3) var(--space-2) calc(2 * var(--space-3));
         border-radius: 0;
-    }
-
-    .murmure-call-float[data-mini] > .murmure-float-controls {
-        padding: var(--space-2) var(--space-3) var(--space-3);
     }
 
     /* The ring of the faces stays inside their row, off the box below. */
