@@ -145,7 +145,14 @@ leptos_router = { version = "0.8", default-features = false }
 # embedded in the WASM bundle (one <Icon icon=.../> -> one inlined <svg>).
 leptos_icons = { version = "0.7" }
 icondata     = { version = "0.7" }
-wgpu    = { version = "28.0", features = ["webgl"] }
+# No default feature: the client drives two browser backends alone, WebGL2 by
+# default and WebGPU behind `?webgpu` (`ambre-canvas/src/host.rs`). No native
+# backend and no `parking_lot`. The shaders reach wgpu as naga IR that
+# `ambre-canvas` builds, so no WGSL front end links (`ambre-spec-budgets.md`
+# section 5). The WebGPU backend writes that IR back to WGSL for the browser.
+wgpu    = { version = "28.0", default-features = false, features = ["webgl", "webgpu", "naga-ir", "std"] }
+# The shader IR of `ambre-canvas`: the version wgpu links, so one copy builds.
+naga    = "28.0"
 # 0.10, not 0.12: it reads fonts through the skrifa 0.42 and read-fonts 0.39
 # that krilla links, so Main carries one copy of each (`deny.toml` holds it).
 parley  = "0.10"
@@ -307,8 +314,10 @@ futures-channel = "0.3"
 # Compression
 ruzstd = "0.9"
 
-# CRDT
-loro = "1.10"
+# CRDT. No default feature: the `counter` container weighs on Main, and no
+# schema writes one. A counter a foreign peer writes imports as an unknown
+# container (`ambre-spec-budgets.md` section 5).
+loro = { version = "1.10", default-features = false }
 
 # Text: word and grapheme boundaries (UAX #29), budgeted in
 # `ambre-spec-budgets.md section 5`.

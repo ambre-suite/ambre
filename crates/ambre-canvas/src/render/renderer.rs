@@ -406,7 +406,7 @@ impl QuadRenderer {
         //    -- both are the same here, so a single pipeline works). --
         let quad_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("solid"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("solid.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::solid())),
         });
         let quad_pl_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("quad_pl"),
@@ -449,7 +449,7 @@ impl QuadRenderer {
         // -- Glyph pipeline --
         let glyph_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("glyph"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("glyph.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::glyph())),
         });
         let atlas_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("atlas_bgl"),
@@ -520,7 +520,9 @@ impl QuadRenderer {
         // sampled RGBA texel directly instead of tinting a coverage mask).
         let color_glyph_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("color_glyph"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("color_glyph.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(
+                super::shader_ir::color_glyph(),
+            )),
         });
         let color_glyph_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("color_glyph"),
@@ -562,7 +564,7 @@ impl QuadRenderer {
         // -- Blit pipeline (samples persistent cells offscreen onto swapchain) --
         let blit_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("blit"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("blit.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::blit())),
         });
         let blit_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("blit_bgl"),
@@ -666,7 +668,7 @@ impl QuadRenderer {
         // trilinear here because a picture is minified and a glyph never is.
         let image_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("image"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("image.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::image())),
         });
         let image_pl_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("image_pl"),

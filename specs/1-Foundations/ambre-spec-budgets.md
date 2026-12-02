@@ -1217,6 +1217,40 @@
   third cut, dead code elsewhere in the module, was not found: `twiggy diff` against
   `origin/main` names no other crate past 7 KB.
 
+* **Three dependency cuts took Main to 10 972 614 raw bytes on 2026-12-02.** Each cut was
+  measured alone, over the cuts kept before it. The figures are `just size` on the session
+  container, against the branch base `21dad01`. The shares are `twiggy top` and
+  `twiggy dominators` on a build with `CARGO_PROFILE_WASM_RELEASE_STRIP=none`, which keeps the
+  name section. Sync links neither loro nor wgpu, and read 1 347 243 raw and 407 009 brotli bytes
+  in every build. No ceiling moved.
+
+| Build | Main raw | Change | Main brotli | Change | Verdict |
+|---|---|---|---|---|---|
+| the base `21dad01` | 11 163 341 | -- | 3 008 656 | -- | before the story |
+| cut 1: loro with no default feature, so no `counter` container | 11 150 106 | -13 235 | 3 005 108 | -3 548 | kept |
+| cut 2: wgpu with `webgl`, `webgpu`, `wgsl` and `std` alone | 11 149 935 | -171 | 3 005 801 | +693 | kept: cut 3 needs it |
+| cut 3: the shaders as naga IR, with no WGSL front end | 10 972 614 | -177 321 | 2 952 435 | -53 366 | kept |
+
+* **Cut 1 changes no document.** No schema writes a counter container. Loro reads a counter that
+  a foreign peer writes as an unknown container. The frozen and current fixtures load through
+  `just fixtures-check`. Two history tests write a counter, so the crates of those tests turn the
+  feature on as a dev-dependency alone.
+* **Cut 2 holds no weight of its own.** The native backends were already out of the wasm target,
+  and loro still links `parking_lot`. The default features also named `wgsl`, so cut 3 needs the
+  explicit list.
+* **Cut 3 removes the WGSL front end.** `naga::front::wgsl::parse_str` retained 185 048 bytes of
+  code on the build of cut 2. The `naga-ir` feature of wgpu adds the WGSL writer of naga, because
+  the WebGPU backend hands the browser WGSL text. That writer and its path cost 43 610 bytes of
+  code. `src/shaders.rs` of `ambre-canvas` parses the shaders on the host, and writes the Rust that
+  builds the same IR (`CANVAS-100`).
+* **WebGPU alone would take about 1.1 MB raw off Main, not measured by a build.** The drop of
+  WebGL2 is a decision of the owner, and stays out of this story. The build of cut 3 reads these
+  bytes of code: naga 576 783, `wgpu-core` 278 730 and `wgpu-hal` 113 010. `glow` reads 9 430,
+  and the `wgpu-core` half of `wgpu` 95 561. The sum is 1 073 514 bytes, about 9.8 % of Main.
+* **The generic code widens the WebGPU estimate.** The code that names those crates in a generic
+  weighs 1 209 098 bytes with that half of `wgpu`. At the brotli ratio of Main, 0.269, the range
+  reads about 289 KB to 325 KB of brotli.
+
 **The Main instance, per contribution.** Estimates, and why the lazy-loading rule above exists.
 
 | Contribution | Estimated raw | Estimated gzip | Notes |

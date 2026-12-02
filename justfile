@@ -29,7 +29,7 @@ default:
 # Lint (native): fmt + clippy with warnings denied.
 lint:
     cargo fmt --all --check
-    cargo clippy --workspace --all-targets --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-server/db,ambre-server/test-helpers,ambre-canvas/tokens,ambre-sync/fuzz,ambre-prose/fuzz,ambre-belt/browser -- -D warnings
+    cargo clippy --workspace --all-targets --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-server/db,ambre-server/test-helpers,ambre-canvas/tokens,ambre-canvas/shaders,ambre-sync/fuzz,ambre-prose/fuzz,ambre-belt/browser -- -D warnings
     cargo clippy -p ambre-belt --all-targets --features ambre-belt/firefox -- -D warnings
     # The development sign-in, on its own line: the line above reads the
     # refusal a build without it compiles instead (`ZK-045`).
@@ -122,6 +122,8 @@ lint-wasm:
 #
 # `--features ambre-canvas/tokens` reaches the generator and its tests, and
 # `just tokens-check` then holds the committed theme files to `tokens.ron`.
+# `--features ambre-canvas/shaders` does the same for the shader IR, which
+# `just shaders-check` holds to the WGSL shaders.
 #
 # No feature of the union is read negatively -- no `cfg(not(feature = ...))`
 # names one -- so enabling all four changes no test's outcome. The other
@@ -139,10 +141,11 @@ lint-wasm:
 # native tier: the whole workspace, fixture belts and PDF export included, on
 # native x86_64, in one build.
 test-native:
-    cargo test --workspace --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-canvas/tokens
+    cargo test --workspace --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-canvas/tokens,ambre-canvas/shaders
     cargo test -p ambre-crypto -p ambre-sync --tests --features ambre-sync/dev-login
     just fixtures-check
     just tokens-check
+    just shaders-check
     just locale-table-check
 
 # Regenerate `fixtures/current/` in place and drop any artifact whose generator
@@ -176,6 +179,20 @@ tokens-write:
 # token drift: fail when a generated theme file is not what `tokens.ron` gives.
 tokens-check:
     cargo run -q -p ambre-canvas --features tokens --bin ambre-tokens
+
+# The shader IR (`ambre-spec-budgets.md` section 5). The WGSL shaders of
+# `ambre-canvas/src/render` are the one source. The generator parses them on the
+# host and writes the committed `src/render/shader_ir.rs`, which builds the same
+# naga IR, so Main links no WGSL front end. The fix for a red check is always
+# the rewrite, never a hand edit.
+
+# Rewrite the generated shader IR from the WGSL shaders.
+shaders-write:
+    cargo run -q -p ambre-canvas --features shaders --bin ambre-shaders -- --write
+
+# shader drift: fail when the generated shader IR is not what the shaders give.
+shaders-check:
+    cargo run -q -p ambre-canvas --features shaders --bin ambre-shaders
 
 # The number and date forms of each locale (`ambre-spec-locale.md`), from a
 # pinned CLDR. `locale-table-fetch` is the one step that reads the network: it
