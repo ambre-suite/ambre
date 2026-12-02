@@ -6761,6 +6761,121 @@ body {
     height: 220px;
 }
 
+/* The Toile panel, as `shared-chrome.html` draws it (`CHROME-562` to
+   `CHROME-565`). The place and the size of a shape take four columns, each a
+   faint label over a field; a plain field shows its number alone. */
+.toile-place {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.toile-mini {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    color: var(--text-faint);
+    font-size: var(--font-xs);
+}
+
+.toile-mini .ambre-stepper,
+.toile-plain .ambre-stepper {
+    width: 100%;
+    height: 28px;
+    padding: 0 var(--space-4);
+    border-color: var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.toile-mini .ambre-stepper > input,
+.toile-plain .ambre-stepper > input {
+    flex: 1;
+    width: 0;
+    padding: 0;
+    text-align: left;
+}
+
+/* A plain field names its unit right after the number, as "2 px". */
+.toile-plain .ambre-stepper > input {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 1ch;
+    field-sizing: content;
+}
+
+.toile-plain .ambre-stepper-unit {
+    flex: 1;
+    padding-left: var(--space-2);
+}
+
+.toile-mini .ambre-stepper-step,
+.toile-mini .ambre-stepper-unit,
+.toile-plain .ambre-stepper-step {
+    display: none;
+}
+
+.toile-plain {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.toile-plain .ambre-stepper-unit {
+    padding: 0;
+    color: var(--text);
+    font-size: var(--font-small);
+}
+
+/* Two fields side by side, as the grid2 of the mockup. */
+.toile-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3);
+    width: 100%;
+    align-items: center;
+}
+
+.toile-swatches {
+    gap: var(--space-2);
+}
+
+.toile-swatches .ambre-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-sm);
+    border-color: var(--border-strong);
+}
+
+/* A command row of a Toile section reads as a plain line, an icon, the
+   name and the chord, with no box (`CHROME-565`). */
+.ambre-ctx-section[data-section^="toile."] .ambre-kit-command {
+    min-height: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    gap: var(--space-4);
+}
+
+.ambre-ctx-section[data-section^="toile."] .ambre-kit-command:hover {
+    background: var(--surface-2);
+}
+
+.ambre-ctx-section[data-section^="toile."] .ambre-kit-row:has(> .ambre-kit-command) {
+    gap: 0;
+}
+
+/* The separator of the board's context bar (`CHROME-566`). */
+.ambre-selbar-sep {
+    width: 1px;
+    height: 20px;
+    margin: 0 var(--space-1);
+    background: var(--border);
+}
+
 /* The count of items of a frame row, at its end (`CHROME-251`). */
 .ambre-kit-count {
     margin-left: auto;

@@ -107,6 +107,9 @@ pub const DISTRIBUTE_V: StaticKey<Commands> =
 pub const ADD_TO_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.frame.add");
 /// Remove the selection from its containing frame.
 pub const REMOVE_FROM_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.frame.remove");
+/// Open the text of the lone selected note or text (`CHROME-566`). A view
+/// intent: the inline editor is the view's.
+pub const EDIT_TEXT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.edit.text");
 /// Select every element on the board (local, never synced).
 pub const SELECT_ALL: StaticKey<Commands> = StaticKey::<Commands>::new("toile.selection.all");
 /// Take the one selected frame out as a PNG image, clipped to its rect
@@ -165,6 +168,7 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     REMOVE_FROM_FRAME,
     EXPORT_FRAME_PNG,
     SELECT_ALL,
+    EDIT_TEXT,
     REACT_THUMBSUP,
     REACT_HEART,
     REACT_CHECK,
@@ -591,7 +595,7 @@ pub fn resolve_menu_command(
             )
         }
         // UI-only intents handled in the view.
-        PASTE | SELECT_ALL => Vec::new(),
+        PASTE | SELECT_ALL | EDIT_TEXT => Vec::new(),
         // An id the resolver does not know is refused (`TOILE-UI-152`).
         _ => return None,
     })

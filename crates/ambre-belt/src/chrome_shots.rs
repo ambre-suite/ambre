@@ -74,17 +74,22 @@ pub(crate) mod tests {
         Total,5200,4460,3640,5660,18960\n";
 
     /// The other shapes of the Toile canvas of the mockup, at their places
-    /// in the mockup at 75 %. The board puts the origin of a file at the
-    /// centre of the canvas, 490 by 295 pixels from its corner. The rectangle
-    /// the shots select is drawn by hand, so the board selects it.
+    /// on the board of the mockup. An import lands the top-left corner of
+    /// the drawing on its drop point, so the seed drops it on the screen
+    /// point of [`BOARD_CORNER`]. The rectangle the shots select is drawn by
+    /// hand, so the board selects it.
     const BOARD: &str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"900\" height=\"500\">\
-        <ellipse cx=\"84\" cy=\"-182\" rx=\"64\" ry=\"41\" fill=\"#dbe9f7\" stroke=\"#5d8fc9\" stroke-width=\"2\"/>\
-        <rect x=\"-10\" y=\"-50\" width=\"150\" height=\"75\" rx=\"10\" fill=\"#dff0e3\" stroke=\"#4f9a62\" stroke-width=\"2\"/>\
-        <rect x=\"-423\" y=\"-20\" width=\"127\" height=\"97\" fill=\"#fff3a8\"/>\
-        <text x=\"55\" y=\"-178\">First trial</text>\
-        <text x=\"20\" y=\"-8\">Retention</text>\
-        <text x=\"-415\" y=\"0\">Word of mouth</text>\
+        <ellipse cx=\"685\" cy=\"85\" rx=\"85\" ry=\"55\" fill=\"#dbe9f7\" stroke=\"#5d8fc9\" stroke-width=\"2\"/>\
+        <rect x=\"560\" y=\"260\" width=\"200\" height=\"100\" rx=\"10\" fill=\"#dff0e3\" stroke=\"#4f9a62\" stroke-width=\"2\"/>\
+        <rect x=\"10\" y=\"300\" width=\"170\" height=\"130\" fill=\"#fff3a8\"/>\
+        <text x=\"645\" y=\"90\">First trial</text>\
+        <text x=\"625\" y=\"315\">Retention</text>\
+        <text x=\"20\" y=\"325\">Word of mouth</text>\
         </svg>";
+
+    /// The top-left corner of [`BOARD`] on the board: the left of the note
+    /// and the top of the ellipse.
+    const BOARD_CORNER: (f64, f64) = (10.0, 30.0);
 
     /// Where the shots land: an ignored directory, emptied by each run.
     fn shots_dir() -> PathBuf {
@@ -223,21 +228,24 @@ pub(crate) mod tests {
                 }
             }
             ("toile", true) => {
-                // The board centres its origin on the canvas: the rectangle
-                // spans 220 by 90 pixels, 278 and 155 up-left of the centre.
-                let size = page
+                // The board opens at 75 %, its origin near the corner of the
+                // canvas. The point (300, 160) of the board lies inside the
+                // rectangle the seed drew.
+                let width = page
                     .browser
                     .script(
-                        "const r = document.querySelector('canvas').getBoundingClientRect(); \
-                         return [r.width, r.height];",
+                        "return document.querySelector('canvas').getBoundingClientRect().width;",
                         json!([]),
                     )
-                    .await;
-                let (w, h) = (
-                    size[0].as_f64().unwrap_or(0.0),
-                    size[1].as_f64().unwrap_or(0.0),
-                );
-                click_canvas(page, (w / 2.0 - 88.0, h / 2.0 - 110.0)).await;
+                    .await
+                    .as_f64()
+                    .unwrap_or(0.0);
+                let (ox, oy) = if width < 600.0 {
+                    (-40.0, 40.0)
+                } else {
+                    (60.0, 50.0)
+                };
+                click_canvas(page, (ox + 0.75 * 300.0, oy + 0.75 * 160.0)).await;
             }
             ("toile", false) => {
                 page.focus_canvas().await;
@@ -297,17 +305,17 @@ pub(crate) mod tests {
                 .await;
             }
             "toile" => {
-                import(
-                    page,
-                    "Import a file...",
-                    "board.svg",
-                    "image/svg+xml",
-                    BOARD.as_bytes(),
-                )
-                .await;
+                // The board opens at 75 %, its origin at (60, 50) of the
+                // canvas.
+                let at = (60.0 + 0.75 * BOARD_CORNER.0, 50.0 + 0.75 * BOARD_CORNER.1);
+                page.drop_file(at, "board.svg", "image/svg+xml", BOARD.as_bytes())
+                    .await;
+                tokio::time::sleep(Duration::from_millis(1500)).await;
                 page.focus_canvas().await;
                 press(page, &[ESCAPE]).await;
-                crate::toile::tests::draw_rect(page, (212.0, 140.0), (432.0, 230.0)).await;
+                // The rectangle of the mockup: (240, 120) on the board, 220 by
+                // 120, drawn at 75 % from the origin at (60, 50).
+                crate::toile::tests::draw_rect(page, (240.0, 140.0), (405.0, 230.0)).await;
                 let (ox, oy) = page.canvas_origin().await;
                 let at = json!({ "type": "pointerMove", "x": (ox + 322.0) as i64, "y": (oy + 185.0) as i64 });
                 let (down, up) = (
@@ -595,6 +603,12 @@ pub(crate) mod tests {
                 app_theme(&page, theme).await;
                 for device in [&DESKTOP, &PHONE] {
                     emulate(&page.browser, device, theme).await;
+                    // A board opens on the camera of its canvas, so each
+                    // device opens the board again.
+                    if kind == "toile" {
+                        page.browser.goto(&url).await;
+                        page.wait_canvas().await;
+                    }
                     tokio::time::sleep(Duration::from_millis(1200)).await;
                     for (state, selected) in states(device, kind) {
                         select(&page, kind, selected, words).await;

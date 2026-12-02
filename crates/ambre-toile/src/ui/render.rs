@@ -849,8 +849,7 @@ mod tests {
                 > 1
         );
         // `TOILE-UI-430`: a tinted board lies on its tint, under dots of its own.
-        let (_, tint) = grid::TINTS[2];
-        vp.ground = crate::message::BoardGround::Tint(tint);
+        vp.ground = grid::GROUNDS[1].ground;
         let tinted = grid::GroundColours::of(&LIGHT_PALETTE, vp.ground);
         let painted = fills(&vp, grid::GridShown::Shown);
         assert_eq!(painted.first(), Some(&tinted.ground));

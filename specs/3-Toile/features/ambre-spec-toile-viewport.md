@@ -92,7 +92,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-297` | `FRAME` | A resize MUST NOT move the camera: the same world point stays under the screen centre, at the same scale. | this spec section 3 | `ambre_toile::ui::view::view_tests::a_resize_keeps_the_camera_and_asks_for_the_new_canvas` -- the centre and the zoom read the same | none | verified |
 | `TOILE-UI-298` | `FAIL` | A canvas that reports no extent MUST be treated as the smallest one, never as a camera that cannot be inverted. | this spec section 2; `TOILE-UI-002` | `ambre_toile::ui::view::view_tests::a_resize_keeps_the_camera_and_asks_for_the_new_canvas` -- a zero resize and a negative size are the one-pixel canvas, and the camera inverts | none | verified |
 
-### 1.8 Nudge on the grid, and hide it
+### 1.8 Open a board
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-UI-431` | `POST` | A board MUST open at 75 %, its origin 60 by 50 CSS pixels from the top-left corner of the canvas, or -40 by 40 on a canvas under 600 pixels wide. | this spec section 2; `ambre-spec-shell.md section 2`, the Toile panel | `ambre_toile::ui::viewport::tests::a_board_opens_at_75_percent_with_its_origin_near_the_corner` -- the zoom and the screen point of the origin on a wide and a narrow canvas | none | verified |
+| `TOILE-UI-432` | `FRAME` | The opening camera MUST NOT change the canvas it opens on. | this spec section 2 | `ambre_toile::ui::viewport::tests::a_board_opens_at_75_percent_with_its_origin_near_the_corner` -- the size reads the same on both canvases | none | verified |
+
+### 1.9 Nudge on the grid, and hide it
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -105,7 +112,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the camera is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What crosses to the Logic thread is a rectangle to cull
   against, never document data (`TOILE-UI-001`).
-* **Verification.** 42 `verified`, 1 `unimplemented`. The pure functions of the camera hold the
+* **Verification.** 44 `verified`, 1 `unimplemented`. The pure functions of the camera hold the
   geometry. View tests drive the wheel in each mode, the finger, the edge pan and the resize, then
   read the cull request each handler queues. The grid is painted into a recording surface on the
   board's own unit.
@@ -143,6 +150,12 @@ pub struct ViewportTransform {
 `screen = translate(size / 2) * scale(zoom) * translate(-center)`, applied to the world point. The
 inverse always exists, because the zoom is clamped away from zero (`TOILE-UI-003`) and the canvas
 never reports an empty extent (`TOILE-UI-298`).
+
+**The opening camera.** A board opens at 75 %, with its origin near the top-left corner of the canvas,
+as `research/mockups/shared-chrome.html` draws it (`TOILE-UI-431`). A place in the position section
+then reads from that corner, so a shape the mockup puts at 240, 120 reads 240, 120. A canvas under
+600 pixels wide takes the inset of the phone of the mockup. A resize then keeps the camera
+(`TOILE-UI-297`), so a board opened on a desktop keeps its place on a narrower window.
 
 **Two types for one rectangle:** `ViewportTransform` is the render thread's camera; `Viewport` (`ambre-bus`)
 is the Logic thread's culling input. They carry the same three fields and are deliberately distinct. The

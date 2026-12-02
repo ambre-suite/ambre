@@ -5163,3 +5163,10 @@ ambre-commands | src/interop.rs | crate::interop | failed() | ret | String	free-
 ambre-commands | src/interop.rs | crate::interop | imported() | ret | String	free-text	the toast text a user reads for a finished import
 ambre-commands | src/interop.rs | crate::interop | imported(sentence) | param | Option<String>	free-text	the report sentence the import toast reads, already in the interface language
 ambre-commands | src/interop.rs | crate::interop | sentence_of() | ret | Option<String>	free-text	a conversion report as one sentence the user reads
+ambre-toile | src/chrome/style.rs | crate::chrome::style | css_of() | ret | String	foreign-api	the CSS colour a swatch hands to its style attribute
+ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_STYLE | const | usize	generic	the count of style entries of a constant bar list, before its separator
+ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone.text | field | String	free-text	the body of a note or a text, or the title of a frame, which a person typed
+ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::context() | ret | String	free-text	the line a person reads under the title of the panel
+ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::name() | ret | &'static str	free-text	the name of a kind a person reads in the header
+ambre-toile | src/ui/view.rs | crate::ui::view | ToileView::edit_text() | ret | bool	generic	predicate result: whether an editor opened
+ambre-toile | src/ui/viewport.rs | crate::ui::viewport | OPEN_ZOOM | const | f64	math	a zoom scale: the screen pixels per board unit a board opens at
