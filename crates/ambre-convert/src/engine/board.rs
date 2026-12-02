@@ -7,9 +7,10 @@
 //! the rest in the board's losses. The JSON reader caps its nesting at 128,
 //! so a hostile file never grows the module's stack through the parser.
 
+use std::collections::BTreeMap;
+
 use super::json::{self, Json};
 use ambre_client_core::FileBytes;
-use ambre_core::hash::HashMap;
 use ambre_core::index::{IdxVec, Pos};
 use ambre_core::{
     Board, Bounded, FileRefusal, FontSize, Opacity, Payload, Px, Radians, Rgb, Validated,
@@ -87,7 +88,7 @@ fn figma(document: &Json<'_>) -> BoardTree {
     let mut build = Build::new();
     let mut walk = FigmaWalk {
         build: &mut build,
-        ids: HashMap::default(),
+        ids: BTreeMap::new(),
         connectors: Vec::new(),
     };
     walk.children(document, BoardTree::ROOT, 0);
@@ -100,8 +101,11 @@ fn figma(document: &Json<'_>) -> BoardTree {
 
 struct FigmaWalk<'b, 'v> {
     build: &'b mut Build,
-    /// The node each Figma id landed as, for the ends of a connector.
-    ids: HashMap<&'v str, Pos<BoardNode>>,
+    /// The node each Figma id landed as, for the ends of a connector. A
+    /// B-tree, never the keyed table of `ambre_core::hash`: that table draws
+    /// its key from the browser, and the module may not call out
+    /// (`ARCH-079`, `ARCH-900`).
+    ids: BTreeMap<&'v str, Pos<BoardNode>>,
     connectors: Vec<&'v Json<'v>>,
 }
 
@@ -295,7 +299,7 @@ fn figma_shape(shape: Option<&Json<'_>>) -> BoardShape {
 }
 
 /// A Figma connector, each end resolved through the nodes the walk mapped.
-fn figma_link(node: &Json<'_>, ids: &HashMap<&str, Pos<BoardNode>>) -> BoardLink {
+fn figma_link(node: &Json<'_>, ids: &BTreeMap<&str, Pos<BoardNode>>) -> BoardLink {
     let end = |key: &str| {
         node.get(key)
             .and_then(|e| e.get("endpointNodeId"))
@@ -348,7 +352,8 @@ fn miro(root: &Json<'_>) -> BoardTree {
         .and_then(Json::as_array)
         .or_else(|| beside.and_then(|c| c.get("data")).and_then(Json::as_array));
     let mut connectors: Vec<&Json<'_>> = beside.into_iter().flatten().collect();
-    let index: HashMap<&str, usize> = items
+    // A B-tree, as `FigmaWalk::ids` is: the module draws no hash key.
+    let index: BTreeMap<&str, usize> = items
         .iter()
         .enumerate()
         .filter_map(|(rank, item)| item.get("id").and_then(Json::as_str).map(|id| (id, rank)))
@@ -610,7 +615,7 @@ fn miro_shape(shape: Option<&Json<'_>>) -> BoardShape {
 /// A Miro connector, each end resolved through the items mapped.
 fn miro_link(
     node: &Json<'_>,
-    index: &HashMap<&str, usize>,
+    index: &BTreeMap<&str, usize>,
     placed: &[Option<Pos<BoardNode>>],
 ) -> BoardLink {
     let end = |key: &str| {

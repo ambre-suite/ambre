@@ -527,7 +527,9 @@ test-wasm:
     # product too.
     {{wasm_threaded_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-logic
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-app
-    # The converter loader, on modules written by hand (`ARCH-079`).
+    # The converter loader, on modules written by hand (`ARCH-079`), and on
+    # the built boards module, which reads the Miro fixture (`ARCH-900`).
+    python3 scripts/converter_build.py boards
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-convert --features loader --lib
 
 # Host only: the wasm tier is `-Z build-std`-heavy and Chrome-bound, while

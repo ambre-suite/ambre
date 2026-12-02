@@ -387,6 +387,102 @@ mod wasm_tests {
         );
     }
 
+    /// The boards module as `scripts/converter_build.py` writes it: the bytes
+    /// the Sync worker fetches. `just test-wasm` builds it before this test.
+    const BOARDS: &[u8] = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../target/converter/ambre-convert-boards.wasm"
+    ));
+
+    /// The Miro fixture the host tests of Toile read.
+    const MIRO: &[u8] = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ambre-toile/src/logic/interop/fixtures/miro_board.json"
+    ));
+
+    /// `ARCH-900`: the built boards module reads the Miro fixture under
+    /// the trap of every import. A labelled shape, a coloured sticky note and
+    /// a connector bound at both ends come back, as the host engine reads them.
+    #[wasm_bindgen_test]
+    fn the_miro_fixture_reads_through_the_built_boards_module() {
+        use crate::boards::{BoardKind, BoardNode, BoardPaint};
+        use ambre_core::index::Pos;
+
+        let converter = Converter::load(ConverterFamily::Boards, &module(BOARDS))
+            .expect("the boards module loads");
+        let answer = converter.convert(&crate::Conversion::ReadBoard {
+            data: Payload::new(MIRO.to_vec()),
+        });
+        let Ok(crate::Converted::Board(bytes)) = answer else {
+            panic!("the boards module answers a board: {answer:?}");
+        };
+        let board = crate::boards::decode_board(&bytes).expect("a board decodes");
+        let items: Vec<_> = (1..)
+            .map_while(|n| board.get(Pos::<BoardNode>::new(n)))
+            .collect();
+        let words = |kind: fn(&BoardKind) -> bool| -> Vec<&str> {
+            items
+                .iter()
+                .filter(|item| kind(&item.kind))
+                .filter_map(|item| item.text.as_ref().map(|t| t.body.as_str()))
+                .collect()
+        };
+        assert!(
+            words(|k| matches!(k, BoardKind::Shape(_))).contains(&"Action"),
+            "a labelled shape"
+        );
+        assert!(
+            items.iter().any(|item| item.kind == BoardKind::Sticky
+                && matches!(item.fill, BoardPaint::Solid { .. })),
+            "a coloured sticky note"
+        );
+        assert!(
+            board
+                .links
+                .iter()
+                .any(|link| link.from.is_some() && link.to.is_some()),
+            "a connector bound at both ends"
+        );
+    }
+
+    /// `ARCH-900`: the built boards module reads the Figma fixture under
+    /// the trap of every import, and keeps its frames and their words.
+    #[wasm_bindgen_test]
+    fn the_figma_fixture_reads_through_the_built_boards_module() {
+        use crate::boards::{BoardKind, BoardNode};
+        use ambre_core::index::Pos;
+
+        const FIGMA: &[u8] = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../ambre-toile/src/logic/interop/fixtures/figma_board.json"
+        ));
+        let converter = Converter::load(ConverterFamily::Boards, &module(BOARDS))
+            .expect("the boards module loads");
+        let answer = converter.convert(&crate::Conversion::ReadBoard {
+            data: Payload::new(FIGMA.to_vec()),
+        });
+        let Ok(crate::Converted::Board(bytes)) = answer else {
+            panic!("the boards module answers a board: {answer:?}");
+        };
+        let board = crate::boards::decode_board(&bytes).expect("a board decodes");
+        let items: Vec<_> = (1..)
+            .map_while(|n| board.get(Pos::<BoardNode>::new(n)))
+            .collect();
+        assert!(
+            items
+                .iter()
+                .any(|item| matches!(item.kind, BoardKind::Frame(_))),
+            "a frame"
+        );
+        assert!(
+            items
+                .iter()
+                .filter_map(|item| item.text.as_ref())
+                .any(|text| text.body.as_str() == "Ship the import"),
+            "the words of the sticky note"
+        );
+    }
+
     #[wasm_bindgen_test]
     fn bytes_that_are_no_module_are_refused() {
         assert!(matches!(
