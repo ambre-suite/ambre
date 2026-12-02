@@ -145,6 +145,7 @@ dependencies = [
  "ambre-bus",
  "ambre-core",
  "ambre-protocol",
+ "ambre-xlsx",
  "axum",
  "base64 0.22.1",
  "chrono",
