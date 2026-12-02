@@ -792,7 +792,7 @@ ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit(text) 
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::Error | assoc | String	generic	an error that echoes the refused colour text
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::try_from(text) | param | String	newtype-inner	the colour text of the source that the fallible constructor of TokenColour parses into its channels
 ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);16]	generic	the codec of a struct that is no newtype: the Palette field name of each typed colour, which the generated Rust module spells and the compiler matches back
-ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);29]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
+ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);34]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
 ambre-canvas | src/tokens.rs | crate::tokens | Effects::vars() | ret | [(&'static str,&dyn fmt::Display);4]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed effect, written into the generated stylesheet
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.css | field | String	free-text	a whole generated file: the stylesheet or the Rust module
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.rust | field | String	free-text	a whole generated file: the stylesheet or the Rust module
@@ -844,6 +844,8 @@ ambre-chrome | src/menu.rs | crate::menu | initial() | ret | char	free-text	text
 ambre-chrome | src/menu.rs | crate::menu | initial(label) | param | &str	free-text	text, label or user content
 ambre-chrome | src/menu.rs | crate::menu | menu_key(initials) | param | &[char]	free-text	text, label or user content
 ambre-chrome | src/menu.rs | crate::menu | event_menu_key(initials) | param | &[char]	free-text	text, label or user content
+ambre-chrome | src/palette.rs | crate::palette | Drawn.hint | field | Option<&'static str>	free-text	the hint of a palette entry as the row draws it, the same text `PaletteEntry.hint` holds
+ambre-chrome | src/palette.rs | crate::palette | Drawn.label | field | String	free-text	the label of a row as the palette draws it: a command title or the label of an entry, the same text `PaletteEntry.label` holds
 ambre-chrome | src/palette.rs | crate::palette | PaletteEntry.hint | field | Option<&'static str>	free-text	text, label or user content
 ambre-chrome | src/palette.rs | crate::palette | PaletteEntry.label | field | String	free-text	text, label or user content
 ambre-chrome | src/palette.rs | crate::palette | filter(query) | param | &str	free-text	text, label or user content
@@ -875,6 +877,7 @@ ambre-chrome | src/toast.rs | crate::toast | Toasts::raise(message) | param | im
 ambre-chrome | src/toast.rs | crate::toast | Toasts::success(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | Toasts::warning(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-commands | src/keybinding.rs | crate::keybinding | Key::from_dom(name) | param | &str	generic	the codec of an enum that carries data: the DOM KeyboardEvent.key name, which the caller reads and this parses into a Key
+ambre-commands | src/lib.rs | crate | Home::slug() | ret | &'static str	newtype-inner	the enum's own word on the data-home attribute of a palette tag, which the stylesheet matches
 ambre-commands | src/lib.rs | crate | Keymap::is_empty() | ret | bool	generic	state flag/predicate
 ambre-core | src/activity.rs | crate::activity | ActivityAnchor.0 | field | Vec<u8>	newtype-inner	ActivityKind/ActivityAnchor codec
 ambre-core | src/activity.rs | crate::activity | ActivityAnchor::as_bytes() | ret | &[u8]	newtype-inner	ActivityKind/ActivityAnchor codec
@@ -4948,12 +4951,12 @@ ambre-chrome | src/kit.rs | crate::kit | property_label() | ret | String	free-te
 ambre-chrome | src/kit.rs | crate::kit | reach_markers() | ret | Vec<String>	foreign-api	the data-reach attributes the DOM holds, which a test reads back with Reach::matches_marker
 ambre-chrome | src/kit.rs | crate::kit | repeated_title() | ret | Option<String>	foreign-api	the text the DOM holds for a section label the header repeats, which a test prints
 ambre-chrome | src/kit.rs | crate::kit | native_controls() | ret | Vec<String>	foreign-api	the accessible names the DOM holds for native controls a primitive replaces, which a test prints
+ambre-commands | src/lib.rs | crate | NOTHING_SELECTED | const | &str	free-text	the subtitle a person reads over an empty selection
 ambre-commands | src/lib.rs | crate | Reach::COMMAND | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/lib.rs | crate | Reach::PROPERTY | const | &'static str	generic	the prefix of the codec of an enum that carries data, on the data-reach attribute
 ambre-commands | src/lib.rs | crate | Reach::marker() | ret | String	generic	the codec of an enum that carries data: its data-reach attribute, read back by matches_marker
 ambre-commands | src/lib.rs | crate | Reach::matches_marker() | ret | bool	generic	predicate result
 ambre-commands | src/lib.rs | crate | Reach::matches_marker(marker) | param | &str	foreign-api	the data-reach attribute the DOM returns
-ambre-commands | src/lib.rs | crate | Reading<T>::is_mixed() | ret | bool	generic	predicate result
 ambre-core | src/static_key.rs | crate::static_key | <PanelSections as KeyKind>::NAME | const | &'static str	free-text	the name a static key prints through Debug, for a log line
 ambre-core | src/static_key.rs | crate::static_key | <Properties as KeyKind>::NAME | const | &'static str	free-text	the name a static key prints through Debug, for a log line
 ambre-core | src/zoom.rs | crate::zoom | <Zoom<S> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
@@ -5004,7 +5007,7 @@ ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtit
 ambre-chrome | src/header.rs | crate::header | HeaderMenu(label) | param | String	free-text	the accessible name of the button of a header menu
 ambre-chrome | src/header.rs | crate::header | PrimaryButton(label) | param | &'static str	free-text	the words a person reads on the primary button of the header
 ambre-chrome | src/status.rs | crate::status | Build::shows_diagnostics() | ret | bool	generic	predicate result
-ambre-commands | src/lib.rs | crate | NOTHING_SELECTED | const | &str	free-text	the subtitle a person reads over an empty selection
+ambre-commands | src/lib.rs | crate | Reading<T>::is_mixed() | ret | bool	generic	predicate result
 ambre-commands | src/lib.rs | crate | TitleWords.en | field | &'static str	free-text	the English words of a display label, in a const table
 ambre-commands | src/lib.rs | crate | TitleWords.fr | field | &'static str	free-text	the French words of a display label, in a const table
 ambre-commands | src/lib.rs | crate | shown() | ret | &'static str	free-text	the words of a display label in the interface language, which a view draws

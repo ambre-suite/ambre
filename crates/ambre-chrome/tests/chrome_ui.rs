@@ -1938,6 +1938,164 @@ async fn a_reopened_palette_starts_blank_on_the_first_row() {
     root.remove();
 }
 
+// -- DOM belt: the palette of the chrome mockup (CHROME-280 to CHROME-284) --
+
+/// The glyph of the first command of `PALETTE_TABLE` alone, so one row draws
+/// a glyph and the others an empty slot.
+fn palette_test_icon(command: &ambre_commands::Command) -> Option<icondata::Icon> {
+    (command.id == PALETTE_TABLE[0].id).then_some(icondata::LuSearch)
+}
+
+/// The class of each element child of `row`, in order.
+fn child_classes(row: &web_sys::Element) -> Vec<String> {
+    let children = row.children();
+    (0..children.length())
+        .filter_map(|i| children.item(i))
+        .map(|child| child.class_name())
+        .collect()
+}
+
+/// DOM test: the empty query reads the placeholder of the mockup
+/// (`CHROME-280`).
+#[wasm_bindgen_test]
+fn palette_query_reads_the_mockup_placeholder() {
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette open=open table=PALETTE_TABLE on_command=Callback::new(|_| {})/>
+        }
+    });
+    let query = root
+        .query_selector(".ambre-palette-query")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        query.get_attribute("placeholder").as_deref(),
+        Some("Search for a command or a setting...")
+    );
+    root.remove();
+}
+
+/// DOM test: a command row reads the icon slot, the name, the chord, then the
+/// home region as a tag. The tag names its region to the stylesheet. A command the
+/// application resolves no glyph for keeps the empty slot (`CHROME-281`).
+#[wasm_bindgen_test]
+fn palette_row_reads_icon_name_chord_then_home_tag() {
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=PALETTE_TABLE
+                icon=palette_test_icon
+                on_command=Callback::new(|_| {})
+            />
+        }
+    });
+    let rows = root.query_selector_all(".ambre-palette-row").unwrap();
+    for (i, command) in (0..rows.length()).zip(PALETTE_TABLE) {
+        let row: web_sys::Element = rows.item(i).unwrap().dyn_into().unwrap();
+        let mut want = vec!["ambre-palette-icon", "ambre-palette-label"];
+        if command.chord().is_some() {
+            want.push("ambre-palette-kbd");
+        }
+        want.push("ambre-palette-home");
+        assert_eq!(child_classes(&row), want, "row {i}");
+        let glyph = row.query_selector(".ambre-palette-icon svg").unwrap();
+        assert_eq!(
+            glyph.is_some(),
+            i == 0,
+            "row {i} draws a glyph only when resolved"
+        );
+        let tag = row.query_selector(".ambre-palette-home").unwrap().unwrap();
+        assert_eq!(
+            tag.get_attribute("data-home").as_deref(),
+            Some(command.home.slug()),
+            "row {i} names its region"
+        );
+    }
+    root.remove();
+}
+
+/// DOM test: the foot names the navigation keys, and what the tag says
+/// (`CHROME-283`).
+#[wasm_bindgen_test]
+fn palette_foot_names_the_keys_and_the_tag() {
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette open=open table=PALETTE_TABLE on_command=Callback::new(|_| {})/>
+        }
+    });
+    let foot = root.query_selector(".ambre-palette-foot").unwrap().unwrap();
+    let keys: Vec<String> = {
+        let nodes = foot.query_selector_all("kbd").unwrap();
+        (0..nodes.length())
+            .filter_map(|i| nodes.item(i).and_then(|n| n.text_content()))
+            .collect()
+    };
+    assert_eq!(keys, ["\u{2191}", "\u{2193}", "Enter", "Esc"]);
+    let text = foot.text_content().unwrap_or_default();
+    for word in [
+        "navigate",
+        "run",
+        "close",
+        "The tag says where the command lives outside the palette.",
+    ] {
+        assert!(text.contains(word), "the foot names {word:?}: {text:?}");
+    }
+    root.remove();
+}
+
+/// DOM test: a query that answers nothing shows a line that says so, and a
+/// query that answers a row shows none (`CHROME-284`).
+#[wasm_bindgen_test]
+async fn a_palette_query_that_answers_nothing_says_so() {
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette open=open table=PALETTE_TABLE on_command=Callback::new(|_| {})/>
+        }
+    });
+    leptos::task::tick().await;
+    assert!(
+        root.query_selector(".ambre-palette-empty")
+            .unwrap()
+            .is_none()
+    );
+    let query: web_sys::HtmlInputElement = root
+        .query_selector(".ambre-palette-query")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    query.set_value("zzz");
+    query
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    leptos::task::tick().await;
+    assert!(palette_labels(&root).is_empty());
+    let empty = root
+        .query_selector(".ambre-palette-empty")
+        .unwrap()
+        .and_then(|n| n.text_content());
+    assert_eq!(
+        empty.as_deref(),
+        Some("No command matches \u{201c}zzz\u{201d}.")
+    );
+    open.set(Openness::Closed);
+    sleep(10).await;
+    root.remove();
+}
+
 // -- The shell slots (app_shell.rs) ------------------------------------------
 
 /// The shell puts the toolbar and the sidebar an application hands it in

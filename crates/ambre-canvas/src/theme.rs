@@ -717,6 +717,38 @@ mod stylesheet_tests {
         }
     }
 
+    /// `CHROME-282`: the tag of each home region in the palette reads the
+    /// colour the mockup gives the role of that region, in both themes. The
+    /// context panel reads the accent, as the mockup's selection role does.
+    #[test]
+    fn each_palette_tag_takes_the_mockup_colour_of_its_region() {
+        // (data-home, mockup role, property the rule reads)
+        const TAGS: [(&str, &str, &str); 6] = [
+            ("status-bar", "--role-view", "--home-status-bar"),
+            ("context-panel", "--role-doc", "--accent"),
+            ("creation-bar", "--role-modes", "--home-creation-bar"),
+            ("context-menu", "--role-ctx", "--home-context-menu"),
+            ("ambre-menu", "--role-file", "--home-ambre-menu"),
+            ("avatar-menu", "--role-me", "--home-avatar-menu"),
+        ];
+        let mockup = mockup_style();
+        for (home, role, token) in TAGS {
+            let selector = format!(".ambre-palette-home[data-home=\"{home}\"]");
+            let token_read = format!("var({token})");
+            assert_eq!(
+                value_of(&rule_body(SHELL_CSS, &selector), "color"),
+                Some(token_read.as_str()),
+                "`{selector}`"
+            );
+            for selector in [":root", ":root[data-theme=\"dark\"]"] {
+                let want = value_of(&rule_body(&mockup, selector), role).map(str::to_owned);
+                let have = value_of(&rule_body(THEME_CSS, selector), token).map(str::to_owned);
+                assert!(want.is_some(), "the mockup `{selector}` names {role}");
+                assert_eq!(have, want, "`{selector}` {token} against the mockup {role}");
+            }
+        }
+    }
+
     /// `UI-THREAD-071`: the body and the shell set the body size, and the
     /// mockup sets its body text at that size.
     #[test]

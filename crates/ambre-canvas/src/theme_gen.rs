@@ -93,6 +93,11 @@ pub struct ChromePalette {
     pub mark_green: Color,
     pub mark_ochre: Color,
     pub mark_slate: Color,
+    pub home_status_bar: Color,
+    pub home_creation_bar: Color,
+    pub home_context_menu: Color,
+    pub home_ambre_menu: Color,
+    pub home_avatar_menu: Color,
 }
 
 pub const CHROME_LIGHT: ChromePalette = ChromePalette {
@@ -125,6 +130,11 @@ pub const CHROME_LIGHT: ChromePalette = ChromePalette {
     mark_green: Color::from_rgba8(63, 138, 47, 255),
     mark_ochre: Color::from_rgba8(143, 106, 0, 255),
     mark_slate: Color::from_rgba8(91, 100, 114, 255),
+    home_status_bar: Color::from_rgba8(19, 138, 134, 255),
+    home_creation_bar: Color::from_rgba8(63, 138, 47, 255),
+    home_context_menu: Color::from_rgba8(143, 106, 0, 255),
+    home_ambre_menu: Color::from_rgba8(47, 111, 214, 255),
+    home_avatar_menu: Color::from_rgba8(138, 79, 209, 255),
 };
 
 pub const CHROME_DARK: ChromePalette = ChromePalette {
@@ -157,6 +167,11 @@ pub const CHROME_DARK: ChromePalette = ChromePalette {
     mark_green: Color::from_rgba8(63, 138, 47, 255),
     mark_ochre: Color::from_rgba8(143, 106, 0, 255),
     mark_slate: Color::from_rgba8(91, 100, 114, 255),
+    home_status_bar: Color::from_rgba8(63, 194, 189, 255),
+    home_creation_bar: Color::from_rgba8(124, 196, 106, 255),
+    home_context_menu: Color::from_rgba8(217, 176, 64, 255),
+    home_ambre_menu: Color::from_rgba8(110, 160, 240, 255),
+    home_avatar_menu: Color::from_rgba8(180, 138, 240, 255),
 };
 
 pub const SPACE_1: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(2.0);
