@@ -2374,7 +2374,7 @@ mod tests {
         ));
     }
 
-    /// `TOILE-UI-920`: an arrow's end binds the shape whose outline is under
+    /// `TOILE-UI-433`: an arrow's end binds the shape whose outline is under
     /// the pointer, not the shape whose box is. A drawn ellipse paints as an
     /// ellipse and the ellipse of an imported drawing as a path: both hold.
     #[test]
