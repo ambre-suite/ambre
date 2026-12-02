@@ -128,10 +128,10 @@ commands! {
     INSERT_FUNCTION = StaticKey::<Commands>::new("trame.insert.function"), "Insert a function", "Ins\u{e9}rer une fonction", Some(StaticKey::<Icons>::new("function-variant")), &[], INSERT, CreationBar;
 }
 
-/// The file entries of the Ambre menu (`CHROME-432`, `CHROME-434`). The
+/// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
 /// first three rows of Export are the formats of the mockup, then each other
 /// format Trame writes. The `.ambre` saves and the import of one format stay
-/// in the palette (`CHROME-441`).
+/// in the palette (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: IMPORT,
     exports: &[
@@ -499,7 +499,7 @@ mod tests {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
     }
 
-    /// `CHROME-434`, `CHROME-435`, `CHROME-441`: each command on the file
+    /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file
     /// takes one place in the Ambre menu, and Export opens on the formats of
     /// the mockup.
     #[test]

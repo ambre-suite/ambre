@@ -311,13 +311,13 @@ pub enum ExportGlyph {
     Image,
 }
 
-/// One row of the Export submenu of the Ambre menu (`CHROME-434`).
+/// One row of the Export submenu of the Ambre menu (`CHROME-300`).
 pub struct ExportRow {
     /// The command the row runs.
     pub command: StaticKey<Commands>,
     /// The name of the format and its extension, as `Markdown (.md)`. A
     /// trailing ellipsis names a row that asks for options first
-    /// (`CHROME-437`).
+    /// (`CHROME-303`).
     pub label: TitleWords,
     pub glyph: ExportGlyph,
 }
@@ -327,12 +327,12 @@ pub struct ExportRow {
 /// entries itself, in every application alike.
 pub struct FileMenu {
     /// The one picker of Import..., which takes every format the application
-    /// reads (`CHROME-432`).
+    /// reads (`CHROME-298`).
     pub import: StaticKey<Commands>,
-    /// The rows of the Export submenu, in order (`CHROME-434`, `CHROME-435`).
+    /// The rows of the Export submenu, in order (`CHROME-300`, `CHROME-301`).
     pub exports: &'static [ExportRow],
     /// The commands on the file that no entry shows: the `.ambre` save and
-    /// the import of one format. The palette reaches each (`CHROME-441`).
+    /// the import of one format. The palette reaches each (`CHROME-307`).
     pub palette_only: &'static [StaticKey<Commands>],
 }
 
@@ -611,7 +611,7 @@ pub mod shared {
     pub const PALETTE_CHORD: KeyBinding = KeyBinding::primary(KeyChar::K);
 
     /// The one picker of Import... answers one chord in every application
-    /// (`CHROME-438`).
+    /// (`CHROME-304`).
     pub const IMPORT_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::O)];
 
     /// Undo answers one chord.
@@ -1118,7 +1118,7 @@ mod tests {
 
     /// Each command on the file takes one place in the file menu. That is the
     /// import, an export row that names its extension, or the palette alone
-    /// (`CHROME-434`, `CHROME-441`).
+    /// (`CHROME-300`, `CHROME-307`).
     #[test]
     fn a_file_menu_places_each_command_on_the_file_once() {
         const IMPORT: StaticKey<Commands> = StaticKey::<Commands>::new("t.file.import");

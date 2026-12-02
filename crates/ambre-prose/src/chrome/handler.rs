@@ -115,7 +115,7 @@ impl CommandHandler for ProseHandler {
                 ),
             ),
             // One picker takes every format, and the bytes name theirs
-            // (`CHROME-432`, `CHROME-433`).
+            // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {
                 accept: FileAccept::TextDocument,
                 unreadable: ambre_commands::tr!(
@@ -203,7 +203,7 @@ impl CommandHandler for ProseHandler {
             return KeyRoute::Run(vec![ShellAction::OpenPalette]);
         }
         // The chord of Import... opens its picker, as the entry does
-        // (`CHROME-438`).
+        // (`CHROME-304`).
         if id == IMPORT {
             return KeyRoute::Run(self.on_command(id));
         }

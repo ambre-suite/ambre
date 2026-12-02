@@ -378,7 +378,7 @@ pub(crate) mod tests {
                 None
             }
             // Export opens its submenu beside the Ambre menu, and a sheet on
-            // a phone (`CHROME-434`, `CHROME-436`).
+            // a phone (`CHROME-300`, `CHROME-302`).
             "file-export" => {
                 until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
                 until(page, &click(".ambre-menu-export"), STEP).await;

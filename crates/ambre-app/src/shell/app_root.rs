@@ -48,7 +48,7 @@ pub(crate) fn palette_icon(
 }
 
 /// The file entries of the Ambre menu of a page of `kind`, after the shared
-/// chrome mockup (`CHROME-430`). A Murmure page keeps the menu of its own
+/// chrome mockup (`CHROME-296`). A Murmure page keeps the menu of its own
 /// mockup, so it declares none.
 pub(crate) fn file_menu(kind: DocType) -> Option<&'static ambre_chrome::commands::FileMenu> {
     match kind {
@@ -241,7 +241,7 @@ fn ShellHeader(
     share_open: RwSignal<ambre_chrome::Openness>,
     about_open: RwSignal<ambre_chrome::Openness>,
     /// The settings dialog, which the Settings entry of the avatar menu
-    /// opens (`CHROME-447`).
+    /// opens (`CHROME-313`).
     settings_open: RwSignal<ambre_chrome::Openness>,
     username: RwSignal<Option<ambre_core::Validated<ambre_core::DisplayName>>>,
     me: RwSignal<Option<Id<User>>>,
@@ -307,7 +307,7 @@ fn ShellHeader(
         toasts.info(label);
     };
     // The entry ends the session as the control of the home screen does
-    // (`CHROME-446`). The page boots home afresh once the Sync worker
+    // (`CHROME-312`). The page boots home afresh once the Sync worker
     // confirms, and a refused request leaves the menu to press again
     // (`BUS-018`).
     let sign_out = move |_| {
@@ -375,8 +375,8 @@ fn ShellHeader(
                 }}
             >
                 // The name and the address, then Settings, the theme with its
-                // value, and Sign out (`CHROME-443`). The address is still to
-                // reach the page (`CHROME-444`).
+                // value, and Sign out (`CHROME-309`). The address is still to
+                // reach the page (`CHROME-310`).
                 <div class="ambre-menu-who">
                     <b>{move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())}</b>
                 </div>
@@ -491,7 +491,7 @@ pub(crate) fn HeaderTitle(
     #[prop(optional_no_strip)]
     toasts: Option<Toasts>,
     /// The file entries of the booted application. With them the menu takes
-    /// the entries of the shared chrome mockup (`CHROME-430`).
+    /// the entries of the shared chrome mockup (`CHROME-296`).
     #[prop(optional_no_strip)]
     file_menu: Option<&'static ambre_chrome::commands::FileMenu>,
 ) -> impl IntoView {
@@ -1877,12 +1877,12 @@ mod tests {
 
     /// The header names the open document (`CHROME-203`). The Ambre menu
     /// lists the entries of the mockup in order, each with its icon
-    /// (`CHROME-430`), the way home first (`CHROME-155`), and no other
-    /// (`CHROME-441`).
+    /// (`CHROME-296`), the way home first (`CHROME-155`), and no other
+    /// (`CHROME-307`).
     ///
-    /// Import... runs the one picker (`CHROME-432`). Export
-    /// opens its rows in place (`CHROME-434`). An entry still to build runs
-    /// nothing (`CHROME-439`). Help opens the about dialog (`CHROME-440`).
+    /// Import... runs the one picker (`CHROME-298`). Export
+    /// opens its rows in place (`CHROME-300`). An entry still to build runs
+    /// nothing (`CHROME-305`). Help opens the about dialog (`CHROME-306`).
     ///
     /// The way home moves the address bar home (`CHROME-204`) with no reload
     /// (`CHROME-205`). A page with no document shows the menu alone.
@@ -2221,7 +2221,7 @@ mod tests {
         assert_eq!(share_open.get_untracked(), ambre_chrome::Openness::Open);
 
         // The avatar menu lists the name, Settings, the theme with its
-        // value, and Sign out, in that order (`CHROME-443`).
+        // value, and Sign out, in that order (`CHROME-309`).
         press(".ambre-account-menu .ambre-header-menu-button");
         leptos::task::tick().await;
         let items = container
@@ -2251,7 +2251,7 @@ mod tests {
         assert_eq!(value().as_deref(), Some("light"));
 
         // The theme switches, and the entry names the theme it holds
-        // (`CHROME-445`).
+        // (`CHROME-311`).
         press(".ambre-menu-theme");
         leptos::task::tick().await;
         assert_eq!(theme_sig.get_untracked(), ambre_canvas::Theme::Dark);
@@ -2266,12 +2266,12 @@ mod tests {
         leptos::task::tick().await;
         assert_eq!(value().as_deref(), Some("dark"));
 
-        // Settings opens the settings dialog (`CHROME-447`).
+        // Settings opens the settings dialog (`CHROME-313`).
         press(".ambre-menu-settings");
         leptos::task::tick().await;
         assert_eq!(settings_open.get_untracked(), ambre_chrome::Openness::Open);
 
-        // Sign out asks the threads to end the session (`CHROME-446`).
+        // Sign out asks the threads to end the session (`CHROME-312`).
         while from_shell.try_recv().is_ok() {}
         press(".ambre-account-menu .ambre-header-menu-button");
         leptos::task::tick().await;
@@ -2431,6 +2431,7 @@ mod tests {
                                 current_doc=RwSignal::new(Some(document_id))
                                 share_open=RwSignal::new(ambre_chrome::Openness::Closed)
                                 about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                                settings_open=RwSignal::new(ambre_chrome::Openness::Closed)
                                 username=RwSignal::new(ambre_core::Validated::parse("Alice Martin").ok())
                                 me=RwSignal::new(Some(me))
                                 peers=peers
@@ -2741,11 +2742,11 @@ mod tests {
     }
 
     /// On a phone the search field keeps its icon alone (`CHROME-240`), and
-    /// the Ambre menu offers the palette (`CHROME-169`, `CHROME-431`). A
+    /// the Ambre menu offers the palette (`CHROME-169`, `CHROME-297`). A
     /// tablet and a desktop show the field whole, and their menu leaves the
     /// entry to the field, as the mockup does. On a phone, Export lays its
     /// rows out as a sheet on the bottom edge, in place of the menu
-    /// (`CHROME-436`). A wider window opens them beside the menu.
+    /// (`CHROME-302`). A wider window opens them beside the menu.
     #[wasm_bindgen_test]
     async fn a_phone_folds_the_search_field_and_offers_the_palette_in_the_menu() {
         assert_eq!(

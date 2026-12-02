@@ -361,7 +361,7 @@ impl<C: Construct> InteropAnswer<C> {
 }
 
 /// The format that the bytes of a picked file carry. The bytes alone name it,
-/// so a renamed file still reaches its reader (`CHROME-433`).
+/// so a renamed file still reaches its reader (`CHROME-299`).
 /// A zip package answers by its OpenDocument media type or its Office part
 /// names. A document that opens on an HTML root answers `Html`. Any other
 /// bytes answer `None`: the caller reads them as its plain text format.
@@ -531,7 +531,7 @@ mod tests {
         assert!(InteropAnswer::ImportCompleted { report: lossy }.is_warning());
     }
 
-    /// `CHROME-433`: real packages from Word, LibreOffice and pandoc answer
+    /// `CHROME-299`: real packages from Word, LibreOffice and pandoc answer
     /// their format, and so do HTML and plain text, whatever their name.
     #[test]
     fn the_bytes_of_a_file_name_its_format() {

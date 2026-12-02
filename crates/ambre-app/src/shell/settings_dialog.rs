@@ -1,7 +1,7 @@
 // ambre-app/src/shell/settings_dialog.rs
 // ============================================================================
 // The settings dialog, which the Settings entry of the avatar menu opens
-// (`CHROME-447`). The avatar menu of the shared chrome mockup holds the name,
+// (`CHROME-313`). The avatar menu of the shared chrome mockup holds the name,
 // Settings, the theme and Sign out alone. So the interface language sits here
 // (`SETTINGS-042`).
 // ============================================================================
@@ -81,7 +81,7 @@ mod tests {
 
     /// The dialog holds the language list. A pick redraws the labels at once
     /// and writes the setting of the account. The page that reloads boots in
-    /// the language picked (`CHROME-447`, `SETTINGS-042`).
+    /// the language picked (`CHROME-313`, `SETTINGS-042`).
     #[wasm_bindgen_test]
     async fn the_settings_dialog_picks_the_interface_language() {
         use wasm_bindgen::JsCast as _;

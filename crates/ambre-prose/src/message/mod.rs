@@ -2135,7 +2135,7 @@ pub enum ImportFormat {
 
 impl ImportFormat {
     /// The reader for a file whose bytes carry `sniffed`, for the one picker
-    /// of Import... (`CHROME-433`). Bytes of no known package read as
+    /// of Import... (`CHROME-299`). Bytes of no known package read as
     /// Markdown, the plain text format of Prose.
     #[must_use]
     pub const fn of(sniffed: Option<ambre_client_core::interop::FileFormat>) -> Self {

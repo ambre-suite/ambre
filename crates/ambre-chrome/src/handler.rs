@@ -119,10 +119,10 @@ pub enum FileAccept {
     /// A picture this client decodes: PNG or JPEG.
     Picture,
     /// Every text document Prose reads: Markdown, Word, OpenDocument text and
-    /// HTML, for the one picker of Import... (`CHROME-432`).
+    /// HTML, for the one picker of Import... (`CHROME-298`).
     TextDocument,
     /// Every sheet Trame reads: CSV, Excel and OpenDocument spreadsheet, for
-    /// the one picker of Import... (`CHROME-432`).
+    /// the one picker of Import... (`CHROME-298`).
     Spreadsheet,
 }
 
@@ -222,7 +222,7 @@ mod tests {
         accept.as_attr().split(',').collect()
     }
 
-    /// `CHROME-432`: the one picker of each application offers every format
+    /// `CHROME-298`: the one picker of each application offers every format
     /// the application reads, and no other.
     #[test]
     fn the_one_picker_offers_every_format_its_application_reads() {

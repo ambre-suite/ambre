@@ -49,8 +49,8 @@ pub const PALETTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.palet
 pub const SAVE_FILE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.save");
 
 /// Bring a file in after the last block, through one picker that takes every
-/// format Prose reads. The bytes name their format (`CHROME-432`,
-/// `CHROME-433`).
+/// format Prose reads. The bytes name their format (`CHROME-298`,
+/// `CHROME-299`).
 pub const IMPORT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.import");
 
 /// Bring a Markdown file in after the last block (`PROSE-IO-027`).
@@ -400,10 +400,10 @@ const SAVE_FILE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     fr: "Enregistrer dans un fichier (.ambre, non chiffr\u{e9})",
 };
 
-/// The file entries of the Ambre menu (`CHROME-432`, `CHROME-434`). The
+/// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
 /// first three rows of Export are the formats of the mockup, then each other
 /// format Prose writes. The `.ambre` save and the import of one format stay
-/// in the palette (`CHROME-441`).
+/// in the palette (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: IMPORT,
     exports: &[
@@ -851,7 +851,7 @@ mod tests {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
     }
 
-    /// `CHROME-434`, `CHROME-435`, `CHROME-441`: each command on the file
+    /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file
     /// takes one place in the Ambre menu, and Export opens on the formats of
     /// the mockup.
     #[test]

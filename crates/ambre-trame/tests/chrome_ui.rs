@@ -1554,7 +1554,7 @@ fn the_function_of_the_creation_bar_asks_the_grid_for_a_formula() {
     );
 }
 
-/// `CHROME-432`, `CHROME-433`, `CHROME-438`: Import... and its chord open one
+/// `CHROME-298`, `CHROME-299`, `CHROME-304`: Import... and its chord open one
 /// picker for every format Trame reads. The bytes of the file name the
 /// reader, whatever the name of the file.
 #[wasm_bindgen_test]

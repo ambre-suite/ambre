@@ -1123,7 +1123,7 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
     assert_eq!(signals.format.get_untracked(), Some(COMMENT));
 }
 
-/// `CHROME-432`, `CHROME-433`, `CHROME-438`: Import... and its chord open one
+/// `CHROME-298`, `CHROME-299`, `CHROME-304`: Import... and its chord open one
 /// picker for every format Prose reads. The bytes of the file name the
 /// reader, whatever the name of the file.
 #[wasm_bindgen_test]

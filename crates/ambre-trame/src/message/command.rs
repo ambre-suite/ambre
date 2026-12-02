@@ -1329,7 +1329,7 @@ pub enum TrameImport {
 
 impl TrameImport {
     /// The import of a file whose bytes carry `sniffed`, for the one picker
-    /// of Import... (`CHROME-433`). Bytes of no known package read as CSV,
+    /// of Import... (`CHROME-299`). Bytes of no known package read as CSV,
     /// the plain text format of Trame, into a new sheet.
     #[must_use]
     pub fn of(

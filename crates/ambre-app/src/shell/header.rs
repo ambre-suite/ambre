@@ -72,11 +72,11 @@ pub(crate) fn HomedRows(
 }
 
 /// The chords the mockup shows beside an entry whose command is still to
-/// build (`CHROME-439`). They answer nothing yet.
+/// build (`CHROME-305`). They answer nothing yet.
 const PRINT_CHORD: KeyBinding = KeyBinding::primary(KeyChar::P);
 const RENAME_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F2));
 const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
-/// The chord the mockup shows beside Settings (`CHROME-448`).
+/// The chord the mockup shows beside Settings (`CHROME-314`).
 pub(crate) const SETTINGS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new(','));
 
 /// The words of `words` in the interface language.
@@ -85,7 +85,7 @@ fn said(words: &TitleWords) -> impl IntoView + use<> {
 }
 
 /// An entry of a header menu whose command is still to build: it shows as
-/// unavailable, and a press runs nothing (`CHROME-439`). It keeps the focus
+/// unavailable, and a press runs nothing (`CHROME-305`). It keeps the focus
 /// of the keys, so the arrows still walk past it.
 pub(crate) fn unavailable(
     icon: icondata::Icon,
@@ -112,7 +112,7 @@ fn export_icon(glyph: ExportGlyph) -> icondata::Icon {
 }
 
 /// The rows of the Export submenu: each names its format and its extension,
-/// and runs its command through the one command path (`CHROME-434`).
+/// and runs its command through the one command path (`CHROME-300`).
 fn export_rows(
     menu: &'static FileMenu,
     on_command: Callback<StaticKey<Commands>>,
@@ -137,11 +137,11 @@ fn export_rows(
 }
 
 /// The entries of the Ambre menu of Prose, Trame and Toile, in the order of
-/// the shared chrome mockup (`CHROME-430`). The way home comes first
+/// the shared chrome mockup (`CHROME-296`). The way home comes first
 /// (`CHROME-155`). Search for a command shows on a phone alone, before the
-/// keyboard shortcuts (`CHROME-431`). Export opens its submenu in place, and
-/// a phone lays the submenu out as a sheet on the bottom edge (`CHROME-434`,
-/// `CHROME-436`). Help opens the about dialog (`CHROME-440`).
+/// keyboard shortcuts (`CHROME-297`). Export opens its submenu in place, and
+/// a phone lays the submenu out as a sheet on the bottom edge (`CHROME-300`,
+/// `CHROME-302`). Help opens the about dialog (`CHROME-306`).
 #[component]
 pub(crate) fn FileRows(
     /// The file entries the application declares.
@@ -250,7 +250,7 @@ mod tests {
 
     /// Each page of the chrome mockup declares its file entries. Each command
     /// on the file of its table takes one place: the import, a row of Export,
-    /// or the palette alone (`CHROME-154`, `CHROME-441`). A Murmure page
+    /// or the palette alone (`CHROME-154`, `CHROME-307`). A Murmure page
     /// keeps the menu of its own mockup.
     #[wasm_bindgen_test]
     fn each_page_of_the_mockup_places_each_command_on_the_file() {

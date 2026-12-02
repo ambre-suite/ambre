@@ -118,7 +118,7 @@ impl CommandHandler for TrameHandler {
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),
             // One picker takes every format, and the bytes name theirs
-            // (`CHROME-432`, `CHROME-433`).
+            // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Spreadsheet,
                 unreadable: ambre_commands::tr!(
@@ -202,7 +202,7 @@ impl CommandHandler for TrameHandler {
         match id {
             PALETTE => return KeyRoute::Run(vec![ShellAction::OpenPalette]),
             // The chord of Import... opens its picker, as the entry does
-            // (`CHROME-438`).
+            // (`CHROME-304`).
             IMPORT => return KeyRoute::Run(self.on_command(id)),
             FIND => self.open_find(FindMode::Find),
             REPLACE => self.open_find(FindMode::Replace),

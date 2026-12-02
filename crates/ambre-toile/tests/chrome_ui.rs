@@ -2437,7 +2437,7 @@ async fn each_entry_of_the_board_menu_is_a_control_of_the_panel() {
     }
 }
 
-/// `CHROME-438`: the chord of Import... opens the one picker of the board, as
+/// `CHROME-304`: the chord of Import... opens the one picker of the board, as
 /// the entry does. A hook on the click of an input reads what the board
 /// opens, so no file dialog of the browser shows.
 #[wasm_bindgen_test]

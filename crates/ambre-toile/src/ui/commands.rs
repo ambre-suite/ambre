@@ -192,10 +192,10 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.chord())
 }
 
-/// The file entries of the Ambre menu (`CHROME-432`, `CHROME-434`). The
+/// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
 /// first three rows of Export are the formats of the mockup, then each other
 /// format the board writes. The `.ambre` saves stay in the palette
-/// (`CHROME-441`).
+/// (`CHROME-307`).
 pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     import: menu_bar::IMPORT_FILE,
     exports: &[
@@ -287,7 +287,7 @@ mod tests {
         );
     }
 
-    /// `CHROME-434`, `CHROME-435`, `CHROME-441`: each command on the file
+    /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file
     /// takes one place in the Ambre menu, and Export opens on the formats of
     /// the mockup.
     #[test]

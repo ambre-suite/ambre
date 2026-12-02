@@ -196,7 +196,7 @@ body {
 
 /* The Ambre menu and the avatar menu take the popover of the shared chrome
    mockup: 230 px wide, a padding of 6, the large radius, 13 px type
-   (`CHROME-430`, `CHROME-443`). */
+   (`CHROME-296`, `CHROME-309`). */
 .ambre-header-menu-list {
     position: absolute;
     top: calc(100% + var(--space-3));
@@ -259,7 +259,7 @@ body {
     font-size: var(--font-xs);
 }
 
-/* An entry whose command is still to build (`CHROME-439`). */
+/* An entry whose command is still to build (`CHROME-305`). */
 .ambre-menu-item[aria-disabled="true"] {
     color: var(--text-faint);
     cursor: default;
@@ -287,7 +287,7 @@ body {
 }
 
 /* Search for a command shows on a phone alone, where the field of the header
-   keeps its icon (`CHROME-431`). */
+   keeps its icon (`CHROME-297`). */
 @media (min-width: 600px) {
     .ambre-menu-search {
         display: none;
@@ -298,7 +298,7 @@ body {
     }
 }
 
-/* The Export submenu opens beside its entry (`CHROME-434`). */
+/* The Export submenu opens beside its entry (`CHROME-300`). */
 .ambre-menu-sub {
     position: relative;
 }
@@ -322,7 +322,7 @@ body {
 }
 
 /* On a phone the submenu is a sheet on the bottom edge, in place of the
-   menu, over a scrim (`CHROME-436`). */
+   menu, over a scrim (`CHROME-302`). */
 @media (max-width: 599px) {
     .ambre-header-menu-list {
         min-width: 250px;
