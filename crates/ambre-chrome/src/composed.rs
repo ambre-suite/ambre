@@ -87,7 +87,7 @@ impl ComposedName {
 
     /// The placeholder alone, as the hint of an empty name field. A hint is
     /// never the value of the field, so a rename never stores it
-    /// (`CHROME-080`, `CHROME-260`).
+    /// (`CHROME-080`, `CHROME-263`).
     pub fn untitled_hint() -> &'static str {
         ambre_commands::shown(&UNTITLED)
     }

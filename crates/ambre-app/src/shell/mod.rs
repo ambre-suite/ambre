@@ -55,7 +55,7 @@ pub(crate) struct ShellSlots {
 }
 
 /// The collaborators with a session open on `document_id`, as its presence
-/// last named them (`CHROME-261`).
+/// last named them (`CHROME-264`).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct DocPeers {
     pub(crate) document_id: Id<Document>,

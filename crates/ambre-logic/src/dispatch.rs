@@ -1124,7 +1124,7 @@ mod tests {
     }
 
     /// The collaborators of a document reach the header as one set, sent
-    /// once per change (`CHROME-261`). A sample adds its sender, a repeat
+    /// once per change (`CHROME-264`). A sample adds its sender, a repeat
     /// sends nothing, and a departure sends the set that remains.
     #[test]
     fn the_collaborators_of_a_document_reach_the_header_on_each_change() {

@@ -263,7 +263,7 @@ struct Wiring {
     /// tell the user's own row from the others (`SYNC-141`).
     me: RwSignal<Option<Id<User>>>,
     /// The collaborators with a session open on a document, and that
-    /// document, which the header shows left of Share (`CHROME-261`).
+    /// document, which the header shows left of Share (`CHROME-264`).
     peers: RwSignal<Option<crate::shell::DocPeers>>,
     /// The keys gate of the home screen (`CHROME-097`, `CHROME-098`).
     gate: keys_gate::KeysGate,

@@ -147,7 +147,7 @@ impl std::fmt::Debug for DocState {
 
 impl DocState {
     /// The users with a session open on the document, sorted by id, as its
-    /// presence knows them (`CHROME-261`).
+    /// presence knows them (`CHROME-264`).
     fn live_peers(&self) -> Vec<Id<User>> {
         let mut peers = match self {
             DocState::Trame(state) => state.live_peers(),
@@ -681,7 +681,7 @@ struct LiveDoc {
     deck_export: Option<Box<deck_export::Recording>>,
     /// The deltas that wait to leave for the relay as one (`SYNC-192`).
     window: send_window::SendWindow,
-    /// The collaborators the view last heard of (`CHROME-261`), so an
+    /// The collaborators the view last heard of (`CHROME-264`), so an
     /// unchanged set is not sent again.
     peers_told: Vec<Id<User>>,
 }

@@ -23,7 +23,9 @@
     --panel-w: 380px;
     /* The context panel's width; the panel overrides it inline with the
        width the user dragged (`CHROME-198`). */
-    --ctx-panel-w: 300px;
+    --ctx-panel-w: 284px;
+    /* The collapsed context panel: the rail of the mockup, border included. */
+    --ctx-rail-w: 46px;
     /* The label column of every section of the context panel: one width, so
        the controls of the three applications start on one line. */
     --ctx-label-w: 84px;
@@ -105,7 +107,7 @@ body {
     cursor: text;
 }
 
-/* The name is edited in place (`CHROME-260`). */
+/* The name is edited in place (`CHROME-263`). */
 .ambre-header .ambre-doc-name:hover,
 .ambre-header .ambre-doc-name:focus {
     background: var(--surface-2);
@@ -124,7 +126,7 @@ body {
     outline-offset: var(--focus-offset);
 }
 
-/* The mark of the brand: a gradient square with a ring (`CHROME-259`). */
+/* The mark of the brand: a gradient square with a ring (`CHROME-262`). */
 .ambre-mark {
     position: relative;
     width: 20px;
@@ -245,7 +247,7 @@ body {
 
 /* The field that opens the command palette, in the centre of the header
    (`CHROME-239`): 34 px tall, on the sunken ground, its chord in a key cap
-   (`CHROME-262`). */
+   (`CHROME-265`). */
 .ambre-command-search {
     appearance: none;
     display: flex;
@@ -298,7 +300,7 @@ body {
 }
 
 /* The primary button of the header: Share, on the accent, 32 px tall
-   (`CHROME-244`, `CHROME-263`). */
+   (`CHROME-244`, `CHROME-266`). */
 .ambre-primary-button {
     appearance: none;
     display: inline-flex;
@@ -353,7 +355,7 @@ body {
 }
 
 /* A person in the header: 28 px, white initials on their colour, ringed by
-   the ground (`CHROME-264`). */
+   the ground (`CHROME-267`). */
 .ambre-avatar {
     box-sizing: border-box;
     width: var(--control);
@@ -371,7 +373,7 @@ body {
 }
 
 /* The collaborators in the document, left of Share, each overlapping the
-   one before by 8 px (`CHROME-261`). */
+   one before by 8 px (`CHROME-264`). */
 .ambre-peers {
     display: flex;
     padding-left: var(--space-4);
@@ -382,7 +384,7 @@ body {
 }
 
 /* The properties of the document, while nothing is selected and the panel
-   is folded (`CHROME-265`). */
+   is folded (`CHROME-268`). */
 .ambre-doc-props {
     appearance: none;
     display: grid;
@@ -2438,6 +2440,7 @@ body {
 .ambre-body > .ambre-ctx-panel {
     position: relative;
     display: flex;
+    box-sizing: border-box;
     flex: 0 0 var(--ctx-panel-w);
     min-width: 0;
     min-height: 0;
@@ -2453,7 +2456,7 @@ body {
 }
 
 .ambre-body > .ambre-ctx-panel[data-fold="rail"] {
-    flex-basis: var(--sidebar-strip);
+    flex-basis: var(--ctx-rail-w);
 }
 
 /* The edge that drags the width. A phone's sheet takes the full width, so
@@ -2511,9 +2514,9 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     width: 100%;
-    padding: var(--space-3) 0;
+    padding: var(--space-5) 0;
 }
 
 .ambre-ctx-body {
@@ -2528,14 +2531,15 @@ body {
     display: flex;
     align-items: center;
     gap: var(--space-4);
-    min-height: var(--header-h);
-    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-7);
+    padding: var(--space-6) var(--space-6) var(--space-5) var(--space-7);
     border-bottom: 1px solid var(--border);
 }
 
 .ambre-ctx-heading {
     flex: 1 1 auto;
     min-width: 0;
+    /* The mockup sets both lines on the line of its 13 px title. */
+    line-height: calc(var(--font-ui) * 1.45);
 }
 
 /* The count under the title, read from the view state (`CHROME-241`). */
@@ -2562,35 +2566,30 @@ body {
 .ambre-ctx-sections {
     flex: 1 1 auto;
     overflow: auto;
-    padding-bottom: var(--space-8);
+    padding: var(--space-2) 0 var(--space-8);
 }
 
 .ambre-ctx-section {
     border-bottom: 1px solid var(--border);
 }
 
-/* A section heading is a small capital label, as the mockup draws it, and
-   folds its section on a click. */
+/* A section heading is a small capital label with no icon, as the mockup
+   draws it (`CHROME-260`), and folds its section on a click. */
 .ambre-ctx-section-head {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
     width: 100%;
-    padding: var(--space-6) var(--space-7) var(--space-4);
+    padding: var(--space-6) var(--space-7) var(--space-5);
     border: 0;
     background: transparent;
     color: var(--text-faint);
     font: inherit;
     font-size: var(--font-xs);
     font-weight: 600;
+    line-height: 1.45;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     cursor: pointer;
-}
-
-.ambre-ctx-section-head svg {
-    width: var(--icon-sm);
-    height: var(--icon-sm);
 }
 
 .ambre-ctx-section-head:hover {
@@ -3225,12 +3224,6 @@ body {
 .ambre-ctx-section-body .ambre-kit-control > button:not(.ambre-icon-button):hover {
     background: var(--surface-hover);
     color: var(--text);
-}
-
-/* The rail and the frame of the panel: icon buttons, never a native box. */
-.ambre-ctx-rail .ambre-icon-button {
-    width: var(--control-lg);
-    height: var(--control-lg);
 }
 
 /* On a phone the panel is a sheet from the bottom edge, whatever its side
@@ -4179,7 +4172,7 @@ body {
 }
 
 /* A phone drops the search field of a document, its sync state and Share
-   (`CHROME-266`); a tablet restores them below. The Ambre menu still offers
+   (`CHROME-269`); a tablet restores them below. The Ambre menu still offers
    the palette. */
 .ambre-header:has(.ambre-doc-name) .ambre-command-search,
 .ambre-header:has(.ambre-doc-name) .ambre-sync,

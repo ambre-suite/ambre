@@ -1513,7 +1513,7 @@ impl LogicState {
     }
 
     /// Hand the view the collaborators of a document when the set changed
-    /// (`CHROME-261`). Ephemeral throughout: the set comes from presence and
+    /// (`CHROME-264`). Ephemeral throughout: the set comes from presence and
     /// touches neither the CRDT nor the history.
     pub(crate) fn tell_peers(&mut self, document_id: Id<Document>) {
         let Some(doc) = self.docs.get_mut(&document_id) else {

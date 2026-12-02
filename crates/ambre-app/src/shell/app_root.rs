@@ -204,7 +204,7 @@ fn ShellHeader(
     username: RwSignal<Option<ambre_core::Validated<ambre_core::DisplayName>>>,
     me: RwSignal<Option<Id<User>>>,
     /// The collaborators of a document, and the members who name them
-    /// (`CHROME-261`).
+    /// (`CHROME-264`).
     peers: RwSignal<Option<crate::shell::DocPeers>>,
     members: RwSignal<Vec<MemberInfo>>,
     docs: RwSignal<Vec<crate::landing::DocItem>>,
@@ -224,7 +224,7 @@ fn ShellHeader(
     booted: Option<DocType>,
     /// Whether the document holds a selection, and the fold of its context
     /// panel. The header offers the properties of the document while nothing
-    /// is selected and the panel is folded (`CHROME-265`). A page with no
+    /// is selected and the panel is folded (`CHROME-268`). A page with no
     /// panel passes neither.
     #[prop(optional_no_strip)]
     properties: Option<(
@@ -304,7 +304,7 @@ fn ShellHeader(
         });
     });
     // A rename from the name field takes the path of the document list
-    // (`CHROME-260`). The list follows at once, and again on the relay's
+    // (`CHROME-263`). The list follows at once, and again on the relay's
     // `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
     let rename = Callback::new(
         move |(document_id, name): (Id<Document>, ambre_core::Validated<ambre_core::Name>)| {
@@ -460,7 +460,7 @@ pub(crate) fn HeaderTitle(
     /// (the Murmure layout spec).
     #[prop(optional_no_strip)]
     app_name: Option<&'static str>,
-    /// Renames the open document, from the name field (`CHROME-260`). A page
+    /// Renames the open document, from the name field (`CHROME-263`). A page
     /// that passes none shows the field read-only.
     #[prop(optional_no_strip)]
     on_rename: Option<Callback<(Id<Document>, ambre_core::Validated<ambre_core::Name>)>>,
@@ -530,7 +530,7 @@ pub(crate) fn HeaderTitle(
 }
 
 /// The collaborators with a session open on the document, left of Share
-/// (`CHROME-261`): the initials of each on their colour, overlapping. The
+/// (`CHROME-264`): the initials of each on their colour, overlapping. The
 /// title names them all. A collaborator the member list does not name yet
 /// reads as a dash until the list lands.
 #[component]
@@ -587,7 +587,7 @@ fn HeaderPeers(
 }
 
 /// The button that opens the properties of the document, while nothing is
-/// selected and the context panel is folded to its rail (`CHROME-265`). It
+/// selected and the context panel is folded to its rail (`CHROME-268`). It
 /// opens the panel, which shows the document when nothing is selected. No
 /// width decides it, so a wider window only adds (`CHROME-031`).
 #[component]
@@ -616,7 +616,7 @@ fn DocProperties(
     }
 }
 
-/// The name of the open document, edited in place (`CHROME-260`). The field
+/// The name of the open document, edited in place (`CHROME-263`). The field
 /// holds the stored name alone. An unnamed document shows the placeholder as
 /// the hint of an empty field, so the placeholder is never stored
 /// (`CHROME-080`). Enter or a blur renames the document; Escape restores the
@@ -1208,7 +1208,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         .then(|| super::panel::panel_prefs(booted, account_settings, to_logic.clone()));
     // Whether the document holds a selection, as each application publishes
     // it. A lone cell of a sheet is the cursor, not a selection, as the
-    // mockup's panel names it (`CHROME-265`).
+    // mockup's panel names it (`CHROME-268`).
     let selection = Signal::derive(move || {
         let held = if boot_is_prose {
             prose_signals.toolbar.with(|bar| bar.anchor.is_some())
@@ -2333,12 +2333,12 @@ mod tests {
     }
 
     /// The desktop header takes the measures of the mockup. It is 48 px tall
-    /// (`CHROME-258`), under a gradient mark (`CHROME-259`). The search field
+    /// (`CHROME-261`), under a gradient mark (`CHROME-262`). The search field
     /// is 34 px on the sunken ground, with `Ctrl K` in a key cap
-    /// (`CHROME-262`). Share is 32 px (`CHROME-263`). The avatar is 28 px,
-    /// with white initials at weight 700 (`CHROME-264`). The two
+    /// (`CHROME-265`). Share is 32 px (`CHROME-266`). The avatar is 28 px,
+    /// with white initials at weight 700 (`CHROME-267`). The two
     /// collaborators stand left of Share, each over the one before, and the
-    /// user is not among them (`CHROME-261`).
+    /// user is not among them (`CHROME-264`).
     #[wasm_bindgen_test]
     async fn the_desktop_header_takes_the_measures_of_the_mockup() {
         let h = mount_header(1280, Some("Plan")).await;
@@ -2420,9 +2420,9 @@ mod tests {
     }
 
     /// A phone header drops the search field of a document, its sync state
-    /// and Share (`CHROME-266`). While nothing is selected and the panel is
+    /// and Share (`CHROME-269`). While nothing is selected and the panel is
     /// folded, it shows the properties of the document. A press opens the
-    /// context panel (`CHROME-265`).
+    /// context panel (`CHROME-268`).
     #[wasm_bindgen_test]
     async fn a_phone_header_drops_search_and_share_and_offers_the_properties() {
         use wasm_bindgen::JsCast as _;
@@ -2448,7 +2448,7 @@ mod tests {
         h.frame.remove();
     }
 
-    /// The name of the document is edited in place (`CHROME-260`). Enter
+    /// The name of the document is edited in place (`CHROME-263`). Enter
     /// renames the document through the one rename of the list, and Escape
     /// restores the stored name. An unnamed document shows the placeholder
     /// as a hint, and a blur that typed nothing stores nothing.

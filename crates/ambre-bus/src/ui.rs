@@ -108,7 +108,7 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
 
     /// The collaborators with a session open on a document, sorted by id.
     /// It is the whole set its presence knows, which the header adopts whole
-    /// (`CHROME-261`, `PRESENCE-009`). Ephemeral, like presence itself.
+    /// (`CHROME-264`, `PRESENCE-009`). Ephemeral, like presence itself.
     Peers {
         document_id: Id<Document>,
         peers: Vec<Id<User>>,

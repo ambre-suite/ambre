@@ -445,7 +445,7 @@ pub(crate) enum Effect<'e> {
     Classify(TofuPrompt),
     /// Replace the header status.
     Status(ChromeStatus),
-    /// Show the collaborators of `document_id` in the header (`CHROME-261`).
+    /// Show the collaborators of `document_id` in the header (`CHROME-264`).
     ShowPeers {
         document_id: Id<Document>,
         users: &'e [Id<User>],
@@ -574,7 +574,7 @@ impl Switchboard {
                     ..shown.status
                 }));
             }
-            // The collaborators of the document on screen (`CHROME-261`). A
+            // The collaborators of the document on screen (`CHROME-264`). A
             // newcomer is named from the member list, so the list is read
             // again whenever a collaborator shows.
             UiEvent::Peers { document_id, peers } if shown.current == Some(*document_id) => {
@@ -2051,7 +2051,7 @@ mod tests {
 
     /// The collaborators of the routed document reach the header, and the
     /// member list that names them is read again. Those of another document
-    /// reach nothing (`CHROME-261`).
+    /// reach nothing (`CHROME-264`).
     #[test]
     fn the_collaborators_of_the_routed_document_reach_the_header() {
         let routed = Id::<Document>::mint();

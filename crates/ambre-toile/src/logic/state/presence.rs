@@ -117,7 +117,7 @@ impl ToileState {
         vec![self.live_presence_event()]
     }
 
-    /// The peers whose presence is live: the collaborators the header shows (`CHROME-261`).
+    /// The peers whose presence is live: the collaborators the header shows (`CHROME-264`).
     #[must_use]
     pub fn live_peers(&self) -> Vec<Id<User>> {
         self.presence.keys().copied().collect()

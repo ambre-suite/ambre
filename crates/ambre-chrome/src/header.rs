@@ -16,7 +16,7 @@ use leptos::prelude::*;
 ambre_core::define_flag! {
     /// Whether the document holds a selection, as the header of a phone reads
     /// it: the properties of the document show while it holds none
-    /// (`CHROME-265`).
+    /// (`CHROME-268`).
     pub enum Selection {
         /// Nothing is selected.
         Empty,

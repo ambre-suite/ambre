@@ -200,7 +200,7 @@ async fn a_desktop_panel_docks_beside_the_canvas_on_its_side() {
         right.panel.left(),
         "the canvas ends at the panel"
     );
-    assert_eq!(right.panel.width(), 300.0);
+    assert_eq!(right.panel.width(), 284.0);
     let left = panel_edges_at(1280, DockSide::Left).await;
     assert_eq!(left.panel.left(), 0.0);
     assert_eq!(

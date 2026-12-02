@@ -230,7 +230,7 @@ impl TrameState {
 
     /// The users with a session open on this workbook, as far as this
     /// session knows: the collaborators the header shows
-    /// (`CHROME-261`).
+    /// (`CHROME-264`).
     #[must_use]
     pub fn live_peers(&self) -> Vec<Id<User>> {
         self.live.iter().copied().collect()
