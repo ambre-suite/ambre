@@ -290,6 +290,9 @@ pub(crate) mod tests {
         "Zo\u{e9} Mercier",
     ];
 
+    /// The members of the crowd who join the call of the fill shots of twenty.
+    const CROWD_IN_CALL: usize = 6;
+
     /// Whether a seed enrols the crowd of the mockup's call of twenty.
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Crowd {
@@ -305,7 +308,7 @@ pub(crate) mod tests {
     /// link, so the seed keeps five browsers open, not twenty-one.
     async fn enrol_crowd(c: &Cast) -> Vec<(&'static str, String)> {
         let mut links = Vec::new();
-        for name in CROWD {
+        for name in CROWD.into_iter().take(CROWD_IN_CALL) {
             let page = murmure(Arc::clone(&c.relay), name).await;
             // The toast of the last invite leaves first, so the next one is the one awaited.
             c.me.browser
@@ -1343,8 +1346,9 @@ pub(crate) mod tests {
         }
     }
 
-    /// The shots of the fill grid of a call of twenty other participants, beside the mockup's
-    /// call of twenty. The crowd then hangs up, so the scene shows the call of four.
+    /// The shots of the fill grid of a call of ten other participants, beside the mockup's call
+    /// of twenty. Ten is the closest call the session container holds. The crowd then hangs up, so
+    /// the scene shows the call of four.
     async fn twenty_shots(
         c: &Cast,
         crowd: &[(&'static str, String)],
@@ -1353,18 +1357,27 @@ pub(crate) mod tests {
         written: &mut Vec<String>,
     ) {
         let mut pages = Vec::new();
-        for (name, link) in crowd {
+        // Twenty browsers in one call outrun the memory of the session container. Ten others
+        // still give the grid two pages and their dots.
+        for (name, link) in crowd.iter().take(CROWD_IN_CALL) {
             let page = murmure(Arc::clone(&c.relay), name).await;
             follow(&page, link).await;
             open(&page, "design").await;
-            join_call(&page).await;
+            click_header(&page, ".murmure-call-join").await;
+            page.browser
+                .wait_for(
+                    "the crowd member in the call",
+                    "return !!document.querySelector('.murmure-channel-header .murmure-call-hang-up');",
+                    ROSTER_WAIT,
+                )
+                .await;
             pages.push(page);
         }
         c.me.browser
             .wait_for(
                 "twenty others in the call",
                 "const n = document.querySelector('.murmure-call-count'); \
-                 return !!n && n.textContent === '21';",
+                 return !!n && n.textContent === '11';",
                 ROSTER_WAIT,
             )
             .await;
@@ -1376,7 +1389,7 @@ pub(crate) mod tests {
                 let app = capture(&c.me.browser, None).await;
                 let render = mockup_shot(mockup, "fill", device.name, theme, TWENTY).await;
                 let stem = format!("fill-20-{}-{theme}", device.name);
-                let app_name = format!("{stem}.app.png");
+                let app_name = format!("{stem}.app-closest-fill-10.png");
                 write_pair(dir, &stem, &app_name, &app, &render);
                 written.push(app_name);
             }
