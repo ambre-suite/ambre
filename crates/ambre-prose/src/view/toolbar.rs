@@ -273,7 +273,7 @@ impl ProseUiState {
         }
     }
 
-    /// Where a key opens the page menu beside the selection (`CHROME-404`).
+    /// Where a key opens the page menu beside the selection (`CHROME-357`).
     /// The point lies past the right end of the first line it covers, by the
     /// gap of the mockup, at the top of that line. `None` when the layout
     /// holds no line of the selection.

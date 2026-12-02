@@ -4468,7 +4468,7 @@ body {
     position: fixed;
     z-index: 1001;
     /* The context menu of the shared chrome mockup: a popover of 252 px on
-       the surface, its rows an icon, a name and a chord (CHROME-403). Each
+       the surface, its rows an icon, a name and a chord (CHROME-356). Each
        length takes the nearest token: the mockup's 11 px radius reads 12. */
     min-width: 252px;
     margin: 0;
@@ -4556,7 +4556,7 @@ body {
 
 /* Trailing chord of a menu row, pushed to the right edge so labels align left
    and chords align right. The mockup draws it as a key cap, faint, on the
-   surface, its lower border 2 px (CHROME-400). */
+   surface, its lower border 2 px (CHROME-353). */
 .ambre-ctx-kbd {
     margin-left: auto;
     padding-left: var(--space-8);
@@ -4573,7 +4573,7 @@ body {
     padding: 0 var(--space-2);
 }
 
-/* The note the menu ends on (CHROME-402). It wraps to the width the rows
+/* The note the menu ends on (CHROME-355). It wraps to the width the rows
    set, and never widens the menu. */
 .ambre-ctx-note {
     box-sizing: border-box;
@@ -4586,7 +4586,7 @@ body {
     color: var(--text-faint);
 }
 
-/* The head and the scrim of the phone sheet (CHROME-406): a desktop menu
+/* The head and the scrim of the phone sheet (CHROME-359): a desktop menu
    floats and shows neither. */
 .ambre-ctx-sheet-head,
 .ambre-ctx-scrim {
@@ -4741,13 +4741,13 @@ body {
         border-top: 0;
     }
 
-    /* A phone row names its command alone: no chord (CHROME-401). */
+    /* A phone row names its command alone: no chord (CHROME-354). */
     .ambre-ctx-kbd {
         display: none;
     }
 
     /* The sheet of the mockup: a grab bar, the title and the count of the
-       selection, a close button, over a scrim (CHROME-406). */
+       selection, a close button, over a scrim (CHROME-359). */
     .ambre-ctx-scrim {
         display: block;
         position: fixed;

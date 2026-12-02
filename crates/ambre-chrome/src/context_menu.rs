@@ -36,13 +36,13 @@ pub enum MenuEntry {
     Item(MenuItem),
     /// A horizontal divider between two groups of items.
     Separator,
-    /// The note the menu ends on (`CHROME-402`). Not focusable, and it
+    /// The note the menu ends on (`CHROME-355`). Not focusable, and it
     /// carries no command.
     Note(MenuNote),
 }
 
 /// The note a context menu of a document page ends on, as the shared chrome
-/// mockup writes it (`CHROME-402`). The menu owns the words, so the three
+/// mockup writes it (`CHROME-355`). The menu owns the words, so the three
 /// applications say the same thing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuNote {
@@ -97,13 +97,13 @@ impl MenuItem {
         &self.label
     }
 
-    /// The icon the row leads with, if it carries one (`CHROME-400`).
+    /// The icon the row leads with, if it carries one (`CHROME-353`).
     #[must_use]
     pub const fn icon(&self) -> Option<icondata::Icon> {
         self.icon
     }
 
-    /// Whether the row runs its command, or shows disabled (`CHROME-405`).
+    /// Whether the row runs its command, or shows disabled (`CHROME-358`).
     #[must_use]
     pub const fn availability(&self) -> crate::Availability {
         if self.disabled {
@@ -113,7 +113,7 @@ impl MenuItem {
         }
     }
 
-    /// The chord the row ends on, if it shows one (`CHROME-400`).
+    /// The chord the row ends on, if it shows one (`CHROME-353`).
     #[must_use]
     pub const fn shortcut(&self) -> Option<KeyBinding> {
         self.shortcut
@@ -135,7 +135,7 @@ impl MenuEntry {
     }
 
     /// The entry for `command`, as [`MenuEntry::command`] makes it, with the
-    /// first chord the command declares as its trailing chip (`CHROME-400`).
+    /// first chord the command declares as its trailing chip (`CHROME-353`).
     /// A command with no chord shows none.
     #[must_use]
     pub fn command_chorded(command: &Command, locale: &Locale) -> Self {
@@ -182,7 +182,7 @@ impl MenuEntry {
         Self::Separator
     }
 
-    /// The note the menu ends on (`CHROME-402`).
+    /// The note the menu ends on (`CHROME-355`).
     pub const fn note(note: MenuNote) -> Self {
         Self::Note(note)
     }
@@ -200,7 +200,7 @@ pub fn ContextMenu(
     entries: Signal<Vec<MenuEntry>>,
     on_command: Callback<StaticKey<Commands>>,
     /// The title of the selection, which the menu shows at its head as a
-    /// sheet on a phone (`CHROME-406`). With none, the sheet has no head.
+    /// sheet on a phone (`CHROME-359`). With none, the sheet has no head.
     #[prop(optional_no_strip)]
     title: Option<Signal<String>>,
     /// The count of the selection, shown after the title on a phone.
@@ -445,7 +445,7 @@ pub fn ContextMenu(
 
         // The head of the sheet a phone shows: a grab bar, the title and
         // the count of the selection, and a close button. The stylesheet
-        // hides it on a desktop, where the menu floats (`CHROME-406`).
+        // hides it on a desktop, where the menu floats (`CHROME-359`).
         let head = title.map(|title| {
             let close = ambre_commands::tr!("Close", "Fermer");
             view! {

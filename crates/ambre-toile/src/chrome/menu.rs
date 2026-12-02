@@ -38,7 +38,7 @@ fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
 /// each id to its iconed entry.
 ///
 /// On the empty canvas, cut and copy show disabled, and the note says that
-/// only the clipboard applies (`CHROME-402`).
+/// only the clipboard applies (`CHROME-355`).
 pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
     let empty = scope.site == ClickSite::Canvas;
     context_menu_ids(scope)

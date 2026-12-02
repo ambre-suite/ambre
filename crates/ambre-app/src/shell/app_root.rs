@@ -1210,7 +1210,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             toile_chrome::context_entries_for(&toile_ctx_scope.get())
         } else if boot_is_prose {
             // The rows and the note follow whether text is selected
-            // (`CHROME-214`, `CHROME-402`).
+            // (`CHROME-214`, `CHROME-355`).
             ambre_prose::chrome::context_entries(if prose_signals.toolbar.with(|t| t.visible()) {
                 ambre_prose::chrome::MenuSelection::Text
             } else {
@@ -1305,7 +1305,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
     };
 
     // The phone sheet of the context menu names the selection as the
-    // panel does (`CHROME-406`). Murmure lays out no panel, and its menu no
+    // panel does (`CHROME-359`). Murmure lays out no panel, and its menu no
     // head.
     let ctx_title = (!boot_is_murmure).then_some(panel_content.title);
     let ctx_count = (!boot_is_murmure).then_some(panel_content.subtitle);

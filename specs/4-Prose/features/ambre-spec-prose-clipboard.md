@@ -66,7 +66,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-237` | `POST` | The context-menu key and `Shift+F10` MUST open the page menu, so a user without a pointer reaches its entries. | this spec section 3; `CHROME-027` | `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- each key asks for the menu, while a plain `F10` and a `Ctrl` chord stay the browser's; `ambre_belt::prose::tests::the_menu_key_opens_the_page_menu_and_runs_an_entry` -- browser tier: `Shift+F10` opens the menu under the caret with the focus on Cut (`CHROME-179`), and Escape closes it, then Enter on Cut over the last letter selected takes the letter out, Bold runs from the menu over the whole text, and the focus returns to the input pipe each time | none | verified |
 | `PROSE-UI-239` | `FRAME` | A menu key MUST NOT send a command, and MUST NOT move the caret or the page. | derived | `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- the sent commands, the caret and the scroll read the same after each key | none | verified |
-| `PROSE-UI-238` | `POST` | A page menu opened from the keyboard MUST appear beside a selection, as `CHROME-404` places it, or else under the caret, inside the canvas, or at the centre of the canvas when no caret is on the screen. | this spec section 3; `CHROME-404` | `ambre_prose::input_tests::over_a_selection_the_menu_key_opens_beside_it` -- past the right end of the selected word, at the top of its line; `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- the lower-left corner of the caret the paint drew; `ambre_prose::input_tests::with_no_caret_on_the_screen_the_menu_key_opens_at_the_centre`; `ambre_prose::input_tests::a_caret_past_the_canvas_holds_the_menu_inside_it` | none | verified |
+| `PROSE-UI-238` | `POST` | A page menu opened from the keyboard MUST appear beside a selection, as `CHROME-357` places it, or else under the caret, inside the canvas, or at the centre of the canvas when no caret is on the screen. | this spec section 3; `CHROME-357` | `ambre_prose::input_tests::over_a_selection_the_menu_key_opens_beside_it` -- past the right end of the selected word, at the top of its line; `ambre_prose::input_tests::the_menu_keys_open_the_page_menu_under_the_caret` -- the lower-left corner of the caret the paint drew; `ambre_prose::input_tests::with_no_caret_on_the_screen_the_menu_key_opens_at_the_centre`; `ambre_prose::input_tests::a_caret_past_the_canvas_holds_the_menu_inside_it` | none | verified |
 
 * **Budget.** the HTML read holds the "Prose HTML clipboard import" row of `ambre-spec-budgets.md`.
   A copy walks the selection once and a paste of the other halves is an ordinary insertion; the
@@ -212,7 +212,7 @@ line with neither a payload nor HTML is typing, and joins the draft.
 
 **The page menu from the keyboard.** The context-menu key and `Shift+F10` open the page menu
 (`PROSE-UI-237`). The view names the point, held inside the canvas. Over a selection, it is beside
-the selection, past the right end of its first line (`CHROME-404`). Otherwise it is the lower-left
+the selection, past the right end of its first line (`CHROME-357`). Otherwise it is the lower-left
 corner of the drawn caret, or the centre of the canvas (`PROSE-UI-238`).
 
 The key waits for no held input, because the browser's own menu event follows it at once. A plain

@@ -1171,11 +1171,11 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
     picked(actions);
 }
 
-/// `CHROME-214`, `CHROME-400`, `CHROME-402`: over a selection of text, the
+/// `CHROME-214`, `CHROME-353`, `CHROME-355`: over a selection of text, the
 /// page menu lists the clipboard, then bold, italic and the link. The comment
 /// and clearing the formatting follow. Each row shows its icon and the chord
 /// its command declares, and the note of a selection ends the menu. A caret
-/// alone shows the clipboard, cut and copy disabled (`CHROME-405`). Its note
+/// alone shows the clipboard, cut and copy disabled (`CHROME-358`). Its note
 /// says that only the clipboard applies.
 #[wasm_bindgen_test]
 fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {

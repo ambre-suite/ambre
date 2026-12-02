@@ -448,7 +448,10 @@ mod tests {
     #[test]
     fn further_rows_add_what_the_menu_reaches_and_no_clipboard() {
         use crate::ui::menu::CtxScope;
-        assert_eq!(further_rows(&CtxScope::default()), vec![menu::SELECT_ALL]);
+        assert!(
+            further_rows(&CtxScope::default()).is_empty(),
+            "the empty board reaches the clipboard alone"
+        );
         for scope in super::menu_tests::scopes() {
             let rows = further_rows(&scope);
             let menu: Vec<_> = menu::context_menu_ids(&scope)

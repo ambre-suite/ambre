@@ -2401,7 +2401,7 @@ fn menu_opened_at() -> Option<(f64, f64)> {
         .map(|at| (f64::from(at.x.get()), f64::from(at.y.get())))
 }
 
-/// `TOILE-UI-422`, `TOILE-UI-423`, `CHROME-404`: the context-menu key and
+/// `TOILE-UI-422`, `TOILE-UI-423`, `CHROME-357`: the context-menu key and
 /// `Shift+F10` open the menu beside the selection's box. It lies past the
 /// right edge by the gap of the mockup, at the top. The
 /// selection, the queue and the camera stay as they were. A plain `F10`

@@ -183,8 +183,8 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
 /// Select-All).
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct CtxScope {
-    /// Where the right-click landed. On empty canvas only Paste + Select-All
-    /// apply.
+    /// Where the right-click landed. On empty canvas only the clipboard
+    /// applies.
     pub site: ClickSite,
     /// Number of selected elements. Two or more -> Group applies.
     pub count: Count<Elements>,

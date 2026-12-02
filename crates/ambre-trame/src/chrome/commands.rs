@@ -264,7 +264,7 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
 /// separated (`trame-context-menu`). `scope` and `filter` select the
 /// layout; see [`registry::context_layout`]. A cell or a header is always
-/// selected, so the menu ends on the note of a selection (`CHROME-402`).
+/// selected, so the menu ends on the note of a selection (`CHROME-355`).
 pub fn context_entries_for(scope: CtxScope, filter: super::SheetFilter) -> Vec<MenuEntry> {
     registry::context_layout(scope, filter)
         .into_iter()

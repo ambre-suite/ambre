@@ -5094,7 +5094,6 @@ ambre-murmure | src/logic/schema.rs | crate::logic::schema | FreshKey::parse(key
 ambre-murmure | src/logic/schema.rs | crate::logic::schema | FreshKey::spell() | ret | String	foreign-api	the thread_receipts map key that LoroMap::insert and get take as &str, spelled from its two identifiers
 ambre-murmure | src/logic/schema.rs | crate::logic::schema | fresh_receipts_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-sync | src/sharing.rs | crate::sharing | fresh_needed() | ret | bool	generic	predicate answer: whether no receipt a root holds counts under the pinned link key, selects no mode
-ambre-chrome | src/color.rs | crate::color | INLINE | const | [(ambre_commands::TitleWords,&str,Rgb);7]	free-text	the name and the CSS text of each inline swatch a person reads and picks
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
 ambre-app | src/shell/app_root.rs | crate::shell::app_root | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit() | ret | Result<String,InitialsRefused>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -5173,3 +5172,12 @@ ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::context() | ret | Strin
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::name() | ret | &'static str	free-text	the name of a kind a person reads in the header
 ambre-toile | src/ui/view.rs | crate::ui::view | ToileView::edit_text() | ret | bool	generic	predicate result: whether an editor opened
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | OPEN_ZOOM | const | f64	math	a zoom scale: the screen pixels per board unit a board opens at
+ambre-chrome | src/color.rs | crate::color | INLINE | const | [InlineColour;7]	free-text	the name and the CSS text of each inline swatch a person reads and picks
+ambre-chrome | src/color.rs | crate::color | InlineColour | alias | (ambre_commands::TitleWords,&'static str,Rgb)	free-text	one inline swatch: the name a person reads, and the CSS text of its colour
+ambre-chrome | src/controls.rs | crate::controls | Select(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words a trigger shows in place of the current choice
+ambre-chrome | src/kit.rs | crate::kit | ColourField(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches a field offers, each a name a person reads and a CSS colour
+ambre-chrome | src/kit.rs | crate::kit | swatch_row(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches of the row, each a name a person reads and a CSS colour
+ambre-trame | src/chrome/panel.rs | crate::chrome::panel | FILLS | const | [ambre_chrome::InlineColour;3]	free-text	the fills of the mockup's row, each a name a person reads and a CSS colour
+ambre-trame | src/chrome/panel.rs | crate::chrome::panel | number_format(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words the trigger of the format list shows
+ambre-trame | src/ui/panel.rs | crate::ui::panel | SelectionShape::title() | ret | String	free-text	the title of the panel a person reads, the sheet in quotes or Cells
+ambre-trame | src/ui/panel.rs | crate::ui::panel | SelectionShape::title(sheet) | param | &str	free-text	the name of the sheet a person typed, quoted in the title

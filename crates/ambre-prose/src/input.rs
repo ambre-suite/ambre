@@ -681,7 +681,7 @@ impl ProseUiState {
 
     /// Where a menu key opens the page menu, on the canvas
     /// (`PROSE-UI-238`). Over a selection, it is beside the selection, as
-    /// the mockup places it (`CHROME-404`). Otherwise it is the lower-left
+    /// the mockup places it (`CHROME-357`). Otherwise it is the lower-left
     /// corner of the caret the last paint drew, so the menu reads under the
     /// caret. With no caret on the screen, it is the centre of the canvas.
     /// The point is held inside the canvas.

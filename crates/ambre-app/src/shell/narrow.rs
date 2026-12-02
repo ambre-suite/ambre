@@ -619,9 +619,9 @@ async fn menu_look_at(width: u32) -> MenuLook {
 }
 
 /// On a desktop the context menu floats at 252 pixels or more, its rows show
-/// their chord, and it shows no sheet head (`CHROME-400`, `CHROME-403`). On a
-/// phone a row shows no chord (`CHROME-401`). The sheet rises over a scrim,
-/// headed by the title and the count of the selection (`CHROME-406`).
+/// their chord, and it shows no sheet head (`CHROME-353`, `CHROME-356`). On a
+/// phone a row shows no chord (`CHROME-354`). The sheet rises over a scrim,
+/// headed by the title and the count of the selection (`CHROME-359`).
 #[wasm_bindgen_test]
 async fn the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone() {
     let desk = menu_look_at(1280).await;

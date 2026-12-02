@@ -573,7 +573,7 @@ pub mod shared {
     use ambre_core::{Categories, Commands, StaticKey};
 
     /// The gap between the selection and a context menu a key opens beside
-    /// it, as the shared chrome mockup leaves it (`CHROME-404`).
+    /// it, as the shared chrome mockup leaves it (`CHROME-357`).
     pub const MENU_GAP: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(10.0);
 
     /// The group of every command that acts on the document as a file: save,

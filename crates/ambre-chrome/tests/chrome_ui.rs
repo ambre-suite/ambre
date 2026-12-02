@@ -2194,10 +2194,10 @@ fn an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content() {
 }
 
 /// A row of the context menu shows the icon of its command, its name, then
-/// the first chord the command declares (`CHROME-400`). A command with no
+/// the first chord the command declares (`CHROME-353`). A command with no
 /// chord shows none. The menu ends on its note, which takes no focus and
-/// runs nothing (`CHROME-402`). The head of the phone sheet names the
-/// selection, and its close button closes the menu (`CHROME-406`). The
+/// runs nothing (`CHROME-355`). The head of the phone sheet names the
+/// selection, and its close button closes the menu (`CHROME-359`). The
 /// stylesheet shows that head on a phone alone.
 #[wasm_bindgen_test]
 async fn a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note() {

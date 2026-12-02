@@ -576,7 +576,7 @@ fn click_by_aria(root: &web_sys::Element, aria: &str) -> bool {
     }
 }
 
-/// `TOILE-UI-047`, `CHROME-402`, `CHROME-405`: the empty-canvas menu shows
+/// `TOILE-UI-047`, `CHROME-355`, `CHROME-358`: the empty-canvas menu shows
 /// the clipboard alone, cut and copy disabled, and ends on the note that only
 /// the clipboard applies. A disabled row runs nothing, and paste runs.
 #[wasm_bindgen_test]
@@ -632,7 +632,7 @@ fn context_menu_copy_row_fires_copy_command() {
     root.remove();
 }
 
-/// `CHROME-216`, `CHROME-400`, `CHROME-402`: over a lone shape, the menu
+/// `CHROME-216`, `CHROME-353`, `CHROME-355`: over a lone shape, the menu
 /// lists the rows of the mockup, each with its icon. A row shows the first
 /// chord its command declares. The note of a selection ends the menu.
 #[wasm_bindgen_test]

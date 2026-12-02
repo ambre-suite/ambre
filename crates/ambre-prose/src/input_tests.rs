@@ -2971,7 +2971,7 @@ fn the_menu_keys_open_the_page_menu_under_the_caret() {
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
 }
 
-/// `PROSE-UI-238`, `CHROME-404`: over a selection, a menu key opens the
+/// `PROSE-UI-238`, `CHROME-357`: over a selection, a menu key opens the
 /// page menu beside it. The point lies past the right end of its first line
 /// by the gap of the mockup, at the top of that line.
 #[test]

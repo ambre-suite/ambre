@@ -2224,7 +2224,7 @@ impl ToileView {
 
     /// Where a key opens the context menu, on the canvas
     /// (`TOILE-UI-423`). It is beside the selection's box, as the mockup
-    /// places it (`CHROME-404`). It lies past the right edge by the gap of
+    /// places it (`CHROME-357`). It lies past the right edge by the gap of
     /// the mockup, at the top, held inside the canvas. With nothing selected,
     /// it is the centre of the canvas.
     ///

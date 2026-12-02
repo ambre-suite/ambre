@@ -559,7 +559,7 @@ fn item_commands(
         .collect()
 }
 
-/// `CHROME-215`, `CHROME-400`, `CHROME-402`: the cell menu lists the rows of
+/// `CHROME-215`, `CHROME-353`, `CHROME-355`: the cell menu lists the rows of
 /// the mockup in its three groups, each row with its icon. It ends on the
 /// note of a selection. A row shows the chord its command declares, and none
 /// for a command that declares none.

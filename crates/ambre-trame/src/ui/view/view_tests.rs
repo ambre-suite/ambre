@@ -2214,7 +2214,7 @@ impl Rig {
             .map(|at| (f64::from(at.x.get()), f64::from(at.y.get())))
     }
 
-    /// Where a key opens the menu beside a range (`CHROME-404`). The range
+    /// Where a key opens the menu beside a range (`CHROME-357`). The range
     /// starts on row `row` and ends on column `col`. The point lies past the
     /// right edge by the gap of the mockup, at the top.
     fn range_side(&self, row: u32, col: u32) -> (f64, f64) {
@@ -2227,7 +2227,7 @@ impl Rig {
     }
 }
 
-/// `TRAME-UI-188`, `TRAME-UI-189`, `CHROME-404`: the context-menu key,
+/// `TRAME-UI-188`, `TRAME-UI-189`, `CHROME-357`: the context-menu key,
 /// alone or with Shift, and `Shift+F10` open the cell menu beside the
 /// selected range. It lies past its right edge by the gap of the mockup.
 /// The selection stays, and nothing reaches the Logic thread.

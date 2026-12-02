@@ -9,7 +9,7 @@ use ambre_chrome::{MenuEntry, MenuNote};
 use crate::commands::{COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS};
 
 /// Whether the page holds a selection the menu acts on, which picks the
-/// rows and the note of the menu (`CHROME-402`).
+/// rows and the note of the menu (`CHROME-355`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuSelection {
     /// A caret alone: the clipboard applies, and cut and copy show disabled.

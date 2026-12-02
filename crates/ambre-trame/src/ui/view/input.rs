@@ -758,7 +758,7 @@ impl TrameView {
     }
 
     /// Where a key opens the context menu, on the canvas (`TRAME-UI-189`).
-    /// It is beside the selection, as the mockup places it (`CHROME-404`).
+    /// It is beside the selection, as the mockup places it (`CHROME-357`).
     /// It lies past the right edge of the selected range, by the gap of the
     /// mockup, at the top of the range. The point is held inside the grid area, so
     /// the menu never opens over a header strip.
