@@ -772,9 +772,8 @@ pub struct KeptLog {
     /// the log. A reload rebuilds the chain from them, and refuses a chain
     /// the log no longer extends (`SYNC-308`).
     pub links: Vec<ambre_protocol::KeyLink>,
-    /// The signing keys the walk granted a writing role, in ascending
-    /// order. A listed name opens only under one of them (`SYNC-135`,
-    /// `SYNC-940`).
+    /// The signing keys the walk granted a writing role. A listed name
+    /// opens only under one of them (`SYNC-135`, `SYNC-940`).
     pub writers: Vec<ambre_core::FixedBytes<ambre_core::PublicKey>>,
 }
 

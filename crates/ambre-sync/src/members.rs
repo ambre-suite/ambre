@@ -439,10 +439,12 @@ impl SyncState {
         // A listed name of this log opens under the writers the earlier
         // walk granted, until a walk of this session replaces them. A log
         // this session walked from another anchor keeps its own (`SYNC-940`).
-        if !other_anchor {
-            self.walked_writers.entry(log_document).or_insert_with(|| {
-                crate::membership_log::Writers::granted(kept.writers.iter().copied().collect())
-            });
+        if !other_anchor && !self.walked_writers.contains_key(&log_document) {
+            let writers = kept.writers.iter().copied().collect();
+            self.walked_writers.insert(
+                log_document,
+                crate::membership_log::Writers::granted(writers),
+            );
         }
         self.kept_logs.entry(log_document).or_insert(kept);
     }
