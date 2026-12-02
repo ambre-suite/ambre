@@ -27,6 +27,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `UI-THREA
 | `UI-THREAD-068` | `INV` | Every control of the chrome MUST take its height from the control scale, and every glyph inside a control its size from the icon scale. | this spec section 2; `ambre-spec-shell.md section 2`, the visual system | `ambre_canvas::theme::stylesheet_tests::every_control_reads_the_control_scale_and_every_glyph_the_icon_scale` -- every rule of a control primitive sets its height from a control step, every glyph rule inside one reads an icon step, and the source emits both scales | none | verified |
 | `UI-THREAD-033` | `INV` | The unmarked stylesheet MUST carry the light set, so a page that never sets the theme attribute renders light rather than unstyled. | this spec section 2; section 4, row 4 | `ambre_canvas::theme::stylesheet_tests::the_unmarked_block_carries_the_light_set` -- reads the generated stylesheet | none | verified |
 | `UI-THREAD-069` | `INV` | The grounds the canvas draws MUST be the warm surfaces of the chrome, in both themes, and every text the canvas draws on one of them MUST read at the AA ratio for body text. | this spec section 2 | `ambre_canvas::theme::canvas_palette_tests::the_canvas_grounds_are_the_warm_chrome_surfaces_and_their_text_passes_aa` -- reads both generated palettes: the grid ground, the header, the hovered and active header, the ground and the grid line against their chrome surface, and four text pairs at 4.5 to 1 or more | none | verified |
+| `UI-THREAD-070` | `INV` | Each chrome colour and the canvas selection MUST hold the value of the shared chrome mockup in both themes, but the light strong border. The light strong border is a shade darker, so the border of a control reads on the sunken ground. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::the_chrome_colours_are_the_mockup_values_but_the_light_strong_border` -- reads the light and dark blocks of the mockup and of the generated sheet, twelve colours each, the canvas selection against the accent, and fails when the kept difference disappears | none | verified |
+| `UI-THREAD-071` | `INV` | The chrome text MUST take the body size, which is the body size of the shared chrome mockup. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::the_chrome_text_takes_the_body_size_of_the_mockup` -- the body and the shell rules read the body size, and the mockup body sets that size | none | verified |
+| `UI-THREAD-072` | `INV` | The Ambre menu, the avatar menu, the context menu and the palette MUST lie on the surface, as each popover of the shared chrome mockup does. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::every_popover_lies_on_the_surface` -- reads the background of the mockup popover and palette, and of the three shell rules | none | verified |
 
 ### 1.2 Switch the theme
 
@@ -52,7 +55,7 @@ A page opens. It takes the theme the system asks for, before the first frame.
 * **Boundary.** none: a token is a colour and a number, generated into the binary. Nothing here
   reaches the relay, holds a key or opens a socket. The chosen theme leaves sealed, in the user
   settings (`ZK-054`).
-* **Verification.** 10 `verified`. A drift check keeps the two committed sides on one source; host
+* **Verification.** 13 `verified`. A drift check keeps the two committed sides on one source; host
   tests read the generated sheets, and a browser test drives a switch.
 
 ---
@@ -89,6 +92,11 @@ theme is a setting of the account, kept in the user settings (`ambre-spec-user-s
 Each colour group is declared twice, light and dark, but the photo colours. Their ground is a
 picture, not the theme, so one set serves both. A scale is declared once: a spacing does not
 change with the theme.
+
+**Where the values come from.** The shared chrome mockup, `research/mockups/shared-chrome.html`,
+draws the chrome. Its colours, its body size and the ground of its popovers are the values of the
+source (`UI-THREAD-070`, `UI-THREAD-071`, `UI-THREAD-072`). The source keeps one difference: the
+light strong border is a shade darker, so the border of a control reads on the sunken ground.
 
 **What the shell may still spell out.** A width, a height and a position are the shape of one
 component, not a shared value. A control is the exception. Its height is a step of the control
@@ -167,8 +175,9 @@ The user touches one thing: the theme control. Everything else is what they see.
   sheet carried, rounding an odd one to its even neighbour. Three dialog headings of three sizes
   became one heading. Nothing yet rules on how many steps a ladder may hold.
 * **Contrast is ruled for the canvas text alone.** The canvas text on its grounds reads at the AA
-  ratio (`UI-THREAD-069`). The chrome palette is chosen by eye. No rule states a minimum ratio
-  between a chrome text colour and its ground (`ambre-spec-accessibility.md`).
+  ratio (`UI-THREAD-069`). The chrome palette is the palette of the mockup (`UI-THREAD-070`). No
+  rule states a minimum ratio between a chrome text colour and its ground
+  (`ambre-spec-accessibility.md`).
 * **Nothing rules on a third theme, or on the system preference.** The switch has two values and
   the page never reads what the operating system asks for.
 * **The scales have no unit in the source.** They are unitless integers, read as pixels by one half and as

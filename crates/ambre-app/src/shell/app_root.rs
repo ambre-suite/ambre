@@ -4,7 +4,7 @@
 // this tree by the per-frame route poll in `main`.
 
 use super::super::*;
-use super::call_bar::{CallBar, CallFloat, RingAlert};
+use super::call_bar::{CallBar, CallFloat, FollowBanner, RingAlert};
 use super::header::HomedRows;
 use super::prose_status::ProseFigures;
 use super::share::{InviteLink, MurmureInviteLink, ShareInviteLink, ShareMembers};
@@ -166,6 +166,7 @@ pub(crate) fn MurmureShell(
         />
         <KeyList relay=relay />
         <CallFloat pane=pane phase=call_phase relay=relay cover=cover />
+        <FollowBanner relay=relay cover=cover />
         <MentionPanel relay=relay />
         <MarkBarPanel relay=relay cover=cover />
     }

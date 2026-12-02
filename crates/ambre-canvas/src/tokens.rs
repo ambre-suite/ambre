@@ -618,7 +618,7 @@ mod tests {
     #[test]
     fn a_token_changed_without_a_rewrite_makes_both_files_stale() {
         assert!(stale(&generate(&source()).unwrap()).is_empty());
-        let changed = source().replace("\"#f2a93d\"", "\"#f2a93e\"");
+        let changed = source().replace("\"#ec8a3c\"", "\"#ec8a3d\"");
         assert_ne!(changed, source());
         assert_eq!(
             stale(&generate(&changed).unwrap()),
@@ -628,7 +628,7 @@ mod tests {
 
     #[test]
     fn a_malformed_colour_is_refused() {
-        let broken = source().replace("\"#f2a93d\"", "\"#f2a93\"");
+        let broken = source().replace("\"#ec8a3c\"", "\"#ec8a3\"");
         assert!(generate(&broken).is_err());
     }
 
@@ -638,9 +638,9 @@ mod tests {
     fn a_malformed_colour_fails_the_deserialization() {
         assert!(parsed(&source()).is_ok());
         for (from, to) in [
-            ("\"#f2a93d\"", "\"#f2a93\""),
-            ("\"#f2a93d\"", "\"#f2a9zz\""),
-            ("\"#f2a93d\"", "\"f2a93d00\""),
+            ("\"#ec8a3c\"", "\"#ec8a3\""),
+            ("\"#ec8a3c\"", "\"#ec8azz\""),
+            ("\"#ec8a3c\"", "\"ec8a3c00\""),
             ("\"#0a0a1473\"", "\"#0a0a147\""),
             ("\"#000000bf\"", "\"#000000bfff\""),
         ] {
@@ -660,7 +660,7 @@ mod tests {
     // colour with an alpha below full is refused there, and nowhere else.
     #[test]
     fn a_translucent_canvas_or_chrome_colour_fails_the_deserialization() {
-        for from in ["\"#f2a93d\"", "\"#141414\""] {
+        for from in ["\"#ec8a3c\"", "\"#141414\""] {
             let broken = source().replace(from, "\"#14141480\"");
             assert_ne!(broken, source());
             let refused = parsed(&broken).err().map(|e| e.to_string());
@@ -673,7 +673,7 @@ mod tests {
         }
         let opaque_photo = source().replace("\"#000000bf\"", "\"#000000ff\"");
         assert!(parsed(&opaque_photo).is_ok());
-        let full_alpha = source().replace("\"#f2a93d\"", "\"#f2a93dff\"");
+        let full_alpha = source().replace("\"#ec8a3c\"", "\"#ec8a3cff\"");
         assert_ne!(full_alpha, source());
         assert!(parsed(&full_alpha).is_ok());
     }

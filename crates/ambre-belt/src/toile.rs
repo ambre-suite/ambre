@@ -68,7 +68,7 @@ pub(crate) mod tests {
 
     /// Whether a strip shows the dark grey stroke of a shape (`#333333`),
     /// even spread over two pixels. A grid line (about `#d2d5da`) is too
-    /// light, and the outline of a selection (about `#b06f0a`) is not grey.
+    /// light, and the outline of a selection (about `#b4530b`) is not grey.
     /// A strip read before the draw is no reference: the grid moves once the
     /// board holds an element.
     pub(crate) fn shows_stroke(strip: &[[u8; 3]]) -> bool {
