@@ -2787,6 +2787,7 @@ mod tests {
         assert!(!h.shown(".ambre-command-search"), "no search field");
         assert!(!h.shown(".ambre-primary-button"), "no Share");
         assert!(!h.shown(".ambre-sync"), "no sync state");
+        assert!(!h.shown(".ambre-peers"), "no collaborators (`CHROME-516`)");
         assert!(h.shown(".ambre-doc-name"));
         assert!(h.shown(".ambre-account-menu"));
         assert!(h.shown(".ambre-doc-props"));

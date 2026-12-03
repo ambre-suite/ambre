@@ -571,6 +571,14 @@ body {
     margin-left: calc(-1 * var(--space-4));
 }
 
+/* A phone header shows no collaborator, as the mockup draws it
+   (`CHROME-516`). */
+@media (max-width: 599px) {
+    .ambre-header .ambre-peers {
+        display: none;
+    }
+}
+
 /* The properties of the document, while nothing is selected and the panel
    is folded (`CHROME-268`). */
 .ambre-doc-props {
