@@ -329,7 +329,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 <div class="wrap">
   <header class="top">
     <h1>Ambre shared chrome: context panel proposal</h1>
-    <div class="banner" role="note"><b>Proposal, 2026-12-03.</b> A copy of <code>research/mockups/shared-chrome.html</code> in which only the context panels of Prose, Trame and Toile change. Their sections, order and fold states follow the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>. A click on a section head folds or opens it, and the page remembers the choice, as the study proposes for the account. One ruling, by the owner on 2026-12-03: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>).</div>
+    <div class="banner" role="note"><b>Proposal, 2026-12-03, second version.</b> A copy of <code>research/mockups/shared-chrome.html</code> in which only the context panels of Prose, Trame and Toile change. Their sections, order and fold states follow section 6 of the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>, which gives the reason for each. A click on a section head folds or opens it, and the page remembers the choice, as the fold of each section is an account setting (ruling of the owner). Trame: <code>None</code> is a lone cell, which shows its formatting as a range does. Toile: the state <code>Two shapes</code> shows the Align section. One ruling, by the owner on 2026-12-03: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>).</div>
     <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One amendment, ruled by the owner on 2026-12-01: the Export submenu of the Ambre menu (the <code>Menu</code> control, state <code>file-export</code>). A second amendment, on 2026-12-02: the fonts, the sizes, the region names and the palette order follow the specs, one edit per row of <code>specs/audits/chrome-mockup-alignment-2026-12-02.md</code>.</div>
     <p>One grammar for Prose, Trame and Toile. Each action has one place, chosen by what it touches: the view, the document, the file or the account. Everything is clickable. <span class="kbd">Ctrl</span> <span class="kbd">K</span> opens the command palette, and a right click on the content (or <span class="kbd">Shift F10</span>) opens the context menu. Hovering an icon, or reaching it with the keyboard, shows its name and its shortcut.</p>
   </header>
@@ -340,7 +340,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
     <div class="ctl"><span class="ctl-label">Screen</span>
       <div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
     <div class="ctl"><span class="ctl-label">Selection</span>
-      <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="sug">Caret on a suggestion</button></div></div>
+      <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
@@ -428,11 +428,11 @@ const ic=(n)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${
 
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
-const S={app:"prose",dev:"desktop",sel:true,sug:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
+const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:true},
   phoneSheet:null,kb:true,folds:{},docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock-panels");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null});}catch(e){}
-const save=()=>{try{localStorage.setItem("ambre-mock-panels",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
+const save=()=>{try{localStorage.setItem("ambre-mock-panels",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
 /* ---------- the command registry: ONE entry per command ----------
    name, chord and description are read by the tooltips, the palette, the context menu and the panel; nothing is written twice */
@@ -492,13 +492,13 @@ const APP={
   mode:()=>`<button class="mode${S.mode==="sug"?" sug":""}" data-act="mode" ${tipAttrs("mode")} aria-pressed="${S.mode==="sug"}">${ic("pen")}${S.mode==="sug"?"Suggesting":"Editing"}</button>`,
   views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"]],
   selTitle:"Selection",selCtx:"4 words",docTitle:"Document",docCtx:"nothing selected",
-  /* study 4.1, ruling of 2026-12-03: the mode lives in the status bar; Suggestion shows only with the caret on one */
+  /* study 6.1, ruling of 2026-12-03: the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
   suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0 0 8px">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p><div class="chips"><button class="chip" ${tipAttrs("accept")}>${ic("check2")}Accept</button><button class="chip" ${tipAttrs("reject")}>${ic("x")}Reject</button></div>`),
   selPanel:()=>""
    +sec("Paragraph style",`<div class="chips"><span class="chip on">Body</span><span class="chip">Heading 1</span><span class="chip">Heading 2</span><span class="chip">Quote</span></div>`)
    +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="grid2">${field("14.5 pt ▾")}${field("Normal ▾")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
-   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Line spacing",field("1.5 ▾"))+row("Lists",`<div class="chips">${chipBtn("bul")}${chipBtn("num")}${chipBtn("todo")}</div>`)+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0.5 cm")}</div>`)+row("Steps",`<div class="chips">${chipBtn("outdent")}${chipBtn("indent")}</div>`))
+   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segIcons("Lists",["bul","num","todo"])}${segIcons("Indent steps",["outdent","indent"])}</div>`)+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0.5 cm")}</div>`))
    +sec("Actions",acts(["link","comment","erase"]),true),
   docPanel:()=>(S.sug?APP.prose.suggestion():"")
    +sec("Page",row("Format",field("A4 · 21 × 29.7 cm ▾"))+row("Orientation",`<div class="chips"><span class="chip on">Portrait</span><span class="chip">Landscape</span></div>`)+row("Margins","")+`<div class="grid4" style="margin-top:6px">${mini("Top","2.5")}${mini("Bottom","2.5")}${mini("Left","2.5")}${mini("Right","2.5")}</div><p class="hint">In centimetres. The margins are written to the document: every collaborator sees them change.</p>`)
@@ -511,12 +511,12 @@ const APP={
   stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div><span class="stat" style="margin-left:8px">Sum €18,960</span><span class="stat">Average €1,580</span>`,
   views:[["grid","grid","Gridlines"],["heads","table","Headers"]],
   selTitle:"Cells",selCtx:"B2:D5 · 12 cells",docTitle:"Cell B2",docCtx:"sheet “Expenses”",
-  /* study 4.2: one order for a lone cell and a range; Number and Cell open, Merge in Cell, Freeze in Sheet */
+  /* study 6.2: one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
   sheetPanel:range=>sec("Number",row("Format",field("Number ▾"))+row("Decimals",`<div class="chips"><span class="chip">Fewer</span><span class="chip">More</span></div>`))
    +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+row("Borders",`<div class="chips">${chipBtn("bordout")}${chipBtn("bordall")}<span class="chip">More ▾</span></div>`)+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}<span class="chip">${ic("wrap")} Wrap</span></div>`)+row("Merge",`<div class="chips"><span class="chip"${range?"":' style="opacity:.45" title="A lone cell has nothing to merge"'}>${ic("merge")} Merge cells</span></div>`))
    +sec("Rows and columns",acts(["rowup","rowdn","colins","colins2","rowdel","coldel"]),true)
    +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
-   +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`))
+   +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
    +sec("Print",row("Paper",field("A4 ▾"))+row("Orientation",`<div class="chips"><span class="chip on">Portrait</span><span class="chip">Landscape</span></div>`)+row("Margins",field("Normal ▾")),true),
   selPanel:()=>APP.trame.sheetPanel(true),
   docPanel:()=>APP.trame.sheetPanel(false)
@@ -525,19 +525,21 @@ const APP={
   near:["tfill","stroke","ttext","|","dup","front","lock","del"],
   ctx:["dup","del","|","front","back","group","lock"],
   tools:[["tsel",1],"hand","rect","ell","arrow","pencil","ttool","note","pimage"],
-  stats:()=>`<span class="stat">Toile</span><span class="stat">1 item</span><span class="stat">x 240 · y 120 · 220 × 120</span>`,
+  stats:()=>`<span class="stat">Toile</span><span class="stat">${S.multi?"2 items":"1 item"}</span>${S.multi?"":`<span class="stat">x 240 · y 120 · 220 × 120</span>`}`,
   views:[["grid","grid","Grid"],["snap","ruler","Snap"]],
-  selTitle:"Rectangle",selCtx:"“Discovery”",docTitle:"Board",docCtx:"nothing selected",
-  /* study 4.3: Appearance and Text open; Arrange and Position folded, Position last; Align opens for two elements or more */
+  selTitle:"Rectangle",selCtx:"“Discovery”",docTitle:"Board",docCtx:"nothing selected",multiTitle:"2 elements",multiCtx:"Rectangle, Rectangle",
+  /* study 6.3: Appearance and Text open; Align only for two elements or more, after Text; Arrange and Position folded, Position last */
   selPanel:()=>sec("Appearance",row("Fill",`<div class="chips"><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#fff3a8"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Stroke",`<div class="grid2">${field("2 px")}${field(`<span class="sw" style="background:#b4530b;width:16px;height:16px"></span>▾`)}</div>`)+row("Corners",field("10 px"))+row("Opacity",field("100 %")))
-   +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+acts(["edtext"]))
-   +`<p class="hint" style="padding:8px 14px;margin:0">With two elements or more, an Align section opens here:</p><div class="chips" style="padding:0 14px 10px;border-bottom:1px solid var(--line)">${segIcons("Align horizontally",["al","ac","ar"])}${segIcons("Align vertically",["at","am","ab"])}${segIcons("Distribute",["dh","dv"])}</div>`
-   +sec("Arrange",acts(["dup","del","front","back","lock"]),true)
-   +sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true),
+   +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
+   +(S.multi?sec("Align",row("Horizontal",segIcons("Align horizontally",["al","ac","ar"]))+row("Vertical",segIcons("Align vertically",["at","am","ab"]))+row("Distribute",segIcons("Distribute",["dh","dv"]))):"")
+   +sec("Arrange",acts(S.multi?["dup","del","front","back","group","lock"]:["dup","del","front","back","lock"]),true)
+   +(S.multi?"":sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true)),
   docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field("Dots · 20 px ▾"))+row("Snap",field("Off ▾")))
    +sec("Frames",`<button class="act">${ic("square")}Customer journey<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">5 items</span></button><button class="act">${ic("square")}Loose ideas<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">9 items</span></button>`)
  }
 };
+/* the head of the panel: a multiple selection of Toile names its count */
+const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
 /* a section folds from its head; the default comes from the study, the user's choice is remembered */
 function sec(t,b,folded){const k=S.app+":"+t;const f=k in S.folds?S.folds[k]:!!folded;
   return `<div class="sec${f?" folded":""}"><button class="sec-h" data-act="fold" data-sec="${k}" data-def="${folded?1:0}" aria-expanded="${!f}"><h4>${t}</h4>${ic("chev")}</button><div class="sec-b">${b}</div></div>`}
@@ -650,7 +652,7 @@ function toileCanvas(phone){
     <div class="shape note" style="left:${ox+s(10)}px;top:${oy+s(300)}px;width:${s(170)}px;height:${s(130)}px;font-size:${Math.max(10,s(13))}px">Customers find the offer mostly by word of mouth.</div>
     <div class="shape rect${S.sel?" on":""}" data-hit style="left:${R.x}px;top:${R.y}px;width:${R.w}px;height:${R.h}px;font-size:${Math.max(10,s(14))}px">Discovery${handles}${S.sel&&!phone?floatBar(APP.toile.near,"near","near","Context bar"):""}</div>
     <div class="shape ell" style="left:${ox+s(600)}px;top:${oy+s(30)}px;width:${s(170)}px;height:${s(110)}px;font-size:${Math.max(10,s(14))}px">First trial</div>
-    <div class="shape rect" style="left:${ox+s(560)}px;top:${oy+s(260)}px;width:${s(200)}px;height:${s(100)}px;font-size:${Math.max(10,s(14))}px;background:#dff0e3;border-color:#4f9a62;color:#1f4a2b">Retention</div>
+    <div class="shape rect${S.sel&&S.multi?" on":""}" style="left:${ox+s(560)}px;top:${oy+s(260)}px;width:${s(200)}px;height:${s(100)}px;font-size:${Math.max(10,s(14))}px;background:#dff0e3;border-color:#4f9a62;color:#1f4a2b">Retention</div>
   </div>`;
 }
 const canvas=(phone)=>({prose:proseCanvas,trame:trameCanvas,toile:toileCanvas})[S.app](phone);
@@ -660,7 +662,7 @@ function desktop(){
   const A=APP[S.app];
   const panelBody=S.sel?A.selPanel():A.docPanel();
   const panel=S.panel?`<aside class="panel" ${roleAttr("doc",S.sel?"Context panel · the selection":"Context panel · no selection")}>
-      <div class="panel-head"><h3>${S.sel?A.selTitle:A.docTitle}<br><span class="ctx">${S.sel?A.selCtx:S.sug?A.sugCtx:A.docCtx}</span></h3>
+      <div class="panel-head"><h3>${S.sel?selT(A):A.docTitle}<br><span class="ctx">${S.sel?selC(A):S.sug?A.sugCtx:A.docCtx}</span></h3>
       ${iconBtn("panel","icobtn",'data-act="panel"')}</div>
       <div class="panel-body">${panelBody}</div></aside>`
     :`<aside class="panel closed" ${roleAttr("doc","Context panel · collapsed")}><div class="rail">${iconBtn("panelopen","icobtn",'data-act="panel"')}
@@ -701,7 +703,7 @@ function phone(){
   const proseEditing=S.app==="prose"&&S.sel;
   if(S.phoneSheet==="format"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:62%"><div class="grab"></div>
-      <div class="sh-head"><b>${A.selTitle} <span style="color:var(--faint);font-weight:500;font-size:12px">${A.selCtx}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
+      <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
       <div class="sh-body">${A.selPanel()}</div></div>`;
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
@@ -709,7 +711,7 @@ function phone(){
       <div class="sh-body">${A.docPanel()}</div></div>`;
   }else if(S.phoneSheet==="ctx"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto;max-height:92%" role="menu" aria-label="Context menu" ${roleAttr("ctx","Context menu")}><div class="grab"></div>
-      <div class="sh-head"><b>${A.selTitle} <span style="color:var(--faint);font-weight:500;font-size:12px">${A.selCtx}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
+      <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
       <div class="sh-body"><div class="mlist">${ctxItems(true)}</div></div></div>`;
   }else if(S.phoneSheet==="export"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto" role="menu" aria-label="Export"><div class="grab"></div>
@@ -728,7 +730,7 @@ function phone(){
       ${S.kb?`<div class="kb" aria-hidden="true"><div>${"<span></span>".repeat(10)}</div><div>${"<span></span>".repeat(9)}</div><div>${"<span></span>".repeat(7)}</div><div><span></span><span class="wide"></span><span></span></div></div>`:""}`;
   }else if(S.sel&&!S.phoneSheet){
     overlay+=`<div class="sheetp" style="height:auto" ${roleAttr("doc","Context panel · the selection")}><div class="grab" data-act="sheet-format"></div>
-      <div class="sh-head"><b>${A.selTitle} <span style="color:var(--faint);font-weight:500;font-size:12px">${A.selCtx}</span></b>${iconBtn("showall","icobtn",'data-act="sheet-format"')}</div>
+      <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("showall","icobtn",'data-act="sheet-format"')}</div>
       <div class="quick">${A.near.filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
   }
   const showFab=!S.sel&&!S.phoneSheet;
@@ -774,10 +776,12 @@ function render(){
   hideTip();
   if(S.app!=="prose")S.sug=false;
   if(S.sel)S.sug=false;
+  if(S.app!=="toile"||!S.sel)S.multi=false;
   for(const [id,key] of [["seg-app","app"],["seg-dev","dev"],["seg-sel","sel"]]){
-    document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(String(key==="sel"?(S.sel?1:S.sug?"sug":0):S[key])===b.dataset.v)));
+    document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(String(key==="sel"?(S.multi?"multi":S.sel?1:S.sug?"sug":0):S[key])===b.dataset.v)));
   }
   document.querySelector('#seg-sel button[data-v="sug"]').hidden=S.app!=="prose";
+  document.querySelector('#seg-sel button[data-v="multi"]').hidden=S.app!=="toile";
   if(S.menu!=="file")S.sub=null;
   const mv=S.sub==="export"||S.phoneSheet==="export"?"file-export":S.menu==="file"?"file":"none";
   document.querySelectorAll("#seg-menu button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===mv)));
@@ -816,7 +820,7 @@ function runCtx(label,clip){
   S.ctx=null;S.phoneSheet=null;render();
   flash(clip?`“${label}”: the clipboard, the one home the context menu owns.`:`“${label}” run from the context menu. Its home: the context panel.`);
 }
-seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1";S.sug=v==="sug";S.kb=true;});
+seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.kb=true;});
 document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
   S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.menu=null;
   if(v==="file")S.menu="file";

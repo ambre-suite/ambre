@@ -2,42 +2,46 @@
 
 **Type:** Working note (UX study of the context panel of Prose, Trame and Toile)
 **Date:** 2026-12-03. **Code read:** the branch `ccr-41109845-p8922d` on that day.
-**Mockup proposal:** `research/mockups/shared-chrome-panels-proposal.html`, drawn from section 4.
+**Sources read:** each URL below was fetched on 2026-12-03 with curl, unless its row says otherwise.
+**Mockup proposal:** research/mockups/shared-chrome-panels-proposal.html, drawn from section 6.
 
 > A working note, and not a specification. It declares no contract row and changes no spec. Two
-> sources set the panel today: `research/mockups/shared-chrome.html` and the verified rows of
-> `specs/1-Foundations/ambre-spec-shell.md` and of the Prose feature documents. Neither rests on a
-> study. The audit `specs/audits/mockup-comparison-2026-12-02.md` (section 9, rulings 14 and 18,
-> now withdrawn) records where the two disagree. The owner decides from this note; the rows follow.
+> sources set the panel today: research/mockups/shared-chrome.html and the verified rows of
+> `specs/1-Foundations/ambre-spec-shell.md` and of the Prose feature documents. The audit
+> `specs/audits/mockup-comparison-2026-12-02.md` (section 9, rulings 14 and 18, now withdrawn)
+> records where the two disagree. The owner decides from this note; the rows follow.
+>
+> This version replaces the first one of the same day. The first version read the vendors through
+> search excerpts alone, because the network refused their hosts. This version reads their own
+> pages. Section 8 lists the hosts that still refused.
 
 ## 1. METHOD
 
-Each command of each panel gets four ratings. The ratings are estimated: Ambre has no usage data,
-and section 3 gives the only public figures found.
+Each command gets four ratings. Frequency is an estimate: Ambre has no usage data, and section 3
+gives the only public measurements found.
 
 | Criterion | Values | How it is set |
 | :--- | :--- | :--- |
-| Frequency (F) | high, medium, low | estimated from the task the application serves, and from what section 3 shows other products put forward |
-| Importance when needed (I) | high, medium, low | the cost of not finding the command at the moment it is needed. Suggest changes is rare and high: a missed switch writes edits straight into a shared document |
-| Other reach (R) | the surfaces that already run it | a well-known chord, the context bar, the context menu, a slash command, the status bar. The command palette reaches every command, so it never counts |
+| Frequency (F) | high, medium, low | estimated from the task of the application, and from what section 4 shows other products put forward |
+| Importance when needed (I) | high, medium, low | the cost of not finding the command at the moment it is needed |
+| Other reach (R) | the surfaces that already run it | a well-known chord (K), the context bar (B), the context menu (M), a slash command (S), the status bar (T). The command palette reaches every command, so it never counts |
 | Applies (A) | always, or the selection kinds it applies to | read from the code of each panel |
 
 Five rules turn the ratings into a place:
 
 1. **Visible = F x I, discounted by R.** With high = 3, medium = 2 and low = 1, a score of 6 or 9
    opens a section near the top. A score of 3 or 4 opens lower down. A score of 2 or less folds.
-   Each well-known chord or bar that reaches the command takes one step off.
+   Each chord or bar that reaches the command takes one step off.
 2. **The panel stays the one home.** A command of the context bar or of the context menu stays a
    control of the panel (`CHROME-150`, `CHROME-208`, `CHROME-209`). So "leave the panel" means
-   "fold it", unless the owner relaxes those rows.
+   "fold it". Section 7 gives the verdict on those rows.
 3. **Stable positions.** A section keeps its place whatever the selection. A section of fixed height
    comes before a section whose length varies, such as a list of frames.
 4. **Progressive disclosure.** A section the user seldom opens folds to its head. A head costs one
-   line, so the commands stay one click away and in view.
-5. **The fold state of a section is a setting of the user.** Once the user opens or folds a section,
-   it stays so in every document and on every device. Today the panel keeps the folded sections
-   in memory alone, for the session (`crates/ambre-chrome/src/context_panel.rs`). Only the fold of
-   the whole panel is an account setting (`SETTINGS-026`).
+   line, so its commands stay one click away and in view.
+5. **The fold of each section is an account setting** (ruling of the owner). Today the panel keeps
+   the folds in memory, for the session (`crates/ambre-chrome/src/context_panel.rs`). Only the fold
+   of the whole panel is an account setting (`SETTINGS-026`).
 
 ## 2. WHAT THE PANEL SHOWS TODAY
 
@@ -54,75 +58,336 @@ Read from the code on 2026-12-03. "Folded" is the state on the first showing (`C
 | Toile | several shapes | Appearance, Text, Arrange | none |
 | Toile | arrow | Connector | none |
 
-The mockup draws the same orders, without Review, Suggestion, Cells and Print. It folds nothing.
+The reference mockup draws the same orders, without Review, Suggestion, Cells and Print. It folds
+nothing.
 
-## 3. REFERENCE PRODUCTS
+## 3. THE EVIDENCE ON USAGE
 
-The help pages below could not be fetched from this session: the network blocks their hosts. Each
-claim was checked on 2026-12-03 against the search excerpts of the page named.
+### 3.1 Measured
 
-| Product | What it puts forward | Why | Source |
+| Finding | Kind | Source |
+| :--- | :--- | :--- |
+| In Word 2003, Paste, Save, Copy, Undo and Bold made about 32 % of all command use. Paste alone made over 11 %. | measured: every command run by opted-in Word 2003 users, through any surface | Jensen Harris, "No Distaste for Paste (Why the UI, Part 7)", <https://learn.microsoft.com/en-us/archive/blogs/jensenh/no-distaste-for-paste-why-the-ui-part-7> |
+| Paste made 15 % of command use in Excel and 12 % in PowerPoint. | measured, same program | the same post |
+| Change Font Size ranked 11th in Word 2003, and Accept Change ranked 100th. Beyond the top 10, the curve flattens. | measured, same program | the same post |
+| The Paste button got more clicks than any other button, though most users also knew `Ctrl+V` and the context menu. | measured, same program | the same post |
+| The program held about 1.3 billion sessions, and 352 million clicks on Word command bars in 90 days. | measured: the size of the sample | Jensen Harris, "Inside Deep Thought (Why the UI, Part 6)", <https://learn.microsoft.com/en-us/archive/blogs/jensenh/inside-deep-thought-why-the-ui-part-6> |
+| Superscript, a button the user had to add by hand, got more clicks than 30 % of the buttons of the Formatting toolbar. | measured | Jensen Harris, "Grading On the Curve (Why the UI, Part 8)", <https://learn.microsoft.com/en-us/archive/blogs/jensenh/grading-on-the-curve-why-the-ui-part-8> |
+| A card sort with 17 Word users and 9 Excel users placed commands into the proposed tabs. | measured, small sample; Harris gives no figure per tab | Jensen Harris, "1000 Card Pick-Up", <https://learn.microsoft.com/en-us/archive/blogs/jensenh/1000-card-pick-up> |
+| In AutoCAD, which has thousands of commands, the largest group of users runs about 31 to 40 of them. | measured; read from a search excerpt, because dl.acm.org refused | Matejka, Li, Grossman, Fitzmaurice, "CommunityCommands", UIST 2009, <https://doi.org/10.1145/1622176.1622214> |
+| A static menu was faster than an adaptive one, and most of 27 users preferred a menu they adapt themselves. | measured in a lab; read from a search excerpt | Findlater and McGrenere, "A Comparison of Static, Adaptive, and Adaptable Menus", CHI 2004, <https://doi.org/10.1145/985692.985704> |
+| In a field study of 20 Word 2000 users, a personal interface the user chose beat the adaptive menus of Word on navigation and learning. | measured in the field; read from a search excerpt | McGrenere, Baecker, Booth, "An evaluation of a multiple interface design solution for bloated software", CHI 2002, <https://doi.org/10.1145/503376.503401> |
+
+The Office figures date from 2006 and measure desktop Word 2003. No vendor publishes a figure per
+panel section. Every frequency in sections 5 and 6 stays an estimate.
+
+### 3.2 Design guidance
+
+| Guidance | Source |
+| :--- | :--- |
+| Harris states that data alone cannot produce a design: "data + human = design". He promotes features of low use and high value, such as watermarks. | Part 8, above |
+| Most people do not click an unlabeled 16x16 icon. Bold, Italic, Center and a few others get many clicks, and the curve falls off after about eight. | Jensen Harris, "Enter the Ribbon", <https://learn.microsoft.com/en-us/archive/blogs/jensenh/enter-the-ribbon> |
+| The ribbon is "the one and only place to look" for a command. Word 2003 spread its commands over menus, 31 toolbars and about 20 task panes. | the same post |
+| A contextual tab holds the commands of a selected object, and goes away when the object is deselected. The default tabs hold only the commands no object owns. | Jensen Harris, "It's All About Context", <https://learn.microsoft.com/en-us/archive/blogs/jensenh/its-all-about-context> |
+| The Home tab comes first and holds the most frequently used commands. Its standard groups are Clipboard, Font, Paragraph and Editing, in that order. | Microsoft, "Ribbons" (Windows desktop design guidelines), <https://learn.microsoft.com/en-us/windows/win32/uxguide/cmd-ribbons> |
+| The groups in the centre of a tab get more attention than the leftmost group. Put the most used groups in the most prominent places. | the same page |
+| Put frequent contextual commands on context menus and mini-toolbars. Do not put a command only on a contextual tab if users need it without a selection. | the same page |
+| Show only the few most important options first, and the rest on request. Everything users need often must show up front. | Jakob Nielsen, "Progressive Disclosure", NN/g, 2006, <https://www.nngroup.com/articles/progressive-disclosure/> |
+| An accordion suits content where users need only a few parts. Avoid it when users need most of the content, or when little content remains visible. | Huei-Hsin Wang, "Accordions on Desktop", NN/g, 2023, <https://www.nngroup.com/articles/accordions-on-desktop/> |
+| The commands of a context menu must also be available elsewhere in the visible interface. The most used go at the top. | Anna Kaley, "Contextual Menus", NN/g, 2019, <https://www.nngroup.com/articles/contextual-menus/> |
+
+## 4. THE COMPETITORS, FROM THEIR OWN DOCUMENTATION
+
+Each table reads four questions: where formatting lives, which sections and in which order, what is
+folded first, and what changes with the selection. "Not documented" means that the pages reached
+do not say, and this note does not guess.
+
+### 4.1 Microsoft Word, desktop and web
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the ribbon. The Home tab comes first and carries the frequent formatting. Paste is the first big button on its left |
+| Sections | Clipboard, Font, Paragraph, then Editing, the standard order of the guidelines. Word adds Styles between Paragraph and Editing |
+| Defaults | Word for the web shows a single-line ribbon by default. A command that does not fit goes behind a "More options" button or a drop-down arrow |
+| Contextual | a contextual tab appears for a table, a picture or a shape, and goes away on deselection. The mini-toolbar and the context menu repeat frequent commands in place |
+
+Sources:
+
+* the Harris posts and the ribbon guidelines of section 3;
+* "Using the single line ribbon in Word for the web",
+  <https://support.microsoft.com/en-us/word/using-the-simplified-ribbon-in-word-for-the-web>.
+
+The guidelines do not list Styles. Its place comes from the Word ribbon, not from a fetched page.
+
+### 4.2 Microsoft Excel, desktop and web
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the ribbon, the Home tab first. The Format Cells dialog holds the rest |
+| Sections | the dialog opens on Number, then Alignment, Font, Border, Patterns (Fill in newer versions) and Protection |
+| Defaults | every cell starts in the General number format |
+| Contextual | the ribbon formats the active cell as it formats a range. Merge Cells is a text control of the Alignment tab, beside Wrap Text |
+
+Sources:
+
+* "Control settings in the Format Cells dialog box",
+  <https://learn.microsoft.com/en-us/troubleshoot/microsoft-365-apps/excel/format-cells-settings>;
+* "Quick Start: Format a worksheet", the Font and Alignment groups of the Home tab,
+  <https://support.microsoft.com/en-us/excel/quick-start-format-a-worksheet>;
+* "Use the Simplified Ribbon", the single-line ribbon of the web versions,
+  <https://support.microsoft.com/en-us/office/use-the-simplified-ribbon-44bef9c3-295d-4092-b7f0-f471fa629a98>.
+
+### 4.3 Microsoft PowerPoint, the Format pane
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the Format Shape task pane, beside the slide |
+| Sections | two groups, Shape Options and Text Options. Shape Options holds Fill and Line, then Effects, then Size and Properties |
+| Defaults | the user expands Fill or Line to see its controls |
+| Contextual | the pane follows the selected object |
+
+Sources: "Set text direction and position in a shape or text box in PowerPoint",
+<https://support.microsoft.com/en-us/powerpoint/training/set-text-direction-and-position-in-a-shape-or-text-box-in-powerpoint>;
+"Format object fill pane", <https://support.microsoft.com/en-au/office/graphics-visuals/format-object-fill-pane>.
+
+### 4.4 Google Docs, Sheets and Slides
+
+| Question | Answer |
+| :--- | :--- |
+| Where | one toolbar of frequent formatting, and the menus. Docs and Sheets have no formatting sidebar |
+| Sections | the Docs toolbar holds the styles, the font, the size, the marks, the colours, the link, the comment, the alignment, the spacing, the lists and the clear formatting |
+| Defaults | Slides opens a Format options side panel. Its groups (size and rotation, position, text fitting, drop shadow, reflection) open on a click on their name |
+| Contextual | the toolbar shows some options only for a table or an image |
+
+support.google.com redirected every request to a check page on www.google.com, which is not an
+allowed host. Each claim comes from the search excerpt of a page:
+
+* "Change how paragraphs and fonts look", <https://support.google.com/docs/answer/1663349>;
+* "Create your first document", <https://support.google.com/a/users/answer/9300311>;
+* "Insert and arrange text, shapes, and lines", <https://support.google.com/docs/answer/1696521>.
+
+The fold of the Slides groups comes from a third-party guide,
+<https://www.customguide.com/google-slides/format-objects>.
+
+### 4.5 Apple Pages
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the Format sidebar on the right. It "shows formatting options for whatever is selected". The Document sidebar holds orientation, size and margins |
+| Sections | the Text tab shows the paragraph style "near the top of the sidebar". Under it, the Style button holds the Font section, the colour, the alignment, the indents and the spacing |
+| Defaults | not documented |
+| Contextual | with nothing selected, the sidebar shows the Section controls, or the Page controls in a page layout document. Text in a shape or a table adds a Text tab |
+
+Sources:
+
+* "Use sidebars in Pages on Mac", <https://support.apple.com/guide/pages/use-sidebars-tan0870f78aa/mac>;
+* "Apply a paragraph style in Pages on Mac",
+  <https://support.apple.com/guide/pages/apply-a-paragraph-style-tan2a4a61fcf/mac>;
+* "Change how text looks in Pages", <https://support.apple.com/en-us/118123>.
+
+### 4.6 Apple Numbers
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the Format sidebar, in tabs |
+| Sections | the Cell tab holds the Data Format list, the Fill and the Border. The Text tab holds the font, the size, the colour and the style. The Table tab holds the outline and the gridlines |
+| Defaults | every cell starts in the Automatic data format |
+| Contextual | the same Cell and Text tabs format the selected cells or the whole table |
+
+Sources:
+
+* "Format dates, currency, and more in Numbers on Mac",
+  <https://support.apple.com/guide/numbers/format-dates-currency-and-more-tan23393f3a/mac>;
+* "Change the look of table text in Numbers on Mac",
+  <https://support.apple.com/guide/numbers/change-how-table-text-looks-tanc0d802398/mac>;
+* "Change table gridlines and colors in Numbers on Mac",
+  <https://support.apple.com/guide/numbers/change-table-grid-colors-tane80651fe1/mac>.
+
+### 4.7 Apple Keynote
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the Format sidebar, Style tab, for a shape or a text box |
+| Sections | Fill, Border, Shadow, Reflection, Opacity |
+| Defaults | Fill, Border and Shadow each fold behind a disclosure arrow. A colour well beside Fill picks a preset without opening it |
+| Contextual | the Style tab formats one object or several selected objects |
+
+Sources:
+
+* "Fill shapes and text boxes with color or an image in Keynote on Mac",
+  <https://support.apple.com/guide/keynote/fill-shapes-text-boxes-color-image-tan754f55080/mac>;
+* "Add a reflection or shadow in Keynote on Mac",
+  <https://support.apple.com/guide/keynote/add-a-reflection-or-shadow-tan315eaae29/mac>.
+
+### 4.8 Apple Freeform
+
+| Question | Answer |
+| :--- | :--- |
+| Where | formatting tools over the selection, each opening an inspector |
+| Sections | Fill, Stroke, Text, Line Ends, then Connection Line for a connector |
+| Defaults | each inspector stays closed until its button is pressed |
+| Contextual | Line Ends and Connection Line show only for a line or a connector. Change Shape sits in the context menu |
+
+Source: "Add shapes, lines, or arrows to a Freeform board on Mac",
+<https://support.apple.com/guide/freeform/add-a-shape-line-or-arrow-frfm8479c716/mac>.
+
+### 4.9 LibreOffice Writer, Calc and Draw
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the toolbars, and the Properties deck of the sidebar (`Alt+1`) |
+| Sections | the help lists the panels in this order: Style, Character, Table Design, Paragraph, Number Format, Alignment. Number Format and Alignment are the panels of Calc |
+| Defaults | the help tells the user to "expand" the Paragraph panel and the Alignment panel, so a panel folds to its head. The fold on first showing is not documented |
+| Contextual | each panel shows only for its context. Table Design needs a selected table. The Draw panels are not documented on the pages reached |
+
+Sources:
+
+* "Properties Sidebar", <https://help.libreoffice.org/latest/en-US/text/shared/01/sidebar_properties.html>;
+* "Paragraph Panel", <https://help.libreoffice.org/latest/en-US/text/shared/01/sidebar_paragraph_panel.html>;
+* "Alignment", <https://help.libreoffice.org/latest/en-US/text/scalc/01/sidebar_alignment.html>.
+
+The Paragraph panel lists the alignment first, then the lists, then the spacing and the indents.
+
+### 4.10 OnlyOffice
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the Home tab of the top toolbar for frequent formatting, and a right sidebar of settings for the selected object |
+| Sections | Shape settings: Fill, Line, Size, Rotation, Wrapping Style. Cell settings: Fill, then the border style. Paragraph settings: the indents, among others |
+| Defaults | a "Show advanced settings" link opens a dialog with the rest |
+| Contextual | the sidebar shows the settings icon of the selected object kind |
+
+Sources:
+
+* "Insert autoshapes",
+  <https://helpcenter.onlyoffice.com/docs/userguides/document-editor/operations-on-objects/insert-autoshapes>;
+* "Paragraph indents",
+  <https://helpcenter.onlyoffice.com/docs/userguides/document-editor/paragraph-formatting/paragraph-indents>;
+* "Adding cell background and borders",
+  <https://helpcenter.onlyoffice.com/docs/userguides/spreadsheet-editor/editing-cell-properties/add-borders>.
+
+### 4.11 Zoho Writer and Zoho Sheet
+
+| Question | Answer |
+| :--- | :--- |
+| Where | Writer: a toolbar and a Format tab. Since 2026, Writer offers a classic interface: a "unified top-band view" with "more contextual groups of tools". Sheet: a Home tab and a Format tab |
+| Sections | not documented on the pages reached |
+| Defaults | not documented |
+| Contextual | Sheet keeps a right side pane for the functions and the conditional formatting rules |
+
+Sources:
+
+* "Zoho Writer New UI", <https://www.zoho.com/writer/journals/zoho-writer-new-ui-interface-update.html>;
+* "Switching from Microsoft Excel to Zoho Sheet",
+  <https://www.zoho.com/workplace/transition/microsoft-excel-to-zoho-sheet.html>.
+
+Every help page redirects to help.zoho.com, which is not an allowed host.
+
+### 4.12 Figma
+
+| Question | Answer |
+| :--- | :--- |
+| Where | the properties panel on the right, Design tab |
+| Sections | alignment, rotation and position first, then frame size, corner radius, constraints, layout guides, component properties, auto layout, blend modes, text, fill, stroke, effects, export |
+| Defaults | an unset property shows its head and an add button, such as "Add stroke" |
+| Contextual | with nothing selected, the tab shows the local styles, the canvas background and the page export |
+
+Sources:
+
+* the Figma Learn article on the properties panel, <https://help.figma.com/hc/en-us/articles/360039832014>;
+* "Apply and adjust stroke properties",
+  <https://help.figma.com/hc/en-us/articles/360049283914-Apply-and-adjust-stroke-properties>.
+
+### 4.13 FigJam
+
+| Question | Answer |
+| :--- | :--- |
+| Where | a toolbar that opens over the selected object. FigJam has no properties panel |
+| Sections | the colour, the shape, the text size and weight, the lists |
+| Defaults | none: the toolbar shows only while an object is selected |
+| Contextual | for several objects, the selection toolbar offers the six alignments |
+
+Sources: "Apply colors in FigJam", <https://help.figma.com/hc/en-us/articles/1500004291341-Apply-colors-in-FigJam>;
+"Visualize information using shapes with text", <https://help.figma.com/hc/en-us/articles/1500004414382>;
+"Select, move, and order objects in FigJam", <https://help.figma.com/hc/en-us/articles/1500004292221>.
+
+### 4.14 Miro
+
+| Question | Answer |
+| :--- | :--- |
+| Where | a context menu that floats over the selection |
+| Sections | the shape, the colour, the text size, alignment and style |
+| Defaults | not documented |
+| Contextual | for several sticky notes, the menu offers Align. Shift hides the menu |
+
+Sources: help.miro.com answered with a bot check (HTTP 403) twice, 30 s apart. Each claim comes
+from the search excerpts of "Sticky notes", <https://help.miro.com/hc/en-us/articles/360017572054-Sticky-notes>,
+and "Shapes", <https://help.miro.com/hc/en-us/articles/360017730713-Shapes>.
+
+### 4.15 Lucid (Lucidchart)
+
+| Question | Answer |
+| :--- | :--- |
+| Where | a right panel, and a shape editing bar next to the selection while the right panel is closed |
+| Sections | Fill "at the top of the right panel", then Border, then Object (size and rotation), then Arrange (the X and Y position, the distribution) |
+| Defaults | rotation hides behind an "Object settings" button of the Object section |
+| Contextual | a selection of several shapes adds distribution to Arrange |
+
+Source: "Add and customize shapes in Lucidchart",
+<https://help.lucid.co/hc/en-us/articles/16390096079764-Add-and-customize-shapes-in-Lucidchart>.
+
+## 5. WHAT THE COMPETITORS AGREE ON, AND WHERE THEY DISAGREE
+
+| Question | Agreement | Disagreement | This note recommends |
 | :--- | :--- | :--- | :--- |
-| Microsoft Word, Excel (ribbon, Home tab) | clipboard, font, paragraph, styles; in Excel also number format, alignment with Merge, cells | usage data of Office 2003. In Word 2003, the top five commands made about 32 % of all command use, and Paste alone over 11 %. A blog of 2008 that republished the list names them: Paste, Save, Copy, Undo, Bold. Harris also names features of low usage and high value as a use of the data | Jensen Harris, "No Distaste for Paste (Why the UI, Part 7)" and "Grading On the Curve (Why the UI, Part 8)", <https://learn.microsoft.com/en-us/archive/blogs/jensenh/no-distaste-for-paste-why-the-ui-part-7>, <https://learn.microsoft.com/en-us/archive/blogs/jensenh/grading-on-the-curve-why-the-ui-part-8>; the republished list, <https://blog.granneman.com/2008/02/21/the-most-popular-commands-in-word> |
-| Google Docs, Sheets | one toolbar of frequent formatting, the menus for the rest; a side panel only for one task, such as conditional formatting or version history | the toolbar holds frequency, the panel holds a task that needs room | "Use conditional formatting rules in Google Sheets", <https://support.google.com/docs/answer/78413>; "Switch from Microsoft Word to Google Docs", <https://support.google.com/docs/answer/9310150> |
-| Apple Pages, Numbers (Format sidebar) | the controls of what is selected, in tabs per object kind: Text, then Style, then Layout or Arrange | the closest analogue to the context panel: one sidebar, its content picked by the selection | "Change how text looks in Pages on Mac, iPhone, or iPad", <https://support.apple.com/HT212947> |
-| Figma (right panel) | alignment, position and size first, then layout, then text, fill, stroke, effects, export | a design tool: the geometry of a layer is its first property | the Figma help article on the properties of the right sidebar, <https://help.figma.com/hc/en-us/articles/360039832014> |
-| Miro, FigJam (floating context toolbar) | colour, text format, shape kind and lock in a toolbar over the selection; geometry by direct drag | a whiteboard: the hand moves the object, the bar styles it | the Miro help article on toolbars, <https://help.miro.com/hc/articles/360017730553>; the FigJam help article on sticky notes, <https://help.figma.com/hc/en-us/articles/1500004414382> |
+| Paragraph style or font first, in a word processor | Pages and LibreOffice, the two sidebars, put the style first | the Word ribbon puts Font and Paragraph before Styles | style first: a sidebar reads from top to bottom, and the two sidebars agree |
+| Lists inside Paragraph | LibreOffice puts the lists right after the alignment; Word groups the lists with the indent steps | Pages puts the bullets under its own control | alignment, lists and steps together, then spacing and indents |
+| Number format or font first, in a spreadsheet | the Excel dialog opens on Number; the Numbers Cell tab holds the data format | the Excel ribbon shows Font before Number | number first: it is the property a spreadsheet alone has |
+| Format of one cell | Excel, Numbers and OnlyOffice format the active cell as they format a range | none found | one panel for both shapes (ruling of the owner) |
+| Merge | Excel puts Merge Cells in the alignment controls | none found | Merge in Cell, after the alignment |
+| Geometry first or last, on a board | Lucid, PowerPoint, Keynote and OnlyOffice put fill first and size or position later | Figma puts position first | position last and folded: Toile is "a Miro, not a Figma" (README) |
+| Align for several shapes | FigJam and Miro put it on the bar of a multiple selection | Figma puts it at the top of the panel | a section of its own, shown for two elements or more |
+| Fold of the details | Keynote, PowerPoint and LibreOffice fold sections behind a head | Google Docs and Sheets have no panel to fold | fold the rare sections, open the frequent ones |
 
-Three lessons follow. Word and Excel put style and cell format first, by measured frequency. Pages
-groups by object kind, as Ambre already does. Figma puts geometry first, which fits a design tool
-and not Toile: the README states "A Miro, not a Figma".
+## 6. PROPOSED PANEL PER APPLICATION
 
-## 4. PER APPLICATION
+Abbreviations of the R column: see section 1. "Today" is the code; "Mockup" is the reference
+mockup research/mockups/shared-chrome.html. Every F rating is an estimate.
 
-Abbreviations of the R column: K a well-known chord, B the context bar, M the context menu, S a
-slash command, T the status bar. "Today" is the code; "Mockup" is `shared-chrome.html`.
-
-### 4.1 Prose
+### 6.1 Prose
 
 | Command | Today | Mockup | F | I | R | A | Score | Placement |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Suggest changes (mode) | Review, last | absent | low | high | K, chip of the status | always | 3 | leaves the panel: the chip of the status bar (ruling of 2026-12-03) |
-| Accept, reject a suggestion | Suggestion section | absent | medium | high | M (palette) | caret in a suggestion | 6 | Suggestion, first, only while the caret is in a suggestion |
-| Paragraph style: Body, Heading 1, Heading 2, Quote | Paragraph style | yes | high | high | B, S | text | 9 | first section of text |
+| Suggest changes (mode) | Review, last | absent | low | high | K, T | always | 3 | leaves the panel: the chip of the status bar (ruling) |
+| Accept, reject a suggestion | Suggestion section | absent | medium | high | M (palette) | caret in a suggestion | 6 | Suggestion, first, only with the caret in a suggestion (ruling) |
+| Paragraph style | Paragraph style | yes | high | high | B, S | text | 9 | first section of text |
 | Bold, italic, underline | Text, style row | yes | high | high | K, B, M | text | 9, minus 3 | stays: one icon each |
 | Strikethrough, inline code | Text, style row | absent | low | low | K | text | 1 | stays: icons cost no row |
 | Font, size | Text | yes | medium | medium | none | text | 4 | open |
 | Superscript, subscript | list beside the size | absent | low | medium | K | text | 2 | stays in the size row |
 | Colour, highlight | Text | colour alone | medium | medium | none | text | 4 | open |
-| Alignment (4) | Paragraph | 3 chips | medium | medium | K | text | 4, minus 1 | open |
-| Line spacing | Paragraph | yes | low | medium | none | text | 2 | open: one row, same section |
-| Lists: bulleted, numbered, checklist | one "List" chip | one chip | high | medium | S, B on a phone | text | 6 | **missing**: a Lists row in Paragraph |
-| Indents, indent steps | Paragraph | indents alone | low | low | K (Tab) | text | 1 | open, last rows of Paragraph |
+| Alignment (4 icons) | Paragraph | 3 chips | medium | medium | K | text | 4, minus 1 | open, icon only (ruling) |
+| Lists: bulleted, numbered, checklist | one "List" chip | one chip | high | medium | S, B on a phone | text | 6 | a Lists row, right after the alignment |
+| Indent steps | Paragraph | absent | medium | low | K (Tab) | text | 2 | beside the lists |
+| Line spacing | Paragraph | yes | low | medium | none | text | 2 | open, after the lists |
+| Indents (fields) | Paragraph | yes | low | low | none | text | 1 | open, last row of Paragraph |
 | Link | Actions | yes | medium | medium | K, B, M | text | 4, minus 3 | Actions, folded |
 | Comment | Actions | yes | medium | high | K, B, M | text | 6, minus 3 | Actions, folded |
 | Clear formatting | Actions | yes | low | medium | K, M | text | 2, minus 2 | Actions, folded |
-| Page format, orientation | Page | yes | low | medium | none | nothing | 2 | open: nothing competes |
-| Margins | Margins | yes | low | medium | none | nothing | 2 | joins Page |
+| Page format, orientation, margins | Page, Margins | yes | low | medium | none | nothing | 2 | Page, open: nothing competes |
 | Default fonts | Default styles | yes | low | high | none | nothing | 3 | open |
-
-Proposed order:
 
 | Selection | Section | Fold | Reason |
 | :--- | :--- | :--- | :--- |
-| caret in a suggestion | Suggestion | open | accept and reject, first. The section shows only while the caret is in a suggestion |
-| text | Paragraph style | open | the most frequent change of structure; Word and Docs put the style list near the start |
-| text | Text | open | font, size, the five marks, colour, highlight |
-| text | Paragraph | open | alignment, line spacing, the new Lists row, indents and steps |
-| text | Actions | folded | link, comment and clear formatting each have a chord and a bar or menu entry |
-| nothing | Page | open | format, orientation and the four margins: one object, one section |
-| nothing | Default styles | open | body and heading fonts; low frequency, but the panel holds nothing else |
+| caret in a suggestion | Suggestion | open | ruling of the owner. Accept Change ranked 100th in Word 2003 (section 3.1): rare, so the section shows only when it applies |
+| text | Paragraph style | open | Pages shows the style "near the top", and LibreOffice lists Style first. It sets the font and the spacing at once |
+| text | Text | open | Bold is in the top five of Word 2003, and Change Font Size ranks 11th (section 3.1). Every sidebar of section 4 shows these controls open |
+| text | Paragraph | open | alignment, then lists and indent steps, then line spacing, then the two indents. LibreOffice and Word keep lists next to the alignment or the steps |
+| text | Actions | folded | link, comment and clear formatting each have a chord, and an entry of the bar or of the menu. Folded, the section avoids a scroll at a height of 580 px |
+| nothing | Page | open | format, orientation and the four margins: one object, one section. Pages puts the same three in its Document sidebar |
+| nothing | Default styles | open | body and heading fonts. Low frequency, but the panel holds nothing else, and NN/g warns against folds that leave the panel empty |
 
-Departures: Review leaves the panel. Suggestion moves first and shows only while the caret is in a
-suggestion. Paragraph style moves before Text. Margins merges into Page. The "List" chip leaves the style chips for a Lists row. Actions folds.
-
-**Ruling of the owner, 2026-12-03.** The Editing or Suggesting mode applies to the whole document,
-so it lives in the chip of the status bar (`PROSE-UI-275`) and leaves the panel. Accept and reject
-show in the panel only while the caret is in a suggestion, as a small first section. This ruling
-replaces the earlier proposal "Review first", which spent one line in every Prose panel. The
-mockup proposal draws both states: the screen state "Caret on a suggestion" shows the section.
-
-### 4.2 Trame
+### 6.2 Trame
 
 | Command | Today | Mockup | F | I | R | A | Score | Placement |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -133,37 +398,29 @@ mockup proposal draws both states: the screen state "Caret on a suggestion" show
 | Underline, strikethrough, text colour | Cell, style row | absent | low | low | K | cell, range | 1 | Cell, icons |
 | Fill | Cell | yes | high | medium | B | cell, range | 6, minus 1 | Cell |
 | Borders (picker) | Cell | 3 chips | medium | medium | none | cell, range | 4 | Cell |
-| Horizontal alignment | Cell | 2 chips | medium | medium | none | cell, range | 4 | Cell |
+| Horizontal alignment | Cell | 2 chips | medium | medium | none | cell, range | 4 | Cell, icon only (ruling) |
 | Vertical alignment, wrap | Cell | absent | low | medium | none | cell, range | 2 | Cell, one row |
-| Merge, unmerge | Actions (range) | Actions | medium | medium | K, B, M | range | 4, minus 3 | Cell, after alignment, as Excel groups it |
+| Merge, unmerge | Actions (range) | Actions | medium | medium | K, B, M | range | 4, minus 3 | Cell, after the alignment |
 | Insert or delete rows and columns | Rows and columns (range) | yes | high | medium | M, header menu | cell, range | 6, minus 2 | folded |
 | Sort, filter | Sort and filter (range) | yes | medium | medium | B, M | cell, range | 4, minus 2 | folded |
-| Chart of the range | absent | Actions | -- | -- | creation bar | range | -- | leaves: Trame draws no chart (`CHROME-324`) |
-| Sheet name | Sheet (cell) | yes | low | low | double click on the tab | always | 1 | Sheet |
-| Tab colour, locale, calculation | absent | yes | -- | -- | -- | -- | -- | stay absent (`CHROME-325`) |
-| Freeze rows, columns | Freeze (cell) | yes | low | medium | M | always | 2 | joins Sheet |
+| Sheet name | Sheet (cell) | yes | low | low | double click on the tab | always | 1 | Sheet, folded |
+| Freeze rows, columns | Freeze (cell) | yes | low | medium | M | always | 2 | Sheet, folded |
 | Paper, orientation, margins | Print, folded | absent | low | medium | none | always | 2 | Print, folded |
+| Chart; tab colour, locale, calculation | absent | yes | -- | -- | -- | -- | -- | stay absent (`CHROME-324`, `CHROME-325`) |
 
-The main defect today: over a lone cell, every formatting control sits in Cells, third and folded.
-A lone cell is the most frequent selection of a spreadsheet (estimated: a user types in one cell at a
-time). Excel and Numbers show cell formatting for one cell as for a range.
-
-Proposed order, the same for a lone cell and a range:
+The same order serves a lone cell and a range. A lone cell is the most frequent selection of a
+sheet (estimate). `TRAME-097` already requires the panel to report the style of the active cell.
 
 | Section | Fold | Reason |
 | :--- | :--- | :--- |
-| Number | open | the highest score of the sheet; first, as on the Home tab of Excel |
-| Cell | open | font, style, fill, borders, alignment, vertical and wrap, then Merge |
-| Rows and columns | folded | frequent, but the context menu and the headers reach every entry |
-| Sort and filter | folded | the context bar and the context menu reach sort and filter |
-| Sheet | open | name and freeze: document state, at a fixed place for both shapes |
+| Number | open | the Excel dialog opens on Number, and the Numbers Cell tab holds the data format. Only a spreadsheet has the property |
+| Cell | open | font, style, fill, borders, alignment, vertical and wrap, then Merge. Excel files Merge Cells under the alignment, beside Wrap Text |
+| Rows and columns | folded | frequent, but the context menu and the header menu reach every entry |
+| Sort and filter | folded | the context bar and the context menu reach sort and filter. Excel keeps them at the far end of the Home tab |
+| Sheet | folded | name and freeze score 1 and 2. The tab renames the sheet, and Excel and Numbers keep the name on the tab |
 | Print | folded | rare; keeps `CHROME-225` |
 
-Departures: one order for both shapes, against `CHROME-253`. Cells disappears: Number and Cell show
-for a lone cell. Freeze merges into Sheet. Actions disappears and Merge joins Cell, against
-`CHROME-324`. Sheet shows over a range too.
-
-### 4.3 Toile
+### 6.3 Toile
 
 | Command | Today | Mockup | F | I | R | A | Score | Placement |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -171,56 +428,96 @@ for a lone cell. Freeze merges into Sheet. Actions disappears and Merge joins Ce
 | Stroke width, colour | Appearance | width, dash | medium | low | B | shapes, arrows | 2 | Appearance |
 | Corners, opacity | Appearance | corners alone | low | low | none | shapes | 1 | Appearance, last rows |
 | Font, size, colour, style | Text | font, vertical align | medium | medium | none | shapes, notes, text | 4 | Text |
-| Edit the text | Text, last row | in the bar | high | medium | K (Enter), B, double click | shapes | 6, minus 3 | Text, last row |
+| Edit the text | Text, last row | in the bar | high | medium | K (Enter), B, double click | shapes | 6, minus 3 | Text, last row (`CHROME-340`) |
+| Align (6 icons), distribute (2 icons) | further rows of Arrange | absent | medium | medium | M | 2 or more | 4, minus 1 | Align, open, two elements or more |
 | Duplicate, delete | Arrange | yes | high | medium | K, B, M | any element | 6, minus 3 | Arrange, folded |
 | Bring to front, send to back | Arrange | yes | medium | low | K, B, M | any element | 2, minus 3 | Arrange, folded |
 | Group, ungroup | Arrange (2 or more) | yes | medium | medium | K, M | 2 or more | 4, minus 2 | Arrange, folded |
 | Lock, unlock | Arrange | yes | low | medium | K, B, M | any element | 2, minus 3 | Arrange, folded |
-| Align, distribute | further rows of Arrange | absent | medium | medium | M | 2 or more | 4, minus 1 | **own section** Align, open |
 | Position, size, rotation | Position, first | first | low | low | direct drag | one movable shape | 1 | Position, last, folded |
 | Arrow stroke, opacity, delete | Connector | absent | medium | low | B, K | arrow | 2 | Connector, open |
-| Arrow heads, curved or straight | absent | absent | medium | medium | none | arrow | 4 | **missing**: the board stores neither (ruling 9) |
+| Arrow heads, curved or straight | absent | absent | medium | medium | none | arrow | 4 | missing: the board stores neither |
 | Background, grid, snap | Board | yes | low | low | T (grid, snap) | nothing | 1 | Board, open |
 | Frames, select one | Frames | yes | medium | medium | none | nothing | 4 | Frames, open |
 
-Proposed order:
-
 | Selection | Section | Fold | Reason |
 | :--- | :--- | :--- | :--- |
-| shapes | Appearance | open | colour coding is the most frequent edit of a whiteboard |
-| shapes | Text | open | font, size, colour, style; ends on Edit the text (`CHROME-340`) |
-| 2 or more | Align | open | the context menu is its only other reach |
-| shapes | Arrange | folded | every row has a chord and an entry of the bar or the menu |
-| one shape | Position | folded | a whiteboard moves by hand; Figma puts geometry first, Miro does not |
-| arrow | Connector | open | the only section of an arrow |
+| shapes | Appearance | open | Lucid puts Fill "at the top", and PowerPoint, Keynote, Freeform and OnlyOffice put it first too |
+| shapes | Text | open | font, size, colour, style; ends on Edit the text (`CHROME-340`). Freeform shows Text right after Fill and Stroke |
+| 2 or more | Align | open | FigJam and Miro offer the alignment for a multiple selection. Placed after Text, the section moves no section above it |
+| shapes | Arrange | folded | every row has a chord and an entry of the bar or of the menu. Keynote keeps the arrangement in a tab of its own |
+| one shape | Position | folded | a board moves by hand. Lucid, PowerPoint and OnlyOffice put size and position after the style; Figma alone puts it first |
+| arrow | Connector | open | the only section of an arrow. Freeform gives a connector its own inspectors |
 | nothing | Board | open | fixed height, so it comes before the list |
 | nothing | Frames | open | a list of variable length, last |
 
-Departures: Position moves from first to last and folds. Arrange folds. Align and distribute leave
-the further rows of Arrange for a section of their own.
+### 6.4 Departures from the first version
 
-## 5. WHAT THE PROPOSAL CHANGES IN THE SPEC ROWS
+| Change | Reason |
+| :--- | :--- |
+| Prose Paragraph: lists and indent steps move up, right after the alignment | LibreOffice lists come right after the alignment, and Word groups the lists with the steps. Lists are high frequency, line spacing low |
+| Trame Sheet folds | the first version left it open, against its own rule 1: name and freeze score 1 and 2 |
+| Toile Align: drawn as a real section, for two elements or more | the first mockup drew a hint row in every shape panel |
+| Every reason now cites a competitor page or a measurement | the first version rested on search excerpts |
+
+The other choices of the first version stand: the evidence of section 4 supports them.
+
+### 6.5 What the proposal changes in the spec rows
 
 | Row | Change it needs |
 | :--- | :--- |
-| `CHROME-235` | the fold of each section becomes an account setting, beside `SETTINGS-026` |
-| `CHROME-253`, `CHROME-319` | Trame shows one order for both shapes, with Number and Cell open over a lone cell |
-| `CHROME-315`, `CHROME-316` | the header of a lone cell names the cell, since the panel now shows its format |
+| `CHROME-235` | the fold of each section becomes an account setting, beside `SETTINGS-026`, one per application and section |
+| `CHROME-163`, `CHROME-253`, `CHROME-319` | Trame shows one order for both shapes, with Number and Cell open over a lone cell |
+| `CHROME-315`, `CHROME-316` | the header of a lone cell names the cell and the sheet, since the panel shows its format |
 | `CHROME-324` | Merge joins Cell, and Actions leaves |
+| `CHROME-208`, `CHROME-209` | a control in a folded section counts as a control the panel shows (section 7) |
 | `CHROME-337`, `CHROME-341` | Arrange folds, and Align takes the align and distribute rows |
-| `PROSE-UI-273`, `PROSE-UI-276` | Review leaves the panel; Suggestion comes first, only while the caret is in a suggestion (ruling of 2026-12-03) |
-| `PROSE-UI-294` | Paragraph style comes first, and the List chip becomes a Lists row |
+| `PROSE-UI-273`, `PROSE-UI-276` | Review leaves the panel; Suggestion comes first, only with the caret in a suggestion (ruling) |
+| `PROSE-UI-293`, `PROSE-UI-294` | Paragraph style comes first, and the List chip becomes a Lists row after the alignment |
 
-## 6. OPEN QUESTIONS FOR THE OWNER
+## 7. THE OPEN QUESTIONS, ANSWERED
 
-1. Does a lone cell of Trame count as "nothing selected" (`CHROME-163`, `CHROME-316`), or as a
-   selection whose format the panel shows first?
-2. Answered by the owner on 2026-12-03: Review is not worth one line in every Prose panel. The
-   mode lives in the chip of the status bar (`PROSE-UI-275`), and accept and reject show only
-   while the caret is in a suggestion. Section 4.1 records the ruling.
-3. May a command leave the panel when a chord, the bar and the menu all reach it, or do
-   `CHROME-208` and `CHROME-209` stay, so that such a command only folds?
-4. Is the fold of a section one setting for the three applications, or one per application, as the
-   fold of the panel is (`SETTINGS-026`)?
-5. Before rows change, should a short test with five users of each application check the estimated
-   frequencies of section 4?
+1. **A lone cell of Trame.** Answered by the owner: a lone cell shows its formatting. Excel,
+   Numbers and OnlyOffice format the active cell as a range (section 4). `TRAME-097` already
+   requires the panel to report it. The sheet properties move to the folded Sheet section.
+
+   One point stays open. A Prose caret with no selection is the same case, and `CHROME-163` shows
+   the page for it today. Pages does not document what its caret shows.
+2. **Review in every Prose panel.** Answered by the owner on 2026-12-03 (section 6.1).
+3. **May a command leave the panel?** No. The verdict below keeps `CHROME-208` and `CHROME-209`, so
+   such a command folds and stays.
+4. **One fold setting, or one per application?** One per application and per section, stored in
+   one account record. A section name such as Text means other controls in Prose and in Toile.
+   `CHROME-195` already keeps the fold of the whole panel per application. Findlater and McGrenere
+   found that users prefer a menu they adapt themselves (section 3.1).
+5. **A test with five users before the rows change?** No, not before. Five users cannot measure a
+   frequency: that needs counts over many sessions, as Harris had. A test can check findability:
+   can a user find Merge, Freeze or Bring to front in a folded section? The fold is an account
+   setting the user reverses, so the rows can change first. Run the test when the panel lands.
+
+**Verdict on `CHROME-208` and `CHROME-209`: keep, with one amendment.**
+
+* NN/g states that the commands of a context menu must also exist in the visible interface. The
+  context bar shows only over a selection, and the context menu needs a right click to exist.
+* Ambre has no ribbon and no menu bar (`CHROME-159`, `CHROME-160`). The panel alone lists every
+  command of a selection in view. The ribbon played that part for Office 2007: "the one and only
+  place to look".
+* Harris measured that the visible Paste button got more clicks than any other, though a chord
+  and the context menu also reached it. A redundant visible control is used.
+* On a phone, one panel carries every formatting command (`CHROME-166`). A command that left the
+  panel would be lost on a phone, where right click and chords do not exist.
+* The cost is length, and a folded section pays it with one line.
+* Amendment: state that a control inside a folded section counts as shown. Today "a control the
+  context panel shows" reads as visible, so folding Actions or Arrange would break the rows.
+
+## 8. HOSTS THAT STILL REFUSED
+
+| Host | What happened on 2026-12-03 | Effect on this note |
+| :--- | :--- | :--- |
+| support.google.com | every request after the first redirected to a check page on www.google.com, a host the environment does not allow | Google claims rest on search excerpts (section 4.4) |
+| dl.acm.org | HTTP 403 with a bot check page, twice, 30 s apart | the three ACM papers rest on search excerpts (section 3.1) |
+| help.miro.com | HTTP 403 with a bot check page, twice, 30 s apart | Miro claims rest on search excerpts (section 4.14) |
+| wiki.documentfoundation.org | a proof-of-work bot check that needs a browser | the LibreOffice Draw panels stay undocumented here (section 4.9) |
+| help.zoho.com | every help page of www.zoho.com redirects there, and the host is not allowed | the Zoho sections stay thin (section 4.11) |
+
+This note did not work around a bot check.
