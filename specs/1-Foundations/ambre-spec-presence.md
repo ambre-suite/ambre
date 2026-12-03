@@ -52,8 +52,9 @@ An inbound sample is opened, its author resolved, and the peer set updated for t
 | `PRESENCE-013` | `FAIL` | A presence sample that does not decode MUST be dropped without an error. | this spec section 3; derived | `ambre_toile::logic::convergence_tests::apply_ephemeral_drops_a_malformed_sample` -- it feeds four arbitrary bytes and asserts the apply answers with nothing rather than raising | none | verified |
 | `PRESENCE-014` | `POST` | A peer who stops watching a document MUST leave the live set on the relay's word, not on a timeout, on both the close path and the dropped-connection path. | this spec section 3; `ambre-spec-broadcast.md`, `SRV-097` | `ambre_sync::updates::tests::peer_left_resolves_the_key_the_relay_named` -- the attribution; `ambre_toile::logic::convergence_tests::a_departure_message_drops_the_peer_at_once` -- the set the view is handed; `ambre_server::redis_ops::redis_integration_tests::presence_field_is_dropped_on_departure` -- the relay's store drops the sample at once; `ambre_server::routes::tests::handler_tests::the_live_set_crosses_instances_and_a_close_leaves_nothing` -- the relay announces a clean close and a dropped connection, database tier | none | verified |
 | `PRESENCE-015` | `POST` | A peer MUST leave the live set only when the last of its sessions on the document stops watching it. | this spec section 3; `PRESENCE-005`, `PRESENCE-014` | `ambre_server::ws::handler::message::ephemeral_binding_tests::a_departure_waits_for_the_last_session_of_its_key` -- two sessions of one key, the first close keeps the entry and says nothing, the last drops it and says it once | none | verified |
+| `PRESENCE-018` | `POST` | A presence sample whose author is the local user MUST reach the presence of no application, whatever device sent it. | this spec section 3; `PRESENCE-003`, `CHROME-264` | `ambre_logic::dispatch::tests::the_local_users_own_sample_reaches_no_application` -- the user's own sample reaches neither the board nor the text and sends the view nothing, while another user's sample reaches both | none | verified |
 | `PRESENCE-008` | `FAIL` | An anchor that resolves to no live target MUST be dropped without an error. | this spec section 3 | `ambre_toile::ui::presence::tests::selection_ghosts_outline_visible_elements_only` -- its peer selects an element the frame does not carry, so one ghost is painted, the other is dropped, and nothing is raised | none | verified |
-| `PRESENCE-016` | `POST` | Trame MUST paint each collaborator's cell under the collaborator's colour and name. | this spec section 4; `2-Trame/features/ambre-spec-trame-selection.md section 4` | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PRESENCE-016` | `POST` | Trame MUST paint each collaborator's cell under the collaborator's colour and name. | this spec section 4; `2-Trame/features/ambre-spec-trame-selection.md section 4`; `PRESENCE-018` | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
 
 * **Budget.** the presence overlay under 1 ms per frame, a row of
   `ambre-spec-budgets.md section 2`. It is written against Toile's twenty cursors and their trails,
@@ -63,7 +64,7 @@ An inbound sample is opened, its author resolved, and the peer set updated for t
   `DocumentKey`. The relay reads `document_id`, `pub_key`, `key_id`, `counter`, and the log head
   and entry its sender read (`SYNC-262`). The author is resolved to a `Id<User>` in `ambre-sync`
   first, so no peer paints under another name.
-* **Verification.** 16 `verified`, 1 `unimplemented`. A departure travels twice: the relay says it,
+* **Verification.** 17 `verified`, 1 `unimplemented`. A departure travels twice: the relay says it,
   and the client ages a peer out if that word is lost.
 
 ---
@@ -77,6 +78,7 @@ Two peers over one document. The third column never changes, because the absence
 | moves to another cell, point or word | watches | nothing | Alice's position on Bob's screen, in her colour, with her name | `ambre_toile::ui::presence::tests::cursor_draws_arrow_and_label_chip` |
 | selects a range | watches | nothing | the range tinted in Alice's colour | `ambre_toile::ui::presence::tests::selection_ghosts_outline_visible_elements_only` |
 | opens the same document on a second device | watches | nothing | one collaborator in one colour, not two | `ambre_draw::peer::tests::stable_and_pure` |
+| opens the same document on a second device | is not in the document | nothing | no position on either of Alice's screens: she is the one user | `ambre_logic::dispatch::tests::the_local_users_own_sample_reaches_no_application` -- `PRESENCE-018` |
 | moves onto content Bob has not received yet | inserts that content | Bob's insert | nothing for Alice's position, then her position once the delta lands | none -- `PRESENCE-008` |
 | sends a sample naming herself "Bob" | edits | Bob's edit | the position attributed to Alice, the sender Sync resolved, under "Bob" and the handle of Alice | `ambre_core::name::tests::two_members_under_one_name_read_two_labels` -- `PRESENCE-004`, `PRESENCE-017` |
 | jumps to the far end of the document | watches | nothing | her position disappear and reappear there, with no slide between | none -- `PRESENCE-010` |
@@ -112,15 +114,21 @@ The label still ends on a short handle of the resolved
 `Id<User>`, which no sender writes. So that cursor never reads as the cursor of the other member
 (`PRESENCE-017`).
 
-**The four steps of an inbound sample:**
+**The five steps of an inbound sample:**
 
 1. `ambre-sync` decrypts the sample and resolves the author to an `Id<User>`, dropping a sample whose
    key matches no member (`SYNC-014`, `SYNC-015`);
-2. the Logic thread records the sample under that `Id<User>`, replacing that peer's previous one, so
+2. the Logic thread drops a sample whose author is the local user (`PRESENCE-018`);
+3. the Logic thread records the sample under that `Id<User>`, replacing that peer's previous one, so
    one collaborator on two devices is one entry (`PRESENCE-005`);
-3. the anchor is resolved against the current document. An anchor naming no live target is dropped,
+4. the anchor is resolved against the current document. An anchor naming no live target is dropped,
    with no error and no record (`PRESENCE-008`);
-4. the whole live set travels to the view, which replaces its own (`PRESENCE-009`).
+5. the whole live set travels to the view, which replaces its own (`PRESENCE-009`).
+
+**The local user is dropped by user, never by device** (`PRESENCE-018`). The relay echoes each
+sample to its writer, and a second device signs under the same `Id<User>`. The header leaves the
+user out by the same rule (`CHROME-264`). The sweep of Prose and Trame still counts those sessions
+as live, so the filter sits in the Logic thread.
 
 **Why the set travels whole.** Presence is a stream of samples, not a stream of changes. A lost
 sample must cost one late position, never a position that stays on the screen for good. A full set
@@ -151,13 +159,13 @@ Trame's declaration is `2-Trame/features/ambre-spec-trame-selection.md section 3
 `4-Prose/features/ambre-spec-prose-engine.md section 3`. None of the three is restated here.
 
 **What each application paints** is its own, and each of the three has a row for it. All three
-paint the position in the peer's colour, with their name beside it.
+paint the position in the peer's colour, and Prose writes no name beside it.
 
 | Application | Painted as | Row |
 |---|---|---|
 | Trame | the peer's cell border, and a name badge | `2-Trame/features/ambre-spec-trame-selection.md section 4` |
 | Toile | a filled arrow, a label chip, ghost outlines, a stroke and a fading trail | `TOILE-UI-014` |
-| Prose | a caret bar as tall as the line, a name chip above it, and a tint over the selected range | `features/ambre-spec-prose-page-rendering.md section 4` |
+| Prose | a caret bar as tall as the line, a coloured tab above it, and a tint over the selected range | `features/ambre-spec-prose-page-rendering.md section 4` |
 
 **The colour is one function, and every application calls it** (`PRESENCE-006`). It lives beside
 the drawing trait rather than in an application. The same collaborator is therefore the same colour
@@ -185,7 +193,7 @@ one exception to its dependency rule (`CANVAS-025`), and its manifest records it
 **Code:** `crates/ambre-draw/src/peer.rs` holds the colour.
 `crates/ambre-toile/src/logic/state/presence.rs` and `ui/presence.rs` are the only implementation of
 the rest. `crates/ambre-logic/src/data.rs` routes an inbound ephemeral to its application, for
-all three.
+all three, and drops a sample of the local user there (`PRESENCE-018`).
 
 ---
 
@@ -217,6 +225,7 @@ must not draw a cursor sliding through thirty-nine pages they never visited.
 | Keyed by `Id<User>`, never by peer or device | keying by the sending peer | it doubles a collaborator every time they open a second tab. A peer identifier is per session and per device, so one collaborator on a laptop and a phone appears as two people in two colours; the `Id<User>` is the person (`PRESENCE-005`). |
 | The colour is hashed from the `Id<User>` by the shared helper | a per-application palette assigned in join order | it gives one user a different colour per document and swaps two users' colours on a reconnect. One person with three colours is three people to the reader; the helper is pure, so the colour is the same on every device and in every application (`PRESENCE-006`). |
 | The anchor is move-invariant | raw coordinates | it is what Trame carried until the review named it X30. A remote position must follow its target through the inserts, deletes and sorts a collaborator makes while the sample is in flight, and a row number, a screen point or a text offset is exactly what those edits invalidate, so a positional anchor makes remote cursors jump on every structural change (`PRESENCE-007`). |
+| One filter in the Logic thread drops the local user | the relay skips the sender, or each application skips its own user | the relay or Sync would hide the user's other device, whose session the sweep of Prose and Trame must still count. A filter in each application is three copies, and Trame would build the fourth (`PRESENCE-016`). One filter by user, where the samples reach the applications, holds both (`PRESENCE-018`). |
 | An unresolvable anchor is dropped, silently | queueing the sample until the target resolves | it holds a cursor at a position the peer has already left. The sample is one of a stream whose next one is on its way, and the target is missing because a delta is in flight: there is nothing for the user to do and nothing for the log to say (`PRESENCE-008`). |
 | The event carries the whole live set | one event per peer with a receiver-side accumulation | it needs a removal path, a timeout or a leave message, and leaves a ghost until whichever one is written. It is what Toile built, and `TOILE-UI-075` is the ghost cursor it produces. The whole live set makes a departure the absence of an entry, so no application needs a departure signal, and none of the three has one (`PRESENCE-009`). |
 | A non-adjacent move snaps | interpolating every move | it is one rule fewer and shows a false path. The interpolation exists to hide 100 ms of latency on a cursor that moved one step; applied to a jump, it draws a path through content the peer never visited, which is a lie the reader cannot detect (`PRESENCE-010`). |

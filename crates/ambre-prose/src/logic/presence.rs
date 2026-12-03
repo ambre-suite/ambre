@@ -101,6 +101,16 @@ impl ProseState {
         self.live.contains(user_id)
     }
 
+    /// Note that `user_id` has a session open on this document. A sample of
+    /// the local user comes here alone and paints no caret (`PRESENCE-018`).
+    /// The sweep still keeps what that session can undo.
+    pub fn note_live(&mut self, user_id: Id<User>) {
+        // A session this one has not met has not heard of it either.
+        if self.live.insert(user_id) {
+            self.owe_greeting = super::Greeting::Owed;
+        }
+    }
+
     /// Apply a remote presence sample.
     ///
     /// The author is the Sync-resolved `from_user_id`, never read from the
@@ -121,10 +131,7 @@ impl ProseState {
                 return Vec::new();
             }
         };
-        // A session this one has not met has not heard of it either.
-        if self.live.insert(from_user_id) {
-            self.owe_greeting = super::Greeting::Owed;
-        }
+        self.note_live(from_user_id);
         let Some(position) = self.resolve(&frame) else {
             // Dropped, not raised: the peer keeps the caret it last had until a
             // frame this document can resolve arrives.

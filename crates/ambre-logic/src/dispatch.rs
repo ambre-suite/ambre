@@ -1175,6 +1175,85 @@ mod tests {
         assert_eq!(peers_sent(&ui), [Vec::<Id<User>>::new()]);
     }
 
+    /// `PRESENCE-018`: the local user's own sample, the relay's echo or
+    /// another device of theirs, reaches the presence of no application and
+    /// sends the view nothing. The same sample from another user does, so the
+    /// absence is the filter's and not a malformed sample's.
+    #[test]
+    fn the_local_users_own_sample_reaches_no_application() {
+        use ambre_core::{Instant, PageLoad};
+        use ambre_toile::message::PresencePayload;
+        let (mut state, ui, sync) = harness();
+        let me = Id::<User>::mint();
+        let other = Id::<User>::mint();
+        state.set_user(me);
+        let toile = Id::<Document>::mint();
+        let prose = Id::<Document>::mint();
+        state.open_with_identity(toile, DocType::Toile);
+        state.open_with_identity(prose, DocType::Prose);
+        let toile_sample = match state.docs.get_mut(&toile).map(|d| &mut d.state) {
+            Some(DocState::Toile(board)) => board
+                .handle_command(ToileCommand::Presence {
+                    payload: PresencePayload::default(),
+                    now: Instant::<PageLoad>::new(0.0),
+                })
+                .ephemeral
+                .expect("a presence command broadcasts a sample"),
+            other => panic!("the board opened as {other:?}"),
+        };
+        let prose_sample = match state.docs.get_mut(&prose).map(|d| &mut d.state) {
+            Some(DocState::Prose(text)) => text.announce().expect("a ready text announces itself"),
+            other => panic!("the text opened as {other:?}"),
+        };
+        ui.try_iter().for_each(drop);
+        sync.try_iter().for_each(drop);
+        let presence_sent = |ui: &Receiver<UiEvent>| {
+            ui.try_iter()
+                .filter(|ev| matches!(ev, UiEvent::Presence { .. }))
+                .count()
+        };
+        let hold = |state: &LogicState, user: Id<User>| {
+            let board = match state.docs.get(&toile).map(|d| &d.state) {
+                Some(DocState::Toile(board)) => board.live_peers().contains(&user),
+                _ => false,
+            };
+            let text = match state.docs.get(&prose).map(|d| &d.state) {
+                Some(DocState::Prose(text)) => text.presence_of(user).is_some(),
+                _ => false,
+            };
+            (board, text)
+        };
+        let send = |state: &mut LogicState, from_user_id: Id<User>| {
+            for (document_id, payload) in [(toile, &toile_sample), (prose, &prose_sample)] {
+                state.handle_logic_event(LogicEvent::RemoteEphemeral {
+                    document_id,
+                    from_user_id,
+                    payload: payload.clone(),
+                });
+            }
+        };
+
+        send(&mut state, me);
+        assert_eq!(
+            presence_sent(&ui),
+            0,
+            "the user's own sample reached a view"
+        );
+        assert_eq!(
+            hold(&state, me),
+            (false, false),
+            "an application holds the user"
+        );
+
+        send(&mut state, other);
+        assert_eq!(
+            presence_sent(&ui),
+            2,
+            "another user's sample reaches each view"
+        );
+        assert_eq!(hold(&state, other), (true, true));
+    }
+
     /// `BUS-042`, `BUS-045`: a resend hands a Trame view what draws it whole.
     /// That is the re-fetch of its window, its tabs, its cell toggles and its
     /// undo state. Nothing reaches the relay.
