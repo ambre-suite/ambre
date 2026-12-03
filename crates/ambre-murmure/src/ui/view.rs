@@ -6535,6 +6535,111 @@ mod tests {
         assert_eq!(glyph_runs(&mut page), narrow);
     }
 
+    /// What the band draws in a page `height` pixels tall. That is the runs of
+    /// glyphs in the muted ink, and the keycaps it fills in the strong line.
+    fn box_row(page: &mut Page, height: f32) -> (Vec<usize>, usize) {
+        use ambre_draw::testing::DrawOp;
+        frame_with_fonts(&mut page.view);
+        let band = page.view.composer().band().get();
+        page.view.update();
+        page.view
+            .plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        page.view
+            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        let top = f64::from(height - band);
+        let ops = surface.ops();
+        let at = ops
+            .iter()
+            .position(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.y0 >= top))
+            .expect("the band's fill");
+        let palette = ambre_canvas::Theme::default().palette();
+        let runs = ops[at..]
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Glyphs {
+                    color: Some(c),
+                    glyph_count,
+                    ..
+                } if *c == palette.header_text => Some(glyph_count.get() as usize),
+                _ => None,
+            })
+            .collect();
+        let caps = ops[at..]
+            .iter()
+            .filter(|op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == palette.header_border))
+            .count();
+        (runs, caps)
+    }
+
+    /// In a region as narrow as the docked thread, the words of the box
+    /// take two lines so the chord keeps its room. A region too narrow for
+    /// two lines drops the chord (`MURMURE-849`).
+    #[test]
+    fn the_box_wraps_its_words_before_it_drops_its_chord() {
+        let channel = Id::<Channel>::mint();
+        let (mut page, _channel_view, _, _) = threaded(channel);
+        let words = "Also send to #design".chars().count();
+        let chord = crate::ui::composer::ALSO_CHORD.to_string().chars().count();
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(329),
+            ambre_core::Px::new(400),
+        ));
+        page.view.set_width(WindowWidth::Narrow);
+        assert_eq!(
+            box_row(&mut page, 400.0),
+            (vec![words], 0),
+            "one line, no chord"
+        );
+        page.view.set_width(WindowWidth::Desktop);
+        let (mut runs, caps) = box_row(&mut page, 400.0);
+        assert_eq!(caps, 1, "the chord's keycap");
+        assert_eq!(runs.pop(), Some(chord), "the chord after the words");
+        assert_eq!(runs.len(), 2, "the words on two lines: {runs:?}");
+        let shown: usize = runs.iter().sum();
+        assert!(
+            shown == words || shown + 1 == words,
+            "every glyph of the words, less the space a wrap may end on: {runs:?}"
+        );
+
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(280),
+            ambre_core::Px::new(400),
+        ));
+        let (_, caps) = box_row(&mut page, 400.0);
+        assert_eq!(caps, 0, "no room for two lines and the chord");
+    }
+
+    /// The chord reads in a keycap: one fill under the strong line, the
+    /// letters in the muted ink of the words beside it (`MURMURE-850`).
+    #[test]
+    fn the_chord_reads_in_a_keycap() {
+        let channel = Id::<Channel>::mint();
+        let (mut page, _channel_view, _, _) = threaded(channel);
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(600),
+            ambre_core::Px::new(400),
+        ));
+        page.view.set_width(WindowWidth::Desktop);
+        let (runs, caps) = box_row(&mut page, 400.0);
+        assert_eq!(caps, 1);
+        assert_eq!(
+            runs,
+            [
+                "Also send to #design".chars().count(),
+                "Alt+Enter".chars().count()
+            ],
+            "the words, then the chord, in one ink"
+        );
+        page.view.set_width(WindowWidth::Narrow);
+        assert_eq!(
+            box_row(&mut page, 400.0).1,
+            0,
+            "no keycap below the desktop width"
+        );
+    }
+
     /// Alt+Enter in a channel's composer sends, as Enter does, since a
     /// channel's draft has no box (`MURMURE-534`).
     #[test]

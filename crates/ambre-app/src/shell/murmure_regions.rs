@@ -341,6 +341,32 @@ async fn a_desktop_shows_the_sidebar_the_channel_and_the_thread_side_by_side() {
     assert_eq!(frame.regions().await.shown(), (true, false, true));
 }
 
+/// Over the desktop width the docked thread takes the column of the mockup:
+/// 330 pixels wide with its border. The channel takes the rest
+/// (`MURMURE-851`). The member list takes the same column.
+#[wasm_bindgen_test]
+async fn the_docked_thread_takes_a_column_330_pixels_wide() {
+    for width in [1025, 1400] {
+        let frame = Frame::new(width, thread()).await;
+        let regions = frame.regions().await;
+        assert!(
+            (regions.panel - 330.0).abs() < 0.5,
+            "{width}: {}",
+            regions.panel
+        );
+        assert!(
+            (regions.sidebar + regions.content + regions.panel - f64::from(width)).abs() < 1.0,
+            "{width}: the channel takes the rest"
+        );
+    }
+    let frame = Frame::new(1100, thread()).await;
+    frame.pane.set(MurmurePane::Members {
+        channel: Id::<Channel>::mint(),
+    });
+    let regions = frame.regions().await;
+    assert!((regions.panel - 330.0).abs() < 0.5, "the member list");
+}
+
 /// The channel and the thread are two canvases, one in each cell, and each
 /// is as wide as its own cell (`MURMURE-421`). The member list in the panel
 /// holds no canvas.
