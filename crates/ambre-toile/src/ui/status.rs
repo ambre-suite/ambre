@@ -6,7 +6,7 @@
 // component (chrome/status.rs) is a thin wasm-only view over these helpers.
 //
 // The band's left side reports the selection count and its combined world
-// bounds (`x 240 . y 120 . 220 x 120`). The right side hosts the shared zoom
+// bounds (`x 240 . y 120 . 220 x 120`), each value a whole number. The right side hosts the shared zoom
 // and fps chips (`ambre-chrome`). An empty selection shows nothing.
 // ============================================================================
 
@@ -32,15 +32,14 @@ impl SelStats {
     }
 }
 
-/// Format a world coordinate / length for the band: no decimals when whole,
-/// otherwise one decimal (world units are coarse; sub-pixel noise is not useful).
+/// Format a world coordinate / length for the band: the nearest whole number,
+/// as the chrome mockup writes it (`TOILE-UI-054`). A board unit is coarse,
+/// so a fraction is the noise of a drag or a zoom, never a value to read.
 pub fn fmt_world(v: Px<Board>) -> String {
-    let v = v.get();
-    if v.fract() == 0.0 && v.abs() < 1e15 {
-        format!("{v:.0}")
-    } else {
-        format!("{v:.1}")
-    }
+    // Adding zero turns a negative zero into a positive one, so a value just
+    // below zero never reads `-0`.
+    let whole = v.get().round() + 0.0;
+    format!("{whole:.0}")
 }
 
 /// The selection-count caption, for example `"1 item"` / `"3 items"`. `None` on
@@ -113,16 +112,19 @@ mod tests {
         );
     }
 
+    /// `TOILE-UI-054`: a fraction rounds to the nearest whole number, as
+    /// the mockup writes `220 \u{d7} 120`, and a value just below zero
+    /// reads `0`, never `-0`.
     #[test]
-    fn fractional_world_values_get_one_decimal() {
+    fn world_values_read_as_whole_numbers() {
         let s = SelStats::from_reply(
             Count::<Elements>::new(2),
-            Some(Rect::new(1.25, 0.0, 4.0, 3.5)),
+            Some(Rect::new(1.25, -0.2, 221.0, 120.04)),
         );
-        // x=1.25 -> "1.2" (one decimal), w=2.75 -> "2.8", h=3.5 -> "3.5".
+        // x=1.25 -> "1", y=-0.2 -> "0", w=219.75 -> "220", h=120.24 -> "120".
         assert_eq!(
             bounds_label(&s).as_deref(),
-            Some("x 1.2 \u{b7} y 0 \u{b7} 2.8 \u{d7} 3.5"),
+            Some("x 1 \u{b7} y 0 \u{b7} 220 \u{d7} 120"),
         );
     }
 }

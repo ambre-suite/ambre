@@ -161,6 +161,8 @@ pub struct SelectTool {
     drag: Option<Drag>,
     /// Whether this user shows the grid, which a snap needs.
     pub grid: super::grid::GridShown,
+    /// Whether this user keeps the snap on, which a snap needs too.
+    pub user_snap: super::grid::UserSnap,
 }
 
 impl Drag {
@@ -212,7 +214,13 @@ impl SelectTool {
         cam: &ViewportTransform,
         scope: Option<&Id<Element>>,
     ) -> SelectOutcome {
-        let step = super::grid::snap_step(display.snap, self.grid, cam.zoom, display.grid_unit);
+        let step = super::grid::snap_step(
+            display.snap,
+            self.grid,
+            self.user_snap,
+            cam.zoom,
+            display.grid_unit,
+        );
         // A single-element selection exposes transform handles; test them first so
         // a handle press starts a resize/rotate rather than a move.
         if let [only] = selection
@@ -626,6 +634,12 @@ impl ToolMachine {
     /// snap needs (`TOILE-UI-025`).
     pub fn set_grid(&mut self, grid: super::grid::GridShown) {
         self.select.grid = grid;
+    }
+
+    /// Tell the select gestures whether this user keeps the snap on
+    /// (`TOILE-UI-554`).
+    pub fn set_user_snap(&mut self, user_snap: super::grid::UserSnap) {
+        self.select.user_snap = user_snap;
     }
 }
 

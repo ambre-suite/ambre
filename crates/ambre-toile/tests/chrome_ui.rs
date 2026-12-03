@@ -251,6 +251,132 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
     panel.remove();
 }
 
+/// `CHROME-277`: the band offers a Snap toggle of its own beside the grid
+/// toggle. It reads pressed while this user keeps the snap on, and a press
+/// runs the snap command of the view.
+#[wasm_bindgen_test]
+async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
+    use ambre_toile::ui::grid::{BoardLook, UserSnap};
+    let owner = Owner::new();
+    owner.set();
+    let board = RwSignal::new(BoardLook::default());
+    let ran = RwSignal::new(None);
+    let root = mount_in_container(move || {
+        view! {
+            <StatusBar
+                stats=RwSignal::new(None)
+                perf=RwSignal::new(PerfSnapshot::default())
+                zoom=RwSignal::new(Scale::<Board, View>::within(1.0, 0.1, 10.0))
+                board=board
+                on_command=Callback::new(move |id| ran.set(Some(id)))
+            />
+        }
+    });
+    let snap = root
+        .query_selector(".statusbar-toggle[title=\"Snap to the grid\"]")
+        .unwrap()
+        .expect("the status bar shows the snap toggle");
+    assert_eq!(snap.text_content().as_deref(), Some("Snap"));
+    assert!(snap.query_selector("svg").unwrap().is_some());
+    let before = snap
+        .previous_element_sibling()
+        .expect("a toggle before the snap");
+    assert_eq!(before.get_attribute("title").as_deref(), Some("Show grid"));
+    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&snap)
+        .unwrap()
+        .click();
+    assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::SNAP));
+    board.set(BoardLook {
+        user_snap: UserSnap::Off,
+        ..BoardLook::default()
+    });
+    leptos::task::tick().await;
+    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
+    root.remove();
+}
+
+/// `CHROME-485`: the Grid row names the unit the board holds now. The panel
+/// mounts before the first frame, and the frame then brings the unit.
+#[wasm_bindgen_test]
+async fn the_grid_row_names_the_unit_the_board_holds_now() {
+    use ambre_core::Px;
+    use ambre_toile::ui::grid::BoardLook;
+    let owner = Owner::new();
+    owner.set();
+    let board = RwSignal::new(BoardLook::default());
+    let panel = mount_toile_panel_full(
+        None,
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+        board,
+        Callback::new(|_| {}),
+    );
+    leptos::task::tick().await;
+    let marker = ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::GRID).marker();
+    let row = || {
+        panel
+            .query_selector(&format!("[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .expect("the board section shows the grid")
+            .text_content()
+            .unwrap_or_default()
+    };
+    assert!(row().contains("20 px"), "the base unit: {}", row());
+    board.update(|b| b.unit = Px::<Board>::new(32.0));
+    leptos::task::tick().await;
+    assert!(row().contains("32 px"), "the unit of the frame: {}", row());
+    // A register a peer emptied paints on the base unit, and says so.
+    board.update(|b| b.unit = Px::<Board>::ZERO);
+    leptos::task::tick().await;
+    assert!(row().contains("20 px"), "the base unit again: {}", row());
+    panel.remove();
+}
+
+/// `CHROME-486`: under the shell stylesheet, each swatch of the background
+/// and of the fill is the 18 px square of the mockup.
+#[wasm_bindgen_test]
+async fn the_board_swatches_keep_the_square_of_the_mockup() {
+    let sheet = with_shell_stylesheet();
+    let board =
+        mount_toile_panel_with(None, CtxScope::default(), panel_deck(), RwSignal::new(None));
+    let shape = mount_toile_panel_with(
+        Some(styled(ambre_toile::ui::style::Styled::Elements)),
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+    );
+    settle().await;
+    for (root, count) in [(&board, 3), (&shape, 4)] {
+        let swatches = root
+            .query_selector_all(".toile-swatches > .ambre-swatch")
+            .unwrap();
+        assert_eq!(swatches.length(), count);
+        for i in 0..count {
+            let rect = swatches
+                .item(i)
+                .unwrap()
+                .dyn_into::<web_sys::Element>()
+                .unwrap()
+                .get_bounding_client_rect();
+            assert!(
+                (rect.width() - 18.0).abs() < 0.5,
+                "swatch {i}: {}",
+                rect.width()
+            );
+            assert!(
+                (rect.height() - 18.0).abs() < 0.5,
+                "swatch {i}: {}",
+                rect.height()
+            );
+        }
+    }
+    board.remove();
+    shape.remove();
+    sheet.remove();
+}
+
 /// `CHROME-206`: the zoom chip closes the status bar, at its right end.
 #[wasm_bindgen_test]
 fn the_zoom_chip_closes_the_status_bar() {
@@ -264,6 +390,32 @@ fn the_zoom_chip_closes_the_status_bar() {
         last.class_name()
     );
     root.remove();
+}
+
+/// `CHROME-206`: under the shell stylesheet, the zoom chip is the rightmost
+/// control of the band, the start of the presentation and the toggles
+/// before it.
+#[wasm_bindgen_test]
+async fn the_zoom_chip_ends_the_band_under_the_shell_stylesheet() {
+    let owner = Owner::new();
+    owner.set();
+    let sheet = with_shell_stylesheet();
+    let (root, _zoom) = mount_bar(None, 1.0, ambre_core::FrameRate::new(60.0));
+    root.set_class_name("ambre-statusbar");
+    settle().await;
+    let right = |selector: &str| {
+        root.query_selector(selector)
+            .unwrap()
+            .expect("the band shows the control")
+            .get_bounding_client_rect()
+            .right()
+    };
+    let zoom = right(".statusbar-zoom");
+    for selector in [".ambre-kit-command", ".statusbar-toggle"] {
+        assert!(right(selector) < zoom, "{selector} sits before the zoom");
+    }
+    root.remove();
+    sheet.remove();
 }
 
 /// `TOILE-UI-087`: the status bar offers the start of the presentation, its
@@ -780,6 +932,18 @@ fn tool_palette_click_switches_active_tool() {
     assert!(matches!(active.get_untracked(), Tool::Pen));
 
     root.remove();
+}
+
+/// `CHROME-484`: the Select and the Hand of the creation bar resolve to the
+/// outlined arrow and the outlined hand, as the mockup strokes them.
+#[wasm_bindgen_test]
+fn select_and_hand_draw_the_outlined_glyphs() {
+    use ambre_toile::chrome::{TOOL_HAND, TOOL_SELECT, icon_of};
+    let glyph = |id| {
+        ambre_chrome::commands::find(ambre_toile::ui::commands::COMMANDS, id).and_then(icon_of)
+    };
+    assert_eq!(glyph(TOOL_SELECT), Some(icondata::MdiCursorDefaultOutline));
+    assert_eq!(glyph(TOOL_HAND), Some(icondata::MdiHandBackRightOutline));
 }
 
 /// `CHROME-152`: the board's creation bar holds every command its table

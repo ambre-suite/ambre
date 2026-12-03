@@ -4045,6 +4045,10 @@ body {
    presentation in Toile, keeps its own width and one line. */
 .ambre-statusbar > .ambre-kit-command {
     flex: none;
+    /* The band keeps the order of its children: the order of an action
+       row would put the command after the zoom, which ends the band
+       (`CHROME-206`). */
+    order: 0;
     width: auto;
     min-height: var(--control-sm);
     padding: 0 var(--space-3);
@@ -7240,6 +7244,22 @@ body {
     width: 18px;
     height: 18px;
     border-radius: var(--radius-sm);
+    border-color: var(--border-strong);
+}
+
+/* In a section, a swatch of the board keeps the 18 px square of the mockup:
+   the box of an icon button that the pickers of a section take would
+   swell it (`CHROME-486`). The pressed one keeps its ring, not a border. */
+.ambre-ctx-section-body .ambre-kit-control > .toile-swatches > .ambre-swatch {
+    min-width: 0;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.ambre-ctx-section-body .ambre-kit-control > .toile-swatches > .ambre-swatch[aria-pressed="true"] {
     border-color: var(--border-strong);
 }
 

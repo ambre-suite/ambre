@@ -139,6 +139,7 @@ describe! {
     POINTER_MOUSE: menu_bar::POINTER_MOUSE, "Pointer: mouse (wheel zooms)", "Pointeur\u{a0}: souris (la molette zoome)", None, &[], ACCOUNT, AvatarMenu;
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
     GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
+    SNAP: menu_bar::SNAP, "Snap to the grid", "Aimanter \u{e0} la grille", Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
     PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", None, &[], PRESENT, StatusBar;
     IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
     LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
@@ -151,8 +152,8 @@ describe! {
     EXPORT_PPTX: menu_bar::EXPORT_PPTX, "Export deck as PowerPoint", "Exporter la pr\u{e9}sentation en PowerPoint", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
     EXPORT_SHOWCASE: menu_bar::EXPORT_SHOWCASE, "Export a showcase page (.html, not encrypted, readable by anyone)", "Exporter une page vitrine (.html, non chiffr\u{e9}e, lisible par tous)", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
     PRESENT_DECK: menu_bar::DECK, "Order the deck", "Ordonner la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("view-carousel-outline")), &[], PRESENT, ContextPanel;
-    TOOL_SELECT: palette::TOOL_SELECT, "Select", "S\u{e9}lection", Some(StaticKey::<Icons>::new("cursor-default")), &[letter(KeyChar::V)], TOOL, CreationBar;
-    TOOL_HAND: palette::TOOL_HAND, "Hand", "Main", Some(StaticKey::<Icons>::new("hand-back-right")), &[letter(KeyChar::H)], TOOL, CreationBar => "Drag to move the view of the board", "Faites glisser pour d\u{e9}placer la vue du tableau";
+    TOOL_SELECT: palette::TOOL_SELECT, "Select", "S\u{e9}lection", Some(StaticKey::<Icons>::new("cursor-default-outline")), &[letter(KeyChar::V)], TOOL, CreationBar;
+    TOOL_HAND: palette::TOOL_HAND, "Hand", "Main", Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => "Drag to move the view of the board", "Faites glisser pour d\u{e9}placer la vue du tableau";
     TOOL_SHAPE: palette::TOOL_SHAPE, "Rectangle", "Rectangle", Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
     TOOL_ELLIPSE: palette::TOOL_ELLIPSE, "Ellipse", "Ellipse", Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
     TOOL_CONNECTOR: palette::TOOL_CONNECTOR, "Arrow", "Fl\u{e8}che", Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => "Draw a line that links two elements", "Tracer une ligne qui relie deux \u{e9}l\u{e9}ments";
@@ -286,6 +287,21 @@ mod tests {
                 "Embed a document...",
             ]
         );
+    }
+
+    /// `CHROME-484`: Select and Hand declare the outlined arrow and the
+    /// outlined hand, as the mockup strokes every glyph of the bar.
+    #[test]
+    fn select_and_hand_declare_the_outlined_glyphs_of_the_mockup() {
+        let glyph = |id| {
+            COMMANDS
+                .iter()
+                .find(|c| c.id == id)
+                .and_then(|c| c.icon)
+                .map(|i| i.as_str())
+        };
+        assert_eq!(glyph(palette::TOOL_SELECT), Some("cursor-default-outline"));
+        assert_eq!(glyph(palette::TOOL_HAND), Some("hand-back-right-outline"));
     }
 
     /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file

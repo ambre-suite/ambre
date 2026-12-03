@@ -52,6 +52,10 @@ pub const POINTER_TRACKPAD: StaticKey<Commands> =
 /// Show or hide the grid for this user alone (`TOILE-UI-025`). View-local:
 /// it writes nothing, and a hidden grid holds back the snap.
 pub const GRID: StaticKey<Commands> = StaticKey::<Commands>::new("toile.view.grid");
+/// Turn the snap of the board off or on for this user alone (`CHROME-277`).
+/// View-local, like [`GRID`]: it writes nothing, and the panel writes the
+/// snap of the board.
+pub const SNAP: StaticKey<Commands> = StaticKey::<Commands>::new("toile.view.snap");
 /// Open the comments panel on the whole board (`toile-comments` section 4). A
 /// UI-only intent: the panel is chrome, and the board keeps no open flag.
 pub const COMMENTS: StaticKey<Commands> = StaticKey::<Commands>::new("toile.view.comments");
@@ -136,6 +140,7 @@ pub const MENU_BAR_COMMANDS: &[StaticKey<Commands>] = &[
     POINTER_MOUSE,
     POINTER_TRACKPAD,
     GRID,
+    SNAP,
     COMMENTS,
     PRESENT,
     DECK,
