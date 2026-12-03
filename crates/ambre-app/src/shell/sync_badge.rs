@@ -18,21 +18,18 @@ pub(super) enum SyncShown {
     OnTrouble,
 }
 
-impl SyncShown {
-    /// Whether the badge shows at `status`.
-    fn shows(self, status: ChromeStatus) -> bool {
-        match self {
-            Self::Always => true,
-            Self::OnTrouble => status.troubled(),
-        }
-    }
-}
-
 /// The header's sync state: a coloured dot and its label, at the states `shown` keeps.
 #[component]
 pub(super) fn SyncBadge(status: Signal<ChromeStatus>, shown: SyncShown) -> impl IntoView {
     view! {
-        <Show when=move || shown.shows(status.get())>
+        // A quiet header still shows the states of trouble: no link, or a sync again.
+        <Show when=move || {
+            let now = status.get();
+            match shown {
+                SyncShown::Always => true,
+                SyncShown::OnTrouble => now.hydrating || !now.connected.is_connected(),
+            }
+        }>
             <span class="ambre-sync">
                 <span class=move || status.get().dot_class()></span>
                 <span class="label">{move || status.get().label()}</span>

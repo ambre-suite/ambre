@@ -1407,6 +1407,7 @@ ambre-murmure | src/chrome/mod.rs | crate::chrome | segments() | ret | String	fr
 ambre-murmure | src/chrome/mod.rs | crate::chrome | MurmureRelay::create_channel(name) | param | String	free-text	the text of the new channel field as the DOM hands it, blank included; a Name parses from it inside
 ambre-murmure | src/chrome/mod.rs | crate::chrome | MurmureRelay::invite_to_space(email) | param | String	free-text	the text of the invite field as the DOM hands it, blank included; the Email is built from it inside, trimmed
 ambre-murmure | src/chrome/mod.rs | crate::chrome | PromptControl(on_submit) | param | Callback<String,Option<LogicCommand>>	free-text	the callable a submit hands the text of its field to, as the DOM hands it
+ambre-murmure | src/chrome/mod.rs | crate::chrome | PromptForm(on_submit) | param | Callback<String,Option<LogicCommand>>	free-text	the callable a submit hands the text of its field to, as the DOM hands it
 ambre-murmure | src/chrome/mod.rs | crate::chrome | name_typed(text) | param | &str	free-text	the text of a name field as the DOM hands it; a Name parses from it inside
 ambre-murmure | src/ui/commands.rs | crate::ui::commands | KeyPlace::words() | ret | &'static str	free-text	the closed set's display label: the words the shortcut list shows for the place
 ambre-murmure | src/ui/commands.rs | crate::ui::commands | KeyRow.action | field | String	free-text	text, label or user content
@@ -4604,6 +4605,7 @@ ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | Slider(text) | para
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | Slider(name) | param | String	free-text	the accessible name of a slider of the volumes, which a screen reader speaks
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | Slider(value) | param | Signal<String>	generic	the value text of a range input, which slider_of_volume or slider_of_gain spells
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | Slider(on_input) | param | Callback<String>	generic	the value text of a range input, which volume_from_slider or gain_from_slider parses
+ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | ChevronOf::class() | ret | &'static str	newtype-inner	the CSS classes of each chevron of the devices, a fieldless enum's own spelling the stylesheet and the tests read
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | SliderOf::class() | ret | &'static str	newtype-inner	the CSS class of each slider kind, a fieldless enum's own spelling the stylesheet reads
 ambre-app | src/shell/call_bar.rs | crate::shell::call_bar | SliderOf::max() | ret | String	generic	the value text of the highest percent of a range input, which slider_of_volume or slider_of_gain spells
 ambre-app | src/tofu.rs | crate::tofu | TofuPrompt::unproven() | ret | bool	generic	predicate result
