@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5505 rows: 5102 shipped, of which 15 loose. 403 unbuilt.**
+**5506 rows: 5103 shipped, of which 15 loose. 403 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 1956 | 592 | 1006 | 864 | 669 | 5087 |
+| `verified` | 1956 | 592 | 1006 | 864 | 670 | 5088 |
 | `failing` |  |  |  | 1 |  | 1 |
 | `human-review` | 14 |  |  |  |  | 14 |
 | `unimplemented` | 152 | 42 | 20 | 21 | 168 | 403 |
@@ -179,7 +179,7 @@
 | `ambre-spec-murmure-emoji.md` | 14 | 5 | 5 |  | 9 |
 | `ambre-spec-murmure-engine.md` | 19 | 19 | 19 |  |  |
 | `ambre-spec-murmure-keyboard.md` | 21 | 21 | 21 |  |  |
-| `ambre-spec-murmure-layout.md` | 75 | 67 | 67 |  | 8 |
+| `ambre-spec-murmure-layout.md` | 76 | 68 | 68 |  | 8 |
 | `ambre-spec-murmure-members.md` | 23 | 18 | 18 |  | 5 |
 | `ambre-spec-murmure-mentions.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-murmure-message-list.md` | 48 | 47 | 47 |  | 1 |
@@ -241,7 +241,7 @@
 | `ambre-spec-murmure-forums.md` | MURMURE-355..364,416 |
 | `ambre-spec-murmure-import.md` | MURMURE-365..373,438..439 |
 | `ambre-spec-murmure-keyboard.md` | MURMURE-170..181,213,522,527..529,540..543 |
-| `ambre-spec-murmure-layout.md` | MURMURE-158..169,382..386,428..429,486,488..490,492,549..550,580..581,711..719,752..763,775,777..786,794,803..805,818..828 |
+| `ambre-spec-murmure-layout.md` | MURMURE-158..169,382..386,428..429,486,488..490,492,549..550,580..581,711..719,752..763,775,777..786,794,803..805,818..828,998 |
 | `ambre-spec-murmure-link-previews.md` | MURMURE-399..406 |
 | `ambre-spec-murmure-members.md` | MURMURE-440..459,472,519..520 |
 | `ambre-spec-murmure-mentions.md` | MURMURE-098..104,152,229..233,551..560 |

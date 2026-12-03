@@ -433,7 +433,9 @@ pub fn SpaceScreen(
                 <button r#type="button" class="murmure-sj-back" aria-label=ambre_commands::tr!("Back", "Retour") on:click=close>
                     <span class="murmure-i-back" aria-hidden="true"></span>
                 </button>
-                <h3 class="murmure-sj-title">{ambre_commands::tr!("Create or join a space", "Cr\u{e9}er ou rejoindre un espace")}</h3>
+                // The modal gives the focus to the title as it opens, so no control
+                // draws a ring before the user acts (`MURMURE-1002`).
+                <h3 class="murmure-sj-title" tabindex="-1" autofocus=true>{ambre_commands::tr!("Create or join a space", "Cr\u{e9}er ou rejoindre un espace")}</h3>
                 <kbd class="murmure-sj-esc">"Esc"</kbd>
                 <button r#type="button" class="murmure-sj-close" aria-label=ambre_commands::tr!("Close", "Fermer") on:click=close>
                     <span class="murmure-i-cross" aria-hidden="true"></span>

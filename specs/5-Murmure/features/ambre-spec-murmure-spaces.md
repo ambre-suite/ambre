@@ -96,6 +96,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-769` | `OBS` | Given a whole link, the screen MUST show the pin of the inviter it carries before the join. | this spec section 3, one screen to create or join; `ambre-spec-membership.md`, `SYNC-236` | `ambre_murmure::ui::space_screen::tests::a_link_reads_no_pin_cut_or_whole`; `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier | none | verified |
 | `MURMURE-773` | `OBS` | The sidebar of a space with no channel MUST say so, and offer to create a channel and to invite people, as the role allows. | this spec section 3, one screen to create or join; `MURMURE-584`, `MURMURE-585` | `ambre_app::shell::murmure_regions::an_empty_space_says_so_and_offers_its_controls` -- wasm tier | none | verified |
 | `MURMURE-774` | `OBS` | Under the phone width, the screen MUST take the whole view, with a way back. | this spec section 3, one screen to create or join; `features/ambre-spec-murmure-layout.md`, `MURMURE-160` | `ambre_app::shell::murmure_regions::a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view` -- wasm tier | none | verified |
+| `MURMURE-1001` | `OBS` | Over the phone width, the screen MUST dim the page behind it with the scrim, and blur nothing. | this spec section 3, one screen to create or join; `MURMURE-764` | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier: the backdrop reads the scrim colour and no filter | none | verified |
+| `MURMURE-1002` | `POST` | Opening the screen MUST put the keyboard focus on its title, which draws no ring. | this spec section 3, one screen to create or join; `CHROME-026` | `ambre_app::shell::murmure_regions::the_screen_creates_a_space_and_reads_a_link` -- wasm tier: the title is the active element and its outline reads none | none | verified |
 
 ### 1.9 Create or join from the screen
 
@@ -234,7 +236,9 @@ The join opens Murmure at the link, as following it does (`MURMURE-771`).
 
 The page cannot read which space a pin opens. So it notes the spaces it held, and a join that
 adds none says that the invite no longer opens a space (`MURMURE-772`). On a phone the screen
-takes the whole view, with a way back (`MURMURE-774`).
+takes the whole view, with a way back (`MURMURE-774`). A wider window shows it as a dialog over
+the page, which the scrim dims and nothing blurs (`MURMURE-1001`). The title takes the focus as
+the screen opens, so no control draws a ring before the user acts (`MURMURE-1002`).
 
 **Code.** `ambre-murmure` holds the space document and its catalogue. `ambre-logic` opens a space
 and lists a channel. `ambre-sync` seals, unseals and wraps the keys. The relay registers a channel

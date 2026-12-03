@@ -94,6 +94,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-753` | `OBS` | The search field of a Murmure header MUST read that it searches and goes to a channel. | this spec section 3, the look of the sidebar; `MURMURE-172` | `ambre_app::shell::app_root::tests::a_murmure_header_names_murmure_and_goes_to_a_channel` -- wasm tier, the words and the accessible name of the field | none | verified |
 | `MURMURE-754` | `OBS` | The space switcher MUST show the mark of the space shown before its name: its initials on its colour. | this spec section 3, the look of the sidebar; `MURMURE-711` | `ambre_murmure::ui::sidebar::tests::a_space_head_shows_its_mark_and_a_dot_while_a_channel_of_it_has_activity`; `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier | none | verified |
 | `MURMURE-755` | `OBS` | The open switcher MUST list each space with its mark, a tick on the space shown, a dot on another space with activity, and its chord. | this spec section 3, the look of the sidebar; `MURMURE-711`, `MURMURE-165` | `ambre_murmure::ui::sidebar::tests::a_space_head_shows_its_mark_and_a_dot_while_a_channel_of_it_has_activity`; `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier: the mark, the tick, the dot and the chord | none | verified |
+| `MURMURE-998` | `OBS` | The header of a Murmure page MUST show no chevron after the name of Murmure. | this spec section 3, the look of the sidebar; `MURMURE-752` | `ambre_app::shell::app_root::tests::a_murmure_header_names_murmure_and_goes_to_a_channel` -- wasm tier: the brand of a Murmure header holds no icon, and a Prose header keeps its chevron | none | verified |
+| `MURMURE-1000` | `OBS` | A row of the open switcher MUST show the keyboard focus by its ground, with no outline. | this spec section 3, the look of the sidebar; `MURMURE-755`; `CHROME-026` | `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier: the focused first row draws no outline, and the row of the space shown keeps the ground of the accent | none | verified |
 | `MURMURE-757` | `OBS` | Under the phone width, the switcher MUST head the channel list, and open the spaces on a sheet from the bottom edge. | this spec section 3, the look of the sidebar; `MURMURE-160` | `ambre_app::shell::murmure_regions::a_phone_opens_the_spaces_on_a_sheet_and_the_screen_on_the_whole_view` -- wasm tier, at 390 px | none | verified |
 | `MURMURE-758` | `OBS` | The head of a group MUST read its title in capitals. | this spec section 3, the look of the sidebar; `MURMURE-720` | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier | none | verified |
 | `MURMURE-759` | `OBS` | A public channel MUST show a hash before its name, a private channel a lock, and a direct message the avatar of its other member. | this spec section 3, the look of the sidebar; `MURMURE-163` | `ambre_app::shell::murmure_regions::the_sidebar_draws_the_look_of_the_mockup` -- wasm tier | none | verified |
@@ -146,7 +148,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-823` | `OBS` | While the space shown holds no channel and the user owns it, the content region MUST show its ready card in place of the channel: its mark, `<name> is ready`, and a line that the user is its owner and only member. | this spec section 3, the ready card; `MURMURE-773` | `ambre_app::shell::murmure_regions::a_space_with_no_channel_shows_its_ready_card` -- wasm tier: a viewer sees no card, an owner sees it, a space with channels shows none | none | verified |
+| `MURMURE-823` | `OBS` | While the space shown holds no channel and the user owns it, the content region MUST show its ready card in place of the channel, on the surface colour: its mark, `<name> is ready`, and a line that the user is its owner and only member. | this spec section 3, the ready card; `MURMURE-773` | `ambre_app::shell::murmure_regions::a_space_with_no_channel_shows_its_ready_card` -- wasm tier: a viewer sees no card, an owner sees it on the surface colour, a space with channels shows none | none | verified |
 | `MURMURE-824` | `OBS` | While the ready card shows, the command bar MUST read the name of the space and `Only you, for now`, and no control of a channel. | this spec section 3, the ready card; `MURMURE-777` | `ambre_app::shell::murmure_regions::a_space_with_no_channel_shows_its_ready_card` -- wasm tier: the name, the words, no hash, the tools hidden, no composer controls | none | verified |
 
 ### 1.14 Press a control of the ready card
@@ -159,7 +161,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 67 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 68 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -221,7 +223,11 @@ search field reads that it searches and goes to, since the palette lists the cha
 (`MURMURE-755`).
 
 Its last row opens the screen that creates or joins a space (`MURMURE-756`). Neither opening
-sends anything (`MURMURE-775`).
+sends anything (`MURMURE-775`). The open list takes the focus on its first row (`CHROME-026`).
+A row shows that focus by its ground, as a menu of the header does, and never by an outline
+(`MURMURE-1000`).
+
+The header shows no chevron after `Murmure` (`MURMURE-998`).
 
 On a phone the switcher heads the channel list. Its spaces open on a sheet from the bottom edge,
 within reach of the thumb (`MURMURE-757`).
@@ -242,9 +248,9 @@ as unavailable (`MURMURE-821`), until their stories bring the badge and the list
 `MURMURE-827`).
 
 **The ready card.** A space with no channel opens on nothing to read. When the user owns it, its
-card takes the place of the channel (`MURMURE-823`). The card shows the mark, `<name> is ready`
-and a line that the user is its owner and only member. The command bar reads the name of the
-space and `Only you, for now` (`MURMURE-824`).
+card takes the place of the channel, on the surface colour (`MURMURE-823`). The card shows the mark,
+`<name> is ready` and a line that the user is its owner and only member. The command bar reads the
+name of the space and `Only you, for now` (`MURMURE-824`).
 
 The card holds the two controls of the space box of the sidebar (`MURMURE-825`). It sends nothing
 before a form submits (`MURMURE-828`). A member who does not own the space sees the

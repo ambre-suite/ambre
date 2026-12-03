@@ -2411,6 +2411,22 @@ async fn the_space_switcher_names_the_space_and_lists_each_one() {
         frame.query(".murmure-space-dot").is_none(),
         "a quiet space shows no dot"
     );
+    // The open list takes the focus on its first row, which shows it by its
+    // ground and draws no outline (`MURMURE-1000`).
+    let row = frame.query(".murmure-space-row").expect("a row");
+    assert!(
+        frame.inner.active_element().is_some_and(|e| e == row),
+        "the first row holds the focus"
+    );
+    assert_eq!(
+        frame.style_of(".murmure-space-row", "outline-style"),
+        "none"
+    );
+    assert_ne!(
+        frame.style_of(".murmure-space-row", "background-color"),
+        "rgba(0, 0, 0, 0)",
+        "the row of the space shown keeps a ground"
+    );
     // The chord shows as the command table states it.
     assert_eq!(
         frame.texts(".murmure-space-row .ambre-kbd"),
@@ -2582,6 +2598,32 @@ async fn the_screen_creates_a_space_and_reads_a_link() {
     let frame = acme.frame().await;
     frame.relay.open_space_screen();
     leptos::task::tick().await;
+    // The title holds the focus, so no control draws a ring as the screen opens
+    // (`MURMURE-1002`). The page behind is dimmed and sharp (`MURMURE-1001`).
+    let title = frame.query(".murmure-sj-title").expect("the title");
+    assert!(
+        frame.inner.active_element().is_some_and(|e| e == title),
+        "the title takes the focus"
+    );
+    assert_eq!(frame.style_of(".murmure-sj-title", "outline-style"), "none");
+    let dialog = frame
+        .query("dialog.murmure-space-screen")
+        .expect("the screen");
+    let backdrop = frame
+        .frame
+        .content_window()
+        .unwrap()
+        .get_computed_style_with_pseudo_elt(&dialog, "::backdrop")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        backdrop.get_property_value("backdrop-filter").unwrap(),
+        "none"
+    );
+    assert_eq!(
+        backdrop.get_property_value("background-color").unwrap(),
+        resolved(&frame.inner, "var(--scrim)")
+    );
     let forms = frame.texts("dialog.murmure-space-screen form .murmure-sj-label");
     assert_eq!(forms, ["Create a space", "Join a space"]);
     let disabled = |selector: &str| {
@@ -3175,7 +3217,7 @@ async fn the_follow_banner_names_the_presenter_until_stop_following() {
     let shown = banner().expect("the banner shows");
     assert_eq!(
         shown.text_content().as_deref(),
-        Some("AMYou are following Alice MartinStop following")
+        Some("AMYou are following AliceStop following")
     );
     assert_eq!(
         computed(&shown, "background-color"),
@@ -4020,6 +4062,11 @@ async fn a_space_with_no_channel_shows_its_ready_card() {
     assert_eq!(frame.pane.get_untracked(), MurmurePane::channel(shown));
     assert_eq!(frame.texts(".murmure-ready .murmure-space-mark"), ["CC"]);
     assert_eq!(frame.texts(".murmure-ready h2"), ["Climbing Club is ready"]);
+    assert_eq!(
+        frame.style_of(".murmure-ready", "background-color"),
+        resolved(&frame.inner, "var(--surface)"),
+        "the card lies on the surface, as the mockup draws it"
+    );
     assert!(
         frame
             .texts(".murmure-ready p")

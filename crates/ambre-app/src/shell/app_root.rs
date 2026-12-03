@@ -516,7 +516,9 @@ pub(crate) fn HeaderTitle(
                 <span class="ambre-mark" aria-hidden="true"></span>
                 <span class="ambre-brand-name">"Ambre"</span>
                 {app_name.map(|app| view! { <span class="ambre-brand-app">{format!("\u{b7} {app}")}</span> })}
-                <Icon icon=icondata::LuChevronDown />
+                // The Murmure mockup draws no chevron after the name of its application
+                // (the Murmure layout spec, the look of the sidebar).
+                {app_name.is_none().then(|| view! { <Icon icon=icondata::LuChevronDown /> })}
             }}
         >
             {match file_menu {
@@ -2885,9 +2887,9 @@ mod tests {
         );
     }
 
-    /// A Murmure header names Murmure after the mark (the Murmure layout spec). Its search field
-    /// reads that it searches and goes to a channel. A Toile header names no
-    /// application and keeps the words of the shell.
+    /// A Murmure header names Murmure after the mark, with no chevron (the Murmure layout spec).
+    /// Its search field reads that it searches and goes to a channel. A Toile header names no
+    /// application, keeps its chevron and the words of the shell.
     #[wasm_bindgen_test::wasm_bindgen_test]
     async fn a_murmure_header_names_murmure_and_goes_to_a_channel() {
         use wasm_bindgen::JsCast as _;
@@ -2953,6 +2955,10 @@ mod tests {
             }));
             leptos::task::tick().await;
             assert_eq!(read(&container, ".ambre-brand-app").as_deref(), app);
+            let chevron = container
+                .query_selector(".ambre-brand svg")
+                .expect("a selector");
+            assert_eq!(chevron.is_some(), app.is_none(), "{booted:?}");
             assert_eq!(
                 read(&container, ".ambre-command-search-label").as_deref(),
                 Some(search)
