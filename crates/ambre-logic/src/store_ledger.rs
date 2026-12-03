@@ -219,7 +219,8 @@ impl StoreLedger {
             | SealedWrite::KeepInviter(_)
             | SealedWrite::KeepSettings
             | SealedWrite::KeepLog(_)
-            | SealedWrite::Reload => {}
+            | SealedWrite::Reload
+            | SealedWrite::Ack => {}
         }
         // The delta bytes alone change at every keystroke: a reload counts
         // them from the last row, which the next snapshot corrects.

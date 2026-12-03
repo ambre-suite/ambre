@@ -937,6 +937,21 @@ pub enum PersistWrite<
     /// every write queued before this one landed, so the copy it reopens
     /// holds the change (`SETTINGS-048`).
     Reload,
+    /// Not a write: the Main thread answers [`LogicCommand::Stored`] once
+    /// every write queued before this one landed, or one of the document's
+    /// was lost (`BUS-048`). A create waits on it before the launcher opens
+    /// the document (`BUS-047`).
+    Ack,
+}
+
+/// Where a create the launcher asked for stands (`BUS-047`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Creation {
+    /// The document waits for its session identity, which its first state
+    /// is written under.
+    Opening(DocType),
+    /// The first state left for the local store, which has yet to answer.
+    Storing(DocType),
 }
 
 /// A [`PersistWrite`] as the store receives it: its snapshot or delta is a
@@ -1036,6 +1051,9 @@ struct LogicState {
     /// The locale each document this reader created waits to be seeded with,
     /// until it opens (`LOCALE-019`).
     locale_seeds: HashMap<Id<Document>, ambre_client_core::DocumentLocale>,
+    /// The documents the launcher asked this thread to create, until the
+    /// local store answers for their first state (`BUS-047`).
+    creating: HashMap<Id<Document>, Creation>,
     /// Base fonts for PDF export (`toile-pdf-export`), seeded once by
     /// [`LogicCommand::LoadFonts`]. `None` until the Main thread's boot-time
     /// fetch lands; a fresh `FontContext` here would have zero faces and emit no
@@ -1151,6 +1169,7 @@ impl LogicState {
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
             locale_seeds: HashMap::new(),
+            creating: HashMap::new(),
             export_cx: None,
             converters: converting::Converters::default(),
             offload: converter_thread::Offload::default(),
@@ -1727,7 +1746,8 @@ mod pass_tests {
                 | PersistWrite::KeepInviter(_)
                 | PersistWrite::KeepSettings
                 | PersistWrite::KeepLog(_)
-                | PersistWrite::Reload => {}
+                | PersistWrite::Reload
+                | PersistWrite::Ack => {}
             }
         }
         let (to_persist, _persist) = test_link();

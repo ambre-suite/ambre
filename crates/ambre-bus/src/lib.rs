@@ -67,7 +67,7 @@ pub use event::{
     LogicEvent, OpenFailure, PassphraseVerdict, SignedDelta, SnapshotPurpose, SnapshotVerdict,
     Successor,
 };
-pub use logic::{LogicCommand, StoreRoom};
+pub use logic::{LogicCommand, StoreOutcome, StoreRoom};
 pub use lossy::{LossyOutcome, is_lossy_class};
 pub use outbox::{Lane, Outbox, SendOutcome};
 pub use plane::{ChannelPlane, NoChannels, PlaneOf};

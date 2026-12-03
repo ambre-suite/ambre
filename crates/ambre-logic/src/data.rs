@@ -1008,6 +1008,64 @@ impl LogicState {
         self.handle_app_command(document_id, command);
     }
 
+    /// Create a document of `doc_type` for the launcher (`BUS-047`). The id
+    /// is minted here, so this client is the creator. The creator's locale
+    /// (`LOCALE-019`) and the defaults of a new document wait for the
+    /// session identity (the Prose page rendering spec). They then form the
+    /// first state. No relay row is asked for: the first send creates it, so
+    /// a create works offline.
+    pub(crate) fn create_document(&mut self, doc_type: DocType) {
+        let document_id = Id::<Document>::mint();
+        let Some(state) = self.fresh_state(doc_type) else {
+            self.send_to_ui(UiEvent::CreateFailed { doc_type });
+            return;
+        };
+        self.docs.insert(document_id, crate::LiveDoc::new(state));
+        self.creating
+            .insert(document_id, crate::Creation::Opening(doc_type));
+        if !self.reader_locale.own.is_none() {
+            self.locale_seeds
+                .insert(document_id, self.reader_locale.own.clone());
+        }
+        self.seed_locale(document_id);
+        self.seed_new_document(document_id);
+        self.send_to_sync(SyncCommand::OpenDocument {
+            document_id,
+            doc_type,
+            meta: None,
+        });
+    }
+
+    /// Store the first state of a document the launcher asked for, once its
+    /// session identity wrote it (`BUS-047`). The document leaves memory
+    /// whole, and the store answers once the copy landed (`BUS-048`).
+    pub(crate) fn store_created(&mut self, document_id: Id<Document>) {
+        let Some(&crate::Creation::Opening(doc_type)) = self.creating.get(&document_id) else {
+            return;
+        };
+        self.creating
+            .insert(document_id, crate::Creation::Storing(doc_type));
+        self.evict(document_id);
+        self.send_to_persist(document_id, PersistWrite::Ack);
+    }
+
+    /// The store answered for the first state of a created document: the
+    /// launcher opens it, or shows the failure and opens nothing (`BUS-048`).
+    pub(crate) fn created(&mut self, document_id: Id<Document>, outcome: ambre_bus::StoreOutcome) {
+        // An answer before the first state left is no answer for it.
+        let Some(&crate::Creation::Storing(doc_type)) = self.creating.get(&document_id) else {
+            return;
+        };
+        self.creating.remove(&document_id);
+        self.send_to_ui(match outcome {
+            ambre_bus::StoreOutcome::Landed => UiEvent::Created {
+                document_id,
+                doc_type,
+            },
+            ambre_bus::StoreOutcome::Lost => UiEvent::CreateFailed { doc_type },
+        });
+    }
+
     /// Write the text defaults of a new document into a document this client
     /// created, as an ordinary edit (the Prose page rendering spec). The
     /// launcher's create path alone asks for it. Like the locale seed, the

@@ -304,6 +304,7 @@ impl LogicState {
                         self.store_full.clear();
                         self.route(|m| m.logout());
                         self.locale_seeds.clear();
+                        self.creating.clear();
                         // A preview fetch the relay has not answered belongs
                         // to this user (the Murmure engine spec).
                         self.picturing.clear();
@@ -388,10 +389,13 @@ impl LogicState {
                 // shows it before anything arrives (the Prose pagination spec).
                 self.owe_layout(document_id);
             }
-            // The document this client just created takes the text defaults
-            // of a new document. No other client seeds it (the Prose page
-            // rendering spec).
-            LogicCommand::SeedNewDocument { document_id } => self.seed_new_document(document_id),
+            // The launcher's create path: the one place a document takes
+            // the defaults of a new document (the Prose page rendering spec).
+            LogicCommand::CreateDocument { doc_type } => self.create_document(doc_type),
+            LogicCommand::Stored {
+                document_id,
+                outcome,
+            } => self.created(document_id, outcome),
             LogicCommand::CloseDocument { document_id } => {
                 // The last edits of the pass are saved before the state goes,
                 // so closing a document never loses them (`ARCH-017`). It then
@@ -642,6 +646,9 @@ impl LogicState {
                     return;
                 }
                 self.adopt_session(document_id, peer, entry, nonce);
+                // A document the launcher asked for now holds its first
+                // state, which goes to the store (`BUS-047`).
+                self.store_created(document_id);
             }
 
             LogicEvent::RemoteEphemeral {
@@ -2440,29 +2447,172 @@ mod tests {
         );
     }
 
-    /// The Prose document this client created takes the text defaults of a
-    /// new document from the launcher's create path (the Prose page
-    /// rendering spec).
+    /// What Logic hands the local store.
+    ///
+    /// Written out at its uses, the type fails `clippy::type_complexity`.
+    type StoreRx = Receiver<(Id<Document>, PersistWrite)>;
+
+    /// The harness, with the writes Logic hands the local store.
+    fn harness_with_store() -> (
+        LogicState,
+        Receiver<UiEvent>,
+        Receiver<SyncCommand>,
+        StoreRx,
+    ) {
+        let (to_ui, ui_rx) = test_link();
+        let (to_sync, sync_rx) = test_link();
+        let (to_persist, persist_rx) = test_link();
+        (
+            LogicState::new(to_ui, to_sync, to_persist),
+            ui_rx,
+            sync_rx,
+            persist_rx,
+        )
+    }
+
+    /// Asks Logic for a document of `doc_type`, as the launcher does. Answers
+    /// the id it minted, read off the open it sends the Sync worker.
+    fn create(
+        state: &mut LogicState,
+        sync: &Receiver<SyncCommand>,
+        doc_type: DocType,
+    ) -> Id<Document> {
+        state.handle_logic_command(LogicCommand::CreateDocument { doc_type });
+        sync.try_iter()
+            .find_map(|cmd| match cmd {
+                SyncCommand::OpenDocument { document_id, .. } => Some(document_id),
+                _ => None,
+            })
+            .expect("the create opens the document on the Sync worker")
+    }
+
+    /// The Prose document the launcher created holds the defaults of a new
+    /// document in its first stored state (the Prose page rendering spec).
+    /// The request for an answer follows that state (`BUS-047`).
     #[test]
-    fn a_prose_document_this_client_created_takes_the_seed() {
-        let (mut state, _ui, _sync) = harness();
-        let created = Id::<Document>::mint();
-        state.handle_logic_command(LogicCommand::OpenDocument {
+    fn a_created_prose_document_holds_the_defaults_in_its_first_stored_state() {
+        let (mut state, _ui, sync, store) = harness_with_store();
+        let created = create(&mut state, &sync, DocType::Prose);
+        state.grant_identity(created);
+        let writes: Vec<PersistWrite> = store
+            .try_iter()
+            .filter(|(document_id, _)| *document_id == created)
+            .map(|(_, write)| write)
+            .collect();
+        let ack = writes
+            .iter()
+            .position(|write| matches!(write, PersistWrite::Ack))
+            .expect("the create asks the store for an answer");
+        let copy = writes
+            .iter()
+            .position(|write| matches!(write, PersistWrite::Snapshot(_)))
+            .expect("the first state goes to the store");
+        assert!(copy < ack, "the answer follows the copy: {writes:?}");
+        let mut snapshot = None;
+        let mut deltas = Vec::new();
+        for write in writes {
+            match write {
+                PersistWrite::Snapshot(bytes) => {
+                    snapshot = Some(bytes);
+                    deltas.clear();
+                }
+                PersistWrite::Delta(bytes) => deltas.push(bytes),
+                _ => {}
+            }
+        }
+        let (mut reopened, _ui, _sync) = harness();
+        reopened.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
             document_id: created,
             doc_type: DocType::Prose,
+            snapshot,
+            deltas,
+            sessions: Vec::new(),
         });
-        state.handle_logic_command(LogicCommand::SeedNewDocument {
-            document_id: created,
-        });
-        state.grant_identity(created);
-        state.handle_logic_event(LogicEvent::DocumentReady {
-            document_id: created,
-            role: Role::Owner,
-        });
+        reopened.grant_identity(created);
         assert_eq!(
-            body_font(&state, created),
+            body_font(&reopened, created),
             ambre_core::FontFamily::Other("Noto Serif".to_owned())
         );
+    }
+
+    /// `LOCALE-019`: a document the launcher creates holds its creator's
+    /// locale in the first state the local store takes.
+    #[test]
+    fn a_document_the_launcher_creates_takes_its_creators_locale() {
+        let (mut state, _ui, sync, store) = harness_with_store();
+        state.handle_logic_command(LogicCommand::SetReaderLocale {
+            reader: reader("fr-CA"),
+        });
+        let created = create(&mut state, &sync, DocType::Trame);
+        state.grant_identity(created);
+        let snapshot = store
+            .try_iter()
+            .find_map(|(document_id, write)| match write {
+                PersistWrite::Snapshot(bytes) if document_id == created => Some(bytes),
+                _ => None,
+            });
+        assert!(snapshot.is_some(), "the first state goes to the store");
+        let (mut reopened, _ui, _sync) = harness();
+        reopened.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: created,
+            doc_type: DocType::Trame,
+            snapshot,
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+        });
+        reopened.grant_identity(created);
+        assert_eq!(
+            trame_of(&reopened, created).document_locale(),
+            ambre_client_core::DocumentLocale::parse("fr-CA").unwrap()
+        );
+    }
+
+    /// The launcher opens a created document only once the local store holds
+    /// its first state. A lost write shows the failure and opens nothing
+    /// (`BUS-047`, `BUS-048`).
+    #[test]
+    fn the_launcher_opens_a_created_document_only_once_the_store_answers() {
+        let (mut state, ui, sync, _store) = harness_with_store();
+        let created = create(&mut state, &sync, DocType::Prose);
+        let opens = |ui: &Receiver<UiEvent>| {
+            ui.try_iter()
+                .filter(|event| {
+                    matches!(
+                        event,
+                        UiEvent::Created { .. } | UiEvent::CreateFailed { .. }
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        // An answer before the first state is written is no answer for it.
+        state.handle_logic_command(LogicCommand::Stored {
+            document_id: created,
+            outcome: ambre_bus::StoreOutcome::Landed,
+        });
+        assert!(opens(&ui).is_empty(), "no state was stored yet");
+        state.grant_identity(created);
+        assert!(opens(&ui).is_empty(), "the launcher waits for the store");
+        state.handle_logic_command(LogicCommand::Stored {
+            document_id: created,
+            outcome: ambre_bus::StoreOutcome::Landed,
+        });
+        assert!(matches!(
+            opens(&ui)[..],
+            [UiEvent::Created { document_id, doc_type: DocType::Prose }] if document_id == created
+        ));
+
+        let lost = create(&mut state, &sync, DocType::Prose);
+        state.grant_identity(lost);
+        state.handle_logic_command(LogicCommand::Stored {
+            document_id: lost,
+            outcome: ambre_bus::StoreOutcome::Lost,
+        });
+        assert!(matches!(
+            opens(&ui)[..],
+            [UiEvent::CreateFailed {
+                doc_type: DocType::Prose
+            }]
+        ));
     }
 
     /// `LOCALE-017`: the reader's half reaches every open document and one

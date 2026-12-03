@@ -289,8 +289,10 @@ so the notice is an error that names a security fault, and never the warning of 
 
 **Creating one.** The picker is derived from the list of kinds whose engine can actually be
 instantiated. It never names a kind, and gains the next one for free (`CHROME-038`). Picking a
-kind mints an identifier on the client and opens the document at once. There is no name prompt: the
-prompt is friction on every single creation, and the honest default is an unnamed document.
+kind asks the Logic thread for a document. That thread mints the identifier and writes the first
+state, and the launcher opens the document once the local store holds it (`BUS-047`). There is no
+name prompt: the prompt is friction on every single creation, and the honest default is an unnamed
+document.
 
 **Opening one from a file.** The same two steps in the other order. The file is read first, because
 its header names the application, and only then is a path built and navigated to. So this screen
