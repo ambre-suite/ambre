@@ -82,8 +82,8 @@ slash command, T the status bar. "Today" is the code; "Mockup" is `shared-chrome
 
 | Command | Today | Mockup | F | I | R | A | Score | Placement |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Suggest changes (mode) | Review, last | absent | low | high | K, chip of the status | always | 3 | Review, first, one row |
-| Accept, reject a suggestion | Suggestion section | absent | medium | high | M (palette) | caret in a suggestion | 6 | joins Review |
+| Suggest changes (mode) | Review, last | absent | low | high | K, chip of the status | always | 3 | leaves the panel: the chip of the status bar (ruling of 2026-12-03) |
+| Accept, reject a suggestion | Suggestion section | absent | medium | high | M (palette) | caret in a suggestion | 6 | Suggestion, first, only while the caret is in a suggestion |
 | Paragraph style: Body, Heading 1, Heading 2, Quote | Paragraph style | yes | high | high | B, S | text | 9 | first section of text |
 | Bold, italic, underline | Text, style row | yes | high | high | K, B, M | text | 9, minus 3 | stays: one icon each |
 | Strikethrough, inline code | Text, style row | absent | low | low | K | text | 1 | stays: icons cost no row |
@@ -105,7 +105,7 @@ Proposed order:
 
 | Selection | Section | Fold | Reason |
 | :--- | :--- | :--- | :--- |
-| both | Review | open | high importance, and a stable place first in both kinds. One row: Editing or Suggesting, then accept and reject while the caret is in a suggestion |
+| caret in a suggestion | Suggestion | open | accept and reject, first. The section shows only while the caret is in a suggestion |
 | text | Paragraph style | open | the most frequent change of structure; Word and Docs put the style list near the start |
 | text | Text | open | font, size, the five marks, colour, highlight |
 | text | Paragraph | open | alignment, line spacing, the new Lists row, indents and steps |
@@ -113,8 +113,14 @@ Proposed order:
 | nothing | Page | open | format, orientation and the four margins: one object, one section |
 | nothing | Default styles | open | body and heading fonts; low frequency, but the panel holds nothing else |
 
-Departures: Review moves from last to first and absorbs Suggestion. Paragraph style moves before
-Text. Margins merges into Page. The "List" chip leaves the style chips for a Lists row. Actions folds.
+Departures: Review leaves the panel. Suggestion moves first and shows only while the caret is in a
+suggestion. Paragraph style moves before Text. Margins merges into Page. The "List" chip leaves the style chips for a Lists row. Actions folds.
+
+**Ruling of the owner, 2026-12-03.** The Editing or Suggesting mode applies to the whole document,
+so it lives in the chip of the status bar (`PROSE-UI-275`) and leaves the panel. Accept and reject
+show in the panel only while the caret is in a suggestion, as a small first section. This ruling
+replaces the earlier proposal "Review first", which spent one line in every Prose panel. The
+mockup proposal draws both states: the screen state "Caret on a suggestion" shows the section.
 
 ### 4.2 Trame
 
@@ -202,15 +208,16 @@ the further rows of Arrange for a section of their own.
 | `CHROME-315`, `CHROME-316` | the header of a lone cell names the cell, since the panel now shows its format |
 | `CHROME-324` | Merge joins Cell, and Actions leaves |
 | `CHROME-337`, `CHROME-341` | Arrange folds, and Align takes the align and distribute rows |
-| `PROSE-UI-273`, `PROSE-UI-276` | Review comes first in both kinds and holds accept and reject |
+| `PROSE-UI-273`, `PROSE-UI-276` | Review leaves the panel; Suggestion comes first, only while the caret is in a suggestion (ruling of 2026-12-03) |
 | `PROSE-UI-294` | Paragraph style comes first, and the List chip becomes a Lists row |
 
 ## 6. OPEN QUESTIONS FOR THE OWNER
 
 1. Does a lone cell of Trame count as "nothing selected" (`CHROME-163`, `CHROME-316`), or as a
    selection whose format the panel shows first?
-2. Is Review first worth one line in every Prose panel, given the chip of the status already shows
-   the mode (`PROSE-UI-275`)?
+2. Answered by the owner on 2026-12-03: Review is not worth one line in every Prose panel. The
+   mode lives in the chip of the status bar (`PROSE-UI-275`), and accept and reject show only
+   while the caret is in a suggestion. Section 4.1 records the ruling.
 3. May a command leave the panel when a chord, the bar and the menu all reach it, or do
    `CHROME-208` and `CHROME-209` stay, so that such a command only folds?
 4. Is the fold of a section one setting for the three applications, or one per application, as the
