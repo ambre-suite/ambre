@@ -14,6 +14,14 @@
 //!
 //! The mockup draws what the app lacks: categories, a private channel and a forum. No control
 //! of the app creates them, so the seed leaves them out. The shots then show the gap.
+//!
+//! Each state starts from one known state. The call of `#design` holds Lea, Karim and Ines,
+//! and the user and Tom are out of it. No screen is shared, the call is a band, and the user
+//! follows nobody. A state leaves nothing to the next one.
+//!
+//! Each member's browser captures a still portrait of that member as its fake camera, drawn as
+//! the mockup draws the face of a camera tile. So a tile compares with the mockup, where the
+//! default fake camera of Chrome draws a green test pattern.
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -25,6 +33,7 @@ pub(crate) mod tests {
 
     use crate::call::Sfu;
     use crate::driver::Browser;
+    use crate::murmure::tests::enter;
     use crate::murmure::tests::{
         CHANNEL, DOWN, F10, LIVE, ROSTER_WAIT, SHIFT, THREAD, UP, camera_pressed, click_header,
         confirm_key, entry_js, follow, in_call, invite_into_space, message_member, murmure, open,
@@ -33,6 +42,7 @@ pub(crate) mod tests {
     };
     use crate::page::{BOOT, Page, STEP, drag};
     use crate::relay::Relay;
+    use crate::serve;
 
     /// The space of the mockup.
     const SPACE: &str = "North Studio";
@@ -100,21 +110,39 @@ pub(crate) mod tests {
         _sfu: Sfu,
     }
 
+    /// What each member's browser captures as its camera.
+    #[derive(Clone, Copy)]
+    enum Cams {
+        /// The fake camera of the browser: a test pattern.
+        Pattern,
+        /// A still portrait of the member, as the mockup draws its camera tile.
+        Portraits,
+    }
+
     /// Starts the SFU, the relay and the five pages, each signed in and on Murmure.
     /// `database` names the database of the relay, when the run has one of its own.
-    async fn cast(names: Names, database: Option<String>) -> Cast {
+    async fn cast(names: Names, database: Option<String>, cams: Cams) -> Cast {
         let sfu = Sfu::start(None).await;
         let mut env: Vec<(&str, String)> = sfu.relay_env().to_vec();
         if let Some(url) = database {
             env.push(("DATABASE_URL", url));
         }
         let relay = Arc::new(Relay::start_with(&env).await);
+        let page = |name: &str, face: Face| {
+            let (relay, name) = (Arc::clone(&relay), name.to_owned());
+            async move {
+                match cams {
+                    Cams::Pattern => murmure(relay, &name).await,
+                    Cams::Portraits => murmure_as(relay, &name, face).await,
+                }
+            }
+        };
         let (me, lea, karim, ines, tom) = tokio::join!(
-            murmure(Arc::clone(&relay), &names.me),
-            murmure(Arc::clone(&relay), &names.lea),
-            murmure(Arc::clone(&relay), &names.karim),
-            murmure(Arc::clone(&relay), &names.ines),
-            murmure(Arc::clone(&relay), &names.tom),
+            page(&names.me, Face::ME),
+            page(&names.lea, Face::LEA),
+            page(&names.karim, Face::KARIM),
+            page(&names.ines, Face::INES),
+            page(&names.tom, Face::TOM),
         );
         Cast {
             names,
@@ -126,6 +154,181 @@ pub(crate) mod tests {
             relay,
             _sfu: sfu,
         }
+    }
+
+    /// The colours of the fake camera of one member, from the mockup's `P` table. They are the
+    /// skin of the head, the shirt, and the two ends of the background gradient.
+    #[derive(Clone, Copy)]
+    struct Face {
+        skin: [u8; 3],
+        shirt: [u8; 3],
+        top: [u8; 3],
+        bottom: [u8; 3],
+    }
+
+    impl Face {
+        const ME: Self = Self {
+            skin: [0xe7, 0xb8, 0x94],
+            shirt: [0x4a, 0x3f, 0x8f],
+            top: [0xd9, 0xd1, 0xc4],
+            bottom: [0xb9, 0xae, 0x9d],
+        };
+        const LEA: Self = Self {
+            skin: [0xf0, 0xc8, 0xa8],
+            shirt: [0x2f, 0x6f, 0xd6],
+            top: [0xc9, 0xd6, 0xe8],
+            bottom: [0x8e, 0xa6, 0xc8],
+        };
+        const KARIM: Self = Self {
+            skin: [0xc6, 0x8f, 0x63],
+            shirt: [0x1f, 0x5f, 0x5c],
+            top: [0xd8, 0xe4, 0xdc],
+            bottom: [0x94, 0xb3, 0xa0],
+        };
+        const INES: Self = Self {
+            skin: [0xe9, 0xb9, 0x9a],
+            shirt: [0x7a, 0x25, 0x50],
+            top: [0xea, 0xd6, 0xdc],
+            bottom: [0xc7, 0x9a, 0xa8],
+        };
+        const TOM: Self = Self {
+            skin: [0xdb, 0xa6, 0x7f],
+            shirt: [0x3f, 0x8a, 0x2f],
+            top: [0xe2, 0xe0, 0xcf],
+            bottom: [0xb8, 0xb3, 0x8f],
+        };
+
+        /// The face of the crowd member at `index` in [`CROWD`], from the mockup's `SKINS`,
+        /// `HUES` and `BGS`, which it cycles through in the same order.
+        fn crowd(index: usize) -> Self {
+            const SKINS: [[u8; 3]; 8] = [
+                [0xf0, 0xc8, 0xa8],
+                [0xc6, 0x8f, 0x63],
+                [0xe9, 0xb9, 0x9a],
+                [0xdb, 0xa6, 0x7f],
+                [0x8d, 0x5a, 0x3b],
+                [0xf3, 0xd2, 0xb8],
+                [0xb0, 0x76, 0x50],
+                [0xe2, 0xad, 0x88],
+            ];
+            const HUES: [[u8; 3]; 10] = [
+                [0x2f, 0x6f, 0xd6],
+                [0x13, 0x8a, 0x86],
+                [0xc2, 0x3a, 0x78],
+                [0x3f, 0x8a, 0x2f],
+                [0x8f, 0x6a, 0x00],
+                [0x5b, 0x64, 0x72],
+                [0x8a, 0x4f, 0xd1],
+                [0xb4, 0x53, 0x0b],
+                [0x1f, 0x7a, 0x9a],
+                [0xa8, 0x43, 0x2f],
+            ];
+            const BGS: [[[u8; 3]; 2]; 7] = [
+                [[0xc9, 0xd6, 0xe8], [0x8e, 0xa6, 0xc8]],
+                [[0xd8, 0xe4, 0xdc], [0x94, 0xb3, 0xa0]],
+                [[0xea, 0xd6, 0xdc], [0xc7, 0x9a, 0xa8]],
+                [[0xe2, 0xe0, 0xcf], [0xb8, 0xb3, 0x8f]],
+                [[0xe3, 0xdc, 0xef], [0xab, 0x9c, 0xc9]],
+                [[0xef, 0xe0, 0xcf], [0xc9, 0xa9, 0x88]],
+                [[0xd3, 0xe3, 0xe6], [0x8f, 0xb2, 0xb8]],
+            ];
+            let [top, bottom] = BGS[index % BGS.len()];
+            Self {
+                skin: SKINS[index % SKINS.len()],
+                shirt: HUES[index % HUES.len()],
+                top,
+                bottom,
+            }
+        }
+
+        /// The colour of the portrait at `(x, y)` of a picture `w` by `h`, as the mockup's
+        /// `.cam` paints it. Each layer lies over the one before. The gradient turns at 165
+        /// degrees, a soft light sits at the top left, then come the shoulders and the head.
+        fn at(self, x: f64, y: f64, w: f64, h: f64) -> [f64; 3] {
+            let mix = |a: [f64; 3], b: [u8; 3], t: f64| -> [f64; 3] {
+                let t = t.clamp(0.0, 1.0);
+                [0, 1, 2].map(|i| a[i] + (f64::from(b[i]) - a[i]) * t)
+            };
+            let rgb = |c: [u8; 3]| c.map(f64::from);
+            // CSS turns 0 degrees to the top, clockwise; the line spans the box along it.
+            let (sin, cos) = 165f64.to_radians().sin_cos();
+            let span = (w * sin).abs() + (h * cos).abs();
+            let t = ((x - w / 2.0) * sin - (y - h / 2.0) * cos) / span + 0.5;
+            let mut c = mix(rgb(self.top), self.bottom, t);
+            let ellipse = |cx: f64, cy: f64, rx: f64, ry: f64| {
+                (((x - cx) / rx).powi(2) + ((y - cy) / ry).powi(2)).sqrt()
+            };
+            let light = ellipse(0.3 * w, 0.2 * h, 0.8 * w, 0.7 * h);
+            c = mix(c, [255, 255, 255], (48.0 / 255.0) * (1.0 - light / 0.6));
+            let shoulders = ellipse(0.5 * w, h, 0.3 * w, 0.26 * h);
+            c = mix(c, self.shirt, (1.0 - shoulders) / 0.02);
+            // A circle with no size reaches the farthest corner.
+            let reach = (0.5 * w).hypot(0.59 * h);
+            let head = ellipse(0.5 * w, 0.41 * h, reach, reach);
+            mix(c, self.skin, (0.156 - head) / 0.006)
+        }
+
+        /// The portrait as one picture of a YUV4MPEG2 file, 4:2:0 in the BT.601 studio range,
+        /// which Chrome loops as its fake camera.
+        fn y4m(self) -> Vec<u8> {
+            let (w, h) = (1280u32, 720u32);
+            let pixel = |x: u32, y: u32| {
+                self.at(
+                    f64::from(x) + 0.5,
+                    f64::from(y) + 0.5,
+                    f64::from(w),
+                    f64::from(h),
+                )
+            };
+            let byte = |v: f64| v.round().clamp(0.0, 255.0) as u8;
+            let mut out =
+                format!("YUV4MPEG2 W{w} H{h} F30:1 Ip A1:1 C420jpeg\nFRAME\n").into_bytes();
+            for y in 0..h {
+                for x in 0..w {
+                    let [r, g, b] = pixel(x, y).map(|v| v / 255.0);
+                    out.push(byte(16.0 + 65.481 * r + 128.553 * g + 24.966 * b));
+                }
+            }
+            let chroma: Vec<[f64; 3]> = (0..h / 2)
+                .flat_map(|y| (0..w / 2).map(move |x| (x, y)))
+                .map(|(x, y)| pixel(2 * x, 2 * y).map(|v| v / 255.0))
+                .collect();
+            out.extend(
+                chroma
+                    .iter()
+                    .map(|[r, g, b]| byte(128.0 - 37.797 * r - 74.203 * g + 112.0 * b)),
+            );
+            out.extend(
+                chroma
+                    .iter()
+                    .map(|[r, g, b]| byte(128.0 + 112.0 * r - 93.786 * g - 18.214 * b)),
+            );
+            out
+        }
+    }
+
+    /// Signs `name` in on a page of its own whose browser captures the portrait `face` as its
+    /// camera, through `--use-file-for-fake-video-capture`, and opens Murmure. A Firefox takes
+    /// no such switch and keeps its own fake camera.
+    async fn murmure_as(relay: Arc<Relay>, name: &str, face: Face) -> Page {
+        let downloads = std::env::temp_dir().join(format!("belt-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&downloads).expect("a download directory");
+        let cam = downloads.join("camera.y4m");
+        std::fs::write(&cam, face.y4m()).expect("the portrait written");
+        let origin = serve::spawn(serve::dist_dir(), relay.base.clone(), relay.exchange).await;
+        let browser = Browser::start_with(&downloads, |caps| {
+            if let Some(args) =
+                caps["capabilities"]["alwaysMatch"]["goog:chromeOptions"]["args"].as_array_mut()
+            {
+                args.push(json!(format!(
+                    "--use-file-for-fake-video-capture={}",
+                    cam.display()
+                )));
+            }
+        })
+        .await;
+        browser.goto(&format!("{origin}/")).await;
+        enter(Page::over(browser, origin, downloads, relay), name).await
     }
 
     /// Presses the list of the canvas `selector`, then moves the focus from message to message
@@ -378,9 +581,11 @@ pub(crate) mod tests {
             .await;
     }
 
-    /// Turns the camera of `page` on.
+    /// Turns the camera of `page` on, unless it is on.
     async fn camera_on(page: &Page) {
-        click_header(page, ".murmure-call-camera").await;
+        if !header_pressed(page, ".murmure-call-camera").await {
+            click_header(page, ".murmure-call-camera").await;
+        }
         camera_pressed(page, "true").await;
     }
 
@@ -721,7 +926,7 @@ pub(crate) mod tests {
         ignore = "five browsers in one call outrun the Firefox runner of CI"
     )]
     async fn the_seed_holds_the_space_of_the_murmure_mockup() {
-        let c = cast(Names::fresh(), None).await;
+        let c = cast(Names::fresh(), None, Cams::Pattern).await;
         seed(&c, Crowd::Without).await;
         let n = &c.names;
         let listed = entries(&c.me).await;
@@ -872,46 +1077,156 @@ pub(crate) mod tests {
         open_thread(&c.me, "chrome mockup").await;
     }
 
-    /// Brings the user's page to `state`, and answers the name of the closest state when the
-    /// app cannot reach `state` itself.
+    /// Whether the header of `page` shows the control `selector` with `aria-pressed` at `true`.
+    async fn header_pressed(page: &Page, selector: &str) -> bool {
+        page.browser
+            .script(
+                "const b = document.querySelector('.murmure-channel-header ' + arguments[0]); \
+                 return !!b && b.getAttribute('aria-pressed') === 'true';",
+                json!([selector]),
+            )
+            .await
+            == json!(true)
+    }
+
+    /// Whether `page`, which shows the channel of its call, is in that call.
+    async fn in_its_call(page: &Page) -> bool {
+        page.browser
+            .script(
+                "return !!document.querySelector('.murmure-channel-header .murmure-call-hang-up');",
+                json!([]),
+            )
+            .await
+            == json!(true)
+    }
+
+    /// Waits until the fill button of `page` reads `pressed`.
+    async fn fill_pressed(page: &Page, pressed: &str) {
+        let pressed = Value::String(pressed.to_owned());
+        page.browser
+            .wait_for(
+                &format!("fill pressed {pressed}"),
+                &format!(
+                    "const b = document.querySelector('.murmure-channel-header .murmure-call-fill'); \
+                     return !!b && b.getAttribute('aria-pressed') === {pressed};"
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// Hangs `page` up when it is in the call of `#design`, and waits until it is out.
+    async fn leave_call(page: &Page) {
+        open(page, "design").await;
+        if !in_its_call(page).await {
+            return;
+        }
+        click_header(page, ".murmure-call-hang-up").await;
+        page.browser
+            .wait_for(
+                "out of the call",
+                "return !document.querySelector('.murmure-channel-header .murmure-call-hang-up');",
+                ROSTER_WAIT,
+            )
+            .await;
+    }
+
+    /// Brings the cast back to the known state every state starts from. Ines shares nothing,
+    /// the user follows nobody, the call of the user is a band, and the user and Tom are out of
+    /// it. The run of 2026-12-02 shot the fill of twenty with the share of the state `scene`
+    /// still on, as the scene with eleven people.
+    ///
+    /// A share that stops while the user's call is filled leaves the grid. The shot of the stop
+    /// shows it, and the SFU tells the receivers (`CALL-225`).
+    async fn reset(c: &Cast, dir: &Path, written: &mut Vec<String>) {
+        let me = &c.me;
+        follow_presenter(me, None).await;
+        close_thread(me).await;
+        open(me, "design").await;
+        let filled = in_its_call(me).await && header_pressed(me, ".murmure-call-fill").await;
+        if header_pressed(&c.ines, ".murmure-call-share").await {
+            press_header(&c.ines, ".murmure-call-share").await;
+            share_pressed(&c.ines, "false").await;
+            if filled {
+                // The stop reaches the SFU behind the last picture, then each receiver.
+                tokio::time::sleep(Duration::from_millis(3000)).await;
+                let stem = "share-stopped-desktop-light";
+                let name = format!("{stem}.app.png");
+                std::fs::write(dir.join(&name), capture(&me.browser, None).await)
+                    .expect("the shot of the stop written");
+                written.push(name);
+            }
+        }
+        if filled {
+            click_header(me, ".murmure-call-fill").await;
+            fill_pressed(me, "false").await;
+        }
+        leave_call(me).await;
+        leave_call(&c.tom).await;
+        open(me, "design").await;
+    }
+
+    /// Seats Tom and the user in the call of `#design`, each with its camera on, the user muted:
+    /// the call band of the mockup.
+    async fn band_call(c: &Cast) {
+        join_call(&c.tom).await;
+        camera_on(&c.tom).await;
+        join_call(&c.me).await;
+        set_mute(&c.me, "true").await;
+        camera_on(&c.me).await;
+    }
+
+    /// Ines shares her screen, and the user's call widens into the scene on its own
+    /// (`MURMURE-692`).
+    async fn ines_shares(c: &Cast) {
+        press_header(&c.ines, ".murmure-call-share").await;
+        share_pressed(&c.ines, "true").await;
+    }
+
+    /// Brings the user's page from the known state of [`reset`] to `state`. Answers the name of
+    /// the closest state when the app cannot reach `state` itself.
     async fn reach(c: &Cast, state: &str) -> Option<&'static str> {
         let me = &c.me;
         match state {
             "channel" => {
-                open(me, "design").await;
                 open_thread(me, "chrome mockup").await;
                 None
             }
             "band" => {
-                // Escape gives the thread back, and the call band shows above the list.
-                close_thread(me).await;
-                join_call(&c.tom).await;
-                camera_on(&c.tom).await;
-                join_call(me).await;
-                set_mute(me, "true").await;
-                camera_on(me).await;
+                band_call(c).await;
                 None
             }
             "fill" => {
+                band_call(c).await;
                 click_header(me, ".murmure-call-fill").await;
+                fill_pressed(me, "true").await;
                 None
             }
             "scene" => {
-                // The band comes back first, so the shot shows what a screen does on its own.
-                click_header(me, ".murmure-call-fill").await;
-                press_header(&c.ines, ".murmure-call-share").await;
-                share_pressed(&c.ines, "true").await;
+                band_call(c).await;
+                ines_shares(c).await;
+                fill_pressed(me, "true").await;
                 None
             }
             "bubble" => {
-                // The call follows no member into Prose yet (`MURMURE-726`): the bubble floats
-                // over another channel.
+                // The mockup's bubble floats over Prose. A page boots one kind of document. So
+                // opening Prose loads the page again, which ends the call. The app cannot reach
+                // the state until `MURMURE-726` lands, with the `A call follows the member into
+                // another application` Story (`ambre-roadmap.md` V1). The bubble floats over
+                // another channel instead, with Ines sharing, as the mockup's faces show.
+                band_call(c).await;
+                ines_shares(c).await;
                 open(me, "general").await;
                 Some("bubble-over-a-channel")
             }
             "present" => {
-                // Present lands later (`MURMURE-705`): the hook of the gallery build follows
-                // Ines, and the banner shows over the channel beside the bubble.
+                // The mockup's presented document opens in Prose for each participant. Present
+                // is not built (`MURMURE-705`, the `Present a document in a call` Story,
+                // `ambre-roadmap.md` V1), and Prose would end the call as above. The hook of the
+                // gallery build follows Ines, and the banner shows over a channel beside the
+                // bubble (`MURMURE-797`).
+                band_call(c).await;
+                open(me, "general").await;
                 follow_presenter(me, Some(&c.names.ines)).await;
                 Some("bubble-and-banner-over-a-channel")
             }
@@ -1379,11 +1694,12 @@ pub(crate) mod tests {
         dir: &Path,
         written: &mut Vec<String>,
     ) {
+        band_call(c).await;
         let mut pages = Vec::new();
         // Twenty browsers in one call outrun the memory of the session container. Ten others
         // still give the grid two pages and their dots.
-        for (name, link) in crowd.iter().take(CROWD_IN_CALL) {
-            let page = murmure(Arc::clone(&c.relay), name).await;
+        for (index, (name, link)) in crowd.iter().take(CROWD_IN_CALL).enumerate() {
+            let page = murmure_as(Arc::clone(&c.relay), name, Face::crowd(index)).await;
             follow(&page, link).await;
             open(&page, "design").await;
             // The page reads the live call of the channel before its header offers the join.
@@ -1398,6 +1714,11 @@ pub(crate) mod tests {
                     ROSTER_WAIT * 2,
                 )
                 .await;
+            // The mockup draws every fourth member of the crowd, from the third, with no
+            // camera, and a portrait for each other one.
+            if index % 4 != 2 {
+                camera_on(&page).await;
+            }
             pages.push(page);
         }
         c.me.browser
@@ -1408,6 +1729,9 @@ pub(crate) mod tests {
                 ROSTER_WAIT,
             )
             .await;
+        // The mockup's fill of twenty is the grid: the call filled, and no screen.
+        click_header(&c.me, ".murmure-call-fill").await;
+        fill_pressed(&c.me, "true").await;
         for device in &DEVICES {
             for theme in THEMES {
                 emulate(&c.me.browser, device, theme).await;
@@ -1445,11 +1769,12 @@ pub(crate) mod tests {
             "SHOTS_DATABASE_URL names an empty database: run just murmure-shots, which makes one",
         );
         let dir = shots_dir();
-        let c = cast(Names::mockup(), Some(database)).await;
+        let c = cast(Names::mockup(), Some(database), Cams::Portraits).await;
         let crowd = seed(&c, Crowd::Twenty).await;
         let mockup = open_mockup().await;
         let mut written = Vec::new();
         for state in STATES {
+            reset(&c, &dir, &mut written).await;
             let closest = reach(&c, state).await;
             for device in &DEVICES {
                 for theme in THEMES {
@@ -1469,22 +1794,18 @@ pub(crate) mod tests {
                 }
             }
             emulate(&c.me.browser, &DEVICES[0], "light").await;
-            if state == "present" {
-                follow_presenter(&c.me, None).await;
-            }
             if state == "channel" {
                 switcher_shots(&c, &mockup, &dir, &mut written).await;
                 phone_channel_shots(&c, &mockup, &dir, &mut written).await;
             }
         }
         // The call of ten others comes after every state of the call. It is the heaviest, and a
-        // failure there leaves the other shots of the call written. The share stops, so the
-        // filled call shows its grid. The screen that creates a space loads the page again, which
-        // leaves the call, so it comes after.
-        open(&c.me, "design").await;
-        press_header(&c.ines, ".murmure-call-share").await;
-        share_pressed(&c.ines, "false").await;
+        // failure there leaves the other shots of the call written. It starts from the known
+        // state too, so no share of an earlier state turns its grid into a scene. The screen
+        // that creates a space loads the page again, which leaves the call, so it comes after.
+        reset(&c, &dir, &mut written).await;
         twenty_shots(&c, &crowd, &mockup, &dir, &mut written).await;
+        reset(&c, &dir, &mut written).await;
         screen_shots(&c, &mockup, &dir, &mut written).await;
         println!(
             "MURMURE-SHOTS {}",
