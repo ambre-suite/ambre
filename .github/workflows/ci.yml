@@ -931,7 +931,9 @@ jobs:
   # ---------------------------------------------------------------------------
   test-wasm:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A branch run builds cold, with no cache of main: on 2026-12-03 the
+    # tests all passed and the converter build after them met the old 30.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
