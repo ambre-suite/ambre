@@ -7,8 +7,10 @@
 // the resolved bar at that anchor.
 //
 // It is the board's context bar (`ambre-spec-shell.md` section 2). It reads the fill, the
-// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Each
-// entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
+// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Two
+// elements or more drop the text.
+//
+// Each entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
 // declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
 // reuse the shared picker. They emit a single-field
@@ -153,7 +155,11 @@ pub fn SelectionToolbar(
                                 />
                             </span>
                             {mixed_hint(b.mixed.stroke.is_mixed())}
-                            {cmd_button(menu::EDIT_TEXT)}
+                            // Two elements or more open no text, as the
+                            // panel does (`CHROME-433`, `CHROME-439`).
+                            {model
+                                .with(|m| panel::PanelKind::of(m.as_ref()).opens_text())
+                                .then(|| cmd_button(menu::EDIT_TEXT))}
                             <span class="ambre-selbar-sep" role="separator"></span>
                             {cmd_button(menu::DUPLICATE)}
                             {cmd_button(menu::BRING_FRONT)}
