@@ -716,3 +716,29 @@ fn drag_selection_expands_to_whole_merge() {
         "rect grows to contain the merge"
     );
 }
+
+/// `CHROME-276`: hiding the header strips takes their room, so the first cell
+/// starts at the corner and no press reaches a header. The look is view
+/// state: a second write of the same look changes nothing.
+#[test]
+fn hiding_the_headers_starts_the_cells_at_the_corner() {
+    use crate::ui::grid::{GridLook, HeaderStrips};
+    let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    assert!(state.header_w() > Px::<Surface>::ZERO);
+    let hidden = GridLook {
+        headers: HeaderStrips::Hidden,
+        ..GridLook::default()
+    };
+    assert!(state.set_look(hidden));
+    assert!(!state.set_look(hidden), "the same look changes nothing");
+    assert_eq!(state.header_w(), Px::<Surface>::ZERO);
+    assert_eq!(state.header_h(), Px::<Surface>::ZERO);
+    assert_eq!(state.cell_at(pointer(1.0, 1.0)), Some(at(0, 0)));
+    assert_eq!(state.header_hit(pointer(1.0, 1.0)), None);
+    assert!(state.set_look(GridLook::default()));
+    assert_eq!(
+        state.cell_at(pointer(1.0, 1.0)),
+        None,
+        "the corner is a header again"
+    );
+}

@@ -804,3 +804,51 @@ fn a_cell_written_to_pdf_reads_back_as_its_characters() {
     let words: Vec<&str> = read.split_whitespace().collect();
     assert_eq!(words, ["Revenue", "office", "cafe\u{301}"]);
 }
+
+#[test]
+fn a_cut_head_is_the_longest_that_fits_with_its_ellipsis() {
+    // `TRAME-UI-304`: the head that the ellipsis follows is the longest one
+    // that fits the room, and a room too narrow holds the ellipsis alone.
+    use super::cells::cut_to_room;
+    let ten_a_char = |t: &str| Px::<Surface>::new(10.0 * t.chars().count() as f64);
+    let cut = |text: &str, room: f64| cut_to_room(text, Px::<Surface>::new(room), ten_a_char);
+    assert_eq!(cut("Communication", 90.0).text, "Communic\u{2026}");
+    assert_eq!(cut("Communication", 90.0).width, Px::<Surface>::new(90.0));
+    assert_eq!(cut("Communication", 99.0).text, "Communic\u{2026}");
+    assert_eq!(cut("abc", 5.0).text, "\u{2026}");
+    // A head never splits a character.
+    assert_eq!(cut("\u{e9}t\u{e9}s", 30.0).text, "\u{e9}t\u{2026}");
+}
+
+#[test]
+fn a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis() {
+    // `TRAME-UI-304`: a neighbour that holds text stops the spill, and the
+    // line draws fewer glyphs than it holds, its head and the ellipsis.
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let glyphs = |is_empty: fn(CellPos) -> bool| {
+        let (mut s, mut fc, mut tc) = harness();
+        draw_cells_on(
+            &mut s,
+            &l,
+            palette,
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            [(at(0, 3), CellContent::plain(LONG))],
+            is_empty,
+        );
+        s.ops()
+            .iter()
+            .map(|op| match op {
+                DrawOp::Glyphs { glyph_count, .. } => glyph_count.get(),
+                _ => 0,
+            })
+            .sum::<u32>()
+    };
+    let spilled = glyphs(|_| true);
+    let cut = glyphs(|_| false);
+    assert!(cut > 1 && cut < spilled, "{cut} glyphs of {spilled}");
+}

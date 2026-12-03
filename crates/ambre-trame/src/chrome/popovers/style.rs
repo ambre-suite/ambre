@@ -224,6 +224,10 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
     }
 }
 
+/// The face a cell that names no family draws in: the base face the canvas
+/// registers first (`ambre_canvas::fonts`).
+const BASE_FACE: &str = "Noto Sans";
+
 /// The composed font control: a thin adapter over the shared
 /// [`ambre_chrome::FontPicker`] (the control now lives in `ambre-chrome` so Trame
 /// cells and Toile elements share it). It maps the picker's family pick onto a
@@ -236,7 +240,15 @@ pub(crate) fn FontPopover(style: StyleState, on_style: Callback<StylePatch>) -> 
             ..Default::default()
         });
     });
-    view! { <ambre_chrome::FontPicker current=style.font.into() on_pick=on_pick /> }
+    // A cell that names no family draws in the base face, so the list names
+    // it (`CHROME-465`).
+    view! {
+        <ambre_chrome::FontPicker
+            current=style.font.into()
+            on_pick=on_pick
+            default_label=Some(BASE_FACE)
+        />
+    }
 }
 
 /// The number-format families offered by the format popover, paired with their
@@ -250,9 +262,11 @@ pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &
         CellFormat::Number,
         ambre_commands::words!("Number", "Nombre"),
     ),
+    // The currency format writes the euro sign, so its name carries it, as
+    // the mockup's list reads it (`CHROME-464`).
     (
         CellFormat::Currency,
-        ambre_commands::words!("Currency", "Mon\u{e9}taire"),
+        ambre_commands::words!("Currency \u{b7} \u{20ac}", "Mon\u{e9}taire \u{b7} \u{20ac}"),
     ),
     (
         CellFormat::Percent,

@@ -828,6 +828,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         presenter_peer_toile,
         perf_snap,
         zoom,
+        grid_look,
         board_zoom,
         ctx_scope,
         filter_active,
@@ -1442,8 +1443,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         // zoom (`CHROME-162`).
                         <trame_chrome::StatusBar
                             stats=sel_stats
-                            perf=perf_snap
                             zoom=zoom
+                            look=grid_look
                             locale=trame_locale
                             on_command=on_command
                             tabs=move || view! {

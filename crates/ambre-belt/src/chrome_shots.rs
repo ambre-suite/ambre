@@ -113,7 +113,8 @@ pub(crate) mod tests {
 
     /// The rows of each sheet of the workbook, the header first. A number
     /// shows with a thousands separator and no decimal, as the mockup shows
-    /// `2,400`. The first and the last row of a sheet are bold.
+    /// `2,400`. The first and the last row of a sheet are bold, and the heads
+    /// of the figures sit to the right.
     const BUDGET: [&[&[&str]]; 3] = [
         &[
             &["Item", "Q1", "Q2", "Q3", "Q4", "Total"],
@@ -605,6 +606,13 @@ pub(crate) mod tests {
                 format,
                 ..CellStyle::default()
             },
+            // The heads of the figures, which the mockup sets to the right
+            // over their column (`td.n`).
+            CellStyle {
+                weight: bold,
+                h_align: ambre_xlsx::model::HAlign::Right,
+                ..CellStyle::default()
+            },
         ];
         let sheets = SHEETS
             .iter()
@@ -620,10 +628,11 @@ pub(crate) mod tests {
                             Ok(n) => (ambre_xlsx::model::Value::Number(n), 1),
                             Err(_) => (ambre_xlsx::model::Value::Text((*text).to_owned()), 0),
                         };
+                        let style = if r == 0 && c > 0 { 4 } else { strong + numeric };
                         sheet.cells.push(Cell {
                             at,
                             content: Content::Value(value),
-                            style: StyleId::at(Pos::from_usize(strong + numeric)),
+                            style: StyleId::at(Pos::from_usize(style)),
                         });
                     }
                 }

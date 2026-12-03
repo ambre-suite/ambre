@@ -26,7 +26,6 @@
 
 use ambre_bus::app::find::{FindQuery, Match};
 use ambre_bus::{Col, Row, UiEvent};
-use ambre_canvas::PerfSnapshot;
 use ambre_chrome::CommandStates;
 use ambre_commands::Locale;
 use ambre_core::id::Sheet;
@@ -289,10 +288,10 @@ fn the_band_shows_the_sum_and_the_average_alone() {
             count: ambre_core::Count::<ambre_trame::message::Cells>::new(3),
             numbers: totals(&[1.0, 2.0, 3.0]),
         }));
-        let perf = RwSignal::new(PerfSnapshot::default());
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
         let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
         let locale = RwSignal::new(None);
-        view! { <StatusBar stats=stats perf=perf zoom=zoom locale=locale /> }
+        view! { <StatusBar stats=stats look=look zoom=zoom locale=locale /> }
     });
 
     let stats: Vec<String> = (0..container.query_selector_all(".stat").unwrap().length())
@@ -306,15 +305,93 @@ fn the_band_shows_the_sum_and_the_average_alone() {
     container.remove();
 }
 
+/// `TRAME-UI-305`: a figure of the band groups the thousands of its whole
+/// part, with a comma under no locale. `TRAME-UI-306`: the band shows no
+/// frame rate, even in a development build.
+#[wasm_bindgen_test]
+fn the_band_groups_its_thousands_and_shows_no_frame_rate() {
+    let text = status_text(Some(SelStats {
+        count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
+        numbers: totals(&[2400.0, 10180.0]),
+    }));
+    assert_eq!(text, "Sum 12,580Average 6,290");
+    let text = status_text(Some(SelStats {
+        count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
+        numbers: totals(&[-1234.5, -1000.0]),
+    }));
+    assert_eq!(text, "Sum -2,234.50Average -1,117.25");
+    let container = mount_in_container(|| {
+        let stats = RwSignal::new(None);
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
+        let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
+        let locale = RwSignal::new(None);
+        view! { <StatusBar stats=stats zoom=zoom look=look locale=locale /> }
+    });
+    assert!(
+        container
+            .query_selector(".statusbar-perf")
+            .unwrap()
+            .is_none(),
+        "a frame chip in the band"
+    );
+    let text = container.text_content().unwrap_or_default();
+    assert!(!text.contains("fps"), "a frame rate in {text}");
+    container.remove();
+}
+
+/// `CHROME-276`: the band of the grid offers a Gridlines toggle and a
+/// Headers toggle. Each shows its state, and a press writes the look of the
+/// grid alone.
+#[wasm_bindgen_test]
+fn the_gridlines_and_headers_toggles_show_their_state_and_write_the_look() {
+    use ambre_trame::render::Gridlines;
+    use ambre_trame::ui::grid::{GridLook, HeaderStrips};
+    let look = RwSignal::new(GridLook::default());
+    let container = mount_in_container(move || {
+        let stats = RwSignal::new(None);
+        let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
+        let locale = RwSignal::new(None);
+        view! { <StatusBar stats=stats zoom=zoom look=look locale=locale /> }
+    });
+    let toggles = container.query_selector_all(".statusbar-toggle").unwrap();
+    assert_eq!(toggles.length(), 2, "two toggles");
+    let toggle = |i: u32| -> web_sys::HtmlElement { toggles.item(i).unwrap().dyn_into().unwrap() };
+    let labels: Vec<String> = (0..2).filter_map(|i| toggle(i).text_content()).collect();
+    assert_eq!(labels, ["Gridlines", "Headers"]);
+    for i in 0..2 {
+        assert_eq!(
+            toggle(i).get_attribute("aria-pressed").as_deref(),
+            Some("true")
+        );
+    }
+    toggle(0).click();
+    assert_eq!(look.get_untracked().gridlines, Gridlines::Hidden);
+    assert_eq!(look.get_untracked().headers, HeaderStrips::Shown);
+    toggle(1).click();
+    assert_eq!(look.get_untracked().headers, HeaderStrips::Hidden);
+    assert_eq!(
+        toggle(0).get_attribute("aria-pressed").as_deref(),
+        Some("false")
+    );
+    assert_eq!(
+        toggle(1).get_attribute("aria-pressed").as_deref(),
+        Some("false")
+    );
+    // The zoom still closes the band, after the two toggles.
+    let last = container.last_element_child().expect("a status bar child");
+    assert!(last.class_list().contains("statusbar-zoom"));
+    container.remove();
+}
+
 /// The zoom chip closes the status bar, at its right end (`CHROME-206`).
 #[wasm_bindgen_test]
 fn the_zoom_chip_closes_the_status_bar() {
     let container = mount_in_container(|| {
         let stats = RwSignal::new(None);
-        let perf = RwSignal::new(PerfSnapshot::default());
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
         let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
         let locale = RwSignal::new(None);
-        view! { <StatusBar stats=stats perf=perf zoom=zoom locale=locale /> }
+        view! { <StatusBar stats=stats look=look zoom=zoom locale=locale /> }
     });
     let last = container.last_element_child().expect("a status bar child");
     assert!(
@@ -340,13 +417,13 @@ fn the_sheet_tabs_sit_in_the_status_bar_before_the_zoom() {
         let sheets = RwSignal::new(vec![tab("s0", "One"), tab("s1", "Two")]);
         let active = RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()));
         let stats = RwSignal::new(None);
-        let perf = RwSignal::new(PerfSnapshot::default());
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
         let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
         let locale = RwSignal::new(None);
         view! {
             <StatusBar
                 stats=stats
-                perf=perf
+                look=look
                 zoom=zoom
                 locale=locale
                 tabs=move || view! {
@@ -991,6 +1068,13 @@ async fn the_range_bar_shows_the_declared_entries_over_a_range() {
         (f64::midpoint(rect.left(), rect.right()) - 100.0).abs() < 0.5,
         "centred on the anchor"
     );
+    // It hangs 10 px clear of the range, as the mockup's `.near` does.
+    let lift = f64::from(ambre_chrome::FORMAT_BAR_LIFT.get());
+    assert!(
+        (rect.top() - (80.0 - 10.0 - lift)).abs() < 0.5,
+        "the bar starts at {}",
+        rect.top()
+    );
     container.remove();
 }
 
@@ -1349,7 +1433,7 @@ fn the_status_bar_says_when_it_shows_another_locale() {
     let notice = |convention| {
         let container = mount_in_container(move || {
             let stats = RwSignal::new(None);
-            let perf = RwSignal::new(PerfSnapshot::default());
+            let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
             let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
             let locale = RwSignal::new(Some(ambre_trame::ui::locale::LocaleView {
                 document: ambre_client_core::DocumentLocale::parse("en").unwrap(),
@@ -1358,7 +1442,7 @@ fn the_status_bar_says_when_it_shows_another_locale() {
                     convention,
                 },
             }));
-            view! { <StatusBar stats=stats perf=perf zoom=zoom locale=locale /> }
+            view! { <StatusBar stats=stats look=look zoom=zoom locale=locale /> }
         });
         let text = container
             .query_selector(".statusbar-locale")
@@ -1378,10 +1462,10 @@ fn the_status_bar_says_when_it_shows_another_locale() {
 fn status_text(stats: Option<SelStats>) -> String {
     let container = mount_in_container(move || {
         let stats = RwSignal::new(stats);
-        let perf = RwSignal::new(PerfSnapshot::default());
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
         let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
         let locale = RwSignal::new(None);
-        view! { <StatusBar stats=stats perf=perf zoom=zoom locale=locale /> }
+        view! { <StatusBar stats=stats look=look zoom=zoom locale=locale /> }
     });
     let text = container
         .query_selector(".statusbar-stats")
@@ -1831,4 +1915,232 @@ async fn the_formula_bar_takes_the_row_of_the_mockup() {
     }
     drop(handle);
     frame.remove();
+}
+
+/// `TRAME-UI-307`: under the shell sheets, a tab is a rounded label with no
+/// separator. The active one reads on the sunken ground, in bold, with the
+/// accent under it. The add button is a 22 px icon, and the figures follow the
+/// tabs, left of the toggles.
+#[wasm_bindgen_test]
+async fn the_sheet_tabs_take_the_look_of_the_mockup() {
+    use leptos::mount::mount_to;
+    /// The shell and token sheets, as the page loads them.
+    const STYLES: &str = include_str!("../../ambre-app/styles.css");
+    const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
+    let frame: web_sys::HtmlIFrameElement = document()
+        .create_element("iframe")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    frame
+        .set_attribute("style", "width:1280px;height:200px;border:0")
+        .unwrap();
+    document().body().unwrap().append_child(&frame).unwrap();
+    let inner = frame.content_document().unwrap();
+    for css in [TOKENS, STYLES] {
+        let sheet = inner.create_element("style").unwrap();
+        sheet.set_text_content(Some(css));
+        inner.head().unwrap().append_child(&sheet).unwrap();
+    }
+    let handle = mount_to(inner.body().unwrap(), move || {
+        let tab = |id: &str, name: &str| SheetTab {
+            id: Id::<Sheet>::from_text(id.to_owned()),
+            name: SheetName::new(name).unwrap(),
+        };
+        let sheets = RwSignal::new(vec![tab("s0", "Expenses"), tab("s1", "Income")]);
+        let active = RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()));
+        let stats = RwSignal::new(Some(SelStats {
+            count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
+            numbers: totals(&[1.0, 2.0]),
+        }));
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
+        let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
+        let locale = RwSignal::new(None);
+        view! {
+            <div class="ambre-statusbar">
+                <StatusBar
+                    stats=stats
+                    zoom=zoom
+                    look=look
+                    locale=locale
+                    tabs=move || view! {
+                        <SheetTabs
+                            sheets=sheets
+                            active=active
+                            on_activate=Callback::new(move |_: Id<Sheet>| {})
+                            on_create=Callback::new(move |()| {})
+                            on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
+                            on_delete=Callback::new(move |_: Id<Sheet>| {})
+                            on_reorder=Callback::new(move |_: ReorderSheet| {})
+                        />
+                    }
+                />
+            </div>
+        }
+    });
+    leptos::task::tick().await;
+    let _ = frame.offset_width();
+    let element = |sel: &str| inner.query_selector(sel).unwrap().expect(sel);
+    let style = |sel: &str, property: &str| {
+        frame
+            .content_window()
+            .unwrap()
+            .get_computed_style(&element(sel))
+            .unwrap()
+            .unwrap()
+            .get_property_value(property)
+            .unwrap()
+    };
+    for sel in [".tab.active", ".tab:not(.active)"] {
+        assert_eq!(style(sel, "border-right-width"), "0px", "{sel}");
+        assert_eq!(style(sel, "border-top-width"), "0px", "{sel}");
+        assert_eq!(style(sel, "border-top-left-radius"), "6px", "{sel}");
+    }
+    assert_eq!(
+        style(".tab.active", "background-color"),
+        "rgb(239, 236, 230)"
+    );
+    assert_eq!(style(".tab.active", "font-weight"), "600");
+    assert!(style(".tab.active", "box-shadow").contains("inset"));
+    assert_eq!(
+        style(".tab:not(.active)", "background-color"),
+        "rgba(0, 0, 0, 0)"
+    );
+    let add = element(".tab-add").get_bounding_client_rect();
+    assert_eq!((add.width(), add.height()), (22.0, 22.0));
+    assert!(element(".tab-add svg").get_bounding_client_rect().width() > 0.0);
+    let tabs = element(".statusbar-tabs").get_bounding_client_rect();
+    let figures = element(".statusbar-stats").get_bounding_client_rect();
+    let toggle = element(".statusbar-toggle").get_bounding_client_rect();
+    assert!(tabs.right() < figures.left() && figures.right() < toggle.left());
+    assert!(
+        figures.left() - tabs.right() < 40.0,
+        "the figures follow the tabs"
+    );
+    drop(handle);
+    frame.remove();
+}
+
+/// `CHROME-466`: the function of Trame's creation bar shows the sum glyph of
+/// the mockup.
+#[wasm_bindgen_test]
+fn the_function_of_the_creation_bar_shows_the_sum_glyph() {
+    let command = ambre_chrome::commands::find(registry::COMMANDS, registry::INSERT_FUNCTION)
+        .expect("the function is in the table");
+    let icon = chrome::icon_of(command).expect("the function declares a glyph");
+    assert!(std::ptr::eq(icon, icondata::LuSigma));
+}
+
+/// `CHROME-464`: the number format list names the currency format with its
+/// euro sign. `CHROME-465`: the font list names the base face of a cell that
+/// names no family.
+#[wasm_bindgen_test]
+async fn the_cell_section_names_the_currency_and_the_base_face() {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_trame::ui::panel;
+    let style = StyleState::new();
+    style.format.set(CellFormat::Currency);
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style,
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            selection: RwSignal::new(panel::PanelSelection {
+                reference: ambre_core::Validated::new("B2:D5"),
+                cells: ambre_core::Count::new(12),
+            }),
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_rename: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    let field = |label: &str| {
+        (0..container
+            .query_selector_all(".ambre-kit-field")
+            .unwrap()
+            .length())
+            .filter_map(|i| {
+                container
+                    .query_selector_all(".ambre-kit-field")
+                    .unwrap()
+                    .item(i)
+            })
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .find(|f| {
+                f.query_selector(".ambre-kit-label")
+                    .unwrap()
+                    .and_then(|l| l.text_content())
+                    .is_some_and(|t| t.trim() == label)
+            })
+            .and_then(|f| f.text_content())
+            .unwrap_or_default()
+    };
+    let format = field("Format");
+    assert!(format.contains("Currency \u{b7} \u{20ac}"), "{format}");
+    let font = field("Font");
+    assert!(font.contains("Noto Sans"), "{font}");
+    container.remove();
+}
+
+/// `TRAME-UI-308`: under the shell sheets, a frame of a phone shows no
+/// formula bar, and a desktop frame shows it.
+#[wasm_bindgen_test]
+async fn a_phone_shows_no_formula_bar() {
+    use ambre_chrome::{AppShell, FormulaBar, Header, Toolbar};
+    use leptos::mount::mount_to;
+    /// The shell and token sheets, as the page loads them.
+    const STYLES: &str = include_str!("../../ambre-app/styles.css");
+    const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
+    for (width, shown) in [(400, false), (1280, true)] {
+        let frame: web_sys::HtmlIFrameElement = document()
+            .create_element("iframe")
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        frame
+            .set_attribute("style", &format!("width:{width}px;height:300px;border:0"))
+            .unwrap();
+        document().body().unwrap().append_child(&frame).unwrap();
+        let inner = frame.content_document().unwrap();
+        for css in [TOKENS, STYLES] {
+            let sheet = inner.create_element("style").unwrap();
+            sheet.set_text_content(Some(css));
+            inner.head().unwrap().append_child(&sheet).unwrap();
+        }
+        let handle = mount_to(inner.body().unwrap(), move || {
+            view! {
+                <AppShell rows=ambre_chrome::ShellRows {
+                    toolbar: ambre_chrome::RowShown::Absent,
+                    formula_bar: ambre_chrome::RowShown::Shown,
+                    tabs: ambre_chrome::RowShown::Absent,
+                }>
+                    <Header slot>"Ambre"</Header>
+                    <Toolbar slot>""</Toolbar>
+                    <FormulaBar slot>
+                        <chrome::FormulaBar
+                            cell_ref=RwSignal::new("B2".to_owned())
+                            content=RwSignal::new("2400".to_owned())
+                            on_action=Callback::new(|_| {})
+                            locale=RwSignal::new(None)
+                        />
+                    </FormulaBar>
+                </AppShell>
+            }
+        });
+        leptos::task::tick().await;
+        let _ = frame.offset_width();
+        let bar = inner
+            .query_selector(".ambre-formulabar")
+            .unwrap()
+            .expect("the shell lays the row out");
+        let height = bar.get_bounding_client_rect().height();
+        assert_eq!(height > 0.0, shown, "a frame of {width} px: {height} px");
+        drop(handle);
+        frame.remove();
+    }
 }

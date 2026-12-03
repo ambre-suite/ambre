@@ -40,6 +40,29 @@ pub const HEADER_HEIGHT: Px<Surface> = Px::<Surface>::new(26.0);
 /// Width of the row-number strip at zoom 1.
 pub const HEADER_WIDTH: Px<Surface> = Px::<Surface>::new(40.0);
 
+/// Whether the grid draws its header strips, the column letters and the row
+/// numbers (`CHROME-276`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HeaderStrips {
+    /// No strip shows: the cells start at the corner of the canvas.
+    Hidden,
+    /// Both strips show.
+    #[default]
+    Shown,
+}
+
+/// How this user sees the grid: its separators and its header strips. The
+/// two toggles of the status bar write it, and the view polls it each frame.
+/// It is view state alone: it reaches no document and no collaborator
+/// (`CHROME-149`, `CHROME-276`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct GridLook {
+    /// Whether the separators between the cells show.
+    pub gridlines: crate::render::Gridlines,
+    /// Whether the header strips show.
+    pub headers: HeaderStrips,
+}
+
 pub use crate::{
     COL_WIDTH, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
 };
@@ -528,6 +551,13 @@ pub struct TrameUiState {
     /// position). The browser's own page zoom (Ctrl+wheel / Ctrl+/-) is left
     /// untouched and zooms the whole page incl. chrome; this scales the grid only.
     pub zoom: ambre_core::Scale<ambre_core::Doc, ambre_core::View>,
+
+    /// Whether the separators show (`CHROME-276`). View state, like the
+    /// zoom: never persisted, never synced. The shell signal carries the
+    /// whole look, and the grid keeps its two parts (`UI-THREAD-059`).
+    pub gridlines: crate::render::Gridlines,
+    /// Whether the header strips show (`CHROME-276`).
+    pub headers: HeaderStrips,
 
     /// Cache of received cells: cell -> display data (text + formatting).
     ///

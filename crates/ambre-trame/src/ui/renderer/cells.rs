@@ -205,6 +205,7 @@ pub fn draw_cells<S: DrawSurface>(
         axes: sheet_axes(state),
         palette,
         text_pass,
+        gridlines: state.gridlines,
     };
     let mut walk = SheetWalk {
         font_cx,

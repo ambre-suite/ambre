@@ -271,7 +271,7 @@ pub fn SheetTabs(
             aria-label=ambre_commands::tr!("Add sheet", "Ajouter une feuille")
             on:click=move |_| on_create.run(())
         >
-            "+"
+            <leptos_icons::Icon icon=icondata::LuPlus />
         </button>
         {context_menu}
     }

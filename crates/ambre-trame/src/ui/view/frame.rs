@@ -302,6 +302,12 @@ impl TrameView {
             self.view_cmd.set(None);
             self.run_view_command(id);
         }
+        // The look the two toggles of the status bar ask for (`CHROME-276`).
+        #[cfg(target_arch = "wasm32")]
+        {
+            let look = self.look_sig.get_untracked();
+            self.set_look(look);
+        }
         #[cfg(target_arch = "wasm32")]
         {
             let asked = self.zoom_sig.get_untracked();
@@ -664,6 +670,21 @@ impl TrameView {
     /// force a full repaint. Pure local view state -- never synced.
     pub fn set_zoom(&mut self, zoom: ambre_core::Scale<ambre_core::Doc, ambre_core::View>) -> bool {
         if !self.state.set_zoom(zoom) {
+            return false;
+        }
+        self.needs_full = true;
+        self.viewport_changed = true;
+        self.pending_viewport
+            .coalesce(self.state.scroll_viewport_cmd());
+        true
+    }
+
+    /// Show or hide the separators and the header strips (`CHROME-276`). A
+    /// no-op when unchanged. A change of the strips moves every cell, so the
+    /// view repaints whole and asks for the viewport again. View state alone:
+    /// no command reaches the Logic thread for it.
+    pub fn set_look(&mut self, look: crate::ui::grid::GridLook) -> bool {
+        if !self.state.set_look(look) {
             return false;
         }
         self.needs_full = true;

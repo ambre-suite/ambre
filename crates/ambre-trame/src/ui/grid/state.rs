@@ -26,6 +26,8 @@ impl TrameUiState {
             canvas_width,
             canvas_height,
             zoom: ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE,
+            gridlines: crate::render::Gridlines::default(),
+            headers: HeaderStrips::default(),
             cell_cache: HashMap::default(),
             dirty_cells: HashSet::default(),
             formula_errors: HashSet::default(),
@@ -92,6 +94,19 @@ impl TrameUiState {
             return false;
         }
         self.zoom = z;
+        self.recompute_viewport_dims();
+        true
+    }
+
+    /// Show or hide the separators and the header strips (`CHROME-276`).
+    /// A change of the strips moves every cell, so the visible range is
+    /// recomputed. Returns `true` when the look changed.
+    pub fn set_look(&mut self, look: GridLook) -> bool {
+        if self.gridlines == look.gridlines && self.headers == look.headers {
+            return false;
+        }
+        self.gridlines = look.gridlines;
+        self.headers = look.headers;
         self.recompute_viewport_dims();
         true
     }
@@ -166,8 +181,8 @@ impl TrameUiState {
         }
         // The header strips and the frozen bands zoom with the cells, so they
         // join the content the canvas must hold.
-        let chrome_w = HEADER_WIDTH.get() + self.frozen_w().get() / zoom;
-        let chrome_h = HEADER_HEIGHT.get() + self.frozen_h().get() / zoom;
+        let chrome_w = (self.header_w() + self.frozen_w()).get() / zoom;
+        let chrome_h = (self.header_h() + self.frozen_h()).get() / zoom;
         // A band leaves the other axis free: a sliver there never governs.
         let (across, down) = match kind {
             SelKind::Cells => (cols + chrome_w, rows + chrome_h),

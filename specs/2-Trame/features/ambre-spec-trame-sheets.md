@@ -24,6 +24,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-072` | `INV` | A sheet's cells MUST NOT be reachable through another sheet's coordinates. | this spec section 3 | `ambre_trame::logic::tests::group3::create_sheet_lists_and_isolates`; `ambre_trame::logic::tests::group1::multi_sheet_isolation_and_name_lookup` | none | verified |
 | `TRAME-078` | `INV` | Two sheets MUST NOT carry the same name, case ignored. | this spec section 6 | `ambre_trame::logic::tests::group3::created_sheet_never_repeats_a_name`; `::rename_to_a_taken_name_is_refused`; `::concurrent_duplicate_names_read_apart`; `::created_sheet_never_repeats_a_name_whatever_its_case`; `::rename_to_a_name_taken_in_another_case_is_refused`; `::concurrent_names_differing_in_case_read_apart`; `ambre_trame::message::command::tests::a_sheet_name_key_ignores_case` | none | verified |
 | `TRAME-079` | `OBS` | The tab strip MUST show every sheet of the document, in the document's order. | this spec section 4 | `ambre_trame::logic::tests::group3::move_sheet_reorders_tabs`; `::first_scroll_viewport_hydrates_sheet_list_once` -- the order the Logic thread publishes; `ambre_trame::tests::chrome_ui::sheet_tabs_render_active_and_emit_intents` -- the strip drawing one tab per entry in that order, what joins the two halves being the launcher mirroring the list into the strip's signals | none | verified |
+| `TRAME-UI-307` | `OBS` | A tab MUST read as a rounded label with no separator, and the active tab on the sunken ground, in bold, over a line of the accent. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_sheet_tabs_take_the_look_of_the_mockup` -- wasm tier under the shell and token sheets: the border, the radius, the ground, the weight and the inset line of each tab, the 22 px add button, and the figures after the tabs | none | verified |
 | `TRAME-071` | `CONC` | Two users adding a sheet at once MUST each keep theirs. | this spec section 2, row 1 | `ambre_trame::logic::tests::group11::two_peers_adding_a_sheet_keep_both` | none | verified |
 | `TRAME-074` | `CONC` | Two users reordering tabs at once MUST converge on one order. | this spec section 6 | `ambre_trame::logic::convergence_tests::concurrent_tab_moves_converge_on_one_order` | none | verified |
 | `TRAME-077` | `CONC` | Two users deleting the last two sheets at once MUST still leave one. | this spec section 6 | `ambre_trame::logic::tests::group11::two_peers_deleting_the_last_two_sheets_keep_one` -- both read the default sheet, and the merge writes nothing | none | verified |
@@ -80,7 +81,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a sheet create, rename, reorder or delete is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 23 `verified`. What holds is each gesture on one peer, and what it leaves
+* **Verification.** 24 `verified`. What holds is each gesture on one peer, and what it leaves
   alone. Three concurrent cases hold too: two adds (`TRAME-071`), a delete under a reader
   (`TRAME-075`), and two deletes of the last two sheets (`TRAME-077`).
 
@@ -148,8 +149,8 @@ not painted on the canvas.
 
 | Part | Behaviour |
 |---|---|
-| a tab | the sheet's name. The active one is marked, and a click activates its sheet |
-| the `+` button | adds a sheet at the end of the strip, and leaves the reader on the sheet they were on (`TRAME-159`) |
+| a tab | the sheet's name, on a rounded label with no separator. The active one reads on the sunken ground, in bold, over a line of the accent (`TRAME-UI-307`), and a click activates its sheet |
+| the `+` button | a 22 px icon button. It adds a sheet at the end of the strip, and leaves the reader on the sheet they were on (`TRAME-159`) |
 | a double-click on a tab | renames it in place. A name the rule refuses keeps the editor open, its reason on the field (`TRAME-234`) |
 | a drag of a tab | reorders the strip, dropping at the slot under the pointer (`TRAME-073`) |
 | a delete on a tab | removes the sheet, unless it is the last one, which raises an error message and writes nothing (`TRAME-163`) |
