@@ -5229,8 +5229,8 @@ ambre-chrome | src/kit.rs | crate::kit | ColourField(palette) | param | &'static
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches of the row, each a name a person reads and a CSS colour
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | FILLS | const | [ambre_chrome::InlineColour;3]	free-text	the fills of the mockup's row, each a name a person reads and a CSS colour
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | number_format(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words the trigger of the format list shows
-ambre-trame | src/ui/panel.rs | crate::ui::panel | SelectionShape::title() | ret | String	free-text	the title of the panel a person reads, the sheet in quotes or Cells
-ambre-trame | src/ui/panel.rs | crate::ui::panel | SelectionShape::title(sheet) | param | &str	free-text	the name of the sheet a person typed, quoted in the title
+ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::title() | ret | String	free-text	the title of the panel a person reads, the cell and its reference or Cells
+ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle(sheet) | param | &str	free-text	the name of the sheet a person typed, quoted in the subtitle
 ambre-trame | src/chrome/popovers/style.rs | crate::chrome::popovers::style | BASE_FACE | const | &str	free-text	display string: the name the font list shows for a cell that names no family; FontFamily has no variant for the base face, and the label is shown, never parsed
 ambre-trame | src/render/cells.rs | crate::render::cells | CutLine.text | field | String	free-text	free text: the head of a cell's own text and an ellipsis, drawn as it stands
 ambre-trame | src/render/cells.rs | crate::render::cells | ELLIPSIS | const | char	free-text	display string: the one mark appended to a cut line, never parsed

@@ -22,8 +22,9 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "table-row-plus-after" => icondata::MdiTableRowPlusAfter,
         "table-column-plus-before" => icondata::MdiTableColumnPlusBefore,
         "table-column-plus-after" => icondata::MdiTableColumnPlusAfter,
-        "table-row-remove" => icondata::MdiTableRowRemove,
-        "table-column-remove" => icondata::MdiTableColumnRemove,
+        // The trash of a lone delete, universal enough to stand alone
+        // (`CHROME-402`).
+        "delete" => icondata::MdiTrashCanOutline,
         "table-merge-cells" => icondata::MdiTableMergeCells,
         "table-split-cell" => icondata::MdiTableSplitCell,
         "sort-ascending" => icondata::MdiSortAscending,
@@ -48,4 +49,11 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         _ => return None,
     };
     Some(icon)
+}
+
+/// The icon of `command`. The context panel, the context bar and the context
+/// menu read this one map, so a command shows one icon in the three
+/// (`CHROME-411`).
+pub fn of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
+    command.icon.and_then(resolve)
 }
