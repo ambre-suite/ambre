@@ -3838,18 +3838,26 @@ pub(crate) mod tests {
     /// A shot of a still canvas reads the same bytes, and the fake camera of Firefox is one
     /// colour that shifts its shade slowly.
     fn changed(a: &image::RgbImage, b: &image::RgbImage) -> (u64, Option<[u32; 4]>) {
+        moved_since(a, std::slice::from_ref(b))
+    }
+
+    /// The pixels of `first` that any shot of `later` differs from, as [`changed`] counts a
+    /// moved pixel, and the box that holds them. A pixel counts once, however many shots moved.
+    fn moved_since(first: &image::RgbImage, later: &[image::RgbImage]) -> (u64, Option<[u32; 4]>) {
         let mut count = 0;
         let mut bounds: Option<[u32; 4]> = None;
-        for (x, y, pa) in a.enumerate_pixels() {
-            let Some(pb) = b.get_pixel_checked(x, y) else {
-                continue;
-            };
-            let moved: i32 =
-                pa.0.iter()
-                    .zip(pb.0.iter())
-                    .map(|(p, q)| (i32::from(*p) - i32::from(*q)).abs())
-                    .sum();
-            if moved > 6 {
+        for (x, y, pa) in first.enumerate_pixels() {
+            let moved = later.iter().any(|shot| {
+                shot.get_pixel_checked(x, y).is_some_and(|pb| {
+                    let moved: i32 =
+                        pa.0.iter()
+                            .zip(pb.0.iter())
+                            .map(|(p, q)| (i32::from(*p) - i32::from(*q)).abs())
+                            .sum();
+                    moved > 6
+                })
+            });
+            if moved {
                 count += 1;
                 bounds = Some(match bounds {
                     None => [x, y, x, y],
@@ -3939,10 +3947,10 @@ pub(crate) mod tests {
     /// mutes, so no outline of a voice moves. No video arrives, and two readbacks of Bob's
     /// canvas read the same.
     ///
-    /// Ada turns her camera on by the camera button. Bob's canvas draws her video. Two readbacks
-    /// two seconds apart differ in one band as the fake camera moves, and no video element enters
-    /// either page. Ada's sender took the camera with its transform, set no local description and
-    /// posted nothing.
+    /// Ada turns her camera on by the camera button. Bob's canvas draws her video. As the fake
+    /// camera moves, readbacks after a first one move 1 000 of its pixels in one band. No video
+    /// element enters either page. Ada's sender took the camera with its transform, set no
+    /// local description and posted nothing.
     ///
     /// Ada unmutes and turns her camera off, and her sender holds no track. Bob's browser refuses his
     /// camera: his header says why, and he still hears Ada.
@@ -4040,7 +4048,7 @@ pub(crate) mod tests {
             .collect();
         assert!(posts.is_empty(), "the camera posted {posts:?}");
 
-        // Bob's canvas draws Ada's video: two readbacks differ, in one band (`CALL-015`,
+        // Bob's canvas draws Ada's video: readbacks differ, in one band (`CALL-015`,
         // `MURMURE-620`).
         bob_page
             .browser
@@ -4050,17 +4058,39 @@ pub(crate) mod tests {
                 std::time::Duration::from_secs(40),
             )
             .await;
-        let first = canvas_shot(&bob_page).await;
-        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-        let second = canvas_shot(&bob_page).await;
-        let (moved, bounds) = changed(&first, &second);
+        // The fake camera of Chrome turns a wedge of a disc at 600 degrees a second. One pair
+        // of readbacks reads the share of the disc between two angles. The instant of each
+        // readback sets that share, from none of the disc to all of it. So each readback after
+        // the first adds the pixels it moved, until the count passes the threshold. Once the
+        // angles spread, the count reads the whole disc and the frame counter. In a tile
+        // 112 pixels tall, the disc covers about 2 400 pixels and the rest about 600.
         let ratio = bob_page
             .browser
             .script("return window.devicePixelRatio || 1;", json!([]))
             .await
             .as_f64()
             .unwrap_or(1.0);
-        assert!(moved >= 1_000, "only {moved} pixels moved under a video");
+        let least = (1_000.0 * ratio * ratio) as u64;
+        let first = canvas_shot(&bob_page).await;
+        let mut later = Vec::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let (moved, bounds) = loop {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            later.push(canvas_shot(&bob_page).await);
+            let (moved, bounds) = moved_since(&first, &later);
+            if moved >= least || std::time::Instant::now() >= deadline {
+                break (moved, bounds);
+            }
+        };
+        eprintln!(
+            "{moved} pixels moved under a video over {} readbacks",
+            later.len() + 1
+        );
+        assert!(
+            moved >= least,
+            "only {moved} pixels moved under a video over {} readbacks",
+            later.len() + 1
+        );
         let [_, top, _, bottom] = bounds.expect("a box of moved pixels");
         assert!(
             f64::from(bottom - top) <= 204.0 * ratio,
