@@ -79,7 +79,8 @@ impl ProseUiState {
     /// one replaces it, and its version becomes the view's (`PROSE-UI-121`).
     /// The column is rebuilt from it (`PROSE-UI-131`) and the offset clamped
     /// to the new column (`PROSE-UI-025`). The zoom stays (`PROSE-UI-132`),
-    /// and nothing is shaped: the runs came with the layout (`PROSE-UI-122`).
+    /// but for the fit a first layout owes a narrow canvas (`PROSE-UI-299`).
+    /// Nothing is shaped: the runs came with the layout (`PROSE-UI-122`).
     ///
     /// Answers whether the layout was taken.
     pub fn apply_layout(&mut self, shaped: impl Into<Arc<ShapedLayout>>) -> bool {
@@ -611,15 +612,23 @@ pub(crate) mod tests {
         );
     }
 
+    /// `PROSE-UI-122`, `PROSE-UI-132`: a layout after the first keeps the
+    /// zoom, and no layout shapes or writes. The first layout may still fit
+    /// a narrow canvas. So it lands at a hundred per cent, where this canvas
+    /// holds the page.
     #[test]
     fn applying_a_layout_keeps_the_zoom_shapes_nothing_and_writes_nothing() {
         let (logic, shaped) = laid_out(40, 60);
         let before = logic.export_snapshot();
         let shaped_before = logic.shaped_count();
         let mut ui = a_view();
-        ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.5);
+        let mut later = shaped.clone();
+        later.version = later.version.next();
         assert!(ui.apply_layout(shaped));
-        assert_eq!(ui.viewport.zoom.get(), 1.5);
+        assert_eq!(ui.viewport.zoom.get(), 1.0, "the canvas holds the page");
+        ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.5);
+        assert!(ui.apply_layout(later));
+        assert_eq!(ui.viewport.zoom.get(), 1.5, "a later layout keeps the zoom");
         assert_eq!(logic.shaped_count(), shaped_before);
         assert_eq!(logic.export_snapshot(), before);
         // The view holds the runs it was handed and built none of them.

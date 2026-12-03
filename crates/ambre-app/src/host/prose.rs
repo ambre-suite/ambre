@@ -1336,6 +1336,19 @@ mod tests {
             last.class_name()
         );
 
+        // The icon's SVG carries whitespace text nodes, so a toggle's label
+        // is read from its own element and from the accessible name, not the
+        // button.
+        let label = |toggle: &web_sys::HtmlElement| -> (Option<String>, Option<String>) {
+            (
+                toggle
+                    .query_selector(":scope > span")
+                    .ok()
+                    .flatten()
+                    .and_then(|span| span.text_content()),
+                toggle.get_attribute("aria-label"),
+            )
+        };
         // `CHROME-272`, `PROSE-UI-284`: the ruler toggle is labelled, shows
         // the ruler pressed, and a press hides the ruler of this user alone.
         let ruler: web_sys::HtmlElement = slot
@@ -1344,7 +1357,10 @@ mod tests {
             .flatten()
             .and_then(|el| el.dyn_into().ok())
             .expect("a ruler toggle");
-        assert_eq!(ruler.text_content().as_deref(), Some("Ruler"));
+        assert_eq!(
+            label(&ruler),
+            (Some("Ruler".to_owned()), Some("Ruler".to_owned()))
+        );
         assert_eq!(ruler.get_attribute("aria-pressed").as_deref(), Some("true"));
         ruler.click();
         leptos::task::tick().await;
@@ -1367,7 +1383,13 @@ mod tests {
             .item(1)
             .and_then(|n| n.dyn_into().ok())
             .expect("a page breaks toggle");
-        assert_eq!(breaks.text_content().as_deref(), Some("Page breaks"));
+        assert_eq!(
+            label(&breaks),
+            (
+                Some("Page breaks".to_owned()),
+                Some("Page breaks".to_owned())
+            )
+        );
         assert_eq!(
             breaks.get_attribute("aria-pressed").as_deref(),
             Some("true")

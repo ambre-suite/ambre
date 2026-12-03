@@ -153,12 +153,12 @@ fn kind_icon(kind: DocType) -> icondata::Icon {
 /// the New document picker of the home screen does.
 fn new_rows(booted: DocType) -> impl IntoView {
     let navigate = leptos_router::hooks::use_navigate();
-    let wiring = use_context::<crate::Wiring>();
+    let creator = use_context::<crate::creating::Creator>();
     DocType::creatable()
         .iter()
         .map(|&kind| {
             let navigate = navigate.clone();
-            let wiring = wiring.clone();
+            let creator = creator.clone();
             view! {
                 <button
                     role="menuitem"
@@ -167,11 +167,11 @@ fn new_rows(booted: DocType) -> impl IntoView {
                     on:click=move |_| {
                         // The Logic thread mints the id and stores the first
                         // state; the page opens it then (`BUS-047`).
-                        let Some(wiring) = wiring.as_ref() else {
+                        let Some(creator) = creator.as_ref() else {
                             return;
                         };
                         let navigate = navigate.clone();
-                        crate::creating::ask(&wiring.to_logic, wiring.toasts, kind, move |kind, document_id| {
+                        crate::creating::ask(&creator.to_logic, creator.toasts, kind, move |kind, document_id| {
                             crate::landing::open_document(&navigate, kind, document_id, booted);
                         });
                     }
