@@ -565,12 +565,12 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
     let trigger = one(&root, ".ambre-format-bar .ambre-select .ambre-select-value")
         .expect("the list trigger");
     assert_eq!(trigger.text_content().unwrap_or_default(), "Heading");
+    // The glyph is an SVG element, no HTML element, so it is queried as an
+    // element alone.
     assert!(
-        one(
-            &root,
-            ".ambre-format-bar .ambre-select-trigger > svg:first-child"
-        )
-        .is_some(),
+        root.query_selector(".ambre-format-bar .ambre-select-trigger > svg:first-child")
+            .unwrap()
+            .is_some(),
         "the heading glyph comes first"
     );
 
