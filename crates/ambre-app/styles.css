@@ -20,7 +20,9 @@
     --status-h: 32px;
     --sidebar-w: 260px;
     --sidebar-strip: 44px;
-    --panel-w: 380px;
+    /* The column of a docked Murmure thread, its border included
+       (MURMURE-855). */
+    --panel-w: 330px;
     /* The context panel's width; the panel overrides it inline with the
        width the user dragged (`CHROME-198`). */
     --ctx-panel-w: 284px;

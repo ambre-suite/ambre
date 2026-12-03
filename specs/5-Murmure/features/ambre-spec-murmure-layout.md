@@ -129,6 +129,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-804` | `OBS` | Over the desktop width, the thread pane MUST head its canvas with `Thread` in bold, then a middle dot, `#` and the name of its channel in the faint ink, then a close at its right end. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_thread_pane_names_its_channel_and_closes_to_the_root` -- wasm tier at 1025 pixels: the words, the weight, the ink, a header 52 pixels tall over the canvas, and no header at 1024 pixels | none | verified |
+| `MURMURE-855` | `OBS` | Over the desktop width, the docked thread MUST take a column 330 pixels wide, its border included, and the channel the rest. | this spec section 3, the thread pane; `MURMURE-158` | `ambre_app::shell::murmure_regions::the_docked_thread_takes_a_column_330_pixels_wide` -- wasm tier at 1025 and 1400 pixels: the panel 330 pixels wide and the three regions filling the frame, and the member list in the same column | none | verified |
 
 ### 1.11 Close the thread pane
 
@@ -162,7 +163,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 70 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 71 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -294,10 +295,11 @@ there (`MURMURE-786`). A thread keeps its back control at every width. Under the
 the header keeps the back control, the name, the join as the phone and its count, and the members
 (`MURMURE-785`). The topic, the pins and the search leave it, since the width holds the name alone.
 
-**The thread pane.** Over the desktop width the thread docks at the right of the channel, under
-a header of its own (`MURMURE-804`). It reads `Thread` in bold, then a middle dot, `#` and the
-name of its channel in the faint ink. A close ends it at the right. It goes back to the channel
-at the root, as Escape in the thread does, and sends nothing (`MURMURE-805`, `MURMURE-803`).
+**The thread pane.** Over the desktop width the thread docks at the right of the channel. It takes a
+column 330 pixels wide, under a header of its own (`MURMURE-855`, `MURMURE-804`). It reads `Thread`
+in bold, then a middle dot, `#` and the name of its channel in the faint ink. A close ends it at the
+right. It goes back to the channel at the root, as Escape in the thread does, and sends nothing
+(`MURMURE-805`, `MURMURE-803`).
 
 Below the desktop width the thread takes the place of the channel, and the pane shows no
 header. The back control of the command bar stays at every width, since a width query adds and
