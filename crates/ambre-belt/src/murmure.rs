@@ -55,6 +55,22 @@ pub(crate) mod tests {
     /// Fills the prompt control whose form has the class `class`, found
     /// under `scope` with `text`, and submits it.
     pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
+        // A space with channels holds no box of controls: the `+` of a category head creates a
+        // channel, and the switcher menu invites (`MURMURE-847`, `MURMURE-848`).
+        if scope == ".murmure-space" && class == "murmure-new-channel" {
+            return beside_a_box(
+                page,
+                class,
+                "murmure-section-new-channel",
+                NEW_CHANNEL_PLUS,
+                text,
+            )
+            .await;
+        }
+        if scope == ".murmure-space" && class == "murmure-space-invite" {
+            return beside_a_box(page, class, "murmure-switch-invite", INVITE_FROM_MENU, text)
+                .await;
+        }
         let (scope, text) = (
             Value::String(scope.to_owned()),
             Value::String(text.to_owned()),
@@ -70,6 +86,38 @@ pub(crate) mod tests {
                      f.value = {text}; \
                      f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                      s.querySelector('form.{class}').requestSubmit(); \
+                     return true;"
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// The script that opens the form of the `+` of the first category head.
+    const NEW_CHANNEL_PLUS: &str = "document.querySelector('.murmure-section-add')?.click();";
+
+    /// The script that opens the invite form from the menu of the space switcher.
+    const INVITE_FROM_MENU: &str = "const b = document.querySelector('.murmure-space-button'); \
+         if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
+         document.querySelector('.murmure-space-invite-item')?.click();";
+
+    /// Submits `text` in the form `class` of the box of a space with no channel when the box
+    /// shows. Else `open` opens the form `other`, which takes the text.
+    async fn beside_a_box(page: &Page, class: &str, other: &str, open: &str, text: &str) {
+        let text = Value::String(text.to_owned());
+        page.browser
+            .wait_for(
+                &format!("the control {class} or {other}"),
+                &format!(
+                    "const s = document.querySelector('.murmure-space'); \
+                     const boxed = s && s.querySelector('.{class}-toggle, .{class}-field'); \
+                     const c = boxed ? '{class}' : '{other}'; \
+                     const f = document.querySelector('.' + c + '-field'); \
+                     if (!f) {{ if (boxed) {{ const t = s.querySelector('.{class}-toggle'); \
+                       if (t) t.click(); }} else {{ {open} }} return false; }} \
+                     f.value = {text}; \
+                     f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                     f.closest('form').requestSubmit(); \
                      return true;"
                 ),
                 STEP,
