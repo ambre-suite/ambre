@@ -564,6 +564,34 @@ the Merge menu keep the menu style, as they are menu items. The Toile frames lis
 right edge. If that edge looks disorderly, the six buttons take a grid of two columns of equal
 width. Keynote draws its Forward and Backward buttons that way.
 
+**Rule of the longest locale (ruling of the owner, 2026-12-03).** A row of action chips MUST fit
+on one line in the longest shipped locale. When the row does not fit, two changes apply.
+
+1. The object label goes above its chips, in a small caption. It leaves the chip labels.
+2. A universal action, for example Delete, takes its icon alone. The tooltip and the `aria-label`
+   name the object.
+
+Trame Rows and columns is the first case. It holds two groups, each with its caption above:
+
+| Group | Chips | Tooltips |
+| :--- | :--- | :--- |
+| Row | Above, Below, trash icon | Insert a row above, Insert a row below, Delete row |
+| Column | Left, Right, trash icon | Insert a column to the left, Insert a column to the right, Delete column |
+
+German is the longest locale checked. The caption reads Zeile or Spalte, the chips Oberhalb and
+Unterhalb, Links and Rechts. The tooltips of the trash icons read Zeile loeschen and Spalte
+loeschen. The proposal draws the German labels with the query `?locale=de`. Measured on
+2026-12-03 in Chromium through Playwright, at a device scale factor of 1, with a chip area of
+255 px in the panel of 284 px:
+
+| Group | English | German |
+| :--- | :--- | :--- |
+| Row | 191 px, one line | 231 px, one line |
+| Column | 169 px, one line | 188 px, one line |
+
+This rule replaces the fallback above for Rows and columns. The flow of each group stays
+left-aligned, with a gap of 6 px.
+
 The reasons below hold for the amendment of rule 4 and for the border of each button.
 
 | Reason | Source |
@@ -607,7 +635,7 @@ clause gives Delete and Lock their icons back.
 | Trame: text wrapping | 2 | one icon button opens three choices, overflow, wrap and clip, each with its preview, as in Sheets (ruling). It replaces the icon and text chip |
 | Trame: merge | 1 | an icon-only split button: arrows converging into a box. A click merges (ruling) |
 | Trame: merge horizontally, merge vertically, unmerge | 4: text with its icon | the menu of the split button: the three differ by a direction |
-| Trame: rows and columns | 4: text button with its icon | above or below, left or right (ruling). The fallback is a grid of two equal columns |
+| Trame: rows and columns | 4: text button with its icon; delete: icon | a Row group and a Column group, each with its caption above its chips. Delete takes the trash alone (rule of the longest locale) |
 | Trame: sort A to Z, sort Z to A, filter, clear the filter | 4: text button with its icon | each pair differs only by a direction |
 | Trame: freeze, paper, print margins | 3 | numbers and named sizes |
 | Toile: fill, stroke colour, board background | 2 | swatches preview the colour |
