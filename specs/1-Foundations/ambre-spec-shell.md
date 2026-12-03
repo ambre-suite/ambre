@@ -73,7 +73,7 @@ other six documents of the DOM side.
 | `CHROME-313` | `OBS` | A press on Settings MUST open the settings dialog, which holds the language picker. | this spec section 2, the avatar menu; `SETTINGS-042` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the press opens the dialog; `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the dialog holds the picker | none | verified |
 | `CHROME-375` | `OBS` | At every width, an entry of a header menu whose command has a chord MUST show the chord in a key cap. | this spec section 2, the placement table | `ambre_app::shell::app_root::tests::a_phone_header_drops_search_and_share_and_offers_the_properties` -- wasm tier, a frame of 370 px shows the chord of Settings in a cap with a 2 px lower border | none | verified |
 | `CHROME-373` | `OBS` | A header menu or a context menu MUST light an entry under the pointer or the keys alone, and none when a press of the pointer opens it. | this spec section 2, the visual system | `ambre_canvas::theme::stylesheet_tests::a_menu_entry_lights_under_the_keys_and_never_on_a_bare_focus` -- no rule of the shell stylesheet lights an entry of a header menu or of the context menu on `:focus` without `:focus-visible` | none | verified |
-| `CHROME-314` | `OBS` | `Ctrl+,` MUST open the settings dialog. | this spec section 2, the avatar menu; `CHROME-313` | not built | unbuilt -- lands with the `The Settings screen sets the side of the context panel` Story (`ambre-roadmap.md` MVP). The entry shows the chord of the mockup, and no keymap of the shell answers it yet | unimplemented |
+| `CHROME-314` | `OBS` | `Ctrl+,` MUST open the settings dialog. | this spec section 2, the avatar menu; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_chord_opens_the_dialog` -- wasm tier, the chord opens the closed dialog from the body and from a text field, and another chord leaves it closed | none | verified |
 | `CHROME-170` | `INV` | In Toile, the tool palette and the selection bar MUST each publish the part of the board they cover. | this spec section 2; `ambre-spec-zoom.md section 3` (`ZOOM-011`) | `ambre_toile::tests::chrome_ui::the_palette_publishes_the_edge_it_covers_and_clears_it_when_it_hides` -- wasm tier, the palette measures itself under the shell stylesheet and clears when it hides; `ambre_toile::tests::chrome_ui::the_selection_bar_publishes_its_reach_and_clears_it_when_it_leaves` -- the bar publishes its height and its lift, and clears when it leaves | none | verified |
 | `CHROME-178` | `INV` | Cut, copy and paste MUST have the context menu as their home region. | this spec section 2; `ambre-spec-clipboard.md` | Toile `ambre_toile::ui::panel::tests::the_clipboard_homes_in_the_menu`; Prose `ambre_prose::view::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command`; Trame `ambre_trame::ui::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command`; type-level -- `Command::home` holds one region | none | verified |
 | `CHROME-182` | `INV` | Besides its clipboard entries, the context menu MUST hold only commands whose home is the context panel. | this spec section 2 | Toile `ambre_toile::ui::panel::menu_tests::the_board_menu_opens_on_the_clipboard_then_reaches_the_panel`; Prose `ambre_prose::view::panel::tests::the_page_menu_opens_on_the_clipboard_then_reaches_the_panel`; Trame `ambre_trame::ui::panel::tests::the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel` | none | verified |
@@ -317,7 +317,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 231 `verified`, 34 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 232 `verified`, 33 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -589,8 +589,8 @@ main wasm sits near its ceiling (`ambre-spec-budgets.md section 5`).
 
 **The side is a setting.** The panel docks to the right by default, or to the left, and the side
 holds in the three applications (`CHROME-193`, `CHROME-194`). The header of the panel holds the
-collapse button alone (`CHROME-242`), as the owner ruled on 2026-12-01. No control of the shell
-sets the side today: section 5 names the gap.
+collapse button alone (`CHROME-242`), as the owner ruled on 2026-12-01. The settings dialog sets
+the side (`SETTINGS-057`).
 
 Whether it is collapsed is remembered for each application (`CHROME-195`, `CHROME-196`): a
 writer folds it in Prose and keeps it open in Trame. A drag of its inner edge sets its width, from
@@ -740,10 +740,6 @@ draws it.
   travels between devices yet, and the theme itself is read from the system at each boot
   (`UI-THREAD-066`). A setting that follows the account needs a sealed store of its own, which no
   spec owns yet. That store is the work of a branch of its own, which brings its spec and its story.
-* **No control sets the side of the panel.** The dock button left the header of the panel on
-  2026-12-01 (`CHROME-242`). The side stays a setting that follows the account, so a side chosen
-  before then still holds. No control sets it today, so a user keeps the right side. The control
-  belongs to the Settings screen, which `ambre-spec-user-settings.md` places behind `Ctrl+,`.
 * **The sheet tabs in the status bar are a trial.** The owner chose on 2026-11-21 to try them there.
   A workbook of many sheets may not fit beside the
   counters and the zoom. If the trial fails, the tabs keep a strip of their own, and `CHROME-162`

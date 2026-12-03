@@ -83,6 +83,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 |---|---|---|---|---|---|---|
 | `SETTINGS-012` | `POST` | A change MUST reach every other signed-in device of the user as a delta of the settings document. | this spec section 3, the merge | `ambre_logic::settings::tests::a_change_reaches_the_other_device_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` -- a second device takes the delta | none | verified |
 | `SETTINGS-041` | `POST` | Once the settings document answers, the side and the fold of the context panel MUST follow the account on every device. | this spec section 3, the catalogue; `SETTINGS-025`; `SETTINGS-026` | `ambre_app::shell::panel::tests::the_side_and_the_fold_follow_the_account` -- wasm tier, the account moves the panel, a change of the person reaches it, and no value of the account is written back; `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, the fold across two devices of one account | none | verified |
+| `SETTINGS-057` | `POST` | On a page with a context panel, a pick in the side control of the settings dialog MUST dock the panel to that side and write the side to the account. | this spec section 3, the catalogue; `SETTINGS-041`; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_sets_the_side_of_the_panel` -- wasm tier, a press on the left segment docks the panel left, checks the segment and sends one change of the side; `ambre_app::shell::settings_dialog::tests::a_page_with_no_panel_shows_no_side_control` -- wasm tier | none | verified |
 | `SETTINGS-046` | `POST` | A change of the interface language MUST reach the boot hint of every other signed-in device of the user. | this spec section 3, the boot; `SETTINGS-024`; `SETTINGS-037` | `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, two devices of one account, one way and back, the language picked in the avatar menu | none | verified |
 | `SETTINGS-035` | `POST` | A change made while the socket is down MUST reach the relay once the socket is back. | this spec section 3, the merge; `RESID-019` | `ambre_logic::settings_flow::tests::a_change_made_while_the_socket_is_down_leaves_once_it_is_back` -- in the page, the change past the last echo leaves again; `ambre_logic::settings_flow::tests::a_change_left_offline_by_an_earlier_page_leaves_at_the_next_open` -- after a reload, the local copy sends it under the nonce of its session once the replay is in | none | verified |
 | `SETTINGS-036` | `POST` | Changes made within one coalescing delay MUST leave the device as one delta. | this spec section 3, the budget; `ambre-spec-budgets.md section 8` | `ambre_logic::settings::tests::a_burst_of_writes_leaves_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` | none | verified |
@@ -103,7 +104,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 56 `verified`.
+* **Verification.** 57 `verified`.
 
 ---
 
@@ -243,6 +244,10 @@ the browser's language. The page holds one language, and every label that reads 
 change (`SETTINGS-043`). Each title carries its words in every language, on its description
 (`SETTINGS-044`).
 
+**The side of the panel.** The settings dialog holds the side of the context panel, left or right
+(`SETTINGS-057`). A pick moves the panel at once, and the panel writes the side to the account. A
+Murmure page lays out no context panel, so its dialog shows no side control.
+
 Every other word reads the language once, where the view draws it: in Prose (`SETTINGS-047`),
 Trame (`SETTINGS-051`), Toile (`SETTINGS-052`), Murmure (`SETTINGS-053`) and the shell
 (`SETTINGS-054`). A field of a context panel reads the title of its property. A control that names
@@ -309,14 +314,15 @@ metadata `ambre-spec-zero-knowledge.md` accepts (`ZK-055`).
 * `crates/ambre-sync/src/settings.rs` -- the read or the claim at each unlock;
 * `crates/ambre-server/src/routes/settings.rs` and `src/db/settings.rs` -- the pointer and the claim;
 * `crates/ambre-app/src/settings_view.rs` and `src/platform.rs` -- the boot and the hint;
-* `crates/ambre-chrome/src/language.rs` -- the interface language of the page.
+* `crates/ambre-chrome/src/language.rs` -- the interface language of the page;
+* `crates/ambre-app/src/shell/settings_dialog.rs` -- the settings dialog, its language and its side.
 
 ---
 
 ## 4. SURFACE
 
 The settings document has no screen of its own. Each owner shows its settings where the user
-changes them. The theme sits in the avatar menu, and the side and the fold on the panel.
+changes them. The theme sits in the avatar menu, the side in the settings dialog, and the fold on the panel.
 
 | Trigger | Behaviour |
 |---|---|
