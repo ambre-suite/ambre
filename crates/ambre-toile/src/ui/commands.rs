@@ -165,11 +165,11 @@ describe! {
     TOOL_TEXT: palette::TOOL_TEXT, "Text", "Texte", Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
     TOOL_STICKY: palette::TOOL_STICKY, "Note", "Note", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => "A sticky note on the board", "Une note adh\u{e9}sive sur le tableau";
     INSERT_PICTURE: menu_bar::INSERT_PICTURE, "Insert a picture", "Ins\u{e9}rer une image", Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
+    EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
+    EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
     TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
     TOOL_LASER: palette::TOOL_LASER, "Highlighter", "Surligneur", Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => "Point at the board for the other members; the trail fades", "Montrer un point du tableau aux autres membres\u{a0}; la trace s'efface";
     TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
-    EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
-    EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
     FIND_OPEN: FIND, "Find", "Rechercher", None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     COMMENTS_OPEN: menu_bar::COMMENTS, "Comments", "Commentaires", Some(StaticKey::<Icons>::new("comment-multiple-outline")), &[], VIEW, ContextPanel;
     PALETTE_OPEN: PALETTE, "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
@@ -267,10 +267,12 @@ const fn export_row(
     }
 }
 
-/// Fit to window answers the chord of every application, then `Shift+1`,
-/// which no text of the board takes outside an open editor (`CHROME-387`).
+/// Fit to window answers the two chords of every application, then
+/// `Shift+1`, which no text of the board takes outside an open editor
+/// (`CHROME-387`).
 const FIT_CHORDS: &[KeyBinding] = &[
     shared::FIT_CHORD,
+    shared::FIT_SHIFT_CHORD,
     KeyBinding::shift(Key::Char(KeyChar::new('1'))),
 ];
 
@@ -278,14 +280,18 @@ const FIT_CHORDS: &[KeyBinding] = &[
 mod tests {
     use super::*;
 
-    /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0` and `Shift+1`, and
-    /// the palette shows the first. `Ctrl+0` stays the reset to one, which
-    /// the view decodes.
+    /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, `Ctrl+Shift+0` and
+    /// `Shift+1`, and the palette shows the first. `Ctrl+0` stays the reset
+    /// to one, which the view decodes.
     #[test]
-    fn fit_to_window_answers_ctrl_alt_0_and_shift_1() {
+    fn fit_to_window_answers_ctrl_alt_0_ctrl_shift_0_and_shift_1() {
         let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
         let shift_1 = KeyBinding::shift(Key::Char(KeyChar::new('1')));
         assert_eq!(keymap.resolve(shared::FIT_CHORD), Some(menu_bar::ZOOM_FIT));
+        assert_eq!(
+            keymap.resolve(shared::FIT_SHIFT_CHORD),
+            Some(menu_bar::ZOOM_FIT)
+        );
         assert_eq!(keymap.resolve(shift_1), Some(menu_bar::ZOOM_FIT));
         let row =
             ambre_commands::find(COMMANDS, menu_bar::ZOOM_FIT).map(ambre_commands::Command::chord);
@@ -301,10 +307,10 @@ mod tests {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
     }
 
-    /// `CHROME-288`, `CHROME-289`: the creation bar offers the nine modes of
-    /// the mockup first, in its order and under its names. Then come the
-    /// tools and the embeds the mockup does not draw: the two Draw folds,
-    /// the comment, and the two Insert folds.
+    /// `CHROME-288`, `CHROME-289`: the creation bar offers the eight modes
+    /// of the mockup first, in its order and under its names. Then come the
+    /// three Insert folds, and after the rule the two Draw folds and the
+    /// comment.
     #[test]
     fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
         let names: Vec<String> = COMMANDS
@@ -324,11 +330,11 @@ mod tests {
                 "Text",
                 "Note",
                 "Insert a picture",
+                "Embed a web page...",
+                "Embed a document...",
                 "Pen",
                 "Highlighter",
                 "Comment",
-                "Embed a web page...",
-                "Embed a document...",
             ]
         );
     }
