@@ -132,7 +132,8 @@ crate, the file, the module, the item, the kind and the type as written, and no 
   `.rs` file under the root that no compile
   reads fails, test builds included. The check leaves out the `.git/`, `target/` and `vendor/` of
   the root, and the nested workspaces `fuzz/` and the driver. It refuses any other manifest that
-  declares a workspace.
+  declares a workspace. It also leaves out each directory under the root that holds a `.git`
+  entry. A nested clone or `git worktree` is another checkout, and no build of the root reads it.
 
   Each feature a workspace manifest declares is on in a shipped build of these compiles, as cargo
   reports it. Otherwise a line of `specs/1-Foundations/ambre-features.tsv` excludes it with its
