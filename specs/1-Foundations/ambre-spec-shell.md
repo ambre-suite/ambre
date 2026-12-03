@@ -736,10 +736,6 @@ draws it.
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **The side, the width and the fold of the panel stay on the device.** No setting of the account
-  travels between devices yet, and the theme itself is read from the system at each boot
-  (`UI-THREAD-066`). A setting that follows the account needs a sealed store of its own, which no
-  spec owns yet. That store is the work of a branch of its own, which brings its spec and its story.
 * **The sheet tabs in the status bar are a trial.** The owner chose on 2026-11-21 to try them there.
   A workbook of many sheets may not fit beside the
   counters and the zoom. If the trial fails, the tabs keep a strip of their own, and `CHROME-162`
