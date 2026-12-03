@@ -22,7 +22,7 @@
 | `toile-engine` | A user drags a note across an endless plane, and every collaborator sees it move. | implemented | 43 |  |
 | `toile-find` | A user types a word and the board takes them to it, wherever it is -- including far off screen. | implemented | 15 |  |
 | `toile-frames` | A frame is a titled region of the board. | implemented | 25 |  |
-| `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | implemented | 75 |  |
+| `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | implemented | 76 |  |
 | `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | implemented | 60 |  |
 | `toile-pdf-export` | Toile's half of the shared PDF export (`ambre-spec-pdf-export.md`): one page per slide, and the clip that keeps a page to its own frame. | implemented | 20 |  |
 | `toile-pptx-export` | A user hands the deck to someone who presents with PowerPoint, Keynote or Google Slides. | implemented | 25 |  |
@@ -47,4 +47,4 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 45 |  |
 
-**31 features: 19 implemented, 12 partial, 0 design-only. 1015 contract rows, 0 loose.**
+**31 features: 19 implemented, 12 partial, 0 design-only. 1016 contract rows, 0 loose.**

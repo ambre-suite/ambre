@@ -221,7 +221,9 @@ impl ImportBatch {
 ///
 /// Pure and total: a batch that creates nothing is left alone. The offset is the
 /// same for every slot, so the drawing keeps its internal geometry. The groups,
-/// the connectors and the media all name slots, never coordinates.
+/// the connectors and the media all name slots, never coordinates. A path holds
+/// its outline on the board, so the outline takes the offset of its corner
+/// (`TOILE-IO-237`).
 pub fn place_batch_at(batch: &mut ImportBatch, at: Point) {
     let mut origin: Option<Point> = None;
     for cmd in &batch.commands {
@@ -237,8 +239,11 @@ pub fn place_batch_at(batch: &mut ImportBatch, at: Point) {
     };
     let delta = at - origin;
     for cmd in &mut batch.commands {
-        if let ToileCommand::CreateElement { at: p, .. } = cmd {
+        if let ToileCommand::CreateElement { at: p, content, .. } = cmd {
             *p += delta;
+            if let crate::logic::command::InitContent::Path(path) = content {
+                path.apply_affine(kurbo::Affine::translate(delta));
+            }
         }
     }
 }
