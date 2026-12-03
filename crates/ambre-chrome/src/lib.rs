@@ -15,6 +15,7 @@
 // Module map. What is missing is `ambre-spec-chrome.md`'s own gap list, and the
 // schedule for it is ambre-roadmap.md; neither belongs here.
 //   - shortcut     -- keybinding presentation (the <Kbd> component)
+//   - actions      -- the button system of the context panel, shared by the apps
 //   - app_shell    -- CSS-grid shell: header, command bar, status bar, canvas
 //   - avatar       -- a user's initials on their identity colour
 //   - command      -- command-state store + keybinding manager
@@ -37,6 +38,7 @@
 // path to command types when convenient.
 pub use ambre_commands as commands;
 
+mod actions;
 mod app_shell;
 mod avatar;
 mod color;
@@ -68,6 +70,9 @@ mod status;
 mod tip;
 mod toast;
 
+pub use actions::{
+    ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
+};
 pub use ambre_commands::CallVerb;
 pub use app_shell::{
     AppShell, CanvasCell, CanvasOverlay, ContextRegion, FormulaBar, Header, Panel, RowShown,
