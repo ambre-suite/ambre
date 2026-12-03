@@ -56,6 +56,11 @@ normative in `specs/ambre-spec-template.md`, section 1.
   `ambre-logic/benches`, and `just fixtures-bench` runs the second. No CI job runs either. Until the
   performance budget pass lands, no contract row may cite a bench as its `Mechanism`.
 
+## A fresh cloud session
+
+`bash scripts/cloud_session_setup.sh` installs `just`, the pinned `trunk` and `brotli`, then runs
+`just docker-up`. It skips what is present, so an environment's setup script may run it.
+
 ## The db tier in a cloud session
 
 Docker is installed, but its daemon is not started, and Docker Hub refuses anonymous pulls from the
