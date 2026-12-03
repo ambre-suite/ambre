@@ -572,10 +572,15 @@ body {
 }
 
 /* A phone header shows no collaborator, as the mockup draws it
-   (`CHROME-380`). */
-@media (max-width: 599px) {
+   (`CHROME-380`): the narrow layout is the base, and a wider one shows
+   them. */
+.ambre-header .ambre-peers {
+    display: none;
+}
+
+@media (min-width: 600px) {
     .ambre-header .ambre-peers {
-        display: none;
+        display: flex;
     }
 }
 
