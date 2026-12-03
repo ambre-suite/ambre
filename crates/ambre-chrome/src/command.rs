@@ -110,16 +110,29 @@ impl CommandStates {
 /// named keys), which the caller treats as "no command chord".
 pub fn keybinding_from_event(ev: &web_sys::KeyboardEvent) -> Option<KeyBinding> {
     let mods = modifiers_of(ev);
-    let held =
-        KeyState::from_bool(ev.shift_key() && (ev.alt_key() || ev.ctrl_key() || ev.meta_key()));
+    let alt_graph = KeyState::from_bool(ev.get_modifier_state("AltGraph"));
+    let held = digit_by_key(mods, alt_graph);
     let key = digit_of_code(&ev.code(), held).or_else(|| Key::from_dom(&ev.key()))?;
     Some(KeyBinding::new(mods, key))
 }
 
-/// The digit of the key `code` names, `Digit0` to `Digit9`, while Shift and another modifier are
-/// held. Shift changes the character of a digit key on every layout, a symbol on a US keyboard
-/// and the digit itself on a French one. So a chord of Shift and a digit reads the key, never
-/// the character (`ambre-spec-commands.md`).
+/// Whether a chord of `mods` reads a digit from its key and not from its character.
+///
+/// * Shift changes the character of a digit key on every layout: a symbol on a US keyboard, the
+///   digit itself on a French one. So `Shift+1` reads the key (`CHROME-387`).
+/// * Alt with the primary accelerator changes it too: macOS types a symbol under Option. So
+///   `Ctrl+Alt+0` reads the key.
+/// * AltGr types a character, and Windows reports it as Ctrl and Alt. A French keyboard types `@`
+///   under AltGr and the `0` key. So any chord under AltGr reads the character, and that `@`
+///   stays text.
+fn digit_by_key(mods: Flags<ModifierKeys>, alt_graph: KeyState) -> KeyState {
+    let shifted = mods.contains(ModifierKeys::SHIFT);
+    let accelerated = mods.contains(ModifierKeys::PRIMARY_ALT);
+    KeyState::from_bool(alt_graph == KeyState::Released && (shifted || accelerated))
+}
+
+/// The digit of the key `code` names, `Digit0` to `Digit9`, while `held` says the chord reads the
+/// key (`digit_by_key`, `ambre-spec-commands.md`).
 fn digit_of_code(code: &str, held: KeyState) -> Option<Key> {
     if held != KeyState::Held {
         return None;
@@ -158,5 +171,28 @@ mod digit_tests {
         assert_eq!(digit_of_code("KeyA", KeyState::Held), None);
         assert_eq!(digit_of_code("Digit", KeyState::Held), None);
         assert_eq!(digit_of_code("Digit12", KeyState::Held), None);
+    }
+
+    /// `CHROME-387`: Shift alone reads the key, so `Shift+1` answers on a US keyboard, where the
+    /// character is `!`. Ctrl and Alt read the key too, so `Ctrl+Alt+0` answers under Option.
+    /// AltGr reads the character, so the `@` a French keyboard types there stays text. A bare
+    /// digit, or one under Ctrl alone, reads the character as before.
+    #[test]
+    fn shift_or_ctrl_alt_reads_the_key_and_altgr_reads_the_character() {
+        let up = KeyState::Released;
+        assert_eq!(digit_by_key(ModifierKeys::SHIFT, up), KeyState::Held);
+        assert_eq!(digit_by_key(ModifierKeys::ALT_SHIFT, up), KeyState::Held);
+        assert_eq!(digit_by_key(ModifierKeys::PRIMARY_ALT, up), KeyState::Held);
+        assert_eq!(
+            digit_by_key(ModifierKeys::PRIMARY_ALT, KeyState::Held),
+            KeyState::Released
+        );
+        assert_eq!(
+            digit_by_key(ModifierKeys::SHIFT, KeyState::Held),
+            KeyState::Released
+        );
+        assert_eq!(digit_by_key(ModifierKeys::NONE, up), KeyState::Released);
+        assert_eq!(digit_by_key(ModifierKeys::PRIMARY, up), KeyState::Released);
+        assert_eq!(digit_by_key(ModifierKeys::ALT, up), KeyState::Released);
     }
 }

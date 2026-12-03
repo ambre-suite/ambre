@@ -336,7 +336,29 @@ pub struct FileMenu {
     pub palette_only: &'static [StaticKey<Commands>],
 }
 
+/// The rows of the Export submenu in their two groups (`CHROME-386`).
+pub struct ExportGroups {
+    /// The rows the mockup draws, which come first (`CHROME-301`).
+    pub mockup: &'static [ExportRow],
+    /// Every other format the application writes, after a separator. Empty
+    /// for a menu of the mockup rows alone.
+    pub others: &'static [ExportRow],
+}
+
 impl FileMenu {
+    /// The rows of Export split after the three of the mockup, as the owner
+    /// ruled on 2026-12-03 (`CHROME-386`). A menu of three rows or fewer
+    /// has no second group.
+    #[must_use]
+    pub fn export_groups(&self) -> ExportGroups {
+        // The mockup draws three formats in each application.
+        let (mockup, others) = self
+            .exports
+            .split_at_checked(3)
+            .unwrap_or((self.exports, &[]));
+        ExportGroups { mockup, others }
+    }
+
     /// The command Print runs: the first row of Export that shows a printer,
     /// the paged file of the application (`CHROME-369`). `None` for an
     /// application that exports no paged file.
@@ -667,6 +689,12 @@ pub mod shared {
     /// (`CHROME-175`, `CHROME-176`). The panel is the shell's in every
     /// application, so the chord is shared.
     pub const PANEL_TOGGLE_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('.'))];
+
+    /// Fit to window answers one chord in every application that offers it,
+    /// as the owner ruled on 2026-12-03 (`CHROME-387`). `Ctrl` with `0` alone
+    /// stays the reset to one (`ZOOM-005`).
+    pub const FIT_CHORD: KeyBinding =
+        KeyBinding::new(ModifierKeys::PRIMARY_ALT, Key::Char(KeyChar::new('0')));
 
     /// The zoom step a chord asks for, in every application (`ZOOM-004`,
     /// `ZOOM-005`). `Ctrl` with `=` or `+` zooms in, and with `-` zooms out.
@@ -1218,6 +1246,48 @@ mod tests {
             Some(StaticKey::<Commands>::new("t.file.export_pdf"))
         );
         assert_eq!(menu(FLAT).print(), None);
+    }
+
+    /// `CHROME-386`: Export splits after the three rows of the mockup, and
+    /// a menu of three rows or fewer keeps one group.
+    #[test]
+    fn the_export_rows_split_after_the_three_of_the_mockup() {
+        const fn row(command: &'static str) -> ExportRow {
+            ExportRow {
+                command: StaticKey::<Commands>::new(command),
+                label: words!("A (.a)", "A (.a)"),
+                glyph: ExportGlyph::Download,
+            }
+        }
+        const FIVE: &[ExportRow] = &[
+            row("t.file.export_a"),
+            row("t.file.export_b"),
+            row("t.file.export_c"),
+            row("t.file.export_d"),
+            row("t.file.export_e"),
+        ];
+        let ids = |rows: &[ExportRow]| rows.iter().map(|r| r.command.as_str()).collect::<Vec<_>>();
+        let menu = |exports| FileMenu {
+            import: StaticKey::<Commands>::new("t.file.import"),
+            exports,
+            palette_only: &[],
+        };
+        let five = menu(FIVE).export_groups();
+        assert_eq!(
+            ids(five.mockup),
+            ["t.file.export_a", "t.file.export_b", "t.file.export_c"]
+        );
+        assert_eq!(ids(five.others), ["t.file.export_d", "t.file.export_e"]);
+        let Some(three) = FIVE.get(..3) else {
+            return;
+        };
+        let three = menu(three).export_groups();
+        assert_eq!(three.mockup.len(), 3);
+        assert!(three.others.is_empty());
+        let Some(two) = FIVE.get(..2) else {
+            return;
+        };
+        assert_eq!(menu(two).export_groups().mockup.len(), 2);
     }
 
     /// `CHROME-152`: a command that inserts an object or arms a tool lives in

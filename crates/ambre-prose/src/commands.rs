@@ -862,7 +862,9 @@ pub const COMMANDS: &[Command] = &[
         id: FIT_WINDOW,
         title: FIT_WINDOW_TITLE,
         icon: None,
-        keybindings: &[],
+        // The owner ruled `Ctrl+Alt+0` on 2026-12-03. `Shift+1` types `!` on
+        // a page, so the board alone takes it (`CHROME-387`).
+        keybindings: &[ambre_commands::shared::FIT_CHORD],
         category: VIEW,
         home: Home::StatusBar,
         description: None,
@@ -901,6 +903,21 @@ mod tests {
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, and the palette
+    /// shows that chord. `Shift+1` stays a character of the page, and
+    /// `Ctrl+0` stays the reset to one.
+    #[test]
+    fn fit_to_window_answers_ctrl_alt_0() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let fit = ambre_commands::shared::FIT_CHORD;
+        assert_eq!(keymap.resolve(fit), Some(FIT_WINDOW));
+        let shift_1 = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new('1')));
+        assert_eq!(keymap.resolve(shift_1), None);
+        let row = ambre_commands::find(COMMANDS, FIT_WINDOW).map(Command::chord);
+        assert_eq!(row, Some(Some(fit)));
+        assert_eq!(fit.to_string(), "Ctrl+Alt+0");
     }
 
     /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file

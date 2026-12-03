@@ -120,6 +120,7 @@ still lives in each application's viewport (section 5).
 |---|---|
 | `Ctrl` with `=` or `-` | zoom in or out by one preset step (`ZOOM-004`) |
 | `Ctrl` with `0` | return to a hundred per cent (`ZOOM-005`) |
+| `Ctrl` with `Alt` and `0`, or `Shift` with `1` on a board | Fit to window (`ambre-spec-chrome.md`, `CHROME-387`) |
 | `Ctrl` with the wheel, a trackpad pinch | zoom about the pointer (`ZOOM-003`, `ZOOM-004`) |
 | a click on the zoom chip | the shared preset ladder opens, the current factor marked, then the fit commands of the application and a note naming its range (`ambre-spec-chrome.md`, `CHROME-271`) |
 | a zoom-to-selection command | frame the selection clear of the floating surfaces and clamp; an empty target does nothing (`ZOOM-007`, `ZOOM-011`) |

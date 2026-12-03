@@ -11,8 +11,8 @@
 use super::super::*;
 use ambre_bus::DocType;
 use ambre_chrome::commands::{
-    Command, ExportGlyph, FileMenu, FunctionKey, Home, Key, KeyBinding, KeyChar, ModifierKeys,
-    TitleWords, words,
+    Command, ExportGlyph, ExportRow, FileMenu, FunctionKey, Home, Key, KeyBinding, KeyChar,
+    ModifierKeys, TitleWords, words,
 };
 use ambre_core::{Commands, CssClasses, StaticKey};
 
@@ -113,13 +113,29 @@ fn export_icon(glyph: ExportGlyph) -> icondata::Icon {
 }
 
 /// The rows of the Export submenu: each names its format and its extension,
-/// and runs its command through the one command path (`CHROME-300`).
+/// and runs its command through the one command path (`CHROME-300`). The
+/// rows of the mockup come first, then a separator and the other formats
+/// (`CHROME-386`).
 fn export_rows(
     menu: &'static FileMenu,
     on_command: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
-    menu.exports
-        .iter()
+    let groups = menu.export_groups();
+    let sep = (!groups.others.is_empty())
+        .then(|| view! { <hr class="ambre-menu-sep ambre-export-sep" /> });
+    view! {
+        {export_group(groups.mockup, on_command)}
+        {sep}
+        {export_group(groups.others, on_command)}
+    }
+}
+
+/// One group of rows of the Export submenu.
+fn export_group(
+    rows: &'static [ExportRow],
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    rows.iter()
         .map(|row| {
             let id = row.command;
             view! {

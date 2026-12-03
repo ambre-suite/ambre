@@ -584,11 +584,11 @@ body {
     }
 }
 
-/* The properties of the document, while nothing is selected and the panel
-   is folded (`CHROME-268`). */
+/* The properties of the document, while nothing is selected, on a phone
+   alone (`CHROME-268`, `CHROME-378`). A desktop reaches the panel from its
+   rail, and shows no button (`CHROME-385`). */
 .ambre-doc-props {
     appearance: none;
-    display: grid;
     place-items: center;
     width: var(--control);
     height: var(--control);
@@ -606,15 +606,14 @@ body {
     color: var(--text);
 }
 
-/* Beside an open panel the button shows on a phone alone, as the mockup
-   draws it there (`CHROME-378`). */
-.ambre-doc-props.ambre-doc-props-open {
+/* Two classes, so the rule outranks the icon button that comes later. */
+.ambre-icon-button.ambre-doc-props {
     display: none;
 }
 
 @media (max-width: 599px) {
-    .ambre-doc-props.ambre-doc-props-open {
-        display: grid;
+    .ambre-icon-button.ambre-doc-props {
+        display: inline-grid;
     }
 }
 
@@ -3037,6 +3036,48 @@ body {
 
 .ambre-body > .ambre-ctx-panel[data-fold="rail"] {
     flex-basis: var(--ctx-rail-w);
+}
+
+/* From the tablet up, the context panel runs from the header to the foot of
+   the page, and the formula bar and the status bar end where it starts, as
+   the mockup draws them (`CHROME-384`). The body gives its box away, so the
+   content and the panel take tracks of the shell grid itself. The panel
+   keeps its side through the named columns (`CHROME-193`). */
+@media (min-width: 600px) {
+    .ambre-shell:has(> .ambre-body > .ambre-ctx-panel) {
+        grid-template-columns: [work-start] minmax(0, 1fr) [work-end panel-start] auto [panel-end];
+    }
+
+    .ambre-shell:has(> .ambre-body > .ambre-ctx-panel[data-side="left"]) {
+        grid-template-columns: [panel-start] auto [panel-end work-start] minmax(0, 1fr) [work-end];
+    }
+
+    .ambre-shell:has(> .ambre-body > .ambre-ctx-panel) > * {
+        grid-column: work;
+    }
+
+    .ambre-shell:has(> .ambre-body > .ambre-ctx-panel) > .ambre-header {
+        grid-column: 1 / -1;
+    }
+
+    .ambre-shell > .ambre-body:has(> .ambre-ctx-panel) {
+        display: contents;
+    }
+
+    .ambre-shell > .ambre-body:has(> .ambre-ctx-panel) > * {
+        grid-row: 4;
+        grid-column: work;
+    }
+
+    .ambre-shell > .ambre-body > .ambre-ctx-panel {
+        grid-row: 2 / -1;
+        grid-column: panel;
+        width: var(--ctx-panel-w);
+    }
+
+    .ambre-shell > .ambre-body > .ambre-ctx-panel[data-fold="rail"] {
+        width: var(--ctx-rail-w);
+    }
 }
 
 /* The edge that drags the width. A phone's sheet takes the full width, so
