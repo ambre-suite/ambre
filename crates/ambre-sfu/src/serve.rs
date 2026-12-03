@@ -197,7 +197,7 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
                         .map(Wire::Offer)
                 }
                 Signal::TakenOver => Some(Wire::Unshared),
-                Signal::ScreenEnded => Some(Wire::ScreenEnded),
+                Signal::ScreenEnded => Some(Wire::ShareStopped),
             };
             if let Some(wire) = wire {
                 let _ = session.signals.send(wire);
