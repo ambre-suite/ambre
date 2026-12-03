@@ -12,7 +12,7 @@
 // ============================================================================
 
 use ambre_commands::options::{Answers, Choices, OptionsAsk, Questions};
-use ambre_core::index::Pos;
+use ambre_core::index::{Len, Pos};
 use leptos::prelude::*;
 
 use crate::{ChoiceRow, ChoiceView, Dialog, Openness, Select};
@@ -75,9 +75,9 @@ pub fn OptionsDialog<C: 'static>(
                             .map(|words| ChoiceView::text(said(words)))
                             .collect();
                         let label = question.label;
-                        let selected = Signal::derive(move || {
-                            Some(row_of(answers.with(|a| a.pick(at))))
-                        });
+let rows = Len::<ChoiceRow>::of(choices.len());
+                        let selected =
+                            Signal::derive(move || row_of(answers.with(|a| a.pick(at)), rows));
                         let on_pick = Callback::new(move |row: Pos<ChoiceRow>| {
                             answers.update(|a| a.set(at, choice_of(row)));
                         });
@@ -129,13 +129,15 @@ fn OptionField(
     }
 }
 
-/// The row of a [`Select`] that shows `choice`: the lists count both from
-/// the first choice.
-fn row_of(choice: Pos<Choices>) -> Pos<ChoiceRow> {
-    Pos::<ChoiceRow>::from_usize(choice.to_usize())
+/// The row of a [`Select`] that shows `choice`: the list holds the choices
+/// of one question in their order, so the two axes count from one place.
+fn row_of(choice: Pos<Choices>, rows: Len<ChoiceRow>) -> Option<Pos<ChoiceRow>> {
+    rows.span()
+        .into_iter()
+        .find(|row| row.as_axis::<Choices>() == choice)
 }
 
 /// The choice a pick of `row` of a [`Select`] names.
 fn choice_of(row: Pos<ChoiceRow>) -> Pos<Choices> {
-    Pos::<Choices>::from_usize(row.to_usize())
+    row.as_axis()
 }
