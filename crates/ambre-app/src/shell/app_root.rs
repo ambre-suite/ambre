@@ -2159,7 +2159,17 @@ mod tests {
             .append_child(&container)
             .expect("appended");
         let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        // The queue to the Logic thread, whose far end the test reads: a row
+        // of New document asks it for the create (`BUS-047`).
+        let (to_logic, from_ui) = ambre_bus::conduit::local(ambre_core::Bounded::<
+            ambre_bus::conduit::ChannelSlots,
+        >::of::<8>());
+        let outbox = crate::outbox::ShellOutbox::new(to_logic);
         StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            provide_context(crate::creating::Creator {
+                to_logic: outbox,
+                toasts: ambre_chrome::Toasts::new(),
+            });
             view! {
                 <leptos_router::components::Router>
                     <HeaderTitle
@@ -2272,21 +2282,74 @@ mod tests {
         leptos::task::tick().await;
         assert!(query(".ambre-export-menu").is_none());
 
-        // A row of the booted kind opens a new document in place, at a fresh
-        // address of that kind.
+        // A row asks the Logic thread for a document of its kind and opens
+        // nothing yet (`BUS-047`).
         let window = web_sys::window().expect("a window");
         let history = window.history().expect("a history");
         let runner = window.location().href().expect("the runner address");
+        let runner_path = window.location().pathname().expect("a path");
         click(".ambre-new-row[data-kind=\"Prose\"]");
+        leptos::task::tick().await;
+        assert!(
+            matches!(
+                from_ui.try_recv(),
+                Ok(ambre_logic::app::LogicCommand::CreateDocument {
+                    doc_type: DocType::Prose
+                })
+            ),
+            "the row asks for a Prose document"
+        );
+        assert_eq!(
+            window.location().pathname().expect("a path"),
+            runner_path,
+            "nothing opens before the store holds the document"
+        );
+
+        // Once the store holds its first state, the switchboard opens the
+        // new document in place, at its address: the booted kind.
+        struct Nobody;
+        impl crate::switchboard::Roster for Nobody {
+            fn member_name(
+                &self,
+                _: Id<ambre_core::id::User>,
+            ) -> Option<ambre_core::Validated<ambre_core::DisplayName>> {
+                None
+            }
+            fn take_invite(
+                &self,
+                _: Id<ambre_core::id::User>,
+            ) -> Option<Id<ambre_core::id::Channel>> {
+                None
+            }
+        }
+        let created = Id::<Document>::mint();
+        let stored = ambre_logic::app::UiEvent::Created {
+            document_id: created,
+            doc_type: DocType::Prose,
+        };
+        let shown = crate::switchboard::Shown {
+            current: Some(document_id),
+            status: crate::ChromeStatus::default(),
+            keys: None,
+            account_form: crate::switchboard::AccountForm::Hidden,
+        };
+        let mut switchboard =
+            crate::switchboard::Switchboard::new(crate::switchboard::Page::Document);
+        for effect in switchboard.service(&stored, shown, &Nobody) {
+            if let crate::switchboard::Effect::OpenCreated {
+                doc_type,
+                document_id,
+            } = effect
+            {
+                crate::creating::created(doc_type, document_id);
+            }
+        }
         leptos::task::tick().await;
         let path = window.location().pathname().expect("a path");
         history
             .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
             .expect("the runner address back");
-        let prefix = crate::route::doc_path(DocType::Prose, document_id);
-        let prefix = prefix.rsplit_once('/').map_or("", |(p, _)| p).to_owned();
-        assert!(path.starts_with(&format!("{prefix}/")), "{path}");
-        assert!(!path.ends_with(&document_id.to_string()), "a new document");
+        assert_eq!(path, crate::route::doc_path(DocType::Prose, created));
         assert!(query("a.ambre-home").is_none(), "a row closes the menu");
         container.remove();
     }

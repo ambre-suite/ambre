@@ -20,6 +20,15 @@ use crate::outbox::ShellOutbox;
 /// How long the launcher waits for the first state of a new document.
 const CREATE_WAIT: TimeSpan<Ms> = TimeSpan::new(10_000);
 
+/// What a New document row needs to ask for a create: the launcher's outbox
+/// to the Logic thread, and the toasts that show a failure. The shell
+/// provides it beside its wiring, so a row reads these two alone.
+#[derive(Clone)]
+pub(crate) struct Creator {
+    pub(crate) to_logic: ShellOutbox,
+    pub(crate) toasts: Toasts,
+}
+
 /// The open a create waits to run, and the token of its wait.
 struct Waiting {
     open: Box<dyn FnOnce(DocType, Id<Document>)>,

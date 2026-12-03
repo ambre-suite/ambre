@@ -335,6 +335,10 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         // Provide the wiring via context rather than as a prop: `<Router>`'s
         // children must be `Fn` (re-runnable), so the children closure cannot
         // consume a moved `wiring`. `AppRoot` clones it back out of context.
+        provide_context(crate::creating::Creator {
+            to_logic: to_logic.clone(),
+            toasts,
+        });
         provide_context(Wiring {
             to_logic,
             theme_ctl,
