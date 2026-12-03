@@ -267,9 +267,7 @@ pub fn compile(root: &Path) -> Result<Compiled, Vec<String>> {
              the repository"
         )]);
     }
-    let driver = root
-        .join(DRIVER)
-        .join("target/release/ambre-primitives-driver");
+    let driver = driver_target(root, &manifest)?.join("release/ambre-primitives-driver");
     let sysroot = cargo_sysroot(root)?;
     let target =
         std::env::var_os("CARGO_TARGET_DIR").map_or_else(|| root.join("target"), PathBuf::from);
@@ -376,6 +374,44 @@ pub fn compile(root: &Path) -> Result<Compiled, Vec<String>> {
     } else {
         Err(errors)
     }
+}
+
+/// The target directory cargo built the driver into. Cargo answers it, asked
+/// as the build asks it, so the answer holds `CARGO_TARGET_DIR`, a relative
+/// value of it and a `build.target-dir` key as the build read them.
+fn driver_target(root: &Path, manifest: &Path) -> Result<PathBuf, Vec<String>> {
+    let output = cargo(root)
+        .args(["-Z", "unstable-options", "-C", "/"])
+        .args([
+            "metadata",
+            "--format-version",
+            "1",
+            "--no-deps",
+            "--manifest-path",
+        ])
+        .arg(manifest)
+        .output()
+        .map_err(|e| vec![format!("cannot run cargo metadata on {DRIVER}: {e}")])?;
+    let target = output
+        .status
+        .success()
+        .then(|| target_directory(&String::from_utf8_lossy(&output.stdout)))
+        .flatten();
+    target.ok_or_else(|| {
+        vec![format!(
+            "cargo metadata names no target directory for {DRIVER}, so the gate cannot find \
+             the driver it built, and fails closed"
+        )]
+    })
+}
+
+/// The `target_directory` of the JSON `cargo metadata` prints.
+fn target_directory(metadata: &str) -> Option<PathBuf> {
+    serde_json::from_str::<serde_json::Value>(metadata)
+        .ok()?
+        .get("target_directory")?
+        .as_str()
+        .map(PathBuf::from)
 }
 
 /// The sysroot of the pinned toolchain, whose `lib` holds the `rustc_driver`

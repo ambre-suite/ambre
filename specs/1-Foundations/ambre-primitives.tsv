@@ -3702,8 +3702,10 @@ ambre-primitives | src/run.rs | crate::run | compile_line() | ret | Result<Optio
 ambre-primitives | src/run.rs | crate::run | compile_line(line) | param | &str	generic	a line of the justfile, parsed at once
 ambre-primitives | src/run.rs | crate::run | compiles() | ret | Result<Vec<Compile>,Vec<String>>	free-text	the parsed lines, or error messages printed to the terminal
 ambre-primitives | src/run.rs | crate::run | compiles(justfile) | param | &str	generic	the text of the justfile, parsed at once
+ambre-primitives | src/run.rs | crate::run | driver_target() | ret | Result<PathBuf,Vec<String>>	free-text	the errors of the driver lookup, each a message
 ambre-primitives | src/run.rs | crate::run | error_text() | ret | Option<String>	free-text	a compiler error printed to the terminal
 ambre-primitives | src/run.rs | crate::run | error_text(message) | param | &str	generic	a line of JSON cargo prints, parsed at once
+ambre-primitives | src/run.rs | crate::run | target_directory(metadata) | param | &str	generic	the JSON cargo metadata prints, parsed at once
 ambre-primitives | src/unwraps.rs | crate::unwraps | HEADER | const | &str	generic	the header line the parser matches back against the file: part of the codec of the allowlist
 ambre-primitives | src/unwraps.rs | crate::unwraps | Judgement.problems | field | Vec<String>	free-text	error messages printed to the terminal
 ambre-primitives | src/unwraps.rs | crate::unwraps | SiteCount.0 | field | usize	newtype-inner	the inside of SiteCount, or its constructor

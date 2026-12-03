@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::{compiles, forget_workspace_units, unit_stem};
+use super::{compiles, forget_workspace_units, target_directory, unit_stem};
 
 /// A `justfile` with the two lint recipes.
 fn justfile(lint: &str, wasm: &str) -> String {
@@ -134,4 +134,21 @@ fn the_fingerprint_of_a_workspace_unit_goes_in_both_layouts() {
         "a dependency lost its fingerprint"
     );
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_driver_is_found_in_the_target_directory_cargo_names() {
+    let metadata = r#"{"packages":[],"target_directory":"/shared/target","version":1}"#;
+    assert_eq!(
+        target_directory(metadata).as_deref(),
+        Some(Path::new("/shared/target"))
+    );
+    for refused in [
+        "",
+        "not json",
+        r#"{"packages":[]}"#,
+        r#"{"target_directory":7}"#,
+    ] {
+        assert_eq!(target_directory(refused), None, "{refused}");
+    }
 }
