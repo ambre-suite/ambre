@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-210` | `OBS` | A size, font or colour mark MUST reach the glyphs of the text it covers. | this spec section 2 | `ambre_prose::logic::marks::tests::a_size_or_font_mark_reaches_the_glyphs`; `ambre_prose::view::paint::tests::a_colour_mark_draws_its_glyphs_and_their_line_in_its_colour` | none | verified |
 | `PROSE-UI-280` | `OBS` | A highlight mark MUST be drawn under the glyphs of the text it covers, and on screen under the local selection too. | this spec section 2 | `ambre_prose::view::paint::tests::a_highlight_mark_goes_under_the_selection_and_the_glyphs`; `ambre_belt::prose::tests::a_highlight_picked_in_the_panel_reaches_the_screen` -- a green picked in the panel shows left of the caret | none | verified |
 | `PROSE-UI-283` | `OBS` | A table cell fill MUST be drawn under the glyphs the cell holds, and on screen under the local selection too. | this spec section 2 | `ambre_prose::view::paint::tests::a_cell_fill_goes_under_the_selection_and_a_print_still_fills_it` | none | verified |
-| `PROSE-UI-285` | `OBS` | A new document MUST set its body in Noto Serif at 11 points with 12 CSS pixels after each paragraph, and its headings in Noto Sans. | `chrome-audit-2026-12-01.md section 10`; `PROSE-UI-261`; `PROSE-UI-266`; `PROSE-038` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the two fonts, 9 points after the first paragraph and after the one a split makes, and no undo retracts them; `ambre_logic::dispatch::tests::a_created_prose_document_takes_the_serif_body_once` -- a created document is seeded once as its first edit, and an opened one is not | none | verified |
+| `PROSE-UI-285` | `OBS` | A new document MUST set its body in Noto Serif at 11 points with 12 CSS pixels after each paragraph, and its headings in Noto Sans. | `chrome-audit-2026-12-01.md section 10`; `PROSE-UI-261`; `PROSE-UI-266`; `PROSE-038` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the two fonts, 9 points after the first paragraph and after the one a split makes, and no undo retracts them; `ambre_prose::logic::selection::tests::a_written_document_takes_no_seed` -- a document someone wrote keeps its defaults; `ambre_logic::dispatch::tests::a_ready_prose_document_no_one_wrote_takes_the_serif_body` -- a document no one wrote is seeded once it is ready for a writer, a written one and one ready for a viewer are not | none | verified |
 | `PROSE-UI-286` | `OBS` | The page serif MUST be fetched from `/fonts/` apart from the boot faces, and a run set in it MUST shape on the sans until it arrives, then be laid out again on it. | `chrome-audit-2026-12-01.md section 10`; `ambre-spec-budgets.md section 6`, the page serif; `PROSE-111`; `CANVAS-051` | `ambre_canvas::fonts::tests::the_page_serif_is_required_once_and_fetched_outside_the_boot` -- the three files, one fetch, no boot face; `ambre_draw::text::fallback_tests::the_page_serif_shapes_on_the_sans_until_its_face_arrives` -- the sans stands in, then the serif draws Latin and Greek reaches the sans; `ambre_prose::layout::reflow::convergence::the_page_serif_is_missing_until_it_arrives_then_lays_the_page_out_again` -- the layout names the face missing, and its arrival re-shapes the page | none | verified |
 | `PROSE-UI-287` | `OBS` | A heading MUST be measured at the size of its level, the size the cascade draws it at. | `chrome-audit-2026-12-01.md section 4`; `PROSE-FEAT-311` | `ambre_prose::logic::derived::tests::a_heading_is_measured_at_the_size_of_its_level` -- a level-two heading lays out one and a half times as tall as the same words in a paragraph | none | verified |
 | `PROSE-UI-288` | `OBS` | On screen, each sheet MUST show the content box its margins leave as a dashed outline in the accent, and a print MUST NOT carry it. | `chrome-audit-2026-12-01.md section 4` | `ambre_prose::view::paint::tests::each_sheet_shows_its_margins_as_a_dashed_box` -- dashes of 4 pixels on the content box; `ambre_prose::view::paint::tests::every_colour_comes_from_the_palette_or_a_peer` -- the outline reads the accent | none | verified |
@@ -242,11 +242,14 @@ asks for it on the first frame of a Prose page, and the fetch latches. A run in 
 on the sans until the face arrives. The layout names the face missing, as it names a script, so
 the arrival lays the page out again (`PROSE-UI-286`, `PROSE-111`).
 
-**A new document opens on the face of the mockup.** The Logic thread writes its defaults as the
-first edit of its creator, never through the scaffold, so no schema version moves. The body takes
+**A new document opens on the face of the mockup.** Once a document no one wrote is ready for a
+writer, the Logic thread writes its defaults as an ordinary edit. The scaffold holds none of them,
+so no schema version moves, and a document someone wrote keeps its own. The body takes
 Noto Serif, the headings Noto Sans, each body paragraph 12 CSS pixels after it and each margin
-2.5 cm (`PROSE-UI-285`, `PROSE-UI-384`). The write is the opening of the document, so no undo
-retracts it. A split carries the space to the next paragraph (`PROSE-038`). A file that replaces
+2.5 cm (`PROSE-UI-285`, `PROSE-UI-384`).
+
+The write is the opening of the document, so no undo retracts it. A split carries the space to
+the next paragraph (`PROSE-038`). A file that replaces
 the empty paragraph takes its paragraph style, so an imported letter keeps the space
 (`PROSE-UI-383`).
 
