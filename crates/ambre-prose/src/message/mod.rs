@@ -1661,8 +1661,8 @@ pub enum ProseCommand {
     SetDefaultFont {
         font: DefaultFont,
     },
-    /// Write the defaults of a new document, once, as the first edit of its
-    /// creator (`PROSE-UI-285`, `PROSE-UI-384`). The body takes Noto Serif
+    /// Write the defaults of a new document, in a document no one wrote yet
+    /// (`PROSE-UI-285`, `PROSE-UI-384`). Elsewhere it writes nothing. The body takes Noto Serif
     /// with 12 CSS pixels after each paragraph, and the headings Noto Sans.
     /// The margins read 2.5 cm. An undo never retracts it.
     SeedNewDocument,

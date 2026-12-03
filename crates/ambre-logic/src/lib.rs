@@ -1036,9 +1036,6 @@ struct LogicState {
     /// The locale each document this reader created waits to be seeded with,
     /// until it opens (`LOCALE-019`).
     locale_seeds: HashMap<Id<Document>, ambre_client_core::DocumentLocale>,
-    /// The documents this reader created that wait for the text defaults of
-    /// a new document, until they open (the Prose page rendering spec).
-    default_seeds: std::collections::HashSet<Id<Document>>,
     /// Base fonts for PDF export (`toile-pdf-export`), seeded once by
     /// [`LogicCommand::LoadFonts`]. `None` until the Main thread's boot-time
     /// fetch lands; a fresh `FontContext` here would have zero faces and emit no
@@ -1154,7 +1151,6 @@ impl LogicState {
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
             locale_seeds: HashMap::new(),
-            default_seeds: std::collections::HashSet::new(),
             export_cx: None,
             converters: converting::Converters::default(),
             offload: converter_thread::Offload::default(),

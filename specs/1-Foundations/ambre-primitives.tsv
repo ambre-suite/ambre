@@ -1867,6 +1867,7 @@ ambre-prose | src/logic/notes.rs | crate::logic::notes | OwnedAnchor<'_>::stored
 ambre-prose | src/logic/notes.rs | crate::logic::notes | ProseState::write_note(text) | param | &str	free-text	the body of a new footnote, written into its own block
 ambre-prose | src/logic/notes.rs | crate::logic::notes | write_note_block(text) | param | &str	free-text	the body of a new footnote, the text of the root paragraph that holds it
 ambre-prose | src/logic/presence.rs | crate::logic::presence | ProseState::is_live() | ret | bool	generic	whether a session of a user is open on this document, as far as this peer knows
+ambre-prose | src/logic/selection.rs | crate::logic::selection | ProseState::is_untouched() | ret | bool	generic	predicate: whether no one wrote the document yet
 ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::is_suggesting() | ret | bool	generic	whether this session is in suggestion mode
 ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::suggest_insert(text) | param | &str	free-text	the user text a suggested insertion types; its position is a DocOffset and its length a DocCount
 ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | passes_while_suggesting() | ret | bool	generic	whether suggestion mode lets a command through as it is
