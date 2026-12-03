@@ -15,10 +15,11 @@
 > search excerpts alone, because the network refused their hosts. This version reads their own
 > pages. Section 8 lists the hosts that still refused.
 >
-> Four rulings of the owner, of 2026-12-03, came after this version and are recorded in it. A Prose
+> Five rulings of the owner, of 2026-12-03, came after this version and are recorded in it. A Prose
 > caret shows the formatting, and the second ruling refines the first: a folded Page section closes
 > the panel of the caret (sections 6.1 and 7). The form of each control follows four rules
-> (section 6.6). The fourth ruling amends rule 4 and frames the action rows (section 6.6).
+> (section 6.6). The fourth ruling amends rule 4. The fifth replaces its framed rows with one
+> button system (section 6.6).
 
 ## 1. METHOD
 
@@ -533,21 +534,37 @@ of text in a lone action follows the same form: its icon leads the label.
 
 The first application of rule 4 removed these icons by mistake. The proposal shows them again.
 
-**Action rows read as buttons without hover (ruling of the owner, 2026-12-03).** The first rows
-had no border, and a background on hover only. Beside the bordered controls (segmented groups,
-dropdowns, fields), they read as labels. So the action rows of one section form one framed list.
+**One button system (ruling of the owner, 2026-12-03).** This ruling replaces the framed list of
+an earlier ruling of the same day. That ruling drew the action rows of one section as one framed
+list, with a divider between rows and the chord in each row. A text action is now the same
+component as an icon button of the panel, with a label.
 
-* The list has a border of 1 px in the line colour, the radius of the panel controls, and a
-  hairline divider between rows.
-* Each row holds the icon (16 px, muted colour), then the label, then the chord, faint and
-  right-aligned.
-* Each row has a hover background, a pressed state and a visible focus ring for the keyboard.
-* The colours come from the theme tokens, so the list holds in the light and the dark theme.
+* The text action has the border, the radius, the background and the height of an icon button.
+  It has the same hover, pressed and focus states.
+* The text action holds the icon of its command (16 px), then the label.
+* The width of each button fits its content. The buttons of a section wrap in a flow,
+  left-aligned, with a gap of 6 px in both directions. No frame and no divider joins them.
+* The button holds no chord. The chord shows in the tooltip, in the context menu and in the
+  palette.
+* On a phone, the button is at least 44 px high, so the finger has a touch target.
 
-iOS settings and the Keynote inspector group their rows the same way. The frame applies to the
-text action rows: Prose Actions and Suggestion, the Trame Rows and columns and Sort and filter,
-and the Toile Duplicate, Group and Edit the text. The entries of the Merge menu take their icons.
-The icon-only controls do not change.
+The ruling covers the same rows as the framed list: Prose Actions and Suggestion, the Trame Rows
+and columns and Sort and filter, and the Toile Duplicate, Group and Edit the text. The entries of
+the Merge menu keep the menu style, as they are menu items. The Toile frames list does not change.
+
+| Reason | Source |
+| :--- | :--- |
+| The panel has one button grammar. A text action differs from an icon button by its label only | ruling of the owner |
+| Separate buttons read as objects. Rows that touch read as a list | ruling of the owner |
+| A chord belongs to a menu and a tooltip, not to an inspector button | the owner's reading of Keynote (section 4.7), Figma (section 4.12) and the PowerPoint Format pane (section 4.3) |
+| A width that fits the content reads as a button. A row of the full width reads as a list entry | ruling of the owner |
+| A chord means nothing on touch | a touch screen takes taps, not chords, as it shows no tooltip (table below) |
+
+**Fallback.** The labels of Trame Rows and columns have uneven lengths, so their flow has a ragged
+right edge. If that edge looks disorderly, the six buttons take a grid of two columns of equal
+width. Keynote draws its Forward and Backward buttons that way.
+
+The reasons below hold for the amendment of rule 4 and for the border of each button.
 
 | Reason | Source |
 | :--- | :--- |
@@ -577,8 +594,8 @@ clause gives Delete and Lock their icons back.
 | Prose: bold, italic, underline, strikethrough, inline code | 1 | already icons; the Text group gives the context |
 | Prose: text colour, highlight | 2, 1 | the swatches preview the colour; the highlighter is a convention |
 | Prose: alignment, lists, indent steps | 1 | examples of the ruling |
-| Prose: Accept, Reject | 4: text with its icon | the two differ only by a direction. The check and the cross lead the labels (amendment) |
-| Prose: link, comment, clear formatting (Actions) | lone action: text with its icon | none of the three icons is universal. The text keeps the chord in view |
+| Prose: Accept, Reject | 4: text button with its icon | the two differ only by a direction. The check and the cross lead the labels (amendment) |
+| Prose: link, comment, clear formatting (Actions) | lone action: text button with its icon | none of the three icons is universal. The tooltip shows the chord (one button system) |
 | Prose and Trame: page orientation | 1 | portrait and landscape, a segmented control (ruling) |
 | Prose: page format, default styles | 3 | named sizes and fonts |
 | Trame: number format | 1 and 3 | the Sheets pattern: currency, percent, fewer and more decimals, then one dropdown of every format (ruling) |
@@ -590,18 +607,18 @@ clause gives Delete and Lock their icons back.
 | Trame: text wrapping | 2 | one icon button opens three choices, overflow, wrap and clip, each with its preview, as in Sheets (ruling). It replaces the icon and text chip |
 | Trame: merge | 1 | an icon-only split button: arrows converging into a box. A click merges (ruling) |
 | Trame: merge horizontally, merge vertically, unmerge | 4: text with its icon | the menu of the split button: the three differ by a direction |
-| Trame: rows and columns | 4: text with its icon | above or below, left or right (ruling) |
-| Trame: sort A to Z, sort Z to A, filter, clear the filter | 4: text with its icon | each pair differs only by a direction |
+| Trame: rows and columns | 4: text button with its icon | above or below, left or right (ruling). The fallback is a grid of two equal columns |
+| Trame: sort A to Z, sort Z to A, filter, clear the filter | 4: text button with its icon | each pair differs only by a direction |
 | Trame: freeze, paper, print margins | 3 | numbers and named sizes |
 | Toile: fill, stroke colour, board background | 2 | swatches preview the colour |
 | Toile: board grid | 2 | dots or lines are visual. The dropdown gains a preview of the grid |
 | Toile: snap | 3 | a named state |
 | Toile: text font; text colour and style | 3; 2 and 1 | as in Trame |
-| Toile: Edit the text | lone action: text with its icon | no universal icon. The chord Enter stays in view |
+| Toile: Edit the text | lone action: text button with its icon | no universal icon. The tooltip shows the chord Enter (one button system) |
 | Toile: align, distribute | 1 | conventions; the Align group gives the context |
 | Toile: bring to front, bring forward, send backward, send to back | 1 | four stacked-layer icons in a segmented control, in that order (ruling). A filled square marks the element |
 | Toile: delete, lock | lone action: icon | the trash can and the padlock are universal (ruling). Each has a tooltip and an `aria-label` |
-| Toile: duplicate, group | lone action: text with its icon | no universal icon. Keynote names these buttons in text |
+| Toile: duplicate, group | lone action: text button with its icon | no universal icon. Keynote names these buttons in text |
 | Number fields: margins, indents, stroke width, corners, opacity, position, rotation | none | a field takes a number, not a choice |
 | Toile: frames list | none | entries of a list, not controls. The square marks a frame |
 
