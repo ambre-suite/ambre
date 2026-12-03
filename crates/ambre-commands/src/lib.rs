@@ -336,6 +336,19 @@ pub struct FileMenu {
     pub palette_only: &'static [StaticKey<Commands>],
 }
 
+impl FileMenu {
+    /// The command Print runs: the first row of Export that shows a printer,
+    /// the paged file of the application (`CHROME-505`). `None` for an
+    /// application that exports no paged file.
+    #[must_use]
+    pub fn print(&self) -> Option<StaticKey<Commands>> {
+        self.exports
+            .iter()
+            .find(|row| row.glyph == ExportGlyph::Print)
+            .map(|row| row.command)
+    }
+}
+
 /// A defect of a [`FileMenu`] against the table of its application.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FileMenuDefect {
@@ -1175,6 +1188,36 @@ mod tests {
                 FileMenuDefect::NoExtension(csv, Locale::Fr),
             ]
         );
+    }
+
+    /// `CHROME-505`: Print runs the first row of Export that shows a
+    /// printer, and a menu with no paged file has no Print.
+    #[test]
+    fn print_runs_the_first_paged_row_of_export() {
+        const fn row(command: &'static str, glyph: ExportGlyph) -> ExportRow {
+            ExportRow {
+                command: StaticKey::<Commands>::new(command),
+                label: words!("A (.a)", "A (.a)"),
+                glyph,
+            }
+        }
+        const PAGED: &[ExportRow] = &[
+            row("t.file.export_png", ExportGlyph::Image),
+            row("t.file.export_pdf", ExportGlyph::Print),
+            row("t.file.export_selection_pdf", ExportGlyph::Print),
+        ];
+        const FLAT: &[ExportRow] = &[row("t.file.export_csv", ExportGlyph::Download)];
+        let import = StaticKey::<Commands>::new("t.file.import");
+        let menu = |exports| FileMenu {
+            import,
+            exports,
+            palette_only: &[],
+        };
+        assert_eq!(
+            menu(PAGED).print(),
+            Some(StaticKey::<Commands>::new("t.file.export_pdf"))
+        );
+        assert_eq!(menu(FLAT).print(), None);
     }
 
     /// `CHROME-152`: a command that inserts an object or arms a tool lives in

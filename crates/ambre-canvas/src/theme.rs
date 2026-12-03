@@ -749,6 +749,56 @@ mod stylesheet_tests {
         }
     }
 
+    /// `CHROME-509`: an entry of a header menu or of the context menu lights
+    /// under the pointer or the keys, never on a bare focus. A menu that a
+    /// press of the pointer opens moves the focus to its first entry, and the
+    /// mockup lights none.
+    #[test]
+    fn a_menu_entry_lights_under_the_keys_and_never_on_a_bare_focus() {
+        let css = uncommented(SHELL_CSS);
+        for entry in [".ambre-menu-item", ".ambre-ctx-item", ".ambre-ctx-disabled"] {
+            let bare = format!("{entry}:focus");
+            let lit: Vec<&str> = css
+                .match_indices(&bare)
+                .map(|(at, _)| &css[at + bare.len()..])
+                .filter(|after| !after.starts_with("-visible"))
+                .collect();
+            assert!(lit.is_empty(), "`{bare}` lights an entry on a bare focus");
+            assert!(
+                css.contains(&format!("{entry}:focus-visible")),
+                "`{entry}` lights under the keys"
+            );
+        }
+    }
+
+    /// `CHROME-512`: the command palette takes the width of the mockup. It
+    /// lies as far from the top as the mockup's scrim pads it. Its scrim
+    /// blurs nothing, and its token holds the mockup's colour in both themes.
+    #[test]
+    fn the_palette_takes_the_width_place_and_scrim_of_the_mockup() {
+        let mockup = mockup_style();
+        let width = value_of(&rule_body(&mockup, ".palette"), "width").map(str::to_owned);
+        let top = value_of(&rule_body(&mockup, ".scrim"), "padding-top").map(str::to_owned);
+        let scrim = value_of(&rule_body(&mockup, ".scrim"), "background").map(str::to_owned);
+        let modal = rule_body(SHELL_CSS, ".ambre-dialog.ambre-palette-modal");
+        assert_eq!(value_of(&modal, "top").map(str::to_owned), top);
+        let width = width.expect("the mockup sizes the palette");
+        assert!(
+            value_of(&modal, "width").is_some_and(|w| w.starts_with(&format!("min({width},"))),
+            "the palette is {width} wide"
+        );
+        let backdrop = rule_body(SHELL_CSS, ".ambre-dialog.ambre-palette-modal::backdrop");
+        assert_eq!(value_of(&backdrop, "background"), Some("var(--scrim-soft)"));
+        assert_eq!(value_of(&backdrop, "backdrop-filter"), Some("none"));
+        for selector in [":root", ":root[data-theme=\"dark\"]"] {
+            let have = value_of(&rule_body(THEME_CSS, selector), "--scrim-soft").map(str::to_owned);
+            assert_eq!(
+                have, scrim,
+                "`{selector}` --scrim-soft against the mockup scrim"
+            );
+        }
+    }
+
     /// `UI-THREAD-071`: the body and the shell set the body size, and the
     /// mockup sets its body text at that size.
     #[test]

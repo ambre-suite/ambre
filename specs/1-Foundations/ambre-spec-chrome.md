@@ -37,6 +37,7 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-282` | `OBS` | The tag of each home region MUST take the colour the shared chrome mockup gives that region, in both themes. | this spec section 2; `CHROME-281`; `ambre-spec-design-tokens.md` | `ambre_canvas::theme::stylesheet_tests::each_palette_tag_takes_the_mockup_colour_of_its_region` -- each tag rule reads its token, and the generated token holds the mockup value in the light and dark blocks; `ambre_chrome::palette::tests::each_home_region_names_its_own_tag` -- no two regions share a tag | none | verified |
 | `CHROME-283` | `OBS` | The palette MUST end on a foot that names the navigation keys and what the tag says. | this spec section 2; `CHROME-114` | `ambre_chrome::chrome_ui::palette_foot_names_the_keys_and_the_tag` -- wasm tier, the four keys and the three verbs of the foot, and its note on the tag | none | verified |
 | `CHROME-284` | `OBS` | A palette query that answers no row MUST show a line that says so. | this spec section 2; `CHROME-008` | `ambre_chrome::chrome_ui::a_palette_query_that_answers_nothing_says_so` -- wasm tier, no line on an opened palette, and the line that names the query once it answers nothing | none | verified |
+| `CHROME-512` | `OBS` | On a desktop, the palette MUST be 560 CSS pixels wide, 70 pixels below the top of the window, over a scrim that darkens the page and blurs nothing. | this spec section 2; `CHROME-008` | `ambre_canvas::theme::stylesheet_tests::the_palette_takes_the_width_place_and_scrim_of_the_mockup` -- the width and the top of the palette rule against the `.palette` and `.scrim` rules of the mockup, a backdrop with no filter, and the soft scrim token at the mockup's colour in both themes | none | verified |
 | `CHROME-199` | `INV` | Each application MUST lay out only the optional rows it declares, and an absent row MUST render no element. | this spec section 2 | `ambre_chrome::chrome_ui::an_absent_row_renders_no_element_and_a_shown_row_keeps_its_content` -- wasm tier, a formula bar, a tab strip and a command bar marked absent leave no element; `ambre_app::shell::app_root::tests::the_formula_bar_is_trames_alone_and_no_page_has_a_command_bar` -- the rows each application declares | none | verified |
 | `CHROME-200` | `INV` | A bar of the chrome MUST NOT cover the header. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::no_fixed_surface_covers_the_header` -- every fixed surface of the shell sheet that sets its top sits under the header or is centred, and the tooltip anchor of the command bar leaves its floating menu fixed | none | verified |
 | `CHROME-201` | `INV` | Every surface of the chrome MUST render in the chrome family, a surface mounted outside the shell included. | this spec section 2 | `ambre_canvas::theme::stylesheet_tests::every_family_the_chrome_names_is_the_chrome_family_or_a_monospace_one` -- the body carries the chrome family, and no declaration names a family the page does not load | none | verified |
@@ -132,7 +133,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 57 `verified`, 5 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 56 `verified`, 6 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -262,6 +263,9 @@ its home region as a tag (`CHROME-281`), and the application resolves the glyph.
 colours its tag as the mockup does (`CHROME-282`). A foot
 names the navigation keys and what the tag says (`CHROME-283`). A query that answers nothing says
 so (`CHROME-284`).
+
+The palette lies high and narrow, as the mockup draws it (`CHROME-512`). Its scrim darkens the page
+without a blur, and it is lighter than the scrim of a dialog.
 
 ---
 

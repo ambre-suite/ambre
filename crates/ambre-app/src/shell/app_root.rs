@@ -344,7 +344,7 @@ fn ShellHeader(
         },
     );
     view! {
-        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) />
+        <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
         <SyncBadge status=chrome_status.into() />
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
@@ -377,10 +377,12 @@ fn ShellHeader(
                 }}
             >
                 // The name and the address, then Settings, the theme with its
-                // value, and Sign out (`CHROME-309`). The address is still to
-                // reach the page (`CHROME-310`).
+                // value, and Sign out (`CHROME-309`). The address is the one
+                // the member list of the open document holds for this user
+                // (`CHROME-310`).
                 <div class="ambre-menu-who">
                     <b>{move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())}</b>
+                    {move || members.with(|list| own_address(list, me.get())).map(|address| view! { <small class="ambre-menu-address">{address.as_str().to_owned()}</small> })}
                 </div>
                 <hr class="ambre-menu-sep" />
                 <button
@@ -413,6 +415,16 @@ fn ShellHeader(
             </ambre_chrome::HeaderMenu>
         </div>
     }
+}
+
+/// The address of the user `me` in the member list of the open document
+/// (`CHROME-310`). `None` until the list names the user.
+fn own_address(members: &[MemberInfo], me: Option<Id<User>>) -> Option<ambre_core::Email> {
+    let me = me?;
+    members
+        .iter()
+        .find(|m| m.user_id == me)
+        .map(|m| m.email.clone())
 }
 
 /// The optional rows of the shell each application lays out (`CHROME-199`).
@@ -496,8 +508,16 @@ pub(crate) fn HeaderTitle(
     /// the entries of the shared chrome mockup (`CHROME-296`).
     #[prop(optional_no_strip)]
     file_menu: Option<&'static ambre_chrome::commands::FileMenu>,
+    /// The application the page booted, which a new document of another kind
+    /// leaves (`CHROME-504`). Prose by default.
+    #[prop(optional)]
+    booted: Option<DocType>,
 ) -> impl IntoView {
     let skip = palette.map(|c| c.id);
+    let booted = booted.unwrap_or(DocType::Prose);
+    // The list of the keyboard shortcuts outlives the menu that opens it
+    // (`CHROME-507`).
+    let shortcuts_open = RwSignal::new(ambre_chrome::Openness::Closed);
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
     let navigate = leptos_router::hooks::use_navigate();
     let go_home = Callback::new(move |ev: web_sys::MouseEvent| {
@@ -526,7 +546,9 @@ pub(crate) fn HeaderTitle(
                         palette=palette
                         on_command=on_command
                         about_open=about_open
+                        shortcuts_open=shortcuts_open
                         go_home=go_home
+                        booted=booted
                     />
                 }
                 .into_any(),
@@ -569,6 +591,7 @@ pub(crate) fn HeaderTitle(
                 .into_any(),
             }}
         </ambre_chrome::HeaderMenu>
+        {file_menu.map(|_| view! { <super::header::ShortcutsDialog open=shortcuts_open table=table /> })}
         {move || current_doc.get().map(|document_id| view! { <DocNameField docs=docs document_id=document_id on_rename=on_rename toasts=toasts /> })}
     }
 }
@@ -608,6 +631,10 @@ fn HeaderPeers(
             }
             _ => Vec::new(),
         });
+        // The order of their names, as the mockup reads them, whatever order
+        // the sessions opened in (`CHROME-510`).
+        let mut shown = shown;
+        shown.sort_by_cached_key(|(_, name)| name.to_lowercase());
         (!shown.is_empty()).then(|| {
             let names: Vec<&str> = shown.iter().map(|(_, name)| name.as_str()).collect();
             let title = format!(
@@ -632,8 +659,10 @@ fn HeaderPeers(
 
 /// The button that opens the properties of the document, while nothing is
 /// selected and the context panel is folded to its rail (`CHROME-268`). It
-/// opens the panel, which shows the document when nothing is selected. No
-/// width decides it, so a wider window only adds (`CHROME-031`).
+/// opens the panel, which shows the document when nothing is selected. A
+/// phone keeps it beside an open panel too, as the mockup draws it
+/// (`CHROME-514`). The stylesheet shows that state below the tablet width
+/// alone.
 #[component]
 fn DocProperties(
     selection: Signal<ambre_chrome::Selection>,
@@ -641,17 +670,19 @@ fn DocProperties(
     current_doc: RwSignal<Option<Id<Document>>>,
 ) -> impl IntoView {
     let shown = move || {
-        current_doc.with(Option::is_some)
-            && selection.get() == ambre_chrome::Selection::Empty
-            && fold.get() == ambre_chrome::Fold::Rail
+        current_doc.with(Option::is_some) && selection.get() == ambre_chrome::Selection::Empty
     };
     move || {
+        let class = match fold.get() {
+            ambre_chrome::Fold::Rail => "ambre-doc-props",
+            ambre_chrome::Fold::Open => "ambre-doc-props ambre-doc-props-open",
+        };
         shown().then(|| {
             view! {
                 <ambre_chrome::IconButton
                     icon=icondata::LuSlidersVertical
                     label=Signal::stored(ambre_chrome::commands::tr!("Document properties", "Propri\u{e9}t\u{e9}s du document").to_owned())
-                    class="ambre-doc-props"
+                    class=class
                     look=ambre_chrome::IconLook::Ghost
                     on_press=Callback::new(move |()| fold.set(ambre_chrome::Fold::Open))
                 />
@@ -1998,17 +2029,19 @@ mod tests {
                 .all(|e| e.query_selector("svg").ok().flatten().is_some()),
             "an icon per entry"
         );
-        for still in [1, 4, 5, 6, 8] {
+        // Version history alone is still to build (`CHROME-305`,
+        // `CHROME-515`).
+        for (k, entry) in entries.iter().enumerate() {
             assert_eq!(
-                entries[still].get_attribute("aria-disabled").as_deref(),
-                Some("true"),
+                entry.get_attribute("aria-disabled").as_deref() == Some("true"),
+                k == 5,
                 "{}",
-                kinds[still]
+                kinds[k]
             );
         }
 
         // An entry still to build runs nothing.
-        click(".ambre-menu-print");
+        click(".ambre-menu-history");
         leptos::task::tick().await;
         assert_eq!(ran.get_untracked(), None);
 
@@ -2091,6 +2124,167 @@ mod tests {
             button.is_connected(),
             "the page did not reload (`CHROME-205`)"
         );
+        container.remove();
+    }
+
+    /// New document, Print, Rename and Keyboard shortcuts each run their
+    /// command from the Ambre menu (`CHROME-308`). New document opens one
+    /// row per kind the launcher creates, and a row opens a new document of
+    /// that kind (`CHROME-504`). Print runs the paged export
+    /// (`CHROME-505`). Rename puts the keys in the name, its text selected
+    /// (`CHROME-506`). Keyboard shortcuts lists each chorded command of the
+    /// table with its chords (`CHROME-507`).
+    #[wasm_bindgen_test]
+    async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
+        use wasm_bindgen::JsCast as _;
+        let document_id = Id::<Document>::mint();
+        let docs = RwSignal::new(vec![crate::landing::DocItem {
+            document_id,
+            doc_type: DocType::Prose,
+            name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
+            updated_at: None,
+            member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        }]);
+        let current_doc = RwSignal::new(Some(document_id));
+        let ran = RwSignal::new(None::<StaticKey<Commands>>);
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a document");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            view! {
+                <leptos_router::components::Router>
+                    <HeaderTitle
+                        docs=docs
+                        current_doc=current_doc
+                        palette=palette_command(DocType::Prose)
+                        table=ambre_prose::commands::COMMANDS
+                        on_command=Callback::new(move |id| ran.set(Some(id)))
+                        about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                        on_rename=Some(Callback::new(|_| {}))
+                        file_menu=file_menu(DocType::Prose)
+                        booted=DocType::Prose
+                    />
+                </leptos_router::components::Router>
+            }
+        }));
+        let query = |selector: &str| container.query_selector(selector).expect("a selector");
+        let click = |selector: &str| {
+            query(selector)
+                .unwrap_or_else(|| panic!("{selector}"))
+                .dyn_ref::<web_sys::HtmlElement>()
+                .expect("an element")
+                .click();
+        };
+        let brand = ".ambre-brand .ambre-header-menu-button";
+
+        // Print runs the PDF row of Export.
+        click(brand);
+        leptos::task::tick().await;
+        click(".ambre-menu-print");
+        leptos::task::tick().await;
+        assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
+        assert!(query("a.ambre-home").is_none(), "Print closes the menu");
+
+        // Rename puts the keys in the name of the document, all of it
+        // selected.
+        click(brand);
+        leptos::task::tick().await;
+        click(".ambre-menu-rename");
+        leptos::task::tick().await;
+        let name: web_sys::HtmlInputElement = query(".ambre-doc-name")
+            .expect("the name")
+            .dyn_into()
+            .expect("a field");
+        assert!(
+            page.active_element().is_some_and(|e| e == *name.as_ref()),
+            "the name holds the keys"
+        );
+        assert_eq!(name.selection_start().ok().flatten(), Some(0));
+        assert_eq!(name.selection_end().ok().flatten(), Some(4));
+        let _ = name.blur();
+
+        // Keyboard shortcuts opens the list: one row per chorded command,
+        // each naming its command and showing its chords.
+        click(brand);
+        leptos::task::tick().await;
+        click(".ambre-menu-shortcuts");
+        leptos::task::tick().await;
+        let dialog: web_sys::HtmlDialogElement = query("dialog.ambre-shortcuts")
+            .expect("the list")
+            .dyn_into()
+            .expect("a dialog");
+        assert!(dialog.open(), "the list opens");
+        let chorded: Vec<&ambre_chrome::commands::Command> = ambre_prose::commands::COMMANDS
+            .iter()
+            .filter(|c| !c.keybindings.is_empty())
+            .collect();
+        let rows = dialog
+            .query_selector_all(".ambre-shortcuts-table tr")
+            .expect("the rows");
+        assert_eq!(rows.length() as usize, chorded.len());
+        let first = rows.item(0).expect("a row");
+        let first_text = first.text_content().unwrap_or_default();
+        assert!(first_text.contains(chorded[0].title.en), "{first_text}");
+        let keys = dialog
+            .query_selector_all(".ambre-shortcuts-table tr:first-child kbd")
+            .expect("the chords");
+        assert_eq!(keys.length() as usize, chorded[0].keybindings.len());
+        dialog.close();
+        leptos::task::tick().await;
+
+        // New document opens one row per kind, in the order of the launcher.
+        click(brand);
+        leptos::task::tick().await;
+        assert!(
+            query(".ambre-new-menu").is_none(),
+            "the submenu starts closed"
+        );
+        click(".ambre-menu-new");
+        leptos::task::tick().await;
+        assert!(query("a.ambre-home").is_some(), "the menu stays open");
+        let rows = container
+            .query_selector_all(".ambre-new-menu .ambre-new-row")
+            .expect("the rows");
+        let kinds: Vec<String> = (0..rows.length())
+            .filter_map(|i| rows.item(i)?.dyn_into::<web_sys::Element>().ok())
+            .filter_map(|e| e.get_attribute("data-kind"))
+            .collect();
+        let creatable: Vec<String> = DocType::creatable()
+            .iter()
+            .map(|k| k.name().to_owned())
+            .collect();
+        assert_eq!(kinds, creatable);
+        // Export closes it: one submenu at a time.
+        click(".ambre-menu-export");
+        leptos::task::tick().await;
+        assert!(query(".ambre-new-menu").is_none(), "one submenu at a time");
+        assert!(query(".ambre-export-menu").is_some());
+        click(".ambre-menu-new");
+        leptos::task::tick().await;
+        assert!(query(".ambre-export-menu").is_none());
+
+        // A row of the booted kind opens a new document in place, at a fresh
+        // address of that kind.
+        let window = web_sys::window().expect("a window");
+        let history = window.history().expect("a history");
+        let runner = window.location().href().expect("the runner address");
+        click(".ambre-new-row[data-kind=\"Prose\"]");
+        leptos::task::tick().await;
+        let path = window.location().pathname().expect("a path");
+        history
+            .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
+            .expect("the runner address back");
+        let prefix = crate::route::doc_path(DocType::Prose, document_id);
+        let prefix = prefix.rsplit_once('/').map_or("", |(p, _)| p).to_owned();
+        assert!(path.starts_with(&format!("{prefix}/")), "{path}");
+        assert!(!path.ends_with(&document_id.to_string()), "a new document");
+        assert!(query("a.ambre-home").is_none(), "a row closes the menu");
         container.remove();
     }
 
@@ -2414,7 +2608,9 @@ mod tests {
         ]);
         let peers = RwSignal::new(Some(crate::shell::DocPeers {
             document_id,
-            users: vec![me, bruno, chloe],
+            // Chloe opened her session first: the stack still reads in the
+            // order of the names (`CHROME-510`).
+            users: vec![me, chloe, bruno],
         }));
         let docs = RwSignal::new(vec![crate::landing::DocItem {
             document_id,
@@ -2541,9 +2737,7 @@ mod tests {
                 .and_then(|n| n.text_content())
                 .unwrap_or_default()
         };
-        let mut initials = [text(0), text(1)];
-        initials.sort();
-        assert_eq!(initials, ["BR".to_owned(), "CH".to_owned()]);
+        assert_eq!([text(0), text(1)], ["BR".to_owned(), "CH".to_owned()]);
         assert_eq!(h.css(".ambre-peers .ambre-avatar", "margin-left"), "-8px");
         assert_eq!(h.height(".ambre-peers .ambre-avatar"), 28.0);
         let title = h
@@ -2555,6 +2749,24 @@ mod tests {
             "{title}"
         );
         assert!(!title.contains("Alice"), "{title}");
+        // The avatar menu shows the address of the user under the name
+        // (`CHROME-310`).
+        h.el(".ambre-account-menu .ambre-header-menu-button")
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .click();
+        leptos::task::tick().await;
+        assert_eq!(
+            h.el(".ambre-menu-who b + .ambre-menu-address")
+                .text_content()
+                .as_deref(),
+            Some("m@example.org")
+        );
+        h.el(".ambre-menu-settings")
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .click();
+        leptos::task::tick().await;
         // The open panel shows the document, so no button repeats it.
         h.fold.set(ambre_chrome::Fold::Open);
         leptos::task::tick().await;
@@ -2565,7 +2777,8 @@ mod tests {
     /// A phone header drops the search field of a document, its sync state
     /// and Share (`CHROME-269`). While nothing is selected and the panel is
     /// folded, it shows the properties of the document. A press opens the
-    /// context panel (`CHROME-268`).
+    /// context panel (`CHROME-268`), and the button stays beside the open
+    /// panel, as the mockup draws it (`CHROME-514`).
     #[wasm_bindgen_test]
     async fn a_phone_header_drops_search_and_share_and_offers_the_properties() {
         use wasm_bindgen::JsCast as _;
@@ -2583,7 +2796,26 @@ mod tests {
             .click();
         leptos::task::tick().await;
         assert_eq!(h.fold.get_untracked(), ambre_chrome::Fold::Open);
-        assert!(!h.shown(".ambre-doc-props"), "the open panel hides it");
+        assert!(
+            h.shown(".ambre-doc-props"),
+            "a phone keeps it beside the open panel"
+        );
+        // A phone shows the chord of a header menu entry in its cap
+        // (`CHROME-511`).
+        h.el(".ambre-account-menu .ambre-header-menu-button")
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .click();
+        leptos::task::tick().await;
+        let cap = ".ambre-menu-settings .ambre-kbd";
+        assert!(h.shown(cap), "the chord of Settings shows on a phone");
+        assert_eq!(h.css(cap, "border-bottom-width"), "2px");
+        h.el(".ambre-header-menu-backdrop")
+            .dyn_ref::<web_sys::HtmlElement>()
+            .expect("an element")
+            .dispatch_event(&web_sys::PointerEvent::new("pointerdown").expect("an event"))
+            .expect("dispatched");
+        leptos::task::tick().await;
         h.fold.set(ambre_chrome::Fold::Rail);
         h.selection.set(ambre_chrome::Selection::Held);
         leptos::task::tick().await;

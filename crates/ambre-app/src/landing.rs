@@ -358,7 +358,7 @@ fn document_list(
 /// (`route::needs_reload`) must hard-navigate (`location.set_href`) to re-boot the
 /// right view. A same-kind target uses the router pushState `navigate`, which swaps
 /// the document in place and keeps the Sync worker/session alive.
-fn open_document(
+pub(crate) fn open_document(
     navigate: &impl Fn(&str, leptos_router::NavigateOptions),
     doc_type: DocType,
     document_id: Id<Document>,

@@ -537,13 +537,14 @@ async fn the_three_pages_lay_out_one_creation_bar_at_one_place() {
 }
 
 /// What the shell stylesheet shows of a context menu in a frame of one
-/// width. It holds the width, and whether the chord, the head and the scrim
-/// show.
+/// width. It holds the width, whether the chord, the head and the scrim
+/// show, and the top edge of the scrim.
 struct MenuLook {
     width: i32,
     chord: bool,
     head: bool,
     scrim: bool,
+    scrim_top: Option<f64>,
 }
 
 /// Open a context menu of one chorded row in a frame of `width` pixels.
@@ -610,6 +611,10 @@ async fn menu_look_at(width: u32) -> MenuLook {
         chord: shown(".ambre-ctx-kbd"),
         head: shown(".ambre-ctx-sheet-head"),
         scrim: shown(".ambre-ctx-scrim"),
+        scrim_top: inner
+            .query_selector(".ambre-ctx-scrim")
+            .unwrap()
+            .map(|e| e.get_bounding_client_rect().top()),
     };
     pos.set(None);
     leptos::task::tick().await;
@@ -621,7 +626,8 @@ async fn menu_look_at(width: u32) -> MenuLook {
 /// On a desktop the context menu floats at 252 pixels or more, its rows show
 /// their chord, and it shows no sheet head (`CHROME-353`, `CHROME-356`). On a
 /// phone a row shows no chord (`CHROME-354`). The sheet rises over a scrim,
-/// headed by the title and the count of the selection (`CHROME-359`).
+/// headed by the title and the count of the selection (`CHROME-359`). The
+/// scrim starts under the header, which it leaves bare (`CHROME-513`).
 #[wasm_bindgen_test]
 async fn the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_phone() {
     let desk = menu_look_at(1280).await;
@@ -632,4 +638,9 @@ async fn the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_ph
     assert!(!phone.chord, "a phone row shows no chord");
     assert!(phone.head, "the phone sheet shows its head");
     assert!(phone.scrim, "the phone sheet lies over a scrim");
+    assert_eq!(
+        phone.scrim_top,
+        Some(48.0),
+        "the scrim leaves the header bare"
+    );
 }
