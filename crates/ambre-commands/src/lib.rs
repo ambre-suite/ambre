@@ -396,11 +396,13 @@ pub enum FileMenuDefect {
 }
 
 /// Every defect of `menu` against `table`. Each command on the file takes
-/// exactly one place: the import, an export row, or the palette alone.
+/// exactly one place: the import, an export row, a setup row, or the
+/// palette alone.
 #[must_use]
 pub fn file_menu_defects(menu: &FileMenu, table: &[Command]) -> Vec<FileMenuDefect> {
     let placed: Vec<StaticKey<Commands>> = std::iter::once(menu.import)
         .chain(menu.exports.iter().map(|row| row.command))
+        .chain(menu.setup_rows.iter().copied())
         .chain(menu.palette_only.iter().copied())
         .collect();
     let on_file = |id: StaticKey<Commands>| {
