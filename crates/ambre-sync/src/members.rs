@@ -970,6 +970,64 @@ mod tests {
         assert_eq!(listed(&next, &by_stranger), None, "a stranger to the log");
     }
 
+    /// Holds `SYNC-335`. A kept log lists its writers in ascending order,
+    /// whatever order the set of the walk holds them in. The next session
+    /// gets the kept log back, then walks the same writers into a new set.
+    /// The log did not move, so it goes to the local store no second time.
+    #[test]
+    fn a_kept_log_whose_writers_did_not_move_is_kept_once() {
+        use crate::key_vouch::Footing;
+        use crate::membership_log::tests::{DOC, Person, created};
+        use crate::membership_log::{LogRule, Writers, digest, encode};
+        let alice = Person::new(1);
+        let entries = created(&alice, &Person::new(2));
+        let texts: Vec<_> = entries.iter().map(|e| encode(e).unwrap()).collect();
+        let anchor = digest(&entries[0]).expect("an anchor");
+        let walked = Footing::sealed_in_catalogue(DOC, anchor)
+            .walk(&texts, &LogRule::document())
+            .expect("the whole log walks")
+            .footing();
+        let key = DocumentKey::generate();
+        let writers: Vec<_> = (1..=8).map(|seed| Person::new(seed).public()).collect();
+        let open = |state: &mut SyncState| {
+            let mut doc = SyncDocumentState::new(
+                DOC,
+                key.clone(),
+                DocType::Prose,
+                crate::Existence::LocalOnly,
+            );
+            doc.set_writers(Writers::granted(writers.iter().copied().collect()));
+            state.documents.insert(DOC, doc);
+            state.handle_sync_event(SyncEvent::FootingAdvanced {
+                document_id: DOC,
+                footing: walked,
+            });
+        };
+        let kept_of = |rx: &ambre_bus::conduit::Receiver<LogicEvent>| {
+            rx.try_iter()
+                .filter_map(|event| match event {
+                    LogicEvent::LogKept { kept, .. } => Some(kept),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let (mut state, rx) = bare_state();
+        open(&mut state);
+        let kept = kept_of(&rx).pop().expect("the log is kept");
+        let mut sorted = writers.clone();
+        sorted.sort_unstable();
+        assert_eq!(kept.writers, sorted, "the writers in ascending order");
+
+        let (mut next, next_rx) = bare_state();
+        next.handle_command(SyncCommand::KeepLog {
+            document_id: DOC,
+            kept: ambre_bus::KeptLog::from_row(&kept.to_row().unwrap()).expect("a row"),
+        });
+        open(&mut next);
+        next.keep_log(DOC);
+        assert!(kept_of(&next_rx).is_empty(), "the log did not move");
+    }
+
     /// Holds `SYNC-308`. The chain an open holds goes to the local store
     /// beside its kept log. The next session rebuilds it from the row, and
     /// a name sealed two rotations back opens through it. The worker refuses

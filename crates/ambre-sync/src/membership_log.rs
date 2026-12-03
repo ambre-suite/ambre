@@ -284,14 +284,18 @@ impl Writers {
         Self::capped(keys, HashMap::new())
     }
 
-    /// The keys the walk granted a writing role, as a kept log holds them
-    /// (`SYNC-335`). A log with no anchor grants none: a later session never
-    /// reads it as a log that admits every author.
+    /// The keys the walk granted a writing role, in ascending order, as a
+    /// kept log holds them (`SYNC-335`). The order of a set changes with each
+    /// set, so a kept log compares equal only once sorted. A log with no
+    /// anchor grants none: a later session never reads it as a log that
+    /// admits every author.
     pub(crate) fn kept_keys(&self) -> Vec<FixedBytes<PublicKey>> {
-        match self {
+        let mut kept: Vec<_> = match self {
             Self::Unchecked => Vec::new(),
             Self::Granted { keys, .. } => keys.iter().copied().collect(),
-        }
+        };
+        kept.sort_unstable();
+        kept
     }
 
     /// The writers `keys`, each key of `caps` capped at its clock, none of
