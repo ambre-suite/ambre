@@ -7,8 +7,10 @@
 // the resolved bar at that anchor.
 //
 // It is the board's context bar (`ambre-spec-shell.md` section 2). It reads the fill, the
-// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Each
-// entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
+// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Two
+// elements or more drop the text.
+//
+// Each entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
 // declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
 // reuse the shared picker. They emit a single-field
@@ -27,7 +29,6 @@
 use ambre_chrome::commands::Reach;
 use ambre_core::{Commands, Rgba, StaticKey};
 
-use super::icons;
 use crate::ui::commands as registry;
 use ambre_chrome::ColorPopover;
 use leptos::prelude::*;
@@ -95,8 +96,10 @@ pub fn SelectionToolbar(
     // does. The tooltip, its chord and its description and the glyph are the
     // ones the command declares (`UI-THREAD-019`, `CHROME-186`).
     let cmd_button = move |command: StaticKey<Commands>| {
-        let icon = registry::icon(command).and_then(icons::resolve);
         ambre_commands::find(registry::COMMANDS, command).map(|described| {
+            // The one map of the board, which the panel and the menu read
+            // too (`CHROME-450`).
+            let icon = super::icon_of(described);
             view! {
                 <ambre_chrome::CommandButton
                     command=described
@@ -153,7 +156,11 @@ pub fn SelectionToolbar(
                                 />
                             </span>
                             {mixed_hint(b.mixed.stroke.is_mixed())}
-                            {cmd_button(menu::EDIT_TEXT)}
+                            // Two elements or more open no text, as the
+                            // panel does (`CHROME-433`, `CHROME-451`).
+                            {model
+                                .with(|m| panel::PanelKind::of(m.as_ref()).opens_text())
+                                .then(|| cmd_button(menu::EDIT_TEXT))}
                             <span class="ambre-selbar-sep" role="separator"></span>
                             {cmd_button(menu::DUPLICATE)}
                             {cmd_button(menu::BRING_FRONT)}

@@ -6,7 +6,8 @@
 //
 // The kind of the selection picks the sections (`ui::panel`). Nothing
 // selected shows the board. Elements show a shape's style, its text and its
-// arrangement. An arrow shows a connector's stroke.
+// arrangement: one element its position, folded, and two or more the Align
+// section. An arrow shows a connector's stroke.
 //
 // Style edits are DEBOUNCED and emitted as ONE `RestyleElements` over the whole
 // selection, the style register being written whole (`TOILE-018`). The panel
@@ -16,7 +17,7 @@
 // writes its one field through `StyleEdit`, so a field nobody touched keeps the
 // selection's value (`TOILE-UI-172`).
 //
-// The order, group and lock buttons are `StaticKey<Commands>`s the view
+// The order, group, lock and align buttons are `StaticKey<Commands>`s the view
 // resolves against its selection. They reuse the shared `on_command` path, as
 // the context menu does.
 // ============================================================================
@@ -26,9 +27,9 @@ use std::time::Duration;
 use crate::message::{ElementStyle, FontFamily, FontSizeChoice};
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    ChoiceRow, ChoiceView, ColourField, CommandButton, Debouncer, Field, FontField, FontSizeSelect,
-    Labelled, LengthField, PanelContent, PanelSection, Pressed, PropertyToggle, Row, Select,
-    Slider,
+    ActionButton, ActionFace, ActionFlow, ChoiceRow, ChoiceView, ColourField, Debouncer, Field,
+    FontField, FontSizeSelect, LengthField, PanelContent, PanelSection, Pressed, PropertyToggle,
+    Select, Slider,
 };
 use ambre_core::Flag as _;
 use ambre_core::{
@@ -36,6 +37,7 @@ use ambre_core::{
 };
 use leptos::prelude::*;
 
+use super::icon_of;
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
 use crate::ui::floatbar::StyleEdit;
@@ -132,12 +134,33 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             base().map_or(Reading::Uniform(None), |(b, m)| reading(field(&b), mix(&m)))
         })
     };
-    // A command with its label takes a whole line (`CHROME-218`).
+    // A text action: the icon of the command, then its label, in the
+    // button system of the panel (`CHROME-405`, `CHROME-406`).
     let labelled = move |id: StaticKey<Commands>| {
         ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-            let icon = c.icon.and_then(super::icons::resolve);
-            view! { <CommandButton command=c icon=icon on_command=on_command labelled=Labelled::Text /> }
+            view! { <ActionButton command=c icon_of=icon_of on_command=on_command /> }
         })
+    };
+
+    // A command as its icon alone, its name and chord in the tooltip
+    // (`CHROME-221`, `CHROME-402`).
+    let icon = move |id: StaticKey<Commands>| {
+        ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
+            view! {
+                <ActionButton command=c icon_of=icon_of on_command=on_command face=ActionFace::Icon />
+            }
+        })
+    };
+    // A bar of icons that act as one group, named for a screen reader. The
+    // mockup groups the stacking orders and the alignments so
+    // (`CHROME-431`, `CHROME-438`).
+    let icon_bar = move |label: &'static str, ids: &'static [StaticKey<Commands>]| {
+        let buttons: Vec<_> = ids.iter().filter_map(|&id| icon(id)).collect();
+        view! {
+            <div class=ambre_chrome::ACTION_FLOW_CLASS.as_str() role="group" aria-label=label>
+                {buttons}
+            </div>
+        }
     };
 
     // A row of each command the context menu reaches that the panel shows
@@ -281,14 +304,15 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     // The Grid row names the unit the board holds now: the first frame
     // brings it after the mount, and a peer can rewrite it (`CHROME-365`).
     let unit = Memo::new(move |_| look.with(|l| l.unit));
+    let grid = Memo::new(move |_| look.with(|l| l.grid));
     let board = move || {
         view! {
             <Field label=ambre_commands::shown(&prop(panel::BACKGROUND).title)>{grounds(look)}</Field>
             <Field label=ambre_commands::tr!("Grid", "Grille")>
-                {move || grid_select(look, on_command, unit.get())}
+                {move || grid_select(look, on_command, unit.get(), grid.get())}
             </Field>
             <Field label=ambre_commands::tr!("Snap", "Aimanter")>{snap_select(look)}</Field>
-            <Row>{further()}</Row>
+            <ActionFlow>{further()}</ActionFlow>
         }
         .into_any()
     };
@@ -391,32 +415,58 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 {toggle(panel::STRIKETHROUGH, icondata::BsTypeStrikethrough, |s| s.font.strikethrough.as_bool(), |m| m.strikethrough,
                     |on| StyleEdit::Strikethrough(ambre_core::Strikethrough::from_bool(on)))}
             </Field>
-            // The Text entry of the context bar has its home here
-            // (`CHROME-208`, `CHROME-340`).
-            <Row>{labelled(menu::EDIT_TEXT)}</Row>
+            // The Text entry of the context bar has its home here, for one
+            // element alone (`CHROME-208`, `CHROME-340`, `CHROME-433`).
+            {move || kind.get().opens_text().then(|| view! { <ActionFlow>{labelled(menu::EDIT_TEXT)}</ActionFlow> })}
         }
         .into_any()
     };
 
-    // The rows of the mockup, each with its chord, then what the context
-    // menu adds (`CHROME-337`, `CHROME-341`).
+    // The four stacking orders as one bar of icons, then the lock and
+    // delete as their universal icons (`CHROME-438`, `CHROME-426`).
+    // Duplicate and Group follow as text actions, then what the context
+    // menu adds (`CHROME-427`, `CHROME-341`).
     let arrange = move || {
-        // A row that shows while the scope meets `when`. The predicate is a
-        // function pointer, so every such row shares one view type.
-        let shown = move |when: fn(&CtxScope) -> bool, id: StaticKey<Commands>| {
+        // A control that shows while the scope meets `when`. The predicate
+        // is a function pointer, so every such control shares one view type.
+        let shown_icon = move |when: fn(&CtxScope) -> bool, id: StaticKey<Commands>| {
+            (move || scope.with(when).then(|| icon(id))).into_any()
+        };
+        let shown_text = move |when: fn(&CtxScope) -> bool, id: StaticKey<Commands>| {
             (move || scope.with(when).then(|| labelled(id))).into_any()
         };
         view! {
-            <Row>
+            <Field label=ambre_commands::tr!("Order", "Ordre")>
+                {icon_bar(ambre_commands::tr!("Order", "Ordre"), &panel::ORDER)}
+            </Field>
+            <Field label=ambre_commands::tr!("Element", "\u{c9}l\u{e9}ment")>
+                {shown_icon(|s| s.locks.any_unlocked(), menu::LOCK)}
+                {shown_icon(|s| s.locks.any_locked(), menu::UNLOCK)}
+                {icon(menu::DELETE)}
+            </Field>
+            <ActionFlow>
                 {labelled(menu::DUPLICATE)}
-                {labelled(menu::DELETE)}
-                {labelled(menu::BRING_FRONT)}
-                {labelled(menu::SEND_BACK)}
-                {shown(CtxScope::multi, menu::GROUP)}
-                {shown(|s| s.locks.any_unlocked(), menu::LOCK)}
-                {shown(|s| s.locks.any_locked(), menu::UNLOCK)}
+                {shown_text(CtxScope::multi, menu::GROUP)}
                 {further()}
-            </Row>
+            </ActionFlow>
+        }
+        .into_any()
+    };
+
+    // The three alignments of each axis and the two distributions, each a
+    // bar of icons, for two elements or more (`CHROME-430`, `CHROME-431`).
+    let align = move || {
+        let [horizontal, vertical, distribute] = panel::ALIGNED;
+        view! {
+            <Field label=ambre_commands::tr!("Horizontal", "Horizontal")>
+                {icon_bar(ambre_commands::tr!("Align horizontally", "Aligner horizontalement"), horizontal)}
+            </Field>
+            <Field label=ambre_commands::tr!("Vertical", "Vertical")>
+                {icon_bar(ambre_commands::tr!("Align vertically", "Aligner verticalement"), vertical)}
+            </Field>
+            <Field label=ambre_commands::tr!("Distribute", "R\u{e9}partir")>
+                {icon_bar(ambre_commands::tr!("Distribute", "R\u{e9}partir"), distribute)}
+            </Field>
         }
         .into_any()
     };
@@ -425,7 +475,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         view! {
             {stroke_fields(base, commit)}
             {opacity_field(base, commit)}
-            <Row>{labelled(menu::DELETE)}</Row>
+            <ActionFlow>{icon(menu::DELETE)}</ActionFlow>
         }
         .into_any()
     };
@@ -453,7 +503,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Position", "Position"),
                         icondata::MdiArrowAll,
                         position,
-                    ),
+                    )
+                    // A seldom edited group starts folded (`CHROME-429`).
+                    .folded_first(),
                     k if k == panel::SHAPE => PanelSection::new(
                         k,
                         ambre_commands::tr!("Appearance", "Apparence"),
@@ -471,6 +523,13 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Arrange", "Disposer"),
                         icondata::MdiArrangeBringToFront,
                         arrange,
+                    )
+                    .folded_first(),
+                    k if k == panel::ALIGN => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Align", "Aligner"),
+                        icondata::MdiAlignHorizontalLeft,
+                        align,
                     ),
                     k if k == panel::CONNECTOR => PanelSection::new(
                         k,
@@ -483,24 +542,31 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             })
             .collect::<Vec<_>>()
     });
+    // The count of a selection; a count of the board names nothing
+    // selected (`TOILE-UI-107`).
+    let count = move || {
+        stats.with(|s| {
+            s.filter(|s| s.tally == crate::ui::status::Tally::Selection)
+                .map(|s| s.count)
+        })
+    };
     PanelContent {
         title: Signal::derive(move || {
+            let count = count();
             model.with(|m| {
-                kind.get()
-                    .title(m.as_ref().and_then(|m| m.lone.as_ref()))
-                    .to_owned()
+                let (lone, kinds) = m
+                    .as_ref()
+                    .map_or((None, &[][..]), |m| (m.lone.as_ref(), &m.kinds[..]));
+                kind.get().title(lone, kinds, count)
             })
         }),
         subtitle: Signal::derive(move || {
-            // The count of a selection; a count of the board names nothing
-            // selected (`TOILE-UI-107`).
-            let count = stats.with(|s| {
-                s.filter(|s| s.tally == crate::ui::status::Tally::Selection)
-                    .map(|s| s.count)
-            });
+            let count = count();
             model.with(|m| {
-                kind.get()
-                    .subtitle(m.as_ref().and_then(|m| m.lone.as_ref()), count)
+                let (lone, kinds) = m
+                    .as_ref()
+                    .map_or((None, &[][..]), |m| (m.lone.as_ref(), &m.kinds[..]));
+                kind.get().subtitle(lone, kinds, count)
             })
         }),
         sections,
@@ -555,10 +621,14 @@ fn css_of(c: Rgba) -> String {
 /// The grid of this user, named by `unit`, the unit of the board: the dots,
 /// or none. A pick of the other choice runs the grid command of the status
 /// bar, so both controls show one state (`CHROME-334`, `CHROME-365`).
+///
+/// The choices are visual, so the button previews `shown`, the grid this user
+/// shows now, and each row previews its own (`CHROME-434`).
 fn grid_select(
     look: RwSignal<crate::ui::grid::BoardLook>,
     on_command: Callback<StaticKey<Commands>>,
     unit: Px<Board>,
+    shown: crate::ui::grid::GridShown,
 ) -> AnyView {
     use crate::ui::grid::GridShown;
     use ambre_core::index::Pos;
@@ -566,12 +636,15 @@ fn grid_select(
     // none. A unit is a whole number of pixels in practice; `f32` prints it
     // with no decimal, and Main already formats `f32`.
     let unit = crate::ui::grid::GridUnit::of_register(unit).get().get() as f32;
+    let dots = format!("{} \u{b7} {unit} px", ambre_commands::tr!("Dots", "Points"));
+    let none = ambre_commands::tr!("None", "Aucune").to_owned();
+    let caption = match shown {
+        GridShown::Shown => (GRID_DOTS, dots.clone()),
+        GridShown::Hidden => (GRID_NONE, none.clone()),
+    };
     let choices = vec![
-        ChoiceView::text(format!(
-            "{} \u{b7} {unit} px",
-            ambre_commands::tr!("Dots", "Points")
-        )),
-        ChoiceView::text(ambre_commands::tr!("None", "Aucune")),
+        ChoiceView::icon(dots, GRID_DOTS),
+        ChoiceView::icon(none, GRID_NONE),
     ];
     let place = |g: GridShown| match g {
         GridShown::Shown => 0,
@@ -588,10 +661,17 @@ fn grid_select(
                 }
             })
             reach=ambre_chrome::commands::Reach::Command(crate::ui::menu_bar::GRID)
+            caption=Some(caption)
         />
     }
     .into_any()
 }
+
+/// The preview of a grid of dots, on the button of the grid list and on its
+/// row (`CHROME-434`).
+const GRID_DOTS: icondata::Icon = icondata::MdiDotsGrid;
+/// The preview of no grid: the bare ground.
+const GRID_NONE: icondata::Icon = icondata::MdiSquareOutline;
 
 /// The snap of the board, as On or Off; a pick writes it (`CHROME-334`,
 /// `TOILE-UI-429`).

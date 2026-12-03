@@ -4,8 +4,10 @@
 // (`ambre-spec-shell.md` section 2). Pure, so the host tier reads it.
 //
 // The kind of the selection picks the sections. Nothing selected shows the
-// board. Elements show a shape's style and arrangement. An arrow shows a
-// connector's style. The bar is a declared list per kind, each entry a control the
+// board. One element shows a shape's style and arrangement, and its position
+// when the user can move it. Two elements or more align instead.
+//
+// An arrow shows a connector's style. The bar is a declared list per kind, each entry a control the
 // panel shows for that kind (`CHROME-208`).
 // ============================================================================
 
@@ -28,7 +30,10 @@ pub const POSITION: StaticKey<PanelSections> = StaticKey::new("toile.position");
 pub const SHAPE: StaticKey<PanelSections> = StaticKey::new("toile.shape");
 /// The text of the selected shapes.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("toile.text");
-/// The order, the grouping, the lock and the alignment of the selection.
+/// The alignment and the distribution of two elements or more (`CHROME-430`).
+pub const ALIGN: StaticKey<PanelSections> = StaticKey::new("toile.align");
+/// The order, the lock, the deletion, the copy and the grouping of the
+/// selection.
 pub const ARRANGE: StaticKey<PanelSections> = StaticKey::new("toile.arrange");
 /// The stroke of the selected connector.
 pub const CONNECTOR: StaticKey<PanelSections> = StaticKey::new("toile.connector");
@@ -224,22 +229,7 @@ impl Lone {
     /// The name of the kind of the element, as the head of the panel shows it.
     #[must_use]
     pub fn name(&self) -> &'static str {
-        use ambre_commands::tr;
-        match self.kind {
-            ElementKind::Sticky => tr!("Note", "Note"),
-            ElementKind::Shape(ShapeKind::Rect) => tr!("Rectangle", "Rectangle"),
-            ElementKind::Shape(ShapeKind::Ellipse) => tr!("Ellipse", "Ellipse"),
-            ElementKind::Shape(ShapeKind::Triangle) => tr!("Triangle", "Triangle"),
-            ElementKind::Shape(ShapeKind::Line) => tr!("Line", "Ligne"),
-            ElementKind::Shape(ShapeKind::Path) => tr!("Path", "Trac\u{e9}"),
-            ElementKind::Text => tr!("Text", "Texte"),
-            ElementKind::Image => tr!("Picture", "Image"),
-            ElementKind::Frame => tr!("Frame", "Cadre"),
-            ElementKind::Group => tr!("Group", "Groupe"),
-            ElementKind::Drawing => tr!("Drawing", "Dessin"),
-            ElementKind::Embed => tr!("Web page", "Page web"),
-            ElementKind::DocEmbed => tr!("Document", "Document"),
-        }
+        kind_name(self.kind)
     }
 
     /// The line under the name: the text in quotes, or one element when the
@@ -254,61 +244,120 @@ impl Lone {
     }
 }
 
+/// The name of an element kind, as the head of the panel shows it.
+#[must_use]
+pub fn kind_name(kind: ElementKind) -> &'static str {
+    use ambre_commands::tr;
+    match kind {
+        ElementKind::Sticky => tr!("Note", "Note"),
+        ElementKind::Shape(ShapeKind::Rect) => tr!("Rectangle", "Rectangle"),
+        ElementKind::Shape(ShapeKind::Ellipse) => tr!("Ellipse", "Ellipse"),
+        ElementKind::Shape(ShapeKind::Triangle) => tr!("Triangle", "Triangle"),
+        ElementKind::Shape(ShapeKind::Line) => tr!("Line", "Ligne"),
+        ElementKind::Shape(ShapeKind::Path) => tr!("Path", "Trac\u{e9}"),
+        ElementKind::Text => tr!("Text", "Texte"),
+        ElementKind::Image => tr!("Picture", "Image"),
+        ElementKind::Frame => tr!("Frame", "Cadre"),
+        ElementKind::Group => tr!("Group", "Groupe"),
+        ElementKind::Drawing => tr!("Drawing", "Dessin"),
+        ElementKind::Embed => tr!("Web page", "Page web"),
+        ElementKind::DocEmbed => tr!("Document", "Document"),
+    }
+}
+
+/// The count of a selection, as the panel spells it.
+fn elements(n: Count<Elements>) -> String {
+    let n = n.get();
+    format!("{n} {}", if n == 1 { "element" } else { "elements" })
+}
+
 /// What the selection is, as the panel reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PanelKind {
     /// Nothing is selected: the panel shows the board.
     Board,
-    /// Two or more elements, a group or a locked element.
+    /// One element the user cannot move: a group or a locked element.
     Shape,
     /// One shape the user can move, which shows its position too.
     Placed,
+    /// Two elements or more, which align and show no position
+    /// (`CHROME-430`, `CHROME-432`).
+    Several,
     /// One arrow.
     Connector,
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 4] = [Self::Board, Self::Shape, Self::Placed, Self::Connector];
+    pub const ALL: [Self; 5] = [
+        Self::Board,
+        Self::Shape,
+        Self::Placed,
+        Self::Several,
+        Self::Connector,
+    ];
 
     /// The kind of the selection the style model describes.
     #[must_use]
     pub fn of(model: Option<&StyleModel>) -> Self {
-        match model.map(|m| (m.kind, m.placement.is_some())) {
+        match model.map(|m| (m.kind, m.placement.is_some(), m.lone.is_some())) {
             None => Self::Board,
-            Some((Styled::Elements, true)) => Self::Placed,
-            Some((Styled::Elements, false)) => Self::Shape,
-            Some((Styled::Arrow, _)) => Self::Connector,
+            Some((Styled::Elements, true, _)) => Self::Placed,
+            Some((Styled::Elements, false, true)) => Self::Shape,
+            Some((Styled::Elements, false, false)) => Self::Several,
+            Some((Styled::Arrow, _, _)) => Self::Connector,
         }
     }
 
-    /// The header of the panel for this kind (`CHROME-332`, `CHROME-333`):
-    /// the board, the name of the kind of a lone element, or the selection.
+    /// The header of the panel for this kind (`CHROME-332`, `CHROME-333`,
+    /// `CHROME-435`). It names the board, the kind of a lone element, or the
+    /// count of a selection of several. `kinds` lists the kind of each
+    /// selected element; `count` is the count the Logic thread last sent,
+    /// which stands in while `kinds` is empty.
     #[must_use]
-    pub fn title(self, lone: Option<&Lone>) -> &'static str {
-        match (self, lone) {
-            (Self::Board, _) => ambre_commands::tr!("Board", "Tableau"),
-            (Self::Connector, _) => ambre_commands::tr!("Arrow", "Fl\u{e8}che"),
-            (Self::Shape | Self::Placed, Some(lone)) => lone.name(),
-            (Self::Shape | Self::Placed, None) => {
-                ambre_commands::tr!("Selection", "S\u{e9}lection")
+    pub fn title(
+        self,
+        lone: Option<&Lone>,
+        kinds: &[ElementKind],
+        count: Option<Count<Elements>>,
+    ) -> String {
+        let n = (!kinds.is_empty())
+            .then(|| Count::<Elements>::of(kinds.len()))
+            .or(count);
+        match (self, lone, n) {
+            (Self::Board, _, _) => ambre_commands::tr!("Board", "Tableau").to_owned(),
+            (Self::Connector, _, _) => ambre_commands::tr!("Arrow", "Fl\u{e8}che").to_owned(),
+            (Self::Shape | Self::Placed, Some(lone), _) => lone.name().to_owned(),
+            (Self::Several, _, Some(n)) => elements(n),
+            (Self::Shape | Self::Placed | Self::Several, _, _) => {
+                ambre_commands::tr!("Selection", "S\u{e9}lection").to_owned()
             }
         }
     }
 
     /// The subtitle of the panel for this kind (`CHROME-241`). It shows the
-    /// text of a lone element, or the count of the selection that the Logic
-    /// thread last sent. A count not read yet shows nothing.
+    /// text of a lone element, or the kinds of a selection of several
+    /// (`CHROME-435`). Otherwise it shows the count that the Logic thread
+    /// last sent. A count not read yet shows nothing.
     #[must_use]
-    pub fn subtitle(self, lone: Option<&Lone>, count: Option<Count<Elements>>) -> String {
+    pub fn subtitle(
+        self,
+        lone: Option<&Lone>,
+        kinds: &[ElementKind],
+        count: Option<Count<Elements>>,
+    ) -> String {
         match (self, lone) {
             (Self::Board, _) => ambre_commands::NOTHING_SELECTED.to_owned(),
             (Self::Connector, _) => "1 connector".to_owned(),
             (Self::Shape | Self::Placed, Some(lone)) => lone.context(),
-            (Self::Shape | Self::Placed, None) => count.map_or_else(String::new, |n| {
-                let n = n.get();
-                format!("{n} {}", if n == 1 { "element" } else { "elements" })
-            }),
+            (Self::Several, _) if !kinds.is_empty() => kinds
+                .iter()
+                .map(|&k| kind_name(k))
+                .collect::<Vec<_>>()
+                .join(", "),
+            (Self::Shape | Self::Placed | Self::Several, _) => {
+                count.map_or_else(String::new, elements)
+            }
         }
     }
 
@@ -318,20 +367,42 @@ impl PanelKind {
         match self {
             Self::Board => &[BOARD, FRAMES],
             Self::Shape => &[SHAPE, TEXT, ARRANGE],
-            Self::Placed => &[POSITION, SHAPE, TEXT, ARRANGE],
+            Self::Placed => &[SHAPE, TEXT, ARRANGE, POSITION],
+            Self::Several => &[SHAPE, TEXT, ALIGN, ARRANGE],
             Self::Connector => &[CONNECTOR],
         }
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`,
     /// `CHROME-338`). The bar reads the fill, the stroke and the text, then
-    /// duplicate, bring to front, the lock and delete.
+    /// duplicate, bring to front, the lock and delete. Two elements or more
+    /// drop the text, which the panel opens for one element alone
+    /// (`CHROME-433`, `CHROME-451`).
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
         match self {
             Self::Shape | Self::Placed => BAR,
+            Self::Several => BAR_SEVERAL,
             Self::Board | Self::Connector => &[],
         }
+    }
+
+    /// How many entries of [`Self::bar`] style the selection, before its
+    /// separator.
+    #[must_use]
+    pub fn bar_style(self) -> usize {
+        match self {
+            Self::Shape | Self::Placed => BAR_STYLE,
+            Self::Several => BAR_STYLE - 1,
+            Self::Board | Self::Connector => 0,
+        }
+    }
+
+    /// Whether the text section ends on the row that opens the text
+    /// (`CHROME-340`, `CHROME-433`).
+    #[must_use]
+    pub fn opens_text(self) -> bool {
+        matches!(self, Self::Shape | Self::Placed)
     }
 }
 
@@ -348,32 +419,68 @@ pub const BAR: &[Reach] = &[
     Reach::Command(menu::DELETE),
 ];
 
+/// The context bar of two elements or more: [`BAR`] with no text
+/// (`CHROME-451`).
+pub const BAR_SEVERAL: &[Reach] = &[
+    Reach::Property(FILL),
+    Reach::Property(STROKE),
+    Reach::Command(menu::DUPLICATE),
+    Reach::Command(menu::BRING_FRONT),
+    Reach::Command(menu::LOCK),
+    Reach::Command(menu::UNLOCK),
+    Reach::Command(menu::DELETE),
+];
+
 /// How many entries of [`BAR`] style the selection, before its separator.
 pub const BAR_STYLE: usize = 3;
 
-/// The rows of the arrange section that the mockup draws, in its order
-/// (`CHROME-337`). Group shows for two elements or more, and the lock shows
-/// the side the selection takes.
-pub const ARRANGED: [StaticKey<ambre_core::Commands>; 7] = [
-    menu::DUPLICATE,
-    menu::DELETE,
+/// The bar of four stacking orders that opens the arrange section, as icons
+/// (`CHROME-438`).
+pub const ORDER: [StaticKey<ambre_core::Commands>; 4] = [
     menu::BRING_FRONT,
+    menu::FORWARD,
+    menu::BACKWARD,
     menu::SEND_BACK,
-    menu::GROUP,
-    menu::LOCK,
-    menu::UNLOCK,
 ];
 
-/// The further rows of a section, in the order of the menu (`CHROME-209`,
-/// `CHROME-341`). Each is a command the context menu reaches for `scope`
-/// and the panel shows nowhere else. The clipboard stays the menu's own.
+/// The lone actions of the arrange section that take their universal icon
+/// alone, after the stacking orders (`CHROME-426`). The lock shows the side
+/// the selection takes.
+pub const ELEMENT: [StaticKey<ambre_core::Commands>; 3] = [menu::LOCK, menu::UNLOCK, menu::DELETE];
+
+/// The text actions that end the arrange section (`CHROME-427`). Group
+/// shows for two elements or more (`CHROME-344`).
+pub const ACTIONS: [StaticKey<ambre_core::Commands>; 2] = [menu::DUPLICATE, menu::GROUP];
+
+/// The three bars of the Align section: the horizontal alignments, the
+/// vertical alignments and the two distributions (`CHROME-431`).
+pub const ALIGNED: [&[StaticKey<ambre_core::Commands>]; 3] = [
+    &[menu::ALIGN_LEFT, menu::ALIGN_HCENTER, menu::ALIGN_RIGHT],
+    &[menu::ALIGN_TOP, menu::ALIGN_VCENTER, menu::ALIGN_BOTTOM],
+    &[menu::DISTRIBUTE_H, menu::DISTRIBUTE_V],
+];
+
+/// Whether the panel shows `id` in a row of its own, in the arrange or the
+/// Align section (`CHROME-337`, `CHROME-431`).
+#[must_use]
+pub fn shown_on_its_own(id: &StaticKey<ambre_core::Commands>) -> bool {
+    ORDER.contains(id)
+        || ELEMENT.contains(id)
+        || ACTIONS.contains(id)
+        || ALIGNED.iter().any(|bar| bar.contains(id))
+}
+
+/// The further rows of the arrange section, in the order of the menu
+/// (`CHROME-209`, `CHROME-341`). Each is a command the context menu reaches
+/// for `scope` and the panel shows nowhere else. The clipboard stays the
+/// menu's own.
 #[must_use]
 pub fn further_rows(scope: &menu::CtxScope) -> Vec<StaticKey<ambre_core::Commands>> {
     menu::context_menu_ids(scope)
         .into_iter()
         .flatten()
         .filter(|id| {
-            !ambre_commands::shared::BROWSER_SERVICED.contains(id) && !ARRANGED.contains(id)
+            !ambre_commands::shared::BROWSER_SERVICED.contains(id) && !shown_on_its_own(id)
         })
         .collect()
 }
@@ -386,17 +493,23 @@ mod tests {
     /// selected over the board alone (`CHROME-241`).
     #[test]
     fn the_subtitle_counts_the_selection() {
-        assert_eq!(PanelKind::Board.subtitle(None, None), "nothing selected");
         assert_eq!(
-            PanelKind::Shape.subtitle(None, Some(Count::new(1))),
+            PanelKind::Board.subtitle(None, &[], None),
+            "nothing selected"
+        );
+        assert_eq!(
+            PanelKind::Shape.subtitle(None, &[], Some(Count::new(1))),
             "1 element"
         );
         assert_eq!(
-            PanelKind::Shape.subtitle(None, Some(Count::new(4))),
+            PanelKind::Several.subtitle(None, &[], Some(Count::new(4))),
             "4 elements"
         );
-        assert_eq!(PanelKind::Shape.subtitle(None, None), "");
-        assert_eq!(PanelKind::Connector.subtitle(None, None), "1 connector");
+        assert_eq!(PanelKind::Shape.subtitle(None, &[], None), "");
+        assert_eq!(
+            PanelKind::Connector.subtitle(None, &[], None),
+            "1 connector"
+        );
     }
 
     /// `CHROME-333`: the head names the kind of a lone element, over its
@@ -407,19 +520,106 @@ mod tests {
             kind: ElementKind::Shape(ShapeKind::Rect),
             text: String::new(),
         };
-        assert_eq!(PanelKind::Placed.title(Some(&rect)), "Rectangle");
-        assert_eq!(PanelKind::Placed.subtitle(Some(&rect), None), "1 element");
+        assert_eq!(PanelKind::Placed.title(Some(&rect), &[], None), "Rectangle");
+        assert_eq!(
+            PanelKind::Placed.subtitle(Some(&rect), &[], None),
+            "1 element"
+        );
         let note = Lone {
             kind: ElementKind::Sticky,
             text: "Discovery".to_owned(),
         };
-        assert_eq!(PanelKind::Shape.title(Some(&note)), "Note");
+        assert_eq!(PanelKind::Shape.title(Some(&note), &[], None), "Note");
         assert_eq!(
-            PanelKind::Shape.subtitle(Some(&note), Some(Count::new(1))),
+            PanelKind::Shape.subtitle(Some(&note), &[], Some(Count::new(1))),
             "\u{201c}Discovery\u{201d}"
         );
-        assert_eq!(PanelKind::Shape.title(None), "Selection");
-        assert_eq!(PanelKind::Board.title(None), "Board");
+        assert_eq!(PanelKind::Shape.title(None, &[], None), "Selection");
+        assert_eq!(PanelKind::Board.title(None, &[], None), "Board");
+    }
+
+    /// `CHROME-435`: the head names the count of a selection of several,
+    /// over the kind of each of its elements, in the order of the selection.
+    #[test]
+    fn the_head_counts_a_selection_of_several_over_its_kinds() {
+        let rect = ElementKind::Shape(ShapeKind::Rect);
+        let kinds = [rect, rect];
+        assert_eq!(PanelKind::Several.title(None, &kinds, None), "2 elements");
+        assert_eq!(
+            PanelKind::Several.subtitle(None, &kinds, None),
+            "Rectangle, Rectangle"
+        );
+        let mixed = [ElementKind::Sticky, rect, ElementKind::Text];
+        assert_eq!(
+            PanelKind::Several.title(None, &mixed, Some(Count::new(9))),
+            "3 elements",
+            "the kinds the panel holds win over a stale count"
+        );
+        assert_eq!(
+            PanelKind::Several.subtitle(None, &mixed, None),
+            "Note, Rectangle, Text"
+        );
+        assert_eq!(
+            PanelKind::Several.title(None, &[], Some(Count::new(4))),
+            "4 elements",
+            "the count stands in before the kinds arrive"
+        );
+    }
+
+    /// `CHROME-428`, `CHROME-430`, `CHROME-432`: a lone shape reads
+    /// Appearance, Text, Arrange and Position; two elements or more read
+    /// Appearance, Text, Align and Arrange, and no position.
+    #[test]
+    fn the_kind_of_the_selection_orders_the_sections() {
+        assert_eq!(
+            PanelKind::Placed.sections(),
+            &[SHAPE, TEXT, ARRANGE, POSITION]
+        );
+        assert_eq!(
+            PanelKind::Several.sections(),
+            &[SHAPE, TEXT, ALIGN, ARRANGE]
+        );
+        assert_eq!(PanelKind::Shape.sections(), &[SHAPE, TEXT, ARRANGE]);
+        for kind in PanelKind::ALL {
+            let has = |k| kind.sections().contains(&k);
+            assert_eq!(has(ALIGN), kind == PanelKind::Several, "{kind:?}");
+            if kind == PanelKind::Several {
+                assert!(!has(POSITION));
+            }
+        }
+        assert!(PanelKind::Placed.opens_text() && PanelKind::Shape.opens_text());
+        assert!(!PanelKind::Several.opens_text(), "CHROME-433");
+    }
+
+    /// `CHROME-438`, `CHROME-431`: the stacking orders and the three Align
+    /// bars hold the commands of the mockup, in its order. Each command
+    /// declares an icon.
+    #[test]
+    fn the_arrange_and_align_rows_hold_the_commands_of_the_mockup() {
+        assert_eq!(
+            ORDER,
+            [
+                menu::BRING_FRONT,
+                menu::FORWARD,
+                menu::BACKWARD,
+                menu::SEND_BACK
+            ]
+        );
+        assert_eq!(ELEMENT, [menu::LOCK, menu::UNLOCK, menu::DELETE]);
+        assert_eq!(ACTIONS, [menu::DUPLICATE, menu::GROUP]);
+        assert_eq!(ALIGNED.map(<[_]>::len), [3, 3, 2]);
+        for id in ORDER
+            .iter()
+            .chain(&ELEMENT)
+            .chain(&ACTIONS)
+            .chain(ALIGNED.iter().copied().flatten())
+        {
+            let command = ambre_commands::find(super::super::commands::COMMANDS, *id);
+            assert!(
+                command.is_some_and(|c| c.icon.is_some()),
+                "{id:?} is declared with an icon"
+            );
+        }
     }
 
     /// `CHROME-338`: the bar reads the fill, the stroke and the text, then
@@ -441,6 +641,21 @@ mod tests {
         );
         assert_eq!(PanelKind::Shape.bar(), PanelKind::Placed.bar());
         assert_eq!(BAR_STYLE, 3, "the separator follows the text");
+        assert_eq!(PanelKind::Placed.bar_style(), BAR_STYLE);
+    }
+
+    /// `CHROME-451`: the bar of two elements or more drops the text, which
+    /// the panel opens for one element alone, and keeps the rest in order.
+    #[test]
+    fn the_bar_of_several_drops_the_text() {
+        let several = PanelKind::Several.bar();
+        assert!(!several.contains(&Reach::Command(menu::EDIT_TEXT)));
+        let rest: Vec<_> = BAR
+            .iter()
+            .filter(|r| **r != Reach::Command(menu::EDIT_TEXT))
+            .collect();
+        assert_eq!(several.iter().collect::<Vec<_>>(), rest);
+        assert_eq!(PanelKind::Several.bar_style(), 2, "fill and stroke");
     }
 
     /// `CHROME-341`: the further rows are what the menu reaches beyond the
@@ -460,13 +675,13 @@ mod tests {
                 .collect();
             for id in &menu {
                 let held = rows.contains(id)
-                    || ARRANGED.contains(id)
+                    || shown_on_its_own(id)
                     || ambre_commands::shared::BROWSER_SERVICED.contains(id);
                 assert!(held, "{id:?} of {scope:?}");
             }
             assert!(
                 rows.iter()
-                    .all(|id| menu.contains(id) && !ARRANGED.contains(id))
+                    .all(|id| menu.contains(id) && !shown_on_its_own(id))
             );
             let order: Vec<_> = menu.iter().filter(|id| rows.contains(id)).collect();
             assert_eq!(order, rows.iter().collect::<Vec<_>>(), "{scope:?}");

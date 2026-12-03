@@ -118,6 +118,10 @@ pub struct StyleModel {
     /// of the panel names (`CHROME-333`). `None` for a selection of several
     /// and an arrow.
     pub lone: Option<super::panel::Lone>,
+    /// The kind of each selected element, in the order of the selection,
+    /// which the head of the panel names for two elements or more
+    /// (`CHROME-435`). Empty for an arrow.
+    pub kinds: Vec<crate::message::ElementKind>,
 }
 
 /// What a styled selection holds. An arrow is a selection of its own, never
@@ -148,6 +152,7 @@ pub fn arrow_style_scope(id: &Id<Connector>, display: &DisplayViewport) -> Optio
         kind: Styled::Arrow,
         placement: None,
         lone: None,
+        kinds: Vec::new(),
     })
 }
 
@@ -189,6 +194,10 @@ pub fn style_scope_for(
         kind: Styled::Elements,
         placement: placement_of(selection, selected),
         lone: lone_of(selection, selected),
+        kinds: selection
+            .iter()
+            .filter_map(|id| selected.iter().find(|e| &e.id == id).map(|e| e.kind))
+            .collect(),
     })
 }
 
@@ -514,5 +523,11 @@ mod tests {
         );
         let both = style_scope_for(&[eid("n"), eid("r")], &els(&dv)).expect("a model");
         assert_eq!(both.lone, None);
+        // `CHROME-435`: a selection of several carries the kind of each
+        // element, in the order of the selection.
+        assert_eq!(
+            both.kinds,
+            vec![ElementKind::Sticky, ElementKind::Shape(ShapeKind::Rect)]
+        );
     }
 }
