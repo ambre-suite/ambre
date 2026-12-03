@@ -252,6 +252,7 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     ],
     palette_only: &[menu_bar::SAVE_FILE, menu_bar::SAVE_SEALED_FILE],
     view_rows: &[menu_bar::PRESENT],
+    setup_rows: &[],
 };
 
 /// One row of the Export submenu, its words in each language.

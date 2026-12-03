@@ -2109,6 +2109,8 @@ mod tests {
                 "ambre-menu-new",
                 "ambre-menu-import",
                 "ambre-menu-export",
+                // Page setup... sits between Export and Print in Prose.
+                "ambre-menu-setup",
                 "ambre-menu-print",
                 "ambre-menu-history",
                 "ambre-menu-rename",
@@ -2123,8 +2125,9 @@ mod tests {
             .collect();
         assert_eq!(names[0], "Ambre home");
         assert!(names[2].starts_with("Import..."), "{}", names[2]);
-        assert!(names[4].starts_with("Print"), "{}", names[4]);
-        assert!(names[8].starts_with("Keyboard shortcuts"), "{}", names[8]);
+        assert_eq!(names[4], "Page setup...");
+        assert!(names[5].starts_with("Print"), "{}", names[5]);
+        assert!(names[9].starts_with("Keyboard shortcuts"), "{}", names[9]);
         assert!(
             entries
                 .iter()

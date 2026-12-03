@@ -35,7 +35,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-009` | `POST` | A click that lands in no glyph MUST resolve to the nearest valid caret position, never to no position. | this spec section 2 | `ambre_prose::input_tests::a_press_in_the_margin_resolves_to_the_nearest_caret` | none | verified |
+| `PROSE-UI-009` | `POST` | A click on a sheet that lands in no glyph MUST resolve to the nearest valid caret position, never to no position. | this spec section 2 | `ambre_prose::input_tests::a_press_in_the_margin_resolves_to_the_nearest_caret` | none | verified |
 | `PROSE-UI-032` | `POST` | A block that holds no text MUST resolve to one of its two edges, chosen by the side the pointer is on. | this spec section 2 | `ambre_prose::input_tests::a_block_without_text_resolves_to_the_edge_on_the_pointers_side` | none | verified |
 | `PROSE-UI-154` | `POST` | A press that does not extend MUST collapse the selection to the caret it places. | this spec section 2 | `ambre_prose::input_tests::a_press_places_the_caret_and_collapses_the_selection` | none | verified |
 | `PROSE-UI-155` | `POST` | A second press in place MUST select the word under the pointer. | this spec section 2 | `ambre_prose::input_tests::a_second_press_selects_the_word_and_a_third_the_paragraph` | none | verified |

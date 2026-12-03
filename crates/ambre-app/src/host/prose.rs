@@ -520,6 +520,13 @@ impl ProseView {
         if self.annotations.selection.get_untracked() != selection {
             self.annotations.selection.set(selection);
         }
+        // The block of a caret with no selection, which the head of the
+        // panel names; none with nothing in focus (`PROSE-UI-319`,
+        // `PROSE-UI-327`).
+        let caret = self.state.caret_paragraph();
+        if self.annotations.caret.get_untracked() != caret {
+            self.annotations.caret.set(caret);
+        }
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
         let page = Some(self.state.shaped.layout.format);
@@ -800,6 +807,17 @@ impl ProseView {
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;
                 };
+                // A typed character, Escape or a press on the page brings
+                // back the sections of the caret after Page setup...
+                // (`PROSE-UI-325`).
+                if closes_page_setup(&input)
+                    && self.annotations.page_setup.get_untracked()
+                        == ambre_prose::view::panel::PageSetup::Shown
+                {
+                    self.annotations
+                        .page_setup
+                        .set(ambre_prose::view::panel::PageSetup::Closed);
+                }
                 let start = super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);
                 let mut sent = false;
@@ -1012,6 +1030,20 @@ fn download(
     let _ = web_sys::Url::revoke_object_url(&url);
 }
 
+/// Whether `input` closes Page setup...: a typed character, Escape or a press
+/// on the page (`PROSE-UI-325`).
+fn closes_page_setup(input: &ProseInput) -> bool {
+    matches!(
+        input,
+        ProseInput::Text(_)
+            | ProseInput::Press { .. }
+            | ProseInput::Key {
+                key: ProseKey::Escape,
+                ..
+            }
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1028,6 +1060,23 @@ mod tests {
             ambre_core::Px::<ambre_core::View>::new(x as f32),
             ambre_core::Px::<ambre_core::View>::new(y as f32),
         )
+    }
+
+    /// `PROSE-UI-325`: a typed character, Escape or a press closes Page
+    /// setup...; an arrow key or a chord does not.
+    #[wasm_bindgen_test]
+    fn a_typed_character_or_escape_closes_page_setup() {
+        let none = ModifierKeys::NONE;
+        assert!(closes_page_setup(&ProseInput::Text("a".to_owned())));
+        assert!(closes_page_setup(&ProseInput::Key {
+            key: ProseKey::Escape,
+            mods: none,
+        }));
+        assert!(!closes_page_setup(&ProseInput::Key {
+            key: ProseKey::Left,
+            mods: none,
+        }));
+        assert!(!closes_page_setup(&ProseInput::Release));
     }
 
     /// `CHROME-102`: a press in the page gives the keyboard focus to the pipe,

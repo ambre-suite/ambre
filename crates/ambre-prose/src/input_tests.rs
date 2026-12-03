@@ -566,6 +566,37 @@ fn a_press_in_the_margin_resolves_to_the_nearest_caret() {
     assert!(rig.ui.cursor.is_some());
 }
 
+/// `PROSE-UI-327`, `PROSE-UI-328`: a press on the ground beside the sheet
+/// leaves nothing in focus, so the panel names no caret, and sends nothing.
+#[test]
+fn a_press_on_the_ground_around_the_page_leaves_nothing_in_focus() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    let (x, y) = rig.point_of(block, 4);
+    assert!(rig.press((x, y), false, Instant::<PageLoad>::new(0.0)));
+    assert!(rig.ui.caret_paragraph().is_some(), "a caret first");
+    let sent = rig.sent.len();
+    let left = rig.ui.column.left(&rig.ui.viewport);
+    assert!(
+        left.get() > 8.0,
+        "the window leaves ground beside the sheet"
+    );
+    assert!(rig.press(
+        (left.get() / 2.0, y),
+        false,
+        Instant::<PageLoad>::new(1000.0)
+    ));
+    assert!(rig.ui.cursor.is_none(), "nothing in focus");
+    assert_eq!(rig.ui.caret_paragraph(), None);
+    assert_eq!(rig.sent.len(), sent, "the press writes nothing");
+    rig.deliver();
+    assert_eq!(
+        rig.logic.root_blocks().len(),
+        2,
+        "the document keeps its blocks"
+    );
+}
+
 /// `PROSE-UI-032`: a block holding no text resolves to the edge on the
 /// pointer's side.
 #[test]

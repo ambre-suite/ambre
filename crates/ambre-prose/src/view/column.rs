@@ -306,6 +306,31 @@ impl PageColumn {
             Px::<View>::new(doc_y.get() * scale),
         )
     }
+    /// Whether a canvas point lies on a sheet, and not on the ground around
+    /// the sheets or in a gap between two of them (`PROSE-UI-327`).
+    #[must_use]
+    pub fn on_sheet(&self, viewport: &Viewport, at: Point<Px<View>>) -> bool {
+        let scale = viewport.scale();
+        if self.page_count.is_zero() || scale <= 0.0 {
+            return false;
+        }
+        let x = (at.x - self.left(viewport)).get() / scale;
+        if !(0.0..=self.page_width.get()).contains(&x) {
+            return false;
+        }
+        let doc_y = Px::<Doc>::new(at.y.get() / scale) + viewport.scroll_y;
+        let below_inset = doc_y - self.inset;
+        let stride = self.stride();
+        if below_inset < Px::<Doc>::ZERO || stride <= Px::<Doc>::ZERO {
+            return false;
+        }
+        let index = (below_inset / stride).floor();
+        if index >= self.page_count.get() as f32 {
+            return false;
+        }
+        let within = below_inset - stride * index;
+        within <= self.page_height
+    }
 
     /// A canvas point as a point of the document.
     #[must_use]
@@ -329,6 +354,34 @@ impl PageColumn {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    /// `PROSE-UI-327`: a point on a sheet is on it. The ground beside the
+    /// sheet, above the first one and between two is on none.
+    #[test]
+    fn a_point_on_the_ground_around_the_sheets_is_on_no_sheet() {
+        let column = column(2);
+        let viewport = Viewport {
+            width: Px::<View>::new(1000.0),
+            height: Px::<View>::new(800.0),
+            ..Viewport::default()
+        };
+        let left = column.left(&viewport).get();
+        let top = column.page_top_y(Pos::<Page>::ZERO).get();
+        assert!(column.on_sheet(&viewport, point(left + 10.0, top + 10.0)));
+        assert!(
+            !column.on_sheet(&viewport, point(left - 10.0, top + 10.0)),
+            "beside"
+        );
+        assert!(
+            !column.on_sheet(&viewport, point(left + 10.0, top - 10.0)),
+            "above"
+        );
+        let gap = column.page_top_y(Pos::<Page>::new(1)).get() - column.gutter.get() / 2.0;
+        assert!(
+            !column.on_sheet(&viewport, point(left + 10.0, gap)),
+            "between"
+        );
+    }
 
     fn point(x: f32, y: f32) -> Point<Px<View>> {
         Point::new(

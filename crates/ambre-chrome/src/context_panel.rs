@@ -180,7 +180,7 @@ pub struct PanelSection {
     /// The label a person reads in the header of the section.
     pub label: &'static str,
     /// The icon of the section. The frame draws it nowhere: the head shows
-    /// the label alone (`CHROME-260`), and the rail holds three fixed buttons
+    /// the label and a fold chevron (`CHROME-260`), and the rail holds three fixed buttons
     /// (`CHROME-191`). It stays so that a section keeps one description.
     pub icon: icondata::Icon,
     /// The content, written by the application from the kit.
@@ -259,6 +259,21 @@ fn side_icon(side: DockSide) -> icondata::Icon {
     }
 }
 
+/// The window event that asks a collapsed panel to open.
+const SHOW_EVENT: &str = "ambre-show-panel";
+
+/// Open the context panel when it is collapsed. A command that shows its
+/// result in the panel, such as Page setup... of Prose, calls it first. The frame keeps the fold, so an application reaches it
+/// through this event and never through the store of the shell.
+pub fn show_panel() {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    if let Ok(event) = web_sys::Event::new(SHOW_EVENT) {
+        let _ = window.dispatch_event(&event);
+    }
+}
+
 /// Whether `chord` collapses or opens the panel.
 fn is_toggle(chord: KeyBinding) -> bool {
     shared::PANEL_TOGGLE_CHORDS.contains(&chord)
@@ -304,6 +319,8 @@ pub fn ContextPanel(
         }
     });
     on_cleanup(move || keys.remove());
+    let shows = window_event_listener_untyped(SHOW_EVENT, move |_| fold.set(Fold::Open));
+    on_cleanup(move || shows.remove());
 
     // A drag of the inner edge sets the width (`CHROME-197`).
     let dragging = StoredValue::new(None::<i32>);
@@ -469,6 +486,9 @@ pub fn ContextPanel(
                                         })
                                     >
                                         <span>{section.label}</span>
+                                        // The fold chevron, turned while the
+                                        // section is folded (`CHROME-260`).
+                                        <leptos_icons::Icon icon=icondata::LuChevronDown />
                                     </button>
                                     <div class="ambre-ctx-section-body">{section.body.run()}</div>
                                 </section>
