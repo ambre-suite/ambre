@@ -674,6 +674,151 @@ mod tests {
         assert_eq!(marked, vec![(opened.channel_id(), space_id)]);
     }
 
+    /// Alice's space lists `general` under `sealed(9)` when `listed`. Bob's
+    /// client opens it before reading the space. The relay's log does not
+    /// extend the footing Bob kept past his self-join, so the open of its
+    /// `meta` fails. Returns Alice's space, its channel, and Bob's harness.
+    fn unlisted_open_refused(
+        listed: bool,
+    ) -> (
+        SpaceState,
+        Id<Channel>,
+        LogicState,
+        Receiver<UiEvent>,
+        Receiver<SyncCommand>,
+    ) {
+        let space_id = Id::<Space>::mint();
+        let mut alice =
+            identified_space(SpaceState::create(space_id, &fit_name("Acme"), NOW).expect("create"));
+        let general = ChannelState::create(
+            Id::<Channel>::mint(),
+            ChannelType::Public,
+            Some(&fit_name("general")),
+            NOW,
+        )
+        .expect("channel");
+        if listed {
+            let listing = Listing {
+                topic: None,
+                category: None,
+                position: ambre_bus::Rank::FIRST,
+                key: sealed(9),
+            };
+            alice.list_channel(&general, &listing).expect("list");
+        }
+        let channel_id = general.channel_id();
+        let meta = general.meta_id().document_id();
+        let (mut bob, ui, sync) = harness();
+        bob.handle_logic_command(LogicCommand::OpenChannel { channel_id });
+        bob.handle_logic_event(LogicEvent::ChannelDocuments {
+            channel_id,
+            documents: vec![
+                ambre_bus::ChannelDocument {
+                    document_id: meta,
+                    kind: ambre_bus::ChannelDocumentKind::Meta,
+                },
+                ambre_bus::ChannelDocument {
+                    document_id: general.active_id().document_id(),
+                    kind: ambre_bus::ChannelDocumentKind::Segment,
+                },
+            ],
+        });
+        bob.handle_logic_event(LogicEvent::DocumentOpenFailed {
+            document_id: meta,
+            cause: ambre_bus::OpenFailure::KeyUnsigned,
+        });
+        (alice, channel_id, bob, ui, sync)
+    }
+
+    /// Bob's client reads the space `alice` holds.
+    fn read_space(bob: &mut LogicState, alice: &SpaceState) {
+        let space_id = alice.space_id();
+        bob.handle_logic_command(LogicCommand::OpenSpace { space_id });
+        bob.handle_logic_event(LogicEvent::RemoteSnapshot {
+            document_id: space_id.document_id(),
+            covered_seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+            payload: (alice.snapshot().expect("snapshot")),
+        });
+        ready(bob, space_id.document_id(), Role::Editor);
+    }
+
+    /// Whether the view heard that `channel_id` failed to open.
+    fn open_failed(ui: &Receiver<UiEvent>, channel_id: Id<Channel>) -> bool {
+        drain(ui).iter().any(|e| {
+            matches!(e, UiEvent::Channel { channel_id: id, event: ambre_murmure::message::MurmureEvent::OpenFailed }
+                if *id == channel_id)
+        })
+    }
+
+    /// The space and the key each channel open in `sent` names.
+    fn reopened(sent: &[SyncCommand]) -> Vec<(Option<Id<Space>>, Option<SealedChannelKey>)> {
+        sent.iter()
+            .filter_map(|c| match c {
+                SyncCommand::OpenChannel {
+                    listed_in,
+                    catalogue_key,
+                    ..
+                } => Some((*listed_in, catalogue_key.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Holds `SYNC-230`. A channel whose open went out before its space was
+    /// read, and whose log the rule of a document refused, waits for the
+    /// space. Once the catalogue lists it, it opens again under the space,
+    /// with the key the catalogue holds. No failure reaches the view.
+    #[test]
+    fn a_reopen_before_its_space_opens_again_once_the_space_lists_it() {
+        let (alice, channel_id, mut bob, ui, sync) = unlisted_open_refused(true);
+        assert!(!open_failed(&ui, channel_id), "the open waits");
+        let first = reopened(&drain(&sync));
+        assert_eq!(first, vec![(None, None)], "the first open alone");
+        assert!(bob.rt().opening().is_empty());
+
+        read_space(&mut bob, &alice);
+        assert_eq!(
+            reopened(&drain(&sync)),
+            vec![(Some(alice.space_id()), Some(sealed(9)))]
+        );
+        assert!(!open_failed(&ui, channel_id));
+        assert!(bob.rt().opening().contains_key(&channel_id));
+    }
+
+    /// Holds `SYNC-230`, fail closed. A relay that withholds the space keeps
+    /// the channel shut. A space that fails to open fails the open, and so
+    /// does one whose catalogue does not list the channel. Nothing opens it
+    /// again, and no key reaches Sync.
+    #[test]
+    fn a_relay_withholding_the_catalogue_opens_no_channel() {
+        let (alice, channel_id, mut bob, ui, sync) = unlisted_open_refused(true);
+        drain(&sync);
+        let space_id = alice.space_id();
+        bob.handle_logic_command(LogicCommand::OpenSpace { space_id });
+        bob.handle_logic_event(LogicEvent::DocumentOpenFailed {
+            document_id: space_id.document_id(),
+            cause: ambre_bus::OpenFailure::KeyUnsigned,
+        });
+        assert!(open_failed(&ui, channel_id), "the space never came");
+        assert!(reopened(&drain(&sync)).is_empty());
+        assert!(!bob.rt().channels().contains_key(&channel_id));
+
+        let (alice, channel_id, mut bob, ui, sync) = unlisted_open_refused(false);
+        drain(&sync);
+        read_space(&mut bob, &alice);
+        assert!(open_failed(&ui, channel_id), "no catalogue lists it");
+        let sent = drain(&sync);
+        assert!(reopened(&sent).is_empty());
+        assert!(
+            !sent
+                .iter()
+                .any(|c| matches!(c, SyncCommand::MarkChannelListed { .. })),
+            "no key: {sent:?}"
+        );
+        assert!(!bob.rt().channels().contains_key(&channel_id));
+        assert!(bob.rt().opening().is_empty());
+    }
+
     /// Whether `sent` hands Sync the catalogue of `space_id` as `channels`.
     fn hands(
         sent: &[SyncCommand],

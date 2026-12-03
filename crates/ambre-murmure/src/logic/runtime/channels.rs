@@ -325,6 +325,7 @@ impl<D> Runtime<D> {
         if self.channels.contains_key(&channel_id) || self.opening.contains_key(&channel_id) {
             return;
         }
+        self.awaiting_listing.remove(&channel_id);
         // A channel closed earlier keeps its light subscriptions while it
         // opens: each document reopens from its local copy (the Murmure
         // engine spec). Its read cursors stay where they were (`RESID-013`).
@@ -335,6 +336,11 @@ impl<D> Runtime<D> {
         // Its catalogue entry names the channel key every open trusts
         // (`SYNC-299`).
         let listing = self.listing(channel_id);
+        if listing.is_none() {
+            self.opened_unlisted.insert(channel_id);
+        } else {
+            self.opened_unlisted.remove(&channel_id);
+        }
         self.ask(SyncCommand::OpenChannel {
             channel_id,
             listed_in: listing.as_ref().map(|(space_id, _)| *space_id),
@@ -637,6 +643,8 @@ impl<D> Runtime<D> {
     /// End a channel, open, opening or closed: the session or the light
     /// subscription of each of its documents ends, so Sync forgets its key.
     pub fn end_channel(&mut self, channel_id: Id<Channel>) {
+        self.awaiting_listing.remove(&channel_id);
+        self.opened_unlisted.remove(&channel_id);
         self.end_light_channel(channel_id);
         self.end_watched_threads(channel_id);
         self.channel_watchers.remove(&channel_id);
@@ -1031,7 +1039,11 @@ impl<D> Runtime<D> {
             _ => None,
         };
         let Some((asked, result)) = given_up else {
-            self.end_opening(channel_id, &cause);
+            if cause == OpenFailure::KeyUnsigned && self.opened_unlisted.remove(&channel_id) {
+                self.await_listing(channel_id);
+            } else {
+                self.end_opening(channel_id, &cause);
+            }
             return true;
         };
         tracing::warn!("Logic: closing segment {document_id} given up: {cause:?}");
@@ -1161,17 +1173,73 @@ impl<D> Runtime<D> {
     /// Drop an opening that failed, end the session of each document it asked
     /// for, and tell the view.
     fn end_opening(&mut self, channel_id: Id<Channel>, cause: &dyn std::fmt::Debug) {
+        self.drop_opening(channel_id);
+        self.end_light_channel(channel_id);
+        // A command that waited on the open writes nothing: a ring ends at its timeout.
+        self.held_for_open.remove(&channel_id);
+        self.fail_removals(channel_id);
+        self.channel_open_failed(channel_id, cause);
+    }
+
+    /// Close the documents an opening of `channel_id` asked for, and forget
+    /// the opening.
+    fn drop_opening(&mut self, channel_id: Id<Channel>) {
         if let Some(Some(opening)) = self.opening.remove(&channel_id) {
             for document_id in opening.document_ids() {
                 self.forget_murmure_session(document_id);
                 self.ask(SyncCommand::CloseDocument { document_id });
             }
         }
-        self.end_light_channel(channel_id);
-        // A command that waited on the open writes nothing: a ring ends at its timeout.
-        self.held_for_open.remove(&channel_id);
-        self.fail_removals(channel_id);
-        self.channel_open_failed(channel_id, cause);
+    }
+
+    /// An open sent before any catalogue listed `channel_id` walked its log
+    /// under the rule of a document, which admits no self-join. The log did
+    /// not extend the footing this client kept (`SYNC-230`). A catalogue
+    /// read since then opens it again under the rule of its space. A space
+    /// still to be read holds it until then. With every space read and none
+    /// listing it, the open fails. The held open trusts no key and lands no
+    /// delta: only the strict walk of a later open does.
+    fn await_listing(&mut self, channel_id: Id<Channel>) {
+        self.drop_opening(channel_id);
+        if self.listing(channel_id).is_some() {
+            return self.open_channel(channel_id);
+        }
+        if self.space_opening.is_empty() && !self.spaces.is_empty() {
+            return self.end_opening(channel_id, &OpenFailure::KeyUnsigned);
+        }
+        tracing::info!("Logic: channel {channel_id} waits for a catalogue that lists it");
+        self.awaiting_listing.insert(channel_id);
+    }
+
+    /// The catalogue of `space_id` changed: each channel it lists that
+    /// waited for a listing opens again, under the rule of the space.
+    pub(crate) fn reopen_listed(&mut self, space_id: Id<Space>) {
+        let Some(space) = self.spaces.get(&space_id) else {
+            return;
+        };
+        let listed: Vec<Id<Channel>> = space
+            .state
+            .catalogue()
+            .iter()
+            .map(|entry| entry.channel_id)
+            .filter(|channel_id| self.awaiting_listing.contains(channel_id))
+            .filter(|channel_id| space.state.sealed_key(*channel_id).is_ok())
+            .collect();
+        for channel_id in listed {
+            self.open_channel(channel_id);
+        }
+    }
+
+    /// Once no space is left opening, a channel still waiting for a
+    /// listing has none to wait for, and its open fails.
+    pub(crate) fn fail_unlisted(&mut self) {
+        if !self.space_opening.is_empty() {
+            return;
+        }
+        let waiting: Vec<Id<Channel>> = self.awaiting_listing.drain().collect();
+        for channel_id in waiting {
+            self.end_opening(channel_id, &OpenFailure::KeyUnsigned);
+        }
     }
 
     /// The snapshot of a channel document, for the relay's compaction, with
