@@ -757,7 +757,8 @@ pub fn region_height(
 enum Lanes {
     /// One row: the band and the strip of a narrow scene.
     Row,
-    /// Three rows at most: the fill grid, four by three on a wide desktop.
+    /// The fill grid: two columns up to four tiles, three up to six, four past six, as the
+    /// mockup lays them (`MURMURE-686`).
     Grid,
 }
 
@@ -886,7 +887,7 @@ fn place_band(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
 }
 
 /// The fill grid: the tiles of the page, then the own tile in the last cell, at the size of every
-/// cell. The cells take the columns that give the largest tiles, and fill the region
+/// cell. The count of the tiles sets the columns, and the cells fill the region
 /// (`MURMURE-652`, `MURMURE-686`).
 fn place_grid(area: Area, stage: &CallStage, grid: &Grid) -> Placed {
     let inner = area.inset(MARGIN, MARGIN + SIDE, GRID_FOOT);
@@ -1288,9 +1289,10 @@ fn strip_cells(area: Area, count: Count<Tiles>, axis: Axis2) -> Vec<Rect> {
         .collect()
 }
 
-/// `count` cells inside `area`, row by row, within `lanes`. The cells take the count of columns
-/// that gives the largest picture of a camera. In the fill grid they then fill the area, the
-/// last row from its left. In a row, a cell keeps the aspect of a camera and sits centred.
+/// `count` cells inside `area`, row by row, within `lanes`. In a row, the cells take the count of
+/// columns that gives the largest picture of a camera. A cell of a row keeps the aspect of a camera
+/// and sits centred. The fill grid takes its columns from the count of its tiles. Its cells then
+/// fill the area, the last row from its left.
 fn cells(area: Area, count: Count<Tiles>, lanes: Lanes) -> Vec<Rect> {
     let Ok(count) = u16::try_from(count.get()) else {
         return Vec::new();
@@ -1306,14 +1308,21 @@ fn cells(area: Area, count: Count<Tiles>, lanes: Lanes) -> Vec<Rect> {
         let down = (area.height.get() - (r - 1.0) * gap) / r;
         (across.min(down * TILE_ASPECT), columns, rows)
     };
-    let Some((largest, columns, rows)) = (1..=count)
-        .filter(|columns| match lanes {
-            Lanes::Row => count.div_ceil(*columns) == 1,
-            Lanes::Grid => count.div_ceil(*columns) <= 3,
-        })
-        .map(fit)
-        .max_by(|a, b| a.0.total_cmp(&b.0))
-    else {
+    let chosen = match lanes {
+        Lanes::Row => (1..=count)
+            .filter(|columns| count.div_ceil(*columns) == 1)
+            .map(fit)
+            .max_by(|a, b| a.0.total_cmp(&b.0)),
+        // The count of the tiles sets the columns, as the mockup does: the cells keep one shape
+        // whatever the size of the window (`MURMURE-686`).
+        Lanes::Grid => Some(fit(match count {
+            1 => 1,
+            2..=4 => 2,
+            5 | 6 => 3,
+            _ => 4,
+        })),
+    };
+    let Some((largest, columns, rows)) = chosen else {
         return Vec::new();
     };
     let (c, r) = (f32::from(columns), f32::from(rows));
@@ -1414,6 +1423,16 @@ pub fn label(who: Who, name: Option<&Validated<DisplayName>>) -> String {
             .to_owned(),
         Who::Own => ambre_commands::tr!("You", "Vous").to_owned(),
     }
+}
+
+/// The first word of `name`, as the mockup names a member on a shared screen and on the follow
+/// banner: `Ines` for `Ines Roux`. A name of one word stays whole.
+pub fn first_name(name: &Validated<DisplayName>) -> Validated<DisplayName> {
+    name.as_str()
+        .split_whitespace()
+        .next()
+        .and_then(|first| Validated::<DisplayName>::parse(first).ok())
+        .unwrap_or_else(|| name.clone())
 }
 
 /// Reads of `name_of` for each member of the region: the page's directory of the spaces.
@@ -1569,7 +1588,10 @@ pub fn words(stage: &CallStage, placed: &Placed, name_of: NameOf<'_>) -> Vec<Wor
     }
     if let Some((_, frame)) = placed.screen {
         let text = match stage.sharer.and_then(name_of) {
-            Some(name) => ambre_commands::trf!("{}'s screen", "\u{c9}cran de {}", name.as_str()),
+            Some(name) => {
+                let first = first_name(&name);
+                ambre_commands::trf!("{}'s screen", "\u{c9}cran de {}", first.as_str())
+            }
             None => ambre_commands::tr!("A shared screen", "Un \u{e9}cran partag\u{e9}").to_owned(),
         };
         out.push(Words {
@@ -2231,6 +2253,49 @@ mod tests {
             assert_eq!(across, columns, "{width:?}");
             assert_eq!(rows_of(&placed.tiles).len(), 3, "{width:?}");
         }
+    }
+
+    /// `MURMURE-686`: the count of the tiles sets the columns of the fill grid, as the mockup
+    /// lays them, whatever the shape of the region. Two columns hold up to four tiles, three up to
+    /// six, four past six. A tall region keeps three columns for five tiles.
+    #[test]
+    fn the_fill_grid_takes_its_columns_from_the_count_of_its_tiles() {
+        for (others, columns, rows) in [
+            (1, 2, 1),
+            (3, 2, 2),
+            (4, 3, 2),
+            (5, 3, 2),
+            (7, 4, 2),
+            (9, 4, 3),
+        ] {
+            for at in [band(0.0, 506.0, 1066.0), band(0.0, 820.0, 1180.0)] {
+                let mut shown = stage(others, 0);
+                shown.fill = Fill::Region;
+                let placed = place(at, &shown);
+                let first_row = rows_of(&placed.tiles)[0];
+                let across = placed
+                    .tiles
+                    .iter()
+                    .filter(|t| t.frame.y0.round() as i64 == first_row)
+                    .count();
+                assert_eq!(across, columns, "{others} others in {at:?}");
+                assert_eq!(
+                    rows_of(&placed.tiles).len(),
+                    rows,
+                    "{others} others in {at:?}"
+                );
+            }
+        }
+    }
+
+    /// `MURMURE-816`, `MURMURE-797`: the screen and the follow banner name a member by the first
+    /// word of their name, as the mockup does. A name of one word stays whole.
+    #[test]
+    fn a_shared_screen_and_the_banner_name_the_member_by_the_first_word() {
+        let parse = |s: &str| Validated::<DisplayName>::parse(s).unwrap_or_else(|_| panic!("{s}"));
+        assert_eq!(first_name(&parse("In\u{e8}s Roux")).as_str(), "In\u{e8}s");
+        assert_eq!(first_name(&parse("Karim")).as_str(), "Karim");
+        assert_eq!(first_name(&parse("Jean Paul Sartre")).as_str(), "Jean");
     }
 
     /// `MURMURE-687`: widened, a received screen or a pin lays out the scene. The screen, else
@@ -3209,7 +3274,7 @@ mod tests {
             .filter(|w| w.said == Said::Screen)
             .map(|w| (w.text, w.inside))
             .collect();
-        assert_eq!(said, [("In\u{e8}s Roux's screen".to_owned(), frame)]);
+        assert_eq!(said, [("In\u{e8}s's screen".to_owned(), frame)]);
         shown.sharer = None;
         let said: Vec<String> = words(&shown, &placed, &name_of)
             .into_iter()

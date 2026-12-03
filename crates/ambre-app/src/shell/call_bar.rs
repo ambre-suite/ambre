@@ -1273,6 +1273,16 @@ pub(super) fn FollowBanner(
             .map(Validated::into_string)
             .unwrap_or_default()
     };
+    // The banner names the presenter by the first word of their name, as the mockup does
+    // (the Murmure calls spec, present a document). The face keeps the initials of the whole
+    // name.
+    let first = move || {
+        presenter
+            .get()
+            .and_then(|user| relay.member_name(user))
+            .map(|name| ambre_murmure::ui::call_videos::first_name(&name).into_string())
+            .unwrap_or_default()
+    };
     let colour = move || {
         presenter
             .get()
@@ -1290,7 +1300,7 @@ pub(super) fn FollowBanner(
                         </span>
                         <span class="murmure-follow-text">
                             {move || ambre_chrome::commands::tr!("You are following ", "Vous suivez ")}
-                            <b>{name}</b>
+                            <b>{first}</b>
                         </span>
                         <button
                             r#type="button"

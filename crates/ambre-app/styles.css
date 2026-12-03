@@ -1151,6 +1151,7 @@ body {
     background: var(--surface-2);
 }
 
+
 /* An icon drawn by a mask of its path, in the colour of its text. */
 .murmure-i-chevron,
 .murmure-entry-icon,
@@ -1315,6 +1316,7 @@ body {
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
+    outline: none;
 }
 
 .murmure-space-row:hover,
@@ -1326,6 +1328,12 @@ body {
 
 .murmure-space-row[aria-checked="true"] {
     background: var(--accent-soft);
+}
+
+/* The row of the space shown keeps the accent under the focus, a step
+   deeper, as a menu of the header shows its focus (`MURMURE-1000`). */
+.murmure-space-row[aria-checked="true"]:focus-visible {
+    background: color-mix(in srgb, var(--accent) 22%, var(--accent-soft));
 }
 
 .murmure-space-row-name {
@@ -1464,6 +1472,12 @@ body {
     padding: 0;
 }
 
+/* The mockup dims the channel behind the screen and keeps it sharp
+   (`MURMURE-1001`). */
+.ambre-dialog.murmure-space-screen::backdrop {
+    backdrop-filter: none;
+}
+
 .murmure-sj-head {
     display: flex;
     align-items: center;
@@ -1476,6 +1490,12 @@ body {
     margin: 0;
     font-size: var(--font-subheading);
     font-weight: 700;
+}
+
+/* The title holds the focus as the screen opens (`MURMURE-1002`). It is no
+   control, so it draws no ring: Tab goes on to the first field. */
+.murmure-sj-title:focus {
+    outline: none;
 }
 
 .murmure-sj-esc {
@@ -1784,7 +1804,7 @@ body {
     display: grid;
     place-items: center;
     padding: var(--space-12);
-    background: var(--bg);
+    background: var(--surface);
 }
 
 .murmure-ready-card {
@@ -7044,8 +7064,8 @@ body {
 @media (min-width: 600px) {
     .murmure-call-float {
         top: auto;
-        right: var(--space-6);
-        bottom: var(--space-6);
+        right: var(--space-10);
+        bottom: var(--space-10);
         left: auto;
         flex-direction: column;
         align-items: stretch;
@@ -7066,20 +7086,20 @@ body {
     }
 
     .murmure-call-float[data-corner="top-left"] {
-        top: calc(var(--header-h) + var(--commandbar-h) + var(--space-6));
+        top: calc(var(--header-h) + var(--commandbar-h) + var(--space-10));
         right: auto;
         bottom: auto;
-        left: var(--space-6);
+        left: var(--space-10);
     }
 
     .murmure-call-float[data-corner="top-right"] {
-        top: calc(var(--header-h) + var(--commandbar-h) + var(--space-6));
+        top: calc(var(--header-h) + var(--commandbar-h) + var(--space-10));
         bottom: auto;
     }
 
     .murmure-call-float[data-corner="bottom-left"] {
         right: auto;
-        left: var(--space-6);
+        left: var(--space-10);
     }
 
     /* The grip names the channel and the time, as the mockup draws it
