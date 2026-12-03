@@ -237,6 +237,11 @@ mod tests {
         // A reload resumes the session the device kept (`SRV-323`), and
         // shows no word. A sign-out then shows the sign-in panel. Signed out,
         // the panel links to no recovery: the form would fail as not signed in.
+        // The worker keeps the session as the words show, in a write of its
+        // own. A reload before that write lands aborts it, so the reload
+        // waits for the record. The record holds no word in the clear.
+        let record = crate::provider::kept_record(&page, &words[..3].join(" "), true).await;
+        assert_eq!(record["clear"], Value::Bool(false), "{record}");
         page.browser.goto(&format!("{}/", page.origin)).await;
         wait_list(&page, &name).await;
         assert_eq!(

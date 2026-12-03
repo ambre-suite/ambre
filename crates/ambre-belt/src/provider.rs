@@ -270,11 +270,15 @@ pub fn return_page(code: &str, state: &str) -> String {
 
 /// Signs `person` in on `page` through `provider`, as a release build signs
 /// in, then sets up the keys the new account owes. Waits for the document
-/// list under that person.
+/// list under that person, and for the session the device keeps.
 ///
 /// The page stores the state of the sign-in, as following the address would.
 /// It then boots on the return, and its Sync worker has the relay exchange the
 /// code with the provider. No name and no seed comes from the belt.
+///
+/// The worker keeps the session in a write of its own, which the list does
+/// not wait for. A caller that loads another page at once would abort that
+/// write, and the next page would boot signed out (`SRV-323`).
 pub async fn sign_in(page: &Page, provider: &Provider, person: &str) {
     let (code, state) = provider_return(&page.relay().base, provider, person).await;
     page.browser
@@ -289,6 +293,52 @@ pub async fn sign_in(page: &Page, provider: &Provider, person: &str) {
     crate::account::set_up_keys(page).await;
     crate::account::follow(page, ".ambre-words-done").await;
     crate::account::wait_list(page, person).await;
+    kept_record(page, person, true).await;
+}
+
+/// What the page reads of the record the Sync worker keeps, in the
+/// IndexedDB of its origin. `needle` is a text the record must not hold
+/// in the clear. The script never creates the database, so it never
+/// races the worker's first open.
+const KEPT_RECORD: &str = "const done = arguments[arguments.length - 1]; \
+    const needle = arguments[0]; \
+    (async () => { \
+      const dbs = await indexedDB.databases(); \
+      if (!dbs.some((d) => d.name === 'ambre-session')) return { present: false }; \
+      const db = await new Promise((ok, ko) => { \
+        const r = indexedDB.open('ambre-session'); r.onsuccess = () => ok(r.result); \
+        r.onerror = () => ko(r.error); }); \
+      if (!db.objectStoreNames.contains('session')) { db.close(); return { present: false }; } \
+      const r = await new Promise((ok, ko) => { \
+        const g = db.transaction('session').objectStore('session').get('kept'); \
+        g.onsuccess = () => ok(g.result); g.onerror = () => ko(g.error); }); \
+      db.close(); \
+      if (!r) return { present: false }; \
+      let exported = true; \
+      try { await crypto.subtle.exportKey('raw', r.key); } catch (e) { exported = false; } \
+      const text = Array.from(new Uint8Array(r.sealed), (b) => String.fromCharCode(b)).join(''); \
+      return { present: true, fields: Object.keys(r).sort(), extractable: r.key.extractable, \
+               algorithm: r.key.algorithm.name, exported, clear: text.includes(needle) }; \
+    })().then(done, (e) => done({ error: String(e) }));";
+
+/// Waits until the record the worker keeps is `present`, and returns
+/// what the page read of it.
+pub(crate) async fn kept_record(page: &Page, needle: &str, present: bool) -> Value {
+    let deadline = std::time::Instant::now() + crate::page::STEP;
+    loop {
+        let read = page
+            .browser
+            .script_async(KEPT_RECORD, json!([needle]))
+            .await;
+        if read["present"].as_bool() == Some(present) {
+            return read;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the kept record is not {present}: {read}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
 }
 
 #[cfg(test)]
@@ -444,51 +494,6 @@ mod tests {
     /// database.
     fn person(name: &str) -> String {
         format!("{name}-{}", &uuid::Uuid::new_v4().simple().to_string()[..8])
-    }
-
-    /// What the page reads of the record the Sync worker keeps, in the
-    /// IndexedDB of its origin. `needle` is a text the record must not hold
-    /// in the clear. The script never creates the database, so it never
-    /// races the worker's first open.
-    const KEPT_RECORD: &str = "const done = arguments[arguments.length - 1]; \
-        const needle = arguments[0]; \
-        (async () => { \
-          const dbs = await indexedDB.databases(); \
-          if (!dbs.some((d) => d.name === 'ambre-session')) return { present: false }; \
-          const db = await new Promise((ok, ko) => { \
-            const r = indexedDB.open('ambre-session'); r.onsuccess = () => ok(r.result); \
-            r.onerror = () => ko(r.error); }); \
-          if (!db.objectStoreNames.contains('session')) { db.close(); return { present: false }; } \
-          const r = await new Promise((ok, ko) => { \
-            const g = db.transaction('session').objectStore('session').get('kept'); \
-            g.onsuccess = () => ok(g.result); g.onerror = () => ko(g.error); }); \
-          db.close(); \
-          if (!r) return { present: false }; \
-          let exported = true; \
-          try { await crypto.subtle.exportKey('raw', r.key); } catch (e) { exported = false; } \
-          const text = Array.from(new Uint8Array(r.sealed), (b) => String.fromCharCode(b)).join(''); \
-          return { present: true, fields: Object.keys(r).sort(), extractable: r.key.extractable, \
-                   algorithm: r.key.algorithm.name, exported, clear: text.includes(needle) }; \
-        })().then(done, (e) => done({ error: String(e) }));";
-
-    /// Waits until the record the worker keeps is `present`, and returns
-    /// what the page read of it.
-    async fn kept_record(page: &Page, needle: &str, present: bool) -> Value {
-        let deadline = std::time::Instant::now() + crate::page::STEP;
-        loop {
-            let read = page
-                .browser
-                .script_async(KEPT_RECORD, json!([needle]))
-                .await;
-            if read["present"].as_bool() == Some(present) {
-                return read;
-            }
-            assert!(
-                std::time::Instant::now() < deadline,
-                "the kept record is not {present}: {read}"
-            );
-            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
-        }
     }
 
     /// Copies the record the worker keeps into a database of the belt, or
