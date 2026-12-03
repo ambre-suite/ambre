@@ -2367,7 +2367,7 @@ async fn the_export_options_dialog_sends_its_choices_on_export_alone() {
         let el: web_sys::HtmlElement = root
             .query_selector(selector)
             .unwrap()
-            .unwrap_or_else(|| panic!("no {selector}"))
+            .unwrap()
             .dyn_into()
             .unwrap();
         el.click();
