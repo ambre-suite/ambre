@@ -4265,14 +4265,36 @@ pub(crate) mod tests {
             .await;
         let at = |i: usize| placed[i].as_f64().unwrap_or(0.0);
         let ratio = at(4);
+        // One pair of readbacks reads the share of the wedge of the fake camera between two
+        // angles, set by the instant of each readback. So each readback after the first adds
+        // the pixels it moved, as the video test of the channel counts them. The count stops
+        // once the canvas and the page both pass the threshold. In a box 138 pixels tall, the
+        // disc of the fake camera covers about 3 700 pixels, so 300 is a wedge of 30 degrees.
+        let least = (300.0 * ratio * ratio) as u64;
         let first = canvas_alone(&bob_page).await;
         let seen = shot_of(&bob_page, ".murmure-float-mini").await;
-        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-        let second = canvas_alone(&bob_page).await;
-        let seen_after = shot_of(&bob_page, ".murmure-float-mini").await;
-        let (moved, bounds) = changed(&first, &second);
+        let (mut canvas_later, mut page_later) = (Vec::new(), Vec::new());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let ((moved, bounds), shown) = loop {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            canvas_later.push(canvas_alone(&bob_page).await);
+            page_later.push(shot_of(&bob_page, ".murmure-float-mini").await);
+            let (moved, bounds) = moved_since(&first, &canvas_later);
+            let (shown, _) = moved_since(&seen, &page_later);
+            let done = moved >= least && shown >= least;
+            if done || std::time::Instant::now() >= deadline {
+                break ((moved, bounds), shown);
+            }
+        };
+        eprintln!(
+            "{moved} pixels moved under the mini video and {shown} in the page, over {} readbacks, \
+             in a box of {:.0} by {:.0}",
+            canvas_later.len() + 1,
+            at(2) - at(0),
+            at(3) - at(1)
+        );
         assert!(
-            moved >= 300,
+            moved >= least,
             "only {moved} pixels moved under the mini video"
         );
         let [left, top, right, bottom] = bounds.expect("a box of moved pixels");
@@ -4287,9 +4309,8 @@ pub(crate) mod tests {
                 && inside(bottom, at(1), at(3)),
             "the moved pixels {bounds:?} leave the box {placed}"
         );
-        let (shown, _) = changed(&seen, &seen_after);
         assert!(
-            shown >= 300,
+            shown >= least,
             "only {shown} pixels of the page moved in the box: the bubble covers the canvas"
         );
         assert_eq!(
