@@ -86,10 +86,6 @@ const DEL: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::Delete);
 /// a slide show (`TOILE-UI-437`).
 const F5: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F5));
 
-/// The commands on the view the Ambre menu lists after Rename, the one
-/// exception `CHROME-307` makes for the board (`TOILE-UI-436`).
-pub const AMBRE_MENU_ROWS: &[StaticKey<Commands>] = &[menu_bar::PRESENT];
-
 /// A bare letter, the de-facto whiteboard tool chord (`toile-tools`).
 const fn letter(c: KeyChar) -> KeyBinding {
     KeyBinding::new(ModifierKeys::NONE, Key::Char(c))
@@ -148,7 +144,7 @@ describe! {
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
     GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
     SNAP: menu_bar::SNAP, "Snap to the grid", "Aimanter \u{e0} la grille", Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
-    PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", None, &[F5], PRESENT, AmbreMenu;
+    PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("presentation")), &[F5], PRESENT, AmbreMenu;
     IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
     LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
     LINK_CLEAR: menu_bar::LINK_CLEAR, "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
@@ -255,6 +251,7 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
         ),
     ],
     palette_only: &[menu_bar::SAVE_FILE, menu_bar::SAVE_SEALED_FILE],
+    view_rows: &[menu_bar::PRESENT],
 };
 
 /// One row of the Export submenu, its words in each language.
@@ -323,7 +320,7 @@ mod tests {
         assert_eq!(start.home, Home::AmbreMenu);
         assert_eq!(start.chord(), Some(F5));
         assert_eq!(start.chord().map(|c| c.to_string()).as_deref(), Some("F5"));
-        assert_eq!(AMBRE_MENU_ROWS, [menu_bar::PRESENT]);
+        assert_eq!(FILE_MENU.view_rows, [menu_bar::PRESENT]);
         let mut keymap = ambre_commands::Keymap::new();
         bind_routed_keys(&mut keymap);
         assert_eq!(keymap.resolve(F5), Some(menu_bar::PRESENT));

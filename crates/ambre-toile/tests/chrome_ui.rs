@@ -410,9 +410,10 @@ async fn the_zoom_chip_ends_the_band_under_the_shell_stylesheet() {
             .right()
     };
     let zoom = right(".statusbar-zoom");
-    for selector in [".statusbar-toggle"] {
-        assert!(right(selector) < zoom, "{selector} sits before the zoom");
-    }
+    assert!(
+        right(".statusbar-toggle") < zoom,
+        "the toggles sit before the zoom"
+    );
     root.remove();
     sheet.remove();
 }
@@ -1062,7 +1063,11 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
         .filter_map(|el| el.get_attribute("aria-label"))
         .collect();
-    assert_eq!(&names[9..], ["Draw", "Comment", "Insert"], "{names:?}");
+    assert_eq!(
+        names.get(9..),
+        Some(&["Draw", "Comment", "Insert"].map(String::from)[..]),
+        "{names:?}"
+    );
 
     // Both menus start closed.
     let draw_list = creation_menu_list(&root, "Draw");
@@ -1086,10 +1091,12 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         })
         .collect();
     assert_eq!(rows.len(), 2, "{rows:?}");
-    assert!(rows[0].0.starts_with("Pen"), "{rows:?}");
-    assert_eq!(rows[0].1.as_deref(), Some("B"));
-    assert!(rows[1].0.starts_with("Highlighter"), "{rows:?}");
-    assert_eq!(rows[1].1.as_deref(), Some("L"));
+    let shown: Vec<(bool, Option<&str>)> = rows
+        .iter()
+        .zip(["Pen", "Highlighter"])
+        .map(|((text, key), name)| (text.starts_with(name), key.as_deref()))
+        .collect();
+    assert_eq!(shown, [(true, Some("B")), (true, Some("L"))], "{rows:?}");
 
     // A choice arms the tool, closes the menu, and presses Draw.
     assert!(click_by_reach(&root, TOOL_LASER));

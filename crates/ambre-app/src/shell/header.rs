@@ -339,7 +339,7 @@ pub(crate) fn FileRows(
             <span>{said(&words!("Rename", "Renommer"))}</span>
             <ambre_chrome::Kbd binding=RENAME_CHORD />
         </button>
-        {view_rows(booted, on_command)}
+        {view_rows(menu, booted, on_command)}
         <hr class="ambre-menu-sep" />
         {palette.map(|command| {
             let id = command.id;
@@ -381,9 +381,14 @@ pub(crate) fn FileRows(
 /// Rename, under a rule. The board lists the start of its presentation
 /// (`CHROME-307`). Each row takes its words and its chord from
 /// the table of the application.
-fn view_rows(booted: DocType, on_command: Callback<StaticKey<Commands>>) -> impl IntoView {
-    let rows = super::app_root::ambre_menu_rows(booted);
+fn view_rows(
+    menu: &'static FileMenu,
+    booted: DocType,
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
     let table = super::app_root::palette_table(booted);
+    let glyph = super::app_root::palette_icon(booted);
+    let rows = menu.view_rows;
     let entries: Vec<_> = rows
         .iter()
         .filter_map(|&id| ambre_chrome::commands::find(table, id))
@@ -394,7 +399,7 @@ fn view_rows(booted: DocType, on_command: Callback<StaticKey<Commands>>) -> impl
             .map(|command| {
                 let id = command.id;
                 let chord = command.chord();
-                let icon = super::app_root::ambre_menu_glyph(id);
+                let icon = glyph(command);
                 view! {
                     <button
                         role="menuitem"

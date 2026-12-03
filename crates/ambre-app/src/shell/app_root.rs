@@ -59,21 +59,6 @@ pub(crate) fn file_menu(kind: DocType) -> Option<&'static ambre_chrome::commands
     }
 }
 
-/// The commands on the view the Ambre menu of a page of `kind` lists after
-/// Rename (`CHROME-307`). The board lists the start of its presentation;
-/// the other pages list none.
-pub(crate) fn ambre_menu_rows(kind: DocType) -> &'static [StaticKey<Commands>] {
-    match kind {
-        DocType::Toile => ambre_toile::ui::commands::AMBRE_MENU_ROWS,
-        DocType::Prose | DocType::Trame | DocType::Murmure | DocType::Settings => &[],
-    }
-}
-
-/// The glyph of a row [`ambre_menu_rows`] lists, a stroke of the header set.
-pub(crate) fn ambre_menu_glyph(id: StaticKey<Commands>) -> Option<icondata::Icon> {
-    (id == ambre_toile::ui::menu_bar::PRESENT).then_some(icondata::LuPresentation)
-}
-
 /// The creation bar of a page of `kind`: the one shared bar, over the table of
 /// that application (`CHROME-152`, `CHROME-153`). The board arms its tools
 /// through it. Prose writes text as its one mode, so the bar marks it current;

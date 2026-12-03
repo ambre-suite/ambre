@@ -2414,6 +2414,7 @@ ambre-toile | src/ui/menu.rs | crate::ui::menu | LockMix::any_unlocked() | ret |
 ambre-toile | src/ui/menu.rs | crate::ui::menu | rect_contains_rect() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/mod.rs | crate::ui | PanelState::is_open() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/palette.rs | crate::ui::palette | CanvasCursor.0 | field | Cow<'static,str>	newtype-inner	CanvasCursor inner
+ambre-toile | src/ui/palette.rs | crate::ui::palette | CreationMenu::holds() | ret | bool	generic	predicate result: whether the armed tool is a member of the menu, which the bar shows as pressed
 ambre-toile | src/ui/palette.rs | crate::ui::palette | Host::content_editable_if(editable) | param | bool	newtype-inner	the bool the one constructor of Host reads into its variant
 ambre-toile | src/ui/palette.rs | crate::ui::palette | MOVE_PATHS | static | std::sync::LazyLock<String>	generic	CSS cursor text
 ambre-toile | src/ui/palette.rs | crate::ui::palette | ROTATE_CURSOR | static | std::sync::LazyLock<String>	generic	CSS cursor text
@@ -2459,6 +2460,7 @@ ambre-toile | src/ui/tool.rs | crate::ui::tool | drop_missing() | ret | bool	gen
 ambre-toile | src/ui/tool.rs | crate::ui::tool | is_group() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/ui/view.rs | crate::ui::view | LIVE_STROKE_TAIL | const | usize	local	the trailing live-stroke points redrawn each frame, read once by its take
 ambre-toile | src/ui/view.rs | crate::ui::view | ToileView.announce_next_data | field | bool	generic	local state flag or value, not a mode selector
+ambre-toile | src/ui/view.rs | crate::ui::view | ToileView.board_count_stale | field | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/view.rs | crate::ui::view | ToileView.data_dirty | field | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/view.rs | crate::ui::view | ToileView.detected_mouse | field | bool	generic	local state flag or value, not a mode selector
 ambre-toile | src/ui/view.rs | crate::ui::view | ToileView.edit_closing | field | bool	generic	local state flag or value, not a mode selector

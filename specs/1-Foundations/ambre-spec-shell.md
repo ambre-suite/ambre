@@ -379,7 +379,8 @@ the `.ambre` save, undo and redo, find (`CHROME-307`). The owner ruled one excep
 | Help | the about dialog (`CHROME-306`) |
 
 Each application declares its import, its rows of Export and the commands on the file that stay in
-the palette. Each command on the file takes one of the three places. The rows of the mockup come
+the palette. The board declares its row on the view too, the start of its presentation. Each
+command on the file takes one of the three places. The rows of the mockup come
 first, then each other format the application writes (`CHROME-301`). A trailing ellipsis names a
 row that asks for options first (`CHROME-303`). Help opens the about dialog, which the mockup
 leaves to no other entry.
