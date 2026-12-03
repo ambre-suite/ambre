@@ -231,8 +231,11 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .own{flex:none;width:150px;align-self:flex-end;aspect-ratio:16/10}
 .band .own{height:94px;width:auto}
 .fill .tile.mine{box-shadow:0 0 0 1.5px var(--line-strong)}
-.own .muted{position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:7px;background:var(--danger);color:#fff;display:grid;place-items:center}
-.own .muted svg{width:13px;height:13px}
+/* MURMURE-812: the mark of a mute sits at the top left of the own tile, in the band, the grid and the
+   strip alike. A mirrored tile flips its children, so the mark takes the far side and flips back. */
+.tile .muted{position:absolute;left:7px;top:7px;width:22px;height:22px;border-radius:7px;background:var(--danger);color:#fff;display:grid;place-items:center}
+.cam.mirror .muted{left:auto;right:7px;transform:scaleX(-1)}
+.tile .muted svg{width:13px;height:13px}
 .pager{display:flex;flex-direction:column;justify-content:center}
 .pager button{width:26px;height:26px;border-radius:50%;background:var(--surface);color:var(--muted);display:grid;place-items:center;box-shadow:var(--shadow)}
 
