@@ -3359,11 +3359,14 @@ fn snapshot(rig: &Rig) -> (loro::LoroValue, Vec<Option<loro::LoroValue>>) {
 /// thread from a file the host reads. Their tests are
 /// `logic::interop::tests::one_undo_takes_the_import_back` and
 /// `logic::pictures::tests::a_picture_from_a_file_is_one_undo_item`.
+/// Each command homed in the status bar runs too, and writes nothing
+/// (`CHROME-149`).
 #[test]
 fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
     use crate::commands::{CUT, PASTE, PASTE_PLAIN, mark_key};
     let zoom = ambre_core::Scale::<Doc, View>::positive(1.5);
     let mut ran = Vec::new();
+    let mut viewed = Vec::new();
     for command in crate::commands::COMMANDS {
         let id = command.id;
         let mut rig = Rig::new(&["hello world", "second"]);
@@ -3402,6 +3405,21 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             let input = rig.ui.paste_input(blob, PasteSource::Foreign);
             rig.input(input);
             rig.deliver();
+        } else if command.home == ambre_commands::Home::StatusBar {
+            // `CHROME-149`: a command of the status bar shows the document
+            // and never writes it. Fit to window moves the zoom by design
+            // (`PROSE-UI-298`), so only the absence of a write is held.
+            let sent = rig.sent.len();
+            assert!(
+                rig.ui.view_command(id).is_some(),
+                "{id:?} is a view command"
+            );
+            rig.deliver();
+            rig.lay();
+            assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            assert_eq!(rig.sent.len(), sent, "{id:?} sends nothing");
+            viewed.push(id);
+            continue;
         } else {
             continue;
         }
@@ -3416,12 +3434,17 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
     // writes nothing over unformatted text: its undo is held in
     // `logic::marks::tests::clearing_a_selection_over_two_blocks_is_one_undo_item`.
     assert_eq!(ran.len(), 10, "{ran:?}");
-    // `CHROME-149`: Prose homes no command in the status bar. A new one
-    // fails here until it runs above and shows that it writes nothing.
+    // `CHROME-149`: each command Prose homes in the status bar ran above and
+    // wrote nothing. A new one fails here until the view runs it.
+    let homed: Vec<_> = crate::commands::COMMANDS
+        .iter()
+        .filter(|command| command.home == ambre_commands::Home::StatusBar)
+        .map(|command| command.id)
+        .collect();
+    assert_eq!(viewed, homed, "every command of the status bar ran");
     assert!(
-        crate::commands::COMMANDS
-            .iter()
-            .all(|command| command.home != ambre_commands::Home::StatusBar)
+        !viewed.is_empty(),
+        "Fit to window is homed in the status bar"
     );
 }
 
