@@ -110,6 +110,29 @@ impl GridShown {
     }
 }
 
+/// Whether this user lets the snap of the board apply. View state alone: the
+/// Snap toggle of the status bar sets it, and no peer sees it (`CHROME-149`,
+/// `CHROME-277`). The board keeps its own snap, which the panel writes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum UserSnap {
+    /// The snap of the board applies to this user's gestures.
+    #[default]
+    On,
+    /// This user's gestures commit where they end, whatever the board asks.
+    Off,
+}
+
+impl UserSnap {
+    /// The other state, which the toggle of the status bar picks.
+    #[must_use]
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::On => Self::Off,
+            Self::Off => Self::On,
+        }
+    }
+}
+
 /// The snap of the board and the grid of this user, which the panel and the
 /// status bar read.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -120,6 +143,8 @@ pub struct BoardLook {
     pub snap: crate::message::GridSnap,
     /// Whether this user shows the grid.
     pub grid: GridShown,
+    /// Whether this user lets the snap of the board apply.
+    pub user_snap: UserSnap,
     /// What the board lies on.
     pub ground: crate::message::BoardGround,
     /// A write of the board section the view has not sent yet. One signal
@@ -133,6 +158,7 @@ impl Default for BoardLook {
             unit: BASE_GRID,
             snap: crate::message::GridSnap::default(),
             grid: GridShown::default(),
+            user_snap: UserSnap::default(),
             ground: crate::message::BoardGround::default(),
             asked: None,
         }
@@ -179,15 +205,18 @@ pub struct Ground {
 
 /// The step a drag, a resize and a nudge land on, `None` when they land
 /// free. It is the step the grid draws at `zoom`, so the dots a user sees
-/// are the points a gesture lands on (`TOILE-UI-025`).
+/// are the points a gesture lands on (`TOILE-UI-025`). The board must ask
+/// for the snap, and this user must show the grid and keep the snap on
+/// (`TOILE-UI-554`).
 #[must_use]
 pub fn snap_step(
     snap: crate::message::GridSnap,
     shown: GridShown,
+    user: UserSnap,
     zoom: ambre_core::Scale<Board, ambre_core::View>,
     unit: Px<Board>,
 ) -> Option<Px<Board>> {
-    (snap == crate::message::GridSnap::Snapped && shown == GridShown::Shown)
+    (snap == crate::message::GridSnap::Snapped && shown == GridShown::Shown && user == UserSnap::On)
         .then(|| grid_step(zoom, GridUnit::of_register(unit)))
 }
 
@@ -571,19 +600,45 @@ mod tests {
         for z in [0.1, 0.5, 1.0, 3.0, 10.0] {
             let zoom = ambre_core::Scale::<Board, ambre_core::View>::positive(z);
             let drawn = grid_step(zoom, GridUnit::of_register(unit));
+            let on = UserSnap::On;
             assert_eq!(
-                snap_step(GridSnap::Snapped, GridShown::Shown, zoom, unit),
+                snap_step(GridSnap::Snapped, GridShown::Shown, on, zoom, unit),
                 Some(drawn)
             );
             assert_eq!(
-                snap_step(GridSnap::Free, GridShown::Shown, zoom, unit),
+                snap_step(GridSnap::Free, GridShown::Shown, on, zoom, unit),
                 None
             );
             assert_eq!(
-                snap_step(GridSnap::Snapped, GridShown::Hidden, zoom, unit),
+                snap_step(GridSnap::Snapped, GridShown::Hidden, on, zoom, unit),
                 None
             );
         }
+    }
+
+    /// `TOILE-UI-554`: a user who turns the snap off lands free on a board
+    /// that snaps. Turned back on, the gesture lands on the drawn step.
+    #[test]
+    fn a_user_snap_off_holds_back_the_snap_of_the_board() {
+        use crate::message::GridSnap;
+        let unit = Px::<Board>::new(32.0);
+        let zoom = ambre_core::Scale::<Board, ambre_core::View>::positive(1.0);
+        let off = UserSnap::On.toggled();
+        assert_eq!(off, UserSnap::Off);
+        assert_eq!(
+            snap_step(GridSnap::Snapped, GridShown::Shown, off, zoom, unit),
+            None
+        );
+        assert_eq!(
+            snap_step(
+                GridSnap::Snapped,
+                GridShown::Shown,
+                off.toggled(),
+                zoom,
+                unit
+            ),
+            Some(grid_step(zoom, GridUnit::of_register(unit)))
+        );
     }
 
     /// `TOILE-UI-425`, `TOILE-UI-426`: a moved corner lands on a crossing. A

@@ -3424,6 +3424,31 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     assert_eq!(free.x, fine.x + 1.0);
 }
 
+/// `TOILE-UI-554`, `CHROME-277`: the Snap toggle of the status bar turns
+/// the snap off for this user and writes nothing; the board still snaps.
+/// A second press turns it back on.
+#[test]
+fn the_snap_toggle_holds_back_the_snap_for_this_user_alone() {
+    use crate::message::{BoardEdit, GridSnap};
+    use crate::ui::grid::UserSnap;
+    let mut wired = Wired::selecting(1);
+    let out = wired
+        .state
+        .handle_command(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)));
+    assert!(out.update.is_some(), "the snap is a write of the board");
+    wired.rig.view.queue_viewport();
+    wired.pump();
+    let step = wired.rig.view.snap_step().expect("the board snaps");
+    wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
+    assert!(!wired.pump(), "the snap of a user writes nothing");
+    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::Off);
+    assert_eq!(wired.rig.view.display.snap, GridSnap::Snapped);
+    assert_eq!(wired.rig.view.snap_step(), None, "this user lands free");
+    wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
+    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::On);
+    assert_eq!(wired.rig.view.snap_step(), Some(step));
+}
+
 /// The document with each empty map and empty list left out. A command may
 /// leave behind an empty container it touched, and its undo cannot remove the
 /// container. An empty container reads as an absent one.

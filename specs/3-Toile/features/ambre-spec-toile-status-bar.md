@@ -23,7 +23,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-053` | `OBS` | The band MUST show how many elements are selected, as `1 item` or `3 items`. | this spec section 3 | `ambre_toile::ui::status::tests::multi_element_shows_count_and_bounds` -- the `3 items` caption; `::single_element_shows_count_and_bounds` -- the `1 item` one; `ambre_toile::tests::chrome_ui::multi_selection_shows_count_bounds_and_chips` -- wasm tier: the mounted band shows the `3 items` caption | none | verified |
 | `TOILE-UI-106` | `OBS` | The bounds MUST appear from one element up, as the corner, then the width by the height, with a middle dot between the three parts. | this spec section 3 | `ambre_toile::ui::status::tests::single_element_shows_count_and_bounds` -- a one-element reply shows its own box; `::multi_element_shows_count_and_bounds` -- the union of three; `ambre_toile::tests::chrome_ui::single_selection_shows_count_and_bounds` -- wasm tier: the mounted band shows `1 item` and the box, and nothing else | none | verified |
 | `TOILE-UI-107` | `OBS` | An empty selection MUST leave the band empty, never a zero. | this spec section 3 | `ambre_toile::ui::status::tests::empty_selection_shows_nothing` -- the count caption is absent, so the band shows nothing at zero rather than a zero. The row it was cited under said only that a count is shown; `ambre_toile::tests::chrome_ui::empty_selection_shows_only_the_chips` -- wasm tier: the mounted band's count area is empty, and only the zoom and frame-rate chips show | none | verified |
-| `TOILE-UI-054` | `OBS` | A world value MUST read with no decimal when it is whole and with one otherwise. | this spec section 3 | `ambre_toile::ui::status::tests::fractional_world_values_get_one_decimal` -- the fractional half; `::multi_element_shows_count_and_bounds` -- the whole one. The stable width the row claimed does not follow: a number widens with its magnitude, and only the decimals are held here | none | verified |
+| `TOILE-UI-054` | `OBS` | A world value MUST read as the nearest whole number, and a value that rounds to zero MUST read `0`. | this spec section 3 | `ambre_toile::ui::status::tests::world_values_read_as_whole_numbers` -- a fraction of each part rounds, and a value just below zero reads `0`; `::multi_element_shows_count_and_bounds` -- a whole value | none | verified |
 
 ### 1.2 Ask for the aggregates
 
@@ -113,13 +113,14 @@ A thin band along the bottom edge. It is Toile's parameterization of the shared 
 | the label | the application name |
 | the count | the number of selected elements, absent on an empty selection (`TOILE-UI-053`) |
 | the bounds | the combined corner, then the width by the height, shown from one element up (`TOILE-UI-106`) |
-| the view toggle | the grid of this user, labelled `Grid` (`TOILE-UI-428`, `CHROME-272`) |
+| the view toggles | the grid of this user, labelled `Grid` (`TOILE-UI-428`, `CHROME-272`), then the snap of this user, labelled `Snap` (`TOILE-UI-554`, `CHROME-277`) |
 | the start of the presentation | a command of its own width, which the chrome mockup does not draw |
 | the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`); its menu offers Fit to window and, while something is selected, the zoom to the selection (`CHROME-271`) |
 | the frame chip | the frame rate, expanding on click into the frame timings |
 
-**How a number reads.** A whole number shows with no decimals, any other with one, so the band keeps
-a stable width as the selection changes (`TOILE-UI-054`).
+**How a number reads.** Each value shows as the nearest whole number, as the chrome mockup writes
+`220 x 120` (`TOILE-UI-054`). A board unit is coarse, so a fraction is the noise of a drag or a
+zoom.
 
 **What the user does not see.** An empty selection shows neither a count nor a box, rather than a
 zero (`TOILE-UI-107`). A lone element shows its own box, as the chrome mockup draws it

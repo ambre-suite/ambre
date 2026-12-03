@@ -514,6 +514,9 @@ pub struct ToileView {
     /// Whether this user shows the grid, toggled from the status bar. View
     /// state, never written to the board (`CHROME-149`).
     grid: super::grid::GridShown,
+    /// Whether this user keeps the snap of the board on, toggled from the
+    /// status bar. View state too (`CHROME-277`).
+    user_snap: super::grid::UserSnap,
     /// Latched device guess while `pointer_mode == Auto`. Starts `false` (trackpad,
     /// the gentler wrong default, `toile-viewport`) and flips to `true` on a
     /// confident mouse-wheel signature, back on a two-axis trackpad glide.
@@ -909,6 +912,7 @@ impl ToileView {
             space_down: false,
             pointer_mode: PointerMode::default(),
             grid: super::grid::GridShown::Shown,
+            user_snap: super::grid::UserSnap::On,
             detected_mouse: false,
             text_input,
             embedded,
@@ -2363,6 +2367,7 @@ impl ToileView {
             unit: self.display.grid_unit,
             snap: self.display.snap,
             grid: self.grid,
+            user_snap: self.user_snap,
             ground: self.display.ground,
             asked: None,
         }
@@ -2373,6 +2378,7 @@ impl ToileView {
         super::grid::snap_step(
             self.display.snap,
             self.grid,
+            self.user_snap,
             self.cam.zoom,
             self.display.grid_unit,
         )
@@ -2993,6 +2999,13 @@ impl ToileView {
                 self.grid = self.grid.toggled();
                 self.machine.set_grid(self.grid);
                 self.needs_full = true;
+                return;
+            }
+            // The snap of this user, view state alone (`CHROME-149`,
+            // `TOILE-UI-554`). The board keeps its own snap.
+            mb::SNAP => {
+                self.user_snap = self.user_snap.toggled();
+                self.machine.set_user_snap(self.user_snap);
                 return;
             }
             _ => {}

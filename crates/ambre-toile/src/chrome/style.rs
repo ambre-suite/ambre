@@ -278,10 +278,15 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     // The ground, the grid and the snap of the board, as the mockup draws
     // them (`CHROME-334`). The snap is document state, so it lives here and
     // never in the status bar (`CHROME-163`, `TOILE-UI-429`).
+    // The Grid row names the unit the board holds now: the first frame
+    // brings it after the mount, and a peer can rewrite it (`CHROME-485`).
+    let unit = Memo::new(move |_| look.with(|l| l.unit));
     let board = move || {
         view! {
             <Field label=ambre_commands::shown(&prop(panel::BACKGROUND).title)>{grounds(look)}</Field>
-            <Field label=ambre_commands::tr!("Grid", "Grille")>{grid_select(look, on_command)}</Field>
+            <Field label=ambre_commands::tr!("Grid", "Grille")>
+                {move || grid_select(look, on_command, unit.get())}
+            </Field>
             <Field label=ambre_commands::tr!("Snap", "Aimanter")>{snap_select(look)}</Field>
             <Row>{further()}</Row>
         }
@@ -542,18 +547,20 @@ fn css_of(c: Rgba) -> String {
     format!("#{r:02x}{g:02x}{b:02x}")
 }
 
-/// The grid of this user, named by the unit of the board: the dots, or none.
-/// A pick of the other choice runs the grid command of the status bar, so
-/// both controls show one state (`CHROME-334`).
+/// The grid of this user, named by `unit`, the unit of the board: the dots,
+/// or none. A pick of the other choice runs the grid command of the status
+/// bar, so both controls show one state (`CHROME-334`, `CHROME-485`).
 fn grid_select(
     look: RwSignal<crate::ui::grid::BoardLook>,
     on_command: Callback<StaticKey<Commands>>,
+    unit: Px<Board>,
 ) -> AnyView {
     use crate::ui::grid::GridShown;
     use ambre_core::index::Pos;
-    // A unit is a whole number of pixels in practice; `f32` prints it with
-    // no decimal, and Main already formats `f32`.
-    let unit = look.with_untracked(|l| l.unit.get()) as f32;
+    // The unit the board paints on, the base one when its register holds
+    // none. A unit is a whole number of pixels in practice; `f32` prints it
+    // with no decimal, and Main already formats `f32`.
+    let unit = crate::ui::grid::GridUnit::of_register(unit).get().get() as f32;
     let choices = vec![
         ChoiceView::text(format!(
             "{} \u{b7} {unit} px",
