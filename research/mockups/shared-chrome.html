@@ -491,9 +491,9 @@ const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,
 const CMD={};
 function def(home,role,rows){rows.forEach(([id,icon,name,chord,desc])=>CMD[id]={id,icon,name,chord:chord||"",desc:desc||"",home,role});}
 def("Context menu","ctx",[["cut","cut","Cut","Ctrl+X"],["copy","copy","Copy","Ctrl+C"],["paste","paste","Paste","Ctrl+V"]]);
-def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…","Ctrl+Shift+E"],["print","print","Print","Ctrl+P"],
+def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…"],["print","print","Print","Ctrl+P"],
  ["history","history","Version history"],["pagesetup","sliders","Page setup…","","Opens the context panel on the page: format, orientation, margins"],["present","play","Start presentation","F5","Shows the frames of the board one by one"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
-def("Status bar","view",[["mode","pen","Editing or Suggesting","","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","sep","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
+def("Status bar","view",[["mode","pen","Editing or Suggesting","Ctrl+Alt+Shift+Z","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","sep","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
  ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
  ["addsheet","plus","Add a sheet","Shift+F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
 def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","Italic","Ctrl+I"],["underline","underline","Underline","Ctrl+U"],

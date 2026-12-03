@@ -38,6 +38,8 @@ pub struct ProseHandler {
     /// Where the palette leaves an accept or a reject, which the view
     /// drains as the popover's own (`PROSE-UI-273`).
     pub intent: RwSignal<Option<AnnotationIntent>>,
+    /// Whether Page setup... shows the page in the panel (`PROSE-UI-323`).
+    pub page_setup: RwSignal<crate::view::panel::PageSetup>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
     pub now: fn() -> ambre_core::Instant<ambre_core::Authored>,
@@ -94,6 +96,14 @@ impl CommandHandler for ProseHandler {
             || crate::view::toolbar::BarPrompt::of(id).is_some()
         {
             self.format.set(Some(id));
+            return Vec::new();
+        }
+        // Page setup... shows the page in the panel, opened first, and moves
+        // no caret, writes nothing and opens no dialog (`PROSE-UI-323`,
+        // `PROSE-UI-326`).
+        if id == crate::commands::PAGE_SETUP {
+            self.page_setup.set(crate::view::panel::PageSetup::Shown);
+            ambre_chrome::show_panel();
             return Vec::new();
         }
         // The palette rules on the suggestion at the caret, through the path

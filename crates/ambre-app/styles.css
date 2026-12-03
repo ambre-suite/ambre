@@ -3329,8 +3329,8 @@ body {
     border-bottom: 1px solid var(--border);
 }
 
-/* A section heading is a small capital label with no icon, as the mockup
-   draws it (`CHROME-260`), and folds its section on a click. */
+/* A section heading is a small capital label, then a fold chevron at its
+   end (`CHROME-260`), and folds its section on a click. */
 .ambre-ctx-section-head {
     display: flex;
     align-items: center;
@@ -3350,6 +3350,22 @@ body {
 
 .ambre-ctx-section-head:hover {
     color: var(--text);
+}
+
+.ambre-ctx-section-head > span {
+    flex: 1;
+    text-align: left;
+}
+
+.ambre-ctx-section-head > svg {
+    flex: none;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    transition: transform 0.15s;
+}
+
+.ambre-ctx-section[data-folded="true"] > .ambre-ctx-section-head > svg {
+    transform: rotate(-90deg);
 }
 
 /* The body is a grid of two columns: every label of the panel sits in the
@@ -4387,17 +4403,36 @@ body {
     gap: var(--space-7);
 }
 
-/* The suggestion-mode chip of Prose (PROSE-UI-275): the kit command at the
-   height of the band's small controls, 24 px, so a finger still reaches it. */
+/* The mode chip of Prose (PROSE-UI-329): a pill of the band that reads
+   Editing or Suggesting, in the accent while suggesting. */
 .ambre-statusbar .statusbar-mode {
     display: flex;
     align-items: center;
 }
 
-.ambre-statusbar .statusbar-mode .ambre-kit-command {
-    flex: none;
-    min-height: var(--control-sm);
-    padding: 0 var(--space-3);
+.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: auto;
+    height: var(--control-sm);
+    padding: 0 var(--space-4);
+    border-color: var(--border-strong);
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    font-size: var(--font-small);
+    white-space: nowrap;
+}
+
+.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
+.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 /* The app-agnostic <Tabs> slot, below the canvas and above the status bar.

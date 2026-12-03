@@ -338,6 +338,10 @@ pub struct FileMenu {
     /// The one exception `CHROME-307` makes: the start of the presentation of
     /// the board. Prose and Trame list none.
     pub view_rows: &'static [StaticKey<Commands>],
+    /// The commands on the setup of the document the menu lists between
+    /// Export and Print. Prose lists Page setup...; Trame and Toile list
+    /// none.
+    pub setup_rows: &'static [StaticKey<Commands>],
 }
 
 /// The rows of the Export submenu in their two groups (`CHROME-386`).
@@ -1204,6 +1208,7 @@ mod tests {
             exports: NAMED,
             palette_only: &[SAVE],
             view_rows: &[],
+            setup_rows: &[],
         };
         assert_eq!(file_menu_defects(&good, &table), []);
         let bad = FileMenu {
@@ -1211,6 +1216,7 @@ mod tests {
             exports: BARE,
             palette_only: &[IMPORT],
             view_rows: &[],
+            setup_rows: &[],
         };
         assert_eq!(
             file_menu_defects(&bad, &table),
@@ -1247,6 +1253,7 @@ mod tests {
             exports,
             palette_only: &[],
             view_rows: &[],
+            setup_rows: &[],
         };
         assert_eq!(
             menu(PAGED).print(),
@@ -1279,6 +1286,7 @@ mod tests {
             exports,
             palette_only: &[],
             view_rows: &[],
+            setup_rows: &[],
         };
         let five = menu(FIVE).export_groups();
         assert_eq!(

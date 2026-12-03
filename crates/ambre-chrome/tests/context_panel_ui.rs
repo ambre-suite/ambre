@@ -214,6 +214,24 @@ async fn the_rail_shows_the_panel_button_then_formatting_and_arrange() {
     }
 }
 
+/// `show_panel` opens a collapsed panel, and leaves an open
+/// one open, so a command that shows its result in the panel calls it first.
+#[wasm_bindgen_test]
+async fn show_panel_opens_a_collapsed_panel() {
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Rail);
+    let root = mount_panel(prefs);
+    leptos::task::tick().await;
+    let panel = q(&root, ".ambre-ctx-panel");
+    assert_eq!(panel.get_attribute("data-fold").unwrap(), "rail");
+    ambre_chrome::show_panel();
+    leptos::task::tick().await;
+    assert_eq!(panel.get_attribute("data-fold").unwrap(), "open");
+    ambre_chrome::show_panel();
+    leptos::task::tick().await;
+    assert_eq!(panel.get_attribute("data-fold").unwrap(), "open");
+    root.remove();
+}
+
 #[wasm_bindgen_test]
 async fn ctrl_period_collapses_an_open_panel_and_opens_a_collapsed_one() {
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
@@ -311,10 +329,10 @@ async fn the_frame_takes_the_widths_of_the_mockup() {
     assert_eq!(panel.get_bounding_client_rect().width(), 46.0);
 }
 
-/// A section head shows its label alone, in small capitals: no icon
-/// (`CHROME-260`).
+/// A section head shows its label in small capitals, then a fold chevron
+/// that turns while the section is folded (`CHROME-260`).
 #[wasm_bindgen_test]
-async fn a_section_head_shows_its_label_alone_in_capitals() {
+async fn a_section_head_shows_its_label_in_capitals_and_a_fold_chevron() {
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
     let root = mount_panel(prefs);
     leptos::task::tick().await;
@@ -322,8 +340,18 @@ async fn a_section_head_shows_its_label_alone_in_capitals() {
     assert_eq!(heads.length(), 2);
     for i in 0..heads.length() {
         let head: web_sys::Element = heads.item(i).unwrap().dyn_into().unwrap();
-        assert!(head.query_selector("svg").unwrap().is_none(), "no icon");
-        assert_eq!(head.children().length(), 1, "the label alone");
+        assert_eq!(head.children().length(), 2, "the label, then the chevron");
+        let label = head.children().item(0).unwrap();
+        let chevron = head.children().item(1).unwrap();
+        assert_eq!(label.tag_name(), "SPAN");
+        assert_eq!(
+            chevron.tag_name().to_lowercase(),
+            "svg",
+            "the chevron ends the head"
+        );
+        assert!(
+            label.get_bounding_client_rect().right() <= chevron.get_bounding_client_rect().left()
+        );
         let style = web_sys::window()
             .unwrap()
             .get_computed_style(&head)
@@ -335,6 +363,22 @@ async fn a_section_head_shows_its_label_alone_in_capitals() {
         );
         assert_eq!(style.get_property_value("font-size").unwrap(), "11px");
     }
+    // A press folds the section and turns its chevron.
+    let head: web_sys::HtmlElement = heads.item(0).unwrap().dyn_into().unwrap();
+    let chevron = head.query_selector("svg").unwrap().unwrap();
+    let turn = |el: &web_sys::Element| {
+        web_sys::window()
+            .unwrap()
+            .get_computed_style(el)
+            .unwrap()
+            .unwrap()
+            .get_property_value("transform")
+            .unwrap()
+    };
+    let open = turn(&chevron);
+    head.click();
+    leptos::task::tick().await;
+    assert_ne!(turn(&chevron), open, "the chevron turns while folded");
 }
 
 fn pointer(kind: &str, x: i32) -> web_sys::PointerEvent {

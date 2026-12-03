@@ -35,6 +35,11 @@ pub const REJECT_SUGGESTION: StaticKey<Commands> =
 /// Turn suggestion mode on when it is off, and off when it is on
 /// (`PROSE-UI-274`).
 pub const SUGGEST_CHANGES: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.suggest");
+/// The chord of suggestion mode, `Ctrl+Alt+Shift+Z` (`PROSE-UI-332`).
+pub const SUGGEST_CHANGES_CHORD: KeyBinding = KeyBinding::new(
+    ambre_commands::ModifierKeys::PRIMARY_ALT.with(ambre_commands::ModifierKeys::SHIFT),
+    ambre_commands::Key::Char(KeyChar::Z),
+);
 
 /// Undo this peer's last change (`UNDO-001`).
 pub const UNDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.undo");
@@ -55,6 +60,9 @@ pub const PALETTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.palet
 
 /// Save the document to a native `.ambre` file (`PROSE-IO-028`).
 pub const SAVE_FILE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.save");
+/// Show the page and the default styles in the context panel, with the caret
+/// where it is (`PROSE-UI-322` to `PROSE-UI-326`).
+pub const PAGE_SETUP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.page_setup");
 
 /// Bring a file in after the last block, through one picker that takes every
 /// format Prose reads. The bytes name their format (`CHROME-298`,
@@ -496,6 +504,7 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
         IMPORT_HTML,
     ],
     view_rows: &[],
+    setup_rows: &[PAGE_SETUP],
 };
 
 /// One row of the Export submenu, its words in each language.
@@ -604,6 +613,15 @@ pub const COMMANDS: &[Command] = &[
         )],
         category: FORMAT,
         home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: PAGE_SETUP,
+        title: ambre_commands::words!("Page setup...", "Mise en page..."),
+        icon: Some(StaticKey::<Icons>::new("page-setup")),
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
         description: None,
     },
     Command {
@@ -816,7 +834,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         id: ACCEPT_SUGGESTION,
         title: ACCEPT_SUGGESTION_TITLE,
-        icon: None,
+        icon: Some(StaticKey::<Icons>::new("suggestion-accept")),
         keybindings: &[],
         category: REVIEW,
         home: Home::ContextPanel,
@@ -825,7 +843,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         id: REJECT_SUGGESTION,
         title: REJECT_SUGGESTION_TITLE,
-        icon: None,
+        icon: Some(StaticKey::<Icons>::new("suggestion-reject")),
         keybindings: &[],
         category: REVIEW,
         home: Home::ContextPanel,
@@ -835,10 +853,11 @@ pub const COMMANDS: &[Command] = &[
         id: SUGGEST_CHANGES,
         title: SUGGEST_CHANGES_TITLE,
         icon: Some(StaticKey::<Icons>::new("file-document-edit-outline")),
-        // The chord Word gives the same mode, so a reviewer's hand knows it.
-        keybindings: &[KeyBinding::primary_shift(KeyChar::E)],
+        // `Ctrl+Shift+E` centres a paragraph, as in Google Docs, so the
+        // mode takes the chord Docs gives it.
+        keybindings: &[SUGGEST_CHANGES_CHORD],
         category: REVIEW,
-        home: Home::ContextPanel,
+        home: Home::StatusBar,
         description: None,
     },
     Command {
@@ -1043,18 +1062,32 @@ mod tests {
         assert!(!formats_selection(CUT));
     }
 
-    /// `PROSE-UI-276`: the suggestion-mode command is declared once, and its
-    /// chord resolves to it, so a control, the chord and the palette run one
-    /// id.
+    /// `PROSE-UI-332`: the suggestion-mode command is declared once, and
+    /// `Ctrl+Alt+Shift+Z` resolves to it, so the chip, the chord and the
+    /// palette run one id. `Ctrl+Shift+E` no longer reaches it.
     #[test]
     fn the_suggestion_mode_command_is_declared_once_and_its_chord_resolves_to_it() {
         let declared = COMMANDS.iter().filter(|c| c.id == SUGGEST_CHANGES).count();
         assert_eq!(declared, 1);
         let mut keymap = Keymap::new();
         bind_keys(&mut keymap);
-        assert_eq!(
+        assert_eq!(keymap.resolve(SUGGEST_CHANGES_CHORD), Some(SUGGEST_CHANGES));
+        assert_ne!(
             keymap.resolve(KeyBinding::primary_shift(KeyChar::E)),
             Some(SUGGEST_CHANGES)
+        );
+        assert_eq!(SUGGEST_CHANGES_CHORD.to_string(), "Ctrl+Alt+Shift+Z");
+        let chords: Vec<KeyBinding> = COMMANDS
+            .iter()
+            .flat_map(|c| c.keybindings.iter().copied())
+            .collect();
+        assert_eq!(
+            chords
+                .iter()
+                .filter(|&&c| c == SUGGEST_CHANGES_CHORD)
+                .count(),
+            1,
+            "no other command of the table holds the chord"
         );
         assert!(!formats_selection(SUGGEST_CHANGES));
     }

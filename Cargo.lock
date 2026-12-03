@@ -527,6 +527,7 @@ dependencies = [
  "criterion",
  "icondata",
  "image",
+ "js-sys",
  "leptos",
  "lopdf",
  "loro",
@@ -538,6 +539,7 @@ dependencies = [
  "thiserror 2.0.18",
  "tracing",
  "unicode-segmentation",
+ "wasm-bindgen-futures",
  "wasm-bindgen-test",
  "web-sys",
 ]
