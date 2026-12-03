@@ -547,6 +547,34 @@ fn a_batch_lands_with_its_corner_on_the_drop_point() {
     assert_eq!(new_corner, Point::new(500.0, 400.0));
 }
 
+/// A path holds its outline on the board, so placing the batch moves the
+/// outline with the corner. An outline left behind draws the shape at the
+/// coordinates of the file, far from the drop point (`TOILE-IO-197`).
+#[test]
+fn a_placed_path_keeps_its_outline_on_its_corner() {
+    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120">
+        <ellipse cx="102" cy="62" rx="100" ry="60" fill="#dbe9f7"/></svg>"##;
+    let mut batch = import_svg(svg.as_bytes(), &Limits::default()).expect("the ellipse maps");
+    place_batch_at(&mut batch, Point::new(500.0, 400.0));
+    let (at, outline) = batch
+        .commands
+        .iter()
+        .find_map(|c| match c {
+            ToileCommand::CreateElement {
+                at,
+                content: crate::logic::command::InitContent::Path(path),
+                ..
+            } => Some((*at, kurbo::Shape::bounding_box(path).origin())),
+            _ => None,
+        })
+        .expect("the ellipse lands as a path");
+    assert_eq!(at, Point::new(500.0, 400.0));
+    assert!(
+        (outline - at).hypot() < 1e-6,
+        "the outline starts at {outline:?}, the corner at {at:?}"
+    );
+}
+
 /// A batch that creates nothing has no corner to place, and placing it writes
 /// nothing rather than inventing an origin.
 #[test]
