@@ -334,6 +334,74 @@ async fn the_grid_row_names_the_unit_the_board_holds_now() {
     panel.remove();
 }
 
+/// `CHROME-434`: the grid row is a list whose button previews the grid this
+/// user shows, and each row of the list previews its own grid.
+#[wasm_bindgen_test]
+async fn the_grid_list_previews_the_grid_on_its_button() {
+    use ambre_toile::ui::grid::{BoardLook, GridShown};
+    let owner = Owner::new();
+    owner.set();
+    let board = RwSignal::new(BoardLook::default());
+    let panel = mount_toile_panel_full(
+        None,
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+        board,
+        Callback::new(|_| {}),
+    );
+    leptos::task::tick().await;
+    let marker = ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::GRID).marker();
+    let list = || {
+        panel
+            .query_selector(&format!(".ambre-select[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .expect("the grid row is a list")
+    };
+    let button = || {
+        let trigger = list()
+            .query_selector(".ambre-select-trigger")
+            .unwrap()
+            .expect("the button of the list");
+        let glyph = trigger
+            .query_selector("svg")
+            .unwrap()
+            .expect("a preview on the button")
+            .inner_html();
+        let face = trigger
+            .query_selector(".ambre-select-value")
+            .unwrap()
+            .and_then(|v| v.text_content())
+            .unwrap_or_default();
+        (glyph, face)
+    };
+    let rows = list()
+        .query_selector_all(".ambre-select-option svg")
+        .unwrap();
+    assert_eq!(rows.length(), 2, "each row previews its grid");
+    let row_glyph = |i| {
+        rows.item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+            .inner_html()
+    };
+    let (dots, face) = button();
+    assert_eq!(face, "Dots \u{b7} 20 px");
+    assert_eq!(
+        dots,
+        row_glyph(0),
+        "the button shows the preview of its row"
+    );
+    board.update(|b| b.grid = GridShown::Hidden);
+    leptos::task::tick().await;
+    let (none, face) = button();
+    assert_eq!(face, "None");
+    assert_eq!(none, row_glyph(1));
+    assert_ne!(dots, none, "the two grids preview apart");
+    panel.remove();
+}
+
 /// `CHROME-366`: under the shell stylesheet, each swatch of the background
 /// and of the fill is the 18 px square of the mockup.
 #[wasm_bindgen_test]
@@ -2839,21 +2907,25 @@ fn is_folded(root: &web_sys::Element, key: StaticKey<ambre_core::PanelSections>)
         .is_some_and(|f| f == "true")
 }
 
-/// Whether the control that reaches `id` in `root` is an icon button alone.
+/// Whether the control that reaches `id` in `root` is an icon button that
+/// shows no label on its face.
 fn is_icon(root: &web_sys::Element, id: StaticKey<Commands>) -> bool {
     let marker = ambre_chrome::commands::Reach::Command(id).marker();
     root.query_selector(&format!(".ambre-icon-button[data-reach=\"{marker}\"]"))
         .unwrap()
-        .is_some_and(|b| b.text_content().unwrap_or_default().trim().is_empty())
+        .is_some_and(|b| b.query_selector(".ambre-action-label").unwrap().is_none())
 }
 
-/// The text a person reads on the control that reaches `id` in `root`.
+/// The label a person reads on the face of the text action that reaches `id`
+/// in `root`, empty for an icon alone.
 fn face_of(root: &web_sys::Element, id: StaticKey<Commands>) -> String {
     let marker = ambre_chrome::commands::Reach::Command(id).marker();
-    root.query_selector(&format!("button[data-reach=\"{marker}\"] span"))
-        .unwrap()
-        .and_then(|e| e.text_content())
-        .unwrap_or_default()
+    root.query_selector(&format!(
+        ".ambre-action-text[data-reach=\"{marker}\"] .ambre-action-label"
+    ))
+    .unwrap()
+    .and_then(|e| e.text_content())
+    .unwrap_or_default()
 }
 
 /// `CHROME-428`, `CHROME-250`, `CHROME-429`: a lone shape reads
