@@ -274,7 +274,10 @@ impl TrameView {
 
     /// Select a cell directly (pointer hit), keeping Logic and the pipe in sync.
     pub(crate) fn select_cell(&mut self, at: CellPos) {
-        if at == self.state.active_cell() {
+        // The active cell is the anchor of a range (`TRAME-UI-030`). A press on
+        // it collapses the range, and only a lone cell stays as it is.
+        let sel = &self.state.selection;
+        if at == self.state.active_cell() && !sel.is_multi() && sel.kind == SelKind::Cells {
             self.park_input_on(at);
             return;
         }

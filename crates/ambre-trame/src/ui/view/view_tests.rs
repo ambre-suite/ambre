@@ -761,6 +761,24 @@ fn the_name_box_names_the_range_and_the_bar_shows_the_anchor() {
     );
 }
 
+/// `TRAME-UI-210`: the active cell is the anchor of a range, so a press on
+/// it collapses the range onto that cell.
+#[test]
+fn a_press_on_the_anchor_collapses_the_range() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let range = rig.select_range((1, 1), (3, 3));
+    assert_eq!(range.active(), CellPos::new(Pos::new(1), Pos::new(1)));
+    let (x, y) = rig.cell_mid(1, 1);
+    rig.click(x, y);
+    assert_eq!(
+        rig.view.state.selection,
+        crate::ui::grid::Selection::single(CellPos::new(Pos::new(1), Pos::new(1)))
+    );
+    rig.frame();
+    assert_eq!(rig.view.formula.reference, "B2");
+}
+
 /// The header of the context panel names the whole selection, such as
 /// `B2:D5`, and a lone cell by its own reference.
 #[test]
