@@ -2521,6 +2521,7 @@ impl SyncState {
                 self.handle_call_description(description);
             }
             SyncCommand::ShareStarted => self.handle_share_started(),
+            SyncCommand::ShareStopped => self.handle_share_stopped(),
             SyncCommand::ChooseVideos(choice) => self.handle_choose_videos(choice),
 
             // -- Flow control --------------------------------------------------

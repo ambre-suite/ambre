@@ -94,6 +94,8 @@ enum Command {
     Answer(Seq<Participant>, SdpAnswer),
     /// The participant's screen sender took a track: a share starts (`CALL-106`).
     Share(Seq<Participant>),
+    /// The participant's screen sender gave its track up: its share stops.
+    Unshare(Seq<Participant>),
     /// The participant chose the videos it receives (`CALL-126`).
     Videos(Seq<Participant>, VideoChoice),
     /// A later offer of the participant, which adds its screen section (`CALL-112`).
@@ -195,6 +197,7 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
                         .map(Wire::Offer)
                 }
                 Signal::TakenOver => Some(Wire::Unshared),
+                Signal::ScreenEnded => Some(Wire::ScreenEnded),
             };
             if let Some(wire) = wire {
                 let _ = session.signals.send(wire);
@@ -281,6 +284,7 @@ async fn media_loop(udp: UdpSocket, media: SocketAddr, mut inbox: mpsc::Receiver
                 }
                 Some(Command::Answer(id, answer)) => sfu.accept_answer(id, answer),
                 Some(Command::Share(id)) => sfu.share_started(Instant::now(), id),
+                Some(Command::Unshare(id)) => sfu.share_stopped(id),
                 Some(Command::Videos(id, choice)) => sfu.choose_videos(id, choice),
                 Some(Command::Offer(id, offer)) => {
                     let answer = sfu.accept_offer(id, offer).and_then(|answer| {
@@ -532,6 +536,11 @@ async fn session(mut socket: WebSocket, gate: Gate) {
                 }
                 Some(Some(Wire::Share)) => {
                     if commands.send(Command::Share(id)).await.is_err() {
+                        break;
+                    }
+                }
+                Some(Some(Wire::ShareStopped)) => {
+                    if commands.send(Command::Unshare(id)).await.is_err() {
                         break;
                     }
                 }

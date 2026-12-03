@@ -245,6 +245,16 @@ impl SyncState {
         self.call_sfu_flush();
     }
 
+    /// The screen sender of the page gave its track up. The stop goes the way of the start: to
+    /// the socket of the SFU alone, and never to the relay (`ZK-032`).
+    pub(crate) fn handle_share_stopped(&mut self) {
+        let Some(link) = self.call.as_mut() else {
+            return;
+        };
+        link.sfu_queue.push(SfuMsg::ShareStopped);
+        self.call_sfu_flush();
+    }
+
     /// The page chose the videos it receives. The choice goes to the socket of the SFU alone,
     /// with the other frames, and never to the relay (`CALL-132`, `ZK-044`). Before the first
     /// offer of the page, the latest choice waits for it.

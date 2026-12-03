@@ -763,6 +763,7 @@ ambre-canvas | src/render/surface.rs | crate::render::surface | WgpuSurface<'r>:
 ambre-canvas | src/render/surface.rs | crate::render::surface | WgpuSurface<'r>::path_outside_clip_padded() | ret | bool	generic	predicate result
 ambre-canvas | src/video.rs | crate::video::page | holds() | ret | bool	generic	predicate result: whether the page holds a video under the slot
 ambre-canvas | src/video.rs | crate::video::page | is_live() | ret | bool	generic	predicate result: whether the video of a slot holds a picture and its track carries media
+ambre-canvas | src/video.rs | crate::video::page | still_ended() | ret | bool	generic	predicate result: whether the sender of a slot stopped and sent no picture since
 ambre-canvas | src/render/surface.rs | crate::render::surface | affine_scale() | ret | f64	math	a scalar multiplier: the uniform scale of a transform, the square root of the determinant of its linear part
 ambre-canvas | src/render/surface.rs | crate::render::surface | fill_mesh() | ret | Option<Mesh>	foreign-api	the lyon tessellation buffers: vertex positions and indices, which the renderer copies to the GPU as they are
 ambre-canvas | src/render/surface.rs | crate::render::surface | split_linear() | ret | Option<(f64,Affine)>	math	a scalar multiplier: the uniform scale of a transform, beside the linear part it divides

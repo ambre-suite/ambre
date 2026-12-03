@@ -224,6 +224,7 @@ fn sync_variant(cmd: &SyncCommand) -> &'static str {
         SyncCommand::CallMeta { .. } => "CallMeta",
         SyncCommand::CallDescription(_) => "CallDescription",
         SyncCommand::ShareStarted => "ShareStarted",
+        SyncCommand::ShareStopped => "ShareStopped",
         SyncCommand::ChooseVideos(_) => "ChooseVideos",
         SyncCommand::Shutdown => "Shutdown",
     }
@@ -550,6 +551,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         },
         SyncCommand::LeaveCall,
         SyncCommand::ShareStarted,
+        SyncCommand::ShareStopped,
         SyncCommand::ChooseVideos(
             ambre_protocol::signaling::VideoChoice::new(
                 vec![Seq::<ambre_core::SenderIndex>::new(4)],
