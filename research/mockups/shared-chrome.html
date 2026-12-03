@@ -63,6 +63,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 
 /* stage */
 .stage{overflow-x:auto;border-radius:12px}
+.scale-note{margin:0 0 6px;font-size:12px;color:var(--faint)}
 .stage.phone{display:flex;justify-content:center;padding:8px 0}
 
 /* ---------- desktop mock ---------- */
@@ -143,6 +144,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .tools{bottom:14px;left:50%;transform:translateX(-50%);padding:6px}
 .tools .b{height:36px;min-width:36px}
 .tools .b.on{background:var(--accent);color:var(--accent-ink)}
+.tools .b .subchev{width:12px;height:12px;margin-left:-2px;color:var(--muted)}
 .tools .lbl{font-size:12px;color:var(--muted);padding:0 6px 0 2px}
 
 /* popovers */
@@ -193,13 +195,14 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .sheet td,.sheet th{height:26px;border:1px solid var(--line);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet th{background:var(--sunken);color:var(--muted);font-weight:500;font-size:11.5px}
 .sheet td.n{text-align:right}
+.sheet th.hd-on{background:var(--accent-soft);color:var(--accent)}
 .sheet tr.h td{font-weight:600}
 .selbox{position:absolute;border:2px solid var(--accent);background:var(--sel);z-index:3;cursor:cell}
 .selbox::after{content:"";position:absolute;right:-4px;bottom:-4px;width:7px;height:7px;background:var(--accent);border:1px solid var(--surface)}
 .cellcur{position:absolute;border:2px solid var(--accent);z-index:3}
 
 /* Toile */
-.board{position:absolute;inset:0;background-color:var(--sunken);background-image:radial-gradient(var(--line-strong) 1px,transparent 1.2px);background-size:22px 22px}
+.board{position:absolute;inset:0;background-color:var(--sunken);background-image:radial-gradient(var(--line-strong) 1px,transparent 1.2px);background-size:20px 20px}
 .shape{position:absolute;display:grid;place-items:center;font-family:var(--font-content);font-size:13px;font-weight:500;cursor:default}
 .shape.rect{border-radius:10px;background:#fbe7d2;border:2px solid #d98a3d;color:#5b3412}
 .shape.ell{border-radius:50%;background:#dbe9f7;border:2px solid #5d8fc9;color:#1d3c63}
@@ -306,8 +309,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 <div class="wrap">
   <header class="top">
     <h1>Ambre shared chrome</h1>
-    <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One amendment, ruled by the owner on 2026-12-01: the Export submenu of the Ambre menu (the <code>Menu</code> control, state <code>file-export</code>). A second amendment, on 2026-12-02: the fonts, the sizes, the region names and the palette order follow the specs, one edit per row of <code>specs/audits/chrome-mockup-alignment-2026-12-02.md</code>.</div>
-    <p>One grammar for Prose, Trame and Toile. Each action has one place, chosen by what it touches: the view, the document, the file or the account. Everything is clickable. <span class="kbd">Ctrl</span> <span class="kbd">K</span> opens the command palette, and a right click on the content (or <span class="kbd">Shift F10</span>) opens the context menu. Hovering an icon, or reaching it with the keyboard, shows its name and its shortcut.</p>
+    <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One amendment, ruled by the owner on 2026-12-01: the Export submenu of the Ambre menu (the <code>Menu</code> control, state <code>file-export</code>). A second amendment, on 2026-12-02: the fonts, the sizes, the region names and the palette order follow the specs, one edit per row of <code>specs/audits/chrome-mockup-alignment-2026-12-02.md</code>. A third amendment, on 2026-12-03: rulings 1, 2, 4 to 8, 11, 13, 15, 16 and 19 of <code>specs/audits/mockup-comparison-2026-12-02.md</code> section 9.</div>
+    <p>One grammar for Prose, Trame and Toile. Each action has one place, chosen by what it touches: the view, the document, the file or the account. Everything is clickable. <span class="kbd">Ctrl+K</span> opens the command palette, and a right click on the content (or <span class="kbd">Shift+F10</span>) opens the context menu. Hovering an icon, or reaching it with the keyboard, shows its name and its shortcut.</p>
   </header>
 
   <div class="controls" role="toolbar" aria-label="Mockup settings">
@@ -338,7 +341,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
           <tr><td><span class="dot" style="background:var(--role-file)"></span>Ambre menu ▾</td><td>home, import, export, print, versions</td><td><b>The file</b>: nothing visual</td></tr>
           <tr><td><span class="dot" style="background:var(--role-me)"></span>Avatar menu</td><td>account, settings, theme, sign out</td><td><b>Me</b></td></tr>
           <tr><td><span class="dot" style="background:var(--ink)"></span>Tooltip</td><td>every bare icon shows its name, its shortcut and, where useful, a description</td><td><b>Read, never written</b>: read from the description of the command, never written by hand</td></tr>
-          <tr><td><span class="dot" style="background:var(--role-cat)"></span>Command palette <span class="kbd">Ctrl K</span></td><td>every command of the registry, with its shortcut</td><td><b>The catalogue</b>: replaces the menus</td></tr>
+          <tr><td><span class="dot" style="background:var(--role-cat)"></span>Command palette <span class="kbd">Ctrl+K</span></td><td>every command of the registry, with its shortcut</td><td><b>The catalogue</b>: replaces the menus</td></tr>
         </tbody>
       </table></div>
       <p class="hint" style="font-size:12.5px;color:var(--muted);margin-top:12px"><b style="color:var(--ink)">What is contextual repeats the panel.</b> The context panel, the context bar and the context menu show the commands of the context panel; the panel is their one home. Only the clipboard (cut, copy, paste) has its home in the context menu.</p>
@@ -389,14 +392,16 @@ const P={
  front:"M8 8h12v12H8z M4 4h10v2 M4 4v10h2",back:"M4 4h12v12H4z M20 10v10H10v-2 M20 10h-2",
  cut:"M6 3a3 3 0 1 0 .01 0 M6 15a3 3 0 1 0 .01 0 M20 4 8.1 15.9 M14.5 14.5 20 20 M8.1 8.1 12 12",paste:"M9 3h6v3H9z M9 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-3",
  dup:"M8 8h12v12H8z M4 16V4h12 M14 11v6 M11 14h6",erase:"M4 7V4h16v3 M5 20h6 M13 4 8 20 M15 15l5 5 M20 15l-5 5",group:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
- rowup:"M3 13h18v7H3z M12 3v7 M9 6.5h6",rowdn:"M3 4h18v7H3z M12 14v7 M9 17.5h6",colins:"M13 3h7v18h-7z M3 12h7 M6.5 9v6",rowdel:"M3 9h18v6H3z M9 4l6 0 M9 20h6",coldel:"M9 3h6v18H9z",sortd:"M3 6h4 M3 12h8 M3 18h12 M18 4v16 M15 17l3 3 3-3",pct:"M19 5 5 19 M6.5 6.5h.01 M17.5 17.5h.01",rename:"M12 20h9 M4 16l10-10 4 4-10 10H4z"
+ rowup:"M3 13h18v7H3z M12 3v7 M9 6.5h6",rowdn:"M3 4h18v7H3z M12 14v7 M9 17.5h6",colins:"M13 3h7v18h-7z M3 12h7 M6.5 9v6",rowdel:"M3 9h18v6H3z M9 4l6 0 M9 20h6",coldel:"M9 3h6v18H9z",sortd:"M3 6h4 M3 12h8 M3 18h12 M18 4v16 M15 17l3 3 3-3",pct:"M19 5 5 19 M6.5 6.5h.01 M17.5 17.5h.01",rename:"M12 20h9 M4 16l10-10 4 4-10 10H4z",
+ play:"M7 4l13 8-13 8z",penv:"M4 18l5-10 6 6 5-10 M4 18h.01 M9 8h.01 M15 14h.01 M20 4h.01",laser:"M5 3l5 14 2-6 6-2z M14 14l6 6",
+ web:"M12 3a9 9 0 1 0 .01 0 M3 12h18 M12 3c3 3.5 3 14.5 0 18 M12 3c-3 3.5-3 14.5 0 18",doc:"M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6"
 };
 const ic=(n)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||""}"/></svg>`;
 
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
-  zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:true},
+  zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:false},
   phoneSheet:null,kb:true,docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,roles:S.roles,panel:S.panel}));}catch(e){}};
@@ -405,36 +410,38 @@ const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,
    name, chord and description are read by the tooltips, the palette, the context menu and the panel; nothing is written twice */
 const CMD={};
 function def(home,role,rows){rows.forEach(([id,icon,name,chord,desc])=>CMD[id]={id,icon,name,chord:chord||"",desc:desc||"",home,role});}
-def("Context menu","ctx",[["cut","cut","Cut","Ctrl X"],["copy","copy","Copy","Ctrl C"],["paste","paste","Paste","Ctrl V"]]);
-def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl O"],["export","down","Export…","Ctrl Shift E"],["print","print","Print","Ctrl P"],
- ["history","history","Version history"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
-def("Status bar","view",[["zin","plus","Zoom in","Ctrl ="],["zout","sep","Zoom out","Ctrl -"],["z100","search","Zoom to 100%","Ctrl 0"],["zsel","search","Zoom to selection","Shift 2"],
- ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl ."],["panelopen","panel","Show the panel","Ctrl ."],
- ["addsheet","plus","Add a sheet","Shift F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
-def("Context panel","doc",[["bold","bold","Bold","Ctrl B"],["italic","italic","Italic","Ctrl I"],["underline","underline","Underline","Ctrl U"],
- ["link","link","Link","Ctrl K K","Links the text to an address or to another document"],["comment","comment","Comment","Ctrl Alt M","Opens a discussion thread in the margin"],
- ["erase","erase","Clear formatting","Ctrl Space","Gives the text back the style of its paragraph"],["heading","heading","Heading","","Changes the paragraph style"],
- ["alignl","align","Align left","Ctrl Shift L"],["list","list","Bulleted list","Ctrl Shift 8"],["aa","aa","Formatting","","Opens the context panel"],["layout","sliders","Arrange"],
+def("Context menu","ctx",[["cut","cut","Cut","Ctrl+X"],["copy","copy","Copy","Ctrl+C"],["paste","paste","Paste","Ctrl+V"]]);
+def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…","Ctrl+Shift+E"],["print","print","Print","Ctrl+P"],
+ ["history","history","Version history"],["present","play","Start presentation","F5","Shows the frames of the board one by one"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
+def("Status bar","view",[["zin","plus","Zoom in","Ctrl+="],["zout","sep","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
+ ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
+ ["addsheet","plus","Add a sheet","Shift+F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
+def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","Italic","Ctrl+I"],["underline","underline","Underline","Ctrl+U"],
+ ["link","link","Link","Ctrl+K K","Links the text to an address or to another document"],["comment","comment","Comment","Ctrl+Alt+M","Opens a discussion thread in the margin"],
+ ["erase","erase","Clear formatting","Ctrl+Space","Gives the text back the style of its paragraph"],["heading","heading","Heading","","Changes the paragraph style"],
+ ["alignl","align","Align left","Ctrl+Shift+L"],["list","list","Bulleted list","Ctrl+Shift+8"],["aa","aa","Formatting","","Opens the context panel"],["layout","sliders","Arrange"],
  ["showall","chev","Show all","","Opens the whole context panel"],
  ["fill","fill","Fill","","Colours the background of the cells"],["numfmt","pct","Format","","Currency, percentage, date…"],
- ["merge","merge","Merge cells","Ctrl Shift M","Joins the range into one cell"],["sort","sort","Sort A to Z","Alt S","Sorts the rows of the range by its first column"],
- ["sortd","sortd","Sort Z to A","Alt Shift S"],["filter","filter","Filter the column","Ctrl Shift F","Shows only the rows that match"],
+ ["merge","merge","Merge cells","Ctrl+Shift+M","Joins the range into one cell"],["sort","sort","Sort A to Z","Alt+S","Sorts the rows of the range by its first column"],
+ ["sortd","sortd","Sort Z to A","Alt+Shift+S"],["filter","filter","Filter the column","Ctrl+Shift+F","Shows only the rows that match"],
  ["rowup","rowup","Insert a row above"],["rowdn","rowdn","Insert a row below"],["colins","colins","Insert a column to the left"],
  ["rowdel","rowdel","Delete the row"],["coldel","coldel","Delete the column"],["bordout","square","Outside border"],["bordall","grid","All borders"],
  ["tfill","fill","Fill","","Background colour of the shape"],["stroke","pen","Stroke","","Width, colour and style of the outline"],["ttext","type","Text","Enter","Edits the text of the shape"],
- ["dup","dup","Duplicate","Ctrl D"],["del","trash","Delete","Del"],["front","front","Bring to front","Ctrl ]","Puts the shape in front of the others"],
- ["back","back","Send to back","Ctrl [","Puts the shape behind the others"],["group","group","Group","Ctrl G","Joins the shapes so they move together"],
- ["lock","lock","Lock","Ctrl Shift L","Stops the shape from being moved or edited"]]);
+ ["dup","dup","Duplicate","Ctrl+D"],["del","trash","Delete","Del"],["front","front","Bring to front","Ctrl+]","Puts the shape in front of the others"],
+ ["back","back","Send to back","Ctrl+[","Puts the shape behind the others"],["group","group","Group","Ctrl+G","Joins the shapes so they move together"],
+ ["lock","lock","Lock","Ctrl+Shift+L","Stops the shape from being moved or edited"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
  ["psep","sep","Insert a separator","/separator","A line between two sections"],["addcomment","comment","Add a comment","","Pins a comment where you click"],
  ["fx","sigma","Insert a function","=","Sum, average, lookup… in the active cell"],["chart","chart","Insert a chart","","Plots a chart from the selected range"],
  ["tsel","cursor","Select","V"],["hand","hand","Hand","H","Drags the board"],["rect","square","Rectangle","R"],["ell","circle","Ellipse","O"],["arrow","arrow","Arrow","A","Connects two shapes"],
- ["pencil","pen","Pencil","P","Freehand drawing"],["ttool","type","Text","T","A free text block"],["note","sticky","Note","N","A sticky note on the board"],["fab","plus","Insert","","Opens the creation modes"]]);
-def("Avatar menu","me",[["theme","moon","Dark theme"],["settings","sliders","Settings","Ctrl ,"],["logout","logout","Sign out"],["account","sliders","Account","","Settings, theme, sign out"]]);
-/* aria-keyshortcuts wants Control+B; a sequence such as Ctrl K K or a slash command has no ARIA form */
-function ariaKeys(ch){if(!ch||ch[0]==="/")return "";const M={Ctrl:"Control",Shift:"Shift",Alt:"Alt",Del:"Delete",Space:"Space",Enter:"Enter",Esc:"Escape"};
-  const t=ch.split(" ").map(x=>M[x]||x);const mods=t.filter(x=>["Control","Shift","Alt"].includes(x));return t.length-mods.length===1?t.join("+"):"";}
+ ["pencil","pen","Pencil","P","Freehand drawing"],["tpen","penv","Pen","B"],["laser","laser","Highlighter","L","Points at the board for the others; the trail fades"],
+ ["tcomment","comment","Comment","M"],["embweb","web","Embed a web page…"],["embdoc","doc","Embed a document…"],
+ ["tdraw","penv","Draw","","Pen and highlighter"],["tinsert","plus","Insert","","A picture, a web page or a document"],["ttool","type","Text","T","A free text block"],["note","sticky","Note","N","A sticky note on the board"],["fab","plus","Insert","","Opens the creation modes"]]);
+def("Avatar menu","me",[["theme","moon","Dark theme"],["settings","sliders","Settings","Ctrl+,"],["logout","logout","Sign out"],["account","sliders","Account","","Settings, theme, sign out"]]);
+/* aria-keyshortcuts wants Control+B; a sequence such as Ctrl+K K or a slash command has no ARIA form */
+function ariaKeys(ch){if(!ch||ch[0]==="/"||ch.includes(" "))return "";const M={Ctrl:"Control",Shift:"Shift",Alt:"Alt",Del:"Delete",Space:"Space",Enter:"Enter",Esc:"Escape"};
+  const t=ch.split("+").map(x=>M[x]||x);const mods=t.filter(x=>["Control","Shift","Alt"].includes(x));return t.length-mods.length===1?t.join("+"):"";}
 function tipAttrs(id){const c=CMD[id],k=ariaKeys(c.chord);return `data-tip="${id}" aria-label="${c.name}"${k?` aria-keyshortcuts="${k}"`:""}`;}
 function iconBtn(id,cls,extra=""){return `<button class="${cls}" ${tipAttrs(id)} ${extra}>${ic(CMD[id].icon)}</button>`;}
 const chipBtn=(id,on)=>iconBtn(id,"chip"+(on?" on":""));
@@ -462,10 +469,10 @@ const APP={
   near:["bold","fill",["numfmt",0,1],"|","merge","sort"],
   ctx:["rowup","rowdn","colins","rowdel","coldel","|","sort","sortd","filter","merge"],
   tools:["fx","chart","pimage","addcomment"],
-  stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div><span class="stat" style="margin-left:8px">Sum €18,960</span><span class="stat">Average €1,580</span>`,
+  stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 18,960</span><span class="stat">Average 1,580</span>`:""}`,
   views:[["grid","grid","Gridlines"],["heads","table","Headers"]],
   selTitle:"Cells",selCtx:"B2:D5 · 12 cells",docTitle:"Sheet “Expenses”",docCtx:"nothing selected",
-  selPanel:()=>sec("Number",row("Format",field("Currency · € ▾"))+row("Decimals",`<div class="grid2">${field("0")}${field("1,234 ▾")}</div>`))
+  selPanel:()=>sec("Number",row("Format",field("Number · #,##0 ▾"))+row("Decimals",`<div class="grid2">${field("0")}${field("1,234 ▾")}</div>`))
    +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Borders",`<div class="chips">${chipBtn("bordout")}${chipBtn("bordall")}<span class="chip">None</span></div>`)+row("Alignment",`<div class="chips"><span class="chip">Left</span><span class="chip on">Right</span></div>`))
    +sec("Rows and columns",acts(["rowup","rowdn","colins","rowdel","coldel"]))
    +sec("Sort and filter",acts(["sort","sortd","filter"]))
@@ -477,15 +484,15 @@ const APP={
  toile:{
   near:["tfill","stroke","ttext","|","dup","front","lock","del"],
   ctx:["dup","del","|","front","back","group","lock"],
-  tools:[["tsel",1],"hand","rect","ell","arrow","pencil","ttool","note","pimage"],
-  stats:()=>`<span class="stat">Toile</span><span class="stat">1 item</span><span class="stat">x 240 · y 120 · 220 × 120</span>`,
+  tools:[["tsel",1],"hand","rect","ell","arrow","pencil","ttool","note","tinsert","|","tdraw","tcomment"],
+  stats:()=>`<span class="stat">Toile</span>${S.sel?`<span class="stat">1 selected</span><span class="stat">x 240 · y 120 · 220 × 120</span>`:`<span class="stat">5 items</span>`}`,
   views:[["grid","grid","Grid"],["snap","ruler","Snap"]],
   selTitle:"Rectangle",selCtx:"“Discovery”",docTitle:"Board",docCtx:"nothing selected",
   selPanel:()=>sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")))
    +sec("Appearance",row("Fill",`<div class="chips"><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#fff3a8"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Stroke",`<div class="grid2">${field("2 px")}${field("Solid ▾")}</div>`)+row("Corners",field("10 px")))
    +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Alignment",`<div class="chips"><span class="chip">Top</span><span class="chip on">Centre</span></div>`))
    +sec("Arrange",acts(["dup","del","front","back","group","lock"])),
-  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field("Dots · 22 px ▾"))+row("Snap",field("On ▾")))
+  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field("Dots · 20 px ▾"))+row("Snap",field("Off ▾")))
    +sec("Frames",`<button class="act">${ic("square")}Customer journey<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">5 items</span></button><button class="act">${ic("square")}Loose ideas<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">9 items</span></button>`)
  }
 };
@@ -496,6 +503,8 @@ function mini(l,v){return `<div class="mini">${l}<div class="field">${v}</div></
 /* the panel and the context menu read the same entries: the panel is the one home */
 function acts(ids){return ids.map(id=>{const c=CMD[id];return `<button class="act">${ic(c.icon)}${c.name}${kbdHTML(c.chord)}</button>`;}).join("")}
 const CLIP=["cut","copy","paste"];
+/* a creation-bar entry that opens a submenu (ruling 5 of 2026-12-03) */
+const SUB={tdraw:["tpen","laser"],tinsert:["pimage","embweb","embdoc"]};
 
 /* ---------- commands for the palette ----------
    one list per application: the commands its registry table declares, in the order of the table (CHROME-008),
@@ -503,7 +512,7 @@ const CLIP=["cut","copy","paste"];
 const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
 const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pimage","ptable","comment","cut","copy","paste"],
  trame:["bold","italic","merge","sort","sortd","filter","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
- toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment"]};
+ toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
 const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
 
 /* ---------- builders ---------- */
@@ -512,38 +521,49 @@ function floatBar(items,cls,rc,label){
   return `<span class="float ${cls}" ${roleAttr(rc,label)}>`+items.map(it=>{
     if(it==="|")return `<span class="sep"></span>`;
     const [id,on,txt]=typeof it==="string"?[it]:it, c=CMD[id];
+    if(SUB[id])return `<span class="anchor"><button class="b" data-menu="${id}" aria-haspopup="menu" aria-expanded="${S.menu===id}" ${tipAttrs(id)}>${ic(c.icon)}<svg class="i subchev" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>${S.menu===id?subMenu(id):""}</span>`;
     return txt?`<button class="b${on?" on":""}">${ic(c.icon)}<span style="font-size:12px">${c.name} ▾</span></button>`:iconBtn(id,"b"+(on?" on":""),on?'aria-pressed="true"':"");
   }).join("")+`</span>`;
+}
+function subMenu(id){
+  return `<div class="pop" role="menu" aria-label="${CMD[id].name}" style="left:0;bottom:calc(100% + 10px);min-width:220px">`+
+    SUB[id].map(k=>{const c=CMD[k];return `<button class="it" role="menuitem">${ic(c.icon)}${c.name}${kbdHTML(c.chord)}</button>`;}).join("")+`</div>`;
 }
 function zoomMenu(){
   const [lo,hi]=RANGE[S.app];const z=S.zoom[S.app];
   return `<div class="pop" style="right:0;bottom:calc(100% + 6px);min-width:250px;max-height:430px;overflow:auto">`+
     LADDER.filter(v=>v>=lo&&v<=hi).reverse().map(v=>`<button class="it${v===z?" cur":""}" data-zoom="${v}">${v}%</button>`).join("")+
-    `<hr><button class="it" data-act="fit">Fit to window<span class="kbd">Shift 1</span></button>${S.sel?`<button class="it" data-act="fitsel">Zoom to selection<span class="kbd">Shift 2</span></button>`:""}
+    `<hr><button class="it" data-act="fit">Fit to window<span class="kbd">Ctrl+Alt+0</span>${S.app==="toile"?`<span class="kbd" style="margin-left:6px">Shift+1</span>`:""}</button>${S.sel?`<button class="it" data-act="fitsel">Zoom to selection<span class="kbd">Shift+2</span></button>`:""}
     <div class="note">The same ladder of steps everywhere; ${S.app[0].toUpperCase()+S.app.slice(1)} shows only ${lo}% to ${hi}%.</div></div>`;
 }
 function fileMenu(pos){
   return `<div class="pop" style="${pos}">
     <button class="it" data-act="home">${ic("home")}Ambre home</button><hr>
     <button class="it">${ic("plus")}New document<span class="sub">▸</span></button>
-    <button class="it">${ic("up")}Import…<span class="kbd">Ctrl O</span></button>
+    <button class="it">${ic("up")}Import…<span class="kbd">Ctrl+O</span></button>
     <div style="position:relative"><button class="it" data-act="export-sub" aria-haspopup="menu" aria-expanded="${S.sub==="export"}">${ic("down")}Export<span class="sub">▸</span></button>${S.sub==="export"&&S.dev!=="phone"?exportMenu():""}</div>
-    <button class="it">${ic("print")}Print<span class="kbd">Ctrl P</span></button>
+    <button class="it">${ic("print")}Print<span class="kbd">Ctrl+P</span></button>
+    ${S.app==="toile"?`<button class="it">${ic("play")}Start presentation<span class="kbd">F5</span></button>`:""}
     <button class="it">${ic("history")}Version history</button>
     <button class="it">${ic("rename")}Rename<span class="kbd">F2</span></button><hr>
     ${S.dev==="phone"?`<button class="it" data-act="palette">${ic("search")}Search for a command</button>`:""}
-    <button class="it">${ic("keyboard")}Keyboard shortcuts<span class="kbd">Ctrl /</span></button>
+    <button class="it">${ic("keyboard")}Keyboard shortcuts<span class="kbd">Ctrl+/</span></button>
     <button class="it">${ic("help")}Help</button></div>`;
 }
 /* Export: one row per format, the name and the extension; a trailing ellipsis opens a small options dialog */
-const EXPORTS={prose:[["PDF (.pdf)…","print"],["Microsoft Word (.docx)","down"],["Markdown (.md)","down"]],
- trame:[["Microsoft Excel (.xlsx)","down"],["Comma-separated values (.csv)","down"],["PDF (.pdf)…","print"]],
- toile:[["PNG image (.png)…","image"],["SVG image (.svg)","down"],["PDF (.pdf)…","print"]]};
-function exportItems(){return EXPORTS[S.app].map(([n,i])=>`<button class="it">${ic(i)}${n}</button>`).join("");}
-function exportMenu(){return `<div class="pop" role="menu" aria-label="Export" style="left:calc(100% + 10px);top:-6px">${exportItems()}</div>`;}
+const EXPORTS={prose:[["PDF (.pdf)…","print"],["Microsoft Word (.docx)","down"],["Markdown (.md)","down"],"|",
+  ["Microsoft Word with comments and suggestions (.docx)","down"],["OpenDocument text (.odt)","down"],["OpenDocument text with comments and suggestions (.odt)","down"],
+  ["Web page (.html)","down"],["Web page with comments and suggestions (.html)","down"]],
+ trame:[["Microsoft Excel (.xlsx)","down"],["Comma-separated values (.csv)","down"],["PDF (.pdf)…","print"],"|",
+  ["OpenDocument spreadsheet (.ods)","down"],["Selection as PDF (.pdf)","print"]],
+ toile:[["PNG image (.png)…","image"],["SVG image (.svg)","down"],["PDF (.pdf)…","print"],"|",
+  ["PowerPoint (.pptx)","down"],["Showcase page, readable by anyone (.html)","down"]]};
+/* the three formats of the first drawing lead, a rule, then each other format of the application (ruling 2 of 2026-12-03) */
+function exportItems(){return EXPORTS[S.app].map(e=>e==="|"?`<hr>`:`<button class="it">${ic(e[1])}${e[0]}</button>`).join("");}
+function exportMenu(){return `<div class="pop" role="menu" aria-label="Export" style="left:calc(100% + 10px);top:-6px;min-width:300px">${exportItems()}</div>`;}
 function accountMenu(pos){
   return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>
-    <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl ,</span></button>
+    <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
     <button class="it" data-act="theme">${ic("moon")}Theme<span class="sub">${document.documentElement.dataset.theme==="dark"?"dark":document.documentElement.dataset.theme==="light"?"light":"system"}</span></button>
     <hr><button class="it">${ic("logout")}Sign out</button></div>`;
 }
@@ -560,6 +580,8 @@ function ctxMenu(){
   return `<div class="pop ctxmenu" role="menu" aria-label="Context menu" style="left:${S.ctx.x}px;top:${S.ctx.y}px" ${roleAttr("ctx","Context menu")}>${ctxItems(false)}</div>`;
 }
 /* app canvases */
+/* the page is 500 px wide here, where 100 % draws an A4 page 794 px wide (PROSE-UI-296):
+   the mockup draws the page at about 63 % of its printed size, whatever the zoom control reads */
 function proseCanvas(phone){
   const w=phone?330:500, z=S.zoom.prose/100;
   const sys=`<span class="sysmenu" aria-hidden="true" ${roleAttr("cat","System menu")}><span>Cut</span><span>Copy</span><span>Paste</span><span>Select all</span></span>`;
@@ -577,9 +599,10 @@ function trameCanvas(phone){
   const z=S.zoom.trame/100, cw=Math.round(92*z), rh=Math.round(26*z), hw=40;
   const data=[["Item","Q1","Q2","Q3","Q4","Total"],["Rent","2,400","2,400","2,400","2,400","9,600"],["Energy","610","380","290","720","2,000"],["Equipment","1,150","300","0","900","2,350"],["Workshops","800","1,200","650","1,400","4,050"],["Communication","240","180","300","240","960"],["Total","5,200","4,460","3,640","5,660","18,960"]];
   let h=`<div class="sheet" data-bg><table style="width:${hw+cw*cols.length}px"><colgroup><col style="width:${hw}px">${cols.map(()=>`<col style="width:${cw}px">`).join("")}</colgroup>`;
-  if(S.view.heads)h+=`<tr><th></th>${cols.map(c=>`<th>${c}</th>`).join("")}</tr>`;
+  /* the active cell is B2: its column head and its row head carry the tint (TRAME-UI-045, TRAME-UI-122) */
+  if(S.view.heads)h+=`<tr><th></th>${cols.map(c=>`<th${c==="B"?' class="hd-on"':""}>${c}</th>`).join("")}</tr>`;
   for(let r=1;r<=24;r++){
-    h+=`<tr class="${r===1||r===7?"h":""}" style="height:${rh}px">${S.view.heads?`<th>${r}</th>`:""}`;
+    h+=`<tr class="${r===1||r===7?"h":""}" style="height:${rh}px">${S.view.heads?`<th${r===2?' class="hd-on"':""}>${r}</th>`:""}`;
     cols.forEach((c,ci)=>{const v=(data[r-1]||[])[ci]||"";h+=`<td class="${ci>0?"n":""}" style="${S.view.grid?"":"border-color:transparent"}">${v}</td>`;});
     h+=`</tr>`;
   }
@@ -594,7 +617,7 @@ function toileCanvas(phone){
   const ox=phone?-40:60, oy=phone?40:50;
   const R={x:ox+s(240),y:oy+s(120),w:s(220),h:s(120)};
   const handles=S.sel?["0%,0%","100%,0%","0%,100%","100%,100%"].map(p=>{const [x,y]=p.split(",");return `<span class="h" style="left:calc(${x} - 5px);top:calc(${y} - 5px)"></span>`}).join(""):"";
-  return `<div class="board" data-bg style="background-size:${s(22)}px ${s(22)}px">
+  return `<div class="board" data-bg style="background-size:${s(20)}px ${s(20)}px">
     <svg class="link" aria-hidden="true"><path d="M${R.x+R.w} ${R.y+R.h/2} C ${R.x+R.w+s(80)} ${R.y+R.h/2}, ${ox+s(560)} ${oy+s(80)}, ${ox+s(600)} ${oy+s(80)}" stroke="var(--muted)" stroke-width="2" fill="none" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs></svg>
     <div class="shape note" style="left:${ox+s(10)}px;top:${oy+s(300)}px;width:${s(170)}px;height:${s(130)}px;font-size:${Math.max(10,s(13))}px">Customers find the offer mostly by word of mouth.</div>
     <div class="shape rect${S.sel?" on":""}" data-hit style="left:${R.x}px;top:${R.y}px;width:${R.w}px;height:${R.h}px;font-size:${Math.max(10,s(14))}px">Discovery${handles}${S.sel&&!phone?floatBar(APP.toile.near,"near","near","Context bar"):""}</div>
@@ -615,16 +638,17 @@ function desktop(){
     :`<aside class="panel closed" ${roleAttr("doc","Context panel · collapsed")}><div class="rail">${iconBtn("panelopen","icobtn",'data-act="panel"')}
       ${iconBtn("aa","icobtn",'data-act="panel"')}${iconBtn("layout","icobtn",'data-act="panel"')}</div></aside>`;
   const z=S.zoom[S.app];
-  return `<div class="mock${S.roles?" roles":""}" id="mock">
+  const scale=S.app==="prose"?`<p class="scale-note">Scale: the page is drawn 500 px wide, about 63 % of the 794 px an A4 page takes at 100 %. The app opens a document on Fit to window.</p>`:"";
+  return `${scale}<div class="mock${S.roles?" roles":""}" id="mock">
     <div class="topbar">
       <span class="anchor"><button class="logo" data-menu="file" aria-haspopup="menu" aria-expanded="${S.menu==="file"}" ${roleAttr("file","Ambre menu")}><span class="mark"></span>Ambre ${ic("chev")}</button>${S.menu==="file"?fileMenu("top:calc(100% + 6px);left:0"):""}</span>
       <span class="docname" contenteditable="true" spellcheck="false" data-doc>${S.docName[S.app]}</span>
       <span class="sync">Synced</span>
-      <button class="cmdk" data-act="palette" ${roleAttr("cat","Command palette")}>${ic("search")}Search for a command<kbd>Ctrl K</kbd></button>
+      <button class="cmdk" data-act="palette" ${roleAttr("cat","Command palette")}>${ic("search")}Search for a command<kbd>Ctrl+K</kbd></button>
       <div class="right">
         <div class="peers" title="Also in the document: Bruno, Chloé"><span class="av" style="background:#2f6fd6">BR</span><span class="av" style="background:#2f8f5b">CH</span></div>
         <button class="share">${ic("share")}Share</button>
-        <span class="anchor"><button class="me" data-menu="account" aria-haspopup="menu" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AL</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
+        <span class="anchor"><button class="me" data-menu="account" aria-haspopup="menu" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
       </div>
     </div>
     ${S.app==="trame"?`<div class="formula" ${roleAttr("doc","Formula bar")}><span class="name">${S.sel?"B2:D5":"B2"}</span><span class="fx">fx</span><span>2400</span></div>`:""}
@@ -635,7 +659,7 @@ function desktop(){
     <div class="status" ${roleAttr("view","Status bar")}>
       ${A.stats()}<span class="spacer"></span>
       ${A.views.map(([k,i,t])=>`<button class="vt" data-view="${k}" aria-pressed="${!!S.view[k]}">${ic(i)}<span>${t}</span></button>`).join("")}
-      <span class="anchor"><button class="zoom" data-menu="zoom" aria-haspopup="menu" aria-expanded="${S.menu==="zoom"}" title="Zoom (Ctrl wheel, Ctrl = / - / 0)">${z}%${ic("chev")}</button>${S.menu==="zoom"?zoomMenu():""}</span>
+      <span class="anchor"><button class="zoom" data-menu="zoom" aria-haspopup="menu" aria-expanded="${S.menu==="zoom"}" title="Zoom (Ctrl+wheel, Ctrl+= / Ctrl+- / Ctrl+0)">${z}%${ic("chev")}</button>${S.menu==="zoom"?zoomMenu():""}</span>
     </div>
     ${panel}
     ${S.ctx?ctxMenu():""}
@@ -667,7 +691,7 @@ function phone(){
   }else if(S.phoneSheet==="tools"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto"><div class="grab"></div>
       <div class="sh-head"><b>Insert</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="toolgrid">${A.tools.map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}${c.name}</button>`;}).join("")}</div></div>`;
+      <div class="toolgrid">${A.tools.filter(it=>it!=="|").flatMap(it=>SUB[it]||[it]).map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}${c.name}</button>`;}).join("")}</div></div>`;
   }
   if(proseEditing&&S.phoneSheet!=="format"){
     bottom=`<div class="acc" ${roleAttr("near","Context bar")}>
@@ -689,7 +713,7 @@ function phone(){
       <span class="anchor"><button class="logo" data-menu="file" aria-expanded="${S.menu==="file"}" ${tipAttrs("ambre")} ${roleAttr("file","Ambre menu")}><span class="mark"></span>${ic("chev")}</button>${S.menu==="file"?fileMenu("top:calc(100% + 6px);left:0"):""}</span>
       <span class="docname">${S.docName[S.app]}</span>
       ${S.sel?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
-      <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AL</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
+      <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
     </div>
     <div class="pcontent">${canvas(true)}${lpHint}${proseNote}
       ${showFab?`${iconBtn("fab","fab",'data-act="sheet-tools" '+roleAttr("modes","Creation bar"))}${S.app==="trame"?"":`<span class="pinch" ${roleAttr("view","Status bar")}>${S.zoom[S.app]}% · pinch to zoom</span>`}`:""}
@@ -838,6 +862,7 @@ document.addEventListener("keydown",e=>{
   if(((e.shiftKey&&e.key==="F10")||e.key==="ContextMenu")&&!S.palette&&!e.target.closest?.("[contenteditable],input")){e.preventDefault();openCtxAtSelection();return;}
   if(S.palette&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();const n=paletteList().length;if(!n)return;S.hl=(S.hl+(e.key==="ArrowDown"?1:n-1))%n;stage.querySelectorAll(".palette li").forEach((li,k)=>li.classList.toggle("hl",k===S.hl));return;}
   if(S.palette&&e.key==="Enter"){const c=paletteList()[S.hl];S.palette=false;render();if(c)flash(`“${c.name}” run. Outside the palette, it lives in: ${c.home}.`);return;}
+  if((e.ctrlKey||e.metaKey)&&e.altKey&&!S.palette&&e.code==="Digit0"){e.preventDefault();S.zoom[S.app]={prose:100,trame:100,toile:75}[S.app];render();return;}
   if((e.ctrlKey||e.metaKey)&&!S.palette&&(e.key==="="||e.key==="+"||e.key==="-"||e.key==="0")&&!e.target.closest?.("[contenteditable]")){
     e.preventDefault();const [lo,hi]=RANGE[S.app];const stops=LADDER.filter(v=>v>=lo&&v<=hi);const z=S.zoom[S.app];
     if(e.key==="0")S.zoom[S.app]=100;else if(e.key==="-")S.zoom[S.app]=[...stops].reverse().find(v=>v<z)??lo;else S.zoom[S.app]=stops.find(v=>v>z)??hi;render();}

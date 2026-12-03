@@ -4,7 +4,7 @@
 //! it. The shots then put each state of the app beside the render of the same
 //! state in the mockup. A pair then differs by the app alone, never by data.
 //!
-//! The user, whose avatar reads `AL`, imports the letter, the workbook and
+//! The user, whose avatar reads `AM`, imports the letter, the workbook and
 //! the board of the mockup, and names each document from the home screen.
 //! The user invites Bruno and Chloe into each document, and both stay in the
 //! document the shots take.
@@ -56,6 +56,7 @@ pub(crate) mod tests {
     const HOME: &str = "\u{E011}";
     const RIGHT: &str = "\u{E014}";
     const DOWN: &str = "\u{E015}";
+    const PAGE_DOWN: &str = "\u{E00F}";
 
     /// The three applications, in the order the shots take them, and the
     /// name the mockup gives the document of each.
@@ -240,12 +241,12 @@ pub(crate) mod tests {
     }
 
     impl Names {
-        /// The names whose initials the mockup draws: `AL`, `BR` and `CH`.
+        /// The names whose initials the mockup draws: `AM`, `BR` and `CH`.
         /// They are the same on every run, so a run needs a database of its
         /// own. The home screen would list the documents of each run.
         pub(crate) fn mockup() -> Self {
             Self {
-                me: "Alice".to_owned(),
+                me: "Alice Martin".to_owned(),
                 bruno: "Bruno".to_owned(),
                 chloe: "Chlo\u{e9}".to_owned(),
             }
@@ -257,7 +258,7 @@ pub(crate) mod tests {
             let tag = uuid::Uuid::new_v4().simple().to_string();
             let tag = &tag[..6];
             Self {
-                me: format!("Alice L{tag}"),
+                me: format!("Alice M{tag}"),
                 bruno: format!("Bruno R{tag}"),
                 chloe: format!("Chlo\u{e9} H{tag}"),
             }
@@ -409,6 +410,12 @@ pub(crate) mod tests {
                 click_canvas(page, (300.0, 200.0)).await;
             }
             ("trame", _) => {
+                // The grid scrolls back to its origin first. A pass on a
+                // narrower device leaves it scrolled, and the click would
+                // land on another cell (`CHROME-395`).
+                page.focus_canvas().await;
+                chord(page, &[CONTROL], HOME).await;
+                tokio::time::sleep(Duration::from_millis(300)).await;
                 // B2, the cell the mockup's cursor sits on.
                 click_canvas(page, (170.0, 54.0)).await;
                 if selected {
@@ -935,6 +942,7 @@ pub(crate) mod tests {
         numbers: &'a [(&'a str, f64)],
         colours: &'a [(&'a str, &'a str)],
         swatch: Option<&'a str>,
+        choices: &'a [(&'a str, &'a str)],
     }
 
     /// Waits until the panel of the selected element reads `want`. The seed
@@ -948,12 +956,13 @@ pub(crate) mod tests {
             .iter()
             .map(|(n, hex)| json!([n, rgb(hex)]))
             .collect();
+        let choices: Vec<Value> = want.choices.iter().map(|(n, c)| json!([n, c])).collect();
         let read = page
             .browser
             .wait_for(
                 &format!("the panel after {step}"),
                 &format!(
-                    "const [numbers, colours, swatch] = [{}, {}, {}]; \
+                    "const [numbers, colours, swatch, choices] = [{}, {}, {}, {}]; \
                      const p = document.querySelector('.ambre-ctx-panel'); if (!p) return false; \
                      const input = n => [...p.querySelectorAll('input')] \
                        .find(i => i.getAttribute('aria-label') === n); \
@@ -968,11 +977,15 @@ pub(crate) mod tests {
                          return got.length === 3 && got.every((g, k) => Math.abs(g - c[k]) <= 2); }}) \
                        && (swatch === null || [...p.querySelectorAll('.ambre-swatch')] \
                          .some(b => b.getAttribute('aria-label') === swatch \
-                           && b.getAttribute('aria-pressed') === 'true')); \
+                           && b.getAttribute('aria-pressed') === 'true')) \
+                       && choices.every(([n, c]) => [...p.querySelectorAll('.ambre-select-trigger')] \
+                         .some(t => t.getAttribute('aria-label') === n \
+                           && t.querySelector('.ambre-select-value')?.textContent.trim() === c)); \
                      return ok;",
                     Value::Array(numbers),
                     Value::Array(colours),
                     want.swatch.map_or(Value::Null, |s| Value::String(s.to_owned())),
+                    Value::Array(choices),
                 ),
                 STEP,
             )
@@ -1021,6 +1034,7 @@ pub(crate) mod tests {
                 numbers: &[],
                 colours: &[("Text colour", hex)],
                 swatch: None,
+                choices: &[],
             },
             &format!("the ink of {words}"),
         )
@@ -1145,6 +1159,7 @@ pub(crate) mod tests {
                 numbers: &[("Width", dw), ("Height", dh), ("Stroke width", 2.0)],
                 colours: &[("Stroke", "#d98a3d")],
                 swatch: Some("Apricot"),
+                choices: &[],
             },
             "the style of Discovery",
         )
@@ -1169,6 +1184,10 @@ pub(crate) mod tests {
         set_field(page, "Rotation", "-2").await;
         swatch(page, "Fill", "Lemon").await;
         paint(page, "Text colour", "#4a4020").await;
+        // The mockup sets the note in a serif face of 13 px. The size list
+        // steps from 9 pt to 10 pt, and 10 pt is 13.3 px (`CHROME-393`).
+        choose(page, "Font", NOTE_FACE).await;
+        choose(page, "Font size", NOTE_SIZE).await;
         clear(page).await;
         click_canvas(page, on_screen(page, NOTE.centre()).await).await;
         selected_with(page, "Sticky note", words).await;
@@ -1178,6 +1197,7 @@ pub(crate) mod tests {
                 numbers: &[("Width", nw), ("Height", nh), ("Rotation", -2.0)],
                 colours: &[("Text colour", "#4a4020")],
                 swatch: Some("Lemon"),
+                choices: &[("Font", NOTE_FACE), ("Font size", NOTE_SIZE)],
             },
             "the style of the note",
         )
@@ -1229,6 +1249,81 @@ pub(crate) mod tests {
             );
             tokio::time::sleep(Duration::from_millis(150)).await;
         }
+
+        // The mockup strokes its arrow 2 px wide in the muted ink
+        // (`CHROME-392`). The middle lies on the arrow: the strip above
+        // read the arrow there.
+        select_arrow(page, middle).await;
+        paint(page, "Stroke", ARROW_INK).await;
+        set_field(page, "Stroke width", "2").await;
+        clear(page).await;
+        select_arrow(page, middle).await;
+        expect_panel(
+            page,
+            &Reading {
+                numbers: &[("Stroke width", 2.0)],
+                colours: &[("Stroke", ARROW_INK)],
+                swatch: None,
+                choices: &[],
+            },
+            "the style of the arrow",
+        )
+        .await;
+        clear(page).await;
+    }
+
+    /// The ink of the arrow of the mockup: its muted token of the light theme.
+    const ARROW_INK: &str = "#6f675c";
+
+    /// The face and the size the seed sets on the note, as the panel names
+    /// them.
+    const NOTE_FACE: &str = "Serif";
+    const NOTE_SIZE: &str = "10";
+
+    /// Selects the arrow under `at`, in canvas pixels, and waits until the
+    /// panel names it.
+    async fn select_arrow(page: &Page, at: (f64, f64)) {
+        click_canvas(page, at).await;
+        page.browser
+            .wait_for(
+                "the panel of the arrow",
+                "const h = document.querySelector('.ambre-ctx-head'); \
+                 return !!h && h.textContent.trim().startsWith('Arrow');",
+                STEP,
+            )
+            .await;
+    }
+
+    /// Picks the entry `choice` of the list named `label` of the context
+    /// panel. The seed fails when the panel holds no such list or entry.
+    async fn choose(page: &Page, label: &str, choice: &str) {
+        let (label_js, choice_js) = (
+            Value::String(label.to_owned()),
+            Value::String(choice.to_owned()),
+        );
+        let done = until(
+            page,
+            &format!(
+                "const t = [...document.querySelectorAll('.ambre-ctx-panel .ambre-select-trigger')] \
+                   .find(t => t.getAttribute('aria-label') === {label_js}); \
+                 if (!t) return false; \
+                 if (t.querySelector('.ambre-select-value')?.textContent.trim() === {choice_js}) return true; \
+                 const o = [...t.closest('.ambre-select').querySelectorAll('.ambre-select-option')] \
+                   .find(o => [...o.childNodes].filter(n => !n.classList?.contains('ambre-select-hint')) \
+                     .map(n => n.textContent).join('').trim() === {choice_js}); \
+                 if (o) {{ o.click(); return false; }} \
+                 t.click(); return false;"
+            ),
+            STEP,
+        )
+        .await;
+        if !done {
+            panic!(
+                "the Toile seed failed to choose {choice} in {label}: the panel holds {}",
+                panel_labels(page).await
+            );
+        }
+        tokio::time::sleep(Duration::from_millis(400)).await;
     }
 
     /// Seeds what the mockup shows. The user opens a document of each kind
@@ -1283,13 +1378,40 @@ pub(crate) mod tests {
         }
     }
 
-    /// Opens `doc` on the user's page, at the zoom of the mockup for a board.
+    /// Opens `doc` on the user's page, at the zoom of the mockup for a board,
+    /// and on Fit to window for a letter.
     pub(crate) async fn open_doc(page: &Page, doc: &Doc) {
         page.browser.goto(&doc.url).await;
         page.wait_canvas().await;
-        if doc.kind == "toile" {
-            zoom_board(page).await;
+        match doc.kind {
+            "toile" => {
+                zoom_board(page).await;
+            }
+            "prose" => {
+                fit_window(page).await;
+            }
+            _ => {}
         }
+    }
+
+    /// Fits the page to the window through the zoom menu of the status bar,
+    /// as the shots open a letter (`CHROME-394`). The page draws 794 px at
+    /// 100 %, where the mockup draws 500. Answers whether the menu offered
+    /// the entry: a phone shows no zoom menu.
+    async fn fit_window(page: &Page) -> bool {
+        let done = until(
+            page,
+            "const f = [...document.querySelectorAll('.statusbar-zoom-fit')] \
+               .find(f => f.textContent.trim().startsWith('Fit to window')); \
+             if (f) { f.click(); return true; } \
+             const b = document.querySelector('.statusbar-zoom-btn'); \
+             if (b && !b.closest('[hidden]') && b.checkVisibility()) b.click(); \
+             return false;",
+            Duration::from_secs(4),
+        )
+        .await;
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        done
     }
 
     /// The states of the mockup the shots take on each device: the selection,
@@ -1560,19 +1682,21 @@ pub(crate) mod tests {
                     json!([]),
                 )
                 .await;
-            assert_eq!(avatar.as_str(), Some("AL"), "the avatar on {}", doc.kind);
+            assert_eq!(avatar.as_str(), Some("AM"), "the avatar on {}", doc.kind);
             match doc.kind {
                 "prose" => {
                     for figure in LETTER_FIGURES {
                         assert!(counted(page, figure).await, "the letter counts {figure}");
                     }
+                    assert!(fit_window(page).await, "the letter fits the window");
                 }
                 "trame" => {
                     assert_eq!(tabs(page).await, SHEETS, "the tabs of the workbook");
+                    // A pass scrolls the grid away from its origin, and the
+                    // selection of the shots still lands on B2:D5.
                     click_canvas(page, (170.0, 54.0)).await;
-                    for k in [RIGHT, RIGHT, DOWN, DOWN, DOWN] {
-                        chord(page, &[SHIFT], k).await;
-                    }
+                    press(page, &[PAGE_DOWN, PAGE_DOWN, PAGE_DOWN]).await;
+                    select(page, "trame", true, 0).await;
                     // The panel names the range, and the number format of
                     // its cells: the pattern of the workbook, which no
                     // family of the panel names.
@@ -1652,8 +1776,13 @@ pub(crate) mod tests {
                     emulate(&page.browser, device, theme).await;
                     // A board opens on the camera of its canvas, so each
                     // device opens the board again.
-                    if kind == "toile" {
-                        open_doc(page, doc).await;
+                    // A letter fits each window again.
+                    match kind {
+                        "toile" => open_doc(page, doc).await,
+                        "prose" => {
+                            fit_window(page).await;
+                        }
+                        _ => {}
                     }
                     tokio::time::sleep(Duration::from_millis(1200)).await;
                     for (state, selected) in states(device, kind) {
