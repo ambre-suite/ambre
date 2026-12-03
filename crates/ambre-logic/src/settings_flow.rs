@@ -242,7 +242,7 @@ impl LogicState {
     }
 
     /// Hands the view every setting once the document is loaded
-    /// (`SETTINGS-012`, `SETTINGS-029`, `SETTINGS-075`), and the local store
+    /// (`SETTINGS-012`, `SETTINGS-029`, `SETTINGS-055`), and the local store
     /// the whole document (`SETTINGS-035`). An empty document would hand the
     /// view the defaults, and the view would write them over the boot hint.
     fn settings_changed(&mut self) {
@@ -425,7 +425,7 @@ mod tests {
         )));
     }
 
-    /// `SETTINGS-075`: after a reload, the view receives no setting until the
+    /// `SETTINGS-055`: after a reload, the view receives no setting until the
     /// local copy lands. The defaults of the empty document never move the
     /// theme of the boot hint, nor rewrite the hint.
     #[test]

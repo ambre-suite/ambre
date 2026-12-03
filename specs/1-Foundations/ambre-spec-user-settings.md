@@ -64,7 +64,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 |---|---|---|---|---|---|---|
 | `SETTINGS-032` | `POST` | A page with a boot hint MUST boot in the theme the hint names. | this spec section 3, the boot | `ambre_app::platform::tests::a_page_boots_in_the_theme_of_the_stored_boot_hint` -- wasm tier; `ambre_app::settings_view::tests::a_page_boots_in_the_theme_of_its_boot_hint` | none | verified |
 | `SETTINGS-033` | `POST` | A page with a boot hint MUST boot in the interface language the hint names. | this spec section 3, the boot | `ambre_app::platform::tests::a_page_boots_in_the_language_of_the_stored_boot_hint` -- wasm tier; `ambre_app::settings_view::tests::a_page_boots_in_the_language_of_its_boot_hint`; `ambre_chrome::language::tests::a_french_tag_of_any_region_shows_french`; `ambre_chrome::language::tests::a_tag_of_none_takes_the_browser_language` | none | verified |
-| `SETTINGS-075` | `FRAME` | Until the settings document is loaded from its local copy or the relay, the client MUST NOT hand the view a setting, so the page keeps the theme and the language of its boot hint and the hint is not rewritten. | this spec section 3, the boot; `SETTINGS-010`; `SETTINGS-029` | `ambre_logic::settings_flow::tests::the_view_keeps_the_boot_hint_until_the_local_copy_lands` -- the empty document hands the view nothing, and the copy shows once it lands | none | verified |
+| `SETTINGS-055` | `FRAME` | Until the settings document is loaded from its local copy or the relay, the client MUST NOT hand the view a setting, so the page keeps the theme and the language of its boot hint and the hint is not rewritten. | this spec section 3, the boot; `SETTINGS-010`; `SETTINGS-029` | `ambre_logic::settings_flow::tests::the_view_keeps_the_boot_hint_until_the_local_copy_lands` -- the empty document hands the view nothing, and the copy shows once it lands | none | verified |
 | `SETTINGS-034` | `FRAME` | Reading the boot hint MUST NOT wait on the network, on a key or on the local store. | this spec section 3, the boot | structural -- the page reads the hint through the synchronous local storage, before the first frame and before any wait | none | verified |
 | `SETTINGS-042` | `POST` | A pick in the language picker of the settings dialog MUST change the interface language of the page and of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3`; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the French option writes `fr` | none | verified |
 | `SETTINGS-043` | `POST` | A new interface language MUST redraw every label that reads it, with no reload. | this spec section 3, the boot | `ambre_chrome::language::tests::a_label_read_in_a_reactive_scope_follows_a_new_language` | none | verified |
@@ -205,7 +205,7 @@ and the interface language, in the clear, in the browser's local storage (`SETTI
 
 The document opens empty, and its defaults are not the settings of the user. So the view receives
 no setting until the local copy lands, or a delta or the session identity writes into it
-(`SETTINGS-075`). Without that wait, the theme `system` of the empty document moved the page to the
+(`SETTINGS-055`). Without that wait, the theme `system` of the empty document moved the page to the
 scheme of the system and wrote the hint over. A reload in that window lost the choice.
 
 A kept session unlocks a reload with no passphrase (`ambre-spec-session.md`). That unlock still
