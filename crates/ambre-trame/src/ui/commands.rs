@@ -428,7 +428,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
                 range: crate::message::PrintRange::UsedRange,
                 fit: crate::message::PrintFit::Width,
                 title_row: crate::message::TitleRow::Repeated,
-                page: None,
+                page: crate::message::PageSetupPatch::default(),
             },
         )),
         // The same, over the live selection alone.
@@ -437,7 +437,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
                 range: crate::message::PrintRange::Selection,
                 fit: crate::message::PrintFit::Width,
                 title_row: crate::message::TitleRow::Repeated,
-                page: None,
+                page: crate::message::PageSetupPatch::default(),
             },
         )),
         // The page setup of the active sheet, one field at a time, so two
@@ -471,6 +471,173 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
     Some(cmd)
 }
 
+/// One choice of the options dialog of the PDF export.
+type PdfChoice<T> = ambre_commands::options::Choice<T>;
+
+/// The cells the PDF export prints, the used range first.
+const PDF_RANGES: &[PdfChoice<crate::message::PrintRange>] = &[
+    PdfChoice {
+        value: crate::message::PrintRange::UsedRange,
+        words: ambre_commands::words!(
+            "The used range of the sheet",
+            "La plage utilis\u{e9}e de la feuille"
+        ),
+    },
+    PdfChoice {
+        value: crate::message::PrintRange::Selection,
+        words: ambre_commands::words!("The selection", "La s\u{e9}lection"),
+    },
+];
+
+/// The scale the cells print at, the page width first.
+const PDF_FITS: &[PdfChoice<crate::message::PrintFit>] = &[
+    PdfChoice {
+        value: crate::message::PrintFit::Width,
+        words: ambre_commands::words!(
+            "Fit to the page width",
+            "Ajuster \u{e0} la largeur de la page"
+        ),
+    },
+    PdfChoice {
+        value: crate::message::PrintFit::ActualSize,
+        words: ambre_commands::words!("Actual size", "Taille r\u{e9}elle"),
+    },
+];
+
+/// Whether the first row heads each page, repeated first.
+const PDF_TITLE_ROWS: &[PdfChoice<crate::message::TitleRow>] = &[
+    PdfChoice {
+        value: crate::message::TitleRow::Repeated,
+        words: ambre_commands::words!("On each page", "Sur chaque page"),
+    },
+    PdfChoice {
+        value: crate::message::TitleRow::Off,
+        words: ambre_commands::words!("On the first page alone", "Sur la premi\u{e8}re page seule"),
+    },
+];
+
+/// The words of a page field left as the sheet stores it.
+const AS_STORED: ambre_commands::TitleWords = ambre_commands::words!(
+    "As the page setup of the sheet",
+    "Selon la mise en page de la feuille"
+);
+
+/// The paper of this export alone, the stored one first.
+const PDF_PAPERS: &[PdfChoice<Option<crate::message::PaperSize>>] = &[
+    PdfChoice {
+        value: None,
+        words: AS_STORED,
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::A4),
+        words: ambre_commands::words!("A4", "A4"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::A3),
+        words: ambre_commands::words!("A3", "A3"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::Letter),
+        words: ambre_commands::words!("Letter", "Lettre US"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::Legal),
+        words: ambre_commands::words!("Legal", "L\u{e9}gal US"),
+    },
+];
+
+/// The orientation of this export alone, the stored one first.
+const PDF_ORIENTATIONS: &[PdfChoice<Option<crate::message::PageOrientation>>] = &[
+    PdfChoice {
+        value: None,
+        words: AS_STORED,
+    },
+    PdfChoice {
+        value: Some(crate::message::PageOrientation::Portrait),
+        words: ambre_commands::words!("Portrait", "Portrait"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PageOrientation::Landscape),
+        words: ambre_commands::words!("Landscape", "Paysage"),
+    },
+];
+
+/// The margins of this export alone, the stored ones first.
+const PDF_MARGINS: &[PdfChoice<Option<crate::message::PageMargins>>] = &[
+    PdfChoice {
+        value: None,
+        words: AS_STORED,
+    },
+    PdfChoice {
+        value: Some(crate::message::PageMargins::NORMAL),
+        words: ambre_commands::words!("Normal", "Normales"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PageMargins::NARROW),
+        words: ambre_commands::words!("Narrow", "\u{c9}troites"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PageMargins::WIDE),
+        words: ambre_commands::words!("Wide", "Larges"),
+    },
+];
+
+/// What the row `PDF (.pdf)...` asks before it writes the file
+/// (`CHROME-303`, `TRAME-IO-099`). Each first choice is what the row wrote
+/// before it asked. That is the used range, fitted to the width, its first
+/// row repeated, on the stored page setup. A page field the person sets prints
+/// this export alone, and writes nothing (`TRAME-IO-031`, `TRAME-IO-100`).
+#[must_use]
+pub fn pdf_options() -> ambre_commands::options::OptionsAsk<TrameCommand> {
+    use ambre_commands::options::{Answers, Choice, OptionsAsk, Question, Questions};
+    use ambre_core::index::Pos;
+    // The order of the questions, which `build` reads back.
+    const RANGE: Pos<Questions> = Pos::new(0);
+    const FIT: Pos<Questions> = Pos::new(1);
+    const TITLE_ROW: Pos<Questions> = Pos::new(2);
+    const PAPER: Pos<Questions> = Pos::new(3);
+    const ORIENTATION: Pos<Questions> = Pos::new(4);
+    const MARGINS: Pos<Questions> = Pos::new(5);
+    let build = |answers: &Answers| {
+        Some(TrameCommand::export(crate::message::TrameExport::Pdf(
+            crate::message::PdfExport {
+                range: Choice::chosen(PDF_RANGES, answers.pick(RANGE))?,
+                fit: Choice::chosen(PDF_FITS, answers.pick(FIT))?,
+                title_row: Choice::chosen(PDF_TITLE_ROWS, answers.pick(TITLE_ROW))?,
+                page: crate::message::PageSetupPatch {
+                    paper: Choice::chosen(PDF_PAPERS, answers.pick(PAPER))?,
+                    orientation: Choice::chosen(PDF_ORIENTATIONS, answers.pick(ORIENTATION))?,
+                    margins: Choice::chosen(PDF_MARGINS, answers.pick(MARGINS))?,
+                },
+            },
+        )))
+    };
+    OptionsAsk {
+        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        notes: vec![ambre_commands::words!(
+            "The file holds the active sheet.",
+            "Le fichier contient la feuille active."
+        )],
+        questions: [
+            Question::of(ambre_commands::words!("Cells", "Cellules"), PDF_RANGES),
+            Question::of(ambre_commands::words!("Scale", "\u{c9}chelle"), PDF_FITS),
+            Question::of(
+                ambre_commands::words!("First row", "Premi\u{e8}re ligne"),
+                PDF_TITLE_ROWS,
+            ),
+            Question::of(ambre_commands::words!("Paper", "Papier"), PDF_PAPERS),
+            Question::of(
+                ambre_commands::words!("Orientation", "Orientation"),
+                PDF_ORIENTATIONS,
+            ),
+            Question::of(ambre_commands::words!("Margins", "Marges"), PDF_MARGINS),
+        ]
+        .into_iter()
+        .collect(),
+        build: Box::new(build),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -483,6 +650,59 @@ mod tests {
             let twin = COMMANDS.iter().skip(i + 1).find(|c| c.id == cmd.id);
             assert!(twin.is_none(), "{:?} is declared twice", cmd.id);
         }
+    }
+
+    /// `TRAME-IO-099`: the row `PDF (.pdf)...` asks the range,
+    /// the scale, the first row and the page format. Changing nothing sends
+    /// what the row wrote before it asked, and each page field reaches the
+    /// one-off override alone.
+    #[test]
+    fn the_pdf_options_offer_each_field_and_send_them() {
+        use crate::message::{
+            PageMargins, PageOrientation, PageSetupPatch, PaperSize, PdfExport, PrintFit,
+            PrintRange, TitleRow, TrameExport,
+        };
+        use ambre_bus::interop::InteropRequest;
+        use ambre_commands::options::Answers;
+        use ambre_core::index::Pos;
+        let ask = pdf_options();
+        let labels: Vec<&str> = ask.questions.iter().map(|q| q.label.en).collect();
+        assert_eq!(
+            labels,
+            [
+                "Cells",
+                "Scale",
+                "First row",
+                "Paper",
+                "Orientation",
+                "Margins"
+            ]
+        );
+        let pdf = |command: Option<TrameCommand>| match command {
+            Some(TrameCommand::Interop(InteropRequest::Export(TrameExport::Pdf(options)))) => {
+                Some(options)
+            }
+            _ => None,
+        };
+        // The defaults are the export the row wrote before it asked.
+        assert_eq!(pdf(ask.default_command()), pdf(command_to_app(EXPORT_PDF)));
+        let mut answers = Answers::first(&ask.questions);
+        for (question, choice) in [(0, 1), (1, 1), (2, 1), (3, 2), (4, 2), (5, 2)] {
+            answers.set(Pos::new(question), Pos::new(choice));
+        }
+        assert_eq!(
+            pdf((ask.build)(&answers)),
+            Some(PdfExport {
+                range: PrintRange::Selection,
+                fit: PrintFit::ActualSize,
+                title_row: TitleRow::Off,
+                page: PageSetupPatch {
+                    paper: Some(PaperSize::A3),
+                    orientation: Some(PageOrientation::Landscape),
+                    margins: Some(PageMargins::NARROW),
+                },
+            })
+        );
     }
 
     /// Each command is described once, with a title in every locale, a

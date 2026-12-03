@@ -111,6 +111,10 @@ impl CommandHandler for TrameHandler {
             // A band selection has no extent the canvas knows, so the sort
             // dialog opens on the Logic thread's `SortRange` reply.
             SORT_RANGE_MULTI => ShellAction::Send(TrameCommand::RequestSortRange),
+            // The row asks its options first (`CHROME-303`, `TRAME-IO-099`).
+            crate::ui::commands::EXPORT_PDF => {
+                ShellAction::AskOptions(crate::ui::commands::pdf_options())
+            }
             FILTER_COLUMN => ShellAction::Send(self.open_filter()),
             BOLD => ShellAction::Send(self.toggle_style(StyleToggle::Bold)),
             ITALIC => ShellAction::Send(self.toggle_style(StyleToggle::Italic)),

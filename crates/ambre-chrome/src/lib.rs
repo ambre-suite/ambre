@@ -61,6 +61,7 @@ mod hover_scan;
 mod kit;
 mod language;
 mod menu;
+mod options_dialog;
 mod palette;
 mod passphrase;
 mod shortcut;
@@ -106,6 +107,7 @@ pub use menu::{
     Checked, MenuKey, MenuRow, Openness, Selected, focus_first_item, initial, menu_key,
     on_menu_keydown,
 };
+pub use options_dialog::OptionsDialog;
 pub use palette::{
     CommandPalette, PaletteEntry, PaletteKey, PaletteRow, filter as filter_commands,
     matches as command_matches, rows as palette_rows,

@@ -186,12 +186,131 @@ pub fn menu_bar_edit(id: StaticKey<Commands>) -> Option<ToileCommand> {
     }
 }
 
+/// What the row `PDF (.pdf)...` asks before it writes the file
+/// (`CHROME-303`, `TOILE-IO-198`). The deck decides each page, so the dialog
+/// states what the file holds and asks nothing (`TOILE-IO-039`,
+/// `TOILE-IO-040`, `TOILE-IO-043`).
+#[must_use]
+pub fn pdf_options() -> ambre_commands::options::OptionsAsk<ToileCommand> {
+    ambre_commands::options::OptionsAsk {
+        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        notes: vec![
+            ambre_commands::words!(
+                "The file holds one page per slide, in the order of the presentation.",
+                "Le fichier contient une page par diapositive, dans l'ordre de la pr\u{e9}sentation."
+            ),
+            ambre_commands::words!(
+                "A board with no slide prints on one page.",
+                "Un tableau sans diapositive tient sur une page."
+            ),
+        ],
+        questions: ambre_core::index::IdxVec::new(),
+        build: Box::new(|_| Some(ToileCommand::export(ToileExport::Pdf))),
+    }
+}
+
+/// What a PNG export takes out of the board, as its options dialog offers
+/// it (`TOILE-IO-199`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PngChoice {
+    /// Every element of the board, inside a margin.
+    Board,
+    /// The frame selected alone, as its own entry takes it out.
+    Frame,
+}
+
+/// The scopes the options dialog of the PNG export offers, the board first.
+pub const PNG_SCOPES: &[ambre_commands::options::Choice<PngChoice>] = &[
+    ambre_commands::options::Choice {
+        value: PngChoice::Board,
+        words: ambre_commands::words!("The whole board", "Tout le tableau"),
+    },
+    ambre_commands::options::Choice {
+        value: PngChoice::Frame,
+        words: ambre_commands::words!("The selected frame", "Le cadre s\u{e9}lectionn\u{e9}"),
+    },
+];
+
+/// What the row `PNG image (.png)...` asks before it writes the file
+/// (`CHROME-303`, `TOILE-IO-199`): the whole board, or the frame selected
+/// alone. The view alone knows the selection. So `frame` takes the frame out
+/// through the path of the frame's own entry. It answers the command the
+/// shell sends, if any.
+#[must_use]
+pub fn png_options(
+    frame: Box<dyn Fn() -> Option<ToileCommand>>,
+) -> ambre_commands::options::OptionsAsk<ToileCommand> {
+    use ambre_commands::options::{Choice, OptionsAsk, Question, Questions};
+    OptionsAsk {
+        title: ambre_commands::words!("Export as a PNG image", "Exporter en image PNG"),
+        notes: vec![ambre_commands::words!(
+            "The image draws two pixels per unit of the board.",
+            "L'image dessine deux pixels par unit\u{e9} du tableau."
+        )],
+        questions: [Question::of(
+            ambre_commands::words!("Image of", "Image de"),
+            PNG_SCOPES,
+        )]
+        .into_iter()
+        .collect(),
+        build: Box::new(move |answers| {
+            match Choice::chosen(
+                PNG_SCOPES,
+                answers.pick(ambre_core::index::Pos::<Questions>::ZERO),
+            )? {
+                PngChoice::Board => Some(ToileCommand::export(ToileExport::Png(PngScope::Board))),
+                PngChoice::Frame => frame(),
+            }
+        }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ui::menu;
     use ambre_bus::interop::InteropRequest;
     use ambre_commands::Home;
+
+    /// `TOILE-IO-198`: the row `PDF (.pdf)...` states what the
+    /// file holds, asks nothing, and sends the deck export.
+    #[test]
+    fn the_pdf_options_state_the_pages_and_send_the_deck() {
+        let ask = pdf_options();
+        assert!(ask.questions.is_empty());
+        assert!(
+            ask.notes
+                .iter()
+                .any(|n| n.en.contains("one page per slide"))
+        );
+        assert_eq!(
+            format!("{:?}", ask.default_command()),
+            format!("{:?}", menu_bar_edit(EXPORT_PDF))
+        );
+    }
+
+    /// `TOILE-IO-199`: the row `PNG image (.png)...` offers
+    /// the whole board first, then the frame selected alone. The board
+    /// sends the board export, and the frame takes the path it is given.
+    #[test]
+    fn the_png_options_offer_the_board_then_the_frame() {
+        use ambre_commands::options::Answers;
+        use ambre_core::index::Pos;
+        let ask = png_options(Box::new(|| Some(ToileCommand::Undo)));
+        let labels: Vec<&str> = ask
+            .questions
+            .iter()
+            .flat_map(|q| q.choices.iter().map(|w| w.en))
+            .collect();
+        assert_eq!(labels, ["The whole board", "The selected frame"]);
+        assert_eq!(
+            format!("{:?}", ask.default_command()),
+            format!("{:?}", menu_bar_edit(EXPORT_PNG))
+        );
+        let mut answers = Answers::first(&ask.questions);
+        answers.set(Pos::ZERO, Pos::new(1));
+        assert!(matches!((ask.build)(&answers), Some(ToileCommand::Undo)));
+    }
 
     /// The home region the board's table gives `id`, or `None` for an id it
     /// does not describe.

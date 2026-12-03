@@ -10,8 +10,7 @@
 // ============================================================================
 
 use crate::message::{
-    ExportFormat, ImportFormat, MarkdownFlavor, PdfExport, ProseCommand, ProseImport, ReviewExport,
-    WordExport,
+    ExportFormat, ImportFormat, MarkdownFlavor, ProseCommand, ProseImport, ReviewExport, WordExport,
 };
 use ambre_bus::interop::InteropRequest;
 use ambre_chrome::{CommandHandler, FileAccept, FilePick, KeyRoute, ShellAction};
@@ -159,8 +158,9 @@ impl CommandHandler for ProseHandler {
             EXPORT_HTML_REVIEWED => {
                 ShellAction::Send(export(ExportFormat::Html(ReviewExport::Included)))
             }
-            // The file declares the document's language (`PROSE-IO-032`).
-            EXPORT_PDF => ShellAction::Send(export(ExportFormat::Pdf(PdfExport::default()))),
+            // The row asks the language of the file first (`CHROME-303`,
+            // `PROSE-IO-130`).
+            EXPORT_PDF => ShellAction::AskOptions(crate::commands::pdf_options()),
             IMPORT_HTML => pick(
                 ImportFormat::Html,
                 FileAccept::Html,

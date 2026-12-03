@@ -319,6 +319,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             palette_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_refusal: RwSignal::new(None),
+            options: RwSignal::new_local(None),
         };
         *commands_slot.borrow_mut() = Some(commands.clone());
 

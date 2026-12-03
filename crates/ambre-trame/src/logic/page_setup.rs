@@ -60,6 +60,16 @@ impl PageSetup {
         }
     }
 
+    /// The setup with each field `patch` sets in place of its own.
+    #[must_use]
+    pub(crate) fn patched(self, patch: PageSetupPatch) -> Self {
+        Self {
+            paper: patch.paper.unwrap_or(self.paper),
+            orientation: patch.orientation.unwrap_or(self.orientation),
+            margins: patch.margins.unwrap_or(self.margins),
+        }
+    }
+
     /// Whether each margin is a finite length of zero or more, and the
     /// margins leave at least [`MIN_PRINTABLE`] on each axis.
     #[must_use]
@@ -193,11 +203,7 @@ impl TrameState {
             return TrameOutcome::display_only(vec![]);
         }
         let stored = self.page_setup(&sheet);
-        let next = PageSetup {
-            paper: patch.paper.unwrap_or(stored.paper),
-            orientation: patch.orientation.unwrap_or(stored.orientation),
-            margins: patch.margins.unwrap_or(stored.margins),
-        };
+        let next = stored.patched(patch);
         if !next.is_printable() {
             return TrameOutcome::display_only(vec![TrameEvent::Error {
                 refusal: TrameRefusal::NoPrintableArea,

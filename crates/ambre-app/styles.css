@@ -4668,6 +4668,35 @@ body {
     cursor: pointer;
 }
 
+/* The options dialog of an export (ambre-chrome::OptionsDialog,
+   `CHROME-303`): the lines that state what the file holds, then one label
+   and one list per option, on two columns. */
+.ambre-dialog.ambre-options {
+    width: min(92vw, 440px);
+}
+
+.ambre-options-fields {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    margin-bottom: var(--space-8);
+}
+
+.ambre-options-field {
+    display: contents;
+}
+
+.ambre-options-label {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-options .ambre-options-cancel {
+    background: transparent;
+    color: var(--text);
+}
+
 /* About dialog: large amber photo backdrop with white text. The image fills
    the whole dialog so it reads as a hero; the text sits on its own solid dark
    panel at the bottom so it stays legible regardless of the busy image area

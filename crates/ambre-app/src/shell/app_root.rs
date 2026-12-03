@@ -1529,6 +1529,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
 
         <super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() />
 
+        // A row of Export whose label ends on an ellipsis asks its options
+        // here first (`CHROME-303`).
+        <ambre_chrome::OptionsDialog
+            ask=commands.options
+            on_answer=Callback::new({
+                let commands = commands.clone();
+                move |command: AppCommand| commands.answer(command)
+            })
+        />
+
         <Dialog open=about_open class={StaticKey::<ambre_core::CssClasses>::new("ambre-about")}>
             <div class="ambre-about-panel">
                 <h2>"Ambre"</h2>
