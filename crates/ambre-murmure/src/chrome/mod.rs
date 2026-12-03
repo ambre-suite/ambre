@@ -1953,7 +1953,7 @@ pub fn ChannelList(
                         let adds = match section.section.group {
                             SidebarGroup::Category { space, .. } => now.filter(|_| {
                                 heads.with(|h| h.iter().any(|head| head.space == space && head.is_admin()))
-                            }).map(|now| (space, now)),
+                            }).map(|now| SectionAdd { space, now }),
                             _ => None,
                         };
                         section_view(relay, send, section, in_call, adds)
@@ -2721,12 +2721,21 @@ impl EntryKind {
     }
 }
 
+/// What the `+` of a category head creates in: its space, and the clock that stamps the channel.
+#[derive(Clone, Copy)]
+struct SectionAdd {
+    /// The space of the category.
+    space: Id<Space>,
+    /// Stamps the channel created.
+    now: Callback<(), Instant<Authored>>,
+}
+
 fn section_view(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
     drawn: DrawnSection,
     in_call: Signal<Option<Id<Channel>>>,
-    adds: Option<(Id<Space>, Callback<(), Instant<Authored>>)>,
+    adds: Option<SectionAdd>,
 ) -> impl IntoView {
     let DrawnSection {
         section,
@@ -2784,7 +2793,7 @@ fn section_view(
                     }
                 })}
             </h3>
-            {adds.map(|(space, now)| {
+            {adds.map(|SectionAdd { space, now }| {
                 let on_submit = Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
                 view! { <PromptForm words=SECTION_NEW_CHANNEL send=send on_submit=on_submit open=adding /> }
             })}
