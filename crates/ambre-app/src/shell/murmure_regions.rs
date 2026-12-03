@@ -637,18 +637,16 @@ async fn each_icon_of_the_call_names_its_command_in_a_tooltip() {
             .query(".murmure-channel-header .murmure-call")
             .unwrap()
     };
-    assert_eq!(
-        every_icon_reaches_a_call_command(&bar()),
-        2,
-        "start and the devices"
-    );
+    // Out of a call the header offers no control of the devices (`MURMURE-845`).
+    assert_eq!(every_icon_reaches_a_call_command(&bar()), 1, "start alone");
 
     phase.set(CallPhase::InCall(Microphone::Live));
     participants.set((0..12).map(|_| Id::<User>::mint()).collect());
     crate::call_stage::roster().set(ambre_chrome::Openness::Open);
     leptos::task::tick().await;
-    // Participants, two pages, fill, camera, share, mute, hang up, the devices and a pin each.
-    assert_eq!(every_icon_reaches_a_call_command(&bar()), 21);
+    // Participants, two pages, fill, camera, share, mute, hang up and a pin each. A chevron of
+    // the devices sits beside mute and one beside the camera (`MURMURE-845`).
+    assert_eq!(every_icon_reaches_a_call_command(&bar()), 22);
     let mute = |attribute: &str| {
         frame
             .query(".murmure-channel-header .murmure-call-mute")
@@ -682,8 +680,9 @@ async fn each_icon_of_the_call_names_its_command_in_a_tooltip() {
         }
     });
     leptos::task::tick().await;
-    // Mute, camera, share, the way back and hang up; accept and decline.
-    assert_eq!(every_icon_reaches_a_call_command(&root), 7);
+    // Mute, camera, their two chevrons of the devices (`MURMURE-845`), share, the way back and
+    // hang up; accept and decline.
+    assert_eq!(every_icon_reaches_a_call_command(&root), 9);
 
     drop(handle);
     root.remove();
@@ -4273,7 +4272,15 @@ async fn a_category_head_offers_a_plus_that_creates_a_channel() {
             .query(".ambre-sidebar .murmure-new-channel-toggle")
             .is_none()
     );
-    assert_eq!(frame.style_of(".murmure-section-add", "opacity"), "0");
+    // The `+` is clear until the pointer rests on its head. A screen with no hover shows it
+    // always, and a headless browser is one (the Murmure spaces spec, section 4).
+    let no_hover = frame
+        .frame
+        .content_window()
+        .and_then(|w| w.match_media("(hover: none)").ok().flatten())
+        .is_some_and(|m| m.matches());
+    let resting = if no_hover { "1" } else { "0" };
+    assert_eq!(frame.style_of(".murmure-section-add", "opacity"), resting);
     assert_eq!(
         frame.named_button(".murmure-section-add"),
         "Create a channel"

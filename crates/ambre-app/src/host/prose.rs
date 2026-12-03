@@ -1447,8 +1447,9 @@ mod tests {
             .find(|el| el.text_content().as_deref() == Some("200%"))
             .expect("a 200% preset");
         // `CHROME-271`, `PROSE-UI-298`: the page offers Fit to window under
-        // its ladder, with no chord, and its note names its range. A press
-        // hands the row's id to the signal the view drains.
+        // its ladder, with its chord `Ctrl+Alt+0` (`CHROME-387`), and its
+        // note names its range. A press hands the row's id to the signal the
+        // view drains.
         let fit: web_sys::HtmlElement = slot
             .query_selector(".statusbar-zoom-fit")
             .ok()
@@ -1461,11 +1462,15 @@ mod tests {
             "{:?}",
             fit.text_content()
         );
+        assert_eq!(
+            fit.get_attribute("aria-keyshortcuts").as_deref(),
+            Some("Ctrl+Alt+0")
+        );
         assert!(
             fit.query_selector(".ambre-kbd, kbd")
                 .ok()
                 .flatten()
-                .is_none()
+                .is_some()
         );
         assert_eq!(
             slot.query_selector(".statusbar-zoom-note")

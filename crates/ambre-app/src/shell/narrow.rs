@@ -257,6 +257,8 @@ async fn the_panel_runs_full_height_and_the_bars_end_at_the_canvas() {
 /// The panel publishes the box it covers (`CHROME-171`). A desktop panel
 /// docks beside the canvas, so a fit keeps no strip for it. The sheet of a
 /// phone covers the bottom of the canvas, so a fit keeps that strip clear.
+/// The strip runs from the top of the sheet to the foot of the canvas. The
+/// part of the sheet over the status bar covers no canvas.
 #[wasm_bindgen_test]
 async fn the_panel_publishes_its_cover_and_a_fit_clears_the_sheet_alone() {
     use ambre_chrome::DockSide;
@@ -265,8 +267,11 @@ async fn the_panel_publishes_its_cover_and_a_fit_clears_the_sheet_alone() {
         let desk = panel_edges_at(1280, side).await;
         assert_eq!(desk.clear, Clearance::default(), "{side:?} on a desktop");
         let phone = panel_edges_at(360, side).await;
-        let sheet = phone.panel.height() + f64::from(COVER_GAP.get());
-        assert!(phone.panel.height() > 0.0);
+        let sheet = phone.canvas.bottom() - phone.panel.top() + f64::from(COVER_GAP.get());
+        assert!(
+            phone.canvas.bottom() > phone.panel.top(),
+            "the sheet covers the canvas"
+        );
         assert!(
             (f64::from(phone.clear.bottom.get()) - sheet).abs() < 0.5,
             "{side:?} on a phone: {:?}, sheet {sheet}",
