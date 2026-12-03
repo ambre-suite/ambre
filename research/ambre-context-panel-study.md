@@ -14,6 +14,11 @@
 > This version replaces the first one of the same day. The first version read the vendors through
 > search excerpts alone, because the network refused their hosts. This version reads their own
 > pages. Section 8 lists the hosts that still refused.
+>
+> Three rulings of the owner, of 2026-12-03, came after this version and are recorded in it. A Prose
+> caret shows the formatting, and the second ruling refines the first: a folded Page section closes
+> the panel of the caret (sections 6.1 and 7). The form of each control follows four rules
+> (section 6.6).
 
 ## 1. METHOD
 
@@ -95,6 +100,8 @@ panel section. Every frequency in sections 5 and 6 stays an estimate.
 | Show only the few most important options first, and the rest on request. Everything users need often must show up front. | Jakob Nielsen, "Progressive Disclosure", NN/g, 2006, <https://www.nngroup.com/articles/progressive-disclosure/> |
 | An accordion suits content where users need only a few parts. Avoid it when users need most of the content, or when little content remains visible. | Huei-Hsin Wang, "Accordions on Desktop", NN/g, 2023, <https://www.nngroup.com/articles/accordions-on-desktop/> |
 | The commands of a context menu must also be available elsewhere in the visible interface. The most used go at the top. | Anna Kaley, "Contextual Menus", NN/g, 2019, <https://www.nngroup.com/articles/contextual-menus/> |
+| "Universal" icons are rare: home, print and the magnifying glass for search. Most icons stay ambiguous, so an icon needs a text label. | Aurora Harley, "Icon Usability", NN/g, 2014, <https://www.nngroup.com/articles/icon-usability/> |
+| Add an average of 30 % more space for any text. A localized string can need twice the space. | Microsoft, "Localization Guidelines for Your User Interface", <https://learn.microsoft.com/en-us/previous-versions/office/developer/office-xp/aa163857(v=office.10)> |
 
 ## 4. THE COMPETITORS, FROM THEIR OWN DOCUMENTATION
 
@@ -374,18 +381,37 @@ mockup research/mockups/shared-chrome.html. Every F rating is an estimate.
 | Link | Actions | yes | medium | medium | K, B, M | text | 4, minus 3 | Actions, folded |
 | Comment | Actions | yes | medium | high | K, B, M | text | 6, minus 3 | Actions, folded |
 | Clear formatting | Actions | yes | low | medium | K, M | text | 2, minus 2 | Actions, folded |
-| Page format, orientation, margins | Page, Margins | yes | low | medium | none | nothing | 2 | Page, open: nothing competes |
-| Default fonts | Default styles | yes | low | high | none | nothing | 3 | open |
+| Page format, orientation, margins | Page, Margins | yes | low | medium | none | nothing in focus | 2 | Page, open: nothing competes |
+| Default fonts | Default styles | yes | low | high | none | nothing in focus | 3 | open |
+
+The A column reads "text" for a selection of text and for a caret with no selection. A ruling of
+the owner of 2026-12-03 gives the caret the panel of a selection (section 7, question 1). Word,
+Docs and Pages format at the caret. A second ruling of the same day adds a Page section, folded,
+last, to the panel of the caret. The caret sits in a page, and the Document tab of the Pages
+sidebar is always there (section 4.5). A selection of text has no Page section.
+
+"Nothing in focus" means that the document holds no caret and no selection. A click in the margin
+around the page, outside the text, reaches it and shows the full Page view.
 
 | Selection | Section | Fold | Reason |
 | :--- | :--- | :--- | :--- |
-| caret in a suggestion | Suggestion | open | ruling of the owner. Accept Change ranked 100th in Word 2003 (section 3.1): rare, so the section shows only when it applies |
-| text | Paragraph style | open | Pages shows the style "near the top", and LibreOffice lists Style first. It sets the font and the spacing at once |
-| text | Text | open | Bold is in the top five of Word 2003, and Change Font Size ranks 11th (section 3.1). Every sidebar of section 4 shows these controls open |
-| text | Paragraph | open | alignment, then lists and indent steps, then line spacing, then the two indents. LibreOffice and Word keep lists next to the alignment or the steps |
-| text | Actions | folded | link, comment and clear formatting each have a chord, and an entry of the bar or of the menu. Folded, the section avoids a scroll at a height of 580 px |
-| nothing | Page | open | format, orientation and the four margins: one object, one section. Pages puts the same three in its Document sidebar |
-| nothing | Default styles | open | body and heading fonts. Low frequency, but the panel holds nothing else, and NN/g warns against folds that leave the panel empty |
+| caret in a suggestion | Suggestion | open | ruling of the owner. Accept Change ranked 100th in Word 2003 (section 3.1): rare, so the section shows only when it applies. The sections of text follow it |
+| text or caret | Paragraph style | open | Pages shows the style "near the top", and LibreOffice lists Style first. It sets the font and the spacing at once |
+| text or caret | Text | open | Bold is in the top five of Word 2003, and Change Font Size ranks 11th (section 3.1). Every sidebar of section 4 shows these controls open |
+| text or caret | Paragraph | open | alignment, then lists and indent steps, then line spacing, then the two indents. LibreOffice and Word keep lists next to the alignment or the steps |
+| text or caret | Actions | folded | link, comment and clear formatting each have a chord, and an entry of the bar or of the menu. Folded, the section avoids a scroll at a height of 580 px |
+| caret, or caret in a suggestion | Page | folded, last | ruling of the owner. The panel shows the context of the caret, and the caret is in a page. The Document tab of Pages is always there |
+| nothing in focus | Page | open | format, orientation and the four margins: one object, one section. Pages puts the same three in its Document sidebar |
+| nothing in focus | Default styles | open | body and heading fonts. Low frequency, but the panel holds nothing else, and NN/g warns against folds that leave the panel empty |
+
+**Page setup... (ruling of the owner, 2026-12-03).** The command joins the Ambre menu and the
+palette. It opens the full Page view: Page and Default styles, both open.
+
+* It opens the context panel when the panel is closed. On a phone, it opens the panel sheet.
+* It moves the keyboard focus to the first control of Page. The caret keeps its position.
+* Typing, or Escape that gives the focus back to the document, brings back Text and Paragraph.
+* It opens no dialog. A dialog would repeat the controls of the panel, against `CHROME-208`.
+  Word and Docs use a dialog only because they have no inspector.
 
 ### 6.2 Trame
 
@@ -468,6 +494,7 @@ The other choices of the first version stand: the evidence of section 4 supports
 | :--- | :--- |
 | `CHROME-235` | the fold of each section becomes an account setting, beside `SETTINGS-026`, one per application and section |
 | `CHROME-163`, `CHROME-253`, `CHROME-319` | Trame shows one order for both shapes, with Number and Cell open over a lone cell |
+| `CHROME-163` | "nothing selected shows the page" needs an amendment for Prose. The caret shows the sections of text and a folded Page. The full Page view comes from a click in the margin or from Page setup... (rulings) |
 | `CHROME-315`, `CHROME-316` | the header of a lone cell names the cell and the sheet, since the panel shows its format |
 | `CHROME-324` | Merge joins Cell, and Actions leaves |
 | `CHROME-208`, `CHROME-209` | a control in a folded section counts as a control the panel shows (section 7) |
@@ -475,14 +502,86 @@ The other choices of the first version stand: the evidence of section 4 supports
 | `PROSE-UI-273`, `PROSE-UI-276` | Review leaves the panel; Suggestion comes first, only with the caret in a suggestion (ruling) |
 | `PROSE-UI-293`, `PROSE-UI-294` | Paragraph style comes first, and the List chip becomes a Lists row after the alignment |
 
+### 6.6 The form of a control: ruling of the owner, 2026-12-03
+
+The owner set one rule for the form of each control of the context panel.
+
+1. **Icon alone,** with a tooltip and an `aria-label`, when the icon is an industry convention and
+   its group gives the context. Examples: alignment, lists, indents, decimals, orientation.
+2. **Dropdown with a visual preview** when the choices are visual. Examples: borders, dashes,
+   arrowheads.
+3. **Dropdown in text** when the choices are named concepts with no established icon. Examples:
+   number formats, fonts, styles.
+4. **Text,** with no decorative icon, when neighbouring actions differ only by a direction or an
+   object. Example: insert a row above or below, a column left or right.
+
+The same rule holds on a phone, where no tooltip exists. So rule 1 admits only an icon that reads
+without a tooltip.
+
+| Reason | Source |
+| :--- | :--- |
+| Google Docs, Sheets and Word on the web keep toolbars of bare icons | section 4.4 for Docs; the Sheets toolbar and the single-line ribbon of section 4.1 come from the products, not from a fetched page |
+| An icon without a label is ambiguous, apart from a few universal icons | Harley, NN/g (section 3.2). Harris saw that most people do not click an unlabeled 16x16 icon (section 3.2) |
+| The Keynote and Pages inspectors use text buttons. Keynote names the four stacking buttons Forward, Backward, Front and Back | "Layer, group, and lock objects in Keynote on Mac", <https://support.apple.com/guide/keynote/layer-group-and-lock-objects-tan003ee8980/mac> |
+| Figma uses icons for visual properties only. Its panel offers "Property labels" to make each property clearer | the Figma properties panel article of section 4.12 |
+| A panel of 284 px cannot hold labels that grow 20 to 30 % in French and German | figure of the owner. Microsoft advises 30 % more space on average, and up to twice (section 3.2) |
+| No tooltip exists on touch | the proposal shows the tooltip of an icon on a long press only |
+
+Each control of the three panels, read in the proposal on 2026-12-03. "4, by extension" marks a
+case the rule does not name: a lone action or toggle whose icon fails rule 1. This note gives it
+text, the form of rule 4. The owner may rule otherwise.
+
+| Control | Rule | Reason |
+| :--- | :--- | :--- |
+| Prose: paragraph style | 3 | named styles with no icon. The four chips become one dropdown |
+| Prose: font, size, line spacing | 3 | names and numbers |
+| Prose: superscript, subscript | 1 | Word and Docs draw both icons. They replace the "Normal" list of the Size row |
+| Prose: bold, italic, underline, strikethrough, inline code | 1 | already icons; the Text group gives the context |
+| Prose: text colour, highlight | 2, 1 | the swatches preview the colour; the highlighter is a convention |
+| Prose: alignment, lists, indent steps | 1 | examples of the ruling |
+| Prose: Accept, Reject | 4 | the two differ only by a direction. The check and the cross leave |
+| Prose: link, comment, clear formatting (Actions) | 4, by extension | the group Actions gives an icon no context. The text keeps the chord in view |
+| Prose and Trame: page orientation | 1 | portrait and landscape, a segmented control (ruling) |
+| Prose: page format, default styles | 3 | named sizes and fonts |
+| Trame: number format | 1 and 3 | the Sheets pattern: currency, percent, fewer and more decimals, then one dropdown of every format (ruling) |
+| Trame: font | 3 | named fonts |
+| Trame: bold, italic, underline, strikethrough, text colour | 1 | conventions; the Cell group gives the context |
+| Trame: fill | 2, 1 | swatches, and the bucket for the full picker |
+| Trame: borders | 1 and 2 | one icon opens a grid of eight: all, inner, outer, clear, top, bottom, left, right. A colour and a style follow. This replaces "2 icons + More" (ruling) |
+| Trame: horizontal and vertical alignment | 1 | examples of the ruling |
+| Trame: wrap text | 4, by extension | the wrap icon of Sheets does not read without a tooltip. A text toggle replaces the icon and text chip |
+| Trame: merge | 1 | an icon-only split button: arrows converging into a box. A click merges (ruling) |
+| Trame: merge horizontally, merge vertically, unmerge | 4 | the menu of the split button: the three differ by a direction |
+| Trame: rows and columns | 4 | above or below, left or right (ruling) |
+| Trame: sort A to Z, sort Z to A, filter, clear the filter | 4 | each pair differs only by a direction |
+| Trame: freeze, paper, print margins | 3 | numbers and named sizes |
+| Toile: fill, stroke colour, board background | 2 | swatches preview the colour |
+| Toile: board grid | 2 | dots or lines are visual. The dropdown gains a preview of the grid |
+| Toile: snap | 3 | a named state |
+| Toile: text font; text colour and style | 3; 2 and 1 | as in Trame |
+| Toile: Edit the text | 4, by extension | a lone action with no conventional icon. The chord Enter stays in view |
+| Toile: align, distribute | 1 | conventions; the Align group gives the context |
+| Toile: bring to front, bring forward, send backward, send to back | 1 | four stacked-layer icons in a segmented control, in that order (ruling). A filled square marks the element |
+| Toile: duplicate, delete, group, lock | 4, by extension | the group Arrange gives a trash or a padlock no context, so rule 1 fails. Keynote names these buttons in text |
+| Number fields: margins, indents, stroke width, corners, opacity, position, rotation | none | a field takes a number, not a choice |
+| Toile: frames list | none | entries of a list, not controls. The square marks a frame |
+
+The command registry of the proposal holds one icon per command. So the new Merge icon and the new
+stacking icons also show in the context bar and in the context menu.
+
 ## 7. THE OPEN QUESTIONS, ANSWERED
 
 1. **A lone cell of Trame.** Answered by the owner: a lone cell shows its formatting. Excel,
    Numbers and OnlyOffice format the active cell as a range (section 4). `TRAME-097` already
    requires the panel to report it. The sheet properties move to the folded Sheet section.
 
-   One point stays open. A Prose caret with no selection is the same case, and `CHROME-163` shows
-   the page for it today. Pages does not document what its caret shows.
+   A Prose caret with no selection is the same case, and `CHROME-163` shows the page for it today.
+   Answered by the owner on 2026-12-03: the caret shows Paragraph style, Text, Paragraph and
+   Actions, as a selection of text does. Word, Docs and Pages apply the formatting at the caret.
+   A second ruling of the same day closes that panel with a Page section, folded. The full Page
+   view shows while nothing in the document has focus: after a click in the margin, or through
+   Page setup... (section 6.1). The proposal draws the states "Caret, no selection" and "Margin
+   click". Its Ambre menu also carries the command Page setup... for this view.
 2. **Review in every Prose panel.** Answered by the owner on 2026-12-03 (section 6.1).
 3. **May a command leave the panel?** No. The verdict below keeps `CHROME-208` and `CHROME-209`, so
    such a command folds and stays.
@@ -519,5 +618,6 @@ The other choices of the first version stand: the evidence of section 4 supports
 | help.miro.com | HTTP 403 with a bot check page, twice, 30 s apart | Miro claims rest on search excerpts (section 4.14) |
 | wiki.documentfoundation.org | a proof-of-work bot check that needs a browser | the LibreOffice Draw panels stay undocumented here (section 4.9) |
 | help.zoho.com | every help page of www.zoho.com redirects there, and the host is not allowed | the Zoho sections stay thin (section 4.11) |
+| www.w3.org, www.sap.com | the proxy refused the host | the growth of translated labels rests on the Microsoft guideline alone (section 6.6) |
 
 This note did not work around a bot check.
