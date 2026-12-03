@@ -105,13 +105,14 @@ impl TrameOutcome {
 // TrameState
 // -----------------------------------------------------------------------------
 
-/// The Logic thread's copy of the whole selection (`trame-selection`). `anchor`
-/// is the live rectangle's fixed corner; `extra` holds the rectangles a modifier
+/// The Logic thread's copy of the whole selection (`trame-selection`). `corner`
+/// is the live rectangle's far corner; `extra` holds the rectangles a modifier
 /// committed, each normalized; `kind` is the band shape. The
-/// active cell lives beside it in [`TrameState::active`]. The two corners
-/// normalize into the live rectangle on read.
+/// active cell, the anchor of the live rectangle, lives beside it in
+/// [`TrameState::active`]. The two corners normalize into the live rectangle
+/// on read.
 struct TrackedSelection {
-    anchor: CellPos,
+    corner: CellPos,
     extra: Vec<CellRect>,
     kind: SelectionKind,
 }
@@ -480,7 +481,7 @@ impl TrameState {
         let mut state = Self {
             active: CellPos::ORIGIN,
             selection: TrackedSelection {
-                anchor: CellPos::ORIGIN,
+                corner: CellPos::ORIGIN,
                 extra: Vec::new(),
                 kind: SelectionKind::Cells,
             },
@@ -549,10 +550,10 @@ impl Default for TrameState {
 }
 
 impl TrameState {
-    /// The live rectangle (the anchor corner and the active cell), normalized.
+    /// The live rectangle (the active cell and the far corner), normalized.
     /// The primary range of the tracked selection.
     fn live_selection_rect(&self) -> CellRect {
-        CellRect::spanning(self.active, self.selection.anchor)
+        CellRect::spanning(self.active, self.selection.corner)
     }
 
     /// Every rectangle a range intent acts on, resolved from the tracked

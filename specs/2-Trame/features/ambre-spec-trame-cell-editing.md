@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-155` | `INV` | An edit session MUST open on a user gesture alone. | this spec section 4 | `ambre_trame::ui::view::tests::only_a_typed_text_opens_an_edit_from_the_formula_bar` -- the decision; `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- the frame sync feeding it: the focus alone opens nothing | none | verified |
 | `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
-| `TRAME-UI-091` | `OBS` | The formula bar MUST show the reference of the cell the edit will reach. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_bar_names_the_active_cell`; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
+| `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
 | `TRAME-UI-200` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included, as the shared chrome mockup draws it. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
 | `TRAME-UI-201` | `OBS` | The name box of the formula bar MUST take 78 CSS pixels. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the box of the name box | none | verified |
 | `TRAME-UI-202` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome never names (`CHROME-201`). | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
@@ -290,7 +290,7 @@ no formula bar, and the cell edits in place (`TRAME-UI-208`).
 
 | Part | Behaviour |
 |---|---|
-| the name box | shows the active cell's reference, and only shows it (`TRAME-UI-091`) |
+| the name box | names the selected range, such as `B2:D5`, or the active cell alone, and only shows it (`TRAME-UI-091`) |
 | the input | always editable. Focus or a keystroke opens a session on the active cell (`TRAME-UI-092`) |
 | `Enter` in the bar | commits and moves down; `Ctrl+Enter` fills the selection instead |
 | `Tab` in the bar | commits and moves right |
@@ -304,7 +304,7 @@ no formula bar, and the cell edits in place (`TRAME-UI-208`).
 | the edited cell | its own background and a focus border, painted under the shared core |
 | the buffer | the shared core's glyphs, selection band and blinking caret, including the live preedit |
 | a committed cell whose value has not arrived | unconfirmed, per `features/ambre-spec-trame-grid-viewport.md section 1` |
-| the formula bar | the cell reference, and the buffer while editing |
+| the formula bar | the range reference, and the anchor's content, or the buffer while editing |
 
 ---
 

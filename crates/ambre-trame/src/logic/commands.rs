@@ -74,17 +74,17 @@ impl TrameState {
             TrameCommand::SetActiveCell {
                 row,
                 col,
-                anchor_row,
-                anchor_col,
+                corner_row,
+                corner_col,
                 extra,
                 kind,
             } => {
                 self.active = CellPos::new(row, col);
-                // Store the whole selection: the anchor corner, every committed
+                // Store the whole selection: the far corner, every committed
                 // disjoint rectangle, and the band kind. The readers resolve the
                 // live rectangle and the used range from these.
                 self.selection = TrackedSelection {
-                    anchor: CellPos::new(anchor_row, anchor_col),
+                    corner: CellPos::new(corner_row, corner_col),
                     extra,
                     kind,
                 };

@@ -527,6 +527,97 @@ fn row_headers_draw_active_tint() {
     assert!(s.clips_balanced());
 }
 
+/// The advance of `label` shaped alone at the header size, start-aligned.
+fn header_label_width(fc: &mut FontContext, label: &str) -> f64 {
+    let mut cache = TextCache::new();
+    let lyt = cache.get_or_build(
+        fc,
+        label,
+        ambre_canvas::Look::body(
+            HEADER_SIZE.zoomed(layout().zoom),
+            Px::<ambre_core::View>::new(1000.0),
+        ),
+    );
+    f64::from(lyt.width())
+}
+
+/// The left edge of each glyph run a recording holds, in draw order.
+fn run_lefts(s: &RecordingSurface) -> Vec<f64> {
+    s.ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs { transform, .. } => Some(transform.translation().x),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `TRAME-UI-209`: a label sits centred in its header. The row number sits
+/// across the strip and the column letter across its column, as the `th`
+/// cells of the shared chrome mockup centre them.
+#[test]
+fn header_labels_sit_centred_in_their_headers() {
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let (mut rows, mut fc, mut tc) = harness();
+    draw_row_headers_on(
+        &mut rows,
+        &l,
+        palette,
+        None,
+        None,
+        CornerHover::Plain,
+        TextPen {
+            font_cx: &mut fc,
+            cache: &mut tc,
+            pass: TextPass::WithText,
+        },
+    );
+    let lefts = run_lefts(&rows);
+    // Rows 1 and 10: a label of one digit and of two digits.
+    for (row, slot) in [(0_u32, 0_usize), (9, 9)] {
+        let label = row_label(Pos::<Row>::new(row));
+        let left = *lefts
+            .get(slot)
+            .expect("a glyph run per row, so a font was found");
+        let centre = left + header_label_width(&mut fc, &label) / 2.0;
+        let strip_centre = l.header_width.get() / 2.0;
+        assert!(
+            (centre - strip_centre).abs() < 0.5,
+            "row {label}: centre {centre}, strip centre {strip_centre}"
+        );
+    }
+
+    let mut cols = RecordingSurface::new();
+    draw_col_headers_on(
+        &mut cols,
+        &l,
+        palette,
+        None,
+        None,
+        TextPen {
+            font_cx: &mut fc,
+            cache: &mut tc,
+            pass: TextPass::WithText,
+        },
+    );
+    let lefts = run_lefts(&cols);
+    for (col, slot) in [(0_u32, 0_usize), (3, 3)] {
+        let at = Pos::<Col>::new(col);
+        let label = col_label(at);
+        let left = *lefts
+            .get(slot)
+            .expect("a glyph run per column, so a font was found");
+        let centre = left + header_label_width(&mut fc, &label) / 2.0;
+        let col_centre = l.col_left(at).get() + l.col_w(at).get() / 2.0;
+        assert!(
+            (centre - col_centre).abs() < 0.5,
+            "column {label}: centre {centre}, column centre {col_centre}"
+        );
+    }
+    assert!(rows.clips_balanced() && cols.clips_balanced());
+}
+
 #[test]
 fn row_label_is_the_one_based_number() {
     assert_eq!(row_label(Pos::<Row>::new(0)), "1");

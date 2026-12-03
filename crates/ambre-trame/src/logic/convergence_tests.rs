@@ -525,8 +525,8 @@ fn apply_style(state: &mut TrameState, patch: StylePatch) {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

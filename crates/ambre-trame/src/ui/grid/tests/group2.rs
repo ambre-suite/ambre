@@ -6,7 +6,7 @@ use ambre_commands::SelectionMode;
 use ambre_core::index::{Delta, Len, Pos};
 use ambre_core::{Px, Surface};
 
-/// After a merge, the active cell may sit on the block's bottom-right
+/// After a merge, the far corner may sit on the block's bottom-right
 /// (covered) sub-cell -- the drag-end corner. `snap_active_to_master`
 /// re-homes the selection on the master, so the editor targets the top-left
 /// rather than a covered cell. A covered cell would reject the write as a
@@ -15,11 +15,11 @@ use ambre_core::{Px, Surface};
 fn snap_active_to_master_rehomes_after_merge() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
     seed_merge_2x2(&mut state);
-    // Simulate the post-merge selection: active on the bottom-right covered
-    // sub-cell (2,2), as left by a drag that ended there.
+    // Simulate the post-merge selection: the far corner on the bottom-right
+    // covered sub-cell (2,2), as left by a drag that ended there.
     state.selection = Selection {
         anchor: CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1)),
-        active: CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
+        corner: CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(2)),
         extra: Vec::new(),
         kind: SelKind::Cells,
     };
@@ -33,10 +33,10 @@ fn snap_active_to_master_rehomes_after_merge() {
 }
 
 /// Autofill bug: dragging the fill handle from a merged source produces a grid
-/// of merges. The selection then spans every filled block, with the active
+/// of merges. The selection then spans every filled block, with the far
 /// corner on the last block's covered sub-cell. `snap_active_to_master` must
-/// keep the full multi-block selection (only re-homing the active corner onto
-/// its block master), not collapse it down to the last block.
+/// keep the full multi-block selection (only re-homing a covered active cell
+/// onto its block master), not collapse it down to the last block.
 #[test]
 fn snap_keeps_multi_block_fill_selection() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
@@ -67,26 +67,36 @@ fn snap_keeps_multi_block_fill_selection() {
             cell(Pos::<Row>::new(5), Pos::<Col>::new(0), None),
         ],
     });
-    // Post-fill selection: anchor on the source master, active on the last
-    // block's covered bottom sub-cell.
-    state.selection = Selection {
+    // Post-fill selection: the active cell on the source master, the far
+    // corner on the last block's covered bottom sub-cell.
+    let filled = Selection {
         anchor: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-        active: CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
+        corner: CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
+        extra: Vec::new(),
+        kind: SelKind::Cells,
+    };
+    state.selection = filled.clone();
+    assert!(
+        !state.snap_active_to_master(),
+        "an active cell on a master needs no re-homing"
+    );
+    // The selection still spans all three blocks; it did not collapse.
+    assert_eq!(state.selection, filled);
+    assert_eq!(state.selection.bounds(), rect(0, 0, 5, 0));
+    // A range whose active cell sits on a covered sub-cell re-homes that cell
+    // alone onto its master, and keeps its extent.
+    state.selection = Selection {
+        anchor: CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(0)),
+        corner: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
         extra: Vec::new(),
         kind: SelKind::Cells,
     };
     assert!(
         state.snap_active_to_master(),
-        "covered active corner re-homed"
-    );
-    // The selection still spans all three blocks (rows 0..=4 after re-homing
-    // the active corner onto the last master); it did not collapse.
-    assert_eq!(
-        state.selection.anchor,
-        CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))
+        "covered active cell re-homed"
     );
     assert_eq!(
-        state.selection.active,
+        state.active_cell(),
         CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(0))
     );
     assert_eq!(state.selection.bounds(), rect(0, 0, 4, 0));

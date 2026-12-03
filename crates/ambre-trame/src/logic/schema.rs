@@ -712,8 +712,8 @@ mod tests {
         st.handle_command(crate::message::TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(2),
             col: Pos::<Col>::new(0),
-            anchor_row: Pos::<Row>::new(1),
-            anchor_col: Pos::<Col>::new(0),
+            corner_row: Pos::<Row>::new(1),
+            corner_col: Pos::<Col>::new(0),
             extra: Vec::new(),
             kind: crate::SelectionKind::Cells,
         });
@@ -919,8 +919,8 @@ mod tests {
         source.handle_command(TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(0),
             col: Pos::<Col>::new(0),
-            anchor_row: Pos::<Row>::new(0),
-            anchor_col: Pos::<Col>::new(0),
+            corner_row: Pos::<Row>::new(0),
+            corner_col: Pos::<Col>::new(0),
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         });

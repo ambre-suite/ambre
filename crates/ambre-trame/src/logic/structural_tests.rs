@@ -182,8 +182,8 @@ pub(super) fn commands(step: &Step) -> Vec<TrameCommand> {
             TrameCommand::SetActiveCell {
                 row: Pos::<Row>::new(to),
                 col: Pos::<Col>::new(0),
-                anchor_row: Pos::<Row>::new(from),
-                anchor_col: Pos::<Col>::new(0),
+                corner_row: Pos::<Row>::new(from),
+                corner_col: Pos::<Col>::new(0),
                 extra: Vec::new(),
                 kind: SelectionKind::Cells,
             },

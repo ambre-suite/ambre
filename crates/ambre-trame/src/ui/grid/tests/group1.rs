@@ -82,7 +82,7 @@ fn filter_button_scales_with_zoom() {
 }
 
 /// A pointer hit collapses the selection to a single cell (`anchor ==
-/// active`); keyboard navigation moves the single-cell selection and never
+/// corner`); keyboard navigation moves the single-cell selection and never
 /// leaves a stale anchor behind.
 #[test]
 fn single_cell_selection_tracks_active() {
@@ -114,7 +114,7 @@ fn single_cell_selection_tracks_active() {
         state.selection,
         Selection::single(CellPos::new(Pos::<Row>::new(6), Pos::<Col>::new(3)))
     );
-    assert_eq!(state.selection.anchor, state.selection.active);
+    assert_eq!(state.selection.anchor, state.selection.corner);
 }
 
 /// `col_at_x` / `row_at_y` resolve the axis band under a pointer through the
@@ -260,20 +260,20 @@ fn axis_report_carries_the_band_not_the_cache() {
         crate::TrameCommand::SetActiveCell {
             row,
             col,
-            anchor_row,
-            anchor_col,
+            corner_row,
+            corner_col,
             extra,
             kind,
         } => {
             assert_eq!(
                 (row, col),
-                (Pos::<Row>::new(0), Pos::<Col>::new(4)),
-                "active is the clicked column"
+                (Pos::<Row>::new(0), Pos::<Col>::new(2)),
+                "the active cell is the anchor, the band start"
             );
             assert_eq!(
-                (anchor_row, anchor_col),
-                (Pos::<Row>::new(0), Pos::<Col>::new(2)),
-                "anchor is the band start"
+                (corner_row, corner_col),
+                (Pos::<Row>::new(0), Pos::<Col>::new(4)),
+                "the far corner is the column the band reaches"
             );
             assert!(extra.is_empty(), "a band commits no disjoint rectangles");
             assert_eq!(kind, crate::SelectionKind::Cols);
@@ -290,15 +290,15 @@ fn axis_report_carries_the_band_not_the_cache() {
         crate::TrameCommand::SetActiveCell {
             row,
             col,
-            anchor_row,
-            anchor_col,
+            corner_row,
+            corner_col,
             kind,
             ..
         } => {
-            assert_eq!((row, col), (Pos::<Row>::new(3), Pos::<Col>::new(0)));
+            assert_eq!((row, col), (Pos::<Row>::new(5), Pos::<Col>::new(0)));
             assert_eq!(
-                (anchor_row, anchor_col),
-                (Pos::<Row>::new(5), Pos::<Col>::new(0))
+                (corner_row, corner_col),
+                (Pos::<Row>::new(3), Pos::<Col>::new(0))
             );
             assert_eq!(kind, crate::SelectionKind::Rows);
         }
@@ -306,7 +306,7 @@ fn axis_report_carries_the_band_not_the_cache() {
     }
 }
 
-/// `Selection::extend_axis` keeps the anchor and moves the band's active edge,
+/// `Selection::extend_axis` keeps the anchor and moves the band's far edge,
 /// so a single-column band swept to the right becomes a multi-cell selection.
 /// That is the state the status band reads after a header drag, and the trigger
 /// the aggregates refresh must not miss (`TRAME-UI-109`).
@@ -500,7 +500,7 @@ fn merge_block_selects_as_a_whole_and_nav_steps_over_it() {
     );
 }
 
-/// Shift+arrows / drag extend the live rectangle (anchor fixed, active
+/// Shift+arrows / drag extend the live rectangle (anchor fixed, far corner
 /// moves); a plain move collapses it; Ctrl+click commits a disjoint range.
 #[test]
 fn selection_extend_disjoint_and_membership() {
@@ -581,8 +581,9 @@ fn selected_cells_enumerates_and_dedups() {
     );
 }
 
-/// `move_cursor`/`move_to` with `extend` grow the range while keeping the
-/// anchor put (Shift+arrows, Shift+End).
+/// `TRAME-UI-030`: `move_cursor`/`move_to` with `extend` grow the range from
+/// its far corner, and the active cell stays on the anchor (Shift+arrows,
+/// Shift+End).
 #[test]
 fn move_with_extend_keeps_anchor() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
@@ -607,9 +608,36 @@ fn move_with_extend_keeps_anchor() {
     );
     assert_eq!(
         state.selection.active(),
+        CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+        "the active cell stays on the anchor"
+    );
+    assert_eq!(
+        state.selection.corner,
         CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(3))
     );
     assert_eq!(state.selection.bounds(), rect(0, 0, 2, 3));
+    // A further extension steps on from the far corner, not the anchor.
+    state
+        .move_cursor(
+            Delta::<Row>::new(1),
+            Delta::<Col>::new(0),
+            SelectionMode::Extend,
+        )
+        .expect("moved");
+    assert_eq!(state.selection.bounds(), rect(0, 0, 3, 3));
+    assert_eq!(state.active_cell(), CellPos::ORIGIN);
+    // A plain move then leaves the active cell and drops the range.
+    state
+        .move_cursor(
+            Delta::<Row>::new(0),
+            Delta::<Col>::new(1),
+            SelectionMode::Move,
+        )
+        .expect("moved");
+    assert_eq!(
+        state.selection,
+        Selection::single(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)))
+    );
 }
 
 /// Reported bug: two vertical merges A1:A2 and B1:B2 selected by their masters
@@ -648,7 +676,7 @@ fn select_rect_keeps_unmerged_cells_selected() {
     // the cache the rendered rect already covers all four cells.
     state.selection = Selection {
         anchor: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
-        active: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
+        corner: CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(1)),
         extra: Vec::new(),
         kind: SelKind::Cells,
     };

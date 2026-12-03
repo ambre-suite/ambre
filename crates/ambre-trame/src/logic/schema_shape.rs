@@ -361,8 +361,8 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: Vec::new(),
         kind: SelectionKind::Cells,
     });
@@ -434,8 +434,8 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(7),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(6),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(6),
+        corner_col: Pos::<Col>::new(0),
         extra: Vec::new(),
         kind: SelectionKind::Cells,
     });
@@ -460,8 +460,8 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::new(1),
         col: Pos::new(0),
-        anchor_row: Pos::new(1),
-        anchor_col: Pos::new(0),
+        corner_row: Pos::new(1),
+        corner_col: Pos::new(0),
         extra: vec![],
         kind: SelectionKind::Cells,
     });

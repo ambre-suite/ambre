@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-030` | `POST` | Extending a selection MUST move its active corner alone and leave its fixed corner where the user put it. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::move_with_extend_keeps_anchor`; `::selection_extend_disjoint_and_membership` | none | verified |
+| `TRAME-UI-030` | `POST` | Extending a selection MUST move its far corner alone and keep the active cell on the anchor, the corner the user set first. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::grid::tests::group1::move_with_extend_keeps_anchor` -- the active cell stays on the anchor through two extensions, the far corner steps on, and a plain move leaves the active cell; `::selection_extend_disjoint_and_membership`; `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- through the key map | none | verified |
 | `TRAME-UI-132` | `FRAME` | A move that does not extend MUST NOT keep a rectangle the modifier committed. | this spec section 4 | `ambre_trame::ui::grid::tests::group1::selection_extend_disjoint_and_membership` -- after two rectangles, a plain `move_to` leaves a single cell; `::single_cell_selection_tracks_active` -- the arrow path | none | verified |
 | `TRAME-UI-182` | `POST` | With no session open, an arrow or `Tab` MUST move the active cell one cell its way. | this spec section 4 | `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the live region names each cell in turn | none | verified |
 
@@ -66,7 +66,7 @@ selection, and what the local user then holds.
 |---|---|---|---|---|
 | selects A1:B2 | merges A1:A2 | the merge | her active cell rehomed onto the block's top-left cell, and her rectangle grown to whole blocks | `ambre_trame::ui::grid::tests::group2::snap_active_to_master_rehomes_after_merge`, `group1::drag_selection_expands_to_whole_merge` |
 | selects the block A1:A2 | unmerges it | no merge | both freed cells still selected, though the span that defined them is gone | `ambre_trame::ui::grid::tests::group1::select_rect_keeps_unmerged_cells_selected` |
-| fills five rows from a 2x1 merged block | -- | one merge per tile | her selection at full extent, with only its active corner rehomed onto a master | `ambre_trame::ui::grid::tests::group2::snap_keeps_multi_block_fill_selection` |
+| fills five rows from a 2x1 merged block | -- | one merge per tile | her selection at full extent, its active cell on the source master | `ambre_trame::ui::grid::tests::group2::snap_keeps_multi_block_fill_selection` |
 | selects A1:A9 | filters that column | the filter | the same rectangle, and arrows that step over the hidden rows | `ambre_trame::ui::grid::tests::group2::filtered_rows_collapse_geometry_and_nav` |
 | selects row 5 | inserts a row above row 1 | the new row | row 5 still selected, now holding what was row 4 | none -- see section 6 |
 
@@ -81,33 +81,35 @@ selection, and what the local user then holds.
 ```rust
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Selection {
-    pub anchor: CellPos,       // the fixed corner the user set (`TRAME-UI-030`)
-    pub active: CellPos,       // the moving corner: cursor, editor and format target
+    pub anchor: CellPos,       // the active cell: the fixed corner the user set (`TRAME-UI-030`)
+    pub corner: CellPos,       // the far corner, which an extension moves
     pub extra: Vec<CellRect>,  // rectangles already committed with the modifier
     pub kind: SelKind,         // Cells, or a whole-axis band (`TRAME-UI-033`)
 }
 ```
 
-The live rectangle is `anchor` to `active`, normalized on read. The whole selection is `extra` plus
-that rectangle, and a cell in two of them is enumerated once (`TRAME-UI-031`). Each rectangle is a
-*cell rect* (`CellRect`): a block of cells, both corners included.
+The live rectangle is `anchor` to `corner`, normalized on read. The active cell is the anchor: the
+cursor, the editor, the formula bar and the format commands target it. The whole selection is
+`extra` plus that rectangle, and a cell in two of them is enumerated once (`TRAME-UI-031`). Each
+rectangle is a *cell rect* (`CellRect`): a block of cells, both corners included.
 
 **Commands and events** (`ambre-bus`):
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::SetActiveCell { row, col, anchor_row, anchor_col, extra, kind }` | UI to Logic | the whole selection, on every move: the live rectangle's two corners, the committed disjoint rectangles and the band kind, so a range intent has a target (`TRAME-UI-032`, `TRAME-UI-129`, `TRAME-UI-033`) |
+| `TrameCommand::SetActiveCell { row, col, corner_row, corner_col, extra, kind }` | UI to Logic | the whole selection, on every move: the active cell and the far corner of the live rectangle, the committed disjoint rectangles and the band kind, so a range intent has a target (`TRAME-UI-032`, `TRAME-UI-129`, `TRAME-UI-033`) |
 | `TrameEvent::SelectRange { r1, c1, r2, c2 }` | Logic to UI | a selection the canvas cannot derive: the cells an unmerge just freed |
 | `TrameCommand::UpdateCursor`, `TrameEvent::RemoteCursors { cursors }` | both ways | the presence pair, still absent from Trame's message vocabulary. The event carries the whole live set, rebuilt on every change, so the UI replaces its own and a departed peer needs no removal path |
 
-**Steps, on every move of the active cell:**
+**Steps, on every move of the selection:**
 
-1. step from the active cell. On a merge master, step by the whole span, so the move cannot land on
-   a covered cell and snap straight back (`TRAME-UI-009`);
+1. step from the active cell, or from the far corner when the user is extending. On a merge
+   master, step by the whole span, so the move cannot land on a covered cell and snap straight
+   back (`TRAME-UI-009`);
 2. clamp to the grid, then skip the run of rows the filter hides in the travel direction;
 3. collapse to a single cell, dropping the rectangles the modifier committed
-   (`TRAME-UI-132`), or move the active corner alone when the user is extending
-   (`TRAME-UI-030`);
+   (`TRAME-UI-132`), or move the far corner alone when the user is extending. The active cell
+   then stays on the anchor (`TRAME-UI-030`);
 4. snap a collapsing move onto the block master. Leave an extending one on its raw corner, so the
    rectangle can still grow cell by cell;
 5. report the whole selection to the Logic thread, and scroll the target into view if it left the
@@ -180,7 +182,7 @@ an empty list, and it does not even receive the resolved author. Toile ships the
 | Gesture | Effect |
 |---|---|
 | press on a cell | collapses the selection onto it and arms a sweep; a press on the already active cell opens the editor instead |
-| drag | moves the active corner, never the anchor (`TRAME-UI-030`) |
+| drag | moves the far corner, never the anchor, which stays the active cell (`TRAME-UI-030`) |
 | `Shift` and press | extends the live rectangle to that cell |
 | `Ctrl` or `Cmd` and press | commits the live rectangle and starts a new one, so the selection becomes several rectangles. Only the live one reaches the Logic thread (`TRAME-UI-129`) |
 | press on a column or row header | takes the whole axis as a band (`TRAME-UI-033`); a drag along the strip sweeps the band, and `Shift` extends it |

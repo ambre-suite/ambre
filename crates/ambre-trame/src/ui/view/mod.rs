@@ -392,7 +392,9 @@ pub enum PendingCommit {
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Copy)]
 pub struct TrameSignals {
-    /// The reference of the active cell, shown in the formula bar.
+    /// The reference of the selection, shown in the name box of the formula
+    /// bar: the range, such as `B2:D5`, or the active cell alone
+    /// (`TRAME-UI-091`).
     pub formula_ref: RwSignal<String>,
     /// The reference of the whole selection, such as `B2:D5`, which the
     /// header of the context panel shows.
@@ -749,7 +751,8 @@ pub(crate) enum FormulaBarSync {
 /// the result back out. A host test sets the fields itself.
 #[derive(Default)]
 pub(crate) struct FormulaBar {
-    /// The reference of the cell an edit will reach (`TRAME-UI-091`).
+    /// The reference the name box shows: the selected range, whose anchor
+    /// is the cell an edit will reach (`TRAME-UI-091`).
     pub(crate) reference: String,
     /// The text the bar holds.
     pub(crate) text: String,

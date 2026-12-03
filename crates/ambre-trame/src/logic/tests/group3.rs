@@ -34,8 +34,8 @@ fn unmerge_active_splits_every_merge_in_selection() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -82,8 +82,8 @@ fn unmerge_selection_grows_to_cover_straddling_merge() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(1),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(1),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -126,8 +126,8 @@ fn unmerge_two_vertical_merges_selected_by_masters() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(1),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -148,8 +148,8 @@ fn merge_selection_single_cell_is_noop() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(2),
         col: Pos::<Col>::new(2),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(2),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(2),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

@@ -18,8 +18,8 @@ fn select(state: &mut TrameState, r1: u32, c1: u32, r2: u32, c2: u32) {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(r2),
         col: Pos::<Col>::new(c2),
-        anchor_row: Pos::<Row>::new(r1),
-        anchor_col: Pos::<Col>::new(c1),
+        corner_row: Pos::<Row>::new(r1),
+        corner_col: Pos::<Col>::new(c1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

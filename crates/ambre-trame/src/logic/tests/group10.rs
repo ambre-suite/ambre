@@ -312,8 +312,8 @@ fn select(state: &mut TrameState, row: u32, col: u32, row_end: u32, col_end: u32
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(row),
         col: Pos::<Col>::new(col),
-        anchor_row: Pos::<Row>::new(row_end),
-        anchor_col: Pos::<Col>::new(col_end),
+        corner_row: Pos::<Row>::new(row_end),
+        corner_col: Pos::<Col>::new(col_end),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

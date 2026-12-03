@@ -119,7 +119,7 @@ fn a_scroll_keeps_the_active_cell_and_the_selection() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
     state.selection = Selection {
         anchor: CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)),
-        active: CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(3)),
+        corner: CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(3)),
         extra: Vec::new(),
         kind: SelKind::Cells,
     };
