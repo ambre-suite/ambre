@@ -67,7 +67,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 
 /* ---------- desktop mock ---------- */
 /* minmax(0,1fr): the status bar of Trame is wider than 1fr at 980 px; with a bare 1fr it pushed the panel out of the clipped mock */
-.mock{min-width:980px;height:660px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);
+/* min-width 960 px: at a 1012 px window, a vertical scroll bar of 15 px leaves the stage 965 px, so 980 px scrolled it sideways */
+.mock{min-width:960px;height:660px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);
   display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px auto 1fr 32px;position:relative;box-shadow:var(--shadow)}
 .topbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line);position:relative;background:var(--surface)}
 .logo{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;font-weight:700;position:relative}
@@ -147,6 +148,25 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .segi button:hover{background:var(--surface)}
 .segi button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
 .segi button:focus-visible{outline-offset:-2px}
+/* ruling of 2026-12-03 on the form of a control: dropdown buttons with a preview, the split button of Merge, the popovers they open */
+.row{position:relative}
+.sizerow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+button.field{width:100%;font-size:13px;text-align:left}
+.ddb{display:inline-flex;align-items:center;gap:1px;height:28px;padding:0 3px 0 5px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);color:var(--ink)}
+.ddb:hover,.ddb[aria-expanded="true"]{background:var(--surface)}
+svg.i.cv{width:12px;height:12px;color:var(--faint)}
+.split{display:inline-flex;justify-self:start;border:1px solid var(--line);border-radius:8px;background:var(--sunken);overflow:hidden}
+.split button{display:grid;place-items:center;padding:4px 5px;color:var(--ink)}
+.split button+button{border-left:1px solid var(--line);padding:4px 3px}
+.split button:hover,.split button[aria-expanded="true"]{background:var(--surface)}
+.split button:disabled{color:var(--faint);cursor:default;background:none}
+.ppop{position:absolute;z-index:12;top:calc(100% + 4px);left:92px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:5px}
+.bgrid{display:grid;grid-template-columns:repeat(4,30px);gap:3px}
+.bgrid button{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:var(--ink)}
+.bgrid button:hover{background:var(--sunken)}
+.ppop .it{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:6px;font-size:13px;text-align:left;white-space:nowrap}
+.ppop .it:hover{background:var(--sunken)}
+.gprev{width:16px;height:16px;flex:none;border-radius:4px;border:1px solid var(--line-strong);background-color:var(--surface);background-image:radial-gradient(var(--muted) 1px,transparent 1.3px);background-size:5px 5px}
 .sw{width:18px;height:18px;border-radius:6px;border:1px solid #0002}
 .act{display:flex;align-items:center;gap:8px;width:100%;padding:8px 8px;border-radius:8px;font-size:13px;text-align:left}
 .act:hover{background:var(--sunken)}
@@ -329,7 +349,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 <div class="wrap">
   <header class="top">
     <h1>Ambre shared chrome: context panel proposal</h1>
-    <div class="banner" role="note"><b>Proposal, 2026-12-03, second version.</b> A copy of <code>research/mockups/shared-chrome.html</code> in which only the context panels of Prose, Trame and Toile change. Their sections, order and fold states follow section 6 of the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>, which gives the reason for each. A click on a section head folds or opens it, and the page remembers the choice, as the fold of each section is an account setting (ruling of the owner). Trame: <code>None</code> is a lone cell, which shows its formatting as a range does. Toile: the state <code>Two shapes</code> shows the Align section. One ruling, by the owner on 2026-12-03: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>).</div>
+    <div class="banner" role="note"><b>Proposal, 2026-12-03, second version.</b> A copy of <code>research/mockups/shared-chrome.html</code> in which only the context panels of Prose, Trame and Toile change. Their sections, order and fold states follow section 6 of the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>, which gives the reason for each. A click on a section head folds or opens it, and the page remembers the choice, as the fold of each section is an account setting (ruling of the owner). Trame: <code>None</code> is a lone cell, which shows its formatting as a range does. Toile: the state <code>Two shapes</code> shows the Align section. One ruling, by the owner on 2026-12-03: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>). Two more rulings, by the owner on 2026-12-03. First, a Prose caret with no selection shows the Text and Paragraph sections, as Word, Docs and Pages do, then a Page section, folded, last (state <code>Caret, no selection</code>); a selection of text has no Page section. A click in the margin around the page leaves nothing in focus and shows the full Page view (state <code>Margin click</code>). <code>Page setup…</code>, in the Ambre menu and the palette, opens the same view while the caret keeps its place; typing or <span class="kbd">Esc</span> brings back Text and Paragraph. Second, the form of each control follows four rules: an icon alone when the icon is a convention and its group gives the context, a dropdown with a preview for visual choices, a dropdown in text for named concepts, and text for actions that differ only by a direction or an object. Section 6.6 of the study lists each decision; open the Borders grid and the Merge arrow of Trame to see the two popovers.</div>
     <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One amendment, ruled by the owner on 2026-12-01: the Export submenu of the Ambre menu (the <code>Menu</code> control, state <code>file-export</code>). A second amendment, on 2026-12-02: the fonts, the sizes, the region names and the palette order follow the specs, one edit per row of <code>specs/audits/chrome-mockup-alignment-2026-12-02.md</code>.</div>
     <p>One grammar for Prose, Trame and Toile. Each action has one place, chosen by what it touches: the view, the document, the file or the account. Everything is clickable. <span class="kbd">Ctrl</span> <span class="kbd">K</span> opens the command palette, and a right click on the content (or <span class="kbd">Shift F10</span>) opens the context menu. Hovering an icon, or reaching it with the keyboard, shows its name and its shortcut.</p>
   </header>
@@ -340,7 +360,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
     <div class="ctl"><span class="ctl-label">Screen</span>
       <div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
     <div class="ctl"><span class="ctl-label">Selection</span>
-      <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
+      <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="caret">Caret, no selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
@@ -397,7 +417,7 @@ const P={
  square:"M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z",circle:"M12 3a9 9 0 1 0 .01 0",arrow:"M5 19L19 5 M9 5h10v10",
  pen:"M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",type:"M4 7V4h16v3 M9 20h6 M12 4v16",
  sticky:"M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2z M14 21v-5a2 2 0 0 1 2-2h5",chart:"M3 3v18h18 M7 16v-5 M12 16V7 M17 16v-3",
- sigma:"M18 7V4H6l6 8-6 8h12v-3",filter:"M22 3H2l8 9.5V19l4 2v-8.5z",merge:"M8 6H4v12h4 M16 6h4v12h-4 M9 12h6 M12 9l3 3-3 3",
+ sigma:"M18 7V4H6l6 8-6 8h12v-3",filter:"M22 3H2l8 9.5V19l4 2v-8.5z",merge:"M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2",mergev:"M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2",unmerge:"M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2",
  sort:"M3 6h12 M3 12h8 M3 18h4 M18 4v16 M15 17l3 3 3-3",search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",
  share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
  plus:"M12 5v14 M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",
@@ -410,7 +430,7 @@ const P={
  aa:"M3 18l5-12 5 12 M5 14h6 M15 18v-6a2.5 2.5 0 0 1 5 0v6 M15 15h5",keyboard:"M2 6h20v12H2z M6 10h.01 M10 10h.01 M14 10h.01 M18 10h.01 M7 14h10",
  moon:"M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",help:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3 M12 17h.01",
  heading:"M6 4v16 M18 4v16 M6 12h12",list:"M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01",lock:"M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
- front:"M8 8h12v12H8z M4 4h10v2 M4 4v10h2",back:"M4 4h12v12H4z M20 10v10H10v-2 M20 10h-2",
+ front:"M8 10H2V2h8v6 M16 14h6v8h-8v-6||M8 8h8v8H8z",fwd:"M9 9H3v12h12v-6||M9 3h12v12H9z",bwd:"M9 3h12v12H9z||M3 9h6v6h6v6H3z",back:"M2 2h8v8H2z M14 14h8v8h-8z||M10 8h6v6h-2v2H8v-6h2z",
  cut:"M6 3a3 3 0 1 0 .01 0 M6 15a3 3 0 1 0 .01 0 M20 4 8.1 15.9 M14.5 14.5 20 20 M8.1 8.1 12 12",paste:"M9 3h6v3H9z M9 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-3",
  dup:"M8 8h12v12H8z M4 16V4h12 M14 11v6 M11 14h6",erase:"M4 7V4h16v3 M5 20h6 M13 4 8 20 M15 15l5 5 M20 15l-5 5",group:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
  rowup:"M3 13h18v7H3z M12 3v7 M9 6.5h6",rowdn:"M3 4h18v7H3z M12 14v7 M9 17.5h6",colins:"M13 3h7v18h-7z M3 12h7 M6.5 9v6",rowdel:"M3 9h18v6H3z M9 4l6 0 M9 20h6",coldel:"M9 3h6v18H9z",sortd:"M3 6h4 M3 12h8 M3 18h12 M18 4v16 M15 17l3 3 3-3",pct:"M19 5 5 19 M6.5 6.5h.01 M17.5 17.5h.01",rename:"M12 20h9 M4 16l10-10 4 4-10 10H4z",
@@ -422,17 +442,27 @@ const P={
  alh:"M4 3v18 M8 8h12 M8 16h7",alc:"M12 3v18 M6 8h12 M8 16h8",alr:"M20 3v18 M4 8h12 M9 16h7",alt:"M3 4h18 M8 8v12 M16 8v7",alm:"M3 12h18 M8 5v14 M16 8v8",alb:"M3 20h18 M8 4v12 M16 9v7",
  disth:"M4 3v18 M20 3v18 M10 8h4v8h-4z",distv:"M3 4h18 M3 20h18 M8 10h8v4H8z",
  tal:"M21 6H3 M15 12H3 M17 18H3",tac:"M21 6H3 M17 12H7 M19 18H5",tar:"M21 6H3 M21 12H9 M21 18H7",taj:"M3 6h18 M3 12h18 M3 18h18",
+ sup:"M4 19l8-8 M12 19l-8-8 M20 12h-4c0-1.5.4-2 1.5-2.5S20 8.3 20 7a2.1 2.1 0 0 0-3.6-1.3",sub:"M4 5l8 8 M12 5l-8 8 M20 19h-4c0-1.5.4-2 1.5-2.5S20 15.3 20 14a2.1 2.1 0 0 0-3.6-1.3",
+ euro:"M4 10h12 M4 14h9 M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2",pctc:"M19 5 5 19 M6.5 4a2.5 2.5 0 1 0 .01 0 M17.5 15a2.5 2.5 0 1 0 .01 0",
+ decl:"M13 21l-3-3 3-3 M20 18H10 M3 11h.01 M8.5 3A2.5 2.5 0 0 1 11 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 8.5 3z",decm:"M10 18h10 M17 21l3-3-3-3 M3 11h.01 M8.5 3A2.5 2.5 0 0 1 11 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 8.5 3z M17.5 3A2.5 2.5 0 0 1 20 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 17.5 3z",
+ portrait:"M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9.5 8h5 M9.5 12h5 M9.5 16h3",landscape:"M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M7 10h10 M7 14h6",
+ bd_all:"M4 4h16v16H4z M4 12h16 M12 4v16",bd_in:"M4 12h16 M12 4v16",bd_out:"M4 4h16v16H4z",bd_t:"M4 4h16",bd_b:"M4 20h16",bd_l:"M4 4v16",bd_r:"M20 4v16",bd_none:"",
+ wrapov:"M4 4v16 M15 4v16 M7 12h13 M18 9.5l2.5 2.5-2.5 2.5",wrapwr:"M4 4v16 M20 4v16 M7 9h10 M7 15h6",wrapcl:"M4 4v16 M15 4v16 M7 12h8",
  vat:"M5 3h14 M18 13l-6-6-6 6 M12 7v14",vam:"M3 12h18 M12 2v6 M9 5l3 3 3-3 M12 22v-6 M9 19l3-3 3 3",vab:"M12 17V3 M6 11l6 6 6-6 M19 21H5"
 };
-const ic=(n)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||""}"/></svg>`;
+/* a path after "||" is filled; a border icon (bd_) draws the faint dotted grid of the cells under its solid lines */
+const BGRID="M4 4h16v16H4z M4 12h16 M12 4v16";
+const ic=(n)=>{const [d,f]=(P[n]||"").split("||");
+  if(n.startsWith("bd_"))return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${BGRID}" stroke-width="1.3" stroke-dasharray="1.2 2.4" opacity=".5"/>${d?`<path d="${d}"/>`:""}</svg>`;
+  return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>${f?`<path d="${f}" fill="currentColor"/>`:""}</svg>`;};
 
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
-const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
+const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:true},
   phoneSheet:null,kb:true,folds:{},docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
-try{const r=localStorage.getItem("ambre-mock-panels");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null});}catch(e){}
-const save=()=>{try{localStorage.setItem("ambre-mock-panels",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
+try{const r=localStorage.getItem("ambre-mock-panels");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
+const save=()=>{try{localStorage.setItem("ambre-mock-panels",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
 /* ---------- the command registry: ONE entry per command ----------
    name, chord and description are read by the tooltips, the palette, the context menu and the panel; nothing is written twice */
@@ -440,7 +470,7 @@ const CMD={};
 function def(home,role,rows){rows.forEach(([id,icon,name,chord,desc])=>CMD[id]={id,icon,name,chord:chord||"",desc:desc||"",home,role});}
 def("Context menu","ctx",[["cut","cut","Cut","Ctrl X"],["copy","copy","Copy","Ctrl C"],["paste","paste","Paste","Ctrl V"]]);
 def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl O"],["export","down","Export…","Ctrl Shift E"],["print","print","Print","Ctrl P"],
- ["history","history","Version history"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
+ ["history","history","Version history"],["pagesetup","sliders","Page setup…","","Opens the context panel on the page: format, orientation, margins"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
 def("Status bar","view",[["mode","pen","Editing or Suggesting","","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl ="],["zout","sep","Zoom out","Ctrl -"],["z100","search","Zoom to 100%","Ctrl 0"],["zsel","search","Zoom to selection","Shift 2"],
  ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl ."],["panelopen","panel","Show the panel","Ctrl ."],
  ["addsheet","plus","Add a sheet","Shift F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
@@ -454,16 +484,24 @@ def("Context panel","doc",[["bold","bold","Bold","Ctrl B"],["italic","italic","I
  ["merge","merge","Merge cells","Ctrl Shift M","Joins the range into one cell"],["sort","sort","Sort A to Z","Alt S","Sorts the rows of the range by its first column"],
  ["sortd","sortd","Sort Z to A","Alt Shift S"],["filter","filter","Filter the column","Ctrl Shift F","Shows only the rows that match"],
  ["rowup","rowup","Insert a row above"],["rowdn","rowdn","Insert a row below"],["colins","colins","Insert a column to the left"],
- ["rowdel","rowdel","Delete the row"],["coldel","coldel","Delete the column"],["bordout","square","Outside border"],["bordall","grid","All borders"],
+ ["rowdel","rowdel","Delete the row"],["coldel","coldel","Delete the column"],["bordout","bd_out","Outer borders"],["bordall","bd_all","All borders"],
  ["tfill","fill","Fill","","Background colour of the shape"],["stroke","pen","Stroke","","Width, colour and style of the outline"],["ttext","type","Text","Enter","Edits the text of the shape"],
  ["dup","dup","Duplicate","Ctrl D"],["del","trash","Delete","Del"],["front","front","Bring to front","Ctrl ]","Puts the shape in front of the others"],
  ["back","back","Send to back","Ctrl [","Puts the shape behind the others"],["group","group","Group","Ctrl G","Joins the shapes so they move together"],
  ["lock","lock","Lock","Ctrl Shift L","Stops the shape from being moved or edited"]]);
 def("Context panel","doc",[["strike","strike","Strikethrough","Ctrl Shift X"],["code","code","Inline code","Ctrl E"],["bul","list","Bulleted list","Ctrl Shift 8"],["num","olist","Numbered list","Ctrl Shift 7"],["todo","check","Checklist","Ctrl Shift 9"],
  ["outdent","outdent","Decrease indent","Shift Tab"],["indent","indent","Increase indent","Tab"],["accept","check2","Accept the suggestion"],["reject","x","Reject the suggestion"],
- ["tcolor","tcolor","Text colour"],["hlite","hl","Highlight"],["wrap","wrap","Wrap text"],["unmerge","merge","Unmerge"],["sortd2","sortd","Sort the sheet by this column"],["clearf","filter","Clear the filter"],["colins2","colins","Insert a column to the right"],
+ ["tcolor","tcolor","Text colour"],["hlite","hl","Highlight"],["wrap","wrapov","Text wrapping","","Overflow, wrap or clip"],["wrapov","wrapov","Overflow"],["wrapwr","wrapwr","Wrap"],["wrapcl","wrapcl","Clip"],["unmerge","unmerge","Unmerge"],["sortd2","sortd","Sort the sheet by this column"],["clearf","filter","Clear the filter"],["colins2","colins","Insert a column to the right"],
  ["al","alh","Align left edges"],["ac","alc","Align centres"],["ar","alr","Align right edges"],["at","alt","Align top edges"],["am","alm","Align middles"],["ab","alb","Align bottom edges"],["dh","disth","Distribute horizontally"],["dv","distv","Distribute vertically"],
  ["unlock","lock","Unlock","Ctrl Shift L"],["ungroup","group","Ungroup","Ctrl Shift G"],["edtext","type","Edit the text","Enter"]]);
+/* ruling of 2026-12-03 on the form of a control (study 6.6): the icons of rule 1 and the dropdowns of rules 2 and 3 */
+def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"],["portrait","portrait","Portrait"],["landscape","landscape","Landscape"],
+ ["cur","euro","Currency format","","Formats the number in the currency of the sheet"],["pctf","pctc","Percent format"],["decl","decl","Decrease decimal places"],["decm","decm","Increase decimal places"],
+ ["numall","chev","All number formats","","Number, currency, accounting, date, time, percent, scientific, text"],
+ ["borders","bd_all","Borders","","All, inner, outer, top, bottom, left, right or none"],["bordin","bd_in","Inner borders"],["bordt","bd_t","Top border"],["bordb","bd_b","Bottom border"],
+ ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","fill","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
+ ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
+ ["fwd","fwd","Bring forward","","Moves the element one step up the stack"],["bwd","bwd","Send backward","","Moves the element one step down the stack"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
  ["psep","sep","Insert a separator","/separator","A line between two sections"],["addcomment","comment","Add a comment","","Pins a comment where you click"],
@@ -479,6 +517,12 @@ function iconBtn(id,cls,extra=""){return `<button class="${cls}" ${tipAttrs(id)}
 const chipBtn=(id,on)=>iconBtn(id,"chip"+(on?" on":""));
 /* a segmented control of icon buttons: one group, one pressed */
 const segIcons=(label,ids,on)=>`<div class="segi" role="group" aria-label="${label}">${ids.map(id=>iconBtn(id,"",`aria-pressed="${id===on}"`)).join("")}</div>`;
+/* the same group for actions: a click runs, nothing stays pressed */
+const segActs=(label,ids)=>`<div class="segi" role="group" aria-label="${label}">${ids.map(id=>iconBtn(id,"")).join("")}</div>`;
+/* a text button of rule 4: the name is the label, the tooltip adds the chord */
+const textBtn=(id,extra="")=>`<button class="chip" ${tipAttrs(id)} ${extra}>${CMD[id].name}</button>`;
+/* a dropdown of rule 2: a preview of the current choice, then an arrow; ids name the popover it opens */
+const ddb=(id,inner,pop)=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="menu"${pop?` data-act="pop" data-pop="${pop}" aria-expanded="${S.pop===pop}"`:""}>${inner}<svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
 const cmdOf=it=>CMD[typeof it==="string"?it:it[0]];
 const kbdHTML=ch=>ch?`<span class="kbd">${ch}</span>`:"";
 
@@ -491,17 +535,23 @@ const APP={
   stats:()=>`<span class="stat">Prose</span><span class="stat">312 words</span><span class="stat">1,840 characters</span><span class="stat">page 1 of 2</span>`,
   mode:()=>`<button class="mode${S.mode==="sug"?" sug":""}" data-act="mode" ${tipAttrs("mode")} aria-pressed="${S.mode==="sug"}">${ic("pen")}${S.mode==="sug"?"Suggesting":"Editing"}</button>`,
   views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"]],
-  selTitle:"Selection",selCtx:"4 words",docTitle:"Document",docCtx:"nothing selected",
+  selTitle:"Selection",selCtx:"4 words",docTitle:"Document",docCtx:"nothing in focus",
   /* study 6.1, ruling of 2026-12-03: the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
-  suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0 0 8px">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p><div class="chips"><button class="chip" ${tipAttrs("accept")}>${ic("check2")}Accept</button><button class="chip" ${tipAttrs("reject")}>${ic("x")}Reject</button></div>`),
+  suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0 0 8px">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p><div class="chips">${textBtn("accept")}${textBtn("reject")}</div>`),
   selPanel:()=>""
-   +sec("Paragraph style",`<div class="chips"><span class="chip on">Body</span><span class="chip">Heading 1</span><span class="chip">Heading 2</span><span class="chip">Quote</span></div>`)
-   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="grid2">${field("14.5 pt ▾")}${field("Normal ▾")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
+   +sec("Paragraph style",field("Body ▾"))
+   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("14.5 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
    +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segIcons("Lists",["bul","num","todo"])}${segIcons("Indent steps",["outdent","indent"])}</div>`)+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0.5 cm")}</div>`))
    +sec("Actions",acts(["link","comment","erase"]),true),
-  docPanel:()=>(S.sug?APP.prose.suggestion():"")
-   +sec("Page",row("Format",field("A4 · 21 × 29.7 cm ▾"))+row("Orientation",`<div class="chips"><span class="chip on">Portrait</span><span class="chip">Landscape</span></div>`)+row("Margins","")+`<div class="grid4" style="margin-top:6px">${mini("Top","2.5")}${mini("Bottom","2.5")}${mini("Left","2.5")}${mini("Right","2.5")}</div><p class="hint">In centimetres. The margins are written to the document: every collaborator sees them change.</p>`)
+  /* ruling of 2026-12-03: a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
+  caretTitle:"Caret",caretCtx:"no selection · paragraph 2",
+  /* refined the same day: the caret is in a page, so a folded Page section closes the panel, as the Document tab of Pages is always there; a selection has none */
+  caretPanel:()=>(S.sug?APP.prose.suggestion():"")+APP.prose.selPanel()+sec("Page",APP.prose.pageBody(false),true,"Page at the caret"),
+  pageBody:first=>row("Format",`<button class="field"${first?" data-pagefirst":""} aria-haspopup="menu">A4 · 21 × 29.7 cm ▾</button>`)+row("Orientation",segIcons("Orientation",["portrait","landscape"],"portrait"))+row("Margins","")+`<div class="grid4" style="margin-top:6px">${mini("Top","2.5")}${mini("Bottom","2.5")}${mini("Left","2.5")}${mini("Right","2.5")}</div><p class="hint">In centimetres. The margins are written to the document: every collaborator sees them change.</p>`,
+  /* the Page panel shows only while nothing in the document has focus */
+  /* the full Page view: a click in the margin around the page, or Page setup… from the Ambre menu or the palette */
+  docPanel:()=>sec("Page",APP.prose.pageBody(true))
    +sec("Default styles",row("Body",field("Noto Serif 14.5 ▾"))+row("Headings",field("Noto Sans 600 ▾")))
  },
  trame:{
@@ -512,12 +562,13 @@ const APP={
   views:[["grid","grid","Gridlines"],["heads","table","Headers"]],
   selTitle:"Cells",selCtx:"B2:D5 · 12 cells",docTitle:"Cell B2",docCtx:"sheet “Expenses”",
   /* study 6.2: one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
-  sheetPanel:range=>sec("Number",row("Format",field("Number ▾"))+row("Decimals",`<div class="chips"><span class="chip">Fewer</span><span class="chip">More</span></div>`))
-   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+row("Borders",`<div class="chips">${chipBtn("bordout")}${chipBtn("bordall")}<span class="chip">More ▾</span></div>`)+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}<span class="chip">${ic("wrap")} Wrap</span></div>`)+row("Merge",`<div class="chips"><span class="chip"${range?"":' style="opacity:.45" title="A lone cell has nothing to merge"'}>${ic("merge")} Merge cells</span></div>`))
+  /* ruling of 2026-12-03 (study 6.6): the Sheets pattern € % .0 .00 then one text dropdown of every format */
+  sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
+   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec("Rows and columns",acts(["rowup","rowdn","colins","colins2","rowdel","coldel"]),true)
    +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
    +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
-   +sec("Print",row("Paper",field("A4 ▾"))+row("Orientation",`<div class="chips"><span class="chip on">Portrait</span><span class="chip">Landscape</span></div>`)+row("Margins",field("Normal ▾")),true),
+   +sec("Print",row("Paper",field("A4 ▾"))+row("Orientation",segIcons("Orientation",["portrait","landscape"],"portrait"))+row("Margins",field("Normal ▾")),true),
   selPanel:()=>APP.trame.sheetPanel(true),
   docPanel:()=>APP.trame.sheetPanel(false)
  },
@@ -532,29 +583,48 @@ const APP={
   selPanel:()=>sec("Appearance",row("Fill",`<div class="chips"><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#fff3a8"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Stroke",`<div class="grid2">${field("2 px")}${field(`<span class="sw" style="background:#b4530b;width:16px;height:16px"></span>▾`)}</div>`)+row("Corners",field("10 px"))+row("Opacity",field("100 %")))
    +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
    +(S.multi?sec("Align",row("Horizontal",segIcons("Align horizontally",["al","ac","ar"]))+row("Vertical",segIcons("Align vertically",["at","am","ab"]))+row("Distribute",segIcons("Distribute",["dh","dv"]))):"")
-   +sec("Arrange",acts(S.multi?["dup","del","front","back","group","lock"]:["dup","del","front","back","lock"]),true)
+   /* ruling of 2026-12-03: the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
+   +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
    +(S.multi?"":sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true)),
-  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field("Dots · 20 px ▾"))+row("Snap",field("Off ▾")))
+  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`))+row("Snap",field("Off ▾")))
    +sec("Frames",`<button class="act">${ic("square")}Customer journey<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">5 items</span></button><button class="act">${ic("square")}Loose ideas<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">9 items</span></button>`)
  }
 };
 /* the head of the panel: a multiple selection of Toile names its count */
 const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
+/* ruling of 2026-12-03: a Prose caret, alone or on a suggestion, shows the formatting; the document panel needs nothing in focus */
+const atCaret=A=>!S.sel&&(S.caret||S.sug)&&!!A.caretPanel;
+/* Page setup… shows the full Page view while the caret keeps its place; typing or Escape ends it */
+const fmtPanel=A=>S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
+const headT=A=>S.pageView?A.docTitle:S.sel?selT(A):atCaret(A)?A.caretTitle:A.docTitle;
+const headC=A=>S.pageView?"page setup · the caret keeps its place":S.sel?selC(A):S.sug?A.sugCtx:atCaret(A)?A.caretCtx:A.docCtx;
 /* a section folds from its head; the default comes from the study, the user's choice is remembered */
-function sec(t,b,folded){const k=S.app+":"+t;const f=k in S.folds?S.folds[k]:!!folded;
+function sec(t,b,folded,key){const k=S.app+":"+(key||t);const f=k in S.folds?S.folds[k]:!!folded;
   return `<div class="sec${f?" folded":""}"><button class="sec-h" data-act="fold" data-sec="${k}" data-def="${folded?1:0}" aria-expanded="${!f}"><h4>${t}</h4>${ic("chev")}</button><div class="sec-b">${b}</div></div>`}
 function row(l,v){return `<div class="row"><span>${l}</span>${v}</div>`}
 function field(v){return `<div class="field">${v}</div>`}
 function mini(l,v){return `<div class="mini">${l}<div class="field">${v}</div></div>`}
 /* the panel and the context menu read the same entries: the panel is the one home */
-function acts(ids){return ids.map(id=>{const c=CMD[id];return `<button class="act">${ic(c.icon)}${c.name}${kbdHTML(c.chord)}</button>`;}).join("")}
+/* ruling of 2026-12-03: an action row is text, with no decorative icon (rule 4, study 6.6); the chord stays in view */
+function acts(ids){return ids.map(id=>{const c=CMD[id];return `<button class="act" ${tipAttrs(id)}>${c.name}${kbdHTML(c.chord)}</button>`;}).join("")}
+/* the borders of Trame: one icon button opens the grid of eight, then a colour and a style (rules 1 and 2) */
+function bordersRow(){
+  const grid=S.pop==="borders"?`<div class="ppop" role="menu" aria-label="Borders"><div class="bgrid">${["bordall","bordin","bordout","bordclr","bordt","bordb","bordl","bordr"].map(id=>iconBtn(id,"",'role="menuitem"')).join("")}</div></div>`:"";
+  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${ddb("bordcolor",`<span class="sw" style="background:var(--ink);width:14px;height:14px"></span>`)}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}`);
+}
+/* Merge: an icon-only split button; a click merges, the arrow offers the three variants in text (rule 4) */
+function mergeRow(range){
+  const off=range?"":" disabled";
+  const menu=S.pop==="merge"?`<div class="ppop" role="menu" aria-label="Merge options" style="right:0">${["mergeh","mergev","unmerge"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${CMD[id].name}</button>`).join("")}</div>`:"";
+  return row("Merge",`<div class="split"${range?"":' title="A lone cell has nothing to merge"'}>${iconBtn("merge","",off)}<button ${tipAttrs("mergeopts")} aria-haspopup="menu" data-act="pop" data-pop="merge" aria-expanded="${S.pop==="merge"}"${off}><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button></div>${menu}`);
+}
 const CLIP=["cut","copy","paste"];
 
 /* ---------- commands for the palette ----------
    one list per application: the commands its registry table declares, in the order of the table (CHROME-008),
    then the rows of the shell, the same in the three applications (ruling of 2026-12-02) */
 const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
-const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pimage","ptable","comment","cut","copy","paste"],
+const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste"],
  trame:["bold","italic","merge","sort","sortd","filter","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment"]};
 const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
@@ -581,6 +651,7 @@ function fileMenu(pos){
     <button class="it">${ic("plus")}New document<span class="sub">▸</span></button>
     <button class="it">${ic("up")}Import…<span class="kbd">Ctrl O</span></button>
     <div style="position:relative"><button class="it" data-act="export-sub" aria-haspopup="menu" aria-expanded="${S.sub==="export"}">${ic("down")}Export<span class="sub">▸</span></button>${S.sub==="export"&&S.dev!=="phone"?exportMenu():""}</div>
+    ${S.app==="prose"?`<button class="it" data-act="pagesetup">${ic("sliders")}Page setup…</button>`:""}
     <button class="it">${ic("print")}Print<span class="kbd">Ctrl P</span></button>
     <button class="it">${ic("history")}Version history</button>
     <button class="it">${ic("rename")}Rename<span class="kbd">F2</span></button><hr>
@@ -621,7 +692,7 @@ function proseCanvas(phone){
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
     <h2>Meeting of 12 December</h2>
     <p>Dear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
-    <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.sel||S.sug?"":`<span class="caret"></span>`}</p>
+    <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
     ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee</p>`}
   </div></div>`;
 }
@@ -660,9 +731,9 @@ const canvas=(phone)=>({prose:proseCanvas,trame:trameCanvas,toile:toileCanvas})[
 /* ---------- desktop ---------- */
 function desktop(){
   const A=APP[S.app];
-  const panelBody=S.sel?A.selPanel():A.docPanel();
+  const panelBody=fmtPanel(A);
   const panel=S.panel?`<aside class="panel" ${roleAttr("doc",S.sel?"Context panel · the selection":"Context panel · no selection")}>
-      <div class="panel-head"><h3>${S.sel?selT(A):A.docTitle}<br><span class="ctx">${S.sel?selC(A):S.sug?A.sugCtx:A.docCtx}</span></h3>
+      <div class="panel-head"><h3>${headT(A)}<br><span class="ctx">${headC(A)}</span></h3>
       ${iconBtn("panel","icobtn",'data-act="panel"')}</div>
       <div class="panel-body">${panelBody}</div></aside>`
     :`<aside class="panel closed" ${roleAttr("doc","Context panel · collapsed")}><div class="rail">${iconBtn("panelopen","icobtn",'data-act="panel"')}
@@ -700,11 +771,11 @@ function desktop(){
 function phone(){
   const A=APP[S.app];
   let bottom="", overlay="";
-  const proseEditing=S.app==="prose"&&S.sel;
+  const proseEditing=S.app==="prose"&&(S.sel||S.caret||S.sug);
   if(S.phoneSheet==="format"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:62%"><div class="grab"></div>
-      <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="sh-body">${A.selPanel()}</div></div>`;
+      <div class="sh-head"><b>${headT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${headC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
+      <div class="sh-body">${S.sel?A.selPanel():fmtPanel(A)}</div></div>`;
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
       <div class="sh-head"><b>${A.docTitle}</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -733,7 +804,7 @@ function phone(){
       <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("showall","icobtn",'data-act="sheet-format"')}</div>
       <div class="quick">${A.near.filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
   }
-  const showFab=!S.sel&&!S.phoneSheet;
+  const showFab=!S.sel&&!proseEditing&&!S.phoneSheet;
   const lpHint=S.app!=="prose"&&S.sel&&!S.phoneSheet?`<button class="lp-hint" data-act="sheet-ctx" title="Simulates a long press on the selection"><span class="dot2"></span>Long press on the ${S.app==="trame"?"cell":"shape"}: context menu</button>`:"";
   const proseNote=S.app==="prose"&&S.sel&&S.phoneSheet!=="format"?`<span class="pnote">On text, the system menu carries cut, copy and paste: Ambre draws no context menu there.</span>`:"";
   return `<div class="phone-frame${S.roles?" roles":""}" id="mock">
@@ -741,7 +812,7 @@ function phone(){
     <div class="ptop">
       <span class="anchor"><button class="logo" data-menu="file" aria-expanded="${S.menu==="file"}" ${tipAttrs("ambre")} ${roleAttr("file","Ambre menu")}><span class="mark"></span>${ic("chev")}</button>${S.menu==="file"?fileMenu("top:calc(100% + 6px);left:0"):""}</span>
       <span class="docname">${S.docName[S.app]}</span>
-      ${S.sel?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
+      ${S.sel||proseEditing?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
       <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AL</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
     </div>
     <div class="pcontent">${canvas(true)}${lpHint}${proseNote}
@@ -777,11 +848,16 @@ function render(){
   if(S.app!=="prose")S.sug=false;
   if(S.sel)S.sug=false;
   if(S.app!=="toile"||!S.sel)S.multi=false;
+  if(S.app!=="prose"||S.sel||S.sug)S.caret=false;
+  if(S.app!=="prose")S.pageView=false;
+  /* Prose: "None" is nothing in focus, now reached by a click in the margin around the page */
+  document.querySelector('#seg-sel button[data-v="0"]').textContent=S.app==="prose"?"Margin click":"None";
   for(const [id,key] of [["seg-app","app"],["seg-dev","dev"],["seg-sel","sel"]]){
-    document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(String(key==="sel"?(S.multi?"multi":S.sel?1:S.sug?"sug":0):S[key])===b.dataset.v)));
+    document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(String(key==="sel"?(S.multi?"multi":S.sel?1:S.sug?"sug":S.caret?"caret":0):S[key])===b.dataset.v)));
   }
   document.querySelector('#seg-sel button[data-v="sug"]').hidden=S.app!=="prose";
   document.querySelector('#seg-sel button[data-v="multi"]').hidden=S.app!=="toile";
+  document.querySelector('#seg-sel button[data-v="caret"]').hidden=S.app!=="prose";
   if(S.menu!=="file")S.sub=null;
   const mv=S.sub==="export"||S.phoneSheet==="export"?"file-export":S.menu==="file"?"file":"none";
   document.querySelectorAll("#seg-menu button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===mv)));
@@ -789,10 +865,11 @@ function render(){
   stage.className="stage"+(S.dev==="phone"?" phone":"");
   stage.innerHTML=S.dev==="phone"?phone():desktop();
   placeCtx();
+  if(S.focusPage){S.focusPage=false;const f=stage.querySelector("[data-pagefirst]");if(f)f.focus();}
   if(S.palette){const q=document.getElementById("palq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
   save();
 }
-function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.menu=null;S.ctx=null;S.phoneSheet=null;render();});}
+function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();});}
 /* keep the open context menu inside the mock: flip left or up like a native menu */
 function placeCtx(){
   if(!S.ctx||S.dev!=="desktop")return;
@@ -816,11 +893,15 @@ function openCtxAtSelection(){
   const r=h.getBoundingClientRect();
   openCtx(r.right-mr.left+10,Math.max(8,r.top-mr.top),r.bottom-mr.top,r.left-mr.left-10);
 }
+/* Page setup…: opens the panel, or the sheet on a phone, on the full Page view; focus goes to the first page control; the caret stays */
+function pageSetup(){S.menu=null;S.sub=null;S.palette=false;S.pageView=true;S.focusPage=true;
+  if(S.dev==="phone")S.phoneSheet="doc";else S.panel=true;
+  if(!S.sel&&!S.sug)S.caret=true;render();}
 function runCtx(label,clip){
   S.ctx=null;S.phoneSheet=null;render();
   flash(clip?`“${label}”: the clipboard, the one home the context menu owns.`:`“${label}” run from the context menu. Its home: the context panel.`);
 }
-seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.kb=true;});
+seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.caret=v==="caret";S.kb=true;});
 document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
   S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.menu=null;
   if(v==="file")S.menu="file";
@@ -835,11 +916,15 @@ stage.addEventListener("click",e=>{
   if(ci){if(!ci.disabled)runCtx(CMD[ci.dataset.ctx].name,!!ci.dataset.clip);return;}
   if(S.ctx){if(!t.closest(".ctxmenu")){S.ctx=null;render();}return;}
   if(t.closest(".palette")&&!t.closest("[data-act]")) return;
+  /* a popover of the panel: a choice in it, or a click elsewhere, closes it */
+  if(S.pop&&!t.closest('[data-act="pop"]')){if(t.closest(".ppop")&&!t.closest(".ppop button"))return;S.pop=null;render();return;}
   const zb=t.closest("[data-zoom]"); if(zb){S.zoom[S.app]=+zb.dataset.zoom;S.menu=null;render();return;}
   const a=t.closest("[data-act]");
   if(a){const act=a.dataset.act;
     if(act==="export-sub"){if(S.dev==="phone"){S.menu=null;S.phoneSheet="export";}else S.sub=S.sub?null:"export";render();return;}
     if(act==="closepal"&&t.closest(".palette"))return;
+    if(act==="pagesetup"){pageSetup();return;}
+    if(act==="pop"){S.pop=S.pop===a.dataset.pop?null:a.dataset.pop;render();return;}
     if(act==="fold"){const k=a.dataset.sec;const cur=k in S.folds?S.folds[k]:a.dataset.def==="1";S.folds[k]=!cur;render();return;}
     if(act==="panel")S.panel=!S.panel;
     else if(act==="palette"){S.palette=true;S.q="";S.hl=0;S.menu=null;}
@@ -852,7 +937,7 @@ stage.addEventListener("click",e=>{
     else if(act==="sheet-doc")S.phoneSheet="doc";
     else if(act==="sheet-tools")S.phoneSheet="tools";
     else if(act==="sheet-ctx")S.phoneSheet="ctx";
-    else if(act==="closesheet"){S.phoneSheet=null;if(S.app==="prose"&&S.sel)S.kb=true;}
+    else if(act==="closesheet"){S.phoneSheet=null;S.pageView=false;if(S.app==="prose"&&S.sel)S.kb=true;}
     else if(act==="kb")S.kb=!S.kb;
     else if(act==="mode")S.mode=S.mode==="sug"?"edit":"sug";
     if(act!=="theme")S.menu=null; else S.menu=null;
@@ -865,6 +950,9 @@ stage.addEventListener("click",e=>{
   if(S.menu){S.menu=null;render();return;}
   if(t.closest(".float,.panel,.sheetp,.acc,.status,.topbar,.ptop,.formula"))return;
   if(t.closest("[data-hit]")){if(!S.sel){S.sel=true;S.kb=true;render();}return;}
+  /* Prose: a click in the page puts the caret there (ruling of 2026-12-03); a click beside the page leaves nothing in focus */
+  if(S.app==="prose"&&t.closest(".page")){if(S.sel||!S.caret||S.pageView){S.sel=false;S.sug=false;S.caret=true;S.pageView=false;S.kb=true;render();}return;}
+  if(S.app==="prose"&&t.closest("[data-bg]")&&(S.caret||S.sug||S.pageView)){S.caret=false;S.sug=false;S.sel=false;S.pageView=false;render();return;}
   if(t.closest("[data-bg]")){if(S.sel){S.sel=false;S.phoneSheet=null;render();}}
 });
 /* right-click on the content opens the menu at the pointer */
@@ -894,10 +982,12 @@ stage.addEventListener("input",e=>{
 document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();S.palette=!S.palette;S.q="";S.hl=0;S.menu=null;render();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==="."){e.preventDefault();S.panel=!S.panel;render();return;}
-  if(e.key==="Escape"){if(S.palette||S.menu||S.ctx||S.phoneSheet){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;render();}return;}
+  if(e.key==="Escape"){if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();}return;}
+  /* typing returns to the text: the panel shows Text and Paragraph again */
+  if(S.pageView&&!S.palette&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.("input,[contenteditable]")){S.pageView=false;render();return;}
   if(((e.shiftKey&&e.key==="F10")||e.key==="ContextMenu")&&!S.palette&&!e.target.closest?.("[contenteditable],input")){e.preventDefault();openCtxAtSelection();return;}
   if(S.palette&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();const n=paletteList().length;if(!n)return;S.hl=(S.hl+(e.key==="ArrowDown"?1:n-1))%n;stage.querySelectorAll(".palette li").forEach((li,k)=>li.classList.toggle("hl",k===S.hl));return;}
-  if(S.palette&&e.key==="Enter"){const c=paletteList()[S.hl];S.palette=false;render();if(c)flash(`“${c.name}” run. Outside the palette, it lives in: ${c.home}.`);return;}
+  if(S.palette&&e.key==="Enter"){const c=paletteList()[S.hl];S.palette=false;if(c&&c.id==="pagesetup"){pageSetup();return;}render();if(c)flash(`“${c.name}” run. Outside the palette, it lives in: ${c.home}.`);return;}
   if((e.ctrlKey||e.metaKey)&&!S.palette&&(e.key==="="||e.key==="+"||e.key==="-"||e.key==="0")&&!e.target.closest?.("[contenteditable]")){
     e.preventDefault();const [lo,hi]=RANGE[S.app];const stops=LADDER.filter(v=>v>=lo&&v<=hi);const z=S.zoom[S.app];
     if(e.key==="0")S.zoom[S.app]=100;else if(e.key==="-")S.zoom[S.app]=[...stops].reverse().find(v=>v<z)??lo;else S.zoom[S.app]=stops.find(v=>v>z)??hi;render();}
