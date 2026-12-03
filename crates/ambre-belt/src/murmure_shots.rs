@@ -269,9 +269,10 @@ pub(crate) mod tests {
         }
 
         /// The portrait as one picture of a YUV4MPEG2 file, 4:2:0 in the BT.601 studio range,
-        /// which Chrome loops as its fake camera.
+        /// which Chrome loops as its fake camera. At 640 by 360, eleven cameras still leave the
+        /// session container the time to answer each gesture of the seed.
         fn y4m(self) -> Vec<u8> {
-            let (w, h) = (1280u32, 720u32);
+            let (w, h) = (640u32, 360u32);
             let pixel = |x: u32, y: u32| {
                 self.at(
                     f64::from(x) + 0.5,
@@ -1150,7 +1151,7 @@ pub(crate) mod tests {
             if filled {
                 // The stop reaches the SFU behind the last picture, then each receiver.
                 tokio::time::sleep(Duration::from_millis(3000)).await;
-                let stem = "share-stopped-desktop-light";
+                let stem = "share-stopped-desktop";
                 let name = format!("{stem}.app.png");
                 std::fs::write(dir.join(&name), capture(&me.browser, None).await)
                     .expect("the shot of the stop written");
@@ -1215,8 +1216,8 @@ pub(crate) mod tests {
                 // another application` Story (`ambre-roadmap.md` V1). The bubble floats over
                 // another channel instead, with Ines sharing, as the mockup's faces show.
                 band_call(c).await;
-                ines_shares(c).await;
                 open(me, "general").await;
+                ines_shares(c).await;
                 Some("bubble-over-a-channel")
             }
             "present" => {
