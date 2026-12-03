@@ -27,7 +27,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-608` | `OBS` | Before the browser grants the microphone, the device panel MUST show the default microphone alone, and say that the names show once the microphone is allowed. | this spec section 3, the devices | `ambre_murmure::ui::call_devices::tests::before_the_grant_the_panel_shows_the_default_microphone_alone_and_says_why`; `ambre_belt::murmure::tests::a_member_changes_its_microphone_during_a_call_with_no_gap` -- browser tier, under Chrome and under Firefox: a list with no name shows the default microphone alone, and the hint | none | verified |
 | `MURMURE-609` | `OBS` | The device panel MUST offer a choice of speaker only where the browser routes the audio of a call to a chosen output. | this spec section 3, the devices; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-082`) | `ambre_murmure::ui::call_devices::tests::the_panel_lists_each_named_device_after_the_default_one` -- no element that routes, or no output by its identifier, offers no speaker; `ambre_belt::murmure::tests::a_chosen_speaker_plays_every_slot_and_gives_way_when_it_goes` -- browser tier: Chrome offers the speakers it lists, and Firefox, which lists none, offers no choice | none | verified |
 | `MURMURE-610` | `OBS` | While a call uses the default device in place of a chosen one that went away, the header MUST say so. | this spec section 3, the devices; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-081`, `CALL-083`) | `ambre_belt::murmure::tests::a_member_changes_its_microphone_during_a_call_with_no_gap` -- browser tier, under Chrome and under Firefox: a status reads that the call sends the default microphone; `ambre_belt::murmure::tests::a_chosen_speaker_plays_every_slot_and_gives_way_when_it_goes` -- browser tier, under Chrome: a status reads that the call plays on the default speaker | none | verified |
-| `MURMURE-611` | `INV` | Each control of the device panel MUST carry an accessible name and take the keyboard focus. | this spec section 3, the devices; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_device_controls_name_themselves_and_take_the_focus` -- wasm tier: the devices control is a button with its name and its open state, and the choice of microphone is a select its label names, and each takes the focus | none | verified |
+| `MURMURE-611` | `INV` | Each control of the device panel MUST carry an accessible name and take the keyboard focus. | this spec section 3, the devices; `1-Foundations/ambre-spec-accessibility.md section 2` (`CHROME-022`) | `ambre_app::shell::murmure_regions::the_device_controls_name_themselves_and_take_the_focus` -- wasm tier: each chevron of the devices is a button with its name and its open state, and the choice of microphone is a select its label names, and each takes the focus | none | verified |
+| `MURMURE-845` | `OBS` | During a call, a chevron beside mute and a chevron beside the camera MUST open the device panel, in the header of the channel of the call and in the call bubble, and the header MUST offer no other control of the devices. | this spec section 3, the devices; `MURMURE-603` | `ambre_app::shell::murmure_regions::the_device_controls_name_themselves_and_take_the_focus` -- wasm tier: out of a call the header offers no control of the devices, in a call the pill reads mute, its chevron, the camera, its chevron, and each chevron opens and closes the panel; `ambre_app::shell::murmure_regions::the_bubble_draws_the_faces_and_the_controls_of_the_mockup` -- wasm tier: each chevron follows its control in the bubble, and the bubble holds the panel it opens | none | verified |
+| `MURMURE-846` | `OBS` | Settings MUST offer the choice of microphone and of speaker of the device panel, in a call and out of one. | this spec section 3, the devices; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_holds_the_devices_of_a_call` -- wasm tier: the dialog holds a select of the microphone that its label names; `ambre_belt::murmure::tests::a_chosen_speaker_plays_every_slot_and_gives_way_when_it_goes` -- browser tier, under Chrome: out of the call, Bob picks the speaker in Settings and the call plays on it | none | verified |
 | `MURMURE-614` | `OBS` | During a call, the device panel MUST offer a volume for each other participant of the call, named by its member. | this spec section 3, the volumes; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-086`) | `ambre_belt::murmure::tests::a_participant_turned_down_stays_silent_from_slot_to_slot` -- browser tier, under Chrome and under Firefox: during the call, Ada's panel offers a volume named for Bob and one for Carol; `ambre_murmure::ui::call_volumes::tests::a_read_only_volume_offers_no_volume_for_a_participant` -- a volume read back unchanged offers the volumes | none | verified |
 | `MURMURE-615` | `OBS` | Where the browser cannot set the volume of an audio element, the device panel MUST offer no volume for a participant. | this spec section 3, the volumes; `1-Foundations/ambre-spec-call-media.md section 3` | `ambre_murmure::ui::call_volumes::tests::a_read_only_volume_offers_no_volume_for_a_participant`; `ambre_belt::murmure::tests::a_participant_turned_down_stays_silent_from_slot_to_slot` -- browser tier, under Chrome and under Firefox: once an element keeps its own volume, the panel offers the gain and no volume | none | verified |
 | `MURMURE-616` | `OBS` | During a call, the device panel MUST offer the gain of the microphone, a return to the automatic gain, and a meter of the level the microphone sends. | this spec section 3, the volumes; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-088`) | `ambre_belt::murmure::tests::a_gain_set_by_hand_scales_the_sound_at_one_rate` -- browser tier, under Chrome and under Firefox: the panel offers the gain and its automatic return, and its meter reads the microphone; `ambre_murmure::ui::call_volumes::tests::the_meter_shows_the_root_mean_square_of_a_window` | none | verified |
@@ -220,6 +222,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-815` | `OBS` | Past one page, the band and the fill grid MUST show a round arrow at each side they turn to, and at their foot a dot per page, the page shown in the accent, beside the rank of the participants of the page among all of them. | this spec section 3, the look of a call; `MURMURE-654` | `ambre_murmure::ui::call_videos::tests::the_pages_show_round_arrows_and_dots_with_the_rank_of_the_page` | none | verified |
 | `MURMURE-816` | `OBS` | In the scene, the screen MUST sit in a rounded frame, with a chip at the left of its foot that names whose screen it is by the first word of the name of the member. | this spec section 3, the look of a call; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_scene_frames_the_screen_and_names_whose_it_is`; `ambre_murmure::ui::call_videos::tests::a_shared_screen_and_the_banner_name_the_member_by_the_first_word` | none | verified |
 | `MURMURE-817` | `OBS` | On a desktop, the strip of the scene MUST be 176 pixels wide at the right of the screen, its tiles of one size down its height, the own tile last. | this spec section 3, the look of a call; `MURMURE-652`; `MURMURE-687` | `ambre_murmure::ui::call_videos::tests::the_strip_of_the_scene_takes_its_tiles_down_its_height` | none | verified |
+| `MURMURE-843` | `OBS` | The picture of a face MUST cover its tile with its aspect kept, and a shared screen MUST show whole inside its frame. | this spec section 3, the look of a call; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`) | `ambre_murmure::ui::call_videos::tests::a_face_covers_its_tile_and_a_screen_shows_whole` -- each tile draws its face under `Fit::Cover` and the screen under `Fit::Contain`; `ambre_canvas::video::tests::a_face_covers_its_tile_and_shows_its_centre` -- the cover samples the centre part of the picture that fills the box; `ambre_canvas::video::tests::a_picture_keeps_its_aspect_inside_its_tile` -- the contain keeps the whole picture | none | verified |
 
 ### 1.19 The call on a phone
 
@@ -242,7 +245,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 120 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 123 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -426,10 +429,15 @@ audio until a gesture keeps the tone silent, and the alert still shows.
 is an update of the channel, at its instant. The cue travels sealed inside it. A page that declines
 and does not hold the channel asks for its documents, as a read does (`MURMURE-647`).
 
-**The devices.** The devices control sits beside the call controls of the header, in a call and
-out of one. It opens the device panel: a choice of microphone, and a choice of speaker where the
-browser can route the audio of a call (`MURMURE-609`). Out of a call, the panel is where the member
-sets the devices of the next call. Murmure has no settings screen, so the panel is its setting.
+**The devices.** During a call, a chevron sits beside mute and another beside the camera. Both
+show in the header of the channel of the call and in the call bubble. Each opens the device panel,
+and the header offers no other control of the devices (`MURMURE-845`). The panel offers a choice of
+microphone, and a choice of speaker where the browser can route the audio of a call
+(`MURMURE-609`).
+
+Out of a call, Settings holds the same two choices, where the member sets the
+devices of the next call (`MURMURE-846`). Settings shows them, and still writes them to this
+browser alone (`MURMURE-613`).
 
 | The browser lists | The panel shows |
 |---|---|
@@ -648,14 +656,20 @@ lies on a stage, a ground of its own token, a shade apart from the sunken ground
 | fill grid | cells of one size that fill the region, the last row from its left, the own tile on the strong line (`MURMURE-814`) |
 | pages | a round arrow at each side, and dots at the foot beside `1-9 of 20` (`MURMURE-815`) |
 | scene | the screen in a rounded frame, a chip that names whose screen it is, and a strip 176 pixels wide (`MURMURE-816`, `MURMURE-817`) |
+| fill of a picture | a face covers its tile and shows its centre part; a shared screen shows whole inside its frame (`MURMURE-843`) |
 
 The render runtime draws each picture over the ground of its tile. The chips, the marks and the
 rings paint after the pictures, so a picture hides none of them (`MURMURE-809`).
 
+A face covers its tile, so a tile of the grid shows no margin around a picture of another aspect.
+Its edges hold nothing the call needs. A shared screen shows whole, since its every edge may hold a
+word: its frame keeps a margin on the free axis (`MURMURE-843`). The mini video of the bubble
+follows the same rule.
+
 The header holds the controls of a call on one pill (`MURMURE-813`). It reads the time since the
 call started beside a live dot. Mute, the camera, the share, the fill and the people with their
-count follow. A red `Leave` ends it, and hangs up as the hang up of the bubble does. The pages and
-the devices stay beside the pill.
+count follow. A chevron of the devices follows mute and the camera (`MURMURE-845`). A red
+`Leave` ends it, and hangs up as the hang up of the bubble does. The pages stay beside the pill.
 
 **The call on a phone.** Under the phone width the call follows the phone view of the calls
 mockup. A page holds three faces in a row, the width of the phone (`MURMURE-829`).
@@ -776,7 +790,8 @@ sync, under its own key (`MURMURE-709`).
 | mute, during a call | the others hear silence from the member, until a second press |
 | hang up, during a call | the member leaves the call |
 | a refused microphone | the header shows why the call did not start |
-| the devices control in the header | the device panel opens |
+| a chevron beside mute or the camera, in the header or the bubble | the device panel opens, and a second press closes it |
+| the call devices of Settings | the choice of microphone and of speaker, out of a call too |
 | a device chosen in the panel | the next call opens it, and a call in progress moves to it |
 | a chosen device that goes away | the call goes on with the default one, and the header says so |
 | a volume or the gain set in the panel | the call plays or sends at it, and the next call keeps it |

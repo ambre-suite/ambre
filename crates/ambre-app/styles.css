@@ -1112,7 +1112,10 @@ body {
     border-right: 1px solid var(--border);
 }
 
+/* A phone shows the sidebar as a view of its own, so it folds nothing and
+   lays out no fold control (MURMURE-161). A wider window restores both. */
 .ambre-sidebar-fold {
+    display: none;
     align-self: flex-end;
     flex: 0 0 auto;
     width: var(--control-sm);
@@ -1137,11 +1140,12 @@ body {
     overflow: auto;
 }
 
-/* A folded sidebar holds the unfold control alone, at every width: on a wide
-   window its strip would only show the body cut. */
+/* A folded sidebar holds the unfold control alone: its strip would only
+   show the body cut. A phone restores the body below (MURMURE-161). */
 .ambre-sidebar[data-expanded="false"] > .ambre-sidebar-body {
     display: none;
 }
+
 
 /* The top of the Murmure sidebar (the Murmure layout spec, the look of the
    sidebar): the switcher with the mark of the space shown, its list of spaces,
@@ -1157,6 +1161,7 @@ body {
 .murmure-entry-icon,
 .murmure-shortcut-icon,
 .murmure-i-plus,
+.murmure-i-users,
 .murmure-space-tick,
 .murmure-toggle-icon,
 .murmure-i-link,
@@ -1186,6 +1191,7 @@ body {
 .murmure-entry-icon[data-kind="private"] { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E"); }
 .murmure-new-channel-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
 .murmure-space-invite-toggle .murmure-toggle-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6'/%3E%3C/svg%3E"); }
+.murmure-i-users { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6'/%3E%3C/svg%3E"); }
 
 .murmure-shortcut-threads .murmure-shortcut-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v10h-7l-5 4v-4H4z'/%3E%3C/svg%3E"); }
 .murmure-shortcut-unread .murmure-shortcut-icon { --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13h5l1.5 3h5l1.5-3h5M5 5h14l2 8v6H3v-6z'/%3E%3C/svg%3E"); }
@@ -1301,6 +1307,7 @@ body {
 }
 
 .murmure-space-row,
+.murmure-space-invite-item,
 .murmure-new-space-toggle {
     display: flex;
     align-items: center;
@@ -1320,8 +1327,10 @@ body {
 }
 
 .murmure-space-row:hover,
+.murmure-space-invite-item:hover,
 .murmure-new-space-toggle:hover,
 .murmure-space-row:focus-visible,
+.murmure-space-invite-item:focus-visible,
 .murmure-new-space-toggle:focus-visible {
     background: var(--surface-2);
 }
@@ -1370,10 +1379,6 @@ body {
 .murmure-space {
     display: grid;
     gap: 1px;
-}
-
-.murmure-space-actions {
-    padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
 .murmure-new-channel-toggle,
@@ -1878,8 +1883,89 @@ body {
    (`MURMURE-758`): a button across the sidebar, its chevron turned while
    folded, the count of what it hides at its end. */
 .murmure-section-head {
+    position: relative;
     margin: 0;
     font: inherit;
+}
+
+/* The `+` of a category head, which creates a channel (MURMURE-847). It
+   shows while the pointer rests on the head, under the focus, and while its
+   form is open; a screen with no hover shows it always. */
+.murmure-section-add {
+    position: absolute;
+    right: var(--space-3);
+    bottom: var(--space-1);
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-faint);
+    cursor: pointer;
+    opacity: 0;
+}
+
+.murmure-section-add .murmure-i-plus {
+    width: 14px;
+    height: 14px;
+}
+
+.murmure-section-head:hover .murmure-section-add,
+.murmure-section-add:focus-visible,
+.murmure-section-add[aria-expanded="true"] {
+    opacity: 1;
+}
+
+.murmure-section-add:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+}
+
+@media (hover: none) {
+    .murmure-section-add {
+        opacity: 1;
+    }
+}
+
+/* The form of a `+` under its head, and the invite form under the switcher
+   (MURMURE-848). */
+.murmure-section-new-channel,
+.murmure-switch-invite {
+    display: flex;
+    gap: var(--space-2);
+    margin: var(--space-2) var(--space-4);
+}
+
+.murmure-section-new-channel input,
+.murmure-switch-invite input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.murmure-section-new-channel input:focus,
+.murmure-switch-invite input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.murmure-section-new-channel button[type="submit"],
+.murmure-switch-invite button[type="submit"] {
+    padding: var(--space-2) var(--space-6);
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    cursor: pointer;
 }
 
 .murmure-section-title {
@@ -2379,6 +2465,12 @@ body {
 
     .murmure-channel-header[data-pane="channel"] .murmure-back {
         display: inline-grid;
+    }
+
+    /* A phone shows the channel list as a view of its own, whole under a
+       fold the account keeps from a wider window (MURMURE-161). */
+    .ambre-sidebar[data-expanded="false"] > .ambre-sidebar-body {
+        display: block;
     }
 
     .murmure-channel-title {
@@ -5192,6 +5284,12 @@ body {
         overflow: hidden;
     }
 
+    /* The fold control shows at every width the sidebar sits beside the
+       channel (MURMURE-161). The fold follows the account (MURMURE-844). */
+    .ambre-sidebar-fold {
+        display: inline-block;
+    }
+
     .ambre-body[data-focus] > .ambre-sidebar[data-expanded="false"] > .ambre-sidebar-fold {
         align-self: center;
     }
@@ -6942,8 +7040,48 @@ body {
 }
 
 /* The pill keeps mute and hang up alone (`MURMURE-697`). */
-.murmure-float-wide {
+.murmure-float-wide,
+.murmure-float-controls .murmure-call-devices-microphone {
     display: none;
+}
+
+/* A chevron of the devices hugs the control it opens the panel of
+   (MURMURE-845): narrow, on no ground of its own. */
+.murmure-call .ambre-icon-button.murmure-call-devices,
+.murmure-float-controls .ambre-icon-button.murmure-call-devices {
+    width: 16px;
+    margin-left: calc(-1 * var(--space-2));
+    background: transparent;
+}
+
+.murmure-call-devices svg {
+    width: 12px;
+    height: 12px;
+}
+
+/* The bubble opens its device panel under its controls. */
+.murmure-call-float .murmure-call-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+}
+
+/* Settings holds the devices of a call, under the language (MURMURE-846). */
+.ambre-settings-devices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+}
+
+.ambre-settings-devices h3 {
+    margin: 0;
+    font-size: var(--font-small);
+    font-weight: 600;
 }
 
 /* The pill of a phone tints hang up darker on its green ground, as the
@@ -6970,6 +7108,10 @@ body {
     .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {
         border-color: var(--error);
         background: var(--error);
+    }
+
+    .murmure-float-controls .murmure-call-devices-microphone {
+        display: inline-grid;
     }
 }
 

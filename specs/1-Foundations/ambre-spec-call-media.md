@@ -683,7 +683,8 @@ one (`CALL-015`):
 4. Each paint of a region that shows the videos copies the picture of each live element into a
    GPU texture of its slot.
 5. The paint then draws each texture as a textured quad.
-6. The quad keeps the aspect of the picture inside the box the view gives it.
+6. The quad keeps the aspect of the picture. The view names how it fills its box: a face covers it
+   and shows its centre part, and a screen shows whole inside it.
 
 The copy runs inside the GPU device, so no picture crosses WebAssembly memory. The texture stays on
 the UI thread (`CANVAS-001`). A video is screen state, so no primitive of the drawing surface

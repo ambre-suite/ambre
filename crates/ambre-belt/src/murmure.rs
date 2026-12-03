@@ -1950,9 +1950,10 @@ pub(crate) mod tests {
     /// The length of the window that measures what a change of microphone conceals.
     const SPAN: std::time::Duration = std::time::Duration::from_secs(4);
 
-    /// Opens the device panel of the header, once it shows.
+    /// Opens the device panel of a call from the chevron beside mute, once it shows
+    /// (`MURMURE-845`).
     async fn open_devices(page: &Page) {
-        click_header(page, ".murmure-call-devices").await;
+        click_header(page, ".murmure-call-devices-microphone").await;
         page.browser
             .wait_for(
                 "the device panel",
@@ -1962,9 +1963,44 @@ pub(crate) mod tests {
             .await;
     }
 
-    /// Picks the entry `at` of the select `selector` of the device panel, and answers its text.
+    /// Opens the devices of Settings, out of a call, as a person does from the account menu
+    /// (`MURMURE-846`).
+    async fn open_settings_devices(page: &Page) {
+        page.browser
+            .wait_for(
+                "the devices of Settings",
+                "const b = document.querySelector('.ambre-account-menu .ambre-header-menu-button'); \
+                 if (!b) return false; \
+                 if (!document.querySelector('.ambre-settings-devices select')) { \
+                   if (b.getAttribute('aria-expanded') !== 'true') b.click(); \
+                   const item = document.querySelector('.ambre-menu-settings'); \
+                   if (item) item.click(); \
+                   return false; } \
+                 return true;",
+                STEP,
+            )
+            .await;
+    }
+
+    /// Closes the Settings dialog.
+    async fn close_settings(page: &Page) {
+        page.browser
+            .wait_for(
+                "the Settings dialog closed",
+                "const b = document.querySelector('.ambre-settings .ambre-dialog-actions button'); \
+                 if (b) b.click(); \
+                 return !document.querySelector('dialog.ambre-settings[open]');",
+                STEP,
+            )
+            .await;
+    }
+
+    /// Picks the entry `at` of the select `selector` of the device panel of the call, or of the
+    /// devices of Settings, and answers its text.
     async fn pick(page: &Page, selector: &str, at: usize) -> String {
-        let selector = Value::String(format!(".murmure-channel-header {selector}"));
+        let selector = Value::String(format!(
+            ".murmure-channel-header {selector}, .ambre-settings-devices {selector}"
+        ));
         page.browser
             .wait_for(
                 &format!("the entry {at} of {selector}"),
@@ -2066,12 +2102,12 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
-        open_devices(&ada_page).await;
+        open_settings_devices(&ada_page).await;
         let hidden = ada_page
             .browser
             .wait_for(
                 "the panel before the grant",
-                "const p = document.querySelector('.murmure-channel-header .murmure-call-panel'); \
+                "const p = document.querySelector('.ambre-settings-devices'); \
                  const s = p && p.querySelector('.murmure-call-microphone'); \
                  const h = p && p.querySelector('.murmure-call-hint'); \
                  if (!s || !h) return null; \
@@ -2087,7 +2123,7 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
-        click_header(&ada_page, ".murmure-call-devices").await;
+        close_settings(&ada_page).await;
 
         click_header(&ada_page, ".murmure-call-start").await;
         join_from_message(&bob_page).await;
@@ -2331,14 +2367,14 @@ pub(crate) mod tests {
         }
         let firefox = cfg!(feature = "firefox");
 
-        // Out of the call, the panel is where Bob sets the speaker of the next call.
+        // Out of the call, Settings is where Bob sets the speaker of the next call.
         let mut first = String::new();
         if !firefox {
-            open_devices(&bob_page).await;
+            open_settings_devices(&bob_page).await;
             let label = pick(&bob_page, ".murmure-call-speaker", 1).await;
             first = device_id(&bob_page, &label).await;
             assert!(!first.is_empty(), "no identifier for {label:?}");
-            click_header(&bob_page, ".murmure-call-devices").await;
+            close_settings(&bob_page).await;
         }
 
         click_header(&ada_page, ".murmure-call-start").await;
@@ -2897,7 +2933,7 @@ pub(crate) mod tests {
 
         // An element that keeps its own volume, as on iOS: the panel offers no volume, and
         // still offers the gain (`MURMURE-615`).
-        click_header(&ada_page, ".murmure-call-devices").await;
+        click_header(&ada_page, ".murmure-call-devices-microphone").await;
         ada_page
             .browser
             .script(

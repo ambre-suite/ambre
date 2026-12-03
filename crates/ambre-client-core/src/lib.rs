@@ -44,5 +44,6 @@ pub use locale::{
 };
 pub use settings::{
     BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, Setting, SettingChange,
-    SettingEntry, SettingValue, SettingWord, SettingsSection, ThemeChoice, UserSettings,
+    SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold, ThemeChoice,
+    UserSettings,
 };

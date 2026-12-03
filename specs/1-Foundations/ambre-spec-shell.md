@@ -139,7 +139,8 @@ other six documents of the DOM side.
 | `CHROME-243` | `OBS` | The end of the header MUST hold nothing but the avatars of the collaborators, the share button and the avatar menu. | this spec section 2, the header | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the end of the header holds the share button then the avatar menu, and the header holds no icon button of its own | none | verified |
 | `CHROME-244` | `OBS` | The share button MUST be the primary button of the header, with an icon and a label, and open the share dialog. | this spec section 2, the header | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, a press opens the share dialog, and a page with no document shows no share button | none | verified |
 | `CHROME-245` | `OBS` | The sync state MUST sit right after the name of the document in the header. | this spec section 2, the header; `CHROME-203` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the header reads the Ambre menu, the name, the sync state, the search field, then its end | none | verified |
-| `CHROME-257` | `OBS` | The sync state MUST mirror the link of the routed document, and on a Murmure page the link of each document it opened. | this spec section 2, the header; `CHROME-245` | `ambre_app::switchboard::tests::a_murmure_header_follows_the_link_of_any_opened_document` -- a Murmure page with no routed document follows each link change of a space and a channel; `ambre_app::switchboard::tests::the_header_follows_the_routed_document_alone` -- a document page ignores another document | none | verified |
+| `CHROME-257` | `OBS` | The sync state MUST mirror the link of the routed document, and on a Murmure page the link of each document it opened, which it shows as `CHROME-384` states. | this spec section 2, the header; `CHROME-245`; `CHROME-384` | `ambre_app::switchboard::tests::a_murmure_header_follows_the_link_of_any_opened_document` -- a Murmure page with no routed document follows each link change of a space and a channel; `ambre_app::switchboard::tests::the_header_follows_the_routed_document_alone` -- a document page ignores another document | none | verified |
+| `CHROME-384` | `OBS` | On a Murmure page, the header MUST show the sync state only while the link is down or the page syncs again. | this spec section 2, the header; `CHROME-257` | `ambre_app::shell::sync_badge::tests::a_murmure_badge_shows_offline_and_syncing_alone` -- wasm tier: a synced page shows no badge, `Offline` and `Syncing` show, and a page synced again hides it | none | verified |
 | `CHROME-258` | `OBS` | On a desktop, the open context panel MUST take 284 CSS pixels at a first boot, its border included. | this spec section 2, one frame; `CHROME-197` | `ambre_chrome::context_panel_ui::the_frame_takes_the_widths_of_the_mockup` -- wasm tier under the shell stylesheet, the box of the open frame | none | verified |
 | `CHROME-259` | `OBS` | On a desktop, the collapsed context panel MUST take 46 CSS pixels, its border included. | this spec section 2, one frame; `CHROME-191` | `ambre_chrome::context_panel_ui::the_frame_takes_the_widths_of_the_mockup` -- wasm tier under the shell stylesheet, the box of the folded frame | none | verified |
 | `CHROME-260` | `OBS` | The head of a section of the context panel MUST show its label alone, in capitals, with no icon. | this spec section 2, one frame; `CHROME-190` | `ambre_chrome::context_panel_ui::a_section_head_shows_its_label_alone_in_capitals` -- wasm tier under the shell stylesheet, no glyph and an 11 px uppercase label in each head | none | verified |
@@ -257,7 +258,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 197 `verified`, 8 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 198 `verified`, 8 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -337,7 +338,8 @@ header, in this order:
 
 1. the Ambre mark and its chevron, which open the Ambre menu (`CHROME-155`, `CHROME-262`);
 2. the name of the document, edited in place, then its sync state (`CHROME-203`, `CHROME-245`,
-   `CHROME-263`);
+   `CHROME-263`). A Murmure page shows its sync state only while the link is down or the page
+   syncs again. A message that sent already says so (`CHROME-384`);
 3. a search field in the centre, which runs the palette command (`CHROME-239`, `CHROME-265`);
 4. the avatars of the collaborators, the share button and the avatar menu (`CHROME-243`,
    `CHROME-264`).

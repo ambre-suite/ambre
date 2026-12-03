@@ -485,6 +485,13 @@ impl ChromeStatus {
         }
     }
 
+    /// Whether the page lacks its link or syncs again: the states a quiet header still shows
+    /// (`CHROME-384`).
+    #[cfg(target_arch = "wasm32")]
+    fn troubled(self) -> bool {
+        self.hydrating || !self.connected.is_connected()
+    }
+
     #[cfg(target_arch = "wasm32")]
     /// CSS modifier for the status dot colour (paired with `.dot` in styles.css).
     fn dot_class(self) -> &'static str {

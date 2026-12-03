@@ -22,7 +22,7 @@
 
 use std::cell::{Cell, RefCell};
 
-use ambre_canvas::video::Facing;
+use ambre_canvas::video::{Facing, Fit};
 use ambre_core::id::{Id, User};
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, FracMs, Instant, MeterLevel, OWN_SLOT, PageLoad, SCREEN_SLOT, TimeSpan};
@@ -159,10 +159,16 @@ fn mini_picture() -> Option<Picture> {
         screen: live.contains(&SCREEN_SLOT).then_some(SCREEN_SLOT),
         speaker,
     };
+    // The mini video covers its box with a face, and shows a screen whole (the Murmure calls spec, the look of a call).
     received.mini().map(|slot| Picture {
         slot,
         dest: on_canvas,
         facing: Facing::AsSent,
+        fit: if slot == SCREEN_SLOT {
+            Fit::Contain
+        } else {
+            Fit::Cover
+        },
     })
 }
 
@@ -196,7 +202,7 @@ pub(crate) fn paint_mini(surface: &mut ambre_canvas::WgpuSurface<'_>) {
         return;
     };
     ambre_draw::DrawSurface::fill_rect(surface, picture.dest, MINI_BACKDROP);
-    surface.draw_video(picture.slot, picture.dest, picture.facing);
+    surface.draw_video(picture.slot, picture.dest, picture.facing, picture.fit);
 }
 
 /// The phone width of the adaptive layout, in CSS pixels: the width the stylesheet switches at

@@ -50,7 +50,7 @@ pub use crate::ui::notices::{
 use ambre_core::Flag as _;
 
 mod spaces;
-pub use spaces::{SpaceActions, SpaceList, SpaceReady, SpaceScreen};
+pub use spaces::{SpaceList, SpaceReady, SpaceScreen};
 
 /// Surface a root the seek could not reach as a toast (the Murmure threads
 /// spec). A channel or a space that could not open is told the same way
@@ -1917,8 +1917,12 @@ pub fn ChannelList(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
     #[prop(optional, into)] in_call: Option<Signal<Option<Id<Channel>>>>,
+    /// Stamps a channel the `+` of a category head creates. With none, a head offers no `+`.
+    #[prop(optional)]
+    now: Option<Callback<(), Instant<Authored>>>,
 ) -> impl IntoView {
     let in_call = in_call.unwrap_or_else(|| Signal::stored(None));
+    let heads = relay.space_heads();
     let shown_space = relay.shown_space();
     let sections = Memo::new(move |_| {
         let space = shown_space.get();
@@ -1943,7 +1947,17 @@ pub fn ChannelList(
                 sections
                     .get()
                     .into_iter()
-                    .map(|section| section_view(relay, send, section, in_call))
+                    .map(|section| {
+                        // The `+` of a category head, for the owner and the editors of its space
+                        // (`MURMURE-847`).
+                        let adds = match section.section.group {
+                            SidebarGroup::Category { space, .. } => now.filter(|_| {
+                                heads.with(|h| h.iter().any(|head| head.space == space && head.is_admin()))
+                            }).map(|now| (space, now)),
+                            _ => None,
+                        };
+                        section_view(relay, send, section, in_call, adds)
+                    })
                     .collect_view()
             }}
         </nav>
@@ -2057,6 +2071,18 @@ const NEW_CHANNEL: PromptWords = PromptWords {
     submit: ambre_commands::words!("Create", "Cr\u{e9}er"),
 };
 
+/// The form the `+` of a category head opens (`MURMURE-847`).
+const SECTION_NEW_CHANNEL: PromptWords = PromptWords {
+    class: StaticKey::new("murmure-section-new-channel"),
+    ..NEW_CHANNEL
+};
+
+/// The form `Invite people` of the space switcher opens (`MURMURE-848`).
+const SWITCHER_INVITE: PromptWords = PromptWords {
+    class: StaticKey::new("murmure-switch-invite"),
+    ..INVITE_TO_SPACE
+};
+
 const INVITE_TO_SPACE: PromptWords = PromptWords {
     class: StaticKey::new("murmure-space-invite"),
     toggle: ambre_commands::words!("Invite people", "Inviter des personnes"),
@@ -2078,16 +2104,7 @@ fn PromptControl(
     on_submit: Callback<String, Option<LogicCommand>>,
 ) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
-    let text = RwSignal::new(String::new());
     let class = words.class.as_str();
-    let submit = move |ev: leptos::ev::SubmitEvent| {
-        ev.prevent_default();
-        if let Some(command) = on_submit.run(text.get_untracked()) {
-            send.run(command);
-            text.set(String::new());
-            open.set(ambre_chrome::Openness::Closed);
-        }
-    };
     view! {
         <button
             r#type="button"
@@ -2098,8 +2115,38 @@ fn PromptControl(
             <span class="murmure-toggle-icon" aria-hidden="true"></span>
             {ambre_commands::shown(&words.toggle)}
         </button>
+        <PromptForm words=words send=send on_submit=on_submit open=open />
+    }
+}
+
+/// The form of one field that a control opens, while `open` holds it open. A submit hands the
+/// words typed to `on_submit`, and sends the command it answers. A command sent closes the form
+/// and clears the field; no command keeps both. Escape closes it and sends nothing.
+#[component]
+fn PromptForm(
+    words: PromptWords,
+    send: Callback<LogicCommand>,
+    on_submit: Callback<String, Option<LogicCommand>>,
+    open: RwSignal<ambre_chrome::Openness>,
+) -> impl IntoView {
+    let text = RwSignal::new(String::new());
+    let class = words.class.as_str();
+    let submit = move |ev: leptos::ev::SubmitEvent| {
+        ev.prevent_default();
+        if let Some(command) = on_submit.run(text.get_untracked()) {
+            send.run(command);
+            text.set(String::new());
+            open.set(ambre_chrome::Openness::Closed);
+        }
+    };
+    let on_keydown = move |ev: leptos::ev::KeyboardEvent| {
+        if ev.key() == "Escape" {
+            open.set(ambre_chrome::Openness::Closed);
+        }
+    };
+    view! {
         <Show when=move || open.get() == ambre_chrome::Openness::Open>
-            <form class=class on:submit=submit>
+            <form class=class on:submit=submit on:keydown=on_keydown>
                 <input
                     class=format!("{class}-field")
                     r#type="text"
@@ -2679,6 +2726,7 @@ fn section_view(
     send: Callback<LogicCommand>,
     drawn: DrawnSection,
     in_call: Signal<Option<Id<Channel>>>,
+    adds: Option<(Id<Space>, Callback<(), Instant<Authored>>)>,
 ) -> impl IntoView {
     let DrawnSection {
         section,
@@ -2696,6 +2744,7 @@ fn section_view(
         .title
         .map_or_else(|| fallback.to_owned(), Validated::into_string);
     let group = section.group;
+    let adding = RwSignal::new(ambre_chrome::Openness::Closed);
     // A folded group says how many channels it hides, and marks one with activity
     // (`MURMURE-722`).
     let summary = (folding == Folding::Folded && !hidden.is_zero()).then(|| {
@@ -2719,7 +2768,26 @@ fn section_view(
                     <span class="murmure-section-name">{title}</span>
                     {summary}
                 </button>
+                {adds.map(|_| {
+                    let label = ambre_commands::shown(&NEW_CHANNEL.toggle);
+                    view! {
+                        <button
+                            r#type="button"
+                            class="murmure-section-add"
+                            aria-label=label
+                            title=label
+                            aria-expanded=move || adding.get().aria()
+                            on:click=move |_| adding.update(|o| *o = o.toggled())
+                        >
+                            <span class="murmure-i-plus" aria-hidden="true"></span>
+                        </button>
+                    }
+                })}
             </h3>
+            {adds.map(|(space, now)| {
+                let on_submit = Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
+                view! { <PromptForm words=SECTION_NEW_CHANNEL send=send on_submit=on_submit open=adding /> }
+            })}
             <ul>
                 {section
                     .entries

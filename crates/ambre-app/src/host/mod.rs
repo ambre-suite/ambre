@@ -469,7 +469,7 @@ impl AppView {
                 // The render runtime draws each video of a call over its tile (`CALL-015`). A
                 // video is screen state, which no primitive of the drawing surface takes.
                 for picture in v.video_tiles() {
-                    surface.draw_video(picture.slot, picture.dest, picture.facing);
+                    surface.draw_video(picture.slot, picture.dest, picture.facing, picture.fit);
                 }
                 // The names, the mute and the speaker ring sit over the pictures.
                 v.paint_marks(surface, font_cx, text_cache);
