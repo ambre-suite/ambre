@@ -252,3 +252,44 @@ the pairs it names. The rows above keep the gaps that each defect causes.
 | Murmure lost message | the log of `just murmure-shots` records `SEED-LOST "Q1 milestones are in the board." never showed in the list of its author; sent again`. The test passed | no pair names the message |
 | fill-20 screen-share leak | the screen share of Ines Roux stays active from an earlier step of the test. The fill-20 shots show the scene layout instead of the grid of twenty | `145-murmure-fill-20-desktop-light`, `146-murmure-fill-20-desktop-dark`, `147-murmure-fill-20-phone-light`, `148-murmure-fill-20-phone-dark` |
 | theme lost after reload | the light shot of the expired link shows the app in the dark theme: the reload loses the theme | `165-murmure-create-join-expired-desktop-light` |
+
+## 9. Rulings of 2026-12-03
+
+The owner ruled each conflict that the sessions of wave 2 reported between a verified row and the
+mockup. A ruling that says "the mockup changes" edits `research/mockups/shared-chrome.html` or
+`research/mockups/murmure-calls.html`, not the app.
+
+| # | Conflict | Ruling |
+| :--- | :--- | :--- |
+| 1 | chord form, `Ctrl+X` (shell spec section 2) against `Ctrl X` | `Ctrl+X` everywhere; the mockups change |
+| 2 | export formats beyond the three of the mockup (`CHROME-300`) | the three of the mockup first, a separator, then the others; the mockup lists them |
+| 3 | properties button in the desktop header while the panel is folded (`CHROME-268`) | removed on the desktop, kept on a phone; `CHROME-268` narrows to the phone |
+| 4 | "Alice Martin" over the initials "AL" (`PROFILE-002`) | the mockup reads "Alice Martin" and "AM"; the seed names Alice Martin |
+| 5 | Pen, Highlighter, Comment and the embeds on the Toile bar (`CHROME-289`, `CHROME-152`) | Pen and Highlighter share a Draw button with a submenu, the embeds sit under Insert, Comment stays; the mockup changes |
+| 6 | "Start presentation" in the Toile status bar (`TOILE-UI-087`) | the Ambre menu, the palette and `F5`; it leaves the status bar; the mockup changes |
+| 7 | empty Toile status band with no selection (`TOILE-UI-107`) | "N items" with no selection, "N selected" with one; the mockup draws both |
+| 8 | Toile grid of 22 px with snap on | 20 px and snap off stay: 22 px lands on 16.5 CSS px at 75 % and on no common scale; the mockup changes |
+| 9 | connector drawn as a muted 2 px curve | the default stays; the seed styles its connector, and a roadmap row opens if no curved style exists |
+| 10 | note text in 13 px serif | the auto-sized default stays; the seed styles its note |
+| 11 | tint on the headers of the active row and column (`TRAME-UI-045`, `TRAME-UI-122`) | kept; the mockup draws it |
+| 12 | name box "B2:D5" and the formula of B2 (`TRAME-UI-030`, `TRAME-UI-091`) | the active cell is the anchor, the name box names the range, the bar shows the anchor; both rows change |
+| 13 | "Sum" over a lone cell (`TRAME-UI-108`) | the row stays; the mockup changes |
+| 14 | Trame panel sections and controls (`CHROME-319` to `CHROME-331`, `CHROME-225`) | the section order of the mockup, CELLS and PRINT folded by default, the controls of the verified rows; the mockup changes |
+| 15 | currency in the Trame mockup | `#,##0` stays; the mockup reads Number with no euro sign |
+| 16 | Prose page of 794 px at 100 % (`PROSE-UI-296`) | kept; the seed opens on Fit to window and the mockup names its scale |
+| 17 | Prose ruler above the page | hidden by default, shown by the Ruler toggle, the choice follows the account |
+| 18 | Prose panel: REVIEW and the controls of `PROSE-UI-295` | the section order of the mockup, REVIEW folded unless suggestion mode is on, Steps on the list row; the mockup changes |
+| 19 | `Shift+1` for Fit to window (`CHROME-279`) | `Ctrl+Alt+0` in the three applications, `Shift+1` also in Toile; the mockup changes |
+| 20 | status bar across the panel column | the status bar and the Trame formula bar end at the canvas, the panel runs full height |
+| 21 | "Synced" in the Murmure header (`CHROME-257`) | shown only offline or while reconnecting; `CHROME-257` takes the exception |
+| 22 | sidebar fold `<` of Murmure (`CHROME-031`, `MURMURE-161`) | the button shows at every width and the fold is a setting of the account; the `<` of a thread goes back to its channel; `MURMURE-161` changes |
+| 23 | device panel icon in the Murmure header (`MURMURE-607` to `MURMURE-616`) | the panel opens from chevrons beside the microphone and camera of the ready card and the bubble, and from Settings; the icon leaves the header |
+| 24 | "Create a channel" and "Invite people" at the foot of the sidebar (`MURMURE-584`, `MURMURE-585`) | a `+` on the section head creates a channel, Invite people moves to the space switcher menu; the mockup draws the `+` |
+| 25 | `Ctrl+1..9` and `Ctrl+Enter` in Murmure (`MURMURE-171`, `MURMURE-544`) | the rows stay, the browser owns those chords; the mockup changes |
+| 26 | "10:29 PM" (`MURMURE-418`) | the browser locale stays; the shots run Chrome with `--lang=en-US` |
+| 27 | "she is presenting" | no pronoun; the mockup changes |
+| 28 | the video of a filled call drawn whole (`draw_video` contains) | faces cover their tile, a shared screen stays whole; an MVP row opens |
+| 29 | `ZK-033` names the instant each share stops | accepted: the SFU already sees the share start and the stream end |
+
+The owner's choice on the Prose seed comes on top: only the client that creates a Prose document
+writes its default look.
