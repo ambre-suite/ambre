@@ -58,20 +58,19 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         let asks = matches!(actions.as_slice(), [ShellAction::AskOptions(_)]);
         assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
     }
-    let png = h
-        .on_command(ambre_toile::ui::menu_bar::EXPORT_PNG)
-        .into_iter()
-        .find_map(|action| match action {
-            ShellAction::AskOptions(ask) => Some(ask),
-            _ => None,
-        })
-        .expect("the PNG row asks its options");
-    h.menu_cmd.set(None);
-    let mut answers = Answers::first(&png.questions);
-    answers.set(Pos::ZERO, Pos::new(1));
-    assert!((png.build)(&answers).is_none(), "the view sends the frame");
-    assert_eq!(
-        h.menu_cmd.get_untracked(),
-        Some(ambre_toile::ui::menu::EXPORT_FRAME_PNG)
-    );
+    let actions = h.on_command(ambre_toile::ui::menu_bar::EXPORT_PNG);
+    assert!(matches!(actions.as_slice(), [ShellAction::AskOptions(_)]));
+    for action in actions {
+        let ShellAction::AskOptions(png) = action else {
+            continue;
+        };
+        h.menu_cmd.set(None);
+        let mut answers = Answers::first(&png.questions);
+        answers.set(Pos::ZERO, Pos::new(1));
+        assert!((png.build)(&answers).is_none(), "the view sends the frame");
+        assert_eq!(
+            h.menu_cmd.get_untracked(),
+            Some(ambre_toile::ui::menu::EXPORT_FRAME_PNG)
+        );
+    }
 }

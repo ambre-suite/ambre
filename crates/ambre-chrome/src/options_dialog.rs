@@ -129,7 +129,7 @@ fn OptionField(
     }
 }
 
-/// The row of a [`Select`] that shows `choice`: the list holds the choices
+/// The row of a [`Select`] that shows `choice`. The list holds the choices
 /// of one question in their order, so the two axes count from one place.
 fn row_of(choice: Pos<Choices>, rows: Len<ChoiceRow>) -> Option<Pos<ChoiceRow>> {
     rows.span()
