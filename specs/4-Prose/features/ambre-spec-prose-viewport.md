@@ -235,9 +235,9 @@ the ladder, the clamp and the step.
 
 The zoom control itself is chrome, not canvas, and lives with the rest of the application chrome.
 
-Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0`, as the owner ruled on 2026-12-03
-(`CHROME-387`). Windows reads AltGr as `Ctrl` with `Alt`, so a French keyboard types `@` under the
-first chord. On a page, `Shift+1` types an exclamation mark, so the board alone takes that chord.
+Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0` (`CHROME-387`). Windows reads AltGr as `Ctrl`
+with `Alt`, so a French keyboard types `@` under the first chord. On a page, `Shift+1` types an
+exclamation mark, so the board alone takes that chord.
 
 ---
 

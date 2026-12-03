@@ -863,9 +863,9 @@ pub const COMMANDS: &[Command] = &[
         id: FIT_WINDOW,
         title: FIT_WINDOW_TITLE,
         icon: None,
-        // The owner ruled `Ctrl+Alt+0`, then `Ctrl+Shift+0` for AltGr, on
-        // 2026-12-03. `Shift+1` types `!` on a page, so the board alone takes
-        // it (`CHROME-387`).
+        // `Ctrl+Alt+0`, then `Ctrl+Shift+0`, which AltGr leaves alone.
+        // `Shift+1` types `!` on a page, so the board alone takes it
+        // (`CHROME-387`).
         keybindings: ambre_commands::shared::FIT_CHORDS,
         category: VIEW,
         home: Home::StatusBar,

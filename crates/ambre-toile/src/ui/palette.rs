@@ -110,7 +110,7 @@ pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
 }
 
 /// A button of the creation bar that opens a menu of several commands
-/// instead of running one (`CHROME-289`, the owner's rulings of 2026-12-03).
+/// instead of running one (`CHROME-289`).
 /// Insert folds the picture and the two embeds, and Draw folds the pen and
 /// the highlighter. Each member keeps its home in the creation bar
 /// (`CHROME-152`): the menu is the place the bar draws it.

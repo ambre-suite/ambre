@@ -695,8 +695,7 @@ pub mod shared {
     pub const PANEL_TOGGLE_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('.'))];
 
     /// The primary chord of Fit to window in every application that offers
-    /// it, as the owner ruled on 2026-12-03 (`CHROME-387`). A menu row shows
-    /// it. `Ctrl` with `0` alone stays the reset to one (`ZOOM-005`).
+    /// it (`CHROME-387`). A menu row shows it. `Ctrl` with `0` alone stays the reset to one (`ZOOM-005`).
     pub const FIT_CHORD: KeyBinding =
         KeyBinding::new(ModifierKeys::PRIMARY_ALT, Key::Char(KeyChar::new('0')));
 

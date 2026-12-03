@@ -316,11 +316,11 @@ of the mockup. The current mode sits on the accent itself
 marks none (`CHROME-287`, `CHROME-293`). Prose and Trame draw no rule (`CHROME-295`).
 
 The board offers the eight modes of the mockup first, under its names and its keys, then Insert
-(`CHROME-288`, `CHROME-292`). After one rule come Draw and the comment (`CHROME-289`), as the owner
-ruled on 2026-12-03. Insert opens a menu of the picture and the two embeds, and Draw a menu of the
-pen and the highlighter (`CHROME-390`, `CHROME-389`). Each member keeps its home in the bar
-(`CHROME-152`): the menu is where the bar draws it. Draw reads pressed while one of its tools is
-armed (`CHROME-391`). Insert arms no tool, so it never reads pressed (`CHROME-398`).
+(`CHROME-288`, `CHROME-292`). After one rule come Draw and the comment (`CHROME-289`). Insert opens
+a menu of the picture and the two embeds, and Draw a menu of the pen and the highlighter
+(`CHROME-390`, `CHROME-389`). Each member keeps its home in the bar (`CHROME-152`): the menu is
+where the bar draws it. Draw reads pressed while one of its tools is armed (`CHROME-391`). Insert
+arms no tool, so it never reads pressed (`CHROME-398`).
 
 The ellipse is a mode of its own (`CHROME-291`). The picture opens the picker of
 pictures that Prose opens, and the picture lands as an import does (`CHROME-290`). Select and Hand draw
