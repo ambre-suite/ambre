@@ -1291,6 +1291,7 @@ ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels 
 ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels | Runtime<D>::murmure_writable(identified) | param | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels | Runtime<D>::reads_channel_copy() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels | Runtime<D>::channel_reread() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels | Runtime<D>::no_space_left() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_remote() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_replay() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_signed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -1363,6 +1364,7 @@ ambre-murmure | src/logic/runtime/threads.rs | crate::logic::runtime::threads | 
 ambre-murmure | src/logic/runtime/threads.rs | crate::logic::runtime::threads | Runtime<D>::follows_thread() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/threads.rs | crate::logic::runtime::threads | same_answer() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels.listed | field | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/unopened.rs | crate::logic::runtime::unopened | ListedChannels::every_space_in() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/waiting.rs | crate::waiting | Waiting.reported | field | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/waiting.rs | crate::waiting | Waiting::stalled() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/attachment.rs | crate::logic::attachment | fits() | ret | bool	generic	state flag/predicate
