@@ -393,8 +393,7 @@ fn the_zoom_chip_closes_the_status_bar() {
 }
 
 /// `CHROME-206`: under the shell stylesheet, the zoom chip is the rightmost
-/// control of the band, the start of the presentation and the toggles
-/// before it.
+/// control of the band, the toggles before it.
 #[wasm_bindgen_test]
 async fn the_zoom_chip_ends_the_band_under_the_shell_stylesheet() {
     let owner = Owner::new();
@@ -411,31 +410,37 @@ async fn the_zoom_chip_ends_the_band_under_the_shell_stylesheet() {
             .right()
     };
     let zoom = right(".statusbar-zoom");
-    for selector in [".ambre-kit-command", ".statusbar-toggle"] {
-        assert!(right(selector) < zoom, "{selector} sits before the zoom");
-    }
+    assert!(
+        right(".statusbar-toggle") < zoom,
+        "the toggles sit before the zoom"
+    );
     root.remove();
     sheet.remove();
 }
 
-/// `TOILE-UI-087`: the status bar offers the start of the presentation, its
-/// home, and a click on it reports the command the board resolves.
+/// `TOILE-UI-438`: the status bar offers no start of the presentation. Its
+/// home is the Ambre menu.
 #[wasm_bindgen_test]
-fn the_status_bar_starts_the_presentation() {
+fn the_status_bar_offers_no_start_of_the_presentation() {
     let owner = Owner::new();
     owner.set();
-    let fired = RwSignal::new(None::<StaticKey<Commands>>);
-    let on_command = Callback::new(move |id: StaticKey<Commands>| fired.set(Some(id)));
-    let stats = RwSignal::new(None);
-    let zoom = RwSignal::new(Scale::<Board, View>::within(1.0, 0.1, 10.0));
-    let perf = RwSignal::new(PerfSnapshot::default());
-    let root = mount_in_container(move || {
-        view! { <StatusBar stats=stats perf=perf zoom=zoom board=RwSignal::new(Default::default()) on_command=on_command /> }
-    });
-    assert!(click_by_aria(&root, "Start presentation"));
-    assert_eq!(
-        fired.get_untracked(),
-        Some(ambre_toile::ui::menu_bar::PRESENT)
+    let (root, _zoom) = mount_bar(None, 1.0, ambre_core::FrameRate::new(60.0));
+    let marker = ambre_commands::Reach::Command(ambre_toile::ui::menu_bar::PRESENT).marker();
+    assert!(
+        root.query_selector(&format!("[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        root.query_selector("[aria-label=\"Start presentation\"]")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        !root
+            .text_content()
+            .unwrap_or_default()
+            .contains("Start presentation")
     );
     root.remove();
 }
@@ -445,10 +450,10 @@ fn the_status_bar_starts_the_presentation() {
 fn multi_selection_shows_count_bounds_and_chips() {
     let owner = Owner::new();
     owner.set();
-    let stats = SelStats {
-        count: ambre_core::Count::<ambre_toile::message::Elements>::new(3),
-        bounds: Some(Rect::new(10.0, 20.0, 50.0, 80.0)),
-    };
+    let stats = SelStats::from_reply(
+        ambre_core::Count::<ambre_toile::message::Elements>::new(3),
+        Some(Rect::new(10.0, 20.0, 50.0, 80.0)),
+    );
     let (root, _zoom) = mount_bar(Some(stats), 1.5, ambre_core::FrameRate::new(60.0));
 
     // Left side: the app label, the count and the combined-bounds captions.
@@ -458,7 +463,7 @@ fn multi_selection_shows_count_bounds_and_chips() {
         .unwrap()
         .text_content()
         .unwrap();
-    assert!(text.contains("3 items"), "count caption: {text}");
+    assert!(text.contains("3 selected"), "count caption: {text}");
     assert!(
         text.contains("x 10 \u{b7} y 20 \u{b7} 40 \u{d7} 60"),
         "bounds caption: {text}"
@@ -473,13 +478,37 @@ fn multi_selection_shows_count_bounds_and_chips() {
     root.remove();
 }
 
-/// `TOILE-UI-107`: an empty selection leaves the mounted band empty.
+/// `TOILE-UI-107`: with no selection the mounted band counts the board, as
+/// `N items`, and shows no box; the zoom and frame-rate chips still show.
+#[wasm_bindgen_test]
+fn no_selection_counts_the_items_of_the_board() {
+    let owner = Owner::new();
+    owner.set();
+    let mut board = SelStats::board(ambre_core::Count::<ambre_toile::message::Elements>::new(12));
+    board.bounds = Some(Rect::new(0.0, 0.0, 900.0, 400.0));
+    let (root, _zoom) = mount_bar(Some(board), 1.0, ambre_core::FrameRate::new(30.0));
+    let shown: Vec<String> = (0..root.query_selector_all(".stat").unwrap().length())
+        .filter_map(|i| root.query_selector_all(".stat").unwrap().item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    assert_eq!(shown, ["12 items"]);
+    assert!(
+        root.query_selector(".statusbar-zoom-btn")
+            .unwrap()
+            .is_some()
+    );
+    assert!(root.query_selector(".statusbar-fps").unwrap().is_some());
+    root.remove();
+}
+
+/// Before the first reply the count area is empty: the band never shows a
+/// stale or invented count.
 #[wasm_bindgen_test]
 fn empty_selection_shows_only_the_chips() {
     let owner = Owner::new();
     owner.set();
-    // No selection reply yet: the aggregates area is empty, but the zoom chip
-    // (and fps chip) still render.
+    // No reply yet: the aggregates area is empty, but the zoom chip (and fps
+    // chip) still render.
     let (root, _zoom) = mount_bar(None, 1.0, ambre_core::FrameRate::new(30.0));
 
     let stats = root.query_selector(".statusbar-stats").unwrap().unwrap();
@@ -504,10 +533,10 @@ fn empty_selection_shows_only_the_chips() {
 fn single_selection_shows_count_and_bounds() {
     let owner = Owner::new();
     owner.set();
-    let stats = SelStats {
-        count: ambre_core::Count::<ambre_toile::message::Elements>::new(1),
-        bounds: Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
-    };
+    let stats = SelStats::from_reply(
+        ambre_core::Count::<ambre_toile::message::Elements>::new(1),
+        Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
+    );
     let (root, _zoom) = mount_bar(Some(stats), 1.0, ambre_core::FrameRate::new(60.0));
 
     let shown: Vec<String> = (0..root.query_selector_all(".stat").unwrap().length())
@@ -516,15 +545,14 @@ fn single_selection_shows_count_and_bounds() {
         .collect();
     assert_eq!(
         shown,
-        ["1 item", "x 240 \u{b7} y 120 \u{b7} 220 \u{d7} 120"]
+        ["1 selected", "x 240 \u{b7} y 120 \u{b7} 220 \u{d7} 120"]
     );
 
     root.remove();
 }
 
 /// `CHROME-273`: under the shell stylesheet the band is 32 pixels tall. It
-/// lays its controls on one line, the start of the presentation at its own
-/// width. `CHROME-270`: the chip reads `75%` and a chevron. `CHROME-274`: its
+/// lays its controls on one line. `CHROME-270`: the chip reads `75%` and a chevron. `CHROME-274`: its
 /// menu opens above the chip at the right edge. `CHROME-271`: the menu lists
 /// the ladder, then Fit to window, Zoom to selection while something is
 /// selected, and the note naming the range.
@@ -533,10 +561,10 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
     let owner = Owner::new();
     owner.set();
     let sheet = with_shell_stylesheet();
-    let stats = RwSignal::new(Some(SelStats {
-        count: ambre_core::Count::<ambre_toile::message::Elements>::new(1),
-        bounds: Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
-    }));
+    let stats = RwSignal::new(Some(SelStats::from_reply(
+        ambre_core::Count::<ambre_toile::message::Elements>::new(1),
+        Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
+    )));
     let ran = RwSignal::new(None);
     let root = mount_in_container(move || {
         view! {
@@ -574,11 +602,6 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
             r.bottom()
         );
     }
-    let present = band.query_selector(".ambre-kit-command").unwrap().unwrap();
-    assert!(
-        present.get_bounding_client_rect().width() < 300.0,
-        "the start of the presentation stretches"
-    );
 
     let chip: web_sys::HtmlElement = band
         .query_selector(".statusbar-zoom-btn")
@@ -975,10 +998,147 @@ fn the_board_creation_bar_holds_its_tools_and_its_embeds_alone() {
         );
     }
     assert!(homed.iter().any(|c| c.id == EMBED_WEB) && homed.iter().any(|c| c.id == EMBED_DOC));
-    assert!(click_by_aria(&root, "Embed a web page..."));
+    assert!(click_by_aria(&root, "Insert"));
+    assert!(click_by_reach(&root, EMBED_WEB));
     assert_eq!(fired.get_untracked(), Some(EMBED_WEB));
     assert!(
         matches!(active.get_untracked(), Tool::Pen),
+        "an embed arms no tool"
+    );
+    root.remove();
+}
+
+/// Click the element that names `id` in its `data-reach` mark.
+fn click_by_reach(root: &web_sys::Element, id: StaticKey<Commands>) -> bool {
+    let marker = ambre_commands::Reach::Command(id).marker();
+    match root
+        .query_selector(&format!("[data-reach=\"{marker}\"]"))
+        .unwrap()
+    {
+        Some(el) => {
+            el.dyn_into::<web_sys::HtmlElement>().unwrap().click();
+            true
+        }
+        None => false,
+    }
+}
+
+/// The list of the creation menu whose button reads `label`.
+fn creation_menu_list(root: &web_sys::Element, label: &str) -> web_sys::Element {
+    root.query_selector(&format!(
+        ".ambre-creation-menu-list[aria-label=\"{label}\"]"
+    ))
+    .unwrap()
+    .expect("the menu list")
+}
+
+/// `CHROME-289`, `CHROME-389`, `CHROME-390`: after the rule the bar draws
+/// Draw, Comment and Insert, and no button of the pen, the highlighter or an
+/// embed. Draw opens a menu of the pen and the highlighter, each with its
+/// chord; a choice arms that tool, closes the menu and presses Draw. Insert
+/// opens a menu of the two embeds.
+#[wasm_bindgen_test]
+async fn draw_and_insert_fold_their_members_into_a_menu() {
+    use ambre_toile::ui::menu_bar::EMBED_DOC;
+    use ambre_toile::ui::palette::{TOOL_LASER, TOOL_PEN};
+    let owner = Owner::new();
+    owner.set();
+    let active = RwSignal::new(Tool::Select);
+    let fired = RwSignal::new(None::<StaticKey<Commands>>);
+    let on_command = Callback::new(move |id| fired.set(Some(id)));
+    let root = mount_in_container(move || {
+        view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
+    });
+    // The bar's own buttons: the nine modes, then Draw, Comment and Insert.
+    let bar = root.query_selector(".ambre-creation-bar").unwrap().unwrap();
+    let names: Vec<String> = (0..bar
+        .query_selector_all(".ambre-icon-button")
+        .unwrap()
+        .length())
+        .filter_map(|i| {
+            bar.query_selector_all(".ambre-icon-button")
+                .unwrap()
+                .item(i)
+        })
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .filter_map(|el| el.get_attribute("aria-label"))
+        .collect();
+    assert_eq!(
+        names.get(9..),
+        Some(&["Draw", "Comment", "Insert"].map(String::from)[..]),
+        "{names:?}"
+    );
+
+    // Both menus start closed.
+    let draw_list = creation_menu_list(&root, "Draw");
+    let insert_list = creation_menu_list(&root, "Insert");
+    assert!(draw_list.has_attribute("hidden"));
+    assert!(insert_list.has_attribute("hidden"));
+
+    // Draw lists the pen then the highlighter, each with its chord.
+    assert!(click_by_aria(&root, "Draw"));
+    settle().await;
+    assert!(!draw_list.has_attribute("hidden"), "Draw opens its menu");
+    let items = draw_list.query_selector_all("[role=\"menuitem\"]").unwrap();
+    let rows: Vec<(String, Option<String>)> = (0..items.length())
+        .filter_map(|i| items.item(i))
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .map(|el| {
+            (
+                el.text_content().unwrap_or_default(),
+                el.get_attribute("aria-keyshortcuts"),
+            )
+        })
+        .collect();
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    let shown: Vec<(bool, Option<&str>)> = rows
+        .iter()
+        .zip(["Pen", "Highlighter"])
+        .map(|((text, key), name)| (text.starts_with(name), key.as_deref()))
+        .collect();
+    assert_eq!(shown, [(true, Some("B")), (true, Some("L"))], "{rows:?}");
+
+    // A choice arms the tool, closes the menu, and presses Draw.
+    assert!(click_by_reach(&root, TOOL_LASER));
+    settle().await;
+    assert!(matches!(active.get_untracked(), Tool::Laser));
+    assert!(
+        draw_list.has_attribute("hidden"),
+        "a choice closes the menu"
+    );
+    let draw = root
+        .query_selector("[aria-label=\"Draw\"]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(draw.get_attribute("aria-pressed").as_deref(), Some("true"));
+    active.set(Tool::Pen);
+    settle().await;
+    assert_eq!(draw.get_attribute("aria-pressed").as_deref(), Some("true"));
+    active.set(Tool::Select);
+    settle().await;
+    assert_eq!(draw.get_attribute("aria-pressed").as_deref(), Some("false"));
+    assert!(
+        root.query_selector(&format!(
+            "[aria-label=\"Pen\"].ambre-icon-button, [data-reach=\"{}\"].ambre-icon-button",
+            ambre_commands::Reach::Command(TOOL_PEN).marker()
+        ))
+        .unwrap()
+        .is_none(),
+        "the pen has no button of its own"
+    );
+
+    // Insert lists the two embeds and runs the one chosen.
+    assert!(click_by_aria(&root, "Insert"));
+    settle().await;
+    assert!(!insert_list.has_attribute("hidden"));
+    let embeds = insert_list
+        .query_selector_all("[role=\"menuitem\"]")
+        .unwrap();
+    assert_eq!(embeds.length(), 2);
+    assert!(click_by_reach(&root, EMBED_DOC));
+    assert_eq!(fired.get_untracked(), Some(EMBED_DOC));
+    assert!(
+        matches!(active.get_untracked(), Tool::Select),
         "an embed arms no tool"
     );
     root.remove();

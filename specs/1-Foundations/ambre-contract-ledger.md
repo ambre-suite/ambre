@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5564 rows: 5164 shipped, of which 17 loose. 400 unbuilt.**
+**5571 rows: 5171 shipped, of which 17 loose. 400 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 1989 | 599 | 1008 | 877 | 674 | 5147 |
+| `verified` | 1992 | 599 | 1012 | 877 | 674 | 5154 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 14 |  |  |  |  | 14 |
 | `unimplemented` | 150 | 42 | 20 | 20 | 168 | 400 |
@@ -76,7 +76,7 @@
 | `ambre-spec-sequencer.md` | 94 | 94 | 94 |  |  |
 | `ambre-spec-server.md` | 156 | 149 | 148 | 1 | 7 |
 | `ambre-spec-session.md` | 54 | 54 | 54 |  |  |
-| `ambre-spec-shell.md` | 208 | 200 | 200 |  | 8 |
+| `ambre-spec-shell.md` | 211 | 203 | 203 |  | 8 |
 | `ambre-spec-sync.md` | 91 | 90 | 90 |  | 1 |
 | `ambre-spec-text-editor.md` | 20 | 18 | 18 |  | 2 |
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
@@ -132,10 +132,10 @@
 | `ambre-spec-toile-pptx-export.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-toile-pptx-import.md` | 37 | 37 | 37 |  |  |
 | `ambre-spec-toile-presence.md` | 30 | 30 | 30 |  |  |
-| `ambre-spec-toile-presentation.md` | 51 | 49 | 49 |  | 2 |
+| `ambre-spec-toile-presentation.md` | 54 | 52 | 52 |  | 2 |
 | `ambre-spec-toile-reactions.md` | 35 | 29 | 29 |  | 6 |
 | `ambre-spec-toile-selection.md` | 34 | 34 | 34 |  |  |
-| `ambre-spec-toile-status-bar.md` | 13 | 13 | 13 |  |  |
+| `ambre-spec-toile-status-bar.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-toile-styles.md` | 33 | 33 | 33 |  |  |
 | `ambre-spec-toile-text-editing.md` | 44 | 43 | 43 |  | 1 |
 | `ambre-spec-toile-tools.md` | 36 | 36 | 36 |  |  |
@@ -304,7 +304,7 @@
 | `ambre-spec-sequencer.md` | SRV-006,032..041,075,080..086,113..120,126..135,147..155,169,184,194..215,259,262..264,274,276..277,284,288..290,300,307,335..336,347,349,353,359,363..364,370,374..375 |
 | `ambre-spec-server.md` | SRV-001,005,007..008,011..021,068..070,093..096,100..101,103..112,122..125,136..137,142..146,156..157,159..160,165,167..168,170..171,173..182,187..193,216..228,230,238..257,260..261,266,268,270,272..273,275,280..283,285..287,297..299,302,304,306,308..312,316..318,339,346,348,351..352,354..358,360..362,365..369,371..373,376 |
 | `ambre-spec-session.md` | SRV-003,009,022..031,074,090..092,163,172,232,234..236,267,278..279,291,293..296,303,319..333,337..338,340..345 |
-| `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386 |
+| `ambre-spec-shell.md` | CHROME-148..198,207..269,285..346,353..366,368..375,377..386,389..391 |
 | `ambre-spec-sync.md` | SYNC-002,011,013,056..071,095..100,133..134,136..137,149,152..160,162..167,169..171,177..189,191..196,248..256,261,269..271,275,277..278,281,292..296,305,318 |
 | `ambre-spec-text-editor.md` | CANVAS-036..042,047..050,077..080,082..083,085; UI-THREAD-014,018 |
 | `ambre-spec-text-input.md` | CHROME-007,016..021,059..064,102..103 |
@@ -328,11 +328,11 @@
 | `ambre-spec-toile-pptx-export.md` | TOILE-IO-106..129,173 |
 | `ambre-spec-toile-pptx-import.md` | TOILE-IO-146..172,174..180,193..195 |
 | `ambre-spec-toile-presence.md` | TOILE-016,177..185,241,287; TOILE-UI-014,073..078,216..222,367,376..377,403 |
-| `ambre-spec-toile-presentation.md` | TOILE-FEAT-001..004,008,026..028,075..095,098,108..111,113..114; TOILE-UI-083..089,315..319,342..343,368 |
+| `ambre-spec-toile-presentation.md` | TOILE-FEAT-001..004,008,026..028,075..095,098,108..111,113..114; TOILE-UI-083..089,315..319,342..343,368,436..438 |
 | `ambre-spec-toile-reactions.md` | TOILE-FEAT-007,010,019..025,055..067,100..101,106; TOILE-UI-079..081,299..305 |
 | `ambre-spec-toile-schema.md` | TOILE-003,018,027,029..030,227..231,269 |
 | `ambre-spec-toile-selection.md` | TOILE-UI-005..007,031..035,223..242,349,385..386,391..392,396 |
-| `ambre-spec-toile-status-bar.md` | TOILE-020,116..118; TOILE-UI-053..056,106..110 |
+| `ambre-spec-toile-status-bar.md` | TOILE-020,116..118; TOILE-UI-053..056,106..110,435 |
 | `ambre-spec-toile-styles.md` | TOILE-163; TOILE-UI-019,066..071,161..182,397,399,419 |
 | `ambre-spec-toile-text-editing.md` | TOILE-UI-059..065,183..210,361,381..383,387..389,401..402 |
 | `ambre-spec-toile-tools.md` | TOILE-UI-008..009,036..042,243..261,369..370,393..394,407..410 |

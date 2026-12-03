@@ -495,6 +495,7 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
         IMPORT_ODT,
         IMPORT_HTML,
     ],
+    view_rows: &[],
 };
 
 /// One row of the Export submenu, its words in each language.

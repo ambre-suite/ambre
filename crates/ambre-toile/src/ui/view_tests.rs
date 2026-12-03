@@ -2086,9 +2086,21 @@ fn stats_requests(sent: &[ToileCommand]) -> Vec<Vec<Id<Element>>> {
         .collect()
 }
 
+fn board_count_requests(sent: &[ToileCommand]) -> usize {
+    sent.iter()
+        .filter(|c| {
+            matches!(c, ToileCommand::RequestSelectionStats {
+                ids,
+                kind: StatsRequestKind::BoardCount,
+            } if ids.is_empty())
+        })
+        .count()
+}
+
 /// `TOILE-UI-055`, `TOILE-UI-109`, `TOILE-UI-110`: a new selection asks for
-/// its aggregates once. A frame with the same selection asks for nothing,
-/// and an emptied selection clears the band and asks for nothing.
+/// its aggregates once. A frame with the same selection asks for nothing.
+/// An emptied selection clears the band. It asks once for the count of the
+/// board, its ids empty.
 #[test]
 fn the_band_asks_once_per_selection_change() {
     let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
@@ -2102,13 +2114,48 @@ fn the_band_asks_once_per_selection_change() {
     assert_eq!(stats_requests(&rig.sent()), vec![vec![eid("a"), eid("b")]]);
     rig.click(900.0, 600.0);
     rig.frame();
+    let sent = rig.sent();
     assert!(
-        stats_requests(&rig.sent()).is_empty(),
-        "an empty one asks nothing"
+        stats_requests(&sent).is_empty(),
+        "an empty one asks for no aggregate of a selection"
+    );
+    assert_eq!(
+        board_count_requests(&sent),
+        1,
+        "it asks for the board count"
     );
     assert!(
         rig.view.selection_data.is_empty(),
         "and the band data is cleared"
+    );
+    rig.frame();
+    assert!(
+        rig.sent().is_empty(),
+        "the same empty selection asks nothing"
+    );
+}
+
+/// `TOILE-UI-435`: a board change while nothing is selected asks for the
+/// count of the board once, whatever number of changes landed. A board change
+/// under a selection asks for no count of the board.
+#[test]
+fn a_board_change_with_nothing_selected_asks_for_the_board_count_once() {
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    rig.answer(ToileEvent::BoardChanged);
+    rig.answer(ToileEvent::BoardChanged);
+    rig.frame();
+    assert_eq!(board_count_requests(&rig.sent()), 1);
+    rig.frame();
+    assert_eq!(board_count_requests(&rig.sent()), 0, "one change, one ask");
+    rig.click(50.0, 50.0);
+    rig.frame();
+    rig.sent();
+    rig.answer(ToileEvent::BoardChanged);
+    rig.frame();
+    assert_eq!(
+        board_count_requests(&rig.sent()),
+        0,
+        "a selection shows its own count"
     );
 }
 

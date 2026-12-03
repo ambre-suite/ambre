@@ -1304,7 +1304,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         } else if boot_is_trame {
             selection_ref.with(|sel| sel.cells.get() > 1)
         } else if boot_is_toile {
-            sel_stats_toile.with(|sel| sel.is_some_and(|s| s.count.get() > 0))
+            sel_stats_toile.with(|sel| sel.is_some_and(|s| s.selected().get() > 0))
         } else {
             false
         };
@@ -1925,6 +1925,94 @@ mod tests {
             palette(DocType::Murmure),
             Some(ambre_murmure::ui::commands::PALETTE)
         );
+    }
+
+    /// `CHROME-307`: the Ambre menu of a board lists Start
+    /// presentation after Rename, under a rule, with its icon and its chord
+    /// `F5`. A press on it runs the start of the presentation.
+    #[wasm_bindgen_test]
+    async fn the_board_menu_starts_the_presentation_after_rename() {
+        use wasm_bindgen::JsCast as _;
+        let ran = RwSignal::new(None::<StaticKey<Commands>>);
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a document");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            view! {
+                <leptos_router::components::Router>
+                    <HeaderTitle
+                        docs=RwSignal::new(Vec::new())
+                        current_doc=RwSignal::new(None)
+                        palette=palette_command(DocType::Toile)
+                        table=ambre_toile::ui::commands::COMMANDS
+                        on_command=Callback::new(move |id| ran.set(Some(id)))
+                        about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                        file_menu=file_menu(DocType::Toile)
+                        booted=DocType::Toile
+                    />
+                </leptos_router::components::Router>
+            }
+        }));
+        let click = |selector: &str| {
+            container
+                .query_selector(selector)
+                .expect("a selector")
+                .unwrap_or_else(|| panic!("{selector}"))
+                .dyn_ref::<web_sys::HtmlElement>()
+                .expect("an element")
+                .click();
+        };
+        click(".ambre-brand .ambre-header-menu-button");
+        leptos::task::tick().await;
+        let list = container
+            .query_selector(".ambre-brand .ambre-header-menu-list")
+            .expect("a selector")
+            .expect("the menu opens");
+        let parts = list.children();
+        let classes: Vec<String> = (0..parts.length())
+            .filter_map(|i| parts.item(i))
+            .map(|e| e.class_name())
+            .collect();
+        let rename = classes
+            .iter()
+            .position(|c| c.contains("ambre-menu-rename"))
+            .expect("Rename");
+        assert!(
+            classes[rename + 1].contains("ambre-menu-sep"),
+            "{classes:?}"
+        );
+        assert!(
+            classes[rename + 2].contains("ambre-menu-view"),
+            "{classes:?}"
+        );
+        let start = list
+            .query_selector(".ambre-menu-view")
+            .expect("a selector")
+            .expect("the start of the presentation");
+        let text = start.text_content().unwrap_or_default();
+        assert!(text.contains("Start presentation"), "{text}");
+        assert!(text.contains("F5"), "{text}");
+        assert_eq!(
+            start.get_attribute("aria-keyshortcuts").as_deref(),
+            Some("F5")
+        );
+        assert!(
+            start.query_selector("svg").ok().flatten().is_some(),
+            "an icon"
+        );
+        click(".ambre-menu-view");
+        leptos::task::tick().await;
+        assert_eq!(
+            ran.get_untracked(),
+            Some(ambre_toile::ui::menu_bar::PRESENT)
+        );
+        container.remove();
     }
 
     /// The header names the open document (`CHROME-203`). The Ambre menu

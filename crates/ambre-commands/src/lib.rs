@@ -334,6 +334,10 @@ pub struct FileMenu {
     /// The commands on the file that no entry shows: the `.ambre` save and
     /// the import of one format. The palette reaches each (`CHROME-307`).
     pub palette_only: &'static [StaticKey<Commands>],
+    /// The commands on the view the menu lists after Rename, under a rule.
+    /// The one exception `CHROME-307` makes: the start of the presentation of
+    /// the board. Prose and Trame list none.
+    pub view_rows: &'static [StaticKey<Commands>],
 }
 
 /// The rows of the Export submenu in their two groups (`CHROME-386`).
@@ -1199,12 +1203,14 @@ mod tests {
             import,
             exports: NAMED,
             palette_only: &[SAVE],
+            view_rows: &[],
         };
         assert_eq!(file_menu_defects(&good, &table), []);
         let bad = FileMenu {
             import,
             exports: BARE,
             palette_only: &[IMPORT],
+            view_rows: &[],
         };
         assert_eq!(
             file_menu_defects(&bad, &table),
@@ -1240,6 +1246,7 @@ mod tests {
             import,
             exports,
             palette_only: &[],
+            view_rows: &[],
         };
         assert_eq!(
             menu(PAGED).print(),

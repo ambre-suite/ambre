@@ -2,10 +2,17 @@
 // ============================================================================
 // The board's creation bar (`toile-tools`, `CHROME-152`), wasm-only. The board
 // lays out the shared `ambre_chrome::CreationBar` over its own table. The nine
-// modes of the mockup come first, then a rule and what the mockup does not
-// draw (`CHROME-288`, `CHROME-289`). Exactly one tool reads pressed:
-// the shared `RwSignal<Tool>` names it. A press on a tool arms it, and a
-// press on an embed runs its command.
+// modes of the mockup come first, then a rule, Draw, the comment and Insert
+// (`CHROME-288`, `CHROME-289`). Draw opens a menu of the pen and the
+// highlighter, and Insert a menu of the two embeds (`CHROME-389`,
+// `CHROME-390`). Exactly one tool reads pressed: the shared `RwSignal<Tool>`
+// names it, and Draw reads pressed for either of its tools. A press on a tool
+// arms it, and a press on an embed runs its command.
+//
+// A menu is a slot of the bar. The slot of its first member draws the button
+// and the menu; the slot of every other member draws nothing. The items stay
+// in the page while the menu is closed, hidden, so the bar still names every
+// command it homes (`CHROME-152`).
 //
 // The Sticky button is a split affordance. Clicking it opens a small colour popover
 // of pastel swatches, and picking a swatch arms `Tool::Sticky(colour)`. The next
@@ -28,7 +35,7 @@ use wasm_bindgen::JsCast;
 use crate::ui::Tool;
 use crate::ui::commands as registry;
 use crate::ui::palette::{
-    STICKY_SWATCHES, TOOL_PEN, TOOL_STICKY, command_for_tool, tool_for_command,
+    CreationMenu, STICKY_SWATCHES, TOOL_PEN, TOOL_STICKY, command_for_tool, tool_for_command,
 };
 
 use super::icons;
@@ -118,6 +125,107 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
     }
 }
 
+/// One menu of the bar: its button, and the list of its members above it
+/// (`CHROME-389`, `CHROME-390`). A press on the button opens or closes the
+/// list; a press on an item runs its command through `run` and closes it.
+/// Escape and a press outside close it too, and the keys of every menu drive
+/// it (`CHROME-026`).
+fn menu_button(
+    menu: CreationMenu,
+    active: RwSignal<Tool>,
+    run: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    let open = RwSignal::new(ambre_chrome::Openness::Closed);
+    let close = move || open.set(ambre_chrome::Openness::Closed);
+    let root_ref = NodeRef::<html::Span>::new();
+    let list_ref = NodeRef::<html::Div>::new();
+    let handle = window_event_listener(leptos::ev::pointerdown, move |ev| {
+        if open.get_untracked() == ambre_chrome::Openness::Closed {
+            return;
+        }
+        let inside = root_ref
+            .get_untracked()
+            .zip(ev.target())
+            .and_then(|(root, target)| target.dyn_into::<web_sys::Node>().ok().map(|n| (root, n)))
+            .is_some_and(|(root, node)| root.contains(Some(&node)));
+        if !inside {
+            open.set(ambre_chrome::Openness::Closed);
+        }
+    });
+    on_cleanup(move || handle.remove());
+    // An opened menu takes the focus, so the keys reach it (`CHROME-026`).
+    Effect::new(move |_| {
+        if open.get() == ambre_chrome::Openness::Open
+            && let Some(list) = list_ref.get()
+        {
+            ambre_chrome::focus_first_item(&list);
+        }
+    });
+    let label = ambre_commands::shown(&menu.words()).to_owned();
+    let icon = match menu {
+        CreationMenu::Draw => icondata::MdiDraw,
+        CreationMenu::Insert => icondata::MdiPlusBoxOutline,
+    };
+    // Draw is a mode: it reads pressed while one of its tools is armed.
+    // Insert arms nothing, so it sets no `aria-pressed`.
+    let pressed = (menu == CreationMenu::Draw).then(|| {
+        Signal::derive(move || ambre_chrome::Pressed::from_bool(menu.holds(active.get())))
+    });
+    let items = menu
+        .members()
+        .iter()
+        .filter_map(|&id| ambre_commands::find(registry::COMMANDS, id))
+        .map(|command| {
+            let id = command.id;
+            let chord = command.chord();
+            let glyph = command.icon.and_then(icons::resolve);
+            view! {
+                <button
+                    role="menuitem"
+                    class="ambre-menu-item"
+                    data-reach=ambre_commands::Reach::Command(id).marker()
+                    aria-keyshortcuts=chord.map(|c| c.to_string())
+                    on:click=move |_| {
+                        run.run(id);
+                        close();
+                    }
+                >
+                    {glyph.map(|g| view! { <leptos_icons::Icon icon=g /> })}
+                    <span>{command.title.pick(&ambre_chrome::language()).into_string()}</span>
+                    {chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
+                </button>
+            }
+        })
+        .collect_view();
+    view! {
+        <span class="ambre-creation-menu" node_ref=root_ref>
+            <ambre_chrome::IconButton
+                icon=icon
+                label=label.clone()
+                pressed=pressed
+                expanded=Some(open.into())
+                size=ambre_chrome::ControlSize::Large
+                look=ambre_chrome::IconLook::Ghost
+                on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+            />
+            <div
+                class="ambre-creation-menu-list"
+                role="menu"
+                aria-label=label
+                node_ref=list_ref
+                hidden=move || open.get() == ambre_chrome::Openness::Closed
+                on:keydown=move |ev| {
+                    if let Some(list) = list_ref.get_untracked() {
+                        ambre_chrome::on_menu_keydown(&ev, &list, close);
+                    }
+                }
+            >
+                {items}
+            </div>
+        </span>
+    }
+}
+
 /// The board's creation bar. `active` is the shared active-tool signal, the
 /// same signal the keyboard chords write and the canvas view reads. A tool
 /// writes it on a press, and reads it for its pressed state. An embed runs
@@ -142,6 +250,22 @@ pub fn ToolPalette(
         command: TOOL_STICKY,
         view: ViewFn::from(move || sticky_button(active)),
     };
+    // Each menu draws in the slot of its first member; its other members
+    // draw nothing in the bar itself.
+    let menus = CreationMenu::ALL.into_iter().flat_map(|menu| {
+        menu.members()
+            .iter()
+            .enumerate()
+            .map(move |(at, &command)| ambre_chrome::CreationSlot {
+                command,
+                view: if at == 0 {
+                    ViewFn::from(move || menu_button(menu, active, run))
+                } else {
+                    ViewFn::from(|| ())
+                },
+            })
+    });
+    let slots: Vec<_> = std::iter::once(sticky).chain(menus).collect();
     view! {
         <ambre_chrome::CreationBar
             table=registry::COMMANDS
@@ -149,7 +273,7 @@ pub fn ToolPalette(
             on_command=run
             cover=cover
             armed=Some(armed)
-            slots=vec![sticky]
+            slots=slots
             rule_before=TOOL_PEN
         />
     }

@@ -19,6 +19,8 @@ use ambre_core::{Icons, StaticKey};
 pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
     let icon = match id.as_str() {
         "content-cut" => icondata::MdiContentCut,
+        // The Ambre menu draws the stroke of the header set (`TOILE-UI-436`).
+        "presentation" => icondata::LuPresentation,
         "content-copy" => icondata::MdiContentCopy,
         "content-paste" => icondata::MdiContentPaste,
         "content-duplicate" => icondata::MdiContentDuplicate,

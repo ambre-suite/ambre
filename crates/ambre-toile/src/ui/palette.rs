@@ -68,8 +68,8 @@ pub const TOOL_COMMANDS: &[StaticKey<Commands>] = &[
     TOOL_TEXT,
     TOOL_STICKY,
     TOOL_PEN,
-    TOOL_COMMENT,
     TOOL_LASER,
+    TOOL_COMMENT,
 ];
 
 /// Map a tool `StaticKey<Commands>` to the [`Tool`] it selects, or `None` for any id that
@@ -107,6 +107,59 @@ pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
         tool_for_command(id)
             .is_some_and(|armed| std::mem::discriminant(&armed) == std::mem::discriminant(&tool))
     })
+}
+
+/// A button of the creation bar that opens a menu of several commands
+/// instead of running one (`CHROME-289`, the owner's ruling of 2026-12-03).
+/// Draw folds the pen and the highlighter, and Insert folds the two embeds.
+/// Each member keeps its home in the creation bar (`CHROME-152`): the menu
+/// is the place the bar draws it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CreationMenu {
+    /// The pen and the highlighter (`CHROME-389`).
+    Draw,
+    /// The web page and the document embeds (`CHROME-390`).
+    Insert,
+}
+
+impl CreationMenu {
+    /// Every menu of the bar, in the order the bar draws them.
+    pub const ALL: [Self; 2] = [Self::Draw, Self::Insert];
+
+    /// The commands the menu lists, in the order of the command table.
+    #[must_use]
+    pub const fn members(self) -> &'static [StaticKey<Commands>] {
+        match self {
+            Self::Draw => &[TOOL_PEN, TOOL_LASER],
+            Self::Insert => &[
+                crate::ui::menu_bar::EMBED_WEB,
+                crate::ui::menu_bar::EMBED_DOC,
+            ],
+        }
+    }
+
+    /// The words of the button, its name and its tooltip.
+    #[must_use]
+    pub const fn words(self) -> ambre_commands::TitleWords {
+        match self {
+            Self::Draw => ambre_commands::words!("Draw", "Dessiner"),
+            Self::Insert => ambre_commands::words!("Insert", "Ins\u{e9}rer"),
+        }
+    }
+
+    /// The menu that folds `id`, or `None` for a command the bar draws as a
+    /// button of its own.
+    #[must_use]
+    pub fn of(id: StaticKey<Commands>) -> Option<Self> {
+        Self::ALL.into_iter().find(|m| m.members().contains(&id))
+    }
+
+    /// Whether the button reads pressed under `tool`. Draw reads pressed
+    /// while one of its tools is armed; Insert arms no tool, so it never does.
+    #[must_use]
+    pub fn holds(self, tool: Tool) -> bool {
+        command_for_tool(tool).is_some_and(|id| self.members().contains(&id))
+    }
 }
 
 /// The sticky-note colour swatches offered by the palette's colour picker
@@ -386,6 +439,34 @@ mod tests {
             command_for_tool(Tool::Shape(ShapeKind::Triangle)),
             Some(TOOL_SHAPE)
         );
+    }
+
+    /// `CHROME-389`, `CHROME-390`: Draw folds the pen and the highlighter,
+    /// Insert folds the two embeds, and no other command of the bar sits in
+    /// a menu. Draw reads pressed while one of its tools is armed.
+    #[test]
+    fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert() {
+        use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE};
+        assert_eq!(CreationMenu::of(TOOL_PEN), Some(CreationMenu::Draw));
+        assert_eq!(CreationMenu::of(TOOL_LASER), Some(CreationMenu::Draw));
+        assert_eq!(CreationMenu::of(EMBED_WEB), Some(CreationMenu::Insert));
+        assert_eq!(CreationMenu::of(EMBED_DOC), Some(CreationMenu::Insert));
+        for id in [
+            TOOL_SELECT,
+            TOOL_DRAW,
+            TOOL_STICKY,
+            TOOL_COMMENT,
+            INSERT_PICTURE,
+        ] {
+            assert_eq!(CreationMenu::of(id), None, "{id:?} keeps its own button");
+        }
+        assert!(CreationMenu::Draw.holds(Tool::Pen));
+        assert!(CreationMenu::Draw.holds(Tool::Laser));
+        assert!(!CreationMenu::Draw.holds(Tool::Draw));
+        assert!(!CreationMenu::Draw.holds(Tool::Comment));
+        assert!(!CreationMenu::Insert.holds(Tool::Pen));
+        assert_eq!(CreationMenu::Draw.words().en, "Draw");
+        assert_eq!(CreationMenu::Insert.words().en, "Insert");
     }
 
     #[test]
