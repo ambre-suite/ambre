@@ -1719,12 +1719,15 @@ pub(crate) mod tests {
                     ROSTER_WAIT * 2,
                 )
                 .await;
-            // The mockup draws every fourth member of the crowd, from the third, with no
-            // camera, and a portrait for each other one.
-            if index % 4 != 2 {
-                camera_on(&page).await;
-            }
             pages.push(page);
+        }
+        // The mockup draws every fourth member of the crowd, from the third, with no camera,
+        // and a portrait for each other one. The cameras open once the crowd sits in the call:
+        // ten cameras on while a member opens the channel outrun a step of the seed.
+        for (index, page) in pages.iter().enumerate() {
+            if index % 4 != 2 {
+                camera_on(page).await;
+            }
         }
         c.me.browser
             .wait_for(
