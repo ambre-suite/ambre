@@ -27,7 +27,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-583` | `OBS` | The sidebar MUST offer a signed-in user a control that creates a space, and the new space MUST show in the sidebar once created. | this spec section 4 | `ambre_murmure::chrome_relay::a_space_created_from_the_sidebar_shows_in_it` -- wasm tier, a blank name sends nothing, a name sends the creation and the space lists once its catalogue lands | none | verified |
 | `MURMURE-584` | `OBS` | A space MUST offer its owner and its editors a control that creates a public channel in it, and the new channel MUST open once created. | this spec section 4 | `ambre_murmure::chrome_relay::an_admin_creates_a_public_channel_that_opens_once_created` -- wasm tier, an editor creates the channel last in the catalogue, a viewer is offered no control, and the created channel shows | none | verified |
 | `MURMURE-585` | `OBS` | A space MUST offer its owner a control that invites another user into it. | this spec section 4 | `ambre_murmure::chrome_relay::the_owner_of_a_space_invites_another_user_into_it` -- wasm tier, the owner fetches the key of the address on the space document, an editor is offered no control | none | verified |
-| `MURMURE-847` | `OBS` | In a space with channels, the head of each category MUST show its owner and its editors a `+` on hover or focus, whose press opens the form that creates a public channel, and the foot of the sidebar MUST hold no control of the space. | this spec section 4; `MURMURE-584` | `ambre_app::shell::murmure_regions::a_category_head_offers_a_plus_that_creates_a_channel` -- wasm tier: a viewer sees no `+`, a private group or the direct messages offer none, the `+` is clear until pressed, and its form sends the creation in the space | none | verified |
+| `MURMURE-847` | `OBS` | In a space with channels, the head of each category and of the channels to join MUST show its owner and its editors a `+` on hover or focus, whose press opens the form that creates a public channel, and the foot of the sidebar MUST hold no control of the space. | this spec section 4; `MURMURE-584` | `ambre_app::shell::murmure_regions::a_category_head_offers_a_plus_that_creates_a_channel` -- wasm tier: a viewer sees no `+`, a private group or the direct messages offer none, the `+` is clear until pressed, and its form sends the creation in the space | none | verified |
 | `MURMURE-848` | `OBS` | The menu of the space switcher MUST offer the owner of the space shown `Invite people`, after the spaces, whose press opens the form that invites another user into it. | this spec section 4; `MURMURE-585`; `MURMURE-711` | `ambre_app::shell::murmure_regions::the_space_switcher_offers_its_owner_to_invite_people` -- wasm tier: an editor is offered none, the row sits between the spaces and `Create or join a space`, the menu closes, and the form fetches the key of the address on the space document | none | verified |
 
 ### 1.2 Create a space
@@ -233,9 +233,12 @@ The new space shows at once. Its sidebar says it has no channel, and offers the 
 allows (`MURMURE-773`). The content keeps its channel, as a switch of space does (`MURMURE-713`).
 
 **The controls of a space with channels.** The head of each category holds a `+` for the owner
-and the editors. It shows while the pointer rests on the head, under the focus, and always on a
+and the editors. The head of the channels to join holds one too, for a member who joined none.
+The `+` shows while the pointer rests on the head, under the focus, and always on a
 screen with no hover. A press opens the form that creates a public channel under the head
-(`MURMURE-847`). The menu of the switcher offers the owner `Invite people` after the spaces, which
+(`MURMURE-847`).
+
+The menu of the switcher offers the owner `Invite people` after the spaces, which
 opens the invite form under the switcher (`MURMURE-848`). The foot of the sidebar holds no control
 of the space.
 

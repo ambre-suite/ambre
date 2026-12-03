@@ -4244,7 +4244,7 @@ async fn submit_form(frame: &Frame, class: &str, text: &str) {
     frame.click(&format!(".{class} button[type=submit]")).await;
 }
 
-/// `MURMURE-847`: the head of each category offers its owner and its editors a `+` that shows
+/// `MURMURE-847`: the head of each public group offers its owner and its editors a `+` that shows
 /// on hover. A press opens the form that creates a public channel in that space, and the foot of
 /// the sidebar holds no control of the space. A viewer is offered no `+`, and no group but a
 /// category offers one.

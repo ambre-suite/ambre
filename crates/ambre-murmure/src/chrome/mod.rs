@@ -1950,12 +1950,19 @@ pub fn ChannelList(
                     .map(|section| {
                         // The `+` of a category head, for the owner and the editors of its space
                         // (`MURMURE-847`).
-                        let adds = match section.section.group {
-                            SidebarGroup::Category { space, .. } => now.filter(|_| {
-                                heads.with(|h| h.iter().any(|head| head.space == space && head.is_admin()))
-                            }).map(|now| SectionAdd { space, now }),
-                            _ => None,
+                        // The channels to join are public channels of the space shown, so their
+                        // head offers it too: a member who joined none still creates one.
+                        let space = match section.section.group {
+                            SidebarGroup::Category { space, .. } => Some(space),
+                            SidebarGroup::ToJoin => shown_space.get_untracked(),
+                            SidebarGroup::Private | SidebarGroup::Direct => None,
                         };
+                        let adds = space
+                            .filter(|space| {
+                                heads.with(|h| h.iter().any(|head| head.space == *space && head.is_admin()))
+                            })
+                            .zip(now)
+                            .map(|(space, now)| SectionAdd { space, now });
                         section_view(relay, send, section, in_call, adds)
                     })
                     .collect_view()
