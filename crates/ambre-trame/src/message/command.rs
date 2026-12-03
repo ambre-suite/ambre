@@ -257,12 +257,18 @@ pub enum TrameCommand {
     /// selection is local view state -- never persisted, never synced
     /// (`trame-selection`).
     SetActiveCell {
+        /// The active cell's row. The active cell is the anchor of the live
+        /// rectangle, and it stays put while the user extends the range.
         row: Pos<Row>,
+        /// The active cell's column.
         col: Pos<Col>,
-        anchor_row: Pos<Row>,
-        anchor_col: Pos<Col>,
+        /// The row of the live rectangle's far corner, the one an extension
+        /// moves.
+        corner_row: Pos<Row>,
+        /// The column of the live rectangle's far corner.
+        corner_col: Pos<Col>,
         /// Committed disjoint rectangles (Ctrl+click), each normalized. The live
-        /// rectangle (`anchor..=active`) is not here; the full selection is these
+        /// rectangle (`active..=corner`) is not here; the full selection is these
         /// plus that rectangle.
         extra: Vec<CellRect>,
         /// Band shape: `Cells`, `Cols` or `Rows`. A `Cols`/`Rows` band carries no
@@ -934,16 +940,16 @@ impl std::fmt::Debug for TrameCommand {
             Self::SetActiveCell {
                 row,
                 col,
-                anchor_row,
-                anchor_col,
+                corner_row,
+                corner_col,
                 extra,
                 kind,
             } => fields!(
                 "SetActiveCell",
                 row,
                 col,
-                anchor_row,
-                anchor_col,
+                corner_row,
+                corner_col,
                 extra,
                 kind
             ),

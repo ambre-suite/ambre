@@ -734,17 +734,49 @@ fn the_bar_and_the_cell_show_one_buffer() {
     );
 }
 
-/// `TRAME-UI-091`: the bar names the cell an edit will reach.
+/// `TRAME-UI-091`: the name box names the selection, and the bar shows the
+/// content of its anchor. A plain move names one cell. An extension names the
+/// range, and the active cell stays on the anchor (`TRAME-UI-030`).
 #[test]
-fn the_bar_names_the_active_cell() {
+fn the_name_box_names_the_range_and_the_bar_shows_the_anchor() {
     let mut rig = Rig::new();
+    rig.store((1, 1), "=7*6", "42");
+    rig.store((3, 2), "last", "last");
     rig.frame();
     assert_eq!(rig.view.formula.reference, "A1");
     rig.key(Key::ArrowRight);
     rig.key(Key::ArrowDown);
-    rig.key(Key::ArrowDown);
     rig.frame();
-    assert_eq!(rig.view.formula.reference, "B3");
+    assert_eq!(rig.view.formula.reference, "B2");
+    assert_eq!(rig.view.formula.text, "=7*6");
+    rig.chord(Key::ArrowDown, ModifierKeys::SHIFT);
+    rig.chord(Key::ArrowDown, ModifierKeys::SHIFT);
+    rig.chord(Key::ArrowRight, ModifierKeys::SHIFT);
+    rig.frame();
+    assert_eq!(rig.view.formula.reference, "B2:C4");
+    assert_eq!(rig.active(), (1, 1), "the active cell stays on the anchor");
+    assert_eq!(
+        rig.view.formula.text, "=7*6",
+        "the bar shows the anchor, not the far corner"
+    );
+}
+
+/// `TRAME-UI-210`: the active cell is the anchor of a range, so a press on
+/// it collapses the range onto that cell.
+#[test]
+fn a_press_on_the_anchor_collapses_the_range() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let range = rig.select_range((1, 1), (3, 3));
+    assert_eq!(range.active(), CellPos::new(Pos::new(1), Pos::new(1)));
+    let (x, y) = rig.cell_mid(1, 1);
+    rig.click(x, y);
+    assert_eq!(
+        rig.view.state.selection,
+        crate::ui::grid::Selection::single(CellPos::new(Pos::new(1), Pos::new(1)))
+    );
+    rig.frame();
+    assert_eq!(rig.view.formula.reference, "B2");
 }
 
 /// The header of the context panel names the whole selection, such as
@@ -1537,7 +1569,7 @@ fn a_selection_held_below_the_cells_scrolls_and_follows() {
         CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1))
     );
     assert_eq!(
-        rig.view.state.selection.active,
+        rig.view.state.selection.corner,
         CellPos::new(row, COL_1),
         "the range reaches the edge cell"
     );
@@ -2408,8 +2440,8 @@ impl Wired {
         state.handle_command(TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(2),
             col: COL_2,
-            anchor_row: ROW_1,
-            anchor_col: COL_1,
+            corner_row: ROW_1,
+            corner_col: COL_1,
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         });

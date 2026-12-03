@@ -137,8 +137,8 @@ fn batched_formatting_broadcasts_complete_delta() {
     author.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(2),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(2),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -554,8 +554,8 @@ fn copy_range_covers_the_full_selection_not_a_viewport() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(500),
-        anchor_col: Pos::<Col>::new(3),
+        corner_row: Pos::<Row>::new(500),
+        corner_col: Pos::<Col>::new(3),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

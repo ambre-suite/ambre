@@ -151,8 +151,8 @@ mod tests {
         state.handle_command(TrameCommand::SetActiveCell {
             row,
             col,
-            anchor_row: row,
-            anchor_col: col,
+            corner_row: row,
+            corner_col: col,
             extra: vec![],
             kind: crate::message::SelectionKind::Cells,
         });

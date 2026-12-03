@@ -376,8 +376,8 @@ pub fn draw_overlay<S: DrawSurface>(
         let (band_x0, band_x1, band_y0, band_y1, hx0, hx1, hy0, hy1) = match sel.kind {
             grid::SelKind::Cols => {
                 let (c1, c2) = (
-                    sel.anchor.col.min(sel.active.col),
-                    sel.anchor.col.max(sel.active.col),
+                    sel.anchor.col.min(sel.corner.col),
+                    sel.anchor.col.max(sel.corner.col),
                 );
                 let x0 = state.col_x(c1).max(state.header_w());
                 let x1 = (state.col_x(c2) + state.col_width_of(c2)).min(state.canvas_width);
@@ -395,8 +395,8 @@ pub fn draw_overlay<S: DrawSurface>(
             }
             _ => {
                 let (r1, r2) = (
-                    sel.anchor.row.min(sel.active.row),
-                    sel.anchor.row.max(sel.active.row),
+                    sel.anchor.row.min(sel.corner.row),
+                    sel.anchor.row.max(sel.corner.row),
                 );
                 let y0 = state.row_y(r1).max(state.header_h());
                 let y1 = (state.row_y(r2) + state.row_height_of(r2)).min(state.grid_bottom());

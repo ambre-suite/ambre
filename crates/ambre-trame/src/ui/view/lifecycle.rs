@@ -300,23 +300,10 @@ impl TrameView {
         self.stats_owed = is_multi && !sent;
     }
 
-    /// The active cell's spreadsheet reference (for example `"B2"`), shown in the
-    /// formula bar's name box (`trame-cell-editing`).
-    pub(crate) fn active_cell_ref(&self) -> String {
-        format!(
-            "{}{}",
-            crate::columns::col_to_alpha(self.state.active_col()),
-            crate::columns::row_label(self.state.active_row())
-        )
-    }
-
-    /// The reference of the whole selection, which the header of the
-    /// context panel shows. It names the bounds of the live rectangle, such
-    /// as `B2:D5`, or the active cell alone.
-    #[cfg_attr(
-        all(not(target_arch = "wasm32"), not(test)),
-        expect(dead_code, reason = "the browser frame alone publishes it")
-    )]
+    /// The reference of the whole selection, which the name box of the formula
+    /// bar and the header of the context panel show (`TRAME-UI-091`). It names
+    /// the bounds of the live rectangle, such as `B2:D5`, or the active cell
+    /// alone.
     pub(crate) fn selection_ref(&self) -> crate::ui::panel::PanelSelection {
         let bounds = self.state.selection.bounds();
         let cells = ambre_core::Count::<ambre_core::Cells>::new(
@@ -625,7 +612,9 @@ impl TrameView {
     /// Without the focus, the bar mirrors the editor buffer, or the stored
     /// value when no session is open (`TRAME-UI-055`).
     pub(crate) fn sync_formula_bar(&mut self) {
-        self.formula.reference = self.active_cell_ref();
+        // The name box names the range, and the content below shows the
+        // anchor, which is the active cell (`TRAME-UI-091`).
+        self.formula.reference = self.selection_ref().reference.as_str().to_owned();
         if self.formula.focused == BarFocus::Focused {
             let text = self.formula.text.clone();
             if let Some(ed) = self.editor.as_mut() {

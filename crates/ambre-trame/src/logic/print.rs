@@ -943,8 +943,8 @@ mod tests {
         state.handle_command(TrameCommand::SetActiveCell {
             row: row(1),
             col: col(1),
-            anchor_row: row(9),
-            anchor_col: col(2),
+            corner_row: row(9),
+            corner_col: col(2),
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         });
@@ -1015,8 +1015,8 @@ mod tests {
         state.handle_command(TrameCommand::SetActiveCell {
             row: row(2),
             col: col(1),
-            anchor_row: row(4),
-            anchor_col: col(2),
+            corner_row: row(4),
+            corner_col: col(2),
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         });

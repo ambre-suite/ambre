@@ -413,7 +413,8 @@ impl TrameView {
                         Consumed::Yes
                     }
                     Key::Home => {
-                        self.nav_goto(CellPos::new(self.state.active_row(), Pos::<Col>::ZERO), ext);
+                        let row = self.state.selection.lead(ext).row;
+                        self.nav_goto(CellPos::new(row, Pos::<Col>::ZERO), ext);
                         Consumed::Yes
                     }
                     // End: last cell with content in the row; Ctrl+End: bottom-right
@@ -425,16 +426,14 @@ impl TrameView {
                         let at = self
                             .state
                             .last_content_cell()
-                            .unwrap_or(self.state.active_cell());
+                            .unwrap_or(self.state.selection.lead(ext));
                         self.nav_goto(at, ext);
                         Consumed::Yes
                     }
                     Key::End => {
-                        let row = self.state.active_row();
-                        let col = self
-                            .state
-                            .last_content_col(row)
-                            .unwrap_or(self.state.active_col());
+                        let lead = self.state.selection.lead(ext);
+                        let col = self.state.last_content_col(lead.row).unwrap_or(lead.col);
+                        let row = lead.row;
                         self.nav_goto(CellPos::new(row, col), ext);
                         Consumed::Yes
                     }
@@ -635,10 +634,10 @@ impl TrameView {
     }
 
     /// Extend the live selection rectangle to `at` (Shift+click / drag),
-    /// keeping the anchor. Moves the active cell, so Logic and the pipe stay in
-    /// sync via the same path as a plain selection.
+    /// keeping the anchor, which stays the active cell (`TRAME-UI-030`). Logic
+    /// and the pipe stay in sync via the same path as a plain selection.
     pub(crate) fn extend_cell(&mut self, at: CellPos) {
-        if at == self.state.active_cell() {
+        if at == self.state.selection.corner {
             return;
         }
         self.state.select_extend(at);
@@ -646,7 +645,7 @@ impl TrameView {
         if let Err(SendError::Refused) = self.send_command_lossless(self.set_active_cmd()) {
             tracing::error!("Trame: the outbox is full, the selection extend was dropped");
         }
-        self.park_input_on(at);
+        self.park_input_on(self.state.active_cell());
         self.announce_active();
     }
 

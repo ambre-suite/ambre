@@ -21,7 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-043` | `OBS` | A column MUST be labelled by the spreadsheet convention: A to Z, then AA. | this spec section 3 | `ambre_trame::render::tests::col_label_matches_spreadsheet_convention` -- it runs over the two carries and the three-letter case | none | verified |
 | `TRAME-UI-121` | `OBS` | A row MUST be labelled by its one-based number. | this spec section 3 | `ambre_trame::render::tests::row_label_is_the_one_based_number` -- the strip draws this label | none | verified |
-| `TRAME-UI-209` | `OBS` | A label MUST sit centred in its header, the row number across the strip and the column letter across its column, as the shared chrome mockup draws them. | this spec section 3 | not built | unbuilt -- lands with the `The headers of Trame centre their labels` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-209` | `OBS` | A label MUST sit centred in its header, the row number across the strip and the column letter across its column, as the shared chrome mockup draws them. | this spec section 3 | `ambre_trame::render::tests::header_labels_sit_centred_in_their_headers` -- the centre of each glyph run against the centre of its strip or column, for rows 1 and 10 and columns A and D | none | verified |
 | `TRAME-UI-044` | `INV` | A point in a strip MUST resolve to exactly one gesture. | this spec section 3 | `ambre_trame::ui::grid::tests::group1::header_hit_resolves_zones`; `::header_boundary_splits_insert_and_resize`; `::axis_pointer_resolution_follows_variable_metrics` | none | verified |
 | `TRAME-UI-045` | `OBS` | The header of the active column MUST be marked. | this spec section 3 | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- it asserts the active tint on the column strip | none | verified |
 | `TRAME-UI-187` | `OBS` | Every row and column header inside the selection bounds MUST be marked. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
@@ -42,10 +42,10 @@ status values are normative in `ambre-spec-template.md`.
   the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the strips are view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path.
-* **Verification.** 11 `verified`, 2 `unimplemented`. What holds is both strips: their labels, the
-  tint that marks the active line, and the tint of a whole-axis selection. The insert gesture is
-  driven from a click on each strip to the command it sends. What is open is the mark on every
-  header the selection spans (`TRAME-UI-187`). The strips reach a band selection
+* **Verification.** 12 `verified`, 1 `unimplemented`. What holds is both strips: their labels
+  centred, the tint that marks the active line, and the tint of a whole-axis selection. The insert
+  gesture is driven from a click on each strip to the command it sends. What is open is the mark on
+  every header the selection spans (`TRAME-UI-187`). The strips reach a band selection
   (`features/ambre-spec-trame-selection.md`), a size (`features/ambre-spec-trame-resize.md`), a
   reorder (`features/ambre-spec-trame-rows-and-columns.md`) and the first row's filter buttons
   (`features/ambre-spec-trame-shared-filter.md`), ruled where they live.

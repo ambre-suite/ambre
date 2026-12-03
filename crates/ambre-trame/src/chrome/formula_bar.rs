@@ -10,9 +10,9 @@ use leptos::prelude::*;
 
 use crate::render::{CommitDirection, FormulaAction};
 
-/// The formula bar component. A name box shows the active cell reference,
-/// such as `"B2"`; an HTML `<input>` binds to the cell's raw value or the
-/// live edit buffer. The input is always editable; focus or typed characters
+/// The formula bar component. A name box shows the selection's reference,
+/// such as `"B2:D5"`, or `"B2"` for a lone cell (`TRAME-UI-091`). An HTML
+/// `<input>` binds to the active cell's raw value or the live edit buffer. The input is always editable; focus or typed characters
 /// open an edit session.
 ///
 /// `on_action` fires on Enter (commit Down), Tab (commit Right), or Escape

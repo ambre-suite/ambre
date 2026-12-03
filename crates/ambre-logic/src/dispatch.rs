@@ -2400,8 +2400,8 @@ mod tests {
         other.handle_command(TrameCommand::SetActiveCell {
             row: ambre_core::index::Pos::new(2),
             col: ambre_core::index::Pos::new(0),
-            anchor_row: ambre_core::index::Pos::new(1),
-            anchor_col: ambre_core::index::Pos::new(0),
+            corner_row: ambre_core::index::Pos::new(1),
+            corner_col: ambre_core::index::Pos::new(0),
             extra: Vec::new(),
             kind: ambre_trame::SelectionKind::Cells,
         });
