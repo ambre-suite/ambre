@@ -28,6 +28,7 @@ use crate::ui::palette::tool_for_command;
 use super::{
     EMBED_DOC, EMBED_WEB, FIND, IMPORT_FILE, INSERT_PICTURE, LINK_SET, PALETTE, SAVE_SEALED_FILE,
 };
+use crate::ui::menu_bar::ZOOM_FIT;
 
 /// The open state and the typed text of Toile's three choosers: a web embed,
 /// a document embed and a link (`TOILE-087`, `TOILE-086`, `toile-links`).
@@ -149,6 +150,10 @@ impl CommandHandler for ToileHandler {
             // The chord of Import... opens its picker, as the entry does
             // (`CHROME-304`).
             IMPORT_FILE => return KeyRoute::Run(self.on_command(id)),
+            // `Shift+1` typed into a text field is a character. Elsewhere the
+            // chord takes the path of the zoom row (`CHROME-387`).
+            ZOOM_FIT if target == ambre_chrome::KeyTarget::TextField => return KeyRoute::Yield,
+            ZOOM_FIT => return KeyRoute::Run(self.on_command(id)),
             FIND => self.find.set(FindPanelState::Open),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}

@@ -21,9 +21,9 @@ use leptos::prelude::*;
 
 use crate::commands::{
     COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
-    EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, IMPORT, IMPORT_HTML, IMPORT_MARKDOWN,
-    IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO, SAVE_FILE, UNDO,
-    formats_selection, mark_key,
+    EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
+    IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
+    SAVE_FILE, UNDO, formats_selection, mark_key,
 };
 use crate::view::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
 
@@ -86,7 +86,10 @@ impl CommandHandler for ProseHandler {
         // too, and the view resolves it at the caret (`CHROME-254`). The
         // comment of the bar lands there as well, and the view opens its
         // field over a selection alone (`CHROME-180`, `PROSE-UI-282`).
+        // Fit to window from the palette lands where its zoom row leaves it
+        // (`PROSE-UI-298`, `CHROME-387`).
         if formats_selection(id)
+            || id == FIT_WINDOW
             || crate::view::slash::inserted(id).is_some()
             || crate::view::toolbar::BarPrompt::of(id).is_some()
         {
@@ -206,6 +209,12 @@ impl CommandHandler for ProseHandler {
         // (`CHROME-304`).
         if id == IMPORT {
             return KeyRoute::Run(self.on_command(id));
+        }
+        // The chord of Fit to window holds Ctrl, so no text field types it
+        // (`CHROME-387`).
+        if id == FIT_WINDOW {
+            self.format.set(Some(id));
+            return KeyRoute::Run(Vec::new());
         }
         // The suggestion-mode chord takes the path of its control and of
         // the palette (`PROSE-UI-276`).

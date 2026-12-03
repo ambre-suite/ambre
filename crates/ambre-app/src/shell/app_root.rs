@@ -660,11 +660,10 @@ fn HeaderPeers(
 }
 
 /// The button that opens the properties of the document, while nothing is
-/// selected and the context panel is folded to its rail (`CHROME-268`). It
-/// opens the panel, which shows the document when nothing is selected. A
-/// phone keeps it beside an open panel too, as the mockup draws it
-/// (`CHROME-378`). The stylesheet shows that state below the tablet width
-/// alone.
+/// selected (`CHROME-268`). It opens the context panel, which shows the
+/// document when nothing is selected, and stays beside the open panel, as
+/// the mockup draws it (`CHROME-378`). The stylesheet shows it on a phone
+/// alone: a desktop reaches the panel from its rail (`CHROME-385`).
 #[component]
 fn DocProperties(
     selection: Signal<ambre_chrome::Selection>,
@@ -675,16 +674,12 @@ fn DocProperties(
         current_doc.with(Option::is_some) && selection.get() == ambre_chrome::Selection::Empty
     };
     move || {
-        let class = match fold.get() {
-            ambre_chrome::Fold::Rail => "ambre-doc-props",
-            ambre_chrome::Fold::Open => "ambre-doc-props ambre-doc-props-open",
-        };
         shown().then(|| {
             view! {
                 <ambre_chrome::IconButton
                     icon=icondata::LuSlidersVertical
                     label=Signal::stored(ambre_chrome::commands::tr!("Document properties", "Propri\u{e9}t\u{e9}s du document").to_owned())
-                    class=class
+                    class="ambre-doc-props"
                     look=ambre_chrome::IconLook::Ghost
                     on_press=Callback::new(move |()| fold.set(ambre_chrome::Fold::Open))
                 />
@@ -2078,6 +2073,24 @@ mod tests {
             labels[..3],
             ["PDF (.pdf)...", "Microsoft Word (.docx)", "Markdown (.md)"]
         );
+        // A separator follows the three rows of the mockup (`CHROME-386`).
+        let third: web_sys::Element = rows
+            .item(2)
+            .and_then(|n| n.dyn_into().ok())
+            .expect("a third row");
+        assert!(
+            third
+                .next_element_sibling()
+                .is_some_and(|e| e.class_name().contains("ambre-export-sep")),
+            "the separator follows the third row"
+        );
+        assert_eq!(
+            container
+                .query_selector_all(".ambre-export-menu .ambre-export-sep")
+                .expect("the separators")
+                .length(),
+            1
+        );
         click(".ambre-export-menu .ambre-export-row");
         leptos::task::tick().await;
         assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
@@ -2833,10 +2846,13 @@ mod tests {
             .expect("an element")
             .click();
         leptos::task::tick().await;
-        // The open panel shows the document, so no button repeats it.
+        // A desktop shows no properties button, whether the panel is folded
+        // to its rail or open (`CHROME-385`).
+        assert_eq!(h.fold.get_untracked(), ambre_chrome::Fold::Rail);
+        assert!(!h.shown(".ambre-doc-props"), "none beside the rail");
         h.fold.set(ambre_chrome::Fold::Open);
         leptos::task::tick().await;
-        assert!(!h.shown(".ambre-doc-props"));
+        assert!(!h.shown(".ambre-doc-props"), "none beside the open panel");
         h.frame.remove();
     }
 

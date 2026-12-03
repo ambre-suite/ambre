@@ -108,17 +108,21 @@ async fn a_phone_menu_is_a_sheet_on_the_bottom_edge() {
 struct PanelEdges {
     canvas: web_sys::DomRect,
     panel: web_sys::DomRect,
+    header: web_sys::DomRect,
+    formula: web_sys::DomRect,
+    status: web_sys::DomRect,
     /// The strips of the canvas a fit keeps clear of, from the cover the
     /// panel published of itself (`CHROME-171`).
     clear: ambre_client_core::cover::Clearance,
 }
 
-/// Lay out a document page with a context panel docked to `side`, in a frame
-/// of `width` pixels, and read the edges.
+/// Lay out a document page in a frame of `width` pixels, and read the edges.
+/// The page holds a formula bar, a status bar and a context panel docked to
+/// `side`.
 async fn panel_edges_at(width: u32, side: ambre_chrome::DockSide) -> PanelEdges {
     use ambre_chrome::{
-        AppShell, ContextPanel, ContextRegion, Fold, Header, PanelPrefs, PanelSection, PanelWidth,
-        Toolbar,
+        AppShell, ContextPanel, ContextRegion, Fold, FormulaBar, Header, PanelPrefs, PanelSection,
+        PanelWidth, StatusBar, Toolbar,
     };
     let frame: web_sys::HtmlIFrameElement = document()
         .create_element("iframe")
@@ -152,14 +156,16 @@ async fn panel_edges_at(width: u32, side: ambre_chrome::DockSide) -> PanelEdges 
         view! {
             <AppShell rows=ambre_chrome::ShellRows {
                 toolbar: ambre_chrome::RowShown::Absent,
-                formula_bar: ambre_chrome::RowShown::Absent,
+                formula_bar: ambre_chrome::RowShown::Shown,
                 tabs: ambre_chrome::RowShown::Absent,
             }>
                 <Header slot>"Ambre"</Header>
                 <Toolbar slot>""</Toolbar>
+                <FormulaBar slot>"B2"</FormulaBar>
                 <ContextRegion slot>
                     <ContextPanel prefs=prefs title="Board" sections=sections.clone() cover=cover />
                 </ContextRegion>
+                <StatusBar slot>"100%"</StatusBar>
             </AppShell>
         }
     });
@@ -189,6 +195,9 @@ async fn panel_edges_at(width: u32, side: ambre_chrome::DockSide) -> PanelEdges 
             .clearance(ambre_chrome::cover::page_box(&canvas)),
         canvas,
         panel: rect(".ambre-ctx-panel"),
+        header: rect(".ambre-header"),
+        formula: rect(".ambre-formulabar"),
+        status: rect(".ambre-statusbar"),
     };
     drop(handle);
     frame.remove();
@@ -217,6 +226,32 @@ async fn a_desktop_panel_docks_beside_the_canvas_on_its_side() {
         "the canvas starts after the panel"
     );
     assert_eq!(left.canvas.right(), 1280.0);
+}
+
+/// On a desktop the panel runs from the foot of the header to the foot of
+/// the page (`CHROME-384`). The formula bar and the status bar end where it
+/// starts, as the canvas does. The rule holds on either side.
+#[wasm_bindgen_test]
+async fn the_panel_runs_full_height_and_the_bars_end_at_the_canvas() {
+    use ambre_chrome::DockSide;
+    let right = panel_edges_at(1280, DockSide::Right).await;
+    assert_eq!(right.panel.top(), right.header.bottom(), "under the header");
+    assert_eq!(right.panel.bottom(), HEIGHT, "to the foot of the page");
+    assert_eq!(right.header.right(), 1280.0, "the header spans the page");
+    for bar in [&right.formula, &right.status, &right.canvas] {
+        assert_eq!(bar.left(), 0.0);
+        assert_eq!(bar.right(), right.panel.left(), "it ends at the panel");
+    }
+    assert_eq!(right.status.bottom(), HEIGHT);
+    assert_eq!(right.formula.top(), right.header.bottom());
+    let left = panel_edges_at(1280, DockSide::Left).await;
+    assert_eq!(left.panel.left(), 0.0);
+    assert_eq!(left.panel.top(), left.header.bottom());
+    assert_eq!(left.panel.bottom(), HEIGHT);
+    for bar in [&left.formula, &left.status, &left.canvas] {
+        assert_eq!(bar.left(), left.panel.right(), "it starts at the panel");
+        assert_eq!(bar.right(), 1280.0);
+    }
 }
 
 /// The panel publishes the box it covers (`CHROME-171`). A desktop panel

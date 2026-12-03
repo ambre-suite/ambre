@@ -133,7 +133,7 @@ describe! {
     ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), &[], VIEW, StatusBar;
     ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), &[], VIEW, StatusBar;
     ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, &[], VIEW, StatusBar;
-    ZOOM_FIT: menu_bar::ZOOM_FIT, "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", Some(StaticKey::<Icons>::new("fit-to-screen-outline")), &[], VIEW, StatusBar;
+    ZOOM_FIT: menu_bar::ZOOM_FIT, "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;
     ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), &[], VIEW, StatusBar;
     POINTER_AUTO: menu_bar::POINTER_AUTO, "Pointer: automatic", "Pointeur\u{a0}: automatique", None, &[], ACCOUNT, AvatarMenu;
     POINTER_MOUSE: menu_bar::POINTER_MOUSE, "Pointer: mouse (wheel zooms)", "Pointeur\u{a0}: souris (la molette zoome)", None, &[], ACCOUNT, AvatarMenu;
@@ -246,9 +246,31 @@ const fn export_row(
     }
 }
 
+/// Fit to window answers the chord of every application, then `Shift+1`,
+/// which no text of the board takes outside an open editor (`CHROME-387`).
+const FIT_CHORDS: &[KeyBinding] = &[
+    shared::FIT_CHORD,
+    KeyBinding::shift(Key::Char(KeyChar::new('1'))),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0` and `Shift+1`, and
+    /// the palette shows the first. `Ctrl+0` stays the reset to one, which
+    /// the view decodes.
+    #[test]
+    fn fit_to_window_answers_ctrl_alt_0_and_shift_1() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let shift_1 = KeyBinding::shift(Key::Char(KeyChar::new('1')));
+        assert_eq!(keymap.resolve(shared::FIT_CHORD), Some(menu_bar::ZOOM_FIT));
+        assert_eq!(keymap.resolve(shift_1), Some(menu_bar::ZOOM_FIT));
+        let row =
+            ambre_commands::find(COMMANDS, menu_bar::ZOOM_FIT).map(ambre_commands::Command::chord);
+        assert_eq!(row, Some(Some(shared::FIT_CHORD)));
+        assert_eq!(keymap.resolve(KeyBinding::primary(KeyChar::new('0'))), None);
+    }
 
     /// Each command is described once, with a title in every locale, a
     /// group, no blank icon and no chord another command holds

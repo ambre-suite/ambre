@@ -235,9 +235,8 @@ the ladder, the clamp and the step.
 
 The zoom control itself is chrome, not canvas, and lives with the rest of the application chrome.
 
-Fit to window declares no chord. The chrome mockup names `Shift 1`, and `CHROME-279` binds it in
-every application. On a page, `Shift 1` types an exclamation mark, so a chord there would take a
-character from the writer.
+Fit to window answers `Ctrl+Alt+0`, as the owner ruled on 2026-12-03 (`CHROME-387`). On a page,
+`Shift+1` types an exclamation mark, so the board alone takes that chord.
 
 ---
 

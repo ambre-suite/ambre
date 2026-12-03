@@ -113,7 +113,9 @@ numbering over the seven documents the DOM side produces.
 | `CHROME-276` | `OBS` | The status bar of the grid MUST offer a Gridlines toggle and a Headers toggle. A press hides or shows the separators or the header strips of this user's grid alone. | this spec section 2; `CHROME-149` | `ambre_trame::tests::chrome_ui::the_gridlines_and_headers_toggles_show_their_state_and_write_the_look` -- wasm tier, the two labelled toggles, their pressed state and the look each press writes; `ambre_trame::ui::renderer::tests::hidden_gridlines_and_headers_draw_no_separator_and_no_strip` -- no separator, no strip, the cells from the corner; `ambre_trame::ui::grid::tests::group1::hiding_the_headers_starts_the_cells_at_the_corner` -- the strips take no room and no press reaches a header | none | verified |
 | `CHROME-277` | `OBS` | The status bar of the board MUST offer a Snap toggle of its own beside the grid toggle. | this spec section 2; `TOILE-UI-428` | `ambre_toile::tests::chrome_ui::the_snap_toggle_sits_beside_the_grid_and_acts` -- wasm tier, the toggle follows the grid toggle, shows the snap of this user and runs its command; `ambre_toile::ui::view::view_tests::the_snap_toggle_holds_back_the_snap_for_this_user_alone` -- the command turns the snap of this user off and back on (`TOILE-UI-434`) | none | verified |
 | `CHROME-278` | `OBS` | The zoom menu of the grid MUST offer Fit to window, and that of the page a zoom to the selection while something is selected. | this spec section 2; `CHROME-271`; `PROSE-UI-298` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). The board and the page fit their window and the grid does not, and the page frames no selection (`ambre-spec-zoom.md`) | unimplemented |
-| `CHROME-279` | `INV` | Fit to window MUST answer `Shift 1`, and the zoom to the selection `Shift 2`, in every application. | this spec section 3; `CHROME-271` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). No application binds either chord, so the menu shows none | unimplemented |
+| `CHROME-279` | `INV` | The zoom to the selection MUST answer `Shift+2` in every application. | this spec section 3; `CHROME-271` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). No application binds the chord, so the menu shows none | unimplemented |
+| `CHROME-387` | `INV` | Fit to window MUST answer `Ctrl+Alt+0` in Prose and in Toile, and `Shift+1` too in Toile. | this spec section 3; `CHROME-271`; `ambre-spec-zoom.md section 3` | `ambre_prose::commands::tests::fit_to_window_answers_ctrl_alt_0`; `ambre_toile::ui::commands::tests::fit_to_window_answers_ctrl_alt_0_and_shift_1` -- the keymap of each table resolves the chords to the command, which the palette shows; `ambre_prose::tests::chrome_keys::the_fit_chord_reaches_the_view` -- wasm tier, the chord and the palette land on the signal the zoom row sets; `ambre_toile::tests::chrome_keys::the_fit_chord_runs_on_the_board_and_yields_to_a_text_field` -- wasm tier, the board runs the zoom row and a text field keeps its character; `ambre_chrome::command::digit_tests::shift_or_ctrl_alt_reads_the_key_and_altgr_reads_the_character` -- `Shift+1` reads the key on every layout, and the `@` of AltGr stays text | none | verified |
+| `CHROME-388` | `INV` | The Fit to window of the grid MUST answer `Ctrl+Alt+0`. | this spec section 3; `CHROME-278`; `CHROME-387` | not built | unbuilt -- lands with the `The view toggles and fit commands of the chrome mockup` Story (`ambre-roadmap.md` MVP). The grid offers no Fit to window to bind | unimplemented |
 
 ### 1.9 The screenshots are seeded
 
@@ -133,7 +135,7 @@ numbering over the seven documents the DOM side produces.
 * **Boundary.** none: `UI-THREAD-004` and `UI-THREAD-049` ban a network, crypto and persistence
   path on this thread, and the toolkit adds no exception. Its manifest names no transport and no
   crypto crate, which is the crate-graph fact `CHROME-001` and `CHROME-002` are read off.
-* **Verification.** 60 `verified`, 3 `unimplemented`. What holds is a crate-graph fact, placement
+* **Verification.** 61 `verified`, 4 `unimplemented`. What holds is a crate-graph fact, placement
   arithmetic, or a component mounted in a headless document and driven past its mount. The modal
   rows rest on one shared element, which a gate keeps the only one, and on a hold the loop counts.
   The drag rows rest on one debouncer, which a gate keeps every drag control behind.
@@ -243,6 +245,7 @@ that mounts them is `crates/ambre-app/src/shell/app_root.rs`, and the belt is
 | an action reports something | a toast appears, and dismisses itself after four seconds, seven for an error |
 | a click on a toast | it dismisses immediately |
 | a click on the zoom chip | the preset ladder opens above it, the current factor marked, then the fit commands and a note (`CHROME-271`) |
+| `Ctrl+Alt+0`, or `Shift+1` on a board | Fit to window, as its row of the zoom menu runs it (`CHROME-387`) |
 | a click on a view toggle | the view of this user changes, and nothing is written (`CHROME-272`) |
 | a click on the frame chip | the panel the application supplied unfolds under it |
 | a formatting control is used | it reports the change, and it redraws once the document confirms it |
