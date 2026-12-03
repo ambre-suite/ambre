@@ -203,6 +203,10 @@ pub(crate) mod tests {
 
     /// Clicks the sidebar entry `name` until the content shows its channel.
     /// A channel to join is joined by the first click and opened by the next.
+    ///
+    /// The poll runs with no pause, and each click on a channel to join sends a
+    /// join. So a click waits a second after the last one. A join in flight is
+    /// never sent again: on a loaded relay, the repeats held it past the step.
     pub(crate) async fn open(page: &Page, name: &str) {
         let shown = Value::String(name.to_owned());
         page.browser
@@ -210,8 +214,10 @@ pub(crate) mod tests {
                 &format!("the channel {shown} shown"),
                 &format!(
                     "const n = document.querySelector('.murmure-channel-name'); \
-                     if (n && n.textContent === {shown}) return true; \
-                     const e = {}; if (e) e.click(); return false;",
+                     if (n && n.textContent === {shown}) {{ window.__beltClickedAt = 0; return true; }} \
+                     const now = performance.now(); \
+                     if (now - (window.__beltClickedAt || -1e9) < 1000) return false; \
+                     const e = {}; if (e) {{ e.click(); window.__beltClickedAt = now; }} return false;",
                     entry_js(name)
                 ),
                 STEP,
