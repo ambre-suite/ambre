@@ -9,6 +9,7 @@
 // ============================================================================
 
 use super::super::*;
+use ambre_bus::DocType;
 use ambre_chrome::commands::{
     Command, ExportGlyph, FileMenu, FunctionKey, Home, Key, KeyBinding, KeyChar, ModifierKeys,
     TitleWords, words,
@@ -71,8 +72,8 @@ pub(crate) fn HomedRows(
         .collect_view()
 }
 
-/// The chords the mockup shows beside an entry whose command is still to
-/// build (`CHROME-305`). They answer nothing yet.
+/// The chords the mockup shows beside Print, Rename and Keyboard shortcuts.
+/// No keymap answers them yet (`CHROME-508`).
 const PRINT_CHORD: KeyBinding = KeyBinding::primary(KeyChar::P);
 const RENAME_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F2));
 const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
@@ -136,12 +137,77 @@ fn export_rows(
         .collect_view()
 }
 
+/// The glyph of a kind of document in the New document submenu.
+fn kind_icon(kind: DocType) -> icondata::Icon {
+    match kind {
+        DocType::Prose => icondata::LuFileText,
+        DocType::Trame => icondata::LuSheet,
+        DocType::Toile => icondata::LuPresentation,
+        DocType::Murmure => icondata::LuMessagesSquare,
+        DocType::Settings => icondata::LuSlidersVertical,
+    }
+}
+
+/// The rows of the New document submenu: one per kind the launcher creates,
+/// in its order (`CHROME-504`). A pick opens a new document of that kind, as
+/// the New document picker of the home screen does.
+fn new_rows(booted: DocType) -> impl IntoView {
+    let navigate = leptos_router::hooks::use_navigate();
+    DocType::creatable()
+        .iter()
+        .map(|&kind| {
+            let navigate = navigate.clone();
+            view! {
+                <button
+                    role="menuitem"
+                    class="ambre-menu-item ambre-new-row"
+                    data-kind=kind.name()
+                    on:click=move |_| {
+                        crate::landing::open_document(&navigate, kind, Id::<Document>::mint(), booted);
+                    }
+                >
+                    <Icon icon=kind_icon(kind) />
+                    <span>{kind.generic_label()}</span>
+                </button>
+            }
+        })
+        .collect_view()
+}
+
+/// Puts the keys in the name of the open document, its text selected, as a
+/// press on the name does (`CHROME-506`). A page with no open document has no
+/// name to edit, and the press does nothing.
+fn edit_the_name() {
+    use wasm_bindgen::JsCast as _;
+    let field = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.query_selector(".ambre-doc-name").ok().flatten())
+        .and_then(|e| e.dyn_into::<web_sys::HtmlInputElement>().ok());
+    if let Some(field) = field {
+        let _ = field.focus();
+        field.select();
+    }
+}
+
+/// The opening of one submenu of the Ambre menu. Two submenus never show at
+/// once: opening one closes the other.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Submenu {
+    None,
+    New,
+    Export,
+}
+
 /// The entries of the Ambre menu of Prose, Trame and Toile, in the order of
 /// the shared chrome mockup (`CHROME-296`). The way home comes first
 /// (`CHROME-155`). Search for a command shows on a phone alone, before the
-/// keyboard shortcuts (`CHROME-297`). Export opens its submenu in place, and
-/// a phone lays the submenu out as a sheet on the bottom edge (`CHROME-300`,
-/// `CHROME-302`). Help opens the about dialog (`CHROME-306`).
+/// keyboard shortcuts (`CHROME-297`). New document and Export open their
+/// submenu in place (`CHROME-300`, `CHROME-504`). A phone lays the submenu
+/// out as a sheet on the bottom edge (`CHROME-302`).
+///
+/// Print runs the paged export, Rename edits the name in place, and Keyboard
+/// shortcuts opens their list (`CHROME-308`). Help opens the about dialog
+/// (`CHROME-306`).
 #[component]
 pub(crate) fn FileRows(
     /// The file entries the application declares.
@@ -151,27 +217,60 @@ pub(crate) fn FileRows(
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
     about_open: RwSignal<ambre_chrome::Openness>,
+    /// The list of the keyboard shortcuts (`CHROME-507`).
+    shortcuts_open: RwSignal<ambre_chrome::Openness>,
     /// Goes home in place, or leaves a modified click to the browser.
     go_home: Callback<web_sys::MouseEvent>,
+    /// The application the page booted, which a new document of another
+    /// kind leaves.
+    booted: DocType,
 ) -> impl IntoView {
-    // Each opening of the menu draws these rows again, so the submenu
+    // Each opening of the menu draws these rows again, so each submenu
     // starts closed.
-    let export = RwSignal::new(ambre_chrome::Openness::Closed);
+    let sub = RwSignal::new(Submenu::None);
+    let toggle = move |ev: web_sys::MouseEvent, which: Submenu| {
+        // The submenu opens inside the menu, so the press must not reach the
+        // menu, which closes on any click.
+        ev.stop_propagation();
+        sub.update(|s| *s = if *s == which { Submenu::None } else { which });
+    };
+    let expanded = move |which: Submenu| if sub.get() == which { "true" } else { "false" };
     let import = menu.import;
     let import_chord = ambre_chrome::commands::shared::IMPORT_CHORDS
         .first()
         .copied();
+    let print = menu.print();
     view! {
         <a role="menuitem" class="ambre-menu-item ambre-home" href="/" on:click=move |ev| go_home.run(ev)>
             <Icon icon=icondata::LuHouse />
             <span>{said(&words!("Ambre home", "Accueil Ambre"))}</span>
         </a>
         <hr class="ambre-menu-sep" />
-        <button role="menuitem" class="ambre-menu-item ambre-menu-new" aria-disabled="true">
-            <Icon icon=icondata::LuPlus />
-            <span>{said(&words!("New document", "Nouveau document"))}</span>
-            <span class="ambre-menu-trail" aria-hidden="true">"\u{25b8}"</span>
-        </button>
+        <div class="ambre-menu-sub">
+            <button
+                role="menuitem"
+                class="ambre-menu-item ambre-menu-new"
+                aria-haspopup="menu"
+                aria-expanded=move || expanded(Submenu::New)
+                on:click=move |ev| toggle(ev, Submenu::New)
+            >
+                <Icon icon=icondata::LuPlus />
+                <span>{said(&words!("New document", "Nouveau document"))}</span>
+                <span class="ambre-menu-trail" aria-hidden="true">"\u{25b8}"</span>
+            </button>
+            <Show when=move || sub.get() == Submenu::New>
+                <div class="ambre-submenu ambre-new-menu" role="group" aria-label=words!("New document", "Nouveau document").pick(&ambre_chrome::language()).into_string()>
+                    <div class="ambre-export-grab" aria-hidden="true"></div>
+                    <div class="ambre-export-head">
+                        <b>{said(&words!("New document", "Nouveau document"))}</b>
+                        <button class="ambre-export-close" aria-label=words!("Close", "Fermer").pick(&ambre_chrome::language()).into_string()>
+                            <Icon icon=icondata::LuX />
+                        </button>
+                    </div>
+                    {new_rows(booted)}
+                </div>
+            </Show>
+        </div>
         <button
             role="menuitem"
             class="ambre-menu-item ambre-menu-import"
@@ -188,20 +287,15 @@ pub(crate) fn FileRows(
                 role="menuitem"
                 class="ambre-menu-item ambre-menu-export"
                 aria-haspopup="menu"
-                aria-expanded=move || export.get().aria()
-                on:click=move |ev: web_sys::MouseEvent| {
-                    // The submenu opens inside the menu, so the press must
-                    // not reach the menu, which closes on any click.
-                    ev.stop_propagation();
-                    export.update(|o| *o = o.toggled());
-                }
+                aria-expanded=move || expanded(Submenu::Export)
+                on:click=move |ev| toggle(ev, Submenu::Export)
             >
                 <Icon icon=icondata::LuDownload />
                 <span>{said(&words!("Export", "Exporter"))}</span>
                 <span class="ambre-menu-trail" aria-hidden="true">"\u{25b8}"</span>
             </button>
-            <Show when=move || export.get() == ambre_chrome::Openness::Open>
-                <div class="ambre-export-menu" role="group" aria-label=words!("Export", "Exporter").pick(&ambre_chrome::language()).into_string()>
+            <Show when=move || sub.get() == Submenu::Export>
+                <div class="ambre-submenu ambre-export-menu" role="group" aria-label=words!("Export", "Exporter").pick(&ambre_chrome::language()).into_string()>
                     <div class="ambre-export-grab" aria-hidden="true"></div>
                     <div class="ambre-export-head">
                         <b>{said(&words!("Export", "Exporter"))}</b>
@@ -213,9 +307,28 @@ pub(crate) fn FileRows(
                 </div>
             </Show>
         </div>
-        {unavailable(icondata::LuPrinter, words!("Print", "Imprimer"), StaticKey::new("ambre-menu-print"), Some(PRINT_CHORD))}
+        {match print {
+            Some(id) => view! {
+                <button
+                    role="menuitem"
+                    class="ambre-menu-item ambre-menu-print"
+                    data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                    on:click=move |_| on_command.run(id)
+                >
+                    <Icon icon=icondata::LuPrinter />
+                    <span>{said(&words!("Print", "Imprimer"))}</span>
+                    <ambre_chrome::Kbd binding=PRINT_CHORD />
+                </button>
+            }
+            .into_any(),
+            None => unavailable(icondata::LuPrinter, words!("Print", "Imprimer"), StaticKey::new("ambre-menu-print"), Some(PRINT_CHORD)).into_any(),
+        }}
         {unavailable(icondata::LuHistory, words!("Version history", "Historique des versions"), StaticKey::new("ambre-menu-history"), None)}
-        {unavailable(icondata::LuPencilLine, words!("Rename", "Renommer"), StaticKey::new("ambre-menu-rename"), Some(RENAME_CHORD))}
+        <button role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
+            <Icon icon=icondata::LuPencilLine />
+            <span>{said(&words!("Rename", "Renommer"))}</span>
+            <ambre_chrome::Kbd binding=RENAME_CHORD />
+        </button>
         <hr class="ambre-menu-sep" />
         {palette.map(|command| {
             let id = command.id;
@@ -231,7 +344,16 @@ pub(crate) fn FileRows(
                 </button>
             }
         })}
-        {unavailable(icondata::LuKeyboard, words!("Keyboard shortcuts", "Raccourcis clavier"), StaticKey::new("ambre-menu-shortcuts"), Some(SHORTCUTS_CHORD))}
+        <button
+            role="menuitem"
+            class="ambre-menu-item ambre-menu-shortcuts"
+            aria-haspopup="dialog"
+            on:click=move |_| shortcuts_open.set(ambre_chrome::Openness::Open)
+        >
+            <Icon icon=icondata::LuKeyboard />
+            <span>{said(&words!("Keyboard shortcuts", "Raccourcis clavier"))}</span>
+            <ambre_chrome::Kbd binding=SHORTCUTS_CHORD />
+        </button>
         <button
             role="menuitem"
             class="ambre-menu-item ambre-menu-help"
@@ -241,6 +363,49 @@ pub(crate) fn FileRows(
             <Icon icon=icondata::LuCircleHelp />
             <span>{said(&words!("Help", "Aide"))}</span>
         </button>
+    }
+}
+
+/// The list of the keyboard shortcuts of the booted application
+/// (`CHROME-507`). Each row names a command of the table that a chord runs,
+/// then shows each chord it answers. The rows read the description of each
+/// command, so the list never disagrees with a key.
+#[component]
+pub(crate) fn ShortcutsDialog(
+    open: RwSignal<ambre_chrome::Openness>,
+    /// The table of the booted application.
+    table: &'static [Command],
+) -> impl IntoView {
+    let title = words!("Keyboard shortcuts", "Raccourcis clavier");
+    view! {
+        <ambre_chrome::Dialog open=open class={StaticKey::<CssClasses>::new("ambre-shortcuts")}>
+            <h2>{said(&title)}</h2>
+            <table class="ambre-shortcuts-table">
+                <tbody>
+                    {table
+                        .iter()
+                        .filter(|command| !command.keybindings.is_empty())
+                        .map(|command| {
+                            view! {
+                                <tr>
+                                    <td>{said(&command.title)}</td>
+                                    <td class="ambre-shortcuts-keys">
+                                        {command
+                                            .keybindings
+                                            .iter()
+                                            .map(|&binding| view! { <ambre_chrome::Kbd binding=binding /> })
+                                            .collect_view()}
+                                    </td>
+                                </tr>
+                            }
+                        })
+                        .collect_view()}
+                </tbody>
+            </table>
+            <div class="ambre-dialog-actions">
+                <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{said(&words!("Close", "Fermer"))}</button>
+            </div>
+        </ambre_chrome::Dialog>
     }
 }
 

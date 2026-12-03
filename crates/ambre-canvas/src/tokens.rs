@@ -326,24 +326,27 @@ impl fmt::Display for Shadow {
     }
 }
 
-/// The chrome's shadows and the scrim behind a modal, for one theme.
+/// The chrome's shadows, the scrim behind a modal and the lighter scrim
+/// behind the command palette, for one theme.
 #[derive(Deserialize)]
 struct Effects {
     shadow_low: Shadow,
     shadow_mid: Shadow,
     shadow_high: Shadow,
     scrim: TokenColour,
+    scrim_soft: TokenColour,
 }
 
 impl Effects {
     /// The CSS variable name of each effect, with its CSS value, in
     /// declaration order.
-    fn vars(&self) -> [(&'static str, &dyn fmt::Display); 4] {
+    fn vars(&self) -> [(&'static str, &dyn fmt::Display); 5] {
         [
             ("shadow-low", &self.shadow_low),
             ("shadow-mid", &self.shadow_mid),
             ("shadow-high", &self.shadow_high),
             ("scrim", &self.scrim),
+            ("scrim-soft", &self.scrim_soft),
         ]
     }
 }

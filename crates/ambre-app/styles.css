@@ -196,7 +196,8 @@ body {
 
 /* The Ambre menu and the avatar menu take the popover of the shared chrome
    mockup: 230 px wide, a padding of 6, the large radius, 13 px type
-   (`CHROME-296`, `CHROME-309`). */
+   (`CHROME-296`, `CHROME-309`). A label longer than the row wraps, as the
+   mockup's Keyboard shortcuts does. */
 .ambre-header-menu-list {
     position: absolute;
     top: calc(100% + var(--space-3));
@@ -212,7 +213,6 @@ body {
     box-shadow: var(--shadow-mid);
     font-size: var(--font-ui);
     line-height: 1.45;
-    white-space: nowrap;
 }
 
 .ambre-account-menu .ambre-header-menu-list {
@@ -226,9 +226,9 @@ body {
     align-items: center;
     gap: var(--space-5);
     width: 100%;
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-4) var(--space-5);
     border: 0;
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--text);
     font: inherit;
@@ -238,8 +238,10 @@ body {
     outline: none;
 }
 
+/* The keys light the entry they reach, and a press of the pointer lights
+   none: a menu opened by a click shows no entry lit (`CHROME-509`). */
 .ambre-menu-item:hover,
-.ambre-menu-item:focus {
+.ambre-menu-item:focus-visible {
     background: var(--surface-2);
 }
 
@@ -254,9 +256,25 @@ body {
 .ambre-menu-item > .ambre-menu-trail,
 .ambre-menu-item > .ambre-menu-value {
     margin-left: auto;
-    padding-left: var(--space-6);
     color: var(--text-faint);
-    font-size: var(--font-xs);
+    font-size: var(--font-small);
+}
+
+.ambre-menu-item > .ambre-menu-trail,
+.ambre-menu-item > .ambre-menu-value {
+    padding-left: var(--space-6);
+}
+
+/* The chord of an entry is a key cap, at every width: the mockup draws it on
+   a phone too (`CHROME-511`). */
+.ambre-header-menu-list .ambre-menu-item > .ambre-kbd {
+    display: inline-block;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    white-space: nowrap;
 }
 
 /* An entry whose command is still to build (`CHROME-305`). */
@@ -271,7 +289,7 @@ body {
 
 .ambre-menu-sep {
     width: auto;
-    margin: var(--space-2) var(--space-2);
+    margin: var(--space-3) var(--space-2);
     border: 0;
     border-top: 1px solid var(--border);
 }
@@ -279,7 +297,7 @@ body {
 .ambre-menu-who {
     display: flex;
     flex-direction: column;
-    padding: var(--space-4) var(--space-4) var(--space-3);
+    padding: var(--space-4) var(--space-5) var(--space-3);
 }
 
 .ambre-menu-who small {
@@ -296,32 +314,33 @@ body {
 /* On a phone the open submenu takes the place of the menu (`CHROME-302`), so
    the other entries start hidden while it is open, and a wider window
    restores them beside it (`CHROME-031`). */
-.ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > :not(.ambre-menu-sub),
-.ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) .ambre-menu-export {
+.ambre-brand .ambre-header-menu-list:has(.ambre-submenu) > :not(.ambre-menu-sub),
+.ambre-brand .ambre-header-menu-list:has(.ambre-submenu) .ambre-menu-sub > .ambre-menu-item {
     display: none;
 }
 
 @media (min-width: 600px) {
-    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > .ambre-menu-item:not(.ambre-menu-search),
-    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) .ambre-menu-export {
+    .ambre-brand .ambre-header-menu-list:has(.ambre-submenu) > .ambre-menu-item:not(.ambre-menu-search),
+    .ambre-brand .ambre-header-menu-list:has(.ambre-submenu) .ambre-menu-sub > .ambre-menu-item {
         display: flex;
     }
 
-    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) > .ambre-menu-sep {
+    .ambre-brand .ambre-header-menu-list:has(.ambre-submenu) > .ambre-menu-sep {
         display: block;
     }
 
-    .ambre-export-menu {
+    .ambre-submenu {
         top: calc(-1 * var(--space-3));
     }
 }
 
-/* The Export submenu opens beside its entry (`CHROME-300`). */
+/* The New document and Export submenus open beside their entry, the first
+   row level with it (`CHROME-300`, `CHROME-504`). */
 .ambre-menu-sub {
     position: relative;
 }
 
-.ambre-export-menu {
+.ambre-submenu {
     position: absolute;
     left: calc(100% + var(--space-5));
     display: flex;
@@ -346,7 +365,7 @@ body {
         min-width: 250px;
     }
 
-    .ambre-brand .ambre-header-menu-list:has(.ambre-export-menu) {
+    .ambre-brand .ambre-header-menu-list:has(.ambre-submenu) {
         padding: 0;
         background: transparent;
         border: 0;
@@ -357,12 +376,12 @@ body {
         display: flex;
     }
 
-    .ambre-brand:has(.ambre-export-menu) .ambre-header-menu-backdrop {
+    .ambre-brand:has(.ambre-submenu) .ambre-header-menu-backdrop {
         top: var(--header-h);
-        background: var(--scrim);
+        background: var(--scrim-soft);
     }
 
-    .ambre-export-menu {
+    .ambre-submenu {
         position: fixed;
         left: 0;
         right: 0;
@@ -408,7 +427,7 @@ body {
         cursor: pointer;
     }
 
-    .ambre-export-menu .ambre-menu-item {
+    .ambre-submenu .ambre-menu-item {
         gap: var(--space-6);
         padding: var(--space-5);
     }
@@ -572,6 +591,18 @@ body {
 .ambre-doc-props:hover {
     background: var(--surface-2);
     color: var(--text);
+}
+
+/* Beside an open panel the button shows on a phone alone, as the mockup
+   draws it there (`CHROME-514`). */
+.ambre-doc-props.ambre-doc-props-open {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .ambre-doc-props.ambre-doc-props-open {
+        display: grid;
+    }
 }
 
 /* Command bar: contextual toolbar. */
@@ -4746,7 +4777,7 @@ body {
 }
 
 .ambre-ctx-item:hover,
-.ambre-ctx-item:focus {
+.ambre-ctx-item:focus-visible {
     /* Neutral highlight on the sunken ground, as the mockup's rows. */
     background: var(--surface-2);
     color: var(--text);
@@ -4754,7 +4785,7 @@ body {
 
 .ambre-ctx-disabled,
 .ambre-ctx-disabled:hover,
-.ambre-ctx-disabled:focus {
+.ambre-ctx-disabled:focus-visible {
     color: var(--text-faint);
     background: none;
     cursor: default;
@@ -4982,13 +5013,14 @@ body {
     }
 
     /* The sheet of the mockup: a grab bar, the title and the count of the
-       selection, a close button, over a scrim (CHROME-359). */
+       selection, a close button, over a scrim (CHROME-359). The scrim leaves
+       the header bare, as the mockup's does (CHROME-513). */
     .ambre-ctx-scrim {
         display: block;
         position: fixed;
-        inset: 0;
+        inset: var(--header-h) 0 0;
         z-index: 1000;
-        background: var(--scrim);
+        background: var(--scrim-soft);
     }
 
     .ambre-ctx-sheet-head {
@@ -6299,8 +6331,10 @@ body {
    shared native modal carries it: the top layer puts it above the context
    menu, and the modal's backdrop closes it on a click outside. Here the modal
    sits high rather than centred, so the list grows downwards. */
+/* The mockup lays the palette 70 px below the top of the window, over a
+   scrim that darkens and blurs nothing (`CHROME-512`). */
 .ambre-dialog.ambre-palette-modal {
-    top: 12vh;
+    top: 70px;
     transform: translateX(-50%);
     width: min(560px, calc(100vw - 32px));
     max-width: none;
@@ -6310,6 +6344,11 @@ body {
 
 .ambre-dialog.ambre-palette-modal .ambre-dialog-body {
     padding: 0;
+}
+
+.ambre-dialog.ambre-palette-modal::backdrop {
+    background: var(--scrim-soft);
+    backdrop-filter: none;
 }
 
 .ambre-palette {
