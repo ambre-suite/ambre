@@ -35,27 +35,10 @@ ambre_core::define_flag! {
     }
 }
 
-/// Whether this user shows the ruler. View state alone: the status bar
-/// toggles it, it writes nothing and no peer sees it (`PROSE-UI-284`).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum RulerShown {
-    /// The ruler sits above the page.
-    #[default]
-    Shown,
-    /// No ruler: the page shows bare.
-    Hidden,
-}
-
-impl RulerShown {
-    /// The other state, which the toggle of the status bar picks.
-    #[must_use]
-    pub fn toggled(self) -> Self {
-        match self {
-            Self::Shown => Self::Hidden,
-            Self::Hidden => Self::Shown,
-        }
-    }
-}
+/// Whether this user shows the ruler: a setting of the account, hidden by
+/// default (`PROSE-UI-307`). The toggle writes nothing into the document
+/// (`PROSE-UI-284`).
+pub use ambre_client_core::RulerShown;
 
 /// What the ruler shows, rebuilt on every frame from the caret and the column.
 ///

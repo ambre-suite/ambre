@@ -263,7 +263,7 @@ fn an_interop_report_reaches_the_user() {
 async fn the_ruler_element_sits_on_the_column_it_was_given() {
     use ambre_core::{Css, Point, Px, View};
     use ambre_core::{PrintLength, Pt};
-    use ambre_prose::view::ruler::{RulerHandle, RulerHandles, RulerState};
+    use ambre_prose::view::ruler::{RulerHandle, RulerHandles, RulerShown, RulerState};
     let origin = Point::new(Px::<Css>::new(40.0), Px::<Css>::new(30.0));
     for zoom in [0.5_f32, 1.0, 2.0] {
         let signals = ProseSignals::new();
@@ -278,6 +278,7 @@ async fn the_ruler_element_sits_on_the_column_it_was_given() {
         };
         signals.canvas_origin.set(origin);
         signals.ruler.set(ruler);
+        signals.ruler_shown.set(RulerShown::Shown);
         let container =
             mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
         leptos::task::tick().await;

@@ -272,6 +272,7 @@ impl SettingsDoc {
             interface_language: self.read(catalogue::INTERFACE_LANGUAGE),
             reader_locale: self.read(catalogue::READER_LOCALE),
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
+            prose_ruler: self.read(catalogue::PROSE_RULER),
         }
     }
 
@@ -293,6 +294,7 @@ impl SettingsDoc {
             SettingChange::NumberConvention(convention) => {
                 self.write(catalogue::NUMBER_CONVENTION, convention)
             }
+            SettingChange::ProseRuler(ruler) => self.write(catalogue::PROSE_RULER, ruler),
         }
     }
 
@@ -630,6 +632,7 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
         }
         SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
         SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
+        SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
     }
 }
 
@@ -821,6 +824,7 @@ mod tests {
             SettingChange::InterfaceLanguage(longest.clone()),
             SettingChange::ReaderLocale(longest),
             SettingChange::NumberConvention(ambre_client_core::NumberConvention::TypeMine),
+            SettingChange::ProseRuler(ambre_client_core::RulerShown::Hidden),
         ] {
             settings.apply(&change).expect("a write");
         }

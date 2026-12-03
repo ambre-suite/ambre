@@ -1349,8 +1349,9 @@ mod tests {
                 toggle.get_attribute("aria-label"),
             )
         };
-        // `CHROME-272`, `PROSE-UI-284`: the ruler toggle is labelled, shows
-        // the ruler pressed, and a press hides the ruler of this user alone.
+        // `CHROME-272`, `PROSE-UI-284`, `PROSE-UI-307`: the ruler toggle is
+        // labelled, shows the ruler hidden by default, and a press shows the
+        // ruler of this user alone.
         let ruler: web_sys::HtmlElement = slot
             .query_selector(".statusbar-toggle")
             .ok()
@@ -1361,17 +1362,18 @@ mod tests {
             label(&ruler),
             (Some("Ruler".to_owned()), Some("Ruler".to_owned()))
         );
-        assert_eq!(ruler.get_attribute("aria-pressed").as_deref(), Some("true"));
+        assert_eq!(
+            ruler.get_attribute("aria-pressed").as_deref(),
+            Some("false"),
+            "the ruler is hidden by default"
+        );
         ruler.click();
         leptos::task::tick().await;
         assert_eq!(
             signals.ruler_shown.get_untracked(),
-            ambre_prose::view::ruler::RulerShown::Hidden
+            ambre_prose::view::ruler::RulerShown::Shown
         );
-        assert_eq!(
-            ruler.get_attribute("aria-pressed").as_deref(),
-            Some("false")
-        );
+        assert_eq!(ruler.get_attribute("aria-pressed").as_deref(), Some("true"));
 
         // `CHROME-275`, `PROSE-UI-297`: the Page breaks toggle follows the
         // ruler, shows the breaks pressed, and a press hides them for this

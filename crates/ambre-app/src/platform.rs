@@ -298,6 +298,19 @@ pub(crate) fn stored_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>) -
         .and_then(|storage| storage.get_item(key.as_str()).ok().flatten())
 }
 
+/// Keep the word of a setting under `key` on this browser, as the device's
+/// own copy of an account choice. A refused write keeps nothing.
+pub(crate) fn keep_setting_word(
+    key: ambre_core::StaticKey<ambre_core::StorageKeys>,
+    word: &ambre_client_core::SettingWord,
+) {
+    if let Some(storage) =
+        web_sys::window().and_then(|window| window.local_storage().ok().flatten())
+    {
+        let _ = storage.set_item(key.as_str(), word.as_str());
+    }
+}
+
 /// Keep `word` under `key` on this browser. A refused write keeps nothing.
 pub(crate) fn keep_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>, word: &str) {
     if let Some(storage) =
