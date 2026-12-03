@@ -1333,7 +1333,7 @@ body {
 /* The row of the space shown keeps the accent under the focus, a step
    deeper, as a menu of the header shows its focus (`MURMURE-1000`). */
 .murmure-space-row[aria-checked="true"]:focus-visible {
-    background: color-mix(in srgb, var(--accent) 22%, var(--accent-soft));
+    background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
 }
 
 .murmure-space-row-name {
