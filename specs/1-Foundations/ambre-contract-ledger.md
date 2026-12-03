@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5505 rows: 5102 shipped, of which 15 loose. 403 unbuilt.**
+**5514 rows: 5113 shipped, of which 15 loose. 401 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 1956 | 592 | 1006 | 864 | 669 | 5087 |
+| `verified` | 1957 | 592 | 1006 | 874 | 669 | 5098 |
 | `failing` |  |  |  | 1 |  | 1 |
 | `human-review` | 14 |  |  |  |  | 14 |
-| `unimplemented` | 152 | 42 | 20 | 21 | 168 | 403 |
+| `unimplemented` | 151 | 42 | 20 | 20 | 168 | 401 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -42,7 +42,7 @@
 | `ambre-spec-broadcast.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-call-media.md` | 164 | 164 | 164 |  |  |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
-| `ambre-spec-chrome.md` | 61 | 55 | 55 |  | 6 |
+| `ambre-spec-chrome.md` | 61 | 56 | 56 |  | 5 |
 | `ambre-spec-clipboard.md` | 20 | 19 | 19 |  | 1 |
 | `ambre-spec-commands.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-delta-order.md` | 23 | 23 | 23 |  |  |
@@ -156,7 +156,7 @@
 | `ambre-spec-prose-import-export.md` | 104 | 104 | 104 |  |  |
 | `ambre-spec-prose-inline-styles.md` | 31 | 29 | 29 |  | 2 |
 | `ambre-spec-prose-lists.md` | 17 | 17 | 17 |  |  |
-| `ambre-spec-prose-page-rendering.md` | 33 | 31 | 31 |  | 2 |
+| `ambre-spec-prose-page-rendering.md` | 37 | 36 | 36 |  | 1 |
 | `ambre-spec-prose-pagination.md` | 60 | 60 | 59 | 1 |  |
 | `ambre-spec-prose-pdf-export.md` | 10 | 10 | 10 |  |  |
 | `ambre-spec-prose-ruler.md` | 10 | 10 | 10 |  |  |
@@ -166,10 +166,10 @@
 | `ambre-spec-prose-table-of-contents.md` | 14 | 14 | 14 |  |  |
 | `ambre-spec-prose-tables.md` | 47 | 47 | 47 |  |  |
 | `ambre-spec-prose-text-editing.md` | 45 | 45 | 45 |  |  |
-| `ambre-spec-prose-toolbar.md` | 44 | 44 | 44 |  |  |
+| `ambre-spec-prose-toolbar.md` | 46 | 46 | 46 |  |  |
 | `ambre-spec-prose-track-changes.md` | 45 | 43 | 43 |  | 2 |
 | `ambre-spec-prose-undo.md` | 6 | 6 | 6 |  |  |
-| `ambre-spec-prose-viewport.md` | 24 | 24 | 24 |  |  |
+| `ambre-spec-prose-viewport.md` | 27 | 27 | 27 |  |  |
 | `ambre-spec-prose-word-count.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-murmure-schema.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-murmure-attachments.md` | 19 | 18 | 18 |  | 1 |
@@ -281,7 +281,7 @@
 | `ambre-spec-prose-import-export.md` | PROSE-IO-001..006,009..014,016..028,043..102,111..129 |
 | `ambre-spec-prose-inline-styles.md` | PROSE-FEAT-007..008,020..025,173..184,287..288,290,298..299,309..311,313,337..338 |
 | `ambre-spec-prose-lists.md` | PROSE-005; PROSE-FEAT-002,026..028,136..146,278 |
-| `ambre-spec-prose-page-rendering.md` | PROSE-UI-006,014,016..020,113..122,172..173,205,207,209..210,236,255,280,283,285..289,296 |
+| `ambre-spec-prose-page-rendering.md` | PROSE-UI-006,014,016..020,113..122,172..173,205,207,209..210,236,255,280,283,285..289,296,382..385 |
 | `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147 |
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104 |
 | `ambre-spec-prose-ruler.md` | PROSE-UI-063..065,075..076,228..230,257,284 |
@@ -292,10 +292,10 @@
 | `ambre-spec-prose-table-of-contents.md` | PROSE-FEAT-003,060..062,113..118,291..292; PROSE-UI-082..083 |
 | `ambre-spec-prose-tables.md` | PROSE-009,040; PROSE-FEAT-017,044..051,227..256,293..294; PROSE-UI-147,179..181 |
 | `ambre-spec-prose-text-editing.md` | PROSE-037..039,041..042,101,116,124; PROSE-UI-004..005,027..030,134..143,176..178,182..185,197..204,206,208,213..216 |
-| `ambre-spec-prose-toolbar.md` | PROSE-UI-053..057,096..104,188..192,252..254,258..267,271,277..279,281..282,290..295 |
+| `ambre-spec-prose-toolbar.md` | PROSE-UI-053..057,096..104,188..192,252..254,258..267,271,277..279,281..282,290..295,380..381 |
 | `ambre-spec-prose-track-changes.md` | PROSE-FEAT-004,010..011,082..089,257..277,300..304; PROSE-UI-051..052,148,272..276 |
 | `ambre-spec-prose-undo.md` | PROSE-133..135; PROSE-UI-045,073..074 |
-| `ambre-spec-prose-viewport.md` | PROSE-UI-007,021..026,123..132,211..212,217..218,250..251,256 |
+| `ambre-spec-prose-viewport.md` | PROSE-UI-007,021..026,123..132,211..212,217..218,250..251,256,377..379 |
 | `ambre-spec-prose-word-count.md` | PROSE-FEAT-018,038..040,119..127,312,336,339 |
 | `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100 |
 | `ambre-spec-residency.md` | RESID-001..032 |

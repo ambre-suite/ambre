@@ -1106,8 +1106,10 @@ impl ProseState {
             grids,
             last,
             roots,
+            blank,
             ..
         } = writer;
+        let blank = *blank;
         let parent = op.parent();
         let parent_id = match parent {
             Parent::Root => None,
@@ -1154,6 +1156,16 @@ impl ProseState {
             ImportOp::Block { init, runs, .. } => {
                 let id = self.mint_placed(parent_id, after, init.block_type())?;
                 if let Err(e) = self.write_init(&id, init) {
+                    return Err(Self::err_write(e));
+                }
+                // A file that replaces the empty paragraph gives each of its
+                // top-level paragraphs that paragraph's style, as a split
+                // would. A new document so keeps its spacing (`PROSE-UI-383`).
+                if parent == Parent::Root
+                    && matches!(init, BlockInit::Paragraph)
+                    && let Some(blank) = blank
+                    && let Err(e) = self.carry_paragraph_style(&blank, &id)
+                {
                     return Err(Self::err_write(e));
                 }
                 if init.block_type().has_body()
@@ -1432,6 +1444,28 @@ mod tests {
     }
 
     const SAMPLE: &str = "# Plan\n\nSome **bold** text.\n\n- one\n  - two\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n```rust\nlet x = 1;\n```\n";
+
+    /// `PROSE-UI-383`: a file that replaces the empty paragraph of a new
+    /// document lands each top-level paragraph with the space after that
+    /// paragraph held. A heading keeps its own.
+    #[test]
+    fn a_file_in_a_new_document_takes_the_space_after_each_paragraph() {
+        let mut state = document();
+        state.handle_command(ProseCommand::SeedNewDocument);
+        import(&mut state, "## Title\n\nOne.\n\nTwo.\n");
+        let nine = Some(ambre_core::PrintLength::<ambre_core::Pt>::new(9.0));
+        let roots = state.root_blocks();
+        assert_eq!(texts(&state), ["Title", "One.", "Two."]);
+        assert_eq!(state.paragraph_style_of(&roots[0]).space_after, None);
+        for paragraph in &roots[1..] {
+            assert_eq!(state.paragraph_style_of(paragraph).space_after, nine);
+        }
+        // A document whose empty paragraph names no space lands none.
+        let mut plain = document();
+        import(&mut plain, "One.\n");
+        let only = plain.root_blocks()[0];
+        assert_eq!(plain.paragraph_style_of(&only).space_after, None);
+    }
 
     /// `PROSE-IO-027`, `PROSE-IO-002`, `PROSE-IO-050`: a file lands as the
     /// blocks it holds, nested as it nests, and a new document's empty

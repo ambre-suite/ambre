@@ -25,7 +25,7 @@ use crate::view::walk::{
     BlockPaint, CellPaint, Highlights, Insertion, PageItem, PagePaint, PageView, PageWalk,
     PicturePaint, Placed, Underlays, draw_shape, fill_cells, fill_marks, to_rect,
 };
-pub use crate::view::walk::{PAPER, PagePalette, Paper, ThemeInks};
+pub use crate::view::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
 /// How far the shadow falls below the sheet.
 const SHADOW_DROP: Px<Surface> = Px::<Surface>::new(2.0);

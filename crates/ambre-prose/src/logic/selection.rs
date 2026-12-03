@@ -21,6 +21,14 @@ use ambre_core::{PrintLength, Pt};
 use super::ProseState;
 use super::lists::{parent_of, previous_sibling};
 
+/// The space after each body paragraph of a new document: 9 points, the
+/// 12 CSS pixels of the chrome mockup (`PROSE-UI-285`).
+const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
+
+/// The four margins of a new document: 2.5 cm, as the Document panel of the
+/// chrome mockup reads them (`PROSE-UI-384`).
+const NEW_MARGIN: PrintLength<ambre_core::Mm> = PrintLength::<ambre_core::Mm>::new(25.0);
+
 /// One step of left indent, for a block that is no list item. Half an inch
 /// is the step of the office formats (`PROSE-UI-267`).
 const INDENT_STEP: PrintLength<Pt> = PrintLength::new(36.0);
@@ -414,6 +422,51 @@ impl ProseState {
         if let Err(e) = written {
             return Self::err_write(e);
         }
+        self.commit_with(Vec::new())
+    }
+
+    /// Write the defaults of a new document. The body takes the page serif
+    /// and the headings the sans. Each body paragraph of the root takes its
+    /// space after (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-384`). A split carries that space to
+    /// each new paragraph (`PROSE-038`). The write is the document's opening,
+    /// so an undo never retracts it (`CommitOrigin::Load`). It is an ordinary
+    /// edit, never the scaffold, so no schema version moves.
+    pub(super) fn seed_new_document(&mut self) -> ProseOutcome {
+        let body = ambre_core::FontFamily::Other(
+            ambre_draw::BundledFamily::PageSerif.face_name().to_owned(),
+        );
+        if let Err(e) = doc::write_default_font(&self.doc, &body) {
+            return Self::err_write(e);
+        }
+        if let Err(e) = doc::write_heading_font(&self.doc, Some(&ambre_core::FontFamily::Sans)) {
+            return Self::err_write(e);
+        }
+        // The four margins of the mockup's page, on the format the scaffold
+        // laid (`PROSE-UI-384`).
+        let format = doc::PageFormat {
+            margin_top: NEW_MARGIN,
+            margin_bottom: NEW_MARGIN,
+            margin_left: NEW_MARGIN,
+            margin_right: NEW_MARGIN,
+            ..doc::read_page_format(&self.doc, &self.roots)
+        };
+        if !doc::write_whole_page_format(&self.doc, format) {
+            return ProseOutcome::refused(ProseRefusal::PageWithoutContent);
+        }
+        let tree = doc::blocks(&self.doc);
+        for id in doc::roots(&tree) {
+            if doc::block_type_of(&tree, &id) != Some(BlockType::Paragraph) {
+                continue;
+            }
+            let written = doc::node_of(&tree, &id).map(|node| {
+                node.insert(doc::NodeKey::SpaceAfter, f64::from(NEW_SPACE_AFTER.get()))
+            });
+            if let Some(Err(e)) = written {
+                return Self::err_write(e);
+            }
+        }
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());
         self.commit_with(Vec::new())
     }
 
@@ -814,6 +867,59 @@ pub(crate) mod tests {
             part.font_size,
             Reading::Uniform(ambre_core::FontSize::new(20.0))
         );
+    }
+
+    /// `PROSE-UI-285`, `PROSE-UI-384`: a new document sets its body in Noto
+    /// Serif with 9 points after each paragraph. Its headings take Noto Sans,
+    /// and its margins read 25 mm. A split carries the space, and an undo
+    /// retracts none of it.
+    #[test]
+    fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
+        let mut state =
+            ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+        let out = state.handle_command(ProseCommand::SeedNewDocument);
+        assert!(
+            out.update.is_some(),
+            "the defaults are an edit that travels"
+        );
+        let defaults = state.defaults();
+        assert_eq!(
+            defaults.font_family,
+            FontFamily::Other("Noto Serif".to_owned())
+        );
+        assert_eq!(defaults.heading_font_family, Some(FontFamily::Sans));
+        let page = state.page_format();
+        for margin in [
+            page.margin_top,
+            page.margin_bottom,
+            page.margin_left,
+            page.margin_right,
+        ] {
+            assert_eq!(margin, PrintLength::<ambre_core::Mm>::new(25.0));
+        }
+        let root = state.root_blocks()[0];
+        let nine = Some(PrintLength::<Pt>::new(9.0));
+        assert_eq!(state.paragraph_style_of(&root).space_after, nine);
+        state.handle_command(ProseCommand::InsertText {
+            block_id: root,
+            pos: Pos::<DocChar>::ZERO,
+            text: "hello world".to_owned(),
+        });
+        state.handle_command(ProseCommand::SplitBlock {
+            block_id: root,
+            pos: Pos::<DocChar>::new(5),
+        });
+        let second = state.root_blocks()[1];
+        assert_eq!(state.paragraph_style_of(&second).space_after, nine);
+        for _ in 0..4 {
+            state.handle_command(ProseCommand::Undo);
+        }
+        assert_eq!(
+            state.defaults().font_family,
+            FontFamily::Other("Noto Serif".to_owned()),
+            "an undo never retracts the opening of the document"
+        );
+        assert_eq!(state.paragraph_style_of(&root).space_after, nine);
     }
 
     /// The body font is written, read, resolved for each run, and one undo

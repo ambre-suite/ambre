@@ -222,12 +222,24 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         // marks no other control reaches (`PROSE-UI-292`).
         let all: &'static [ambre_core::StaticKey<ambre_core::Commands>] = &panel::TEXT_COMMANDS;
         let (marks, _) = all.split_at(5);
-        let size = Signal::derive(move || values.with(|v| v.font_size.uniform().flatten()));
+        // A selection that names no font or size of its own reads the
+        // document's, as the mockup names the face it sees (`PROSE-UI-380`).
+        let defaults = move || signals.fonts.get().unwrap_or_default();
+        let size = Signal::derive(move || {
+            values
+                .with(|v| v.font_size.uniform())
+                .map(|own| own.unwrap_or_else(|| defaults().size))
+        });
         view! {
             <Field label=ambre_commands::tr!("Font", "Police")>
                 <FontField
                     property=prop(panel::FONT)
-                    value=Signal::derive(move || values.with(|v| v.font_family.clone()))
+                    value=Signal::derive(move || {
+                        match values.with(|v| v.font_family.clone()) {
+                            Reading::Uniform(None) => Reading::Uniform(Some(defaults().body)),
+                            reading => reading,
+                        }
+                    })
                     on_write=Callback::new(move |f| text_write(TextValue::Font(f)))
                 />
             </Field>
@@ -246,21 +258,24 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             <Field label=ambre_commands::tr!("Style", "Style")>
                 {command_buttons(marks, Labelled::Icon)}
             </Field>
+            // The mockup omits the highlight and `PROSE-UI-295` keeps it.
+            // It closes the colour row, so the sections below it keep the
+            // place the mockup gives them (`PROSE-UI-381`).
             <Field label=ambre_commands::tr!("Colour", "Couleur")>
-                {colour_swatches(
-                    Signal::derive(move || values.with(|v| v.color.uniform().flatten())),
-                    Callback::new(move |c| text_write(TextValue::Colour(c))),
-                )}
-            </Field>
-            <Field label=ambre_commands::tr!("Highlight", "Surlignage")>
-                <ColourField
-                    property=prop(panel::HIGHLIGHT)
-                    icon=icondata::MdiFormatColorHighlight
-                    value=Signal::derive(move || values.with(|v| v.highlight))
-                    default=Signal::stored(Rgba::from_bits(0xffff_00ff))
-                    reset_label=ambre_commands::tr!("No highlight", "Aucun surlignage")
-                    on_write=Callback::new(move |c| text_write(TextValue::Highlight(c)))
-                />
+                <div class="ambre-prose-chips">
+                    {colour_swatches(
+                        Signal::derive(move || values.with(|v| v.color.uniform().flatten())),
+                        Callback::new(move |c| text_write(TextValue::Colour(c))),
+                    )}
+                    <ColourField
+                        property=prop(panel::HIGHLIGHT)
+                        icon=icondata::MdiFormatColorHighlight
+                        value=Signal::derive(move || values.with(|v| v.highlight))
+                        default=Signal::stored(Rgba::from_bits(0xffff_00ff))
+                        reset_label=ambre_commands::tr!("No highlight", "Aucun surlignage")
+                        on_write=Callback::new(move |c| text_write(TextValue::Highlight(c)))
+                    />
+                </div>
             </Field>
         }
         .into_any()
@@ -331,7 +346,18 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 <SelectField
                     property=prop(panel::LINE_SPACING)
                     choices=spacings
-                    value=Signal::derive(move || picked(values.with(|v| v.line_height), Pick::Spacing))
+                    value=Signal::derive(move || {
+                        // A paragraph that names no spacing reads the
+                        // document's (`PROSE-UI-380`).
+                        let own = values.with(|v| v.line_height);
+                        let document = signals.fonts.get().unwrap_or_default().line_height;
+                        match own {
+                            Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(
+                                h.or(Some(crate::events::LineHeight::Multiple(document))),
+                            )),
+                            Reading::Mixed => Reading::Mixed,
+                        }
+                    })
                     on_write=Callback::new(move |h: Pick| {
                         let Pick::Spacing(h) = h else { return };
                         // The default is the document's: the paragraph's own

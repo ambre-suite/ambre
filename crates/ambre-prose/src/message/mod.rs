@@ -1661,6 +1661,11 @@ pub enum ProseCommand {
     SetDefaultFont {
         font: DefaultFont,
     },
+    /// Write the defaults of a new document, once, as the first edit of its
+    /// creator (`PROSE-UI-285`, `PROSE-UI-384`). The body takes Noto Serif
+    /// with 12 CSS pixels after each paragraph, and the headings Noto Sans.
+    /// The margins read 2.5 cm. An undo never retracts it.
+    SeedNewDocument,
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --
     /// Open a search, or replace the one open. It writes nothing
@@ -2045,6 +2050,7 @@ impl fmt::Debug for ProseCommand {
                 step,
             } => fields!("IndentSelection", anchor, focus, step),
             Self::SetDefaultFont { font } => fields!("SetDefaultFont", font),
+            Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::FindStart { query } => fields!("FindStart", query),
             Self::FindNext => f.write_str("FindNext"),
             Self::FindPrev => f.write_str("FindPrev"),
@@ -2715,6 +2721,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionKind { .. }
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
+            | Self::SeedNewDocument
             | Self::FindStart { .. }
             | Self::FindNext
             | Self::FindPrev
@@ -2858,6 +2865,7 @@ impl ProseCommand {
             Self::SetSelectionKind { .. } => "setting the paragraph style",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
+            Self::SeedNewDocument => "setting the defaults of a new document",
             Self::FindStart { .. } => "searching",
             Self::FindNext => "going to the next match",
             Self::FindPrev => "going to the previous match",
