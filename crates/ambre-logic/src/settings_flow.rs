@@ -241,14 +241,18 @@ impl LogicState {
         }
     }
 
-    /// Hands the view every setting (`SETTINGS-012`, `SETTINGS-029`), and
-    /// the local store the whole document (`SETTINGS-035`).
+    /// Hands the view every setting once the document is loaded
+    /// (`SETTINGS-012`, `SETTINGS-029`, `SETTINGS-075`), and the local store
+    /// the whole document (`SETTINGS-035`). An empty document would hand the
+    /// view the defaults, and the view would write them over the boot hint.
     fn settings_changed(&mut self) {
         if let Some(session) = &self.settings {
-            let settings = session.settings();
+            let settings = session.loaded_settings();
             let copy = session.copy();
             let document_id = session.document_id();
-            self.send_to_ui(UiEvent::SettingsChanged { settings });
+            if let Some(settings) = settings {
+                self.send_to_ui(UiEvent::SettingsChanged { settings });
+            }
             if let Some(snapshot) = copy {
                 self.send_to_persist(document_id, PersistWrite::Snapshot(snapshot));
             }
@@ -389,11 +393,12 @@ mod tests {
     }
 
     /// `SETTINGS-007`, `SETTINGS-010`: the named document opens like any
-    /// document, the view reads the defaults until it loads, and no view
-    /// receives its name.
+    /// document, and no view receives its name. The view reads the defaults
+    /// once the store answers it kept no copy.
     #[test]
     fn the_named_settings_document_opens_and_the_view_reads_the_defaults() {
-        let rig = rig(0.0);
+        let mut rig = rig(0.0);
+        restore(&mut rig, None, Vec::new());
         let opens: Vec<_> = rig
             .sync
             .try_iter()
@@ -418,6 +423,39 @@ mod tests {
             event,
             UiEvent::SettingsChanged { settings } if *settings == Default::default()
         )));
+    }
+
+    /// `SETTINGS-075`: after a reload, the view receives no setting until the
+    /// local copy lands. The defaults of the empty document never move the
+    /// theme of the boot hint, nor rewrite the hint.
+    #[test]
+    fn the_view_keeps_the_boot_hint_until_the_local_copy_lands() {
+        let mut page = rig(0.0);
+        restore(&mut page, None, Vec::new());
+        identify(&mut page, FixedBytes::from_array([7; 16]));
+        page.state
+            .handle_logic_command(LogicCommand::ChangeSetting {
+                change: SettingChange::Theme(ThemeChoice::Dark),
+            });
+        let copy = last_copy(&page).expect("the copy holds the dark theme");
+
+        let mut next = bare(0.0);
+        next.document_id = page.document_id;
+        next.state.handle_logic_command(LogicCommand::KeptSettings {
+            document_id: Some(page.document_id),
+        });
+        named(&mut next.state, next.document_id);
+        assert_eq!(
+            last_settings(&next.ui),
+            None,
+            "the empty document hands the view no default"
+        );
+        restore(&mut next, Some(copy), Vec::new());
+        assert_eq!(
+            last_settings(&next.ui).map(|settings| settings.theme),
+            Some(ThemeChoice::Dark),
+            "the copy shows once it lands"
+        );
     }
 
     /// `SETTINGS-036`, `SETTINGS-018`: a burst of changes leaves as one delta
@@ -459,6 +497,7 @@ mod tests {
     #[test]
     fn a_change_before_the_identity_shows_at_once_and_lands_after() {
         let mut rig = rig(0.0);
+        restore(&mut rig, None, Vec::new());
         rig.ui.try_iter().for_each(drop);
         rig.state.handle_logic_command(LogicCommand::ChangeSetting {
             change: SettingChange::Theme(ThemeChoice::Dark),
@@ -479,6 +518,7 @@ mod tests {
     #[test]
     fn a_delta_of_the_user_moves_the_view_and_another_users_does_not() {
         let mut rig = rig(0.0);
+        restore(&mut rig, None, Vec::new());
         let mut laptop = crate::settings::SettingsDoc::opened();
         let laptop_peer = ambre_core::PeerId::new(0x1A);
         assert!(
