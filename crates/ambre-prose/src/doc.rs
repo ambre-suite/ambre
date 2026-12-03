@@ -1260,15 +1260,23 @@ pub struct DocFonts {
     /// The font of every heading, or `None` when the headings follow the
     /// body font (`PROSE-UI-266`).
     pub heading: Option<ambre_core::FontFamily>,
+    /// The size of every run no mark sizes. The text section reads it where
+    /// the selection names no size of its own (`PROSE-UI-380`).
+    pub size: FontSize,
+    /// The line spacing of every paragraph that names none. The paragraph
+    /// section reads it where the selection names none (`PROSE-UI-380`).
+    pub line_height: LineSpacingMultiple,
 }
 
 impl DocFonts {
-    /// The two fonts of a set of defaults.
+    /// The fonts, the size and the line spacing of a set of defaults.
     #[must_use]
     pub fn of(defaults: &DocDefaults) -> Self {
         Self {
             body: defaults.font_family.clone(),
             heading: defaults.heading_font_family.clone(),
+            size: defaults.font_size,
+            line_height: defaults.line_height,
         }
     }
 }

@@ -474,6 +474,12 @@ pub struct ProseUiState {
     pub viewport: Viewport,
     /// The page column, rebuilt from each layout taken (`PROSE-UI-131`).
     pub column: PageColumn,
+    /// Whether this user sees the gap between two sheets, which the status
+    /// bar toggles (`PROSE-UI-377`).
+    pub page_breaks: crate::view::column::PageBreaks,
+    /// Whether the first layout still owes the fit a narrow canvas takes
+    /// (`PROSE-UI-379`).
+    pub(crate) open_fit: crate::view::zoom::OpenFit,
     /// The drawing state of the runs painted lately (`PROSE-UI-019`).
     pub runs: RunCache,
     /// The inline highlights, by the block they sit in (`PROSE-UI-020`).

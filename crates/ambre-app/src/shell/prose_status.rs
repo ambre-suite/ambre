@@ -6,6 +6,7 @@
 
 use ambre_core::{Doc, Scale, View};
 use ambre_prose::ui::StatusFigures;
+use ambre_prose::view::column::PageBreaks;
 use ambre_prose::view::ruler::RulerShown;
 use leptos::prelude::*;
 
@@ -35,9 +36,10 @@ pub(crate) fn ProseFigures(
         // (`PROSE-UI-275`).
         <ambre_prose::chrome::ProseModeChip signals=signals />
         <span class="spacer"></span>
-        // The ruler of this user, view state alone (`PROSE-UI-284`).
+        // The ruler of this user, view state alone (`PROSE-UI-284`), with the
+        // ruler glyph of the mockup.
         <ambre_chrome::ViewToggle
-            icon=icondata::MdiRuler
+            icon=icondata::LuRulerDimensionLine
             label=ambre_chrome::commands::tr!("Ruler", "R\u{e8}gle")
             title=ambre_chrome::commands::tr!("Show the ruler", "Afficher la r\u{e8}gle")
             pressed=Signal::derive(move || {
@@ -45,11 +47,26 @@ pub(crate) fn ProseFigures(
             })
             on_press=Callback::new(move |()| signals.ruler_shown.update(|shown| *shown = shown.toggled()))
         />
+        // The page breaks of this user, view state alone (`CHROME-275`,
+        // `PROSE-UI-377`).
+        <ambre_chrome::ViewToggle
+            icon=icondata::LuSquareSplitVertical
+            label=ambre_chrome::commands::tr!("Page breaks", "Sauts de page")
+            title=ambre_chrome::commands::tr!("Show the page breaks", "Afficher les sauts de page")
+            pressed=Signal::derive(move || {
+                ambre_chrome::Pressed::from_bool(signals.page_breaks.get() == PageBreaks::Shown)
+            })
+            on_press=Callback::new(move |()| signals.page_breaks.update(|breaks| *breaks = breaks.toggled()))
+        />
+        // Fit to window under the ladder; the row reaches the view through
+        // the signal every control of the page sets (`PROSE-UI-378`).
         <ambre_chrome::ZoomChip
             zoom=zoom
             range=ambre_prose::view::zoom::ZOOM_RANGE
             title=ambre_chrome::commands::tr!("Page zoom", "Zoom de la page")
             app="Prose"
+            foot=ambre_prose::chrome::zoom_foot()
+            on_command=Callback::new(move |id| signals.format.set(Some(id)))
         />
     }
 }

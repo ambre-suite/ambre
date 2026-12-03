@@ -448,6 +448,22 @@ impl ProseState {
     /// The split reads it, because the new paragraph carries the source's type
     /// and paragraph style (`PROSE-038`). A heading carries its level too, or
     /// the copy would leave a heading with no level at all.
+    /// Write the paragraph style of `source` on `target`, and nothing else:
+    /// its spacing, its indents, its alignment (`PROSE-UI-383`).
+    pub(super) fn carry_paragraph_style(
+        &self,
+        source: &TreeID,
+        target: &TreeID,
+    ) -> Result<(), doc::WriteError> {
+        let tree = doc::blocks(&self.doc);
+        let Some(target_node) = doc::node_of(&tree, target) else {
+            return Err(doc::WriteError::Refused(
+                doc::RefusalCause::NewBlockVanished,
+            ));
+        };
+        doc::write_paragraph_style(&target_node, &doc::read_paragraph_style(&tree, source))
+    }
+
     pub(super) fn carry_style(
         &self,
         source: &TreeID,

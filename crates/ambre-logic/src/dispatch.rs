@@ -304,6 +304,7 @@ impl LogicState {
                         self.store_full.clear();
                         self.route(|m| m.logout());
                         self.locale_seeds.clear();
+                        self.default_seeds.clear();
                         // A preview fetch the relay has not answered belongs
                         // to this user (the Murmure engine spec).
                         self.picturing.clear();
@@ -379,6 +380,10 @@ impl LogicState {
                 // A document this reader just created takes their locale, once
                 // (`LOCALE-019`). It is an edit, held until the identity.
                 self.seed_locale(document_id);
+                // A document this reader just created takes the text
+                // defaults of a new document, once (the Prose page
+                // rendering spec).
+                self.seed_new_document(document_id);
                 self.send_to_sync(SyncCommand::OpenDocument {
                     document_id,
                     doc_type,
@@ -538,6 +543,15 @@ impl LogicState {
                 {
                     self.locale_seeds
                         .insert(*document_id, self.reader_locale.own.clone());
+                }
+                // And for the text defaults of a new document
+                // (the Prose page rendering spec).
+                if let RestEvent::DocumentCreated {
+                    document_id,
+                    doc_type: DocType::Prose,
+                } = &evt
+                {
+                    self.default_seeds.insert(*document_id);
                 }
                 // `SessionReady` also seeds the canonical `Id<User>`. Capture it
                 // for later opens and push it into every already-open document,
@@ -2404,6 +2418,43 @@ mod tests {
         );
         // A second open of the created document seeds nothing again.
         assert!(state.locale_seeds.is_empty());
+    }
+
+    /// A Prose document this reader creates takes the text defaults of a new
+    /// document once, as its first edit (the Prose page rendering spec). A
+    /// document they open is not written.
+    #[test]
+    fn a_created_prose_document_takes_the_serif_body_once() {
+        let (mut state, _ui, _sync) = harness();
+        let created = Id::<Document>::mint();
+        state.handle_logic_event(LogicEvent::Rest {
+            id: Some(ambre_bus::next_request()),
+            evt: RestEvent::DocumentCreated {
+                document_id: created,
+                doc_type: DocType::Prose,
+            },
+        });
+        let opened = Id::<Document>::mint();
+        for document_id in [created, opened] {
+            state.handle_logic_command(LogicCommand::OpenDocument {
+                document_id,
+                doc_type: DocType::Prose,
+            });
+            state.grant_identity(document_id);
+        }
+        let body = |id: Id<Document>| match state.docs.get(&id).map(|doc| &doc.state) {
+            Some(DocState::Prose(prose)) => prose.defaults().font_family,
+            other => panic!("expected an open Prose doc, got {other:?}"),
+        };
+        assert_eq!(
+            body(created),
+            ambre_core::FontFamily::Other("Noto Serif".to_owned())
+        );
+        assert_eq!(
+            body(opened),
+            ambre_prose::doc::DocDefaults::default().font_family
+        );
+        assert!(state.default_seeds.is_empty(), "the seed is spent");
     }
 
     /// `LOCALE-017`: the reader's half reaches every open document and one

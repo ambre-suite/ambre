@@ -18,6 +18,41 @@ pub const GUTTER: Px<Doc> = Px::<Doc>::new(24.0);
 /// The first page never touches the top of the canvas, under the header and
 /// the ruler (`PROSE-UI-256`).
 pub const INSET: Px<Doc> = Px::<Doc>::new(32.0);
+/// The ground a fitted page leaves on each side, in screen pixels: the
+/// pages never touch the edges of the canvas (`PROSE-UI-378`).
+pub const FIT_GROUND: Px<View> = Px::<View>::new(16.0);
+
+/// Whether this user sees the breaks between the pages. View state alone: the
+/// status bar toggles it, it writes nothing and no peer sees it
+/// (`PROSE-UI-377`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PageBreaks {
+    /// The sheets stand apart, a gutter of ground between two of them.
+    #[default]
+    Shown,
+    /// The sheets touch: the page reads as one continuous column.
+    Hidden,
+}
+
+impl PageBreaks {
+    /// The other state, which the toggle of the status bar picks.
+    #[must_use]
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Shown => Self::Hidden,
+            Self::Hidden => Self::Shown,
+        }
+    }
+
+    /// The gap this state leaves between two sheets.
+    #[must_use]
+    pub fn gutter(self) -> Px<Doc> {
+        match self {
+            Self::Shown => GUTTER,
+            Self::Hidden => Px::<Doc>::ZERO,
+        }
+    }
+}
 
 /// Where the reader is looking. Local, and never sent (`PROSE-UI-010`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -102,24 +137,44 @@ pub struct PageColumn {
 }
 
 impl PageColumn {
-    /// The column a layout describes.
+    /// The column a layout describes, its page breaks shown.
     #[must_use]
     pub fn of(layout: &PageLayout) -> Self {
+        Self::with_breaks(layout, PageBreaks::Shown)
+    }
+
+    /// The column a layout describes, with the gap `breaks` leaves between
+    /// two sheets (`PROSE-UI-377`).
+    #[must_use]
+    pub fn with_breaks(layout: &PageLayout, breaks: PageBreaks) -> Self {
         let page_height = layout.page_height.max(Px::<Doc>::ZERO);
         let count = layout.page_count.get() as f32;
+        let gutter = breaks.gutter();
         let total_height = if layout.page_count.is_zero() {
             Px::<Doc>::ZERO
         } else {
-            INSET * 2.0 + page_height * count + GUTTER * (count - 1.0)
+            INSET * 2.0 + page_height * count + gutter * (count - 1.0)
         };
         Self {
             page_width: layout.page_width.max(Px::<Doc>::ZERO),
             page_height,
-            gutter: GUTTER,
+            gutter,
             inset: INSET,
             page_count: layout.page_count,
             total_height,
         }
+    }
+
+    /// The zoom at which a page fills the width of `viewport`, less a band
+    /// of ground on each side (`PROSE-UI-378`). `None` before a layout, or
+    /// on a canvas with no width.
+    #[must_use]
+    pub fn fit_width(&self, viewport: &Viewport) -> Option<ambre_core::Scale<Doc, View>> {
+        let room = viewport.width.get() - FIT_GROUND.get() * 2.0;
+        let page = self.page_width.get();
+        (room > 0.0 && page > 0.0)
+            .then(|| ambre_core::Scale::<Doc, View>::new(f64::from(room / page)))
+            .flatten()
     }
 
     fn stride(&self) -> Px<Doc> {

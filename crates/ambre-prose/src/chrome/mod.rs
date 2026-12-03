@@ -97,6 +97,9 @@ pub struct ProseSignals {
     /// Whether this user shows the ruler, which the status bar toggles
     /// (`PROSE-UI-284`).
     pub ruler_shown: RwSignal<RulerShown>,
+    /// Whether this user sees the gap between two sheets, which the status
+    /// bar toggles; view state alone (`PROSE-UI-377`).
+    pub page_breaks: RwSignal<crate::view::column::PageBreaks>,
     /// A released ruler handle, until the view drains it (`PROSE-UI-063`).
     pub ruler_release: RwSignal<Option<RulerRelease>>,
     /// Whether the local history holds a step to undo, and one to redo, as
@@ -164,6 +167,7 @@ impl ProseSignals {
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
             ruler_shown: RwSignal::new(RulerShown::Shown),
+            page_breaks: RwSignal::new(crate::view::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
@@ -555,8 +559,9 @@ pub fn ProseFormatBar(
 
 /// The paragraph style list of the bar: body, three headings, quote
 /// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger reads
-/// `Heading` whatever the selection holds, as the mockup draws it
-/// (`PROSE-UI-290`); the panel shows the style of the selection.
+/// `Heading` after its glyph whatever the selection holds, as the mockup
+/// draws it (`PROSE-UI-290`); the panel shows the style of
+/// the selection.
 fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
     use crate::view::panel::{BAR_KINDS, KIND, TextValue};
     let choices = BAR_KINDS
@@ -575,8 +580,8 @@ fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
             choices=choices
             selected=Signal::stored(selected)
             on_pick=pick
-            placeholder=ambre_commands::tr!("Heading", "Titre")
             reach=ambre_commands::Reach::Property(KIND)
+            caption=Some((icondata::LuHeading, ambre_commands::tr!("Heading", "Titre").to_owned()))
         />
     }
 }
@@ -678,6 +683,19 @@ fn bar_prompt(
     }
 }
 
+/// The fit row of the zoom menu of the page: Fit to window, always offered
+/// (`PROSE-UI-378`).
+#[must_use]
+pub fn zoom_foot() -> Vec<ambre_chrome::ZoomFoot> {
+    ambre_commands::find(crate::commands::COMMANDS, crate::commands::FIT_WINDOW)
+        .map(|command| ambre_chrome::ZoomFoot {
+            command,
+            availability: Signal::stored(ambre_core::Availability::Enabled),
+        })
+        .into_iter()
+        .collect()
+}
+
 /// The current mode of the creation bar of the page: the keyboard writes text
 /// (`CHROME-287`). The page has no other mode, so the bar marks it always.
 /// The launcher asks here, and names no command id of the page (`ARCH-018`).
@@ -702,7 +720,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "format-text" => icondata::MdiFormatText,
         "image-outline" => icondata::MdiImageOutline,
         "table-plus" => icondata::MdiTablePlus,
-        "border-horizontal" => icondata::MdiBorderHorizontal,
+        "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "link" => icondata::MdiLink,
         "comment-outline" => icondata::MdiCommentOutline,
         "content-cut" => icondata::MdiContentCut,

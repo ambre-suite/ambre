@@ -41,6 +41,14 @@ pub const UNDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.
 /// Redo the last change undone.
 pub const REDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.redo");
 
+/// Zoom so a page fills the width of the canvas: a row of the zoom menu,
+/// view state alone (`PROSE-UI-378`). It declares no chord: `Shift 1` types
+/// `!` on a page.
+pub const FIT_WINDOW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.view.fit_window");
+
+/// Showing the document to this user alone: the zoom, the page breaks.
+const VIEW: StaticKey<Categories> = StaticKey::<Categories>::new("view");
+
 /// Open the command palette: a UI-only intent the shell intercepts
 /// (`CHROME-008`).
 pub const PALETTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.palette.open");
@@ -320,6 +328,11 @@ const UNDO_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
 const REDO_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Redo",
     fr: "R\u{e9}tablir",
+};
+
+const FIT_WINDOW_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Fit to window",
+    fr: "Ajuster \u{e0} la fen\u{ea}tre",
 };
 
 const PALETTE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -739,7 +752,7 @@ pub const COMMANDS: &[Command] = &[
     Command {
         id: INSERT_SEPARATOR,
         title: INSERT_SEPARATOR_TITLE,
-        icon: Some(StaticKey::<Icons>::new("border-horizontal")),
+        icon: Some(StaticKey::<Icons>::new("separator-horizontal")),
         keybindings: &[],
         category: INSERT,
         home: Home::CreationBar,
@@ -843,6 +856,15 @@ pub const COMMANDS: &[Command] = &[
         keybindings: ambre_commands::shared::REDO_CHORDS,
         category: HISTORY,
         home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: FIT_WINDOW,
+        title: FIT_WINDOW_TITLE,
+        icon: None,
+        keybindings: &[],
+        category: VIEW,
+        home: Home::StatusBar,
         description: None,
     },
     Command {

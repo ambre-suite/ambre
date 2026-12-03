@@ -90,8 +90,9 @@ impl ProseUiState {
         self.layout_version = shaped.version;
         // Built on the Logic thread: taking the layout copies nothing and
         // walks no block (`PROSE-UI-205`).
-        self.column = column::PageColumn::of(&shaped.layout);
+        self.column = column::PageColumn::with_breaks(&shaped.layout, self.page_breaks);
         self.shaped = shaped;
+        self.fit_on_open();
         self.clamp_scroll();
         // What the draft confirmed is in these runs now.
         self.draft.laid();

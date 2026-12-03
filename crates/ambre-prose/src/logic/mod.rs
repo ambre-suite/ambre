@@ -1033,6 +1033,7 @@ impl ProseState {
                 step,
             } => self.indent_selection(anchor, focus, step),
             ProseCommand::SetDefaultFont { font } => self.set_default_font(font),
+            ProseCommand::SeedNewDocument => self.seed_new_document(),
             ProseCommand::FindStart { query } => self.find_start(query),
             ProseCommand::FindNext => self.find_step(StepDirection::Forward),
             ProseCommand::FindPrev => self.find_step(StepDirection::Backward),

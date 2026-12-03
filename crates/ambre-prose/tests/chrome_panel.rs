@@ -1097,6 +1097,57 @@ async fn a_mixed_paragraph_reads_mixed_in_the_panel() {
     root.remove();
 }
 
+/// `PROSE-UI-380`: a selection that names no font, size or line spacing of
+/// its own reads the document's, as the mockup names the face it sees.
+/// `PROSE-UI-381`: the highlight closes the colour row, after the four
+/// swatches, so no row of its own pushes the sections below.
+#[wasm_bindgen_test]
+async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
+    use ambre_prose::view::panel;
+    let signals = ProseSignals::new();
+    signals.fonts.set(Some(ambre_prose::doc::DocFonts {
+        body: ambre_core::FontFamily::Other("Noto Serif".to_owned()),
+        ..ambre_prose::doc::DocFonts::default()
+    }));
+    selection_with(signals, ambre_prose::message::SelectionValues::default());
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let shown = |id| {
+        root.query_selector(&format!(
+            "[data-reach=\"{}\"] .ambre-select-value",
+            ambre_chrome::commands::Reach::Property(id).marker()
+        ))
+        .unwrap()
+        .and_then(|e| e.text_content())
+        .unwrap_or_default()
+    };
+    assert_eq!(shown(panel::FONT), "Noto Serif");
+    assert_eq!(shown(panel::SIZE), "11");
+    assert_eq!(shown(panel::LINE_SPACING), "1.5");
+    // The highlight sits in the row of the swatches, after them.
+    let highlight = root
+        .query_selector(&format!(
+            "[data-reach=\"{}\"]",
+            ambre_chrome::commands::Reach::Property(panel::HIGHLIGHT).marker()
+        ))
+        .unwrap()
+        .expect("the highlight shows");
+    let row = highlight.parent_element().expect("a row");
+    let swatches = row
+        .query_selector(&format!(
+            "[data-reach=\"{}\"]",
+            ambre_chrome::commands::Reach::Property(panel::COLOUR).marker()
+        ))
+        .unwrap()
+        .expect("the swatches share the row");
+    assert_eq!(
+        swatches.next_element_sibling().as_ref(),
+        Some(&highlight),
+        "the highlight follows the swatches"
+    );
+    root.remove();
+}
+
 /// With no text selected the panel shows the body font of the document
 /// (`PROSE-UI-261`).
 #[wasm_bindgen_test]
@@ -1106,6 +1157,7 @@ async fn with_no_selection_the_panel_shows_the_default_fonts() {
     signals.fonts.set(Some(ambre_prose::doc::DocFonts {
         body: ambre_core::FontFamily::from_label("Lora"),
         heading: None,
+        ..ambre_prose::doc::DocFonts::default()
     }));
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -1144,6 +1196,7 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
     signals.fonts.set(Some(ambre_prose::doc::DocFonts {
         body: ambre_core::FontFamily::from_label("Lora"),
         heading: None,
+        ..ambre_prose::doc::DocFonts::default()
     }));
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -1175,6 +1228,7 @@ async fn the_heading_font_picker_names_the_body_font_and_hands_each_pick() {
     signals.fonts.set(Some(ambre_prose::doc::DocFonts {
         body: ambre_core::FontFamily::from_label("Lora"),
         heading: Some(ambre_core::FontFamily::Serif),
+        ..ambre_prose::doc::DocFonts::default()
     }));
     leptos::task::tick().await;
     assert_eq!(
