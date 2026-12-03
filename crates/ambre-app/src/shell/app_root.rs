@@ -1286,6 +1286,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // section 2). Murmure lays out no context panel.
     let panel_prefs = (!boot_is_murmure)
         .then(|| super::panel::panel_prefs(booted, account_settings, to_logic.clone()));
+    // The ruler of this user follows the account, and boots from the word
+    // this device kept (`features/ambre-spec-prose-ruler.md section 3`).
+    if boot_is_prose {
+        super::prose_status::bind_ruler(
+            prose_signals.ruler_shown,
+            account_settings,
+            to_logic.clone(),
+        );
+    }
     // Whether the document holds a selection, as each application publishes
     // it. A lone cell of a sheet is the cursor, not a selection, as the
     // mockup's panel names it (`CHROME-268`).

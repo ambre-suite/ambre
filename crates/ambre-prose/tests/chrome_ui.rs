@@ -324,6 +324,12 @@ fn pointer(el: &web_sys::Element, kind: &str, x: f32) {
 async fn a_hidden_ruler_leaves_the_page_bare() {
     use ambre_prose::view::ruler::RulerShown;
     let signals = ProseSignals::new();
+    assert_eq!(
+        signals.ruler_shown.get_untracked(),
+        RulerShown::Hidden,
+        "the ruler is hidden by default"
+    );
+    signals.ruler_shown.set(RulerShown::Shown);
     signals.canvas_origin.set(origin());
     signals.ruler.set(RulerState {
         visible: RulerHandles::Visible,
@@ -367,6 +373,9 @@ async fn a_ruler_drag_hands_back_one_release() {
     };
     signals.canvas_origin.set(origin());
     signals.ruler.set(ruler);
+    signals
+        .ruler_shown
+        .set(ambre_prose::view::ruler::RulerShown::Shown);
     let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
     leptos::task::tick().await;
 

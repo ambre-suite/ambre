@@ -94,8 +94,9 @@ pub struct ProseSignals {
     pub slash_pick: RwSignal<Option<Pos<crate::view::slash::SlashChoice>>>,
     /// The ruler (`PROSE-UI-064`).
     pub ruler: RwSignal<RulerState>,
-    /// Whether this user shows the ruler, which the status bar toggles
-    /// (`PROSE-UI-284`).
+    /// Whether this user shows the ruler, which the status bar toggles and
+    /// the account keeps (`PROSE-UI-284`, `PROSE-UI-307`). Hidden until the
+    /// host reads the choice.
     pub ruler_shown: RwSignal<RulerShown>,
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles; view state alone (`PROSE-UI-297`).
@@ -166,7 +167,7 @@ impl ProseSignals {
             slash: RwSignal::new(SlashMenuState::default()),
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
-            ruler_shown: RwSignal::new(RulerShown::Shown),
+            ruler_shown: RwSignal::new(RulerShown::default()),
             page_breaks: RwSignal::new(crate::view::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             history: RwSignal::new(History::default()),

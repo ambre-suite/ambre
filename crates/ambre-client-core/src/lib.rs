@@ -43,6 +43,7 @@ pub use locale::{
     NumberConvention, NumberForms, ReaderLocale, TypedDate, resolve,
 };
 pub use settings::{
-    BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, Setting, SettingChange,
-    SettingEntry, SettingValue, SettingWord, SettingsSection, ThemeChoice, UserSettings,
+    BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, RulerShown, Setting,
+    SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, ThemeChoice,
+    UserSettings,
 };

@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5561 rows: 5161 shipped, of which 17 loose. 400 unbuilt.**
+**5564 rows: 5164 shipped, of which 17 loose. 400 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 1988 | 599 | 1008 | 875 | 674 | 5144 |
+| `verified` | 1989 | 599 | 1008 | 877 | 674 | 5147 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 14 |  |  |  |  | 14 |
 | `unimplemented` | 150 | 42 | 20 | 20 | 168 | 400 |
@@ -82,7 +82,7 @@
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
 | `ambre-spec-undo.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-user-settings.md` | 55 | 55 | 55 |  |  |
+| `ambre-spec-user-settings.md` | 56 | 56 | 56 |  |  |
 | `ambre-spec-zero-knowledge.md` | 59 | 58 | 57 | 1 | 1 |
 | `ambre-spec-zoom.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-trame-schema.md` | 17 | 17 | 17 |  |  |
@@ -159,7 +159,7 @@
 | `ambre-spec-prose-page-rendering.md` | 38 | 37 | 37 |  | 1 |
 | `ambre-spec-prose-pagination.md` | 60 | 60 | 59 | 1 |  |
 | `ambre-spec-prose-pdf-export.md` | 10 | 10 | 10 |  |  |
-| `ambre-spec-prose-ruler.md` | 10 | 10 | 10 |  |  |
+| `ambre-spec-prose-ruler.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-prose-selection.md` | 38 | 38 | 38 |  |  |
 | `ambre-spec-prose-slash-command.md` | 20 | 18 | 18 |  | 2 |
 | `ambre-spec-prose-spell-check.md` | 20 | 18 | 18 |  | 2 |
@@ -284,7 +284,7 @@
 | `ambre-spec-prose-page-rendering.md` | PROSE-UI-006,014,016..020,113..122,172..173,205,207,209..210,236,255,280,283,285..289,296,302..306 |
 | `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147 |
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104 |
-| `ambre-spec-prose-ruler.md` | PROSE-UI-063..065,075..076,228..230,257,284 |
+| `ambre-spec-prose-ruler.md` | PROSE-UI-063..065,075..076,228..230,257,284,307..308 |
 | `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146 |
 | `ambre-spec-prose-selection.md` | PROSE-UI-008..009,031..039,070..072,151..171,186..187,233 |
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196 |
@@ -368,6 +368,6 @@
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..025 |
-| `ambre-spec-user-settings.md` | SETTINGS-001..055 |
+| `ambre-spec-user-settings.md` | SETTINGS-001..056 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..059 |
 | `ambre-spec-zoom.md` | ZOOM-001..012 |

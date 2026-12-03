@@ -38,6 +38,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-022` | `INV` | The width of the context panel MUST stay on the device, outside the settings document. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` -- the frozen catalogue holds no width | none | verified |
 | `SETTINGS-023` | `INV` | The theme MUST be a setting of the account. | this spec section 3, the catalogue; `ambre-spec-design-tokens.md section 2` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-024` | `INV` | The interface language MUST be a setting of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
+| `SETTINGS-056` | `INV` | The ruler of Prose MUST be a setting of the account, hidden by default. | this spec section 3, the catalogue; `features/ambre-spec-prose-ruler.md`, `PROSE-UI-307` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as hidden | none | verified |
 | `SETTINGS-044` | `INV` | Every command and property title MUST carry its words in each interface language that ships. | this spec section 3, the catalogue | type-level -- `ambre_commands::TitleWords` holds one field per language, so a table that omits one does not compile; `ambre_commands::tests::a_table_names_each_missing_part_of_a_description` -- a blank language is a defect | none | verified |
 | `SETTINGS-025` | `INV` | The side of the context panel MUST be a setting of the account. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-026` | `INV` | The fold of the context panel MUST be a setting of the account, one value per application. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
@@ -102,7 +103,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 55 `verified`.
+* **Verification.** 56 `verified`.
 
 ---
 
@@ -225,6 +226,7 @@ a document opens, which is after the unlock, so no panel setting enters the hint
 | interface language | `locale` | a BCP 47 tag | the browser's language at the first run | `ambre-spec-locale.md` |
 | the reader's own locale | `locale` | a BCP 47 tag, or none | the browser's language at the first run | `ambre-spec-locale.md` |
 | number convention | `locale` | `document`, `type-mine`, `all-mine` | `type-mine` | `ambre-spec-locale.md` |
+| ruler above the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-ruler.md` |
 | the Murmure layout and levels, the macro approvals, the personal dictionary | `murmure`, `macros`, `prose` | the rule of each owner | the rule of each owner | the owner of each section |
 | no entry yet | `trame`, `toile` | -- | -- | the Trame engine, the Toile engine |
 
@@ -272,6 +274,7 @@ pub struct Setting<V> { section: SettingsSection, key: StaticKey<SettingKeys>, v
 pub enum ThemeChoice { System, Light, Dark }
 pub enum PanelSide { Left, Right }
 pub enum PanelFold { Open, Folded }
+pub enum RulerShown { Hidden, Shown }
 
 /// What the shell reads: every setting, read whole (`SETTINGS-010`).
 pub struct UserSettings { pub theme: ThemeChoice, pub panel_side: PanelSide, /* one field per setting */ }

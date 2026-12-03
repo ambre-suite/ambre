@@ -39,14 +39,16 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-284` | `FRAME` | The ruler toggle of the status bar MUST write nothing; a hidden ruler MUST leave the page bare for that user alone. | this spec section 3; `CHROME-149`, `CHROME-272` | `ambre_prose::tests::chrome_ui::a_hidden_ruler_leaves_the_page_bare` -- wasm tier, the handles leave and come back and no release is handed back; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the toggle of the band flips the view state alone | none | verified |
+| `PROSE-UI-284` | `FRAME` | The ruler toggle of the status bar MUST write nothing into the document; a hidden ruler MUST leave the page bare for that user alone. | this spec section 3; `CHROME-149`, `CHROME-272` | `ambre_prose::tests::chrome_ui::a_hidden_ruler_leaves_the_page_bare` -- wasm tier, the handles leave and come back and no release is handed back; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- the toggle of the band flips the view state alone | none | verified |
+| `PROSE-UI-307` | `POST` | The ruler MUST stay hidden until its user shows it, and the choice MUST follow the account on every device. | this spec section 3; `SETTINGS-056`; `SETTINGS-012` | `ambre_app::shell::prose_status::tests::the_ruler_follows_the_account` -- wasm tier, the account moves the ruler, a press reaches the account, and no value of the account is written back; `ambre_prose::tests::chrome_ui::a_hidden_ruler_leaves_the_page_bare` -- wasm tier, the ruler is hidden by default | none | verified |
+| `PROSE-UI-308` | `FRAME` | Until the settings of the account answer, a page MUST show the ruler its device showed last, so the ruler never shows and then leaves. | this spec section 3; `SETTINGS-010` | `ambre_app::shell::prose_status::tests::a_page_boots_with_the_ruler_the_device_kept` -- wasm tier, a fresh device shows no ruler and a kept word holds at boot | none | verified |
 
 * **Budget.** none of its own. A drag paints the handle and nothing else until release, the point
   of `PROSE-UI-063`. The frame it sits inside is the row of `ambre-spec-budgets.md section 2`, and
   no document write happens during the gesture.
 * **Boundary.** none: the ruler reads view state and emits one command on release. It holds no key
   and opens no socket (`PROSE-UI-002`).
-* **Verification.** 10 `verified`. Host tests hold every row on the view's state: a drag of any
+* **Verification.** 12 `verified`. Host tests hold every row on the view's state: a drag of any
   length yields one command on release, and the motion writes nothing. The element has no command
   queue, so it cannot write during the gesture. The browser tier holds the placement in CSS pixels
   at three zooms (`ambre-spec-testing.md section 6`).
@@ -65,6 +67,7 @@ names the row each scenario rests on.
 | sets the left indent | sets the spacing of the same paragraph | both properties, neither lost | Alice's indent and Bob's spacing | none -- `PROSE-FEAT-025` |
 | sets the left indent | sets the left indent of the same paragraph | one of the two values | the same paragraph on both screens | none -- `PROSE-FEAT-025` |
 | moves the caret into a quote | watches | nothing: a caret is local | Alice's handles at the quote's indents | none -- `PROSE-UI-064` |
+| shows the ruler on her laptop | works with no ruler | nothing: the choice is Alice's setting | the ruler for Alice on her laptop and her phone, and none for Bob | none -- `PROSE-UI-307` |
 
 ---
 
@@ -122,8 +125,22 @@ the values it is laid out with (`PROSE-FEAT-020`, `PROSE-UI-075`).
 both from the layout. A zoom moves the ruler with the page (`PROSE-UI-065`,
 `features/ambre-spec-prose-viewport.md`).
 
+**Shown or hidden is a choice of the user.** The ruler is hidden by default. The Ruler toggle of
+the status bar shows it, and the choice is a setting of the account (`SETTINGS-056`). So the
+choice follows the user to each device, and no peer sees it (`PROSE-UI-307`). The toggle writes
+nothing into the document (`PROSE-UI-284`).
+
+**The boot shows no ruler that then leaves.** The settings answer after the first frame. So each
+device also keeps the last choice it showed, and the page boots from that word (`PROSE-UI-308`):
+
+1. A device that kept no word shows no ruler, the default.
+2. A device that kept a word shows that choice at once.
+3. Once the account answers, its choice wins. A device that kept no word then shows the ruler
+   of an account that holds it shown, with no ruler hidden after it showed.
+
 **Code:** `crates/ambre-prose/src/view/ruler.rs`, the element `ProseRuler` in
-`crates/ambre-prose/src/chrome/mod.rs`, and the host's `take_ruler` and `publish_ruler`.
+`crates/ambre-prose/src/chrome/mod.rs`, and the host's `take_ruler` and `publish_ruler`. The
+binding to the account is `bind_ruler` in `crates/ambre-app/src/shell/prose_status.rs`.
 
 ---
 
@@ -133,7 +150,7 @@ both from the layout. A zoom moves the ruler with the page (`PROSE-UI-065`,
 |---|---|
 | a press on a handle | the handle follows the pointer, and nothing is written |
 | the release | the paragraph's indent is set, in one operation |
-| the ruler toggle of the status bar | the ruler hides or shows for this user, and nothing is written (`PROSE-UI-284`) |
+| the ruler toggle of the status bar | the ruler hides or shows for this user on each of their devices, and nothing is written into the document (`PROSE-UI-284`, `PROSE-UI-307`) |
 | a caret move to another block | the three handles jump to that block's values |
 | a zoom, or a horizontal scroll | the scale and the handles move with the page column |
 | the pointer over a handle | the handle takes the accent |
@@ -175,5 +192,3 @@ are not respecified here (`ambre-spec-chrome.md`).
 * **The scale carries no graduation.** A release rounds to whole points, and the page format is in
   millimetres. No document says what the scale is graduated in, or what a locale changes about it.
   The element draws the column and its handles, and no tick.
-* **No gesture shows or hides it.** The caret alone sets `visible`: the application declares no
-  view menu, so an author who wants the ruler gone has no way to ask.

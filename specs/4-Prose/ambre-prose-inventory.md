@@ -26,7 +26,7 @@
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 17 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 60 | 1 |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 10 |  |
-| `prose-ruler` | A horizontal scale above the page, carrying three handles. | implemented | 10 |  |
+| `prose-ruler` | A horizontal scale above the page, carrying three handles. | implemented | 12 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 14 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 47 |  |
@@ -44,4 +44,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 45 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**28 features: 20 implemented, 7 partial, 1 design-only. 867 contract rows, 1 loose.**
+**28 features: 20 implemented, 7 partial, 1 design-only. 869 contract rows, 1 loose.**
