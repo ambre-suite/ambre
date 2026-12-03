@@ -1278,6 +1278,7 @@ mod tests {
             import: StaticKey::<Commands>::new("t.file.import"),
             exports,
             palette_only: &[],
+            view_rows: &[],
         };
         let five = menu(FIVE).export_groups();
         assert_eq!(
