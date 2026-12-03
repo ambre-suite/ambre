@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-018` | `INV` | Block drawing MUST be written once against the drawing surface: the screen and the PDF MUST NOT be two implementations. | this spec section 2; `ambre-spec-drawing-surface.md section 2` | `ambre_prose::view::paint::tests::a_long_document_builds_only_the_pages_around_the_canvas` | none | verified |
 | `PROSE-UI-017` | `INV` | Partial repaint MUST use the shared content-repaint contract; a second repaint mechanism MUST NOT exist beside it. | this spec section 2; `ambre-spec-frame.md section 2` | not built | unbuilt -- lands with the `One repaint contract` Story (`ambre-roadmap.md` E8) | unimplemented |
 | `PROSE-UI-014` | `INV` | Every colour drawn MUST come from the generated theme tokens, from the paper or from a colour the document stores; a literal colour MUST NOT appear in render code. | this spec section 3; `ambre-spec-design-tokens.md` | `ambre_prose::view::paint::tests::every_colour_comes_from_the_palette_or_a_peer` | none | verified |
-| `PROSE-UI-255` | `INV` | A page MUST be drawn with the same ink and rules in either theme and in a print, and a theme switch MUST NOT change what a page prints or exports; the ink MUST read on each sheet at the AA ratio for body text. | this spec section 3; `PROSE-UI-382` | `ambre_prose::view::walk::tests::the_paper_is_the_same_on_screen_in_either_theme_and_in_print` -- a page built from any theme colours and the print palette share the paper, and the ink reads at 4.5 to 1 or more; `ambre_prose::view::walk::tests::the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it` -- the dark-ground sheet keeps the ink and the rules, and the ink reads at 14 to 1 on it; type-level -- the constructors of a page palette take the theme colours and a ground alone, so no theme colour reaches the sheet, its ink or its rules, and the print palette names no ground | none | verified |
+| `PROSE-UI-255` | `INV` | A page MUST be drawn with the same ink and rules in either theme and in a print, and a theme switch MUST NOT change what a page prints or exports; the ink MUST read on each sheet at the AA ratio for body text. | this spec section 3; `PROSE-UI-302` | `ambre_prose::view::walk::tests::the_paper_is_the_same_on_screen_in_either_theme_and_in_print` -- a page built from any theme colours and the print palette share the paper, and the ink reads at 4.5 to 1 or more; `ambre_prose::view::walk::tests::the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it` -- the dark-ground sheet keeps the ink and the rules, and the ink reads at 14 to 1 on it; type-level -- the constructors of a page palette take the theme colours and a ground alone, so no theme colour reaches the sheet, its ink or its rules, and the print palette names no ground | none | verified |
 | `PROSE-UI-115` | `OBS` | A visible page MUST be drawn with its sheet, the blocks the layout places on it, and the header, the footer and the footnote band the layout carries for it. | this spec section 2 | `ambre_prose::view::paint::tests::a_page_carries_its_bands_and_its_footnotes_below_a_separator` | none | verified |
 | `PROSE-UI-116` | `OBS` | A block the layout breaks across two pages MUST be drawn on both: the continuation MUST NOT be left out. | this spec section 2 | `ambre_prose::view::paint::tests::a_block_split_across_two_pages_is_drawn_on_both` | none | verified |
 | `PROSE-UI-117` | `OBS` | A selection MUST be drawn under the glyphs it covers, and an inline highlight over them. | this spec section 2 | `ambre_prose::view::paint::tests::selections_go_under_the_glyphs_and_highlights_over_them` | none | verified |
@@ -45,8 +45,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-288` | `OBS` | On screen, each sheet MUST show the content box its margins leave as a dashed outline in the accent, and a print MUST NOT carry it. | `chrome-audit-2026-12-01.md section 4` | `ambre_prose::view::paint::tests::each_sheet_shows_its_margins_as_a_dashed_box` -- dashes of 4 pixels on the content box; `ambre_prose::view::paint::tests::every_colour_comes_from_the_palette_or_a_peer` -- the outline reads the accent | none | verified |
 | `PROSE-UI-289` | `OBS` | A page MUST be drawn on the cream paper `#fffdf9` in the warm black ink `#29241e` of the chrome mockup. | `chrome-audit-2026-12-01.md section 4`; `PROSE-UI-255` | `ambre_prose::view::walk::tests::the_page_takes_the_paper_and_the_ink_of_the_mockup` -- the two colours and a contrast of 14 to 1 | none | verified |
 | `PROSE-UI-296` | `OBS` | At a zoom of 100 %, a page MUST be drawn at its printed size at 96 DPI. | `PROSE-UI-024`; `chrome-audit-2026-12-01.md section 4` | `ambre_prose::layout::geometry::tests::an_a4_page_is_its_printed_width_at_96_dpi` -- an A4 page is 794 pixels wide where the mockup draws 500, so 100 % keeps its meaning | none | verified |
-| `PROSE-UI-382` | `OBS` | On the dark theme, the screen MUST draw each sheet in the cream `#fbf8f2` of the chrome mockup, with the ink and the rules of the paper, and a print MUST NOT read that cream. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-255`; `PROSE-UI-289` | `ambre_prose::view::walk::tests::the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it` -- the dark-ground sheet, the light one and the print palette | none | verified |
-| `PROSE-UI-384` | `OBS` | A new document MUST set its four margins at 2.5 centimetres. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-285` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the four margins read 25 mm | none | verified |
+| `PROSE-UI-302` | `OBS` | On the dark theme, the screen MUST draw each sheet in the cream `#fbf8f2` of the chrome mockup, with the ink and the rules of the paper, and a print MUST NOT read that cream. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-255`; `PROSE-UI-289` | `ambre_prose::view::walk::tests::the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it` -- the dark-ground sheet, the light one and the print palette | none | verified |
+| `PROSE-UI-304` | `OBS` | A new document MUST set its four margins at 2.5 centimetres. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-285` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the four margins read 25 mm | none | verified |
 
 ### 1.2 Paint a page
 
@@ -70,8 +70,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-383` | `POST` | A file that replaces the empty paragraph of a document MUST land each top-level paragraph with the paragraph style of that empty paragraph. | `PROSE-UI-285`; `features/ambre-spec-prose-import-export.md` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_the_space_after_each_paragraph` -- each paragraph of a Markdown file lands 9 points after it in a new document, a heading keeps its own, and a plain document lands none | none | verified |
-| `PROSE-UI-385` | `FRAME` | A file that replaces the empty paragraph MUST NOT give a heading the paragraph style of that empty paragraph. | derived; `PROSE-UI-383` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_the_space_after_each_paragraph` -- the heading of the file lands with no space of its own | none | verified |
+| `PROSE-UI-303` | `POST` | A file that replaces the empty paragraph of a document MUST land each top-level paragraph with the paragraph style of that empty paragraph. | `PROSE-UI-285`; `features/ambre-spec-prose-import-export.md` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_the_space_after_each_paragraph` -- each paragraph of a Markdown file lands 9 points after it in a new document, a heading keeps its own, and a plain document lands none | none | verified |
+| `PROSE-UI-305` | `FRAME` | A file that replaces the empty paragraph MUST NOT give a heading the paragraph style of that empty paragraph. | derived; `PROSE-UI-303` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_the_space_after_each_paragraph` -- the heading of the file lands with no space of its own | none | verified |
 
 * **Budget.** the display-list build and the whole page paint (`ambre-spec-budgets.md section 2`);
   the run cache and the vertex buffers (`ambre-spec-budgets.md section 6`). The second of those
@@ -229,7 +229,7 @@ of the chrome mockup. The print reads the same three colours (`PROSE-UI-255`, `P
 dark theme therefore shows cream paper on a dark ground, never a dark page.
 
 On the dark ground the screen shows the sheet a shade darker, `#fbf8f2`, as the mockup does. The
-ink and the rules stay, and no print reads that shade (`PROSE-UI-382`).
+ink and the rules stay, and no print reads that shade (`PROSE-UI-302`).
 
 **The page follows the chrome mockup, at its printed size.** The screen outlines the content box
 of each sheet in dashes of the accent, as the mockup draws its margins (`PROSE-UI-288`). A heading
@@ -246,12 +246,12 @@ the arrival lays the page out again (`PROSE-UI-286`, `PROSE-111`).
 writer, the Logic thread writes its defaults as an ordinary edit. The scaffold holds none of them,
 so no schema version moves, and a document someone wrote keeps its own. The body takes
 Noto Serif, the headings Noto Sans, each body paragraph 12 CSS pixels after it and each margin
-2.5 cm (`PROSE-UI-285`, `PROSE-UI-384`).
+2.5 cm (`PROSE-UI-285`, `PROSE-UI-304`).
 
 The write is the opening of the document, so no undo retracts it. A split carries the space to
 the next paragraph (`PROSE-038`). A file that replaces
 the empty paragraph takes its paragraph style, so an imported letter keeps the space
-(`PROSE-UI-383`).
+(`PROSE-UI-303`).
 
 The paper lives beside the painter rather than in the token source,
 because the print runs on the Logic thread, which reaches no drawing crate. The print lays no ink

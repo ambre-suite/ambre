@@ -449,7 +449,7 @@ impl ProseState {
     /// and paragraph style (`PROSE-038`). A heading carries its level too, or
     /// the copy would leave a heading with no level at all.
     /// Write the paragraph style of `source` on `target`, and nothing else:
-    /// its spacing, its indents, its alignment (`PROSE-UI-383`).
+    /// its spacing, its indents, its alignment (`PROSE-UI-303`).
     pub(super) fn carry_paragraph_style(
         &self,
         source: &TreeID,

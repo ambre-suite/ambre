@@ -26,7 +26,7 @@ use super::lists::{parent_of, previous_sibling};
 const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 
 /// The four margins of a new document: 2.5 cm, as the Document panel of the
-/// chrome mockup reads them (`PROSE-UI-384`).
+/// chrome mockup reads them (`PROSE-UI-304`).
 const NEW_MARGIN: PrintLength<ambre_core::Mm> = PrintLength::<ambre_core::Mm>::new(25.0);
 
 /// One step of left indent, for a block that is no list item. Half an inch
@@ -427,7 +427,7 @@ impl ProseState {
 
     /// Write the defaults of a new document. The body takes the page serif
     /// and the headings the sans. Each body paragraph of the root takes its
-    /// space after (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-384`). A split carries that space to
+    /// space after (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-304`). A split carries that space to
     /// each new paragraph (`PROSE-038`). The write is the document's opening,
     /// so an undo never retracts it (`CommitOrigin::Load`). It is an ordinary
     /// edit, never the scaffold, so no schema version moves.
@@ -447,7 +447,7 @@ impl ProseState {
             return Self::err_write(e);
         }
         // The four margins of the mockup's page, on the format the scaffold
-        // laid (`PROSE-UI-384`).
+        // laid (`PROSE-UI-304`).
         let format = doc::PageFormat {
             margin_top: NEW_MARGIN,
             margin_bottom: NEW_MARGIN,
@@ -891,7 +891,7 @@ pub(crate) mod tests {
         );
     }
 
-    /// `PROSE-UI-285`, `PROSE-UI-384`: a new document sets its body in Noto
+    /// `PROSE-UI-285`, `PROSE-UI-304`: a new document sets its body in Noto
     /// Serif with 9 points after each paragraph. Its headings take Noto Sans,
     /// and its margins read 25 mm. A split carries the space, and an undo
     /// retracts none of it.

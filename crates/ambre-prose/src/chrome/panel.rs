@@ -223,7 +223,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         let all: &'static [ambre_core::StaticKey<ambre_core::Commands>] = &panel::TEXT_COMMANDS;
         let (marks, _) = all.split_at(5);
         // A selection that names no font or size of its own reads the
-        // document's, as the mockup names the face it sees (`PROSE-UI-380`).
+        // document's, as the mockup names the face it sees (`PROSE-UI-300`).
         let defaults = move || signals.fonts.get().unwrap_or_default();
         let size = Signal::derive(move || {
             values
@@ -260,7 +260,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             </Field>
             // The mockup omits the highlight and `PROSE-UI-295` keeps it.
             // It closes the colour row, so the sections below it keep the
-            // place the mockup gives them (`PROSE-UI-381`).
+            // place the mockup gives them (`PROSE-UI-301`).
             <Field label=ambre_commands::tr!("Colour", "Couleur")>
                 <div class="ambre-prose-chips">
                     {colour_swatches(
@@ -348,7 +348,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     choices=spacings
                     value=Signal::derive(move || {
                         // A paragraph that names no spacing reads the
-                        // document's (`PROSE-UI-380`).
+                        // document's (`PROSE-UI-300`).
                         let own = values.with(|v| v.line_height);
                         let document = signals.fonts.get().unwrap_or_default().line_height;
                         match own {

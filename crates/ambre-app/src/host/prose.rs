@@ -47,7 +47,7 @@ use ambre_prose::view::paint::{Ground, PagePalette, ThemeInks};
 ///
 /// The ink and the rules are the paper's, the set the print reads too, so
 /// no theme reaches them (`PROSE-UI-255`). The dark ground shows the sheet a
-/// shade darker, as the mockup does, and no print reads it (`PROSE-UI-382`).
+/// shade darker, as the mockup does, and no print reads it (`PROSE-UI-302`).
 /// The shadow falls on the ground of the theme. The accent and the three
 /// statuses are the chrome's own, so a page and the control beside it agree.
 pub(crate) fn page_palette(theme: Theme) -> PagePalette {
@@ -292,7 +292,7 @@ impl ProseView {
     }
 
     /// Apply the page breaks the status bar toggle asked for: view state
-    /// alone, nothing is sent (`PROSE-UI-377`).
+    /// alone, nothing is sent (`PROSE-UI-297`).
     fn sync_page_breaks(&mut self) {
         let asked = self.annotations.page_breaks.get_untracked();
         if self.state.set_page_breaks(asked) == ambre_prose::view::zoom::ZoomChange::Moved {
@@ -356,7 +356,7 @@ impl ProseView {
         };
         self.annotations.format.set(None);
         // A row of the zoom menu: view state alone, no command
-        // (`PROSE-UI-378`).
+        // (`PROSE-UI-298`).
         if let Some(change) = self.state.view_command(id) {
             if change == ambre_prose::view::zoom::ZoomChange::Moved {
                 self.dirty = true;
@@ -1306,7 +1306,7 @@ mod tests {
     /// `CHROME-206`, `PROSE-UI-250`: the Prose band ends on the shared zoom
     /// chip. A preset picked there zooms the page, and a zoom key moves the
     /// chip. The ruler and the page breaks toggles come before it
-    /// (`PROSE-UI-377`), and its menu offers Fit to window (`PROSE-UI-378`).
+    /// (`PROSE-UI-297`), and its menu offers Fit to window (`PROSE-UI-298`).
     #[wasm_bindgen_test]
     async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
         use crate::shell::prose_status::ProseFigures;
@@ -1357,7 +1357,7 @@ mod tests {
             Some("false")
         );
 
-        // `CHROME-275`, `PROSE-UI-377`: the Page breaks toggle follows the
+        // `CHROME-275`, `PROSE-UI-297`: the Page breaks toggle follows the
         // ruler, shows the breaks pressed, and a press hides them for this
         // user alone.
         let toggles = slot
@@ -1422,7 +1422,7 @@ mod tests {
             .filter_map(|n| n.dyn_into::<web_sys::HtmlElement>().ok())
             .find(|el| el.text_content().as_deref() == Some("200%"))
             .expect("a 200% preset");
-        // `CHROME-271`, `PROSE-UI-378`: the page offers Fit to window under
+        // `CHROME-271`, `PROSE-UI-298`: the page offers Fit to window under
         // its ladder, with no chord, and its note names its range. A press
         // hands the row's id to the signal the view drains.
         let fit: web_sys::HtmlElement = slot

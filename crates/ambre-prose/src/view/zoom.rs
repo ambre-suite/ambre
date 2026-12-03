@@ -85,7 +85,7 @@ impl ProseUiState {
     }
 
     /// Zoom so a page fills the width of the canvas, a band of ground on
-    /// each side (`PROSE-UI-378`). Before a layout, nothing moves.
+    /// each side (`PROSE-UI-298`). Before a layout, nothing moves.
     pub fn fit_to_window(&mut self) -> ZoomChange {
         match self.column.fit_width(&self.viewport) {
             Some(fit) => self.zoom_to(fit),
@@ -94,7 +94,7 @@ impl ProseUiState {
     }
 
     /// Run the view command `id` of the zoom menu, view state alone. `None`
-    /// for an id that is no view command (`PROSE-UI-378`).
+    /// for an id that is no view command (`PROSE-UI-298`).
     pub fn view_command(
         &mut self,
         id: ambre_core::StaticKey<ambre_core::Commands>,
@@ -102,7 +102,7 @@ impl ProseUiState {
         (id == crate::commands::FIT_WINDOW).then(|| self.fit_to_window())
     }
 
-    /// Show or hide the gap between two sheets (`PROSE-UI-377`). The column
+    /// Show or hide the gap between two sheets (`PROSE-UI-297`). The column
     /// is rebuilt on the layout in force, and the offset clamped to it.
     pub fn set_page_breaks(&mut self, breaks: crate::view::column::PageBreaks) -> ZoomChange {
         if breaks == self.page_breaks {
@@ -115,7 +115,7 @@ impl ProseUiState {
     }
 
     /// Fit the width of a page wider than its canvas, on its first layout
-    /// alone, so a phone shows the whole page (`PROSE-UI-379`). A canvas
+    /// alone, so a phone shows the whole page (`PROSE-UI-299`). A canvas
     /// that holds the page keeps its zoom, and a later layout never zooms.
     pub(crate) fn fit_on_open(&mut self) {
         if self.open_fit == OpenFit::Done || self.column.page_count.is_zero() {
@@ -133,7 +133,7 @@ impl ProseUiState {
 }
 
 /// Whether the first layout still owes its fit to a narrow canvas
-/// (`PROSE-UI-379`).
+/// (`PROSE-UI-299`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum OpenFit {
     /// No layout with a page has arrived on a sized canvas yet.
@@ -327,7 +327,7 @@ mod tests {
         assert_eq!(short.viewport.scroll_y, Px::<Doc>::ZERO);
     }
 
-    /// `PROSE-UI-378`: Fit to window zooms a page to the width of the canvas,
+    /// `PROSE-UI-298`: Fit to window zooms a page to the width of the canvas,
     /// less a band of ground on each side. The zoom stays inside the range,
     /// and nothing moves before a layout.
     #[test]
@@ -344,7 +344,7 @@ mod tests {
         assert_eq!(empty.fit_to_window(), ZoomChange::Same);
     }
 
-    /// `PROSE-UI-379`: the first layout of a page wider than its canvas
+    /// `PROSE-UI-299`: the first layout of a page wider than its canvas
     /// fits the width, once. A canvas that holds the page keeps a hundred
     /// per cent.
     #[test]
@@ -365,7 +365,7 @@ mod tests {
         assert_eq!(desktop.viewport.zoom, Scale::<Doc, View>::ONE);
     }
 
-    /// `PROSE-UI-377`: hidden page breaks close the gutter, so the sheets
+    /// `PROSE-UI-297`: hidden page breaks close the gutter, so the sheets
     /// touch and the column is shorter by one gutter per break. The toggle
     /// back restores it.
     #[test]

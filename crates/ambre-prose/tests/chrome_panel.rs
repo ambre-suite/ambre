@@ -1097,9 +1097,9 @@ async fn a_mixed_paragraph_reads_mixed_in_the_panel() {
     root.remove();
 }
 
-/// `PROSE-UI-380`: a selection that names no font, size or line spacing of
+/// `PROSE-UI-300`: a selection that names no font, size or line spacing of
 /// its own reads the document's, as the mockup names the face it sees.
-/// `PROSE-UI-381`: the highlight closes the colour row, after the four
+/// `PROSE-UI-301`: the highlight closes the colour row, after the four
 /// swatches, so no row of its own pushes the sections below.
 #[wasm_bindgen_test]
 async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {

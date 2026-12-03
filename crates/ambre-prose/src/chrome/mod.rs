@@ -98,7 +98,7 @@ pub struct ProseSignals {
     /// (`PROSE-UI-284`).
     pub ruler_shown: RwSignal<RulerShown>,
     /// Whether this user sees the gap between two sheets, which the status
-    /// bar toggles; view state alone (`PROSE-UI-377`).
+    /// bar toggles; view state alone (`PROSE-UI-297`).
     pub page_breaks: RwSignal<crate::view::column::PageBreaks>,
     /// A released ruler handle, until the view drains it (`PROSE-UI-063`).
     pub ruler_release: RwSignal<Option<RulerRelease>>,
@@ -684,7 +684,7 @@ fn bar_prompt(
 }
 
 /// The fit row of the zoom menu of the page: Fit to window, always offered
-/// (`PROSE-UI-378`).
+/// (`PROSE-UI-298`).
 #[must_use]
 pub fn zoom_foot() -> Vec<ambre_chrome::ZoomFoot> {
     ambre_commands::find(crate::commands::COMMANDS, crate::commands::FIT_WINDOW)

@@ -48,7 +48,7 @@ pub(crate) fn ProseFigures(
             on_press=Callback::new(move |()| signals.ruler_shown.update(|shown| *shown = shown.toggled()))
         />
         // The page breaks of this user, view state alone (`CHROME-275`,
-        // `PROSE-UI-377`).
+        // `PROSE-UI-297`).
         <ambre_chrome::ViewToggle
             icon=icondata::LuSquareSplitVertical
             label=ambre_chrome::commands::tr!("Page breaks", "Sauts de page")
@@ -59,7 +59,7 @@ pub(crate) fn ProseFigures(
             on_press=Callback::new(move |()| signals.page_breaks.update(|breaks| *breaks = breaks.toggled()))
         />
         // Fit to window under the ladder; the row reaches the view through
-        // the signal every control of the page sets (`PROSE-UI-378`).
+        // the signal every control of the page sets (`PROSE-UI-298`).
         <ambre_chrome::ZoomChip
             zoom=zoom
             range=ambre_prose::view::zoom::ZOOM_RANGE

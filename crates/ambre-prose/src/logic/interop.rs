@@ -1160,7 +1160,7 @@ impl ProseState {
                 }
                 // A file that replaces the empty paragraph gives each of its
                 // top-level paragraphs that paragraph's style, as a split
-                // would. A new document so keeps its spacing (`PROSE-UI-383`).
+                // would. A new document so keeps its spacing (`PROSE-UI-303`).
                 if parent == Parent::Root
                     && matches!(init, BlockInit::Paragraph)
                     && let Some(blank) = blank
@@ -1445,7 +1445,7 @@ mod tests {
 
     const SAMPLE: &str = "# Plan\n\nSome **bold** text.\n\n- one\n  - two\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n```rust\nlet x = 1;\n```\n";
 
-    /// `PROSE-UI-383`: a file that replaces the empty paragraph of a new
+    /// `PROSE-UI-303`: a file that replaces the empty paragraph of a new
     /// document lands each top-level paragraph with the space after that
     /// paragraph held. A heading keeps its own.
     #[test]

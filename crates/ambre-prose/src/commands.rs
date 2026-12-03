@@ -42,7 +42,7 @@ pub const UNDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.
 pub const REDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.redo");
 
 /// Zoom so a page fills the width of the canvas: a row of the zoom menu,
-/// view state alone (`PROSE-UI-378`). It declares no chord: `Shift 1` types
+/// view state alone (`PROSE-UI-298`). It declares no chord: `Shift 1` types
 /// `!` on a page.
 pub const FIT_WINDOW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.view.fit_window");
 

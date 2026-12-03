@@ -1261,10 +1261,10 @@ pub struct DocFonts {
     /// body font (`PROSE-UI-266`).
     pub heading: Option<ambre_core::FontFamily>,
     /// The size of every run no mark sizes. The text section reads it where
-    /// the selection names no size of its own (`PROSE-UI-380`).
+    /// the selection names no size of its own (`PROSE-UI-300`).
     pub size: FontSize,
     /// The line spacing of every paragraph that names none. The paragraph
-    /// section reads it where the selection names none (`PROSE-UI-380`).
+    /// section reads it where the selection names none (`PROSE-UI-300`).
     pub line_height: LineSpacingMultiple,
 }
 

@@ -19,12 +19,12 @@ pub const GUTTER: Px<Doc> = Px::<Doc>::new(24.0);
 /// the ruler (`PROSE-UI-256`).
 pub const INSET: Px<Doc> = Px::<Doc>::new(32.0);
 /// The ground a fitted page leaves on each side, in screen pixels: the
-/// pages never touch the edges of the canvas (`PROSE-UI-378`).
+/// pages never touch the edges of the canvas (`PROSE-UI-298`).
 pub const FIT_GROUND: Px<View> = Px::<View>::new(16.0);
 
 /// Whether this user sees the breaks between the pages. View state alone: the
 /// status bar toggles it, it writes nothing and no peer sees it
-/// (`PROSE-UI-377`).
+/// (`PROSE-UI-297`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum PageBreaks {
     /// The sheets stand apart, a gutter of ground between two of them.
@@ -144,7 +144,7 @@ impl PageColumn {
     }
 
     /// The column a layout describes, with the gap `breaks` leaves between
-    /// two sheets (`PROSE-UI-377`).
+    /// two sheets (`PROSE-UI-297`).
     #[must_use]
     pub fn with_breaks(layout: &PageLayout, breaks: PageBreaks) -> Self {
         let page_height = layout.page_height.max(Px::<Doc>::ZERO);
@@ -166,7 +166,7 @@ impl PageColumn {
     }
 
     /// The zoom at which a page fills the width of `viewport`, less a band
-    /// of ground on each side (`PROSE-UI-378`). `None` before a layout, or
+    /// of ground on each side (`PROSE-UI-298`). `None` before a layout, or
     /// on a canvas with no width.
     #[must_use]
     pub fn fit_width(&self, viewport: &Viewport) -> Option<ambre_core::Scale<Doc, View>> {
