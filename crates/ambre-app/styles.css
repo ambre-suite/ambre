@@ -3452,24 +3452,73 @@ body {
     color: var(--accent);
 }
 
-/* A group of actions under its caption, such as the Row group of Trame: the
-   caption names the object, so each button reads its direction alone
-   (`CHROME-404`, `CHROME-420`). It spans the whole section. */
-.ambre-kit-group {
+/* ---- The button system of the context panel (`ambre-chrome::actions`) ---
+
+   A text action is the icon button of the panel with a label: it keeps the
+   border, the radius, the ground, the height and the states of
+   `.ambre-icon-button` (`CHROME-405`), and only lets its width hug the
+   16 px icon and the label (`CHROME-406`, `CHROME-407`). The chord lives in
+   the tooltip alone (`CHROME-409`). */
+.ambre-actions {
     grid-column: 1 / -1;
     display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: var(--space-3);
     min-width: 0;
 }
 
-.ambre-kit-group-caption {
+.ambre-icon-button.ambre-action-text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: auto;
+    padding: 0 var(--space-4) 0 var(--space-3);
+    font-size: var(--font-ui);
+    line-height: var(--icon);
+    white-space: nowrap;
+}
+
+.ambre-icon-button.ambre-action-bare > svg {
+    display: none;
+}
+
+.ambre-icon-button.ambre-action-bare {
+    padding: 0 var(--space-4);
+}
+
+.ambre-action-group {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.ambre-action-group + .ambre-action-group {
+    margin-top: var(--space-5);
+}
+
+.ambre-action-caption {
+    display: block;
+    margin-bottom: var(--space-2);
     color: var(--text-dim);
     font-size: var(--font-small);
 }
 
-.ambre-kit-group > .ambre-kit-row {
-    grid-column: auto;
+/* A phone shows no tooltip and takes a finger: each button is at least
+   44 px high (`CHROME-410`). */
+@media (max-width: 599px) {
+    .ambre-icon-button.ambre-action {
+        min-height: 44px;
+        height: auto;
+    }
+
+    .ambre-icon-button.ambre-action-text {
+        padding: 0 var(--space-6) 0 var(--space-5);
+    }
+
+    .ambre-icon-button.ambre-action-icon {
+        width: auto;
+        padding: 0 var(--space-7);
+    }
 }
 
 /* A split button: the icon runs the command, the arrow opens its variants
