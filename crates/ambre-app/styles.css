@@ -3452,6 +3452,51 @@ body {
     color: var(--accent);
 }
 
+/* A group of actions under its caption, such as the Row group of Trame: the
+   caption names the object, so each button reads its direction alone
+   (`CHROME-404`, `CHROME-420`). It spans the whole section. */
+.ambre-kit-group {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.ambre-kit-group-caption {
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-kit-group > .ambre-kit-row {
+    grid-column: auto;
+}
+
+/* A split button: the icon runs the command, the arrow opens its variants
+   (`CHROME-324`). The menu hangs under the arrow, inside the panel. */
+.ambre-split {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 0;
+}
+
+.ambre-split-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 160px;
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+}
+
 .ambre-kit-unit,
 .ambre-kit-mixed {
     color: var(--text-dim);
@@ -6088,6 +6133,13 @@ body {
     height: 0;
 }
 
+/* The button of the border style list previews the stroke of the pen
+   (`CHROME-417`). */
+.ambre-line-style .line-style-trigger .line-preview {
+    width: 18px;
+    height: 0;
+}
+
 .line-preview.solid {
     border-bottom: 1px solid currentColor;
 }
@@ -6114,7 +6166,7 @@ body {
 
 .ambre-borders-popover .grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: var(--space-2);
 }
 

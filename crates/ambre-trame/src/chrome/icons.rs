@@ -22,8 +22,9 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "table-row-plus-after" => icondata::MdiTableRowPlusAfter,
         "table-column-plus-before" => icondata::MdiTableColumnPlusBefore,
         "table-column-plus-after" => icondata::MdiTableColumnPlusAfter,
-        "table-row-remove" => icondata::MdiTableRowRemove,
-        "table-column-remove" => icondata::MdiTableColumnRemove,
+        // The trash of a lone delete, universal enough to stand alone
+        // (`CHROME-402`).
+        "delete" => icondata::MdiTrashCanOutline,
         "table-merge-cells" => icondata::MdiTableMergeCells,
         "table-split-cell" => icondata::MdiTableSplitCell,
         "sort-ascending" => icondata::MdiSortAscending,

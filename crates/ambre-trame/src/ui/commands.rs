@@ -84,8 +84,8 @@ commands! {
     INSERT_ROW_BELOW = StaticKey::<Commands>::new("trame.row.insert_below"), "Insert a row below", "Ins\u{e9}rer une ligne en dessous", Some(StaticKey::<Icons>::new("table-row-plus-after")), &[], STRUCTURE, ContextPanel;
     INSERT_COL_LEFT = StaticKey::<Commands>::new("trame.col.insert_left"), "Insert a column to the left", "Ins\u{e9}rer une colonne \u{e0} gauche", Some(StaticKey::<Icons>::new("table-column-plus-before")), &[], STRUCTURE, ContextPanel;
     INSERT_COL_RIGHT = StaticKey::<Commands>::new("trame.col.insert_right"), "Insert column right", "Ins\u{e9}rer une colonne \u{e0} droite", Some(StaticKey::<Icons>::new("table-column-plus-after")), &[], STRUCTURE, ContextPanel;
-    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete the row", "Supprimer la ligne", Some(StaticKey::<Icons>::new("table-row-remove")), &[], STRUCTURE, ContextPanel;
-    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete the column", "Supprimer la colonne", Some(StaticKey::<Icons>::new("table-column-remove")), &[], STRUCTURE, ContextPanel;
+    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete row", "Supprimer la ligne", Some(StaticKey::<Icons>::new("delete")), &[], STRUCTURE, ContextPanel;
+    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete column", "Supprimer la colonne", Some(StaticKey::<Icons>::new("delete")), &[], STRUCTURE, ContextPanel;
     MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
     UNMERGE = StaticKey::<Commands>::new("trame.unmerge"), "Unmerge cells", "Annuler la fusion", Some(StaticKey::<Icons>::new("table-split-cell")), &[], STRUCTURE, ContextPanel;
     SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort A to Z", "Trier de A \u{e0} Z", Some(StaticKey::<Icons>::new("sort-ascending")), &[], SORT, ContextPanel;
