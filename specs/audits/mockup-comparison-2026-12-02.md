@@ -257,7 +257,7 @@ the pairs it names. The rows above keep the gaps that each defect causes.
 
 The owner ruled each conflict that the sessions of wave 2 reported between a verified row and the
 mockup. A ruling that says "the mockup changes" edits `research/mockups/shared-chrome.html` or
-`research/mockups/murmure-calls.html`, not the app.
+research/mockups/murmure-calls.html, not the app.
 
 | # | Conflict | Ruling |
 | :--- | :--- | :--- |
