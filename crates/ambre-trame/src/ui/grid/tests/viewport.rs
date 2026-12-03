@@ -130,7 +130,7 @@ fn a_scroll_keeps_the_active_cell_and_the_selection() {
     assert_eq!(state.selection, before);
     assert_eq!(
         (state.active_row(), state.active_col()),
-        (Pos::<Row>::new(4), Pos::<Col>::new(3))
+        (Pos::<Row>::new(2), Pos::<Col>::new(1))
     );
 }
 

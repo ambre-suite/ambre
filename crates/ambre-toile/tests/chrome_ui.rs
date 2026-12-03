@@ -638,7 +638,11 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
     ]
     .iter()
     .map(|pct| format!("{pct}%"))
-    .chain(["Fit to window".to_owned(), "Zoom to selection".to_owned()])
+    // A fit row names its chord at its end (`CHROME-250`, `CHROME-387`).
+    .chain([
+        "Fit to windowCtrl+Alt+0".to_owned(),
+        "Zoom to selection".to_owned(),
+    ])
     .collect();
     assert_eq!(rows, ladder);
     let note = menu
@@ -655,6 +659,10 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
         .unwrap()
         .dyn_into()
         .unwrap();
+    assert_eq!(
+        fit.get_attribute("aria-keyshortcuts").as_deref(),
+        Some("Ctrl+Alt+0")
+    );
     fit.click();
     assert_eq!(
         ran.get_untracked(),
@@ -950,8 +958,10 @@ fn tool_palette_click_switches_active_tool() {
         Some("true")
     );
 
-    // Clicking Pen writes the shared active-tool signal the canvas view reads.
-    assert!(click_by_aria(&root, "Pen"));
+    // Pen sits in the Draw menu (`CHROME-389`): choosing it writes the shared
+    // active-tool signal the canvas view reads.
+    assert!(click_by_aria(&root, "Draw"));
+    assert!(click_by_reach(&root, ambre_toile::ui::palette::TOOL_PEN));
     assert!(matches!(active.get_untracked(), Tool::Pen));
 
     root.remove();
@@ -1394,6 +1404,7 @@ fn assert_registry_labels(root: &web_sys::Element, ids: &[StaticKey<Commands>]) 
 /// command's description carries (`UI-THREAD-036`).
 #[wasm_bindgen_test]
 fn the_button_bars_announce_the_registry_labels() {
+    use ambre_toile::ui::menu_bar::{EMBED_DOC, EMBED_WEB};
     use ambre_toile::ui::palette::{
         TOOL_COMMENT, TOOL_CONNECTOR, TOOL_DRAW, TOOL_HAND, TOOL_LASER, TOOL_PEN, TOOL_SELECT,
         TOOL_SHAPE, TOOL_STICKY, TOOL_TEXT,
@@ -1409,17 +1420,33 @@ fn the_button_bars_announce_the_registry_labels() {
         &palette,
         &[
             TOOL_SELECT,
-            TOOL_PEN,
             TOOL_STICKY,
             TOOL_SHAPE,
             TOOL_CONNECTOR,
             TOOL_DRAW,
             TOOL_TEXT,
             TOOL_COMMENT,
-            TOOL_LASER,
             TOOL_HAND,
         ],
     );
+    // The members of the Draw and Insert menus (`CHROME-389`, `CHROME-390`)
+    // are rows that show the registry title as their text.
+    for id in [TOOL_PEN, TOOL_LASER, EMBED_WEB, EMBED_DOC] {
+        let expected = ambre_toile::ui::commands::title(id, &ambre_commands::Locale::En)
+            .expect("the command is described")
+            .to_string();
+        let row = palette
+            .query_selector(&format!(
+                "[role=\"menuitem\"][data-reach=\"{}\"]",
+                ambre_commands::Reach::Command(id).marker()
+            ))
+            .unwrap();
+        let text = row.and_then(|row| row.text_content()).unwrap_or_default();
+        assert!(
+            text.starts_with(&expected),
+            "{id:?}: the row reads {text:?}, not {expected:?}"
+        );
+    }
     palette.remove();
 
     let on_command = Callback::new(|_: StaticKey<Commands>| {});
@@ -1469,8 +1496,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[role=\"tooltip\"]")
             .unwrap()
             .length(),
-        14,
-        "one tooltip for each tool and each insert"
+        12,
+        "one tooltip for each button of the bar: nine modes, Draw, Comment and Insert"
     );
     let hand: web_sys::HtmlElement = palette
         .query_selector("[aria-label=\"Hand\"]")
