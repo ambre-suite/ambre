@@ -376,8 +376,8 @@ pub fn compile(root: &Path) -> Result<Compiled, Vec<String>> {
     }
 }
 
-/// The target directory cargo built the driver into. Cargo answers it, asked
-/// as the build asks it, so the answer holds `CARGO_TARGET_DIR`, a relative
+/// The target directory cargo built the driver into. Cargo is asked the way
+/// the build asks it. The answer then holds `CARGO_TARGET_DIR`, a relative
 /// value of it and a `build.target-dir` key as the build read them.
 fn driver_target(root: &Path, manifest: &Path) -> Result<PathBuf, Vec<String>> {
     let output = cargo(root)

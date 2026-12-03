@@ -385,11 +385,12 @@ the `.ambre` save, undo and redo, find (`CHROME-307`). The owner ruled one excep
 
 Each application declares its import, its rows of Export and the commands on the file that stay in
 the palette. The board declares its row on the view too, the start of its presentation. Each
-command on the file takes one of the three places. The rows of the mockup come first, then a
-separator, then each other format the application writes (`CHROME-301`, `CHROME-386`). The owner
-ruled the separator on 2026-12-03. A trailing ellipsis names a
-row that asks for options first (`CHROME-303`). Help opens the about dialog, which the mockup
-leaves to no other entry.
+command on the file takes one of the three places.
+
+The rows of the mockup come first, then a separator, then each other format the application
+writes (`CHROME-301`, `CHROME-386`). The owner ruled the separator on 2026-12-03. A trailing
+ellipsis names a row that asks for options first (`CHROME-303`). Help opens the about dialog, which
+the mockup leaves to no other entry.
 
 Print writes the file a printer takes, through the row of Export it names. The canvas of a page is
 no document the browser can print. Rename edits the name that the header already shows, so the
