@@ -47,6 +47,37 @@ impl Page {
         self.wait_canvas().await;
     }
 
+    /// Creates a new document of `kind` as a user does: from the home screen,
+    /// through the New document picker. The launcher then seeds the defaults
+    /// of a new document, which an open by address never does (the Prose
+    /// page rendering spec).
+    pub async fn create_new(&self, kind: &str) {
+        self.browser.goto(&format!("{}/", self.origin)).await;
+        let kind = Value::String(kind.to_owned());
+        self.browser
+            .wait_for(
+                "the New document picker",
+                &format!(
+                    "const o = [...document.querySelectorAll('.ambre-new-doc-option')] \
+                       .find(e => e.querySelector('.ambre-doc-icon-' + {kind})); \
+                     if (o) {{ o.click(); return true; }} \
+                     const b = document.querySelector('.ambre-new-doc'); \
+                     if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
+                     return false;"
+                ),
+                BOOT,
+            )
+            .await;
+        self.browser
+            .wait_for(
+                "the address of the new document",
+                &format!("return location.pathname.startsWith('/' + {kind} + '/');"),
+                STEP,
+            )
+            .await;
+        self.wait_canvas().await;
+    }
+
     /// Serves the build in front of `relay` and opens the home screen, signed
     /// out.
     pub async fn home(relay: Arc<Relay>) -> Self {

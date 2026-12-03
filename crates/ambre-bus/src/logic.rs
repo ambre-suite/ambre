@@ -151,6 +151,13 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
         doc_type: DocType,
     },
 
+    /// Write the defaults of a new document into `document_id`, which this
+    /// client created and just opened (the Prose page rendering spec). The launcher's create
+    /// path alone sends it, after the [`OpenDocument`](LogicCommand::OpenDocument)
+    /// of that document. A client that opens a document it did not create
+    /// never sends it, however empty the document looks.
+    SeedNewDocument { document_id: Id<Document> },
+
     /// Pin the inviter that the invite link of `document_id` names
     /// (`ambre-spec-membership.md`, `SYNC-205`). Sent before the open the
     /// link drives, so the Sync worker checks that open against it. The
@@ -340,6 +347,7 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
                 document_id,
                 doc_type,
             },
+            Self::SeedNewDocument { document_id } => LogicCommand::SeedNewDocument { document_id },
             Self::PinInviter {
                 document_id,
                 inviter,

@@ -388,6 +388,10 @@ impl LogicState {
                 // shows it before anything arrives (the Prose pagination spec).
                 self.owe_layout(document_id);
             }
+            // The document this client just created takes the text defaults
+            // of a new document. No other client seeds it (the Prose page
+            // rendering spec).
+            LogicCommand::SeedNewDocument { document_id } => self.seed_new_document(document_id),
             LogicCommand::CloseDocument { document_id } => {
                 // The last edits of the pass are saved before the state goes,
                 // so closing a document never loses them (`ARCH-017`). It then
@@ -763,12 +767,6 @@ impl LogicState {
                 if let Some(doc) = self.docs.get_mut(&document_id) {
                     doc.role = role;
                     doc.ready = true;
-                    // A document no one wrote yet takes the text defaults of
-                    // a new document from its first writer (the Prose page
-                    // rendering spec).
-                    if role.can_write_document() {
-                        self.seed_new_document(document_id);
-                    }
                 } else {
                     // A document this client created goes up whole first.
                     self.route(|m| m.flush_unsent(document_id));
@@ -2412,51 +2410,59 @@ mod tests {
         assert!(state.locale_seeds.is_empty());
     }
 
-    /// A Prose document no one wrote takes the text defaults of a new
-    /// document (the Prose page rendering spec). It takes them once it is
-    /// ready for a writer. A document someone wrote, and one ready for a viewer, are not
-    /// written.
-    #[test]
-    fn a_ready_prose_document_no_one_wrote_takes_the_serif_body() {
-        let (mut state, _ui, _sync) = harness();
-        let [fresh, written, viewed] = [(); 3].map(|()| Id::<Document>::mint());
-        for document_id in [fresh, written, viewed] {
-            state.handle_logic_command(LogicCommand::OpenDocument {
-                document_id,
-                doc_type: DocType::Prose,
-            });
-            state.grant_identity(document_id);
-        }
-        let first = match state.docs.get(&written).map(|doc| &doc.state) {
-            Some(DocState::Prose(prose)) => prose.root_blocks()[0],
-            other => panic!("expected an open Prose doc, got {other:?}"),
-        };
-        state.handle_logic_command(LogicCommand::App {
-            document_id: written,
-            command: AppCommand::Prose(ambre_prose::ProseCommand::InsertText {
-                block_id: first,
-                pos: ambre_core::index::Pos::new(0),
-                text: "hello".to_owned(),
-            }),
-        });
-        for (document_id, role) in [
-            (fresh, Role::Owner),
-            (written, Role::Owner),
-            (viewed, Role::Viewer),
-        ] {
-            state.handle_logic_event(LogicEvent::DocumentReady { document_id, role });
-        }
-        let body = |id: Id<Document>| match state.docs.get(&id).map(|doc| &doc.state) {
+    /// The body font of the open Prose document `id`.
+    fn body_font(state: &LogicState, id: Id<Document>) -> ambre_core::FontFamily {
+        match state.docs.get(&id).map(|doc| &doc.state) {
             Some(DocState::Prose(prose)) => prose.defaults().font_family,
             other => panic!("expected an open Prose doc, got {other:?}"),
-        };
+        }
+    }
+
+    /// A client that opens a Prose document it did not create writes no
+    /// defaults in it (the Prose page rendering spec). The document looks empty, as one whose author
+    /// wrote offline does, and it is ready for a writer.
+    #[test]
+    fn a_prose_document_this_client_did_not_create_takes_no_seed() {
+        let (mut state, _ui, _sync) = harness();
+        let opened = Id::<Document>::mint();
+        state.handle_logic_command(LogicCommand::OpenDocument {
+            document_id: opened,
+            doc_type: DocType::Prose,
+        });
+        state.grant_identity(opened);
+        state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id: opened,
+            role: Role::Owner,
+        });
         assert_eq!(
-            body(fresh),
+            body_font(&state, opened),
+            ambre_prose::doc::DocDefaults::default().font_family
+        );
+    }
+
+    /// The Prose document this client created takes the text defaults of a
+    /// new document from the launcher's create path (the Prose page
+    /// rendering spec).
+    #[test]
+    fn a_prose_document_this_client_created_takes_the_seed() {
+        let (mut state, _ui, _sync) = harness();
+        let created = Id::<Document>::mint();
+        state.handle_logic_command(LogicCommand::OpenDocument {
+            document_id: created,
+            doc_type: DocType::Prose,
+        });
+        state.handle_logic_command(LogicCommand::SeedNewDocument {
+            document_id: created,
+        });
+        state.grant_identity(created);
+        state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id: created,
+            role: Role::Owner,
+        });
+        assert_eq!(
+            body_font(&state, created),
             ambre_core::FontFamily::Other("Noto Serif".to_owned())
         );
-        let scaffold = ambre_prose::doc::DocDefaults::default().font_family;
-        assert_eq!(body(written), scaffold);
-        assert_eq!(body(viewed), scaffold);
     }
 
     /// `LOCALE-017`: the reader's half reaches every open document and one

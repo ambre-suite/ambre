@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-210` | `OBS` | A size, font or colour mark MUST reach the glyphs of the text it covers. | this spec section 2 | `ambre_prose::logic::marks::tests::a_size_or_font_mark_reaches_the_glyphs`; `ambre_prose::view::paint::tests::a_colour_mark_draws_its_glyphs_and_their_line_in_its_colour` | none | verified |
 | `PROSE-UI-280` | `OBS` | A highlight mark MUST be drawn under the glyphs of the text it covers, and on screen under the local selection too. | this spec section 2 | `ambre_prose::view::paint::tests::a_highlight_mark_goes_under_the_selection_and_the_glyphs`; `ambre_belt::prose::tests::a_highlight_picked_in_the_panel_reaches_the_screen` -- a green picked in the panel shows left of the caret | none | verified |
 | `PROSE-UI-283` | `OBS` | A table cell fill MUST be drawn under the glyphs the cell holds, and on screen under the local selection too. | this spec section 2 | `ambre_prose::view::paint::tests::a_cell_fill_goes_under_the_selection_and_a_print_still_fills_it` | none | verified |
-| `PROSE-UI-285` | `OBS` | A new document MUST set its body in Noto Serif at 11 points with 12 CSS pixels after each paragraph, and its headings in Noto Sans. | `chrome-audit-2026-12-01.md section 10`; `PROSE-UI-261`; `PROSE-UI-266`; `PROSE-038` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the two fonts, 9 points after the first paragraph and after the one a split makes, and no undo retracts them; `ambre_prose::logic::selection::tests::a_written_document_takes_no_seed` -- a document someone wrote keeps its defaults; `ambre_logic::dispatch::tests::a_ready_prose_document_no_one_wrote_takes_the_serif_body` -- a document no one wrote is seeded once it is ready for a writer, a written one and one ready for a viewer are not | none | verified |
+| `PROSE-UI-285` | `OBS` | A new document MUST set its body in Noto Serif at 11 points with 12 CSS pixels after each paragraph, and its headings in Noto Sans. | `chrome-audit-2026-12-01.md section 10`; `PROSE-UI-261`; `PROSE-UI-266`; `PROSE-038` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the two fonts, 9 points after the first paragraph and after the one a split makes, and no undo retracts them; `ambre_logic::dispatch::tests::a_prose_document_this_client_created_takes_the_seed` -- the document the launcher created takes the serif body | none | verified |
 | `PROSE-UI-286` | `OBS` | The page serif MUST be fetched from `/fonts/` apart from the boot faces, and a run set in it MUST shape on the sans until it arrives, then be laid out again on it. | `chrome-audit-2026-12-01.md section 10`; `ambre-spec-budgets.md section 6`, the page serif; `PROSE-111`; `CANVAS-051` | `ambre_canvas::fonts::tests::the_page_serif_is_required_once_and_fetched_outside_the_boot` -- the three files, one fetch, no boot face; `ambre_draw::text::fallback_tests::the_page_serif_shapes_on_the_sans_until_its_face_arrives` -- the sans stands in, then the serif draws Latin and Greek reaches the sans; `ambre_prose::layout::reflow::convergence::the_page_serif_is_missing_until_it_arrives_then_lays_the_page_out_again` -- the layout names the face missing, and its arrival re-shapes the page | none | verified |
 | `PROSE-UI-287` | `OBS` | A heading MUST be measured at the size of its level, the size the cascade draws it at. | `chrome-audit-2026-12-01.md section 4`; `PROSE-FEAT-311` | `ambre_prose::logic::derived::tests::a_heading_is_measured_at_the_size_of_its_level` -- a level-two heading lays out one and a half times as tall as the same words in a paragraph | none | verified |
 | `PROSE-UI-288` | `OBS` | On screen, each sheet MUST show the content box its margins leave as a dashed outline in the accent, and a print MUST NOT carry it. | `chrome-audit-2026-12-01.md section 4` | `ambre_prose::view::paint::tests::each_sheet_shows_its_margins_as_a_dashed_box` -- dashes of 4 pixels on the content box; `ambre_prose::view::paint::tests::every_colour_comes_from_the_palette_or_a_peer` -- the outline reads the accent | none | verified |
@@ -47,6 +47,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-296` | `OBS` | At a zoom of 100 %, a page MUST be drawn at its printed size at 96 DPI. | `PROSE-UI-024`; `chrome-audit-2026-12-01.md section 4` | `ambre_prose::layout::geometry::tests::an_a4_page_is_its_printed_width_at_96_dpi` -- an A4 page is 794 pixels wide where the mockup draws 500, so 100 % keeps its meaning | none | verified |
 | `PROSE-UI-302` | `OBS` | On the dark theme, the screen MUST draw each sheet in the cream `#fbf8f2` of the chrome mockup, with the ink and the rules of the paper, and a print MUST NOT read that cream. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-255`; `PROSE-UI-289` | `ambre_prose::view::walk::tests::the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it` -- the dark-ground sheet, the light one and the print palette | none | verified |
 | `PROSE-UI-304` | `OBS` | A new document MUST set its four margins at 2.5 centimetres. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-285` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the four margins read 25 mm | none | verified |
+| `PROSE-UI-306` | `INV` | A client that opens a document it did not create MUST NOT write the defaults of a new document into it. | this spec section 3; this spec section 4; `PROSE-UI-285`; `PROSE-UI-304` | `ambre_logic::dispatch::tests::a_prose_document_this_client_did_not_create_takes_no_seed` -- a document that looks empty and is ready for a writer keeps the scaffold's body; `ambre_logic::dispatch::tests::a_prose_document_this_client_created_takes_the_seed` -- the launcher's create path alone seeds | none | verified |
 
 ### 1.2 Paint a page
 
@@ -78,7 +79,7 @@ status values are normative in `ambre-spec-template.md`.
   exceeds the shared UI-thread total, and the register says so.
 * **Boundary.** none: this thread paints view state, where `UI-THREAD-004` bans a network, crypto
   or persistence path. What it draws arrives as an event and leaves as nothing.
-* **Verification.** 36 `verified`, 1 `unimplemented`. Every verified row is a host test in
+* **Verification.** 37 `verified`, 1 `unimplemented`. Every verified row is a host test in
   `crates/ambre-prose`, painting through the recording surface of `ambre-draw`. `PROSE-UI-113` is
   also compiler-held: the run type must be `Send`, `Sync` and `'static`. `PROSE-UI-006` is held in
   `crates/ambre-logic`: the Logic thread shapes, and the view draws what the bus hands it.
@@ -242,11 +243,13 @@ asks for it on the first frame of a Prose page, and the fetch latches. A run in 
 on the sans until the face arrives. The layout names the face missing, as it names a script, so
 the arrival lays the page out again (`PROSE-UI-286`, `PROSE-111`).
 
-**A new document opens on the face of the mockup.** Once a document no one wrote is ready for a
-writer, the Logic thread writes its defaults as an ordinary edit. The scaffold holds none of them,
-so no schema version moves, and a document someone wrote keeps its own. The body takes
-Noto Serif, the headings Noto Sans, each body paragraph 12 CSS pixels after it and each margin
-2.5 cm (`PROSE-UI-285`, `PROSE-UI-304`).
+**A new document opens on the face of the mockup.** The client that created the document writes
+its defaults, as an ordinary edit. The launcher's create path alone asks the Logic thread for
+the seed. No other client seeds the document, however empty it looks (`PROSE-UI-306`).
+
+The scaffold holds none of the defaults, so no schema version moves. The body takes Noto Serif,
+the headings Noto Sans, each body paragraph 12 CSS pixels after it and each margin 2.5 cm
+(`PROSE-UI-285`, `PROSE-UI-304`).
 
 The write is the opening of the document, so no undo retracts it. A split carries the space to
 the next paragraph (`PROSE-038`). A file that replaces
@@ -274,6 +277,7 @@ that sit over the canvas are DOM and are not painted here (`UI-THREAD-001`,
 | One drawing implementation for screen and PDF | a separate PDF painter reading the same layout | two implementations disagree on the first thing that is hard -- a wavy underline, a struck-through run, a footnote separator. A page is the same picture on both, and parameterizing the drawing on the surface makes divergence a compile error rather than a rendering bug |
 | The paper is one set for both themes, shared with the print | a page that follows the theme, dark in the dark theme | the page is the document. A dark page shows a reader a document that prints otherwise, and the text colour of a dark page is a colour no print uses. The dark theme darkens the ground, which is chrome, and keeps the paper |
 | The ink is black | the warm ink of the mockup, `#29241e` | a print lays black on one plate; a near black lays four, and fringes on a misregistered press. On the cream paper black still reads warm enough, at more than nineteen to one |
+| Only the client that created a document writes its defaults | seeding a document that is ready for a writer and that no one wrote yet | no client can know that no one wrote a synced document. A client that opens offline, while the relay holds edits it has not fetched, sees an empty document and seeds it. Its defaults then merge with the choices of the author and can override them |
 | A stale layout is dropped, not merged | applying whatever arrives last | it moves the page a reader is looking at backwards. Layouts are whole values, so a late one is not a delta to reconcile, and dropping it costs a frame at worst |
 
 ---

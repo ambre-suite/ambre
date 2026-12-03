@@ -1008,10 +1008,10 @@ impl LogicState {
         self.handle_app_command(document_id, command);
     }
 
-    /// Write the text defaults of a new document into a document that is
-    /// ready, as an ordinary edit (the Prose page rendering spec). The Prose
-    /// engine writes nothing in a document someone already wrote. Like the
-    /// locale seed, the edit waits for the identity.
+    /// Write the text defaults of a new document into a document this client
+    /// created, as an ordinary edit (the Prose page rendering spec). The
+    /// launcher's create path alone asks for it. Like the locale seed, the
+    /// edit waits for the identity.
     pub(crate) fn seed_new_document(&mut self, document_id: Id<Document>) {
         let Some(command) = self
             .docs
