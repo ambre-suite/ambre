@@ -207,7 +207,7 @@ const BOX_LEFT: Px<View> = Px::<View>::new(SPACE_6.get() + SPACE_3.get() + 1.0);
 const CHORD_FONT: Px<View> = FONT_XS;
 
 /// The face of the chord's letters: the mono face of a keycap.
-const CHORD_FAMILY: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
+static CHORD_FAMILY: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
 
 /// From the keycap's side to the chord, its line included.
 const KEYCAP_PAD: Px<View> = Px::<View>::new(SPACE_2.get() + 2.0);
@@ -225,21 +225,13 @@ const KEYCAP_GAP: Px<View> = SPACE_5;
 const KEYCAP_CORNER: ambre_core::Px<ambre_core::Surface> =
     ambre_core::Px::<ambre_core::Surface>::new(5.0);
 
-/// The layout of the chord in its keycap: the mono face at the small size,
-/// on one line.
-fn shape_chord<'c>(
-    font_cx: &mut FontContext,
-    cache: &'c mut ambre_canvas::TextCache,
-    text: &str,
-) -> &'c ambre_draw::Layout<ambre_draw::ParleyBrush> {
-    cache.get_or_build(
-        font_cx,
-        text,
-        ambre_canvas::Look {
-            family: Some(&CHORD_FAMILY),
-            ..ambre_canvas::Look::body(CHORD_FONT, Px::<View>::new(1000.0))
-        },
-    )
+/// The look of the chord in its keycap: the mono face at the small size, on
+/// one line.
+fn chord_look() -> ambre_canvas::Look<'static, Px<View>> {
+    ambre_canvas::Look {
+        family: Some(&CHORD_FAMILY),
+        ..ambre_canvas::Look::body(CHORD_FONT, Px::<View>::new(1000.0))
+    }
 }
 
 /// What an empty composer of a channel reads, and its ink (`MURMURE-787`).
@@ -1946,7 +1938,7 @@ impl Composer {
                 ambre_canvas::Weight::Regular,
             ));
             let keycap = (self.width == WindowWidth::Desktop).then(|| {
-                let chord = shape_chord(font_cx, cache, &chord_text);
+                let chord = cache.get_or_build(font_cx, &chord_text, chord_look());
                 Size::new(
                     text_width(chord) + KEYCAP_PAD + KEYCAP_PAD,
                     text_height(chord) + KEYCAP_FOOT,
@@ -2004,7 +1996,7 @@ impl Composer {
                     &rounded(face, KEYCAP_CORNER),
                     &Brush::Solid(palette.content_bg),
                 );
-                let chord = shape_chord(font_cx, cache, &chord_text);
+                let chord = cache.get_or_build(font_cx, &chord_text, chord_look());
                 draw(
                     surface,
                     chord,
