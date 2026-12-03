@@ -164,7 +164,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .bgrid{display:grid;grid-template-columns:repeat(4,30px);gap:3px}
 .bgrid button{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:var(--ink)}
 .bgrid button:hover{background:var(--sunken)}
-.ppop .it{display:block;width:100%;padding:7px 10px;border-radius:6px;font-size:13px;text-align:left;white-space:nowrap}
+.ppop .it{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:6px;font-size:13px;text-align:left;white-space:nowrap}
 .ppop .it:hover{background:var(--sunken)}
 .gprev{width:16px;height:16px;flex:none;border-radius:4px;border:1px solid var(--line-strong);background-color:var(--surface);background-image:radial-gradient(var(--muted) 1px,transparent 1.3px);background-size:5px 5px}
 .sw{width:18px;height:18px;border-radius:6px;border:1px solid #0002}
@@ -447,6 +447,7 @@ const P={
  decl:"M13 21l-3-3 3-3 M20 18H10 M3 11h.01 M8.5 3A2.5 2.5 0 0 1 11 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 8.5 3z",decm:"M10 18h10 M17 21l3-3-3-3 M3 11h.01 M8.5 3A2.5 2.5 0 0 1 11 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 8.5 3z M17.5 3A2.5 2.5 0 0 1 20 5.5v3a2.5 2.5 0 0 1-5 0v-3A2.5 2.5 0 0 1 17.5 3z",
  portrait:"M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9.5 8h5 M9.5 12h5 M9.5 16h3",landscape:"M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M7 10h10 M7 14h6",
  bd_all:"M4 4h16v16H4z M4 12h16 M12 4v16",bd_in:"M4 12h16 M12 4v16",bd_out:"M4 4h16v16H4z",bd_t:"M4 4h16",bd_b:"M4 20h16",bd_l:"M4 4v16",bd_r:"M20 4v16",bd_none:"",
+ wrapov:"M4 4v16 M15 4v16 M7 12h13 M18 9.5l2.5 2.5-2.5 2.5",wrapwr:"M4 4v16 M20 4v16 M7 9h10 M7 15h6",wrapcl:"M4 4v16 M15 4v16 M7 12h8",
  vat:"M5 3h14 M18 13l-6-6-6 6 M12 7v14",vam:"M3 12h18 M12 2v6 M9 5l3 3 3-3 M12 22v-6 M9 19l3-3 3 3",vab:"M12 17V3 M6 11l6 6 6-6 M19 21H5"
 };
 /* a path after "||" is filled; a border icon (bd_) draws the faint dotted grid of the cells under its solid lines */
@@ -490,7 +491,7 @@ def("Context panel","doc",[["bold","bold","Bold","Ctrl B"],["italic","italic","I
  ["lock","lock","Lock","Ctrl Shift L","Stops the shape from being moved or edited"]]);
 def("Context panel","doc",[["strike","strike","Strikethrough","Ctrl Shift X"],["code","code","Inline code","Ctrl E"],["bul","list","Bulleted list","Ctrl Shift 8"],["num","olist","Numbered list","Ctrl Shift 7"],["todo","check","Checklist","Ctrl Shift 9"],
  ["outdent","outdent","Decrease indent","Shift Tab"],["indent","indent","Increase indent","Tab"],["accept","check2","Accept the suggestion"],["reject","x","Reject the suggestion"],
- ["tcolor","tcolor","Text colour"],["hlite","hl","Highlight"],["wrap","wrap","Wrap text"],["unmerge","unmerge","Unmerge"],["sortd2","sortd","Sort the sheet by this column"],["clearf","filter","Clear the filter"],["colins2","colins","Insert a column to the right"],
+ ["tcolor","tcolor","Text colour"],["hlite","hl","Highlight"],["wrap","wrapov","Text wrapping","","Overflow, wrap or clip"],["wrapov","wrapov","Overflow"],["wrapwr","wrapwr","Wrap"],["wrapcl","wrapcl","Clip"],["unmerge","unmerge","Unmerge"],["sortd2","sortd","Sort the sheet by this column"],["clearf","filter","Clear the filter"],["colins2","colins","Insert a column to the right"],
  ["al","alh","Align left edges"],["ac","alc","Align centres"],["ar","alr","Align right edges"],["at","alt","Align top edges"],["am","alm","Align middles"],["ab","alb","Align bottom edges"],["dh","disth","Distribute horizontally"],["dv","distv","Distribute vertically"],
  ["unlock","lock","Unlock","Ctrl Shift L"],["ungroup","group","Ungroup","Ctrl Shift G"],["edtext","type","Edit the text","Enter"]]);
 /* ruling of 2026-12-03 on the form of a control (study 6.6): the icons of rule 1 and the dropdowns of rules 2 and 3 */
@@ -563,7 +564,7 @@ const APP={
   /* study 6.2: one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
   /* ruling of 2026-12-03 (study 6.6): the Sheets pattern € % .0 .00 then one text dropdown of every format */
   sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
-   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${textBtn("wrap",'aria-pressed="false"')}</div>`)+mergeRow(range))
+   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec("Rows and columns",acts(["rowup","rowdn","colins","colins2","rowdel","coldel"]),true)
    +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
    +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
@@ -582,8 +583,8 @@ const APP={
   selPanel:()=>sec("Appearance",row("Fill",`<div class="chips"><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#fff3a8"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Stroke",`<div class="grid2">${field("2 px")}${field(`<span class="sw" style="background:#b4530b;width:16px;height:16px"></span>▾`)}</div>`)+row("Corners",field("10 px"))+row("Opacity",field("100 %")))
    +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
    +(S.multi?sec("Align",row("Horizontal",segIcons("Align horizontally",["al","ac","ar"]))+row("Vertical",segIcons("Align vertically",["at","am","ab"]))+row("Distribute",segIcons("Distribute",["dh","dv"]))):"")
-   /* ruling of 2026-12-03: the four stacking orders as icons; the other rows stay text, since Arrange gives a trash or a padlock no context */
-   +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+acts(S.multi?["dup","del","group","lock"]:["dup","del","lock"]),true)
+   /* ruling of 2026-12-03: the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
+   +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
    +(S.multi?"":sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true)),
   docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`))+row("Snap",field("Off ▾")))
    +sec("Frames",`<button class="act">${ic("square")}Customer journey<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">5 items</span></button><button class="act">${ic("square")}Loose ideas<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">9 items</span></button>`)

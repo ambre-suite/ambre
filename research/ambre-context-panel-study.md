@@ -515,6 +515,9 @@ The owner set one rule for the form of each control of the context panel.
 4. **Text,** with no decorative icon, when neighbouring actions differ only by a direction or an
    object. Example: insert a row above or below, a column left or right.
 
+A clause for a lone action, ruled by the owner the same day: "A lone action takes an icon alone
+when its icon is universal (a trash can for Delete, a padlock for Lock); otherwise it takes text."
+
 The same rule holds on a phone, where no tooltip exists. So rule 1 admits only an icon that reads
 without a tooltip.
 
@@ -527,9 +530,9 @@ without a tooltip.
 | A panel of 284 px cannot hold labels that grow 20 to 30 % in French and German | figure of the owner. Microsoft advises 30 % more space on average, and up to twice (section 3.2) |
 | No tooltip exists on touch | the proposal shows the tooltip of an icon on a long press only |
 
-Each control of the three panels, read in the proposal on 2026-12-03. "4, by extension" marks a
-case the rule does not name: a lone action or toggle whose icon fails rule 1. This note gives it
-text, the form of rule 4. The owner may rule otherwise.
+Each control of the three panels, read in the proposal on 2026-12-03. "Lone action" marks a row
+that the clause above decides. A first reading of this note gave every lone action text; the
+clause gives Delete and Lock their icons back.
 
 | Control | Rule | Reason |
 | :--- | :--- | :--- |
@@ -540,7 +543,7 @@ text, the form of rule 4. The owner may rule otherwise.
 | Prose: text colour, highlight | 2, 1 | the swatches preview the colour; the highlighter is a convention |
 | Prose: alignment, lists, indent steps | 1 | examples of the ruling |
 | Prose: Accept, Reject | 4 | the two differ only by a direction. The check and the cross leave |
-| Prose: link, comment, clear formatting (Actions) | 4, by extension | the group Actions gives an icon no context. The text keeps the chord in view |
+| Prose: link, comment, clear formatting (Actions) | lone action: text | none of the three icons is universal. The text keeps the chord in view |
 | Prose and Trame: page orientation | 1 | portrait and landscape, a segmented control (ruling) |
 | Prose: page format, default styles | 3 | named sizes and fonts |
 | Trame: number format | 1 and 3 | the Sheets pattern: currency, percent, fewer and more decimals, then one dropdown of every format (ruling) |
@@ -549,7 +552,7 @@ text, the form of rule 4. The owner may rule otherwise.
 | Trame: fill | 2, 1 | swatches, and the bucket for the full picker |
 | Trame: borders | 1 and 2 | one icon opens a grid of eight: all, inner, outer, clear, top, bottom, left, right. A colour and a style follow. This replaces "2 icons + More" (ruling) |
 | Trame: horizontal and vertical alignment | 1 | examples of the ruling |
-| Trame: wrap text | 4, by extension | the wrap icon of Sheets does not read without a tooltip. A text toggle replaces the icon and text chip |
+| Trame: text wrapping | 2 | one icon button opens three choices, overflow, wrap and clip, each with its preview, as in Sheets (ruling). It replaces the icon and text chip |
 | Trame: merge | 1 | an icon-only split button: arrows converging into a box. A click merges (ruling) |
 | Trame: merge horizontally, merge vertically, unmerge | 4 | the menu of the split button: the three differ by a direction |
 | Trame: rows and columns | 4 | above or below, left or right (ruling) |
@@ -559,10 +562,11 @@ text, the form of rule 4. The owner may rule otherwise.
 | Toile: board grid | 2 | dots or lines are visual. The dropdown gains a preview of the grid |
 | Toile: snap | 3 | a named state |
 | Toile: text font; text colour and style | 3; 2 and 1 | as in Trame |
-| Toile: Edit the text | 4, by extension | a lone action with no conventional icon. The chord Enter stays in view |
+| Toile: Edit the text | lone action: text | no universal icon. The chord Enter stays in view |
 | Toile: align, distribute | 1 | conventions; the Align group gives the context |
 | Toile: bring to front, bring forward, send backward, send to back | 1 | four stacked-layer icons in a segmented control, in that order (ruling). A filled square marks the element |
-| Toile: duplicate, delete, group, lock | 4, by extension | the group Arrange gives a trash or a padlock no context, so rule 1 fails. Keynote names these buttons in text |
+| Toile: delete, lock | lone action: icon | the trash can and the padlock are universal (ruling). Each has a tooltip and an `aria-label` |
+| Toile: duplicate, group | lone action: text | no universal icon. Keynote names these buttons in text |
 | Number fields: margins, indents, stroke width, corners, opacity, position, rotation | none | a field takes a number, not a choice |
 | Toile: frames list | none | entries of a list, not controls. The square marks a frame |
 
