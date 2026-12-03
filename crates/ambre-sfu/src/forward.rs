@@ -212,6 +212,9 @@ pub enum Signal {
     /// A later share of another participant took the screen of the room from the share of
     /// this one, which its page stops (`CALL-107`).
     TakenOver,
+    /// The share that held the screen of the room stopped, and no share holds it now. The page
+    /// drops the last picture of its screen slot (`CALL-225`).
+    ScreenEnded,
 }
 
 /// What one slot of a receiver has reached.
@@ -695,7 +698,44 @@ impl Sfu {
             member.rechoose = true;
         }
         if let Some(former) = former {
+            // The former share stops on its page: it never takes the screen back once a later
+            // share stops.
+            if let Some(member) = self.members.iter_mut().find(|m| m.id == former) {
+                member.shared = None;
+            }
             self.signals.push_back((former, Signal::TakenOver));
+        }
+    }
+
+    /// Stops the share of participant `id`, whose page marks it when its screen sender gives
+    /// its track up. Nothing of the stop reaches the SFU but that mark.
+    ///
+    /// When that share held the screen of the room, each other participant of the room hears
+    /// that the screen ended. A receiver cannot read it from its screen slot: the slot keeps
+    /// its last picture, and a still screen sends nothing for seconds too.
+    pub fn share_stopped(&mut self, id: Seq<Participant>) {
+        let Some(member) = self.members.iter_mut().find(|m| m.id == id) else {
+            return;
+        };
+        if member.shared.take().is_none() {
+            return;
+        }
+        member.rechoose = true;
+        let room = member.room.clone();
+        if self
+            .members
+            .iter()
+            .any(|m| m.room == room && m.shared.is_some())
+        {
+            return;
+        }
+        for other in self
+            .members
+            .iter_mut()
+            .filter(|m| m.room == room && m.id != id)
+        {
+            other.rechoose = true;
+            self.signals.push_back((other.id, Signal::ScreenEnded));
         }
     }
 
@@ -737,6 +777,8 @@ impl Sfu {
 
     /// Ends the session of participant `id`.
     pub fn leave(&mut self, id: Seq<Participant>) {
+        // A sharer who leaves stops its share: the others drop its last picture.
+        self.share_stopped(id);
         if let Some(member) = self.members.iter_mut().find(|m| m.id == id) {
             member.rtc.disconnect();
         }

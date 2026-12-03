@@ -58,10 +58,12 @@ pub fn contain(frame: Size<Px<Image>>, dest: Rect) -> Option<Rect> {
 
 #[cfg(target_arch = "wasm32")]
 mod page {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
 
     use ambre_core::index::Pos;
-    use ambre_core::{Image, Px, Size, VideoSlots};
+    use ambre_core::{
+        Count, FracMs, Image, Instant, NarrowCount, PageLoad, Px, Size, TimeSpan, VideoSlots,
+    };
     use wasm_bindgen::JsCast;
 
     /// The video of one slot: the detached element that plays it, and its track.
@@ -69,6 +71,43 @@ mod page {
         slot: Pos<VideoSlots>,
         element: web_sys::HtmlVideoElement,
         track: web_sys::MediaStreamTrack,
+        /// Set once the sender of the slot stopped. The element keeps its last picture, and the
+        /// slot reads as live again at the first picture past the mark.
+        ended: Cell<Option<Ended>>,
+    }
+
+    /// The pictures a video element received, as the browser counts them.
+    enum Pictures {}
+
+    impl NarrowCount for Pictures {
+        const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+            ambre_core::StaticKey::new("Pictures");
+    }
+
+    /// The pictures a video had received when its sender stopped, and when the page heard it.
+    #[derive(Clone, Copy)]
+    struct Ended {
+        frames: Count<Pictures>,
+        at: Instant<PageLoad>,
+    }
+
+    /// How long after the stop a picture still in flight counts as part of the stopped video.
+    /// The stop reaches the page over the socket of the SFU. The last packets of the video come
+    /// before it, but a jitter buffer holds them for a few frames.
+    const LATE_PICTURES: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(1000.0);
+
+    /// The count of the pictures `element` received.
+    fn pictures(element: &web_sys::HtmlVideoElement) -> Count<Pictures> {
+        Count::new(element.get_video_playback_quality().total_video_frames())
+    }
+
+    /// The clock of the page.
+    fn now() -> Instant<PageLoad> {
+        Instant::<PageLoad>::new(
+            web_sys::window()
+                .and_then(|w| w.performance())
+                .map_or(0.0, |p| p.now()),
+        )
     }
 
     thread_local! {
@@ -100,6 +139,7 @@ mod page {
                 slot,
                 element,
                 track: Clone::clone(track),
+                ended: Cell::new(None),
             });
             videos.sort_by_key(|v| v.slot);
         });
@@ -121,6 +161,19 @@ mod page {
         }
     }
 
+    /// Marks the video of `slot` ended: its sender stopped, and its element keeps the last
+    /// picture. The slot reads as live again once a later picture arrives, from the next share.
+    pub fn ended(slot: Pos<VideoSlots>) {
+        VIDEOS.with(|videos| {
+            for video in videos.borrow().iter().filter(|v| v.slot == slot) {
+                video.ended.set(Some(Ended {
+                    frames: pictures(&video.element),
+                    at: now(),
+                }));
+            }
+        });
+    }
+
     /// Drops the video of every slot: the call ended.
     pub fn forget_all() {
         let gone = VIDEOS.with(|videos| std::mem::take(&mut *videos.borrow_mut()));
@@ -130,10 +183,29 @@ mod page {
         }
     }
 
+    /// Whether the sender of `video` stopped and sent no picture since. A picture within
+    /// [`LATE_PICTURES`] of the stop moves the mark; a later one clears it.
+    fn still_ended(video: &Video) -> bool {
+        let Some(mark) = video.ended.get() else {
+            return false;
+        };
+        let frames = pictures(&video.element);
+        if now() - mark.at < LATE_PICTURES {
+            video.ended.set(Some(Ended { frames, ..mark }));
+            return true;
+        }
+        if frames > mark.frames {
+            video.ended.set(None);
+            return false;
+        }
+        true
+    }
+
     /// Whether the video of `slot` holds a picture and its track carries media now.
     fn is_live(video: &Video) -> bool {
         // From `HAVE_CURRENT_DATA`, the element holds the picture of its current position.
-        video.element.ready_state() >= web_sys::HtmlMediaElement::HAVE_CURRENT_DATA
+        !still_ended(video)
+            && video.element.ready_state() >= web_sys::HtmlMediaElement::HAVE_CURRENT_DATA
             && video.element.video_width() > 0
             && !video.track.muted()
             && video.track.ready_state() == web_sys::MediaStreamTrackState::Live
@@ -175,7 +247,7 @@ mod page {
 #[cfg(target_arch = "wasm32")]
 pub(crate) use page::frame;
 #[cfg(target_arch = "wasm32")]
-pub use page::{forget, forget_all, holds, live, show};
+pub use page::{ended, forget, forget_all, holds, live, show};
 
 /// The slots whose video holds a picture now. A host build holds no video.
 #[cfg(not(target_arch = "wasm32"))]

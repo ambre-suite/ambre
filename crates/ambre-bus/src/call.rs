@@ -45,6 +45,9 @@ pub enum CallSignal {
     /// A later share of another member took the screen of the room: the share of the page
     /// stops (`CALL-107`).
     ShareTakenOver,
+    /// The share that held the screen of the room stopped: the page drops the last picture of
+    /// its screen slot.
+    ScreenEnded,
 }
 
 /// Who is in a call, as the Sync worker read it from the relay for the Logic thread

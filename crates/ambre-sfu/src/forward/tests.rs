@@ -40,6 +40,8 @@ struct Client {
     keyframe_requests: usize,
     /// How many times the SFU told this client that a later share took the screen.
     taken_over: usize,
+    /// How many times the SFU told this client that the screen of the room ended.
+    screen_ended: usize,
     /// The last sequence number written on each track: audio, camera, then screen.
     last_seq: [u64; 3],
 }
@@ -213,6 +215,7 @@ impl Net {
             got: Vec::new(),
             keyframe_requests: 0,
             taken_over: 0,
+            screen_ended: 0,
             last_seq: [0, 0, 0],
         });
         index
@@ -252,6 +255,10 @@ impl Net {
                     Signal::Offer(offer) => offer,
                     Signal::TakenOver => {
                         client.taken_over += 1;
+                        continue;
+                    }
+                    Signal::ScreenEnded => {
+                        client.screen_ended += 1;
                         continue;
                     }
                 };
@@ -788,6 +795,47 @@ fn a_later_share_tells_the_former_sharer_alone_each_time() {
         .collect();
     let back: Vec<Vec<u8>> = back.into_iter().map(|g| g.payload).collect();
     assert_eq!(carol, back, "Carol reads Ada's screen again");
+}
+
+/// `CALL-225`: the stop of the share that holds the screen of the room tells each other
+/// participant, and its sharer not, that the screen ended. The screen of a stopped share then
+/// reaches no one, and the former share it took over never takes the screen back. Ada shares,
+/// Bob takes the screen over and stops: Ada and Carol hear it once. Ada's stop before, of a
+/// share Bob took over, tells no one.
+#[test]
+fn a_stopped_share_tells_each_other_participant_that_the_screen_ended() {
+    let mut net = connected(&["r", "r", "r"]);
+    let ended = |net: &Net| -> Vec<usize> { net.clients.iter().map(|c| c.screen_ended).collect() };
+    start_share(&mut net, 0);
+    share(&mut net, 0, 4);
+    start_share(&mut net, 1);
+    share(&mut net, 1, 4);
+    let ada = client(&net, 0).id;
+    net.sfu.share_stopped(ada);
+    net.run(Duration::from_millis(300));
+    assert_eq!(
+        ended(&net),
+        vec![0, 0, 0],
+        "a share taken over ended the screen"
+    );
+    let bob = client(&net, 1).id;
+    net.sfu.share_stopped(bob);
+    net.run(Duration::from_millis(300));
+    assert_eq!(
+        ended(&net),
+        vec![1, 0, 1],
+        "the stop of the screen of the room told the wrong clients"
+    );
+    // A picture of either former sharer still in flight reaches no one.
+    let before: Vec<usize> = (0..3).map(|c| client(&net, c).got_screen().len()).collect();
+    share(&mut net, 0, 3);
+    share(&mut net, 1, 3);
+    let after: Vec<usize> = (0..3).map(|c| client(&net, c).got_screen().len()).collect();
+    assert_eq!(after, before, "a stopped share reached a receiver");
+    // A second stop tells no one again.
+    net.sfu.share_stopped(bob);
+    net.run(Duration::from_millis(300));
+    assert_eq!(ended(&net), vec![1, 0, 1], "a second stop told someone");
 }
 
 /// A chunk of client `sender` on `track`: its header, then the bytes `tail`.

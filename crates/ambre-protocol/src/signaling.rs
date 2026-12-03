@@ -512,8 +512,11 @@ impl TryFrom<ChoiceFields> for VideoChoice {
 /// `{"admission": "<token>"}` first, and the SFU answers `{"ice": [...]}`. Then the session
 /// descriptions go in either direction: `{"offer": "<sdp>"}` or `{"answer": "<sdp>"}`. The
 /// client sends `"share"` when its screen sender takes a track, which starts a share
-/// (`CALL-106`). The SFU sends `"unshared"` to a sharer once a later share took the screen
-/// (`CALL-107`).
+/// (`CALL-106`), and `"sharestopped"` when that sender gives its track up. The SFU sends
+/// `"unshared"` to a sharer once a later share took the screen (`CALL-107`).
+///
+/// Once the share that held the screen of the room stops, the SFU sends `"screenended"` to the
+/// others of the room. So no receiver keeps the last picture of a stopped screen (`CALL-225`).
 ///
 /// A later `{"admission": "<token>"}` renews the seat. The SFU keeps the seat while a renewal
 /// of it arrives before the last admission expires (audit `N25`).
@@ -531,4 +534,6 @@ pub enum SfuMsg {
     Share,
     Unshared,
     Videos(VideoChoice),
+    ShareStopped,
+    ScreenEnded,
 }

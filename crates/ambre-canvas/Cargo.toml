@@ -50,6 +50,8 @@ web-sys      = { workspace = true, features = [
     # The received videos of a call (`src/video.rs`): a detached element plays each one, and a
     # paint copies its picture into a texture (`ambre-spec-call-media.md section 3`).
     "HtmlVideoElement", "HtmlMediaElement", "MediaStream", "MediaStreamTrack",
+    # The count of the pictures of a video, which tells a screen that ended from a new one.
+    "VideoPlaybackQuality",
     "MediaStreamTrackState",
 ] }
 wasm-bindgen = { workspace = true }
