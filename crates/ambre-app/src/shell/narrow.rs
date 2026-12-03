@@ -285,6 +285,9 @@ struct CreationButton {
     width: f64,
     height: f64,
     pressed: Option<String>,
+    /// Whether the button opens a list: the note swatches, or a menu of the
+    /// board (`CHROME-384`, `CHROME-385`).
+    opener: bool,
     ground: String,
 }
 
@@ -392,6 +395,7 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
             width: rect.width(),
             height: rect.height(),
             pressed: el.get_attribute("aria-pressed"),
+            opener: el.has_attribute("aria-expanded"),
             ground: style(&el).get_property_value("background-color").unwrap(),
         });
     }
@@ -427,8 +431,9 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
 
 /// `CHROME-285`, `CHROME-286`, `CHROME-287`, `CHROME-289`: under the shell
 /// stylesheet each bar takes the sizes of the mockup. Prose marks text and
-/// Toile marks Select on the accent, and Trame marks no mode. Toile alone draws
-/// one rule, after the nine modes of the mockup.
+/// Toile marks Select on the accent, and Trame marks no mode. Insert opens a
+/// menu and is no mode, so it sets no pressed state. Toile alone draws one
+/// rule, after the nine modes of the mockup.
 #[wasm_bindgen_test]
 async fn the_creation_bar_takes_the_shape_of_the_mockup() {
     use ambre_bus::DocType;
@@ -456,7 +461,12 @@ async fn the_creation_bar_takes_the_shape_of_the_mockup() {
             _ => {
                 assert_eq!(pressed.first(), Some(&Some("true")), "{kind:?}");
                 assert!(
-                    pressed.iter().skip(1).all(|p| *p == Some("false")),
+                    edges
+                        .buttons
+                        .iter()
+                        .skip(1)
+                        .all(|b| b.pressed.as_deref() == Some("false")
+                            || (b.opener && b.pressed.is_none())),
                     "{kind:?}: {pressed:?}"
                 );
             }

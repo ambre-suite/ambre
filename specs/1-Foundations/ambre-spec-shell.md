@@ -57,7 +57,7 @@ other six documents of the DOM side.
 | `CHROME-304` | `OBS` | `Ctrl+O` MUST open the picker of Import..., as the entry does. | this spec section 2, the Ambre menu; `CHROME-298` | Prose `ambre_prose::tests::chrome_panel::import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader` -- wasm tier, the key route runs the picker of the entry; Trame `ambre_trame::tests::chrome_ui::import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader` -- wasm tier; Toile `ambre_toile::tests::chrome_ui::the_chord_of_import_opens_the_one_picker_of_the_board` -- wasm tier, a hook on the click of an input reads the picker the chord opens | none | verified |
 | `CHROME-305` | `OBS` | An entry of a header menu whose command is still to build MUST show as unavailable, and a press on it MUST run nothing. | this spec section 2, the Ambre menu; `CHROME-308` | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, Version history alone carries `aria-disabled`, and a press on it runs no command | none | verified |
 | `CHROME-306` | `OBS` | A press on Help in the Ambre menu MUST open the about dialog. | this spec section 2, the Ambre menu | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier | none | verified |
-| `CHROME-307` | `INV` | Besides the entries of `CHROME-296` and the rows of Export, the Ambre menu of Prose, Trame and Toile MUST hold no entry. | this spec section 2, the Ambre menu | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, a Prose page lists the ten entries alone; `ambre_app::shell::header::tests::each_page_of_the_mockup_places_each_command_on_the_file` -- wasm tier, each command on the file that no entry shows stays a command of the palette; `ambre_commands::tests::a_file_menu_places_each_command_on_the_file_once`; Prose `ambre_prose::commands::tests::the_file_menu_places_each_command_on_the_file_once`; Trame `ambre_trame::ui::commands::tests::the_file_menu_places_each_command_on_the_file_once`; Toile `ambre_toile::ui::commands::tests::the_file_menu_places_each_command_on_the_file_once` | none | verified |
+| `CHROME-307` | `INV` | Besides the entries of `CHROME-296` and the rows of Export, the Ambre menu of Prose, Trame and Toile MUST hold no entry, except Start presentation in Toile. | this spec section 2, the Ambre menu; `TOILE-UI-436` | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, a Prose page lists the ten entries alone; `ambre_app::shell::app_root::tests::the_board_menu_starts_the_presentation_after_rename` -- wasm tier, the board adds Start presentation after Rename; `ambre_app::shell::header::tests::each_page_of_the_mockup_places_each_command_on_the_file` -- wasm tier, each command on the file that no entry shows stays a command of the palette; `ambre_commands::tests::a_file_menu_places_each_command_on_the_file_once`; Prose `ambre_prose::commands::tests::the_file_menu_places_each_command_on_the_file_once`; Trame `ambre_trame::ui::commands::tests::the_file_menu_places_each_command_on_the_file_once`; Toile `ambre_toile::ui::commands::tests::the_file_menu_places_each_command_on_the_file_once` | none | verified |
 | `CHROME-308` | `OBS` | New document, Print, Rename and Keyboard shortcuts MUST each run their command from the Ambre menu. | this spec section 2, the Ambre menu; `CHROME-368`; `CHROME-369`; `CHROME-370`; `CHROME-371` | `ambre_app::shell::app_root::tests::the_file_entries_of_the_ambre_menu_reach_their_commands` -- wasm tier, a press on each entry of a Prose page runs what its row states | none | verified |
 | `CHROME-368` | `OBS` | New document MUST open a submenu with one row per kind of document the launcher creates, and a row MUST open a new document of that kind. | this spec section 2, the Ambre menu; `CHROME-038` | `ambre_app::shell::app_root::tests::the_file_entries_of_the_ambre_menu_reach_their_commands` -- wasm tier, the rows follow the order of the launcher, Export closes the submenu, and the Prose row moves the address bar to a fresh Prose document | none | verified |
 | `CHROME-369` | `OBS` | Print MUST run the first row of the Export submenu that shows a printer, the paged file of the application. | this spec section 2, the Ambre menu; `CHROME-300` | `ambre_commands::tests::print_runs_the_first_paged_row_of_export` -- the first paged row, and no Print for a menu with none; `ambre_app::shell::app_root::tests::the_file_entries_of_the_ambre_menu_reach_their_commands` -- wasm tier, Print runs the PDF export of Prose | none | verified |
@@ -87,7 +87,10 @@ other six documents of the DOM side.
 | `CHROME-287` | `OBS` | In Prose, the creation bar MUST mark text as its current mode. | this spec section 2, the creation bar; `CHROME-254` | `ambre_app::shell::narrow::the_creation_bar_takes_the_shape_of_the_mockup` -- wasm tier, the first button of the page bar reads pressed on the accent, and the four others read not pressed | none | verified |
 | `CHROME-293` | `OBS` | In Trame, the creation bar MUST mark no button as a current mode. | this spec section 2, the creation bar; `CHROME-255` | `ambre_app::shell::narrow::the_creation_bar_takes_the_shape_of_the_mockup` -- wasm tier, no button of the sheet bar carries a pressed state | none | verified |
 | `CHROME-288` | `OBS` | In Toile, the creation bar MUST offer first Select, Hand, Rectangle, Ellipse, Arrow, Pencil, Text, Note and Insert a picture, in that order. | this spec section 2, the creation bar; `CHROME-152` | `ambre_toile::ui::commands::tests::the_creation_bar_offers_the_modes_of_the_mockup_first` -- the names and the order of the entries the table homes in the bar; `ambre_toile::tests::chrome_ui::the_board_creation_bar_holds_its_tools_and_its_embeds_alone` -- wasm tier, the bar shows those entries in that order | none | verified |
-| `CHROME-289` | `OBS` | In Toile, the creation bar MUST offer the pen, the comment, the highlighter and the two embeds after one rule. | this spec section 2, the creation bar; `CHROME-152`; `CHROME-288` | `ambre_toile::ui::commands::tests::the_creation_bar_offers_the_modes_of_the_mockup_first` -- the five follow the nine; `ambre_app::shell::narrow::the_creation_bar_takes_the_shape_of_the_mockup` -- wasm tier, the board bar draws one rule, after its ninth button | none | verified |
+| `CHROME-289` | `OBS` | In Toile, the creation bar MUST offer Draw, the comment and Insert after one rule, in that order. | this spec section 2, the creation bar; `CHROME-152`; `CHROME-288` | `ambre_toile::ui::commands::tests::the_creation_bar_offers_the_modes_of_the_mockup_first` -- the pen, the highlighter, the comment and the two embeds follow the nine in the table; `ambre_toile::tests::chrome_ui::draw_and_insert_fold_their_members_into_a_menu` -- wasm tier, the bar draws Draw, Comment and Insert after the nine, and no button of a folded command; `ambre_app::shell::narrow::the_creation_bar_takes_the_shape_of_the_mockup` -- wasm tier, the board bar draws one rule, after its ninth button | none | verified |
+| `CHROME-384` | `OBS` | In Toile, Draw MUST open a menu of the pen and the highlighter, and a choice MUST arm that tool. | this spec section 2, the creation bar; `CHROME-289` | `ambre_toile::ui::palette::tests::the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert` -- the members of each menu, and no other command folded; `ambre_toile::tests::chrome_ui::draw_and_insert_fold_their_members_into_a_menu` -- wasm tier, the menu lists Pen then Highlighter with their chords, and a choice arms the tool and closes the menu | none | verified |
+| `CHROME-385` | `OBS` | In Toile, Insert MUST open a menu of the two embeds, and a choice MUST run that embed. | this spec section 2, the creation bar; `CHROME-289` | `ambre_toile::ui::palette::tests::the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert`; `ambre_toile::tests::chrome_ui::draw_and_insert_fold_their_members_into_a_menu` -- wasm tier, the menu lists the two embeds, and a choice runs its command and arms no tool; `ambre_toile::tests::chrome_ui::the_board_creation_bar_holds_its_tools_and_its_embeds_alone` -- wasm tier, the bar still names every command it homes | none | verified |
+| `CHROME-386` | `OBS` | In Toile, Draw MUST read pressed while the pen or the highlighter is armed, and only then. | this spec section 2, the creation bar; `CHROME-286`; `CHROME-384` | `ambre_toile::ui::palette::tests::the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert` -- the pressed state under each tool; `ambre_toile::tests::chrome_ui::draw_and_insert_fold_their_members_into_a_menu` -- wasm tier, the state follows the armed tool | none | verified |
 | `CHROME-295` | `OBS` | In Prose and Trame, the creation bar MUST draw no rule between its buttons. | this spec section 2, the creation bar | `ambre_app::shell::narrow::the_creation_bar_takes_the_shape_of_the_mockup` -- wasm tier, the page bar and the sheet bar draw no rule | none | verified |
 | `CHROME-290` | `OBS` | In Toile, the picker that the picture of the creation bar opens MUST offer the pictures Prose offers, and nothing else. | this spec section 2, the creation bar; `TOILE-IO-020` | `ambre_toile::tests::chrome_ui::the_board_bar_inserts_a_picture_and_arms_an_ellipse` -- wasm tier, a press runs the command and arms no tool, the handler opens a picker on the PNG and JPEG filter of Prose, and the drop gate reads each type it names | none | verified |
 | `CHROME-291` | `OBS` | In Toile, the creation bar MUST offer an Ellipse, which arms the shape tool on an ellipse. | this spec section 2, the creation bar; `TOILE-UI-244` | `ambre_toile::ui::palette::tests::tool_for_command_maps_every_tool_id` -- the command arms the ellipse; `ambre_toile::ui::palette::tests::each_tool_names_the_command_that_arms_it` -- an armed ellipse presses the Ellipse, any other shape the Rectangle; `ambre_toile::tests::chrome_ui::the_board_bar_inserts_a_picture_and_arms_an_ellipse` -- wasm tier, the press | none | verified |
@@ -257,7 +260,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 197 `verified`, 8 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 200 `verified`, 8 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -308,7 +311,13 @@ of the mockup. The current mode sits on the accent itself
 marks none (`CHROME-287`, `CHROME-293`). Prose and Trame draw no rule (`CHROME-295`).
 
 The board offers the nine modes of the mockup first, under its names and its keys (`CHROME-288`,
-`CHROME-292`). The ellipse is a mode of its own (`CHROME-291`). The picture opens the picker of
+`CHROME-292`). After one rule come Draw, the comment and Insert (`CHROME-289`), as the owner ruled
+on 2026-12-03. Draw opens a menu of the pen and the highlighter, and Insert a menu of the two
+embeds (`CHROME-384`, `CHROME-385`). Each member keeps its home in the bar (`CHROME-152`): the
+menu is where the bar draws it. Draw reads pressed while one of its tools is armed
+(`CHROME-386`).
+
+The ellipse is a mode of its own (`CHROME-291`). The picture opens the picker of
 pictures that Prose opens, and the picture lands as an import does (`CHROME-290`). Select and Hand draw
 the outlined arrow and the outlined hand that the mockup strokes (`CHROME-364`).
 
@@ -316,7 +325,7 @@ The bar keeps two differences from the mockup, each for a reason:
 
 | Difference | Reason |
 |---|---|
-| after one rule, the pen, the comment, the highlighter and the two embeds (`CHROME-289`) | the board offers them, and the mockup draws them nowhere. `CHROME-152` homes every tool and every insert in the bar, so no other region may hold them |
+| after one rule, Draw, the comment and Insert (`CHROME-289`) | the board offers the pen, the highlighter and the two embeds, and the mockup draws them nowhere. `CHROME-152` homes every tool and every insert in the bar, so no other region may hold them. Two menus keep the bar short |
 | the Note opens the note swatches, and shows the armed colour under its glyph (`CHROME-294`) | the colour rides the note tool (`TOILE-UI-249`), and the mockup draws no other place to pick it |
 
 The pen gives the letter P to the pencil, as the mockup binds it, and takes B. The bar of Trame
@@ -353,7 +362,9 @@ theme lives in the avatar menu, the about dialog behind Help in the Ambre menu (
 **The Ambre menu holds the file, in the order of the mockup.** The owner ruled the menu on
 2026-12-01: the nine entries of `research/mockups/shared-chrome.html`, and Search for a command on a
 phone (`CHROME-296`, `CHROME-297`). Every other command keeps its home and stays in the palette:
-the `.ambre` save, undo and redo, find (`CHROME-307`).
+the `.ambre` save, undo and redo, find (`CHROME-307`). The owner ruled one exception on
+2026-12-03: the board lists Start presentation after Rename, under a rule, with its chord `F5`
+(`TOILE-UI-436`). A presentation is no file, and no other region of the board holds it.
 
 | Entry | What it does |
 |---|---|
@@ -363,6 +374,7 @@ the `.ambre` save, undo and redo, find (`CHROME-307`).
 | Print | the first row of Export that shows a printer: the paged file of the application (`CHROME-369`) |
 | Version history | unavailable: no application keeps a history a user can return to (`CHROME-305`, `CHROME-379`) |
 | Rename | the keys in the name of the document, its text selected (`CHROME-370`) |
+| Start presentation | the board alone: presentation mode on the first slide, also from `F5` (`TOILE-UI-436`, `TOILE-UI-437`) |
 | Keyboard shortcuts | a list of each command a chord runs, with its chords (`CHROME-371`) |
 | Help | the about dialog (`CHROME-306`) |
 

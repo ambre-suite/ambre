@@ -85,11 +85,15 @@ impl ToileRelay {
         };
         match te {
             // A fit or a find focus also answers `SelectionStats`, and its
-            // bounds belong to that request. Only the band's own request
-            // updates the band (`TOILE-UI-108`).
+            // bounds belong to that request. Only the band's own requests
+            // update the band (`TOILE-UI-108`).
             ToileEvent::SelectionStats(s) if s.kind == StatsRequestKind::Band => {
                 self.sel_stats
                     .set(Some(SelStats::from_reply(s.count, s.bounds)));
+            }
+            // With nothing selected the band counts the board (`TOILE-UI-107`).
+            ToileEvent::SelectionStats(s) if s.kind == StatsRequestKind::BoardCount => {
+                self.sel_stats.set(Some(SelStats::board(s.count)));
             }
             ToileEvent::SlideChanged(c) => {
                 self.presenter_slide.set(c.position);

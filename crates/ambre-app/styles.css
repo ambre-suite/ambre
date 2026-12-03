@@ -762,6 +762,49 @@ body {
     background: var(--border);
 }
 
+/* Draw and Insert open a menu of their members above the bar (`CHROME-384`,
+   `CHROME-385`). The list takes the popover of the header menus: the large
+   radius, a padding of 6 and 13 px type. */
+.ambre-creation-menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.ambre-creation-menu-list {
+    position: absolute;
+    bottom: calc(100% + var(--space-5));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 61;
+    display: flex;
+    flex-direction: column;
+    min-width: 220px;
+    padding: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-mid);
+    font-size: var(--font-ui);
+    line-height: 1.45;
+}
+
+.ambre-creation-menu-list[hidden] {
+    display: none;
+}
+
+.ambre-creation-menu-list .ambre-menu-item {
+    white-space: nowrap;
+}
+
+.ambre-creation-menu-list .ambre-menu-item > .ambre-kbd {
+    display: inline-block;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
 /* The bar sits on the bottom edge, so a tooltip rises above its button
    rather than hanging under it. */
 .ambre-creation-bar .ambre-tip {

@@ -2861,6 +2861,9 @@ pub enum StatsRequestKind {
     FindFocus,
     /// A comment thread asked for its anchor element's bounds.
     CommentFocus,
+    /// The status bar asked for the count of the whole board, which it shows
+    /// while nothing is selected (`TOILE-UI-107`). The ids are empty.
+    BoardCount,
 }
 
 /// Selection aggregates (`toile-status-bar`): element count + union AABB

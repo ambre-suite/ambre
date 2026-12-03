@@ -492,7 +492,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             })
         }),
         subtitle: Signal::derive(move || {
-            let count = stats.with(|s| s.map(|s| s.count));
+            // The count of a selection; a count of the board names nothing
+            // selected (`TOILE-UI-107`).
+            let count = stats.with(|s| {
+                s.filter(|s| s.tally == crate::ui::status::Tally::Selection)
+                    .map(|s| s.count)
+            });
             model.with(|m| {
                 kind.get()
                     .subtitle(m.as_ref().and_then(|m| m.lone.as_ref()), count)

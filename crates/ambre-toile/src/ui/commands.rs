@@ -24,7 +24,7 @@
 // ============================================================================
 
 use ambre_commands::{
-    Command, ExportGlyph, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys, shared,
+    Command, ExportGlyph, FunctionKey, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys, shared,
 };
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
@@ -81,6 +81,14 @@ const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 
 /// The Delete accelerator: the bare `Del` key, matching the view's shortcut.
 const DEL: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::Delete);
+
+/// The chord of Start presentation, the key presentation software binds to
+/// a slide show (`TOILE-UI-437`).
+const F5: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F5));
+
+/// The commands on the view the Ambre menu lists after Rename, the one
+/// exception `CHROME-307` makes for the board (`TOILE-UI-436`).
+pub const AMBRE_MENU_ROWS: &[StaticKey<Commands>] = &[menu_bar::PRESENT];
 
 /// A bare letter, the de-facto whiteboard tool chord (`toile-tools`).
 const fn letter(c: KeyChar) -> KeyBinding {
@@ -140,7 +148,7 @@ describe! {
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
     GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
     SNAP: menu_bar::SNAP, "Snap to the grid", "Aimanter \u{e0} la grille", Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
-    PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", None, &[], PRESENT, StatusBar;
+    PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", None, &[F5], PRESENT, AmbreMenu;
     IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
     LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
     LINK_CLEAR: menu_bar::LINK_CLEAR, "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
@@ -162,8 +170,8 @@ describe! {
     TOOL_STICKY: palette::TOOL_STICKY, "Note", "Note", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => "A sticky note on the board", "Une note adh\u{e9}sive sur le tableau";
     INSERT_PICTURE: menu_bar::INSERT_PICTURE, "Insert a picture", "Ins\u{e9}rer une image", Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
     TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
-    TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
     TOOL_LASER: palette::TOOL_LASER, "Highlighter", "Surligneur", Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => "Point at the board for the other members; the trail fades", "Montrer un point du tableau aux autres membres\u{a0}; la trace s'efface";
+    TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
     EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
     EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
     FIND_OPEN: FIND, "Find", "Rechercher", None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
@@ -192,6 +200,22 @@ pub fn icon(id: StaticKey<Commands>) -> Option<StaticKey<Icons>> {
 /// which chords the launcher keymap actually routes is `chrome::bind_keys`.
 pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.chord())
+}
+
+/// The commands outside the tools whose chords the launcher keymap routes:
+/// Find, the palette and Start presentation (`TOILE-UI-437`). The board
+/// decodes its other chords on the canvas, so binding them here would decode
+/// them twice (`ambre-spec-commands.md` section 5).
+pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[FIND, PALETTE, menu_bar::PRESENT];
+
+/// Bind the chords of [`KEYMAP_ROUTED`] into the launcher keymap, each from
+/// this table.
+pub fn bind_routed_keys(keymap: &mut ambre_commands::Keymap) {
+    for &id in KEYMAP_ROUTED {
+        if let Some(chord) = chord(id) {
+            keymap.bind(chord, id);
+        }
+    }
 }
 
 /// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
@@ -260,7 +284,8 @@ mod tests {
 
     /// `CHROME-288`, `CHROME-289`: the creation bar offers the nine modes of
     /// the mockup first, in its order and under its names. Then come the
-    /// tools and the embeds the mockup does not draw.
+    /// tools and the embeds the mockup does not draw: the two Draw folds,
+    /// the comment, and the two Insert folds.
     #[test]
     fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
         let names: Vec<String> = COMMANDS
@@ -281,11 +306,32 @@ mod tests {
                 "Note",
                 "Insert a picture",
                 "Pen",
-                "Comment",
                 "Highlighter",
+                "Comment",
                 "Embed a web page...",
                 "Embed a document...",
             ]
+        );
+    }
+
+    /// `TOILE-UI-436`, `TOILE-UI-437`: Start presentation lives in the Ambre
+    /// menu, announces `F5`, and the keymap seeded from the table resolves
+    /// `F5` to it. The status bar homes it no longer (`TOILE-UI-438`).
+    #[test]
+    fn start_presentation_lives_in_the_ambre_menu_under_f5() {
+        let start = ambre_commands::find(COMMANDS, menu_bar::PRESENT).expect("described");
+        assert_eq!(start.home, Home::AmbreMenu);
+        assert_eq!(start.chord(), Some(F5));
+        assert_eq!(start.chord().map(|c| c.to_string()).as_deref(), Some("F5"));
+        assert_eq!(AMBRE_MENU_ROWS, [menu_bar::PRESENT]);
+        let mut keymap = ambre_commands::Keymap::new();
+        bind_routed_keys(&mut keymap);
+        assert_eq!(keymap.resolve(F5), Some(menu_bar::PRESENT));
+        assert!(
+            COMMANDS
+                .iter()
+                .filter(|c| c.home == Home::StatusBar)
+                .all(|c| c.id != menu_bar::PRESENT)
         );
     }
 

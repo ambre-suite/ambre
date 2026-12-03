@@ -113,9 +113,9 @@ pub fn new_doc_label() -> &'static str {
     ambre_commands::tr!("New Toile", "Nouvelle Toile")
 }
 
-/// Bind the Toile command chords into the launcher keymap. Ctrl+F opens Find and
-/// the bare-key tool chords (V/P/R/... -> `SetTool`,) switch tools; the
-/// remaining board shortcuts (undo/redo, clipboard, nudge, ...) are decoded
+/// Bind the Toile command chords into the launcher keymap. Ctrl+F opens Find,
+/// F5 starts the presentation, and the bare-key tool chords (V/P/R/... ->
+/// `SetTool`,) switch tools; the remaining board shortcuts (undo/redo, clipboard, nudge, ...) are decoded
 /// canvas-side in `ToileView::handle_key` (toile-tools), not here.
 ///
 /// Every chord comes from the registry, which declares what each affordance
@@ -123,10 +123,6 @@ pub fn new_doc_label() -> &'static str {
 /// board chords here too would decode them twice, once here and once on the
 /// canvas (`ambre-spec-commands.md` section 5).
 pub fn bind_keys(keymap: &mut Keymap) {
-    for id in [FIND, crate::ui::commands::PALETTE] {
-        if let Some(chord) = crate::ui::commands::chord(id) {
-            keymap.bind(chord, id);
-        }
-    }
+    crate::ui::commands::bind_routed_keys(keymap);
     crate::ui::palette::bind_tool_keys(keymap);
 }

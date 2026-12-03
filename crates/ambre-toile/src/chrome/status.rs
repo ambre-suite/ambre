@@ -5,15 +5,15 @@
 // Built on the app-agnostic `ambre-chrome` status toolkit so the two apps read
 // and behave identically.
 //
-// Left: app label + selection count + combined world bounds. An empty
-//         or single-element selection shows only the count (no meaningful
-//         multi-element bounds); the pure model + formatting live in
+// Left: app label, then a count. With no selection it counts the board
+//         (`TOILE-UI-107`). With one it counts the selection and shows its
+//         combined world bounds. The pure model + formatting live in
 //         `ui::status` and are host-tested there.
-// Right : the start of the presentation, then the shared perf chip (fps + a
-//         Toile-specific frame-timing panel). The Grid and Snap toggles of
-//         this user follow, then the shared interactive zoom chip. The
-//         start of the presentation lives here: it changes how the board is
-//         seen and writes nothing (`CHROME-149`).
+//
+// Right : the shared perf chip (fps + a Toile-specific frame-timing panel).
+//         The Grid and Snap toggles of this user follow, then the shared
+//         interactive zoom chip. The start of the presentation lives in the
+//         Ambre menu, not here (`TOILE-UI-438`).
 // ============================================================================
 
 use ambre_canvas::PerfSnapshot;
@@ -34,14 +34,11 @@ pub fn StatusBar(
     perf: RwSignal<PerfSnapshot>,
     zoom: RwSignal<Scale<Board, View>>,
     board: RwSignal<crate::ui::grid::BoardLook>,
-    /// The sink of the board's commands, which the start of the
-    /// presentation and the two view toggles run through. A band with no
-    /// sink offers none of them.
+    /// The sink of the board's commands, which the two view toggles and the
+    /// zoom menu run through. A band with no sink offers no toggle.
     #[prop(optional)]
     on_command: Option<Callback<ambre_core::StaticKey<ambre_core::Commands>>>,
 ) -> impl IntoView {
-    let present =
-        ambre_chrome::commands::find(crate::ui::commands::COMMANDS, crate::ui::menu_bar::PRESENT);
     // The grid and the snap of this user, view state alone: each toggle
     // writes nothing (`CHROME-149`). The board keeps its own snap, which the
     // panel writes (`CHROME-277`, `TOILE-UI-434`).
@@ -84,7 +81,7 @@ pub fn StatusBar(
                 crate::ui::menu_bar::ZOOM_TO_SELECTION,
                 Signal::derive(move || {
                     ambre_core::Availability::from_bool(
-                        stats.with(|s| s.is_some_and(|s| s.count.get() > 0)),
+                        stats.with(|s| s.is_some_and(|s| s.selected().get() > 0)),
                     )
                 }),
             ),
@@ -98,8 +95,9 @@ pub fn StatusBar(
         })
         .collect()
     });
-    // The aggregates line, recomputed whenever the selection stats change. An
-    // absent/empty selection collapses to nothing (only the zoom chip shows).
+    // The aggregates line, recomputed whenever the stats change. It shows the
+    // count of the board with no selection, and the count and the box of a
+    // selection with one. Before the first reply the line is empty.
     let aggregates = move || {
         stats.get().and_then(|s| {
             count_label(&s).map(|count| {
@@ -116,9 +114,6 @@ pub fn StatusBar(
         <StatusLabel label="Toile" />
         <span class="statusbar-stats">{aggregates}</span>
         <span class="spacer"></span>
-        {on_command.zip(present).map(|(on_command, command)| view! {
-            <ambre_chrome::CommandButton command=command icon=None on_command=on_command />
-        })}
         // Shared interactive zoom + fps chips (identical to Trame). Toile uses
         // the default preset ladder; the perf panel shows the board frame timings.
         <PerfChip fps=Signal::derive(move || perf.get().fps)>

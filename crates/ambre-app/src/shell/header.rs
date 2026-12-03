@@ -339,6 +339,7 @@ pub(crate) fn FileRows(
             <span>{said(&words!("Rename", "Renommer"))}</span>
             <ambre_chrome::Kbd binding=RENAME_CHORD />
         </button>
+        {view_rows(booted, on_command)}
         <hr class="ambre-menu-sep" />
         {palette.map(|command| {
             let id = command.id;
@@ -374,6 +375,46 @@ pub(crate) fn FileRows(
             <span>{said(&words!("Help", "Aide"))}</span>
         </button>
     }
+}
+
+/// The commands on the view that the Ambre menu of `booted` lists after
+/// Rename, under a rule. The board lists the start of its presentation
+/// (`CHROME-307`). Each row takes its words and its chord from
+/// the table of the application.
+fn view_rows(booted: DocType, on_command: Callback<StaticKey<Commands>>) -> impl IntoView {
+    let rows = super::app_root::ambre_menu_rows(booted);
+    let table = super::app_root::palette_table(booted);
+    let entries: Vec<_> = rows
+        .iter()
+        .filter_map(|&id| ambre_chrome::commands::find(table, id))
+        .collect();
+    (!entries.is_empty()).then(|| {
+        let buttons = entries
+            .into_iter()
+            .map(|command| {
+                let id = command.id;
+                let chord = command.chord();
+                let icon = super::app_root::ambre_menu_glyph(id);
+                view! {
+                    <button
+                        role="menuitem"
+                        class="ambre-menu-item ambre-menu-view"
+                        data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                        aria-keyshortcuts=chord.map(|c| c.to_string())
+                        on:click=move |_| on_command.run(id)
+                    >
+                        {icon.map(|icon| view! { <Icon icon=icon /> })}
+                        <span>{said(&command.title)}</span>
+                        {chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
+                    </button>
+                }
+            })
+            .collect_view();
+        view! {
+            <hr class="ambre-menu-sep" />
+            {buttons}
+        }
+    })
 }
 
 /// The list of the keyboard shortcuts of the booted application

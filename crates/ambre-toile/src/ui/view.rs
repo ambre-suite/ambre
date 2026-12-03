@@ -702,6 +702,10 @@ pub struct ToileView {
     /// data may be stale: its lock, its box, its frame (`TOILE-UI-384`).
     /// `plan_repaint` asks again once, whatever number of changes landed.
     selection_stale: bool,
+    /// Set by `BoardChanged` while nothing is selected: the count of the
+    /// board the band shows may have moved, so `update` asks again once
+    /// (`TOILE-UI-435`).
+    board_count_stale: bool,
     /// The next `SelectionData` answers a new selection, so it is announced.
     /// A refresh of the same selection is not (`selection_stale`).
     announce_next_data: bool,
@@ -977,6 +981,7 @@ impl ToileView {
             pending_fit: false,
             last_stats_sel: Vec::new(),
             selection_stale: false,
+            board_count_stale: false,
             announce_next_data: false,
             presence: PeerCursors::default(),
             presence_out: PresenceSender::default(),
@@ -1254,9 +1259,9 @@ impl ToileView {
                         self.queue_viewport();
                     }
                 }
-                // The status bar mirrors the band reply in the shell; the view
-                // does nothing with it.
-                StatsRequestKind::Band => {}
+                // The status bar mirrors the band replies in the shell; the
+                // view does nothing with them.
+                StatsRequestKind::Band | StatsRequestKind::BoardCount => {}
             },
             // Full display data of the selection, off-screen included
             // (`TOILE-UI-070`, `TOILE-UI-134`): cache it for the menu scope, the
@@ -1311,6 +1316,7 @@ impl ToileView {
             // frame. `update` asks again once (`TOILE-UI-384`).
             ToileEvent::BoardChanged => {
                 self.selection_stale = !self.selection.is_empty();
+                self.board_count_stale = self.selection.is_empty();
                 // The frames section lists the frames and their items while
                 // nothing is selected (`CHROME-251`).
                 self.reread_frames();
@@ -2285,6 +2291,15 @@ impl ToileView {
         {
             self.text_input.announce(&text);
         }
+    }
+
+    /// Ask Logic for the count of the whole board, which the band shows
+    /// while nothing is selected (`TOILE-UI-107`).
+    fn ask_board_count(&mut self) {
+        self.send_edit(ToileCommand::RequestSelectionStats {
+            ids: Vec::new(),
+            kind: StatsRequestKind::BoardCount,
+        });
     }
 
     /// Clear the status-bar aggregates (`toile-status-bar`) on an empty
@@ -4295,9 +4310,12 @@ impl ToileView {
         if self.selection != self.last_stats_sel {
             self.last_stats_sel = self.selection.clone();
             if self.selection.is_empty() {
-                // Empty selection: clear the band directly. An empty-ids request
-                // means "whole board" to Logic (used by Fit), never "nothing".
+                // Empty selection: clear the band, then ask for the count of
+                // the board, which the band shows instead (`TOILE-UI-107`,
+                // `TOILE-UI-109`). An empty-ids request means "whole board".
                 self.clear_sel_stats();
+                self.ask_board_count();
+                self.board_count_stale = false;
                 self.selection_data.clear();
                 self.selection_framed.clear();
                 self.announce_selection();
@@ -4316,6 +4334,10 @@ impl ToileView {
                 self.announce_next_data = true;
             }
             self.selection_stale = false;
+        } else if std::mem::take(&mut self.board_count_stale) && self.selection.is_empty() {
+            // The board changed while nothing is selected: its count may have
+            // moved (`TOILE-UI-435`).
+            self.ask_board_count();
         } else if std::mem::take(&mut self.selection_stale) && !self.selection.is_empty() {
             // The same selection after a board change: fetch its data again.
             // The menu and the panels then read the lock, the box and the

@@ -23,6 +23,7 @@ use wasm_bindgen::prelude::Closure;
 use super::find::FindPanelState;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
+use crate::ui::menu_bar::PRESENT;
 use crate::ui::palette::tool_for_command;
 
 use super::{
@@ -149,6 +150,9 @@ impl CommandHandler for ToileHandler {
             // The chord of Import... opens its picker, as the entry does
             // (`CHROME-304`).
             IMPORT_FILE => return KeyRoute::Run(self.on_command(id)),
+            // F5 starts the presentation, as the entry of the Ambre menu does,
+            // and keeps the browser from reloading the page (`TOILE-UI-437`).
+            PRESENT => return KeyRoute::Run(self.on_command(id)),
             FIND => self.find.set(FindPanelState::Open),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}

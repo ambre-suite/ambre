@@ -911,12 +911,34 @@ fn selection_stats_echoes_the_request_kind() {
         StatsRequestKind::Fit,
         StatsRequestKind::FindFocus,
         StatsRequestKind::CommentFocus,
+        StatsRequestKind::BoardCount,
     ] {
         let out = st.handle_command(ToileCommand::RequestSelectionStats { ids: vec![], kind });
         match &out.display[0] {
             ToileEvent::SelectionStats(s) => assert_eq!(s.kind, kind),
             other => panic!("expected SelectionStats, got {other:?}"),
         }
+    }
+}
+
+/// `TOILE-UI-107`: the band's ask for the board count, an empty id list,
+/// counts every element of the board, off-screen included.
+#[test]
+fn the_board_count_counts_every_element_of_the_board() {
+    let mut st = ToileState::new();
+    create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
+    create_rect(&mut st, Point::new(5000.0, -5000.0), Size::new(10.0, 10.0));
+    create_rect(&mut st, Point::new(20.0, 20.0), Size::new(10.0, 10.0));
+    let out = st.handle_command(ToileCommand::RequestSelectionStats {
+        ids: vec![],
+        kind: StatsRequestKind::BoardCount,
+    });
+    match &out.display[0] {
+        ToileEvent::SelectionStats(s) => {
+            assert_eq!(s.count.get(), 3);
+            assert_eq!(s.kind, StatsRequestKind::BoardCount);
+        }
+        other => panic!("expected SelectionStats, got {other:?}"),
     }
 }
 
