@@ -1535,6 +1535,8 @@ impl LogicState {
     /// Apply a remote ephemeral payload to a document and forward presence events.
     /// `from_user_id` is the sender's canonical `Id<User>`, resolved from the
     /// authenticated `pub_key` in `ambre-sync` so presence cannot be spoofed.
+    /// A sample of the local user reaches no application's presence, on any
+    /// device (`PRESENCE-018`): this is the one filter of the suite.
     pub(crate) fn apply_ephemeral(
         &mut self,
         document_id: Id<Document>,
@@ -1544,7 +1546,20 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id).map(|d| &mut d.state) else {
             return;
         };
+        // The local user's own sample: the relay's echo, or another device of
+        // theirs. No application paints it (`PRESENCE-018`). Its session
+        // still runs, so a sweep keeps what that session can undo.
+        let own = self.my_user_id == Some(from_user_id);
         let events: Vec<AppEvent> = match doc {
+            DocState::Trame(state) if own => {
+                state.note_live(from_user_id);
+                Vec::new()
+            }
+            DocState::Prose(state) if own => {
+                state.note_live(from_user_id);
+                Vec::new()
+            }
+            DocState::Toile(_) if own => Vec::new(),
             // Trame draws no collaborator yet, and keeps who has a session
             // open for its sweep.
             DocState::Trame(state) => {

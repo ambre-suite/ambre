@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5554 rows: 5154 shipped, of which 17 loose. 400 unbuilt.**
+**5555 rows: 5155 shipped, of which 17 loose. 400 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 1983 | 597 | 1008 | 875 | 674 | 5137 |
+| `verified` | 1984 | 597 | 1008 | 875 | 674 | 5138 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 14 |  |  |  |  | 14 |
 | `unimplemented` | 149 | 43 | 20 | 20 | 168 | 400 |
@@ -67,7 +67,7 @@
 | `ambre-spec-op-authorship.md` | 38 | 38 | 38 |  |  |
 | `ambre-spec-organizations.md` | 15 | 13 | 13 |  | 2 |
 | `ambre-spec-pdf-export.md` | 20 | 20 | 20 |  |  |
-| `ambre-spec-presence.md` | 17 | 16 | 16 |  | 1 |
+| `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
 | `ambre-spec-profile.md` | 9 | 1 | 1 |  | 8 |
 | `ambre-spec-render-assets.md` | 27 | 24 | 24 |  | 3 |
 | `ambre-spec-residency.md` | 32 | 32 | 32 |  |  |
@@ -266,7 +266,7 @@
 | `ambre-spec-op-authorship.md` | AUTHOR-001..038 |
 | `ambre-spec-organizations.md` | SRV-060..067,071,076..077,229,231,233,305 |
 | `ambre-spec-pdf-export.md` | PDF-001..020 |
-| `ambre-spec-presence.md` | PRESENCE-001..017 |
+| `ambre-spec-presence.md` | PRESENCE-001..018 |
 | `ambre-spec-profile.md` | PROFILE-001..009 |
 | `ambre-spec-prose-accessibility.md` | PROSE-UI-066..069,077..081 |
 | `ambre-spec-prose-clipboard.md` | PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249 |

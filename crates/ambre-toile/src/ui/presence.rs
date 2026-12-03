@@ -17,10 +17,10 @@
 // Prose, Trame and Toile. The paint entry point is a pure function over
 // `DrawSurface`, so it is host-testable against `RecordingSurface` with no GPU.
 //
-// End-to-end multi-user waits on SYNC P4, the `pub_key` -> `Id<User>` resolution
-// that keys inbound samples (`toile-presence`). Until it lands, remote samples
-// never reach this thread, though the render pass itself is complete and
-// synthetic `PeerPresence` events exercise it today.
+// Remote samples reach this thread keyed by the `Id<User>` that `ambre-sync`
+// resolves from the signing key (`PRESENCE-003`). The Logic thread drops a
+// sample of the local user first, so no peer painted here is the user, on any
+// device (`PRESENCE-018`).
 // ============================================================================
 
 use ambre_core::hash::HashMap;
