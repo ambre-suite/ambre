@@ -1204,7 +1204,7 @@ impl<D> Runtime<D> {
         if self.listing(channel_id).is_some() {
             return self.open_channel(channel_id);
         }
-        if self.space_opening.is_empty() && !self.spaces.is_empty() {
+        if self.no_space_left() {
             return self.end_opening(channel_id, &OpenFailure::KeyUnsigned);
         }
         tracing::info!("Logic: channel {channel_id} waits for a catalogue that lists it");
@@ -1228,6 +1228,15 @@ impl<D> Runtime<D> {
         for channel_id in listed {
             self.open_channel(channel_id);
         }
+    }
+
+    /// Whether no space is left that could list a channel waiting for a
+    /// listing. None is opening, and either one is open or the relay's
+    /// listing names none still to read. With neither, a space may yet
+    /// open, after a reload, and the channel waits for it.
+    pub(crate) fn no_space_left(&self) -> bool {
+        self.space_opening.is_empty()
+            && (!self.spaces.is_empty() || self.listed_channels.every_space_in(&self.spaces))
     }
 
     /// Once no space is left opening, a channel still waiting for a

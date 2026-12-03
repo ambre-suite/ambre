@@ -819,6 +819,44 @@ mod tests {
         assert!(bob.rt().opening().is_empty());
     }
 
+    /// The relay's listing of the user's channels and spaces: `spaces`, and
+    /// no channel.
+    fn member_spaces(spaces: Vec<Id<Space>>) -> LogicEvent {
+        LogicEvent::MemberChannels {
+            channels: Vec::new(),
+            spaces,
+            names: Vec::new(),
+            peers: Vec::new(),
+            metas: Vec::new(),
+        }
+    }
+
+    /// Holds `SYNC-230`, fail closed. A channel waiting for a listing, with
+    /// no space open or opening, waits while the relay's listing names a
+    /// space still to read. A listing that names none fails the open: no
+    /// space is left to list it, so it never waits for good.
+    #[test]
+    fn a_listing_with_no_space_to_read_fails_a_waiting_open() {
+        let (alice, channel_id, mut bob, ui, sync) = unlisted_open_refused(true);
+        drain(&sync);
+        bob.handle_logic_event(member_spaces(vec![alice.space_id()]));
+        assert!(!open_failed(&ui, channel_id), "a space is still to read");
+        read_space(&mut bob, &alice);
+        assert_eq!(
+            reopened(&drain(&sync)),
+            vec![(Some(alice.space_id()), Some(sealed(9)))]
+        );
+
+        let (_, channel_id, mut bob, ui, sync) = unlisted_open_refused(false);
+        drain(&sync);
+        assert!(!open_failed(&ui, channel_id), "no listing yet: it waits");
+        bob.handle_logic_event(member_spaces(Vec::new()));
+        assert!(open_failed(&ui, channel_id), "no space is left to list it");
+        assert!(reopened(&drain(&sync)).is_empty());
+        assert!(!bob.rt().channels().contains_key(&channel_id));
+        assert!(bob.rt().opening().is_empty());
+    }
+
     /// Whether `sent` hands Sync the catalogue of `space_id` as `channels`.
     fn hands(
         sent: &[SyncCommand],

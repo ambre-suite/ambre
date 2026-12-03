@@ -978,13 +978,14 @@ impl LogicState {
             } => {
                 self.send_to_ui(UiEvent::MemberChannels {
                     channels,
-                    spaces,
+                    spaces: spaces.clone(),
                     names: names.clone(),
                     peers,
                 });
                 // The names stay hints: an open channel seals what its
-                // `meta` reads when they differ.
-                self.route(|m| m.channels_listed(&metas, &names));
+                // `meta` reads when they differ. The spaces tell a channel
+                // waiting for a listing whether one is left to read.
+                self.route(|m| m.channels_listed(&metas, &names, &spaces));
             }
 
             // -- Meetings (participant push) -----------------------------------

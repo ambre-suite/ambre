@@ -25,6 +25,8 @@ pub(crate) struct ListedChannels {
     metas: HashMap<Id<Channel>, ChannelMeta>,
     /// Whether a listing answered in this session.
     listed: bool,
+    /// The spaces of the latest listing: each one this user is a member of.
+    spaces: HashSet<Id<Space>>,
     /// The segments of each channel the latest activity answer named, each
     /// with its last number then, or `None` before any answer.
     segments: Option<HashMap<Id<Channel>, Segments>>,
@@ -44,14 +46,31 @@ impl ListedChannels {
         self.watched.remove(&channel_id);
         self.hints.remove(&channel_id);
     }
+
+    /// Whether a listing answered, and every space it names is in `open`:
+    /// no space of the user is left to read (`SYNC-230`).
+    pub(crate) fn every_space_in<T>(&self, open: &HashMap<Id<Space>, T>) -> bool {
+        self.listed
+            && self
+                .spaces
+                .iter()
+                .all(|space_id| open.contains_key(space_id))
+    }
 }
 
 impl<D> Runtime<D> {
     /// The relay listed the user's channels, with the `meta` of each whose
     /// key opened. A channel the listing drops is no longer the user's, and
     /// its watch ends. A channel joined since the last listing has segments
-    /// no activity answer named yet, so the activity is asked again.
-    pub fn channels_listed(&mut self, metas: &[ChannelMeta], names: &[ChannelName]) {
+    /// no activity answer named yet, so the activity is asked again. A
+    /// channel waiting for a listing fails once the listing names no space
+    /// still to read (`SYNC-230`).
+    pub fn channels_listed(
+        &mut self,
+        metas: &[ChannelMeta],
+        names: &[ChannelName],
+        spaces: &[Id<Space>],
+    ) {
         let fresh: HashMap<Id<Channel>, ChannelMeta> =
             metas.iter().map(|m| (m.channel_id, *m)).collect();
         let listed = &mut self.listed_channels;
@@ -63,6 +82,7 @@ impl<D> Runtime<D> {
             .copied()
             .collect();
         listed.listed = true;
+        listed.spaces = spaces.iter().copied().collect();
         listed.hints = fresh
             .keys()
             .map(|channel_id| {
@@ -82,6 +102,9 @@ impl<D> Runtime<D> {
             self.ask(SyncCommand::FetchActivity);
         }
         self.watch_unheld();
+        if self.no_space_left() {
+            self.fail_unlisted();
+        }
         let open: Vec<Id<Channel>> = self.channels.keys().copied().collect();
         for channel_id in open {
             self.reseal_stale_name(channel_id);
