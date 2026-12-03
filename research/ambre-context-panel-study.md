@@ -3,13 +3,17 @@
 **Type:** Working note (UX study of the context panel of Prose, Trame and Toile)
 **Date:** 2026-12-03. **Code read:** the branch `ccr-41109845-p8922d` on that day.
 **Sources read:** each URL below was fetched on 2026-12-03 with curl, unless its row says otherwise.
-**Mockup proposal:** research/mockups/shared-chrome-panels-proposal.html, drawn from section 6.
+**Mockup:** research/mockups/shared-chrome.html, whose context panels are drawn from section 6.
+The panels were first drawn in a separate proposal page. On 2026-12-03 that page was merged into
+the reference mockup and deleted, so every "proposal" below now reads in the reference mockup.
 
 > A working note, and not a specification. It declares no contract row and changes no spec. Two
 > sources set the panel today: research/mockups/shared-chrome.html and the verified rows of
 > `specs/1-Foundations/ambre-spec-shell.md` and of the Prose feature documents. The audit
 > `specs/audits/mockup-comparison-2026-12-02.md` (section 9, rulings 14 and 18, now withdrawn)
-> records where the two disagree. The owner decides from this note; the rows follow.
+> records where the two disagree. The owner decides from this note; the rows follow. They followed
+> on 2026-12-03: the shell spec and the Prose feature documents carry them, as `unimplemented`
+> rows bound to one roadmap story per application.
 >
 > This version replaces the first one of the same day. The first version read the vendors through
 > search excerpts alone, because the network refused their hosts. This version reads their own
@@ -491,6 +495,8 @@ The other choices of the first version stand: the evidence of section 4 supports
 
 ### 6.5 What the proposal changes in the spec rows
 
+The chrome spec and the three feature specs carry these changes since 2026-12-03.
+
 | Row | Change it needs |
 | :--- | :--- |
 | `CHROME-235` | the fold of each section becomes an account setting, beside `SETTINGS-026`, one per application and section |
@@ -532,7 +538,7 @@ of text in a lone action follows the same form: its icon leads the label.
 * The icon is the one that the context menu and the context bar show for the same command.
 * The menus of Sheets, of Office and Fluent, and of Material put an icon before the label.
 
-The first application of rule 4 removed these icons by mistake. The proposal shows them again.
+The first application of rule 4 removed these icons by mistake. The mockup shows them again.
 
 **One button system (ruling of the owner, 2026-12-03).** This ruling replaces the framed list of
 an earlier ruling of the same day. That ruling drew the action rows of one section as one framed
@@ -580,7 +586,7 @@ Trame Rows and columns is the first case. It holds two groups, each with its cap
 
 German is the longest locale checked. The caption reads Zeile or Spalte, the chips Oberhalb and
 Unterhalb, Links and Rechts. The tooltips of the trash icons read Zeile loeschen and Spalte
-loeschen. The proposal draws the German labels with the query `?locale=de`. Measured on
+loeschen. The mockup draws the German labels with the query `?locale=de`. Measured on
 2026-12-03 in Chromium through Playwright, at a device scale factor of 1, with a chip area of
 255 px in the panel of 284 px:
 
@@ -608,9 +614,9 @@ The reasons below hold for the amendment of rule 4 and for the border of each bu
 | The Keynote and Pages inspectors use text buttons. Keynote names the four stacking buttons Forward, Backward, Front and Back | "Layer, group, and lock objects in Keynote on Mac", <https://support.apple.com/guide/keynote/layer-group-and-lock-objects-tan003ee8980/mac> |
 | Figma uses icons for visual properties only. Its panel offers "Property labels" to make each property clearer | the Figma properties panel article of section 4.12 |
 | A panel of 284 px cannot hold labels that grow 20 to 30 % in French and German | figure of the owner. Microsoft advises 30 % more space on average, and up to twice (section 3.2) |
-| No tooltip exists on touch | the proposal shows the tooltip of an icon on a long press only |
+| No tooltip exists on touch | the mockup shows the tooltip of an icon on a long press only |
 
-Each control of the three panels, read in the proposal on 2026-12-03. "Lone action" marks a row
+Each control of the three panels, read in the mockup on 2026-12-03. "Lone action" marks a row
 that the clause above decides. A first reading of this note gave every lone action text; the
 clause gives Delete and Lock their icons back.
 
@@ -650,7 +656,7 @@ clause gives Delete and Lock their icons back.
 | Number fields: margins, indents, stroke width, corners, opacity, position, rotation | none | a field takes a number, not a choice |
 | Toile: frames list | none | entries of a list, not controls. The square marks a frame |
 
-The command registry of the proposal holds one icon per command. So the new Merge icon and the new
+The command registry of the mockup holds one icon per command. So the new Merge icon and the new
 stacking icons also show in the context bar and in the context menu.
 
 ## 7. THE OPEN QUESTIONS, ANSWERED
@@ -664,7 +670,7 @@ stacking icons also show in the context bar and in the context menu.
    Actions, as a selection of text does. Word, Docs and Pages apply the formatting at the caret.
    A second ruling of the same day closes that panel with a Page section, folded. The full Page
    view shows while nothing in the document has focus: after a click in the margin, or through
-   Page setup... (section 6.1). The proposal draws the states "Caret, no selection" and "Margin
+   Page setup... (section 6.1). The mockup draws the states "Caret, no selection" and "Margin
    click". Its Ambre menu also carries the command Page setup... for this view.
 2. **Review in every Prose panel.** Answered by the owner on 2026-12-03 (section 6.1).
 3. **May a command leave the panel?** No. The verdict below keeps `CHROME-208` and `CHROME-209`, so

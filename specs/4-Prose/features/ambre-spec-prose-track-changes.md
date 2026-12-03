@@ -32,6 +32,8 @@ of this feature: the suggestion converges under one, and it is painted under the
 | `PROSE-UI-273` | `OBS` | With the caret in a suggestion, the context panel and the command palette MUST each accept and reject that suggestion. | this spec section 4; `CHROME-164`; `CHROME-183` | `ambre_prose::tests::chrome_panel::the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel` -- wasm tier: the section shows and leaves with the caret, each button in the tab order hands its intent; `ambre_prose::view::annotate::tests::the_review_commands_rule_on_the_suggestion_at_the_caret` -- the two commands the palette lists hand the same intents, and nothing with no suggestion | none | verified |
 | `PROSE-UI-275` | `OBS` | While suggestion mode is on, the view MUST show it outside the context panel, which the user can fold. | this spec section 4 | `ambre_prose::tests::chrome_panel::the_status_chip_shows_while_suggesting_alone` -- wasm tier, a chip of the status bar in a live region, pressed, named in words, and gone with the mode; `ambre_prose::tests::chrome_panel::the_suggestion_mode_control_shows_the_mode_and_hands_its_toggle` -- the control of the panel pressed exactly while suggesting | none | verified |
 | `PROSE-UI-276` | `INV` | Whatever is selected, the suggestion-mode command MUST be reachable from a control of the context panel, a chord and the command palette. | this spec section 4; `CHROME-165`; `CHROME-183` | `ambre_prose::view::panel::tests::the_review_section_shows_whatever_is_selected` -- the review section over the page and a selection, homed in the panel; `ambre_prose::commands::tests::the_suggestion_mode_command_is_declared_once_and_its_chord_resolves_to_it` -- the chord; `ambre_prose::tests::chrome_panel::the_suggestion_mode_control_shows_the_mode_and_hands_its_toggle` -- wasm tier, the control in the tab order, the chord and the palette each hand the toggle; `ambre_app::shell::app_root::tests::the_palette_is_fed_the_whole_declared_table` -- the palette lists the command | none | verified |
+| `PROSE-UI-332` | `INV` | Whatever is selected, the suggestion-mode command MUST be reachable from the mode chip of the status bar, a chord and the command palette. | this spec section 4; `CHROME-165`; `CHROME-183` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-329` | `OBS` | The status bar MUST show the mode chip in both modes, reading `Editing` or `Suggesting`. | this spec section 4; `PROSE-UI-275` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-052` | `INV` | The accept and reject affordance MUST be DOM chrome, not a canvas overlay. | this spec section 4; `ambre-spec-ui.md section 2` | structural -- `crates/ambre-prose/src/chrome/mod.rs` renders the two buttons as Leptos elements, and the Prose painter holds no button to draw; `ambre_prose::view::annotate::tests::each_intent_becomes_its_command_and_a_focus_scrolls` -- what each button sends; `ambre_prose::tests::chrome_ui::each_popover_button_hands_its_intent_to_the_view` -- wasm tier: a click on each button writes its intent, naming the hovered suggestion | none | verified |
 
 ### 1.2 Turn suggestion mode on or off
@@ -99,7 +101,7 @@ of this feature: the suggestion converges under one, and it is painted under the
   a hundred suggestions is under 5 ms.
 * **Boundary.** none of its own: a suggestion is a mark and an annotation entry in the document.
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 43 `verified`, 2 `unimplemented`. `PROSE-FEAT-085` names a merge window resting
+* **Verification.** 43 `verified`, 4 `unimplemented`. `PROSE-FEAT-085` names a merge window resting
   on an undo interval no document defines. `PROSE-FEAT-301` is the structure a reviewer cannot
   suggest yet. Both land with the `Suggestions beyond typing` Story (`ambre-roadmap.md` E5).
 
@@ -207,8 +209,7 @@ answer it, never a keystroke.
 
 | Trigger | Behaviour |
 |---|---|
-| the suggestion-mode control of the context panel, `Ctrl+Shift+E`, or the palette | new edits become suggestions, or stop being them |
-| a press on the status chip, shown while suggesting | suggestion mode turns off |
+| the mode chip of the status bar, `Ctrl+Shift+E`, or the palette | new edits become suggestions, or stop being them |
 | typing while suggesting | a suggested insertion at the caret |
 | deleting while suggesting | a suggested deletion, or a plain delete over this peer's own pending insertion |
 | a hover over a suggestion | the accept and reject affordance, on that suggestion |
@@ -225,10 +226,12 @@ use theme colours the palette owns
 page pass. The accept and reject affordance is a DOM Leptos popover, transform-synced to the hovered
 suggestion through a signal the view raises (`PROSE-UI-052`).
 
-**The mode is reached and shown.** One command turns the mode on or off (`PROSE-UI-274`). A
-review section of the context panel holds its control under any selection, and a chord and the
-palette reach it (`PROSE-UI-276`). The panel folds, so a status chip shows the mode too and turns it
-off (`PROSE-UI-275`).
+**The mode is reached and shown.** One command turns the mode on or off (`PROSE-UI-274`). The mode
+chip of the status bar reads `Editing` or `Suggesting` and turns it, and a chord and the palette
+reach it (`PROSE-UI-332`, `PROSE-UI-329`). The mode leaves the context panel, as the owner ruled
+on 2026-12-03 (`PROSE-UI-321`). The status bar shows the state of the whole document, and the
+panel shows the selection. `PROSE-UI-276` holds the control the code shows today in the panel; its successor
+`PROSE-UI-332` replaces it when the story lands.
 
 **No hover is needed.** A hover is a pointer's alone, so a key or a tap reaches a suggestion through
 the caret. The popover sits on the suggestion at the caret when no pointer is over one
