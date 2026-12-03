@@ -343,7 +343,7 @@ fn the_band_groups_its_thousands_and_shows_no_frame_rate() {
 /// Headers toggle. Each shows its state, and a press writes the look of the
 /// grid alone.
 #[wasm_bindgen_test]
-fn the_gridlines_and_headers_toggles_show_their_state_and_write_the_look() {
+async fn the_gridlines_and_headers_toggles_show_their_state_and_write_the_look() {
     use ambre_trame::render::Gridlines;
     use ambre_trame::ui::grid::{GridLook, HeaderStrips};
     let look = RwSignal::new(GridLook::default());
@@ -356,8 +356,17 @@ fn the_gridlines_and_headers_toggles_show_their_state_and_write_the_look() {
     let toggles = container.query_selector_all(".statusbar-toggle").unwrap();
     assert_eq!(toggles.length(), 2, "two toggles");
     let toggle = |i: u32| -> web_sys::HtmlElement { toggles.item(i).unwrap().dyn_into().unwrap() };
-    let labels: Vec<String> = (0..2).filter_map(|i| toggle(i).text_content()).collect();
+    // The icon's SVG carries whitespace text nodes, so the label is read
+    // from its own element and from the accessible name, not the button.
+    let labels: Vec<String> = (0..2)
+        .filter_map(|i| toggle(i).query_selector(":scope > span").ok().flatten())
+        .filter_map(|span| span.text_content())
+        .collect();
     assert_eq!(labels, ["Gridlines", "Headers"]);
+    let names: Vec<String> = (0..2)
+        .filter_map(|i| toggle(i).get_attribute("aria-label"))
+        .collect();
+    assert_eq!(names, ["Gridlines", "Headers"]);
     for i in 0..2 {
         assert_eq!(
             toggle(i).get_attribute("aria-pressed").as_deref(),
@@ -369,6 +378,9 @@ fn the_gridlines_and_headers_toggles_show_their_state_and_write_the_look() {
     assert_eq!(look.get_untracked().headers, HeaderStrips::Shown);
     toggle(1).click();
     assert_eq!(look.get_untracked().headers, HeaderStrips::Hidden);
+    // The pressed state is a reactive attribute: it follows the look once
+    // the effects have run.
+    leptos::task::tick().await;
     assert_eq!(
         toggle(0).get_attribute("aria-pressed").as_deref(),
         Some("false")

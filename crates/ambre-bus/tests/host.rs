@@ -305,7 +305,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 }
 
 /// The number of arms of `sync_variant` and of `event_variant`.
-const SYNC_VARIANTS: usize = 54;
+const SYNC_VARIANTS: usize = 55;
 const EVENT_VARIANTS: usize = 68;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
