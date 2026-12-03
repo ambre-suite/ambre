@@ -105,6 +105,9 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .sect.fold.is-folded .fchev{transform:rotate(-90deg)}
 .sect.fold.has-unread span:first-of-type{color:var(--ink)}
 .sect .fhid{margin-left:auto;display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-weight:500}
+.sect-row{display:flex;align-items:center}.sect-row .sect{flex:1;min-width:0}
+.sect-add{flex:none;width:22px;height:22px;margin:8px 4px 0 0;border:0;border-radius:6px;background:none;color:var(--faint);display:grid;place-items:center;cursor:pointer}
+.sect-add:hover{background:var(--sunken);color:var(--ink)}.sect-add .i{width:14px;height:14px}
 .sect .udot{width:6px;height:6px;border-radius:3px;background:var(--ink)}
 .live{margin-left:auto;display:flex;align-items:center;gap:5px}
 .live .ring{display:flex}
@@ -176,6 +179,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .composer .bar .ib{width:28px;height:28px}
 .composer .send{margin-left:auto;width:30px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--sunken);color:var(--faint)}
 .composer .also{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-right:auto;margin-left:6px}
+.composer .also .kbd{margin-left:4px}
 .composer .also i{width:14px;height:14px;border:1.5px solid var(--line-strong);border-radius:4px;display:inline-block}
 
 /* thread */
@@ -523,7 +527,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 <div class="wrap">
   <header class="top">
     <h1>Murmure: channels, calls, screen share</h1>
-    <div class="note" style="margin-top:8px"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the Murmure specs (<code>specs/5-Murmure/</code>); where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One addition since, on 2026-11-26: the screen that creates or joins a space, and the space switcher on phone (the “New space” control).</div>
+    <div class="note" style="margin-top:8px"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the Murmure specs (<code>specs/5-Murmure/</code>); where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One addition since, on 2026-11-26: the screen that creates or joins a space, and the space switcher on phone (the “New space” control). A second amendment, on 2026-12-03: rulings 1, 24, 25 and 27 of <code>specs/audits/mockup-comparison-2026-12-02.md</code> section 9 (chords read Ctrl+X, a “+” on each category head, the space chords and the thread chord, no pronoun).</div>
     <p>Discussion mockup. Base: the Murmure specs of the time (three columns, thread on the right, call started from a channel, video above the composer). The table at the bottom gives the outcome of each point; orange marks a change to those specs.</p>
   </header>
 
@@ -557,7 +561,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
       <tbody>
         <tr><td>Message model</td><td>Only one: a thread is a chain of replies on any message, opened on the right. “Also send to #channel” under the thread composer.</td><td><span class="tag keep">in spec</span></td></tr>
         <tr><td>Organisation</td><td>Spaces → categories → channels, then private channels, direct messages, channels to join. No icon rail.</td><td><span class="tag keep">in spec</span></td></tr>
-        <tr><td>Space switcher</td><td>At the top of the sidebar. The sidebar shows <b>one</b> space at a time. <span class="kbd">Ctrl 1</span>…<span class="kbd">Ctrl 9</span> switch spaces. DMs stay shared across all spaces.</td><td><span class="tag new">adopted</span></td></tr>
+        <tr><td>Space switcher</td><td>At the top of the sidebar. The sidebar shows <b>one</b> space at a time. <span class="kbd">Alt+Shift+1</span>…<span class="kbd">Alt+Shift+9</span> switch spaces: the browser keeps <span class="kbd">Ctrl+1</span>…<span class="kbd">Ctrl+9</span>. DMs stay shared across all spaces.</td><td><span class="tag new">adopted</span></td></tr>
         <tr><td>Create or join a space</td><td>The last row of the switcher opens one dialog with both paths, create on top, join below: no tab hides one of them. Create takes a name and a mark: initials drawn from the name (editable, two letters) on a colour of the switcher palette. A blank name keeps “Create” off (<code>MURMURE-583</code>). The new space opens selected, with no channel, and offers “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Join takes the invite link the owner sent; the mark of the inviter's key it carries shows before the join (<code>SYNC-236</code>). A cut link and a link that no longer opens a space each say what to do next.</td><td><span class="tag open">proposed</span></td></tr>
         <tr><td>Space switcher on phone</td><td>The channel list, home of the stack, takes the space as its title: mark, name, chevron. A tap opens a bottom sheet with the spaces and “Create or join a space”, within reach of the thumb. Create or join stacks as a full page, with back. No space control in a channel: the stack already says where you are.</td><td><span class="tag open">proposed</span></td></tr>
         <tr><td>Collapsible categories</td><td>Each sidebar group folds: categories, Private, Direct messages, To join. Folded, it keeps the open channel, a channel with a call and the channels that mention you visible; the other unread channels sum up as a dot and a count. The fold state follows the account (Murmure settings), never the space catalogue.</td><td><span class="tag new">adopted; fold state follows the account</span></td></tr>
@@ -614,17 +618,17 @@ function paged(list){const size=pageSize(),pages=Math.max(1,Math.ceil(list.lengt
 let SPEAKER="kar";
 const CMD={
   pins:["Pinned messages","","The pinned messages of this channel"],
-  members:["Members","Ctrl Shift M","The list of the channel members"],
-  search:["Search in the channel","Ctrl F",""],
-  call:["Start a call","Ctrl Shift A","Leaves a call message in the channel"],
-  mic:["Mute the mic","Ctrl D",""],
-  cam:["Camera","Ctrl E",""],
-  screen:["Share the screen","Ctrl Shift E","One share at a time: the latest takes over"],
-  fill:["Fill the call","Ctrl Shift F","The call takes the full height above the composer"],
-  shrink:["Shrink the call","Ctrl Shift F","Back to the call band"],
+  members:["Members","Ctrl+Shift+M","The list of the channel members"],
+  search:["Search in the channel","Ctrl+F",""],
+  call:["Start a call","Ctrl+Shift+A","Leaves a call message in the channel"],
+  mic:["Mute the mic","Ctrl+D",""],
+  cam:["Camera","Ctrl+E",""],
+  screen:["Share the screen","Ctrl+Shift+E","One share at a time: the latest takes over"],
+  fill:["Fill the call","Ctrl+Shift+F","The call takes the full height above the composer"],
+  shrink:["Shrink the call","Ctrl+Shift+F","Back to the call band"],
   people:["Participants","","The list of all participants, with pinning"],
-  back:["Back to the call's channel","Ctrl Shift H",""],
-  attach:["Attach a file","",""],emoji:["Emoji","Ctrl Shift ;",""],mention:["Mention","@",""],
+  back:["Back to the call's channel","Ctrl+Shift+H",""],
+  attach:["Attach a file","",""],emoji:["Emoji","Ctrl+Shift+;",""],mention:["Mention","@",""],
   send:["Send","Enter",""],
   pin:["Pin this participant","","They move to the scene, large, on every page"],
   prev:["Previous page","Page ↑","Participants in order of arrival"],
@@ -643,7 +647,7 @@ function topbar(app){
   return `<div class="topbar">
     <button class="logo"><span class="mark"></span>Ambre <span class="appname">· ${app}</span></button>
     ${app==="Prose"?`<span style="font-weight:500">Scoping note: UX overhaul</span><span class="sync">Synced</span>`:""}
-    <div class="cmdk">${ic("search")}Search or go to…<span class="kbd">Ctrl K</span></div>
+    <div class="cmdk">${ic("search")}Search or go to…<span class="kbd">Ctrl+K</span></div>
     <div style="display:flex;align-items:center;gap:8px">${app==="Prose"?`<span style="display:flex">${av("lea")}</span>`:""}${av("me")}</div>
   </div>`;
 }
@@ -652,15 +656,19 @@ function grp(k,label,items){
   const shown=f?items.filter(i=>i.keep||i.mention):items;
   const hidden=items.length-shown.length;
   const unread=f&&items.some(i=>(i.unread||i.mention)&&!(i.keep||i.mention));
-  return `<button class="sect fold ${f?"is-folded":""} ${unread?"has-unread":""}" data-act="fold" data-k="${k}" aria-expanded="${!f}">${ic("chev","i fchev")}<span>${label}</span>${f&&hidden?`<span class="fhid">${unread?'<span class="udot"></span>':""}${hidden}</span>`:""}</button>
+  const fold=`<button class="sect fold ${f?"is-folded":""} ${unread?"has-unread":""}" data-act="fold" data-k="${k}" aria-expanded="${!f}">${ic("chev","i fchev")}<span>${label}</span>${f&&hidden?`<span class="fhid">${unread?'<span class="udot"></span>':""}${hidden}</span>`:""}</button>`;
+  /* a category head carries the "+" that creates a channel in it (ruling 24 of 2026-12-03) */
+  const head=CATS.has(k)?`<div class="sect-row">${fold}<button class="sect-add" data-act="noop" aria-label="Create a channel" title="Create a channel">${ic("plus")}</button></div>`:fold;
+  return `${head}
       ${shown.map(i=>i.h).join("")}`;
 }
+const CATS=new Set(["prod","eng"]);
 const smark=(sp,cls="space-ic")=>`<span class="${cls}" style="background:${sp.c}">${sp.i}</span>`;
 /* a row of the switcher: only North Studio and a space created here can be selected */
 const canPick=k=>k===0||k>=3;
 function spacePop(){
   return `<div class="space-pop" role="menu">
-    ${SPACES.map((sp,k)=>`<button class="row ${k===S.cur?"sel":""} ${canPick(k)?"":"dim"}" ${canPick(k)?`data-act="space" data-k="${k}"`:""}>${smark(sp)}${sp.n}${k===S.cur?ic("check","i ok"):""}${sp.dot?'<span class="dot" style="margin-left:6px"></span>':""}<span class="kbd">Ctrl ${k+1}</span></button>`).join("")}
+    ${SPACES.map((sp,k)=>`<button class="row ${k===S.cur?"sel":""} ${canPick(k)?"":"dim"}" ${canPick(k)?`data-act="space" data-k="${k}"`:""}>${smark(sp)}${sp.n}${k===S.cur?ic("check","i ok"):""}${sp.dot?'<span class="dot" style="margin-left:6px"></span>':""}<span class="kbd">Alt+Shift+${k+1}</span></button>`).join("")}
     <hr><button class="row" style="color:var(--muted)" data-act="sjopen">${ic("plus")}Create or join a space</button></div>`;
 }
 function dmGroup(){
@@ -680,7 +688,7 @@ function sidebar(phone=false){
     ${S.spaceOpen?spacePop():""}`;
   if(S.cur!==0)return `<aside class="side">${head}
     <div class="side-scroll">${quick}
-      <div class="sect">Channels</div>
+      <div class="sect-row"><div class="sect">Channels</div><button class="sect-add" data-act="noop" aria-label="Create a channel" title="Create a channel">${ic("plus")}</button></div>
       <div class="empty-space">No channel yet. Only you are in this space.
         <button class="item" data-act="noop">${ic("plus")}Create a channel</button>
         <button class="item" data-act="noop">${ic("users")}Invite people</button></div>
@@ -745,7 +753,7 @@ function messages(){
 function composer(where="#design",thread=false){
   return `<div class="composer"><div class="ph">${thread?"Reply…":"Message "+where}</div>
     <div class="bar">
-      ${thread?`<span class="also"><i></i>Also send to #design</span>`:""}
+      ${thread?`<span class="also"><i></i>Also send to #design<span class="kbd">Alt+Enter</span></span>`:""}
       <button class="ib" ${tip("attach")}>${ic("plus")}</button>
       <button class="ib" ${tip("emoji")}>${ic("smile")}</button>
       <button class="ib" ${tip("mention")}>${ic("at")}</button>
@@ -902,7 +910,7 @@ function presentDesktop(){
   return `<div class="mock">${topbar("Prose")}
     <div class="prose present" id="prose-area" data-panel="300">
       <div class="docarea">
-        <div class="follow">${av("ine")}<span>You are following <b>Inès</b> · she is presenting</span><button>Stop following</button></div>
+        <div class="follow">${av("ine")}<span>You are following <b>Inès</b> · presenting</span><button>Stop following</button></div>
         <div class="page">
           <h1>Budgets 2027: review</h1>
           <p>The relay stays the largest item: €184k over the year, driven by the growing number of active spaces.</p>
@@ -1001,7 +1009,7 @@ function phone(){
 /* ---------- notes per state ---------- */
 const NOTES={
   channel:"<b>Not in the call.</b> Channel #design has a call: the sidebar shows it (green phone, avatars, timer) and the header offers “Join”. The thread is open on the right. Open the space switcher at the top of the sidebar.",
-  present:"<b>Presented document.</b> Inès presents the document: everyone opens it in Prose, with their own chrome. You follow her view (pink bar). You select a sentence and your context panel opens, as usual. Karim types at the same time. The call bubble moves to the left, opposite the panel, and never snaps over it.",
+  present:"<b>Presented document.</b> Inès presents the document: everyone opens it in Prose, with their own chrome. You follow the view of Inès (pink bar). You select a sentence and your context panel opens, as usual. Karim types at the same time. The call bubble moves to the left, opposite the panel, and never snaps over it.",
   band20:"<b>Call band, 20 participants.</b> The call band holds one row: pages of five, in order of arrival. Arrows on each side, dots and “1–5 of 20” below, <span class='kbd'>Page ↑</span> <span class='kbd'>Page ↓</span> on the keyboard. When someone speaks on another page, the arrow toward them lights up green with their avatar. Differs from <code>MURMURE-654</code> (pages of nine): nine tiles in 200 px of height make 50 px faces.",
   fill20:"<b>Fill, 20 participants.</b> A 4×3 grid whose last cell is your tile: pages of eleven, two pages. The page requests the eleven streams it shows (<code>MURMURE-667</code>), which means raising the cap of nine videos (<code>CALL-041</code>). Watch the arrow light up when Fatou or Victor speaks elsewhere.",
   scene20:"<b>Scene, 20 participants.</b> The side strip shows four faces per page, with up and down arrows and “1–4 of 20”. The arrow lights up when someone speaks elsewhere.",
@@ -1016,7 +1024,7 @@ const SJ_NOTES={
   filled:"<b>Filled.</b> The initials follow the name until you type your own; the colour comes from the switcher palette. The pasted link carries the mark of the key of the person who invited you (<code>SYNC-236</code>): the dialog shows it before the join, and the open checks the space against it. Type in the fields: the mark follows.",
   invalid:"<b>Link invalid.</b> A link cut short carries no inviter mark, so it pins nothing (<code>SYNC-209</code>). The dialog says what is missing and what to do: copy the whole link again.",
   expired:"<b>Link no longer valid.</b> An Ambre invite link holds no expiry date: it names an inviter, and the relay holds the invite. A well-formed link fails when the owner withdrew the invite, or invited another address. The dialog names both causes and the way out. This mockup has no relay: any well-formed link ends here on “Join”.",
-  created:"<b>Space created.</b> The new space is selected in the switcher, with <span class='kbd'>Ctrl 4</span>. You are its owner and its only member (<code>MURMURE-035</code>, <code>MURMURE-036</code>). It has no channel: the sidebar and the main column offer “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Direct messages stay: they belong to no space. Pick North Studio in the switcher to go back.",
+  created:"<b>Space created.</b> The new space is selected in the switcher, with <span class='kbd'>Alt+Shift+4</span>. You are its owner and its only member (<code>MURMURE-035</code>, <code>MURMURE-036</code>). It has no channel: the sidebar and the main column offer “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Direct messages stay: they belong to no space. Pick North Studio in the switcher to go back.",
 };
 const SJ_PNOTES={
   empty:"<b>Create or join a space, phone.</b> The switcher heads the channel list, home of the stack: mark, name, chevron. A tap opens a bottom sheet, within reach of the thumb; its last row stacks this page, with back. Same two paths as on desktop, full-width buttons.",
