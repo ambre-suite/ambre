@@ -7176,6 +7176,13 @@ body {
     color: var(--on-accent);
 }
 
+/* The pill of a phone shows no handle, and its banner no word after the
+   name (`MURMURE-850`, `MURMURE-852`). */
+.murmure-float-handle,
+.murmure-follow-presenting {
+    display: none;
+}
+
 /* The phone of the pill, before the channel. The bubble shows none. */
 .murmure-float-phone {
     display: inline-grid;
@@ -7288,10 +7295,13 @@ body {
 }
 
 @media (min-width: 600px) {
+    /* At rest the bubble keeps 20px from the side and 46px from the foot,
+       clear of a status bar (`MURMURE-849`). It rounds its corners by 16px
+       (`MURMURE-850`). */
     .murmure-call-float {
         top: auto;
         right: var(--space-10);
-        bottom: var(--space-10);
+        bottom: calc(var(--status-h) + var(--space-7));
         left: auto;
         flex-direction: column;
         align-items: stretch;
@@ -7300,7 +7310,7 @@ body {
         padding: 0;
         overflow: hidden;
         border-color: var(--border);
-        border-radius: var(--radius-lg);
+        border-radius: calc(var(--radius-lg) + var(--radius-sm));
         background: var(--surface);
         color: var(--text);
         font-weight: 400;
@@ -7365,6 +7375,24 @@ body {
     .murmure-float-wide {
         display: flex;
         gap: var(--space-1);
+    }
+
+    /* Three dots end the grip in the faint ink, the mark of a handle
+       (`MURMURE-850`). */
+    .murmure-float-handle {
+        display: inline-flex;
+        margin-left: auto;
+        color: var(--text-faint);
+    }
+
+    .murmure-float-handle > svg {
+        width: var(--icon);
+        height: var(--icon);
+    }
+
+    /* A wider window has room for the word after the name (`MURMURE-852`). */
+    .murmure-follow-presenting {
+        display: inline;
     }
 
     .murmure-float-faces {

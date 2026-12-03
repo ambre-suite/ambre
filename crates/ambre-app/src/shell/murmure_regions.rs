@@ -3283,6 +3283,99 @@ async fn the_bubble_draws_the_faces_and_the_controls_of_the_mockup() {
     drop(handle);
 }
 
+/// `MURMURE-849`, `MURMURE-850`, `MURMURE-851`: over the phone width the bubble rests 20 px from
+/// the side and 46 px from the foot. It rounds its corners by 16 px, and three faint dots end its
+/// grip. A member who follows a presenter finds it at the bottom corner opposite the panel.
+#[wasm_bindgen_test]
+async fn the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel() {
+    use super::call_bar::CallFloat;
+    use ambre_client_core::PanelSide;
+    use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
+    use ambre_murmure::ui::call_float::Following;
+    let acme = Acme::new();
+    let frame = Frame::with(1025, MurmureRelay::new()).await;
+    frame.absorb(acme.members(&[])).await;
+    frame.absorb(acme.catalogue()).await;
+    frame.relay.pane.set(MurmurePane::channel(acme.board));
+    let root = frame.inner.create_element("div").unwrap();
+    frame.inner.body().unwrap().append_child(&root).unwrap();
+    let phase = RwSignal::new(CallPhase::InCall(Microphone::Live));
+    let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let side = RwSignal::new(PanelSide::Right);
+    let (pane, relay) = (frame.relay.pane, frame.relay);
+    crate::call::where_from().set(Some((acme.sales, crate::host::now())));
+    let handle = mount_to(root.clone().unchecked_into(), move || {
+        view! {
+            <CallFloat
+                pane=pane
+                phase=Signal::from(phase)
+                relay=relay
+                cover=cover
+                panel_side=Signal::from(side)
+            />
+        }
+    });
+    two_frames().await;
+    let doc = &frame.inner;
+    let within = |selector: &str| root.query_selector(selector).unwrap().unwrap();
+    let bubble = within(".murmure-call-float");
+    let corner = || bubble.get_attribute("data-corner").unwrap_or_default();
+    assert_eq!(corner(), "bottom-right");
+    assert_eq!(computed(&bubble, "right"), "20px");
+    assert_eq!(computed(&bubble, "bottom"), "46px");
+    assert_eq!(computed(&bubble, "border-top-left-radius"), "16px");
+    let dots = within(".murmure-float-grip .murmure-float-clock + .murmure-float-handle");
+    assert!(
+        dots.query_selector("svg").unwrap().is_some(),
+        "the dots draw"
+    );
+    assert_eq!(computed(&dots, "color"), resolved(doc, "var(--text-faint)"));
+    let following = crate::call_stage::following();
+    following.set(Following::Presenter(Id::<User>::mint()));
+    two_frames().await;
+    assert_eq!(corner(), "bottom-left", "opposite a panel on the right");
+    assert_eq!(computed(&bubble, "left"), "20px");
+    side.set(PanelSide::Left);
+    two_frames().await;
+    assert_eq!(corner(), "bottom-right", "opposite a panel on the left");
+    following.set(Following::Free);
+    two_frames().await;
+    assert_eq!(corner(), "bottom-right");
+    crate::call::where_from().set(None);
+    drop(handle);
+    root.remove();
+}
+
+/// `MURMURE-852`: a phone banner names the presenter with no word after the name.
+#[wasm_bindgen_test]
+async fn a_phone_banner_reads_no_presenting() {
+    use super::call_bar::FollowBanner;
+    use ambre_client_core::cover::Cover;
+    use ambre_murmure::ui::call_float::Following;
+    let acme = Acme::new();
+    let frame = acme.frame_at(390).await;
+    let (alice, members) = alice_and_bob(&acme);
+    frame.absorb(members).await;
+    let root = frame.inner.create_element("div").unwrap();
+    frame.inner.body().unwrap().append_child(&root).unwrap();
+    let cover = RwSignal::new(Cover::default());
+    let relay = frame.relay;
+    let handle = mount_to(root.clone().unchecked_into(), move || {
+        view! { <FollowBanner relay=relay cover=cover /> }
+    });
+    let following = crate::call_stage::following();
+    following.set(Following::Presenter(alice));
+    two_frames().await;
+    let presenting = root
+        .query_selector(".murmure-follow-presenting")
+        .unwrap()
+        .expect("the banner holds the word");
+    assert_eq!(computed(&presenting, "display"), "none");
+    following.set(Following::Free);
+    drop(handle);
+    root.remove();
+}
+
 /// `MURMURE-797`, `MURMURE-798`, `MURMURE-799`: while the member follows a presenter, the
 /// banner names the presenter in the mention ink. Its face reads the identity colour of the
 /// presenter, and it publishes the box it covers. A press on `Stop following` follows nobody:
@@ -3315,8 +3408,14 @@ async fn the_follow_banner_names_the_presenter_until_stop_following() {
     let shown = banner().expect("the banner shows");
     assert_eq!(
         shown.text_content().as_deref(),
-        Some("AMYou are following AliceStop following")
+        Some("AMYou are following Alice \u{b7} presentingStop following")
     );
+    // A wider window reads the word after the name (`MURMURE-852`).
+    let presenting = root
+        .query_selector(".murmure-follow-presenting")
+        .unwrap()
+        .unwrap();
+    assert_eq!(computed(&presenting, "display"), "inline");
     assert_eq!(
         computed(&shown, "background-color"),
         resolved(&frame.inner, "var(--mention)")
