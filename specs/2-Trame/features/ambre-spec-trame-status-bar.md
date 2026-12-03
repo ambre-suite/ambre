@@ -33,6 +33,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-135` | `OBS` | An aggregate MUST read with no decimals when it is a whole number, and with two otherwise. | this spec section 3 | `ambre_trame::tests::chrome_ui::an_aggregate_reads_whole_or_with_two_decimals` | none | verified |
 | `TRAME-UI-178` | `OBS` | A cell value that is not a finite number MUST count in `count` and in no numeric aggregate. | this spec section 2 | `ambre_trame::logic::tests::group4::selection_stats_leaves_a_value_that_is_not_finite_out_of_the_totals` -- a typed `NaN`, two infinities and `1e999`, which read as text, beside two numbers; type-level -- the totals hold a `Bounded<CellFloat>`, which refuses a value that is not finite | none | verified |
 | `TRAME-UI-179` | `OBS` | A sum whose exact total is past the largest finite number MUST read `#NUM!`, and so MUST its average. | this spec section 2; section 3 | `ambre_trame::logic::tests::group4::selection_stats_sums_as_a_formula_over_the_same_cells_does` -- the sum, in two orders, beside `=SUM` over the same cells; `ambre_trame::message::event::tests::an_overflowed_sum_leaves_no_average_and_exact_extremes` -- the average; `ambre_trame::tests::chrome_ui::a_sum_past_the_largest_number_reads_num` -- the band | none | verified |
+| `TRAME-UI-305` | `OBS` | An aggregate MUST group the thousands of its whole part as the shown locale groups them, and with a comma under no locale. | this spec section 3 | `ambre_trame::tests::chrome_ui::the_band_groups_its_thousands_and_shows_no_frame_rate` -- wasm tier, `Sum 12,580` and a negative sum with decimals under no locale | none | verified |
+| `TRAME-UI-306` | `OBS` | The band MUST NOT show a frame rate, in a development build too. | this spec section 3; `CHROME-238` | `ambre_trame::tests::chrome_ui::the_band_groups_its_thousands_and_shows_no_frame_rate` -- wasm tier, no frame chip and no `fps` in the band | none | verified |
 
 ### 1.2 Select a different block
 
@@ -47,7 +49,7 @@ status values are normative in `ambre-spec-template.md`.
   phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the band reads and shows. It writes nothing to the document, opens no path,
   and `UI-THREAD-004` bans a network, crypto or persistence path on the thread it paints on.
-* **Verification.** 15 `verified`. The walk, the counts, the read-only guarantee and the
+* **Verification.** 17 `verified`. The walk, the counts, the read-only guarantee and the
   whole-selection coverage each have a host test. So do the refresh on a selection change, the clear
   decision and the request offered again after a refusal. The band, its number format and its
   overflow are read back on the wasm tier. The count and the numeric aggregates are two rows
@@ -133,12 +135,17 @@ A thin band under the grid. It is Trame's parameterization of the shared band sp
 |---|---|
 | the sheet tabs | the tab strip of `features/ambre-spec-trame-sheets.md`, in the room the band leaves, before the zoom (`CHROME-162`) |
 | the aggregates | `Sum` and `Average` when the selection holds a number, and nothing else (`TRAME-UI-107`, `TRAME-UI-195`) |
+| the view toggles | Gridlines and Headers, after a spacer, each hiding a part of this user's grid alone (`CHROME-276`) |
 | the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`); its menu offers the zoom to the selection while a range is selected (`CHROME-271`) |
-| the frame chip | the frame rate, expanding on click into the frame timings |
+
+The band shows no frame chip: the shared chrome mockup draws none (`TRAME-UI-306`). A developer
+reads the frame rate off the band of the board, the one band that keeps it (`CHROME-238`).
 
 **How a number reads.** A whole number shows with no decimals, any other with two, so the band
-keeps a stable width as the selection changes. A sum that overflows reads `#NUM!`, as `=SUM` over
-the same cells does, and its average reads the same (`TRAME-UI-179`).
+keeps a stable width as the selection changes. The whole part groups its thousands in the forms
+the cells show in, and with a comma when the workbook names no locale (`TRAME-UI-305`). A sum
+that overflows reads `#NUM!`, as `=SUM` over the same cells does, and its average reads the same
+(`TRAME-UI-179`).
 
 **What the user does not see.** One cell shows an empty band, because the cell already shows its own
 value (`TRAME-UI-108`).

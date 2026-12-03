@@ -8,18 +8,19 @@
 //         for a multi-cell selection, since the UI holds only the viewport
 //         (`trame-status-bar`). They arrive as `SelectionStats`.
 //
-// Right : a live perf chip (`<fps> fps`) that is clickable to expand a small
-//         panel with the full frame timings. The perf HUD migrated here out of
-//         the wgpu overlay. Shaping debug glyphs on the GPU every frame was pure
-//         waste for a developer read-out.
+// Right : the two view toggles of the grid, Gridlines and Headers
+//         (`CHROME-276`), then the zoom. The band shows no frame rate: the
+//         mockup draws none, and a developer reads it off the board's band.
 //
 // DOM Leptos, like every other E3 chrome surface (context menu, filter popover,
 // the context panel, Find&Replace) -- not a canvas `DrawSurface` band.
 // ============================================================================
 
 use crate::message::CellFloat;
-use ambre_canvas::PerfSnapshot;
-use ambre_chrome::{PerfChip, PerfDetail, ZoomChip};
+use crate::render::Gridlines;
+use crate::ui::grid::{GridLook, HeaderStrips};
+use ambre_chrome::{Pressed, ViewToggle, ZoomChip};
+use ambre_client_core::{Grouping, NumberForms};
 use ambre_core::Bounded;
 use ambre_core::Flag as _;
 use ambre_core::{Doc, Scale, View};
@@ -38,27 +39,54 @@ pub struct SelStats {
 /// Format an aggregate value: an integer shows without decimals, otherwise two
 /// decimals (trailing zeros kept for stable width). A total past the largest
 /// finite number is `None` and reads `#NUM!`, as a formula whose arithmetic
-/// overflows does (`TRAME-UI-179`).
-fn fmt_num(v: Option<Bounded<CellFloat>>) -> String {
+/// overflows does (`TRAME-UI-179`). The whole part groups its thousands as
+/// the shown locale groups them, and with a comma under no locale
+/// (`TRAME-UI-305`).
+fn fmt_num(v: Option<Bounded<CellFloat>>, forms: &NumberForms) -> String {
     let Some(v) = v.map(Bounded::get) else {
         return "#NUM!".to_owned();
     };
-    if v.fract() == 0.0 && v.abs() < 1e15 {
+    let canonical = if v.fract() == 0.0 && v.abs() < 1e15 {
         format!("{v:.0}")
     } else {
         format!("{v:.2}")
+    };
+    if !forms.is_neutral() {
+        return forms.localize(&canonical, Grouping::Grouped);
     }
+    // No locale: the whole part takes a comma between groups of three.
+    let (sign, unsigned) = canonical
+        .strip_prefix('-')
+        .map_or(("", canonical.as_str()), |rest| ("-", rest));
+    let (whole, fraction) = unsigned
+        .split_once('.')
+        .map_or((unsigned, None), |(w, f)| (w, Some(f)));
+    let mut out = String::with_capacity(canonical.len() + whole.len() / 3);
+    out.push_str(sign);
+    for (i, digit) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    if let Some(fraction) = fraction {
+        out.push('.');
+        out.push_str(fraction);
+    }
+    out
 }
 
-/// The status bar component: the sheet tabs, the selection aggregates, a clickable grid
-/// zoom menu, and a clickable perf chip backed by `perf`. `stats` is `None` for a
-/// single-cell selection. `zoom` is the shared grid zoom factor (`1.0` = 100%):
-/// the menu writes it and the canvas view polls it each frame.
+/// The status bar component: the sheet tabs, the selection aggregates, the
+/// Gridlines and Headers toggles, and a clickable grid zoom menu. `stats` is
+/// `None` for a single-cell selection. `zoom` is the shared grid zoom factor
+/// (`1.0` = 100%): the menu writes it and the canvas view polls it each frame.
+/// `look` is the shared look of the grid, which the two toggles write and the
+/// view polls the same way (`CHROME-276`).
 #[component]
 pub fn StatusBar(
     stats: RwSignal<Option<SelStats>>,
-    perf: RwSignal<PerfSnapshot>,
     zoom: RwSignal<Scale<Doc, View>>,
+    look: RwSignal<GridLook>,
     /// The workbook's locale and the reader's half, mirrored from
     /// `TrameEvent::LocaleState` by the relay.
     locale: RwSignal<Option<crate::ui::locale::LocaleView>>,
@@ -83,12 +111,56 @@ pub fn StatusBar(
     // It holds the sum and the average of the numbers selected, and nothing
     // for a selection that holds none (`TRAME-UI-195`).
     let aggregates = move || {
+        // The forms the cells show in, so a figure groups as they do.
+        let forms = locale.with(|l| {
+            l.as_ref().map_or(NumberForms::NEUTRAL, |l| {
+                l.reader.shown(&l.document).forms()
+            })
+        });
         stats.get().and_then(|s| s.numbers).map(|n| {
             view! {
-                <span class="stat">{ambre_commands::trf!("Sum {}", "Somme {}", fmt_num(n.sum()))}</span>
-                <span class="stat">{ambre_commands::trf!("Average {}", "Moyenne {}", fmt_num(n.avg()))}</span>
+                <span class="stat">{ambre_commands::trf!("Sum {}", "Somme {}", fmt_num(n.sum(), &forms))}</span>
+                <span class="stat">{ambre_commands::trf!("Average {}", "Moyenne {}", fmt_num(n.avg(), &forms))}</span>
             }
         })
+    };
+    // The two toggles of how this user sees the grid, as the mockup labels
+    // them (`CHROME-272`, `CHROME-276`). Each writes the view state alone.
+    let gridlines = view! {
+        <ViewToggle
+            icon=icondata::LuGrid3x3
+            label=ambre_commands::tr!("Gridlines", "Quadrillage")
+            title=ambre_commands::tr!("Show gridlines", "Afficher le quadrillage")
+            pressed=Signal::derive(move || {
+                Pressed::from_bool(look.with(|l| l.gridlines == Gridlines::Shown))
+            })
+            on_press=Callback::new(move |()| {
+                look.update(|l| {
+                    l.gridlines = match l.gridlines {
+                        Gridlines::Shown => Gridlines::Hidden,
+                        Gridlines::Hidden => Gridlines::Shown,
+                    };
+                });
+            })
+        />
+    };
+    let headers = view! {
+        <ViewToggle
+            icon=icondata::LuTable
+            label=ambre_commands::tr!("Headers", "En-t\u{ea}tes")
+            title=ambre_commands::tr!("Show headers", "Afficher les en-t\u{ea}tes")
+            pressed=Signal::derive(move || {
+                Pressed::from_bool(look.with(|l| l.headers == HeaderStrips::Shown))
+            })
+            on_press=Callback::new(move |()| {
+                look.update(|l| {
+                    l.headers = match l.headers {
+                        HeaderStrips::Shown => HeaderStrips::Hidden,
+                        HeaderStrips::Hidden => HeaderStrips::Shown,
+                    };
+                });
+            })
+        />
     };
     // A zoom to the selection frames a range, so it shows while one is
     // selected (`CHROME-271`).
@@ -114,31 +186,11 @@ pub fn StatusBar(
         <div class="statusbar-tabs">{tabs.run()}</div>
         <span class="statusbar-stats">{aggregates}</span>
         {notice}
-        // Shared interactive zoom + fps chips (identical to Toile,
-        // `toile-status-bar`). The
-        // grid-zoom ladder stays Trame's own so it never diverges from the
-        // sheet's virtual-scroll steps; the perf panel shows Trame's grid detail.
-        <PerfChip fps=Signal::derive(move || perf.get().fps)>
-            <PerfDetail slot>
-                {move || {
-                    let p = perf.get();
-                    view! {
-                        <div class="statusbar-perf-panel">
-                            <div>"frame " {format!("{:.1}", p.frame.get())} " ms"</div>
-                            <div>"drain " {format!("{:.1}", p.drain.get())}
-                                "  draw " {format!("{:.1}", p.draw.get())}
-                                "  gpu " {format!("{:.1}", p.gpu.get())}</div>
-                            <div>"bg " {format!("{:.2}", p.background.get())}
-                                "  cells " {format!("{:.2}", p.cells.get())}
-                                "  hdrs " {format!("{:.2}", p.headers.get())}</div>
-                            <div>"drawn " {p.cells_drawn.to_string()}
-                                "  miss " {p.glyph_misses.to_string()}
-                                "  inlat " {format!("{:.1}", p.input_latency.get())} " ms"</div>
-                        </div>
-                    }
-                }}
-            </PerfDetail>
-        </PerfChip>
+        // The spacer pushes the toggles and the zoom to the right end, as the
+        // mockup lays its band out.
+        <span class="spacer"></span>
+        {gridlines}
+        {headers}
         // The zoom closes the band, at its right end, in every application
         // that zooms (`CHROME-206`).
         <ZoomChip

@@ -446,6 +446,7 @@ impl TrameState {
                 },
                 palette,
                 text_pass: TextPass::WithText,
+                gridlines: crate::render::Gridlines::Shown,
             };
             let mut walk = SheetWalk {
                 font_cx: &mut *font_cx,
@@ -1119,6 +1120,7 @@ mod tests {
                     axes,
                     palette: Theme::Light.palette(),
                     text_pass: TextPass::WithText,
+                    gridlines: crate::render::Gridlines::Shown,
                 };
                 let mut surface = RecordingSurface::new();
                 paint_page(
@@ -1187,6 +1189,7 @@ mod tests {
             axes: axes(&state.col_widths, &state.row_heights, &hidden),
             palette: Theme::Light.palette(),
             text_pass: TextPass::WithText,
+            gridlines: crate::render::Gridlines::Shown,
         };
         let mut font_cx = shipped_font_context();
         let mut cache = TextCache::new();

@@ -413,6 +413,8 @@ pub struct TrameSignals {
     pub ctx_scope: RwSignal<super::grid::MenuScope>,
     /// The grid zoom the status bar selects.
     pub zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, ambre_core::View>>,
+    /// The separators and the header strips the status bar shows or hides.
+    pub look: RwSignal<crate::ui::grid::GridLook>,
     /// The active sheet.
     pub active_sheet: RwSignal<Id<ambre_core::id::Sheet>>,
     /// Whether a filter is active on the sheet.
@@ -538,6 +540,10 @@ pub struct TrameView {
     /// formula signals; pure local view state, never synced.
     #[cfg(target_arch = "wasm32")]
     zoom_sig: RwSignal<ambre_core::Scale<ambre_core::Doc, ambre_core::View>>,
+    /// The look the two toggles of the status bar write, which the view polls
+    /// each frame, as it polls the zoom (`CHROME-276`).
+    #[cfg(target_arch = "wasm32")]
+    look_sig: RwSignal<crate::ui::grid::GridLook>,
     #[cfg(target_arch = "wasm32")]
     view_cmd: RwSignal<Option<ambre_core::StaticKey<ambre_core::Commands>>>,
     /// What the floating surfaces cover, as the chrome last measured it.

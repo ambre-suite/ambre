@@ -5223,3 +5223,10 @@ ambre-trame | src/chrome/panel.rs | crate::chrome::panel | FILLS | const | [ambr
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | number_format(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words the trigger of the format list shows
 ambre-trame | src/ui/panel.rs | crate::ui::panel | SelectionShape::title() | ret | String	free-text	the title of the panel a person reads, the sheet in quotes or Cells
 ambre-trame | src/ui/panel.rs | crate::ui::panel | SelectionShape::title(sheet) | param | &str	free-text	the name of the sheet a person typed, quoted in the title
+ambre-trame | src/chrome/popovers/style.rs | crate::chrome::popovers::style | BASE_FACE | const | &str	free-text	display string: the name the font list shows for a cell that names no family; FontFamily has no variant for the base face, and the label is shown, never parsed
+ambre-trame | src/render/cells.rs | crate::render::cells | CutLine.text | field | String	free-text	free text: the head of a cell's own text and an ellipsis, drawn as it stands
+ambre-trame | src/render/cells.rs | crate::render::cells | ELLIPSIS | const | char	free-text	display string: the one mark appended to a cut line, never parsed
+ambre-trame | src/render/cells.rs | crate::render::cells | cut_to_room(text) | param | &str	free-text	free text: the user content of a cell, cut to its room
+ambre-trame | src/render/cells.rs | crate::render::cells | cut_to_room(width_of) | param | impl FnMut(&str)->Px<Surface>	free-text	free text: the measure reads a head of the cell's own text; its width is typed
+ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::set_look() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_look() | ret | bool	generic	predicate or did-it-change return

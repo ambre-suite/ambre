@@ -78,7 +78,9 @@ pub use headers::{CornerHover, draw_col_headers_on, draw_row_headers_on};
 pub use layout::GridLayout;
 pub use merges::draw_merges_on;
 pub use text::{col_label, draw_layout_runs, draw_layout_runs_decorated, row_label};
-pub use walk::{SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk, TextPass, TextPen};
+pub use walk::{
+    Gridlines, SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk, TextPass, TextPen,
+};
 
 // -----------------------------------------------------------------------------
 // Formula bar action types (shared between the UI thread and the Leptos chrome)

@@ -266,36 +266,40 @@ pub fn draw_overlay<S: DrawSurface>(
     };
     let hover_corner =
         render::CornerHover::from_bool(matches!(state.hover_header, Some(grid::HeaderHit::Corner)));
-    render::draw_col_headers_on(
-        surface,
-        &layout,
-        palette,
-        Some(state.active_col()),
-        hover_col,
-        TextPen {
-            font_cx,
-            cache: text_cache,
-            pass: text_pass,
-        },
-    );
-    render::draw_row_headers_on(
-        surface,
-        &layout,
-        palette,
-        Some(state.active_row()),
-        hover_row,
-        hover_corner,
-        TextPen {
-            font_cx,
-            cache: text_cache,
-            pass: text_pass,
-        },
-    );
+    // A user who hid the strips sees none of them (`CHROME-276`).
+    if state.headers == grid::HeaderStrips::Shown {
+        render::draw_col_headers_on(
+            surface,
+            &layout,
+            palette,
+            Some(state.active_col()),
+            hover_col,
+            TextPen {
+                font_cx,
+                cache: text_cache,
+                pass: text_pass,
+            },
+        );
+        render::draw_row_headers_on(
+            surface,
+            &layout,
+            palette,
+            Some(state.active_row()),
+            hover_row,
+            hover_corner,
+            TextPen {
+                font_cx,
+                cache: text_cache,
+                pass: text_pass,
+            },
+        );
+    }
 
     // -- 1b. Funnel badge on the filtered column's letter header (`trame-shared-filter`), kept
     //        as a secondary cue alongside the first-row autofilter buttons below.
     //        Drawn only when the column is within the visible span.
     if let Some(fcol) = state.filtered_col
+        && state.headers == grid::HeaderStrips::Shown
         && fcol >= layout.origin_col
         && fcol <= layout.origin_col + state.viewport_cols
     {

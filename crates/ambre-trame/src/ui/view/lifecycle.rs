@@ -39,6 +39,7 @@ impl TrameView {
             sel_stats,
             ctx_scope,
             zoom: zoom_sig,
+            look: look_sig,
             active_sheet,
             filter_active,
             find_result,
@@ -90,6 +91,8 @@ impl TrameView {
             formula_action,
             #[cfg(target_arch = "wasm32")]
             zoom_sig,
+            #[cfg(target_arch = "wasm32")]
+            look_sig,
             #[cfg(target_arch = "wasm32")]
             view_cmd,
             #[cfg(target_arch = "wasm32")]

@@ -41,6 +41,60 @@ pub(super) fn spill_width<E: Fn(CellPos) -> bool>(
     acc.min(need)
 }
 
+/// The mark that ends a line cut short of its room (`TRAME-UI-304`).
+const ELLIPSIS: char = '\u{2026}';
+
+/// A line cut to its room: its head and the ellipsis after it, and the width
+/// they take (`TRAME-UI-304`).
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct CutLine {
+    /// The head of the line, then the ellipsis.
+    pub(super) text: String,
+    /// The width the shaped text takes.
+    pub(super) width: Px<Surface>,
+}
+
+/// The longest head of `text` that fits `room` once an ellipsis follows it,
+/// as `width_of` measures a shaped text. A room too narrow for any head
+/// holds the ellipsis alone. The widths grow with the head, so a binary
+/// search over the character count finds it in a few shapes.
+pub(super) fn cut_to_room(
+    text: &str,
+    room: Px<Surface>,
+    mut width_of: impl FnMut(&str) -> Px<Surface>,
+) -> CutLine {
+    let ends: Vec<usize> = text
+        .char_indices()
+        .map(|(i, _)| i)
+        .skip(1)
+        .chain(std::iter::once(text.len()))
+        .collect();
+    let head = |k: usize| -> String {
+        let end = k
+            .checked_sub(1)
+            .and_then(|i| ends.get(i))
+            .copied()
+            .unwrap_or(0);
+        let mut out = String::with_capacity(end + ELLIPSIS.len_utf8());
+        out.push_str(text.get(..end).unwrap_or_default());
+        out.push(ELLIPSIS);
+        out
+    };
+    // `lo` chars always fit, `hi + 1` never does.
+    let (mut lo, mut hi) = (0, ends.len());
+    while lo < hi {
+        let mid = lo + (hi - lo).div_ceil(2);
+        if width_of(&head(mid)) <= room {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    let text = head(lo);
+    let width = width_of(&text);
+    CutLine { text, width }
+}
+
 /// Draw the background fill and body text for each supplied cell.
 ///
 /// `cells` yields `(at, content)` for the cells that exist (on screen: the
@@ -51,9 +105,9 @@ pub(super) fn spill_width<E: Fn(CellPos) -> bool>(
 /// `is_empty(at)` reports whether a neighbour cell carries no visible text,
 /// so a non-wrapped overflowing line may spill over it. Overflow direction
 /// follows the resolved alignment: left text spills right, right text spills
-/// left, centred text both ways. The spill stops at the first non-empty neighbour
-/// and the text is clipped there (no ellipsis in the MVP,
-/// `trame-cell-rendering`).
+/// left, centred text both ways. The spill stops at the first non-empty neighbour.
+/// A line the room still cannot hold ends on an ellipsis there
+/// (`TRAME-UI-304`, `trame-cell-rendering`).
 ///
 /// Grid lines are *not* drawn here: call [`draw_grid_lines_on`] afterwards so the
 /// separators sit on top of the fills. Returns the number of cells that actually
@@ -108,19 +162,17 @@ where
         // True zoom: the glyph size scales with the grid (the per-axis metrics
         // already do via `col_w`/`row_h`).
         let font_size = super::cell_font_size(content.size).zoomed(layout.zoom);
-        let layout_text: &Layout<ParleyBrush> = text_cache.get_or_build(
-            font_cx,
-            content.text,
-            ambre_canvas::Look {
-                weight: content.bold,
-                slant: content.italic,
-                family: content.font,
-                word_break: content.wrap,
-                ..ambre_canvas::Look::body(font_size, Px::<View>::new(max_w))
-            },
-        );
+        let look = ambre_canvas::Look {
+            weight: content.bold,
+            slant: content.italic,
+            family: content.font,
+            word_break: content.wrap,
+            ..ambre_canvas::Look::body(font_size, Px::<View>::new(max_w))
+        };
+        let layout_text: &Layout<ParleyBrush> =
+            text_cache.get_or_build(font_cx, content.text, look);
         let text_h = layout_text.height() as f64;
-        let text_w = layout_text.width() as f64;
+        let mut text_w = layout_text.width() as f64;
         let fit = TextFit {
             box_height: row_h,
             text_height: Px::<Surface>::new(text_h),
@@ -131,9 +183,16 @@ where
         // neighbour cells (`trame-cell-rendering`); wrapped or multi-line text is
         // clipped to its own box. `single_line` guards against newlines pushing a
         // non-wrap value taller than the row -- that case clips like wrap does.
+        // The width of a text shaped as the cell shapes its own.
+        let mut measure = |t: &str| {
+            Px::<Surface>::new(f64::from(text_cache.get_or_build(font_cx, t, look).width()))
+        };
         let align = cell_alignment(content.h_align, content.numeric);
         let single_line = text_h <= row_h.get();
         let overflow = !wraps && single_line && text_w > avail;
+        // The text drawn: the cell's own, or its head and an ellipsis when
+        // the spill leaves it short of room (`TRAME-UI-304`).
+        let mut shown: Option<String> = None;
         let (x_off, clip_rect, needs_clip) = if overflow {
             // Extend the clip rect into the empty neighbours in the spill
             // direction(s); the text is shifted so its anchored edge stays put.
@@ -146,12 +205,29 @@ where
                     let right =
                         spill_width(layout, at, Delta::<Col>::new(1), half, &is_empty).get();
                     let clip = Rect::new(rect.x0 - left, rect.y0, rect.x1 + right, rect.y1);
-                    (-left, clip, true)
+                    let room = avail + left + right;
+                    if room < text_w {
+                        let cut = cut_to_room(content.text, Px::<Surface>::new(room), &mut measure);
+                        let w = cut.width.get();
+                        shown = Some(cut.text);
+                        (-left + ((room - w) / 2.0).max(0.0), clip, true)
+                    } else {
+                        (-left, clip, true)
+                    }
                 }
                 Alignment::End | Alignment::Right => {
                     let left =
                         spill_width(layout, at, Delta::<Col>::new(-1), need, &is_empty).get();
                     let clip = Rect::new(rect.x0 - left, rect.y0, rect.x1, rect.y1);
+                    if avail + left < text_w {
+                        let cut = cut_to_room(
+                            content.text,
+                            Px::<Surface>::new(avail + left),
+                            &mut measure,
+                        );
+                        text_w = cut.width.get();
+                        shown = Some(cut.text);
+                    }
                     // Right-anchored: keep the right edge inside the cell content
                     // box (negative offset), clipped on the left at the spill.
                     (avail - text_w, clip, true)
@@ -160,6 +236,14 @@ where
                     let right =
                         spill_width(layout, at, Delta::<Col>::new(1), need, &is_empty).get();
                     let clip = Rect::new(rect.x0, rect.y0, rect.x1 + right, rect.y1);
+                    if avail + right < text_w {
+                        let cut = cut_to_room(
+                            content.text,
+                            Px::<Surface>::new(avail + right),
+                            &mut measure,
+                        );
+                        shown = Some(cut.text);
+                    }
                     (0.0, clip, true)
                 }
             }
@@ -178,10 +262,12 @@ where
         }
         let fg = content.fg.map(rgb).unwrap_or(palette.cell_text);
         let origin_x = rect.x0 + layout.pad_x().get() + x_off;
+        let text = shown.as_deref().unwrap_or(content.text);
+        let layout_text = text_cache.get_or_build(font_cx, text, look);
         draw_layout_runs_decorated(
             surface,
             layout_text,
-            content.text,
+            text,
             Point::new(origin_x, rect.y0 + y_off),
             fg,
             font_size,

@@ -408,6 +408,10 @@ struct Wiring {
     /// Grid zoom factor (`1.0` = 100%, `trame-status-bar`): the status-bar menu
     /// writes it, the canvas view polls it each frame. Local view state, not synced.
     zoom: RwSignal<Scale<Doc, View>>,
+    /// The separators and the header strips of the grid (`CHROME-276`). The
+    /// two toggles of the status bar write it, and the canvas view polls it
+    /// each frame. Local view state, not synced.
+    grid_look: RwSignal<ambre_trame::ui::grid::GridLook>,
     /// Board zoom factor (`1.0` = 100%, `toile-status-bar`): the Toile twin of
     /// `zoom`, a scale of board units. Local view state, not synced.
     board_zoom: RwSignal<Scale<Board, View>>,
@@ -711,6 +715,9 @@ pub fn main() {
     // Grid zoom factor selected in the status-bar menu (`trame-status-bar`),
     // polled by the canvas view each frame. Defaults to 100%.
     let zoom = RwSignal::new(Scale::<Doc, View>::ONE);
+    // The gridlines and the headers of the grid, both shown at first
+    // (`CHROME-276`), polled by the canvas view like the zoom.
+    let grid_look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
     // Board zoom factor of the Toile camera (`toile-status-bar`). Defaults to 100%.
     let board_zoom = RwSignal::new(Scale::<Board, View>::ONE);
 
@@ -791,6 +798,7 @@ pub fn main() {
         sel_stats,
         ctx_scope,
         zoom,
+        look: grid_look,
         active_sheet,
         filter_active,
         find_result,
@@ -1634,6 +1642,7 @@ pub fn main() {
                         sel_stats: ch_tr_sel_stats,
                         ctx_scope: ch_tr_ctx_scope,
                         zoom: ch_tr_zoom,
+                        look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
                         active_sheet: ch_tr_active_sheet,
                         filter_active: ch_tr_filter_active,
                         find_result: ch_tr_find_result,

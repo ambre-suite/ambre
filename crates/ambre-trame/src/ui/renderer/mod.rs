@@ -460,6 +460,7 @@ mod tests {
                 axes: cells::sheet_axes(&state),
                 palette,
                 text_pass: TextPass::WithText,
+                gridlines: crate::render::Gridlines::Shown,
             };
             let mut walked = RecordingSurface::new();
             SheetWalk {
@@ -560,6 +561,71 @@ mod tests {
         assert_eq!(
             stats.cells_drawn,
             ambre_core::Count::<ambre_canvas::CellsDrawn>::ZERO
+        );
+    }
+
+    #[test]
+    fn hidden_gridlines_and_headers_draw_no_separator_and_no_strip() {
+        // `CHROME-276`: a reader who hid the gridlines sees no separator, and
+        // one who hid the headers sees no strip, the cells from the corner.
+        let mut state = fixture(&[]);
+        assert!(state.set_look(crate::ui::grid::GridLook {
+            gridlines: crate::render::Gridlines::Hidden,
+            headers: grid::HeaderStrips::Hidden,
+        }));
+        let palette = Theme::Light.palette();
+        let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+        draw_cells(
+            &mut surface,
+            &state,
+            palette,
+            TextPen {
+                font_cx: &mut font_cx,
+                cache: &mut cache,
+                pass: TextPass::WithText,
+            },
+            None,
+            &clock,
+            &mut stats,
+        );
+        assert_eq!(
+            surface
+                .count(|op| matches!(
+                    op, DrawOp::StrokeLine { color, .. } if *color == palette.grid_line
+                ))
+                .get(),
+            0,
+            "a separator under hidden gridlines"
+        );
+        assert_eq!(
+            surface.ops().first(),
+            Some(&DrawOp::FillRect {
+                rect: Rect::new(0.0, 0.0, 800.0, state.grid_bottom().get()),
+                color: palette.content_pending,
+            }),
+            "the cells start at the corner"
+        );
+        let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+        draw_overlay(
+            &mut surface,
+            &state,
+            palette,
+            TextPen {
+                font_cx: &mut font_cx,
+                cache: &mut cache,
+                pass: TextPass::WithText,
+            },
+            &clock,
+            &mut stats,
+        );
+        assert_eq!(
+            surface
+                .count(|op| matches!(
+                    op, DrawOp::FillRect { color, .. } if *color == palette.header_bg
+                ))
+                .get(),
+            0,
+            "a header strip under hidden headers"
         );
     }
 

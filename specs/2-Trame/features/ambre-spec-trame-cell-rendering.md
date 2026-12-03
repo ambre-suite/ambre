@@ -22,6 +22,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-094` | `OBS` | The alignment control MUST resolve an automatic alignment the way the renderer does. | this spec section 3 | `ambre_trame::logic::tests::group1::a_formatted_number_aligns_as_a_number_everywhere` -- the toolbar event against the pack | none | verified |
 | `TRAME-UI-095` | `OBS` | A cell that does not wrap MUST spill only over neighbours that are empty. | this spec section 3 | `ambre_trame::render::tests::spill_width_stops_at_first_non_empty_neighbour` -- over an occupied neighbour, an immediate one and the grid edge | none | verified |
 | `TRAME-UI-096` | `OBS` | A spill MUST run in the direction the text is aligned in. | this spec section 3 | `ambre_trame::render::tests::a_spill_runs_in_the_direction_of_the_alignment` | none | verified |
+| `TRAME-UI-304` | `OBS` | A line that does not wrap and that its room cannot hold MUST end on an ellipsis at the edge of that room. | this spec section 3; `TRAME-UI-095` | `ambre_trame::render::tests::a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis` -- a neighbour that holds text cuts the line to fewer glyphs; `ambre_trame::render::tests::a_cut_head_is_the_longest_that_fits_with_its_ellipsis` -- the longest head that fits, and never half a character | none | verified |
 | `TRAME-UI-097` | `OBS` | A cell that wraps MUST stay inside its own box. | this spec section 3 | `ambre_trame::render::tests::a_wrapped_cell_is_cut_at_its_own_box` | none | verified |
 | `TRAME-UI-098` | `OBS` | Text taller than its row MUST be cut, never painted over the row below. | this spec section 3 | `ambre_trame::render::tests::text_taller_than_its_row_is_cut_at_the_row` | none | verified |
 | `TRAME-UI-099` | `OBS` | A vertical alignment MUST NOT lift text above the top of its cell. | this spec section 3 | `ambre_trame::render::tests::a_vertical_alignment_never_lifts_text_above_the_top` | none | verified |
@@ -37,7 +38,7 @@ status values are normative in `ambre-spec-template.md`.
   measures it.
 * **Boundary.** none: the renderer paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path.
-* **Verification.** 10 `verified`, 3 `unimplemented`. The render tests draw one cell into a
+* **Verification.** 11 `verified`, 3 `unimplemented`. The render tests draw one cell into a
   recording surface and read its decisions back. They read the clip a spill or a wrap pushes, the
   fill rect, the border segments and the glyph origin under a zoom. The two alignment rows hold: the pack
   decides once, on the **computed** value, and the renderer and the toolbar read that answer.
@@ -123,7 +124,7 @@ holds text, at the grid edge, or once the overflow is covered.
 |---|---|
 | fits its column | drawn in place, no clip |
 | does not wrap, one line, too wide | spills over the empty neighbours in its alignment's direction (`TRAME-UI-095`, `TRAME-UI-096`) |
-| does not wrap, and the next neighbour holds text | cut at its own edge, with no ellipsis |
+| does not wrap, and the room past the spill is still too narrow | its longest head that fits, then an ellipsis at the edge of the room (`TRAME-UI-304`) |
 | wraps | broken into lines inside its own box, and cut there (`TRAME-UI-097`) |
 | holds newlines, or wraps taller than its row | cut at the row's bottom edge (`TRAME-UI-098`) |
 

@@ -22,6 +22,10 @@ use super::style::StyleState;
 use crate::message::StylePatch;
 use crate::ui::commands as registry;
 
+/// The room between the bottom of the range bar and the top edge of the
+/// range, as the mockup's `.near` leaves it.
+const RANGE_BAR_GAP: ambre_core::Px<ambre_core::Css> = ambre_core::Px::<ambre_core::Css>::new(10.0);
+
 /// The range bar over the published anchor. `None` draws nothing.
 #[component]
 pub fn RangeBar(
@@ -58,7 +62,10 @@ pub fn RangeBar(
         })
     };
     move || {
+        // The bar ends 10 px above the range, as the mockup hangs it
+        // (`CHROME-326`).
         let at = super::handler::client_anchor(Some(anchor.get()?.at));
+        let at = ambre_core::Point::new(at.x, at.y - RANGE_BAR_GAP);
         let merge = move || {
             let id = match style.merged.get() {
                 crate::message::Merge::Single => registry::MERGE,
