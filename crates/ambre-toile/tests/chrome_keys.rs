@@ -58,13 +58,14 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         let asks = matches!(actions.as_slice(), [ShellAction::AskOptions(_)]);
         assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
     }
-    let Some(ShellAction::AskOptions(png)) = h
+    let png = h
         .on_command(ambre_toile::ui::menu_bar::EXPORT_PNG)
         .into_iter()
-        .next()
-    else {
-        panic!("the PNG row asks its options");
-    };
+        .find_map(|action| match action {
+            ShellAction::AskOptions(ask) => Some(ask),
+            _ => None,
+        })
+        .expect("the PNG row asks its options");
     h.menu_cmd.set(None);
     let mut answers = Answers::first(&png.questions);
     answers.set(Pos::ZERO, Pos::new(1));
