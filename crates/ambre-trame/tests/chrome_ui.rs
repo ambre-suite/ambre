@@ -305,8 +305,8 @@ fn the_band_shows_the_sum_and_the_average_alone() {
     container.remove();
 }
 
-/// `TRAME-UI-305`: a figure of the band groups the thousands of its whole
-/// part, with a comma under no locale. `TRAME-UI-306`: the band shows no
+/// `TRAME-UI-205`: a figure of the band groups the thousands of its whole
+/// part, with a comma under no locale. `TRAME-UI-206`: the band shows no
 /// frame rate, even in a development build.
 #[wasm_bindgen_test]
 fn the_band_groups_its_thousands_and_shows_no_frame_rate() {
@@ -1917,7 +1917,7 @@ async fn the_formula_bar_takes_the_row_of_the_mockup() {
     frame.remove();
 }
 
-/// `TRAME-UI-307`: under the shell sheets, a tab is a rounded label with no
+/// `TRAME-UI-207`: under the shell sheets, a tab is a rounded label with no
 /// separator. The active one reads on the sunken ground, in bold, with the
 /// accent under it. The add button is a 22 px icon, and the figures follow the
 /// tabs, left of the toggles.
@@ -2021,7 +2021,7 @@ async fn the_sheet_tabs_take_the_look_of_the_mockup() {
     frame.remove();
 }
 
-/// `CHROME-466`: the function of Trame's creation bar shows the sum glyph of
+/// `CHROME-383`: the function of Trame's creation bar shows the sum glyph of
 /// the mockup.
 #[wasm_bindgen_test]
 fn the_function_of_the_creation_bar_shows_the_sum_glyph() {
@@ -2031,8 +2031,8 @@ fn the_function_of_the_creation_bar_shows_the_sum_glyph() {
     assert!(std::ptr::eq(icon, icondata::LuSigma));
 }
 
-/// `CHROME-464`: the number format list names the currency format with its
-/// euro sign. `CHROME-465`: the font list names the base face of a cell that
+/// `CHROME-381`: the number format list names the currency format with its
+/// euro sign. `CHROME-382`: the font list names the base face of a cell that
 /// names no family.
 #[wasm_bindgen_test]
 async fn the_cell_section_names_the_currency_and_the_base_face() {
@@ -2087,7 +2087,7 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
     container.remove();
 }
 
-/// `TRAME-UI-308`: under the shell sheets, a frame of a phone shows no
+/// `TRAME-UI-208`: under the shell sheets, a frame of a phone shows no
 /// formula bar, and a desktop frame shows it.
 #[wasm_bindgen_test]
 async fn a_phone_shows_no_formula_bar() {

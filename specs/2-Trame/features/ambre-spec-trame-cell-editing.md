@@ -34,7 +34,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-201` | `OBS` | The name box of the formula bar MUST take 78 CSS pixels. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the box of the name box | none | verified |
 | `TRAME-UI-202` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome never names (`CHROME-201`). | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
 | `TRAME-UI-203` | `OBS` | The name box and the content of the formula bar MUST take the platform's monospace face at 13 pixels. The mockup sets 12.5 pixels of JetBrains Mono, but the chrome loads no web face and its type scale holds no half step. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the computed face and size of both | none | verified |
-| `TRAME-UI-308` | `OBS` | On a phone, the formula bar MUST NOT show: the cell edits in place, as the phone mockup draws it. | this spec section 4; `ambre-spec-adaptive-layout.md` | `ambre_trame::tests::chrome_ui::a_phone_shows_no_formula_bar` -- wasm tier under the shell and token sheets, a frame of 400 px lays out no bar and a frame of 1280 px shows it | none | verified |
+| `TRAME-UI-208` | `OBS` | On a phone, the formula bar MUST NOT show: the cell edits in place, as the phone mockup draws it. | this spec section 4; `ambre-spec-adaptive-layout.md` | `ambre_trame::tests::chrome_ui::a_phone_shows_no_formula_bar` -- wasm tier under the shell and token sheets, a frame of 400 px lays out no bar and a frame of 1280 px shows it | none | verified |
 
 ### 1.2 Open an edit session and type
 
@@ -286,7 +286,7 @@ and selects the cell under it. A right-click commits too, so the menu opens on t
 at. A double-click inside selects the word.
 
 **The formula bar**, above the grid, is DOM chrome: a name box and a text input. A phone shows
-no formula bar, and the cell edits in place (`TRAME-UI-308`).
+no formula bar, and the cell edits in place (`TRAME-UI-208`).
 
 | Part | Behaviour |
 |---|---|

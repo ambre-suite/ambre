@@ -241,7 +241,7 @@ pub(crate) fn FontPopover(style: StyleState, on_style: Callback<StylePatch>) -> 
         });
     });
     // A cell that names no family draws in the base face, so the list names
-    // it (`CHROME-465`).
+    // it (`CHROME-382`).
     view! {
         <ambre_chrome::FontPicker
             current=style.font.into()
@@ -263,7 +263,7 @@ pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &
         ambre_commands::words!("Number", "Nombre"),
     ),
     // The currency format writes the euro sign, so its name carries it, as
-    // the mockup's list reads it (`CHROME-464`).
+    // the mockup's list reads it (`CHROME-381`).
     (
         CellFormat::Currency,
         ambre_commands::words!("Currency \u{b7} \u{20ac}", "Mon\u{e9}taire \u{b7} \u{20ac}"),

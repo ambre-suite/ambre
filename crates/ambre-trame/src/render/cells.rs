@@ -41,11 +41,11 @@ pub(super) fn spill_width<E: Fn(CellPos) -> bool>(
     acc.min(need)
 }
 
-/// The mark that ends a line cut short of its room (`TRAME-UI-304`).
+/// The mark that ends a line cut short of its room (`TRAME-UI-204`).
 const ELLIPSIS: char = '\u{2026}';
 
 /// A line cut to its room: its head and the ellipsis after it, and the width
-/// they take (`TRAME-UI-304`).
+/// they take (`TRAME-UI-204`).
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct CutLine {
     /// The head of the line, then the ellipsis.
@@ -107,7 +107,7 @@ pub(super) fn cut_to_room(
 /// follows the resolved alignment: left text spills right, right text spills
 /// left, centred text both ways. The spill stops at the first non-empty neighbour.
 /// A line the room still cannot hold ends on an ellipsis there
-/// (`TRAME-UI-304`, `trame-cell-rendering`).
+/// (`TRAME-UI-204`, `trame-cell-rendering`).
 ///
 /// Grid lines are *not* drawn here: call [`draw_grid_lines_on`] afterwards so the
 /// separators sit on top of the fills. Returns the number of cells that actually
@@ -191,7 +191,7 @@ where
         let single_line = text_h <= row_h.get();
         let overflow = !wraps && single_line && text_w > avail;
         // The text drawn: the cell's own, or its head and an ellipsis when
-        // the spill leaves it short of room (`TRAME-UI-304`).
+        // the spill leaves it short of room (`TRAME-UI-204`).
         let mut shown: Option<String> = None;
         let (x_off, clip_rect, needs_clip) = if overflow {
             // Extend the clip rect into the empty neighbours in the spill

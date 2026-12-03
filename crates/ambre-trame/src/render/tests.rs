@@ -807,7 +807,7 @@ fn a_cell_written_to_pdf_reads_back_as_its_characters() {
 
 #[test]
 fn a_cut_head_is_the_longest_that_fits_with_its_ellipsis() {
-    // `TRAME-UI-304`: the head that the ellipsis follows is the longest one
+    // `TRAME-UI-204`: the head that the ellipsis follows is the longest one
     // that fits the room, and a room too narrow holds the ellipsis alone.
     use super::cells::cut_to_room;
     let ten_a_char = |t: &str| Px::<Surface>::new(10.0 * t.chars().count() as f64);
@@ -822,7 +822,7 @@ fn a_cut_head_is_the_longest_that_fits_with_its_ellipsis() {
 
 #[test]
 fn a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis() {
-    // `TRAME-UI-304`: a neighbour that holds text stops the spill, and the
+    // `TRAME-UI-204`: a neighbour that holds text stops the spill, and the
     // line draws fewer glyphs than it holds, its head and the ellipsis.
     let l = layout();
     let palette = Theme::Light.palette();

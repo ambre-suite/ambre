@@ -41,7 +41,7 @@ pub struct SelStats {
 /// finite number is `None` and reads `#NUM!`, as a formula whose arithmetic
 /// overflows does (`TRAME-UI-179`). The whole part groups its thousands as
 /// the shown locale groups them, and with a comma under no locale
-/// (`TRAME-UI-305`).
+/// (`TRAME-UI-205`).
 fn fmt_num(v: Option<Bounded<CellFloat>>, forms: &NumberForms) -> String {
     let Some(v) = v.map(Bounded::get) else {
         return "#NUM!".to_owned();

@@ -1069,7 +1069,7 @@ body {
 .ambre-shell > .ambre-statusbar { grid-row: 6; }
 
 /* A phone shows no formula bar, as the phone mockup draws none: the cell
-   edits in place, and its row of the shell collapses (TRAME-UI-308). The
+   edits in place, and its row of the shell collapses (TRAME-UI-208). The
    narrow layout is the base, and a wider window adds the bar. */
 .ambre-shell > .ambre-formulabar {
     display: none;
@@ -4169,7 +4169,7 @@ body {
     margin-left: var(--space-4);
 }
 
-/* A tab is a rounded label with no separator (TRAME-UI-307). */
+/* A tab is a rounded label with no separator (TRAME-UI-207). */
 .statusbar-tabs .tab {
     display: inline-flex;
     align-items: center;
@@ -4190,7 +4190,7 @@ body {
 }
 
 /* The active tab: the sunken ground, a bold label and the accent under it,
-   as the mockup's `.tab.on` (TRAME-UI-307). */
+   as the mockup's `.tab.on` (TRAME-UI-207). */
 .statusbar-tabs .tab.active {
     background: var(--surface-2);
     color: var(--text);
