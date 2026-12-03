@@ -73,7 +73,7 @@ pub(crate) fn HomedRows(
 }
 
 /// The chords the mockup shows beside Print, Rename and Keyboard shortcuts.
-/// No keymap answers them yet (`CHROME-508`).
+/// No keymap answers them yet (`CHROME-372`).
 const PRINT_CHORD: KeyBinding = KeyBinding::primary(KeyChar::P);
 const RENAME_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F2));
 const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
@@ -149,7 +149,7 @@ fn kind_icon(kind: DocType) -> icondata::Icon {
 }
 
 /// The rows of the New document submenu: one per kind the launcher creates,
-/// in its order (`CHROME-504`). A pick opens a new document of that kind, as
+/// in its order (`CHROME-368`). A pick opens a new document of that kind, as
 /// the New document picker of the home screen does.
 fn new_rows(booted: DocType) -> impl IntoView {
     let navigate = leptos_router::hooks::use_navigate();
@@ -175,7 +175,7 @@ fn new_rows(booted: DocType) -> impl IntoView {
 }
 
 /// Puts the keys in the name of the open document, its text selected, as a
-/// press on the name does (`CHROME-506`). A page with no open document has no
+/// press on the name does (`CHROME-370`). A page with no open document has no
 /// name to edit, and the press does nothing.
 fn edit_the_name() {
     use wasm_bindgen::JsCast as _;
@@ -202,7 +202,7 @@ enum Submenu {
 /// the shared chrome mockup (`CHROME-296`). The way home comes first
 /// (`CHROME-155`). Search for a command shows on a phone alone, before the
 /// keyboard shortcuts (`CHROME-297`). New document and Export open their
-/// submenu in place (`CHROME-300`, `CHROME-504`). A phone lays the submenu
+/// submenu in place (`CHROME-300`, `CHROME-368`). A phone lays the submenu
 /// out as a sheet on the bottom edge (`CHROME-302`).
 ///
 /// Print runs the paged export, Rename edits the name in place, and Keyboard
@@ -217,7 +217,7 @@ pub(crate) fn FileRows(
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
     about_open: RwSignal<ambre_chrome::Openness>,
-    /// The list of the keyboard shortcuts (`CHROME-507`).
+    /// The list of the keyboard shortcuts (`CHROME-371`).
     shortcuts_open: RwSignal<ambre_chrome::Openness>,
     /// Goes home in place, or leaves a modified click to the browser.
     go_home: Callback<web_sys::MouseEvent>,
@@ -367,7 +367,7 @@ pub(crate) fn FileRows(
 }
 
 /// The list of the keyboard shortcuts of the booted application
-/// (`CHROME-507`). Each row names a command of the table that a chord runs,
+/// (`CHROME-371`). Each row names a command of the table that a chord runs,
 /// then shows each chord it answers. The rows read the description of each
 /// command, so the list never disagrees with a key.
 #[component]

@@ -120,7 +120,7 @@ Tokens(
             shadow_high: (y: 12, blur: 48, colour: "#00000047"),
             scrim:       "#0a0a1473",
             // The scrim of the command palette: the ink of the shared chrome
-            // mockup at a quarter, in both themes (`CHROME-512`).
+            // mockup at a quarter, in both themes (`CHROME-376`).
             scrim_soft:  "#1f1b1640",
         ),
         dark: (
@@ -129,7 +129,7 @@ Tokens(
             shadow_high: (y: 12, blur: 48, colour: "#0000008c"),
             scrim:       "#0a0a1473",
             // The scrim of the command palette: the ink of the shared chrome
-            // mockup at a quarter, in both themes (`CHROME-512`).
+            // mockup at a quarter, in both themes (`CHROME-376`).
             scrim_soft:  "#1f1b1640",
         ),
     ),

@@ -749,7 +749,7 @@ mod stylesheet_tests {
         }
     }
 
-    /// `CHROME-509`: an entry of a header menu or of the context menu lights
+    /// `CHROME-373`: an entry of a header menu or of the context menu lights
     /// under the pointer or the keys, never on a bare focus. A menu that a
     /// press of the pointer opens moves the focus to its first entry, and the
     /// mockup lights none.
@@ -771,7 +771,7 @@ mod stylesheet_tests {
         }
     }
 
-    /// `CHROME-512`: the command palette takes the width of the mockup. It
+    /// `CHROME-376`: the command palette takes the width of the mockup. It
     /// lies as far from the top as the mockup's scrim pads it. Its scrim
     /// blurs nothing, and its token holds the mockup's colour in both themes.
     #[test]

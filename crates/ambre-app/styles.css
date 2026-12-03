@@ -239,7 +239,7 @@ body {
 }
 
 /* The keys light the entry they reach, and a press of the pointer lights
-   none: a menu opened by a click shows no entry lit (`CHROME-509`). */
+   none: a menu opened by a click shows no entry lit (`CHROME-373`). */
 .ambre-menu-item:hover,
 .ambre-menu-item:focus-visible {
     background: var(--surface-2);
@@ -266,7 +266,7 @@ body {
 }
 
 /* The chord of an entry is a key cap, at every width: the mockup draws it on
-   a phone too (`CHROME-511`). */
+   a phone too (`CHROME-375`). */
 .ambre-header-menu-list .ambre-menu-item > .ambre-kbd {
     display: inline-block;
     padding: 0 var(--space-3);
@@ -335,7 +335,7 @@ body {
 }
 
 /* The New document and Export submenus open beside their entry, the first
-   row level with it (`CHROME-300`, `CHROME-504`). */
+   row level with it (`CHROME-300`, `CHROME-368`). */
 .ambre-menu-sub {
     position: relative;
 }
@@ -572,7 +572,7 @@ body {
 }
 
 /* A phone header shows no collaborator, as the mockup draws it
-   (`CHROME-516`). */
+   (`CHROME-380`). */
 @media (max-width: 599px) {
     .ambre-header .ambre-peers {
         display: none;
@@ -602,7 +602,7 @@ body {
 }
 
 /* Beside an open panel the button shows on a phone alone, as the mockup
-   draws it there (`CHROME-514`). */
+   draws it there (`CHROME-378`). */
 .ambre-doc-props.ambre-doc-props-open {
     display: none;
 }
@@ -5026,7 +5026,7 @@ body {
 
     /* The sheet of the mockup: a grab bar, the title and the count of the
        selection, a close button, over a scrim (CHROME-359). The scrim leaves
-       the header bare, as the mockup's does (CHROME-513). */
+       the header bare, as the mockup's does (CHROME-377). */
     .ambre-ctx-scrim {
         display: block;
         position: fixed;
@@ -6344,7 +6344,7 @@ body {
    menu, and the modal's backdrop closes it on a click outside. Here the modal
    sits high rather than centred, so the list grows downwards. */
 /* The mockup lays the palette 70 px below the top of the window, over a
-   scrim that darkens and blurs nothing (`CHROME-512`). */
+   scrim that darkens and blurs nothing (`CHROME-376`). */
 .ambre-dialog.ambre-palette-modal {
     top: 70px;
     transform: translateX(-50%);

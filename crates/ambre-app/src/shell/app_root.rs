@@ -509,14 +509,14 @@ pub(crate) fn HeaderTitle(
     #[prop(optional_no_strip)]
     file_menu: Option<&'static ambre_chrome::commands::FileMenu>,
     /// The application the page booted, which a new document of another kind
-    /// leaves (`CHROME-504`). Prose by default.
+    /// leaves (`CHROME-368`). Prose by default.
     #[prop(optional)]
     booted: Option<DocType>,
 ) -> impl IntoView {
     let skip = palette.map(|c| c.id);
     let booted = booted.unwrap_or(DocType::Prose);
     // The list of the keyboard shortcuts outlives the menu that opens it
-    // (`CHROME-507`).
+    // (`CHROME-371`).
     let shortcuts_open = RwSignal::new(ambre_chrome::Openness::Closed);
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
     let navigate = leptos_router::hooks::use_navigate();
@@ -632,7 +632,7 @@ fn HeaderPeers(
             _ => Vec::new(),
         });
         // The order of their names, as the mockup reads them, whatever order
-        // the sessions opened in (`CHROME-510`).
+        // the sessions opened in (`CHROME-374`).
         let mut shown = shown;
         shown.sort_by_cached_key(|(_, name)| name.to_lowercase());
         (!shown.is_empty()).then(|| {
@@ -661,7 +661,7 @@ fn HeaderPeers(
 /// selected and the context panel is folded to its rail (`CHROME-268`). It
 /// opens the panel, which shows the document when nothing is selected. A
 /// phone keeps it beside an open panel too, as the mockup draws it
-/// (`CHROME-514`). The stylesheet shows that state below the tablet width
+/// (`CHROME-378`). The stylesheet shows that state below the tablet width
 /// alone.
 #[component]
 fn DocProperties(
@@ -2030,7 +2030,7 @@ mod tests {
             "an icon per entry"
         );
         // Version history alone is still to build (`CHROME-305`,
-        // `CHROME-515`).
+        // `CHROME-379`).
         for (k, entry) in entries.iter().enumerate() {
             assert_eq!(
                 entry.get_attribute("aria-disabled").as_deref() == Some("true"),
@@ -2130,10 +2130,10 @@ mod tests {
     /// New document, Print, Rename and Keyboard shortcuts each run their
     /// command from the Ambre menu (`CHROME-308`). New document opens one
     /// row per kind the launcher creates, and a row opens a new document of
-    /// that kind (`CHROME-504`). Print runs the paged export
-    /// (`CHROME-505`). Rename puts the keys in the name, its text selected
-    /// (`CHROME-506`). Keyboard shortcuts lists each chorded command of the
-    /// table with its chords (`CHROME-507`).
+    /// that kind (`CHROME-368`). Print runs the paged export
+    /// (`CHROME-369`). Rename puts the keys in the name, its text selected
+    /// (`CHROME-370`). Keyboard shortcuts lists each chorded command of the
+    /// table with its chords (`CHROME-371`).
     #[wasm_bindgen_test]
     async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
         use wasm_bindgen::JsCast as _;
@@ -2609,7 +2609,7 @@ mod tests {
         let peers = RwSignal::new(Some(crate::shell::DocPeers {
             document_id,
             // Chloe opened her session first: the stack still reads in the
-            // order of the names (`CHROME-510`).
+            // order of the names (`CHROME-374`).
             users: vec![me, chloe, bruno],
         }));
         let docs = RwSignal::new(vec![crate::landing::DocItem {
@@ -2778,7 +2778,7 @@ mod tests {
     /// and Share (`CHROME-269`). While nothing is selected and the panel is
     /// folded, it shows the properties of the document. A press opens the
     /// context panel (`CHROME-268`), and the button stays beside the open
-    /// panel, as the mockup draws it (`CHROME-514`).
+    /// panel, as the mockup draws it (`CHROME-378`).
     #[wasm_bindgen_test]
     async fn a_phone_header_drops_search_and_share_and_offers_the_properties() {
         use wasm_bindgen::JsCast as _;
@@ -2787,7 +2787,7 @@ mod tests {
         assert!(!h.shown(".ambre-command-search"), "no search field");
         assert!(!h.shown(".ambre-primary-button"), "no Share");
         assert!(!h.shown(".ambre-sync"), "no sync state");
-        assert!(!h.shown(".ambre-peers"), "no collaborators (`CHROME-516`)");
+        assert!(!h.shown(".ambre-peers"), "no collaborators (`CHROME-380`)");
         assert!(h.shown(".ambre-doc-name"));
         assert!(h.shown(".ambre-account-menu"));
         assert!(h.shown(".ambre-doc-props"));
@@ -2802,7 +2802,7 @@ mod tests {
             "a phone keeps it beside the open panel"
         );
         // A phone shows the chord of a header menu entry in its cap
-        // (`CHROME-511`).
+        // (`CHROME-375`).
         h.el(".ambre-account-menu .ambre-header-menu-button")
             .dyn_ref::<web_sys::HtmlElement>()
             .expect("an element")
