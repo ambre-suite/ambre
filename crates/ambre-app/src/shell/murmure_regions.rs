@@ -2412,7 +2412,7 @@ async fn the_space_switcher_names_the_space_and_lists_each_one() {
         "a quiet space shows no dot"
     );
     // The open list takes the focus on its first row, which shows it by its
-    // ground and draws no outline (`MURMURE-1000`).
+    // ground and draws no outline (`MURMURE-840`).
     let row = frame.query(".murmure-space-row").expect("a row");
     assert!(
         frame.inner.active_element().is_some_and(|e| e == row),
@@ -2599,7 +2599,7 @@ async fn the_screen_creates_a_space_and_reads_a_link() {
     frame.relay.open_space_screen();
     leptos::task::tick().await;
     // The title holds the focus, so no control draws a ring as the screen opens
-    // (`MURMURE-1002`). The page behind is dimmed and sharp (`MURMURE-1001`).
+    // (`MURMURE-842`). The page behind is dimmed and sharp (`MURMURE-841`).
     let title = frame.query(".murmure-sj-title").expect("the title");
     assert!(
         frame.inner.active_element().is_some_and(|e| e == title),

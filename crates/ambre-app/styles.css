@@ -1331,7 +1331,7 @@ body {
 }
 
 /* The row of the space shown keeps the accent under the focus, a step
-   deeper, as a menu of the header shows its focus (`MURMURE-1000`). */
+   deeper, as a menu of the header shows its focus (`MURMURE-840`). */
 .murmure-space-row[aria-checked="true"]:focus-visible {
     background: color-mix(in srgb, var(--accent) 12%, var(--accent-soft));
 }
@@ -1473,7 +1473,7 @@ body {
 }
 
 /* The mockup dims the channel behind the screen and keeps it sharp
-   (`MURMURE-1001`). */
+   (`MURMURE-841`). */
 .ambre-dialog.murmure-space-screen::backdrop {
     backdrop-filter: none;
 }
@@ -1492,7 +1492,7 @@ body {
     font-weight: 700;
 }
 
-/* The title holds the focus as the screen opens (`MURMURE-1002`). It is no
+/* The title holds the focus as the screen opens (`MURMURE-842`). It is no
    control, so it draws no ring: Tab goes on to the first field. */
 .murmure-sj-title:focus {
     outline: none;
