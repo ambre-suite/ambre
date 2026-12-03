@@ -2520,8 +2520,8 @@ impl SyncState {
             SyncCommand::CallDescription(description) => {
                 self.handle_call_description(description);
             }
-            SyncCommand::ShareStarted => self.handle_share_started(),
-            SyncCommand::ShareStopped => self.handle_share_stopped(),
+            SyncCommand::ShareStarted => self.handle_share(ambre_protocol::SfuMsg::Share),
+            SyncCommand::ShareStopped => self.handle_share(ambre_protocol::SfuMsg::ShareStopped),
             SyncCommand::ChooseVideos(choice) => self.handle_choose_videos(choice),
 
             // -- Flow control --------------------------------------------------
