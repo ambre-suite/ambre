@@ -106,6 +106,10 @@ impl Answers {
     }
 }
 
+/// The command the answers of a dialog become. `None` when the application
+/// acts through a signal of its own and the shell has nothing to send.
+pub type Build<C> = Box<dyn Fn(&Answers) -> Option<C>>;
+
 /// What an export asks before it writes its file (`CHROME-303`). It holds a
 /// heading, the lines that state what the file holds, the questions, and the
 /// command the answers become.
@@ -119,7 +123,7 @@ pub struct OptionsAsk<C> {
     pub questions: IdxVec<Questions, Question>,
     /// The command the answers become. `None` when the application acts
     /// through a signal of its own and the shell has nothing to send.
-    pub build: Box<dyn Fn(&Answers) -> Option<C>>,
+    pub build: Build<C>,
 }
 
 impl<C: 'static> OptionsAsk<C> {
