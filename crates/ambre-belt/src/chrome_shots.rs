@@ -152,37 +152,83 @@ pub(crate) mod tests {
     /// The scale of the mockup's board: its zoom of 75 %.
     const BOARD_SCALE: f64 = 0.75;
 
-    /// One item of the mockup's board. The centre is on the screen at 75 %,
-    /// from the top-left corner of the board. The size is on the board.
+    /// One item of the mockup's board: its top-left corner and its size,
+    /// both on the board, as `toileCanvas` of the mockup writes them.
     struct Item {
-        centre: (f64, f64),
+        corner: (f64, f64),
         size: (f64, f64),
     }
 
-    /// The rectangle `Discovery`, which the `selection` state selects. The
-    /// mockup draws it at 240 by 140 from the corner, 165 by 90 at 75 %.
+    impl Item {
+        /// The centre of the item, on the board.
+        fn centre(&self) -> (f64, f64) {
+            (
+                self.corner.0 + self.size.0 / 2.0,
+                self.corner.1 + self.size.1 / 2.0,
+            )
+        }
+
+        /// A point inside the item, under its label, on the board.
+        fn inside(&self) -> (f64, f64) {
+            let (x, y) = self.centre();
+            (x, y + self.size.1 * 0.3)
+        }
+    }
+
+    /// The rectangle `Discovery`, which the `selection` state selects.
     const DISCOVERY: Item = Item {
-        centre: (322.5, 185.0),
+        corner: (240.0, 120.0),
         size: (220.0, 120.0),
     };
 
     /// The sticky note of the mockup, turned by 2 degrees.
     const NOTE: Item = Item {
-        centre: (131.25, 323.75),
+        corner: (10.0, 300.0),
         size: (170.0, 130.0),
     };
 
     /// The ellipse `First trial`, which the arrow from `Discovery` reaches.
     const FIRST_TRIAL: Item = Item {
-        centre: (573.75, 113.75),
+        corner: (600.0, 30.0),
         size: (170.0, 110.0),
     };
 
     /// The green rectangle `Retention`.
     const RETENTION: Item = Item {
-        centre: (555.0, 282.5),
+        corner: (560.0, 260.0),
         size: (200.0, 100.0),
     };
+
+    /// Where a board opens its origin, from the top-left corner of a wide
+    /// canvas and of a narrow one. The viewport spec of Toile states both
+    /// points in section 2, and the mockup draws its board from them.
+    const OPEN_INSET: (f64, f64) = (60.0, 50.0);
+    const OPEN_INSET_COMPACT: (f64, f64) = (-40.0, 40.0);
+
+    /// The width under which a canvas is narrow, as the viewport spec of
+    /// Toile states it.
+    const COMPACT_WIDTH: f64 = 600.0;
+
+    /// Where the board as it opens shows its point `at`, in canvas pixels.
+    /// The board opens at the zoom of the mockup, so each device draws the
+    /// board where the mockup draws it.
+    async fn on_screen(page: &Page, at: (f64, f64)) -> (f64, f64) {
+        let width = page
+            .browser
+            .script(
+                "return document.querySelector('canvas').getBoundingClientRect().width;",
+                json!([]),
+            )
+            .await
+            .as_f64()
+            .unwrap_or(0.0);
+        let inset = if width < COMPACT_WIDTH {
+            OPEN_INSET_COMPACT
+        } else {
+            OPEN_INSET
+        };
+        (inset.0 + at.0 * BOARD_SCALE, inset.1 + at.1 * BOARD_SCALE)
+    }
 
     /// The display names of one seed. The dev sign-in derives the keys from
     /// the name, and the avatar its initials (`PROFILE-002`).
@@ -225,14 +271,12 @@ pub(crate) mod tests {
         pub(crate) chloe: Page,
     }
 
-    /// One seeded document: its kind and its address for the user. It also
-    /// holds the invite path of the two peers, and the centre of the canvas
-    /// the board was seeded under.
+    /// One seeded document: its kind, its address for the user and the
+    /// invite path of the two peers.
     pub(crate) struct Doc {
         pub(crate) kind: &'static str,
         pub(crate) url: String,
         pub(crate) invite: String,
-        pub(crate) centre: (f64, f64),
     }
 
     /// Where the shots land: an ignored directory, emptied by each run.
@@ -347,9 +391,8 @@ pub(crate) mod tests {
     }
 
     /// The selection of each application, set or cleared. `words` counts the
-    /// word moves to the Prose target, and `seeded` is the centre of the
-    /// canvas the board was seeded under.
-    async fn select(page: &Page, kind: &str, selected: bool, words: usize, seeded: (f64, f64)) {
+    /// word moves to the Prose target.
+    async fn select(page: &Page, kind: &str, selected: bool, words: usize) {
         match (kind, selected) {
             ("prose", true) => {
                 click_canvas(page, (300.0, 200.0)).await;
@@ -374,11 +417,9 @@ pub(crate) mod tests {
                 }
             }
             ("toile", true) => {
-                // The camera keeps the centre of the canvas on one point of
-                // the board, so `Discovery` moves with the centre.
                 // Above its label, which covers the centre of the shape.
-                let above = (DISCOVERY.centre.0, DISCOVERY.centre.1 - 28.0);
-                let at = on_screen(above, canvas_centre(page).await, seeded);
+                let (x, y) = DISCOVERY.centre();
+                let at = on_screen(page, (x, y - DISCOVERY.size.1 / 4.0)).await;
                 click_canvas(page, at).await;
             }
             ("toile", false) => {
@@ -388,28 +429,6 @@ pub(crate) mod tests {
             _ => panic!("no application {kind}"),
         }
         tokio::time::sleep(Duration::from_millis(400)).await;
-    }
-
-    /// The centre of the canvas, in canvas pixels.
-    async fn canvas_centre(page: &Page) -> (f64, f64) {
-        let size = page
-            .browser
-            .script(
-                "const r = document.querySelector('canvas').getBoundingClientRect(); \
-                 return [r.width, r.height];",
-                json!([]),
-            )
-            .await;
-        (
-            size[0].as_f64().unwrap_or(0.0) / 2.0,
-            size[1].as_f64().unwrap_or(0.0) / 2.0,
-        )
-    }
-
-    /// Where the mockup point `at` of the board shows on a canvas centred on
-    /// `centre`, for a board seeded under a canvas centred on `seeded`.
-    fn on_screen(at: (f64, f64), centre: (f64, f64), seeded: (f64, f64)) -> (f64, f64) {
-        (at.0 - seeded.0 + centre.0, at.1 - seeded.1 + centre.1)
     }
 
     /// Polls until the status bar reads `figure`, such as `page 1 of 2`. Answers
@@ -679,73 +698,277 @@ pub(crate) mod tests {
         .await;
     }
 
-    /// The shapes of the mockup's board as an SVG drawing. Each shows where
-    /// the mockup draws it, once the board is at 75 % on a canvas centred on
-    /// `centre`. The board puts the origin of a drawing
-    /// at the centre of the canvas. `Discovery` is not in it: a rectangle of
-    /// a drawing lands as a path, and the user draws a rectangle by hand.
-    fn board(centre: (f64, f64)) -> String {
-        let at = |x: f64, y: f64| ((x - centre.0) / BOARD_SCALE, (y - centre.1) / BOARD_SCALE);
-        let corner = |item: &Item| {
-            let (x, y) = at(item.centre.0, item.centre.1);
-            (x - item.size.0 / 2.0, y - item.size.1 / 2.0)
+    /// The outline of a shape the user drops as a drawing of its own.
+    #[derive(Clone, Copy)]
+    enum Outline {
+        Ellipse,
+        Rounded,
+    }
+
+    /// A shape of the mockup's board that lands from a drawing: its place,
+    /// its outline, its fill and its stroke.
+    struct Drawn {
+        item: &'static Item,
+        outline: Outline,
+        fill: &'static str,
+        stroke: &'static str,
+    }
+
+    /// The two shapes the user drops: `First trial` and `Retention`.
+    /// `Discovery` is not among them: a rectangle of a drawing lands as a
+    /// path, and the user draws a rectangle by hand.
+    const DRAWN: [Drawn; 2] = [
+        Drawn {
+            item: &FIRST_TRIAL,
+            outline: Outline::Ellipse,
+            fill: "#dbe9f7",
+            stroke: "#5d8fc9",
+        },
+        Drawn {
+            item: &RETENTION,
+            outline: Outline::Rounded,
+            fill: "#dff0e3",
+            stroke: "#4f9a62",
+        },
+    ];
+
+    /// The margin of a drawing around its shape, so the stroke stays inside
+    /// the drawing.
+    const MARGIN: f64 = 2.0;
+
+    /// One shape alone as an SVG drawing, on the scale of the board.
+    fn drawing(shape: &Drawn) -> String {
+        let (w, h) = shape.item.size;
+        let body = match shape.outline {
+            Outline::Ellipse => format!(
+                "<ellipse cx=\"{}\" cy=\"{}\" rx=\"{}\" ry=\"{}\"",
+                MARGIN + w / 2.0,
+                MARGIN + h / 2.0,
+                w / 2.0,
+                h / 2.0
+            ),
+            Outline::Rounded => {
+                format!(
+                    "<rect x=\"{MARGIN}\" y=\"{MARGIN}\" width=\"{w}\" height=\"{h}\" rx=\"10\""
+                )
+            }
         };
-        let (ex, ey) = at(FIRST_TRIAL.centre.0, FIRST_TRIAL.centre.1);
-        let (rx, ry) = corner(&RETENTION);
         format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"900\" height=\"500\">\
-             <ellipse cx=\"{ex:.1}\" cy=\"{ey:.1}\" rx=\"{}\" ry=\"{}\" \
-               fill=\"#dbe9f7\" stroke=\"#5d8fc9\" stroke-width=\"2\"/>\
-             <rect x=\"{rx:.1}\" y=\"{ry:.1}\" width=\"{}\" height=\"{}\" rx=\"10\" \
-               fill=\"#dff0e3\" stroke=\"#4f9a62\" stroke-width=\"2\"/></svg>",
-            FIRST_TRIAL.size.0 / 2.0,
-            FIRST_TRIAL.size.1 / 2.0,
-            RETENTION.size.0,
-            RETENTION.size.1,
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{}\" height=\"{}\">{body} \
+             fill=\"{}\" stroke=\"{}\" stroke-width=\"2\"/></svg>",
+            w + 2.0 * MARGIN,
+            h + 2.0 * MARGIN,
+            shape.fill,
+            shape.stroke,
         )
     }
 
-    /// Picks `hex` as the custom colour of the colour control of the field
-    /// `label` of the context panel. Answers whether the field was there.
-    async fn paint_field(page: &Page, label: &str, hex: &str) -> bool {
-        let slot = page
-            .browser
-            .script(
-                "const all = [...document.querySelectorAll('.ambre-ctx-panel .ambre-color')]; \
-                 return all.findIndex(c => c.closest('.ambre-kit-field') \
-                   ?.querySelector('.ambre-kit-label')?.textContent.trim() === arguments[0]);",
-                json!([label]),
-            )
-            .await
-            .as_i64()
-            .and_then(|i| usize::try_from(i).ok());
-        match slot {
-            Some(slot) => paint(page, slot, hex).await,
-            None => false,
+    /// The red, green and blue of a colour written `#rrggbb`.
+    fn rgb(hex: &str) -> [u8; 3] {
+        let channel = |i: usize| {
+            hex.get(1 + 2 * i..3 + 2 * i)
+                .and_then(|c| u8::from_str_radix(c, 16).ok())
+                .expect("a colour written #rrggbb")
+        };
+        [channel(0), channel(1), channel(2)]
+    }
+
+    /// The widest gap per channel between a colour of the seed and its pixel
+    /// on the screen.
+    const TOLERANCE: u8 = 10;
+
+    /// Whether `seen` shows `want`, within [`TOLERANCE`].
+    fn shows(seen: [u8; 3], want: [u8; 3]) -> bool {
+        seen.iter()
+            .zip(want)
+            .all(|(s, w)| s.abs_diff(w) <= TOLERANCE)
+    }
+
+    /// Polls the screen until it shows `hex` at `at`, in canvas pixels. A
+    /// step of the seed that leaves another colour there fails the seed.
+    async fn expect_colour(page: &Page, at: (f64, f64), hex: &str, step: &str) {
+        let deadline = Instant::now() + STEP;
+        loop {
+            let seen = page.color_at(at).await;
+            if shows(seen, rgb(hex)) {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the Toile seed failed at {step}: the board shows {seen:?} at {at:?}, not {hex}"
+            );
+            tokio::time::sleep(Duration::from_millis(150)).await;
         }
     }
 
-    /// Picks `hex` as the custom colour of the colour control at `slot` of the
-    /// context panel, as the native colour picker reports a pick. Answers
-    /// whether the control was there.
-    async fn paint(page: &Page, slot: usize, hex: &str) -> bool {
-        let hex = Value::String(hex.to_owned());
+    /// The names of the inputs, the colour controls and the swatches of the
+    /// context panel, for the message of a failed step.
+    async fn panel_labels(page: &Page) -> Value {
+        page.browser
+            .script(
+                "const p = document.querySelector('.ambre-ctx-panel'); if (!p) return 'no panel'; \
+                 return [...p.querySelectorAll('input, .ambre-color > button, .ambre-swatch')] \
+                   .map(e => e.tagName + ' ' + e.getAttribute('aria-label'));",
+                json!([]),
+            )
+            .await
+    }
+
+    /// Picks `hex` as the custom colour of the colour control `name` of the
+    /// context panel, as the native colour picker reports a pick. The seed
+    /// fails when the panel holds no such control.
+    async fn paint(page: &Page, name: &str, hex: &str) {
+        let (name_js, hex_js) = (
+            Value::String(name.to_owned()),
+            Value::String(hex.to_owned()),
+        );
         let done = until(
             page,
             &format!(
-                "const c = document.querySelectorAll('.ambre-ctx-panel .ambre-color')[{slot}]; \
+                "const c = [...document.querySelectorAll('.ambre-ctx-panel .ambre-color')] \
+                   .find(c => c.querySelector('button')?.getAttribute('aria-label') === {name_js}); \
                  if (!c) return false; \
                  const i = c.querySelector('input[type=color]'); \
                  if (!i) {{ c.querySelector('button').click(); return false; }} \
-                 i.value = {hex}; \
+                 i.value = {hex_js}; \
                  i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                  return true;"
             ),
             STEP,
         )
         .await;
+        if !done {
+            panic!(
+                "the Toile seed failed to paint {name}: the panel holds {}",
+                panel_labels(page).await
+            );
+        }
+        // The pick lands once its debounce runs out.
         tokio::time::sleep(Duration::from_millis(600)).await;
-        done
+    }
+
+    /// Clicks the swatch `name` of the field `label` of the context panel,
+    /// as the Fill of a shape offers the colours of the mockup. The seed
+    /// fails when the panel holds no such swatch.
+    async fn swatch(page: &Page, label: &str, name: &str) {
+        let (label_js, name_js) = (
+            Value::String(label.to_owned()),
+            Value::String(name.to_owned()),
+        );
+        let done = until(
+            page,
+            &format!(
+                "const f = [...document.querySelectorAll('.ambre-ctx-panel .ambre-kit-field')] \
+                   .find(f => f.querySelector('.ambre-kit-label')?.textContent.trim() === {label_js}); \
+                 const b = f && [...f.querySelectorAll('.ambre-swatch')] \
+                   .find(b => b.getAttribute('aria-label') === {name_js}); \
+                 if (!b) return false; \
+                 if (b.getAttribute('aria-pressed') === 'true') return true; \
+                 b.click(); return false;"
+            ),
+            STEP,
+        )
+        .await;
+        if !done {
+            panic!(
+                "the Toile seed failed to pick the swatch {name} of {label}: the panel holds {}",
+                panel_labels(page).await
+            );
+        }
+    }
+
+    /// Selects nothing, and waits until the board says so. A tool key
+    /// pressed over a selection acts on it: `T` would edit the words of a
+    /// selected note. An open colour popover takes the first `Escape`, so
+    /// `Escape` repeats until the board announces an empty selection.
+    async fn clear(page: &Page) {
+        let deadline = Instant::now() + STEP;
+        loop {
+            page.focus_canvas().await;
+            press(page, &[ESCAPE]).await;
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            if page.announced().await == "Nothing selected" {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the Toile seed failed to clear the selection: the board announces {:?}",
+                page.announced().await
+            );
+        }
+    }
+
+    /// Waits until the board selects one element of `kind` that holds
+    /// `words`. The announcement names the kind, and the head of the panel
+    /// quotes the words: the announcement can name the kind before the
+    /// words land.
+    async fn selected_with(page: &Page, kind: &str, words: &str) {
+        page.browser
+            .wait_for(
+                &format!("a {kind} that reads {words:?}"),
+                &format!(
+                    "const l = document.querySelector('.ambre-a11y-live'); \
+                     const h = document.querySelector('.ambre-ctx-head'); \
+                     return !!l && l.textContent.startsWith({}) \
+                       && !!h && h.textContent.includes({});",
+                    Value::String(kind.to_owned()),
+                    Value::String(format!("\u{201c}{words}"))
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// What the context panel must read once the board selects an element
+    /// again. It names the number of each input, the colour of each colour
+    /// control and the pressed fill swatch.
+    struct Reading<'a> {
+        numbers: &'a [(&'a str, f64)],
+        colours: &'a [(&'a str, &'a str)],
+        swatch: Option<&'a str>,
+    }
+
+    /// Waits until the panel of the selected element reads `want`. The seed
+    /// selects the element again first, so the panel shows what the board
+    /// stores, not what the seed typed. A write the board refused fails the
+    /// seed here.
+    async fn expect_panel(page: &Page, want: &Reading<'_>, step: &str) {
+        let numbers: Vec<Value> = want.numbers.iter().map(|(n, v)| json!([n, v])).collect();
+        let colours: Vec<Value> = want
+            .colours
+            .iter()
+            .map(|(n, hex)| json!([n, rgb(hex)]))
+            .collect();
+        let read = page
+            .browser
+            .wait_for(
+                &format!("the panel after {step}"),
+                &format!(
+                    "const [numbers, colours, swatch] = [{}, {}, {}]; \
+                     const p = document.querySelector('.ambre-ctx-panel'); if (!p) return false; \
+                     const input = n => [...p.querySelectorAll('input')] \
+                       .find(i => i.getAttribute('aria-label') === n); \
+                     const ok = numbers.every(([n, v]) => {{ \
+                       const i = input(n); \
+                       return !!i && Math.abs(parseFloat(i.value) - v) < 0.05; }}) \
+                       && colours.every(([n, c]) => {{ \
+                         const b = [...p.querySelectorAll('.ambre-color > button')] \
+                           .find(b => b.getAttribute('aria-label') === n); \
+                         const s = b && getComputedStyle(b.querySelector('.swatch-strip')).backgroundColor; \
+                         const got = (s || '').match(/\\d+/g)?.slice(0, 3).map(Number) || []; \
+                         return got.length === 3 && got.every((g, k) => Math.abs(g - c[k]) <= 2); }}) \
+                       && (swatch === null || [...p.querySelectorAll('.ambre-swatch')] \
+                         .some(b => b.getAttribute('aria-label') === swatch \
+                           && b.getAttribute('aria-pressed') === 'true')); \
+                     return ok;",
+                    Value::Array(numbers),
+                    Value::Array(colours),
+                    want.swatch.map_or(Value::Null, |s| Value::String(s.to_owned())),
+                ),
+                STEP,
+            )
+            .await;
+        assert_eq!(read, json!(true), "the Toile seed failed at {step}");
     }
 
     /// The width of a letter of a label on the screen at 75 %, to centre the
@@ -759,37 +982,58 @@ pub(crate) mod tests {
     }
 
     /// Writes `words` with the text tool, from `at` in canvas pixels, in the
-    /// ink `hex`. The editor opens once the
-    /// Logic thread answers the new text, so the keys wait for it: a key
-    /// before it would arm a tool.
+    /// ink `hex`. The editor opens once the Logic thread answers the new
+    /// text. So the keys wait for its focus: a key before it would arm a tool.
     async fn place_text(page: &Page, at: (f64, f64), words: &str, hex: &str) {
         page.focus_canvas().await;
         page.browser.perform(json!([key("t")])).await;
         tokio::time::sleep(Duration::from_millis(300)).await;
         click_canvas(page, at).await;
-        tokio::time::sleep(Duration::from_millis(1200)).await;
+        page.browser
+            .wait_for(
+                "the editor of the new text",
+                "return !!document.activeElement?.matches('textarea.ambre-input');",
+                STEP,
+            )
+            .await;
+        // The editor takes its first key once it holds the empty text: a key
+        // before it is lost.
+        tokio::time::sleep(Duration::from_millis(600)).await;
         type_text(page, words).await;
         press(page, &[ESCAPE]).await;
-        paint_field(page, "Colour", hex).await;
-        press(page, &[ESCAPE, ESCAPE]).await;
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        selected_with(page, "Text", words).await;
+        paint(page, "Text colour", hex).await;
+        clear(page).await;
+        click_canvas(page, (at.0 + 8.0, at.1 + 6.0)).await;
+        selected_with(page, "Text", words).await;
+        expect_panel(
+            page,
+            &Reading {
+                numbers: &[],
+                colours: &[("Text colour", hex)],
+                swatch: None,
+            },
+            &format!("the ink of {words}"),
+        )
+        .await;
+        clear(page).await;
     }
 
-    /// Enters `value` in the field `label` of the context panel, as a person
-    /// types it and confirms it. Answers whether the field was there.
-    async fn set_field(page: &Page, label: &str, value: &str) -> bool {
-        let (label, value) = (
+    /// Enters `value` in the input named `label` of the context panel, as a
+    /// person types it and confirms it. The seed fails when the panel holds no
+    /// such input.
+    async fn set_field(page: &Page, label: &str, value: &str) {
+        let (label_js, value_js) = (
             Value::String(label.to_owned()),
             Value::String(value.to_owned()),
         );
         let done = until(
             page,
             &format!(
-                "const f = [...document.querySelectorAll('.ambre-ctx-panel .ambre-kit-field')] \
-                   .find(f => f.querySelector('.ambre-kit-label')?.textContent.trim() === {label}); \
-                 const i = f && f.querySelector('input'); \
+                "const i = [...document.querySelectorAll('.ambre-ctx-panel input')] \
+                   .find(i => i.getAttribute('aria-label') === {label_js}); \
                  if (!i) return false; \
-                 i.focus(); i.value = {value}; \
+                 i.focus(); i.value = {value_js}; \
                  i.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                  i.dispatchEvent(new Event('change', {{ bubbles: true }})); \
                  i.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Enter', bubbles: true }})); \
@@ -798,8 +1042,13 @@ pub(crate) mod tests {
             STEP,
         )
         .await;
+        if !done {
+            panic!(
+                "the Toile seed failed to set {label}: the panel holds {}",
+                panel_labels(page).await
+            );
+        }
         tokio::time::sleep(Duration::from_millis(400)).await;
-        done
     }
 
     /// Drags the pointer from `a` to `b`, in canvas pixels, with the tool
@@ -837,58 +1086,96 @@ pub(crate) mod tests {
         done
     }
 
-    /// Imports the shapes of the board and sets it at the zoom of the mockup.
-    /// The user draws `Discovery` and paints it through the panel. The user
-    /// places the note, writes the three labels, and draws the arrow from
-    /// `Discovery` to `First trial`. Answers the centre of the canvas the
-    /// board was seeded under.
-    async fn seed_toile(page: &Page) -> (f64, f64) {
-        let centre = canvas_centre(page).await;
-        let file = board(centre);
-        import(
-            page,
-            "Import a file...",
-            "workshop.svg",
-            "image/svg+xml",
-            file.as_bytes(),
-        )
-        .await;
-        page.focus_canvas().await;
-        press(page, &[ESCAPE]).await;
-        zoom_board(page).await;
-        let (x, y) = DISCOVERY.centre;
-        let (w, h) = (
-            DISCOVERY.size.0 * BOARD_SCALE / 2.0,
-            DISCOVERY.size.1 * BOARD_SCALE / 2.0,
-        );
-        crate::toile::tests::draw_rect(page, (x - w, y - h), (x + w, y + h)).await;
-        // The fill, the stroke and the ink of the mockup's rectangle, through
-        // the custom colour of each colour control of the panel, in order.
-        for (slot, hex) in ["#fbe7d2", "#d98a3d", "#5b3412"].iter().enumerate() {
-            paint(page, slot, hex).await;
+    /// The colours of a vertical strip of nine pixels centred on `at`.
+    async fn strip(page: &Page, at: (f64, f64)) -> Vec<[u8; 3]> {
+        let mut seen = Vec::with_capacity(9);
+        for dy in -4..=4 {
+            seen.push(page.color_at((at.0, at.1 + f64::from(dy))).await);
         }
-        set_field(page, "Width", "2").await;
-        press(page, &[ESCAPE]).await;
+        seen
+    }
 
-        let half = (
-            NOTE.size.0 * BOARD_SCALE / 2.0,
-            NOTE.size.1 * BOARD_SCALE / 2.0,
+    /// Writes the board of the mockup at its zoom, and checks each step on
+    /// the screen: a step that fails stops the seed. The user drops
+    /// `First trial` and `Retention`, draws `Discovery` and paints it. The
+    /// user places the note and writes the three labels. The user then draws
+    /// the arrow from `Discovery` to `First trial`.
+    async fn seed_toile(page: &Page) {
+        // The drops land under the pointer at the zoom of the mockup, so the
+        // zoom comes first.
+        assert!(
+            zoom_board(page).await,
+            "the Toile seed: the board at {BOARD_ZOOM}"
         );
-        let (nx, ny) = NOTE.centre;
-        drag_tool(
+        for shape in &DRAWN {
+            let at = on_screen(page, shape.item.corner).await;
+            page.drop_file(at, "shape.svg", "image/svg+xml", drawing(shape).as_bytes())
+                .await;
+            let inside = on_screen(page, shape.item.inside()).await;
+            expect_colour(page, inside, shape.fill, "the drop of a shape").await;
+        }
+
+        let (dx, dy) = DISCOVERY.corner;
+        let (dw, dh) = DISCOVERY.size;
+        let a = on_screen(page, (dx, dy)).await;
+        let b = on_screen(page, (dx + dw, dy + dh)).await;
+        crate::toile::tests::draw_rect(page, a, b).await;
+        // The drag lands on the screen pixels: the panel sets the size of
+        // the mockup on the board.
+        set_field(page, "Width", &dw.to_string()).await;
+        set_field(page, "Height", &dh.to_string()).await;
+        swatch(page, "Fill", "Apricot").await;
+        paint(page, "Stroke", "#d98a3d").await;
+        set_field(page, "Stroke width", "2").await;
+        clear(page).await;
+        select(page, "toile", true, 0).await;
+        page.wait_announced("Rectangle").await;
+        expect_panel(
             page,
-            "n",
-            (nx - half.0, ny - half.1),
-            (nx + half.0, ny + half.1),
+            &Reading {
+                numbers: &[("Width", dw), ("Height", dh), ("Stroke width", 2.0)],
+                colours: &[("Stroke", "#d98a3d")],
+                swatch: Some("Apricot"),
+            },
+            "the style of Discovery",
         )
         .await;
-        type_text(page, "Customers find the offer mostly by word of mouth.").await;
-        press(page, &[ESCAPE]).await;
+        clear(page).await;
+        let inside = on_screen(page, DISCOVERY.inside()).await;
+        expect_colour(page, inside, "#fbe7d2", "the fill of Discovery").await;
+
         // A click drops a note of the default size: the panel sizes it.
-        click_canvas(page, (nx, ny)).await;
-        set_field(page, "W", &NOTE.size.0.to_string()).await;
-        set_field(page, "H", &NOTE.size.1.to_string()).await;
+        let (nx, ny) = NOTE.corner;
+        let (nw, nh) = NOTE.size;
+        let a = on_screen(page, (nx, ny)).await;
+        let b = on_screen(page, (nx + nw, ny + nh)).await;
+        drag_tool(page, "n", a, b).await;
+        let words = "Customers find the offer mostly by word of mouth.";
+        type_text(page, words).await;
         press(page, &[ESCAPE, ESCAPE]).await;
+        click_canvas(page, on_screen(page, NOTE.centre()).await).await;
+        selected_with(page, "Sticky note", words).await;
+        set_field(page, "Width", &nw.to_string()).await;
+        set_field(page, "Height", &nh.to_string()).await;
+        set_field(page, "Rotation", "-2").await;
+        swatch(page, "Fill", "Lemon").await;
+        paint(page, "Text colour", "#4a4020").await;
+        clear(page).await;
+        click_canvas(page, on_screen(page, NOTE.centre()).await).await;
+        selected_with(page, "Sticky note", words).await;
+        expect_panel(
+            page,
+            &Reading {
+                numbers: &[("Width", nw), ("Height", nh), ("Rotation", -2.0)],
+                colours: &[("Text colour", "#4a4020")],
+                swatch: Some("Lemon"),
+            },
+            "the style of the note",
+        )
+        .await;
+        clear(page).await;
+        let inside = on_screen(page, NOTE.inside()).await;
+        expect_colour(page, inside, "#fff3a8", "the note").await;
 
         // A board shape holds no words of its own. So each label is a text
         // over its shape, as the board import lands a shape with words.
@@ -897,30 +1184,42 @@ pub(crate) mod tests {
             (&FIRST_TRIAL, "First trial", "#1d3c63"),
             (&RETENTION, "Retention", "#1f4a2b"),
         ] {
+            let (x, y) = on_screen(page, item.centre()).await;
             let width = words.len() as f64 * LETTER_WIDTH;
-            place_text(
-                page,
-                (item.centre.0 - width / 2.0, item.centre.1 - 6.0),
-                words,
-                ink,
-            )
-            .await;
+            place_text(page, (x - width / 2.0, y - 6.0), words, ink).await;
         }
 
         // The arrow leaves the right side of `Discovery` for the left side
         // of `First trial`, as the mockup draws it. The connector tool takes
         // `A` (`CHROME-292`). Each end stays clear of the label over its
         // shape, which would take the end.
-        let from = (DISCOVERY.centre.0 + w - 2.0, DISCOVERY.centre.1 - h / 2.0);
-        let to = (
-            FIRST_TRIAL.centre.0 - FIRST_TRIAL.size.0 * BOARD_SCALE / 2.0 + 4.0,
-            FIRST_TRIAL.centre.1,
-        );
+        let from = on_screen(page, (dx + dw - 3.0, dy + dh / 4.0)).await;
+        let (_, ey) = FIRST_TRIAL.centre();
+        let to = on_screen(page, (FIRST_TRIAL.corner.0 + 6.0, ey)).await;
+        let middle = on_screen(
+            page,
+            (
+                (dx + dw + FIRST_TRIAL.corner.0) / 2.0,
+                (dy + dh / 2.0 + ey) / 2.0,
+            ),
+        )
+        .await;
+        let before = strip(page, middle).await;
         drag_tool(page, "a", from, to).await;
         // Escape disarms the tool, so the clicks of the shots select.
-        press(page, &[ESCAPE]).await;
-
-        centre
+        clear(page).await;
+        let deadline = Instant::now() + STEP;
+        loop {
+            let after = strip(page, middle).await;
+            if after.iter().zip(&before).any(|(a, b)| !shows(*a, *b)) {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the Toile seed failed at the arrow: the board shows {after:?} at {middle:?}"
+            );
+            tokio::time::sleep(Duration::from_millis(150)).await;
+        }
     }
 
     /// Seeds what the mockup shows. The user opens a document of each kind
@@ -940,11 +1239,10 @@ pub(crate) mod tests {
                 .as_str()
                 .expect("the address of the document")
                 .to_owned();
-            let mut centre = (0.0, 0.0);
             match kind {
                 "prose" => seed_prose(page).await,
                 "trame" => seed_trame(page).await,
-                "toile" => centre = seed_toile(page).await,
+                "toile" => seed_toile(page).await,
                 _ => panic!("no application {kind}"),
             }
             invite(page, &c.names.bruno).await;
@@ -954,7 +1252,6 @@ pub(crate) mod tests {
                 kind,
                 url,
                 invite: invite_path,
-                centre,
             });
         }
         docs
@@ -1277,7 +1574,7 @@ pub(crate) mod tests {
                 }
                 "toile" => {
                     assert!(zoom_board(page).await, "the board at {BOARD_ZOOM}");
-                    select(page, "toile", true, 0, doc.centre).await;
+                    select(page, "toile", true, 0).await;
                     page.wait_announced("Rectangle").await;
                     page.focus_canvas().await;
                     chord(page, &[CONTROL], "a").await;
@@ -1345,7 +1642,7 @@ pub(crate) mod tests {
                     }
                     tokio::time::sleep(Duration::from_millis(1200)).await;
                     for (state, selected) in states(device, kind) {
-                        select(page, kind, selected, words, doc.centre).await;
+                        select(page, kind, selected, words).await;
                         let closest = open_over(page, state).await;
                         tokio::time::sleep(Duration::from_millis(700)).await;
                         let app = capture(&page.browser, None).await;
