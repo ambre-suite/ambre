@@ -637,7 +637,7 @@ impl ToolMachine {
     }
 
     /// Tell the select gestures whether this user keeps the snap on
-    /// (`TOILE-UI-554`).
+    /// (`TOILE-UI-434`).
     pub fn set_user_snap(&mut self, user_snap: super::grid::UserSnap) {
         self.select.user_snap = user_snap;
     }

@@ -44,7 +44,7 @@ pub fn StatusBar(
         ambre_chrome::commands::find(crate::ui::commands::COMMANDS, crate::ui::menu_bar::PRESENT);
     // The grid and the snap of this user, view state alone: each toggle
     // writes nothing (`CHROME-149`). The board keeps its own snap, which the
-    // panel writes (`CHROME-277`, `TOILE-UI-554`).
+    // panel writes (`CHROME-277`, `TOILE-UI-434`).
     let grid = on_command.map(|on_command| {
         view_toggle(
             crate::ui::menu_bar::GRID,

@@ -7249,7 +7249,7 @@ body {
 
 /* In a section, a swatch of the board keeps the 18 px square of the mockup:
    the box of an icon button that the pickers of a section take would
-   swell it (`CHROME-486`). The pressed one keeps its ring, not a border. */
+   swell it (`CHROME-366`). The pressed one keeps its ring, not a border. */
 .ambre-ctx-section-body .ambre-kit-control > .toile-swatches > .ambre-swatch {
     min-width: 0;
     width: 18px;

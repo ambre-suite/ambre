@@ -296,7 +296,7 @@ async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
     root.remove();
 }
 
-/// `CHROME-485`: the Grid row names the unit the board holds now. The panel
+/// `CHROME-365`: the Grid row names the unit the board holds now. The panel
 /// mounts before the first frame, and the frame then brings the unit.
 #[wasm_bindgen_test]
 async fn the_grid_row_names_the_unit_the_board_holds_now() {
@@ -334,7 +334,7 @@ async fn the_grid_row_names_the_unit_the_board_holds_now() {
     panel.remove();
 }
 
-/// `CHROME-486`: under the shell stylesheet, each swatch of the background
+/// `CHROME-366`: under the shell stylesheet, each swatch of the background
 /// and of the fill is the 18 px square of the mockup.
 #[wasm_bindgen_test]
 async fn the_board_swatches_keep_the_square_of_the_mockup() {
@@ -934,7 +934,7 @@ fn tool_palette_click_switches_active_tool() {
     root.remove();
 }
 
-/// `CHROME-484`: the Select and the Hand of the creation bar resolve to the
+/// `CHROME-364`: the Select and the Hand of the creation bar resolve to the
 /// outlined arrow and the outlined hand, as the mockup strokes them.
 #[wasm_bindgen_test]
 fn select_and_hand_draw_the_outlined_glyphs() {

@@ -279,7 +279,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     // them (`CHROME-334`). The snap is document state, so it lives here and
     // never in the status bar (`CHROME-163`, `TOILE-UI-429`).
     // The Grid row names the unit the board holds now: the first frame
-    // brings it after the mount, and a peer can rewrite it (`CHROME-485`).
+    // brings it after the mount, and a peer can rewrite it (`CHROME-365`).
     let unit = Memo::new(move |_| look.with(|l| l.unit));
     let board = move || {
         view! {
@@ -549,7 +549,7 @@ fn css_of(c: Rgba) -> String {
 
 /// The grid of this user, named by `unit`, the unit of the board: the dots,
 /// or none. A pick of the other choice runs the grid command of the status
-/// bar, so both controls show one state (`CHROME-334`, `CHROME-485`).
+/// bar, so both controls show one state (`CHROME-334`, `CHROME-365`).
 fn grid_select(
     look: RwSignal<crate::ui::grid::BoardLook>,
     on_command: Callback<StaticKey<Commands>>,

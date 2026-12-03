@@ -113,7 +113,7 @@ A thin band along the bottom edge. It is Toile's parameterization of the shared 
 | the label | the application name |
 | the count | the number of selected elements, absent on an empty selection (`TOILE-UI-053`) |
 | the bounds | the combined corner, then the width by the height, shown from one element up (`TOILE-UI-106`) |
-| the view toggles | the grid of this user, labelled `Grid` (`TOILE-UI-428`, `CHROME-272`), then the snap of this user, labelled `Snap` (`TOILE-UI-554`, `CHROME-277`) |
+| the view toggles | the grid of this user, labelled `Grid` (`TOILE-UI-428`, `CHROME-272`), then the snap of this user, labelled `Snap` (`TOILE-UI-434`, `CHROME-277`) |
 | the start of the presentation | a command of its own width, which the chrome mockup does not draw |
 | the zoom chip | the shared zoom model (`ambre-spec-zoom.md`), rendered by the chrome chip (`ambre-spec-chrome.md`, `CHROME-014`); its menu offers Fit to window and, while something is selected, the zoom to the selection (`CHROME-271`) |
 | the frame chip | the frame rate, expanding on click into the frame timings |

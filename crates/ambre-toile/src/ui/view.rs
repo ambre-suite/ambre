@@ -3002,7 +3002,7 @@ impl ToileView {
                 return;
             }
             // The snap of this user, view state alone (`CHROME-149`,
-            // `TOILE-UI-554`). The board keeps its own snap.
+            // `TOILE-UI-434`). The board keeps its own snap.
             mb::SNAP => {
                 self.user_snap = self.user_snap.toggled();
                 self.machine.set_user_snap(self.user_snap);

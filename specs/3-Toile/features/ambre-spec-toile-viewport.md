@@ -105,7 +105,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-426` | `POST` | On a snapping board, an arrow MUST move the selection to the next grid line on its axis, and `Shift` with an arrow by one unit. | this spec section 3; `TOILE-UI-025` | `ambre_toile::ui::view::view_tests::a_nudge_on_a_snapping_board_reaches_the_next_grid_line` -- through the key handler, against a real Logic state; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- from a line and from between two lines, on both axes | none | verified |
 | `TOILE-UI-428` | `FRAME` | The grid toggle of the status bar MUST write nothing; a hidden grid MUST paint the bare ground and hold back the snap for that user alone. | this spec section 3; `CHROME-149` | `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing; `ambre_toile::ui::render::tests::a_hidden_grid_paints_the_ground_and_no_dot`; `ambre_toile::ui::view::view_tests::a_nudge_on_a_snapping_board_reaches_the_next_grid_line` -- a hidden grid nudges free; `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_snap_show_their_state_and_act` -- wasm tier, the toggle shows its state and runs its command | none | verified |
-| `TOILE-UI-554` | `FRAME` | The snap toggle of the status bar MUST write nothing; turned off, it MUST hold back the snap of the board for that user alone. | this spec section 3; `CHROME-149`; `CHROME-277` | `ambre_toile::ui::view::view_tests::the_snap_toggle_holds_back_the_snap_for_this_user_alone` -- the toggle writes nothing, the board still snaps and this user lands free, then on the step again; `ambre_toile::ui::grid::tests::a_user_snap_off_holds_back_the_snap_of_the_board`; `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing | none | verified |
+| `TOILE-UI-434` | `FRAME` | The snap toggle of the status bar MUST write nothing; turned off, it MUST hold back the snap of the board for that user alone. | this spec section 3; `CHROME-149`; `CHROME-277` | `ambre_toile::ui::view::view_tests::the_snap_toggle_holds_back_the_snap_for_this_user_alone` -- the toggle writes nothing, the board still snaps and this user lands free, then on the step again; `ambre_toile::ui::grid::tests::a_user_snap_off_holds_back_the_snap_of_the_board`; `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing | none | verified |
 
 * **Budget.** the pan and zoom latency under 15 ms, a row of `ambre-spec-budgets.md section 2`. It
   is held by construction rather than by a bench: the camera is applied locally and the cull request
@@ -137,7 +137,7 @@ its bytes (`TOILE-265`, `TOILE-UI-430`).
 **Whether the grid shows** is view state of one user, held on the view and never written. A hidden
 grid holds back the snap, so no gesture lands on dots the user cannot see (`TOILE-UI-428`). Whether the
 snap applies to this user is view state too. The Snap toggle of the status bar turns it off for
-this user alone, and the board keeps its own snap (`TOILE-UI-554`).
+this user alone, and the board keeps its own snap (`TOILE-UI-434`).
 
 **The camera** (`ambre-toile`):
 
@@ -217,7 +217,7 @@ request carries a kind token the reply echoes, so a pending fit spends only its 
 | a canvas resize | keeps the centre and the zoom, and re-culls (`TOILE-UI-296`, `TOILE-UI-297`) |
 | a drag, a resize or an arrow on a snapping board | lands on the grid the board draws (`TOILE-UI-025`, `TOILE-UI-425`, `TOILE-UI-426`) |
 | the grid toggle of the status bar | shows or hides the grid for this user alone (`TOILE-UI-428`) |
-| the snap toggle of the status bar | holds back or lets the snap of the board apply for this user alone (`TOILE-UI-554`) |
+| the snap toggle of the status bar | holds back or lets the snap of the board apply for this user alone (`TOILE-UI-434`) |
 | the snap toggle of the board section of the panel | asks every peer's gestures to land on the grid (`TOILE-UI-429`) |
 
 **How a gesture lands.** The snap step is the step the grid draws at the current zoom. The dots a

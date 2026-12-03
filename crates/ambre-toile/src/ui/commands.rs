@@ -289,7 +289,7 @@ mod tests {
         );
     }
 
-    /// `CHROME-484`: Select and Hand declare the outlined arrow and the
+    /// `CHROME-364`: Select and Hand declare the outlined arrow and the
     /// outlined hand, as the mockup strokes every glyph of the bar.
     #[test]
     fn select_and_hand_declare_the_outlined_glyphs_of_the_mockup() {

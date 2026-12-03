@@ -207,7 +207,7 @@ pub struct Ground {
 /// free. It is the step the grid draws at `zoom`, so the dots a user sees
 /// are the points a gesture lands on (`TOILE-UI-025`). The board must ask
 /// for the snap, and this user must show the grid and keep the snap on
-/// (`TOILE-UI-554`).
+/// (`TOILE-UI-434`).
 #[must_use]
 pub fn snap_step(
     snap: crate::message::GridSnap,
@@ -616,7 +616,7 @@ mod tests {
         }
     }
 
-    /// `TOILE-UI-554`: a user who turns the snap off lands free on a board
+    /// `TOILE-UI-434`: a user who turns the snap off lands free on a board
     /// that snaps. Turned back on, the gesture lands on the drawn step.
     #[test]
     fn a_user_snap_off_holds_back_the_snap_of_the_board() {

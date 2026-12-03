@@ -200,7 +200,7 @@ command palette lists every one of them (`CHROME-008`).
 |---|---|
 | undo, redo, find, the command palette | the Ambre menu (`TOILE-UI-124`) |
 | importing a file, the two saves to an `.ambre` file, the five exports | the Ambre menu, the saves before the exports (`TOILE-UI-418`, `features/ambre-spec-toile-import-export.md section 4`) |
-| the five zoom actions, the start of the presentation, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-087`, `TOILE-UI-428`, `TOILE-UI-554`) |
+| the five zoom actions, the start of the presentation, the grid and the snap of this user | the status bar (`TOILE-UI-123`, `TOILE-UI-087`, `TOILE-UI-428`, `TOILE-UI-434`) |
 | the pointer mode | the avatar menu: a preference of the person, kept on the device |
 | group and ungroup, the z-order, the lock, the alignments, the distributions, the links, the comments, the deck | the context panel (`TOILE-UI-125`, `TOILE-UI-355`, `TOILE-UI-417`) |
 | embedding a web page or a document | the creation bar |

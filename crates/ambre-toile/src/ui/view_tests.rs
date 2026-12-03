@@ -3424,7 +3424,7 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     assert_eq!(free.x, fine.x + 1.0);
 }
 
-/// `TOILE-UI-554`, `CHROME-277`: the Snap toggle of the status bar turns
+/// `TOILE-UI-434`, `CHROME-277`: the Snap toggle of the status bar turns
 /// the snap off for this user and writes nothing; the board still snaps.
 /// A second press turns it back on.
 #[test]
