@@ -19,6 +19,8 @@ pub mod failure;
 pub mod interop;
 mod keybinding;
 mod mode;
+/// The options an export asks before it writes its file (`CHROME-303`).
+pub mod options;
 
 pub use keybinding::{FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys};
 pub use mode::{ClipboardWrite, PasteForm, SelectionMode};

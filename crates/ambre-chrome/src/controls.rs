@@ -96,6 +96,13 @@ impl Axis for ChoiceRow {
 /// The arrows wrap in an open list: past the last choice comes the first.
 impl Circular for ChoiceRow {}
 
+/// The rows of a list of choices count the choices of one question of an
+/// options dialog, in their order (`CHROME-454`).
+impl ambre_core::index::MeasuresAs<ambre_commands::options::Choices> for ChoiceRow {}
+
+/// A row and a choice start at the first choice of the question.
+impl ambre_core::index::MapsTo<ambre_commands::options::Choices> for ChoiceRow {}
+
 /// One choice a [`Select`] or a [`SegmentBar`] shows: a label, and an icon
 /// a segment shows in place of its label.
 #[derive(Clone)]

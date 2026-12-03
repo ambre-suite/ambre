@@ -375,11 +375,13 @@ impl TrameState {
             row_heights: &self.row_heights,
             hidden_rows: &hidden_rows,
         };
-        // The override of the gesture, or the format the sheet stores
-        // (`TRAME-IO-022`). Neither is written anywhere (`TRAME-IO-031`).
-        let setup = options
-            .page
-            .map_or_else(|| self.page_setup(&self.active_sheet), PageSetup::printable);
+        // The format the sheet stores, each field the gesture overrides in
+        // its place (`TRAME-IO-022`, `TRAME-IO-100`). Neither is written
+        // anywhere (`TRAME-IO-031`).
+        let setup = self
+            .page_setup(&self.active_sheet)
+            .patched(options.page)
+            .printable();
         let paper = setup.sheet();
         let Pagination { zoom, pages } = paginate(range, &axes, PrintArea::of(setup), options);
         let total = Count::<Steps>::of(pages.len());
@@ -563,6 +565,7 @@ pub(super) fn pdf_written(
 #[cfg(not(target_arch = "wasm32"))]
 mod tests {
     use super::*;
+    use crate::message::PageSetupPatch;
     use ambre_convert::Converter;
     use ambre_core::index::Len;
     use ambre_draw::list::DrawOp as Op;
@@ -618,7 +621,7 @@ mod tests {
             range: PrintRange::UsedRange,
             fit,
             title_row,
-            page: None,
+            page: PageSetupPatch::default(),
         }
     }
 
@@ -1243,7 +1246,7 @@ mod tests {
     // -- The stored page setup (`TRAME-IO-022`, `TRAME-IO-031`,
     // `TRAME-IO-084` to `TRAME-IO-087`).
 
-    use crate::message::{PageMargins, PageOrientation, PageSetupPatch, PaperSize};
+    use crate::message::{PageMargins, PageOrientation, PaperSize};
 
     /// The size of each page of `file` in points, read from its `MediaBox`.
     /// The parser of the extractor reads it, and shares no code with the writer.
@@ -1366,6 +1369,29 @@ mod tests {
         assert_eq!(bob.page_setup(&two), PageSetup::default());
     }
 
+    /// `TRAME-IO-100`: the sheet stores A3, and an export that overrides
+    /// the orientation alone prints A3 landscape. The paper it left unset
+    /// comes from the stored setup, and the stored setup stays portrait.
+    #[test]
+    fn an_override_of_one_field_keeps_the_stored_others() {
+        let mut state = sheet(1, 12, |_, c| format!("c{c}"));
+        let _ = set_page(&mut state, paper(PaperSize::A3));
+        let landscape = PdfExport {
+            page: orientation(PageOrientation::Landscape),
+            ..options(PrintFit::ActualSize, TitleRow::Off)
+        };
+        let (_, file) = export(&mut state, &mut shipped_font_context(), landscape);
+        let sizes = page_sizes(&file);
+        assert!(!sizes.is_empty());
+        assert!(
+            sizes.iter().all(|s| is_size(*s, 1190.6, 841.9)),
+            "{sizes:?}"
+        );
+        let stored = state.page_setup(&state.active_sheet.clone());
+        assert_eq!(stored.paper, PaperSize::A3);
+        assert_eq!(stored.orientation, PageOrientation::Portrait);
+    }
+
     /// `TRAME-IO-031`: an export with a one-off landscape override prints
     /// landscape, answers no delta, leaves the oplog as it was and the stored
     /// setup portrait.
@@ -1374,10 +1400,10 @@ mod tests {
         let mut state = sheet(1, 12, |_, c| format!("c{c}"));
         let before = state.doc.oplog_vv();
         let landscape = PdfExport {
-            page: Some(PageSetup {
-                orientation: PageOrientation::Landscape,
-                ..PageSetup::default()
-            }),
+            page: PageSetupPatch {
+                orientation: Some(PageOrientation::Landscape),
+                ..PageSetupPatch::default()
+            },
             ..options(PrintFit::ActualSize, TitleRow::Off)
         };
         let (outcomes, file) = export(&mut state, &mut shipped_font_context(), landscape);

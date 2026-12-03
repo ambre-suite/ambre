@@ -2332,3 +2332,25 @@ async fn a_phone_shows_no_formula_bar() {
         frame.remove();
     }
 }
+
+/// `CHROME-303`: each row of Export whose label ends on an ellipsis asks its
+/// options in the shell's dialog first, and no other row does.
+#[wasm_bindgen_test]
+fn each_export_row_with_an_ellipsis_asks_its_options_first() {
+    use ambre_chrome::{CommandHandler, ShellAction};
+    let handler = ambre_trame::chrome::TrameHandler {
+        find: RwSignal::new(None),
+        filter_popover: RwSignal::new(None),
+        filter_values: RwSignal::new(Vec::new()),
+        style: ambre_trame::chrome::StyleState::new(),
+        anchor: RwSignal::new(None),
+        view_cmd: RwSignal::new(None),
+    };
+    for row in ambre_trame::ui::commands::FILE_MENU.exports {
+        let asks = matches!(
+            handler.on_command(row.command).as_slice(),
+            [ShellAction::AskOptions(_)]
+        );
+        assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
+    }
+}

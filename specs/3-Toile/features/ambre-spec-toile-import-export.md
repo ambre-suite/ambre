@@ -84,6 +84,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-024` | `FRAME` | An export MUST NOT change the board: it MUST emit no CRDT delta. | this spec section 3 | `ambre_toile::logic::state::export::tests::exporting_twice_yields_the_same_bytes_and_changes_nothing` -- every export in that module reads the empty update on its way through; `::a_media_request_writes_nothing`; `ambre_toile::logic::state::export::showcase_tests::a_showcase_page_reaches_the_download_path_alone` -- a showcase page writes no delta, and the board reads the same after it; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the PNG export sends nothing to Sync | none | verified |
 | `TOILE-IO-097` | `FRAME` | A PNG export MUST NOT block the visible frame. | this spec section 3; `ambre-spec-budgets.md section 2` | structural -- the UI thread sends the command and hands the answered bytes to the download path, as for the SVG export (`TOILE-IO-085`), and draws no pixel of the image; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the raster runs on the converter thread, and the UI thread receives the file alone | none | verified |
 | `TOILE-IO-192` | `POST` | A user MUST be able to take the whole board, or one frame, out as a PNG image. | this spec section 4 | `ambre_toile::ui::menu_bar::tests::the_ambre_menu_offers_the_board_as_png` -- the entry of the Ambre menu and the board command it sends; `ambre_toile::ui::menu::tests::a_lone_frame_offers_its_png_and_nothing_else_does` -- the frame's own entry; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the command routed to a live board answers `board.png` | none | verified |
+| `TOILE-IO-199` | `POST` | The options dialog of the PNG export MUST offer the whole board first, then the frame selected alone. | this spec section 4; `TOILE-IO-192`; `CHROME-303` | `ambre_toile::ui::menu_bar::tests::the_png_options_offer_the_board_then_the_frame` -- the two choices in order, the board sends the board export and the frame takes the path it is given | none | verified |
+| `TOILE-IO-200` | `POST` | The frame choice of the PNG export MUST take the frame out through the path of the frame's own entry. | this spec section 4; `TOILE-IO-189`; `TOILE-IO-199` | `ambre_toile::tests::chrome_keys::each_export_row_with_an_ellipsis_asks_its_options_first` -- wasm tier, the frame choice sends nothing and hands the view the id of the frame's own entry | none | verified |
 | `TOILE-IO-185` | `FAIL` | A raster request past the edge bound, with an empty edge, or of other than one page MUST be refused before any pixel is allocated. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::png::tests::a_size_past_the_bound_or_a_document_not_of_one_page_is_refused` | none | verified |
 | `TOILE-IO-186` | `POST` | An image MUST show its region at two pixels per board unit, the region's corners on the image's corners. | this spec section 3 | `ambre_toile::logic::interop::png_export::tests::a_region_rasterizes_at_twice_its_size_corner_to_corner` | none | verified |
 | `TOILE-IO-187` | `POST` | A region whose image would pass the edge bound MUST be scaled down until its longest edge meets the bound, keeping its aspect. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::interop::png_export::tests::a_large_region_is_scaled_down_to_the_bound` | none | verified |
@@ -135,7 +137,7 @@ status values are normative in `ambre-spec-template.md`.
   the pixels an import produces reach the relay as ciphertext alone
   (`features/ambre-spec-toile-media.md section 1`, `TOILE-IO-013`). The showcase bundle is the one
   deliberate exit from the zero-knowledge boundary (`ZK-037`), and `TOILE-IO-096` makes it say so.
-* **Verification.** 76 `verified`. What holds carries a test of its own: the drop point, the
+* **Verification.** 78 `verified`. What holds carries a test of its own: the drop point, the
   reader's structure, the writer's own and the report. So do the sliced apply on a populated board
   and the two foreign boards, each read from an authored fixture. The browser tier drives the glue
   underneath: a drop, a picked file and a download. No browser opens a showcase page in CI.
@@ -375,7 +377,9 @@ board grid is dropped, and pictures come at the resolution the board holds (`TOI
 | the File menu's save entry | the whole board leaves as a native `.ambre` file, on the same answer path, and the entry's own label says the file is not encrypted (`ambre-spec-docfile.md`, `DOCFILE-001`, `DOCFILE-009`) |
 | the File menu's SVG export entry | the Logic thread serializes the board and answers with the bytes (`TOILE-IO-021`) |
 | the File menu's showcase entry | the Logic thread writes the page and answers with the bytes. The entry sits in a group of its own, and its label says the page is not encrypted and readable by anyone (`TOILE-IO-018`, `TOILE-IO-096`) |
-| the File menu's PNG export entry | the Logic thread records the whole board as one page, and the converter thread answers the image (`TOILE-IO-192`, `TOILE-IO-017`) |
+| `PNG image (.png)...`, in the Export submenu | the options dialog asks for the whole board or the frame selected alone (`TOILE-IO-199`, `CHROME-303`) |
+| Export, the whole board chosen | the Logic thread records the whole board as one page, and the converter thread answers the image (`TOILE-IO-192`, `TOILE-IO-017`) |
+| Export, the frame chosen | the view takes the frame out as the frame's own entry does, and sends nothing when the selection is no lone frame (`TOILE-IO-189`) |
 | the context menu of a frame selected alone | its PNG export entry takes the frame out as an image of itself (`TOILE-IO-192`, `TOILE-IO-188`) |
 | the File menu's PDF export entry | the deck leaves as a page per slide, on the same answer path (`features/ambre-spec-toile-pdf-export.md`, `TOILE-IO-029`) |
 | the answer | the UI thread hands the bytes to the browser, and no board state changes (`TOILE-IO-085`, `TOILE-IO-024`) |
@@ -486,6 +490,9 @@ view past its own gate.
 * **An encoded picture draws nothing on the PNG page.** A page of Toile carries decoded thumbnails
   alone, so the PDF module links no JPEG decoder for the raster. A page that recorded an encoded
   picture, as a Prose page does, would leave its box empty. No Prose or Trame PNG export exists.
+* **The frame choice of the PNG dialog shows for every selection.** The shell does not know the
+  selection, so the dialog offers the frame even when no lone frame is selected. Export then sends
+  nothing and says nothing (`TOILE-IO-200`).
 * **The PNG export has no browser test.** The routing, the raster and the pixels are host tests, and
   the download path is the SVG export's (`TOILE-IO-085`). No belt test drives the entry in the served
   build.

@@ -128,6 +128,22 @@ impl CommandHandler for ToileHandler {
                     ShellAction::RefreshDocuments,
                 ];
             }
+            // The rows ask their options first (`CHROME-303`).
+            crate::ui::menu_bar::EXPORT_PDF => {
+                return vec![ShellAction::AskOptions(crate::ui::menu_bar::pdf_options())];
+            }
+            crate::ui::menu_bar::EXPORT_PNG => {
+                // The view resolves the frame against its selection, as the
+                // frame's own entry does (`TOILE-IO-200`).
+                let menu_cmd = self.menu_cmd;
+                let frame: Box<dyn Fn() -> Option<ToileCommand>> = Box::new(move || {
+                    menu_cmd.set(Some(crate::ui::menu::EXPORT_FRAME_PNG));
+                    None
+                });
+                return vec![ShellAction::AskOptions(crate::ui::menu_bar::png_options(
+                    frame,
+                ))];
+            }
             _ => self.menu_cmd.set(Some(id)),
         }
         Vec::new()

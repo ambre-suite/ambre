@@ -43,3 +43,18 @@ fn the_fit_chord_reaches_the_view() {
     assert!(h.on_command(FIT_WINDOW).is_empty());
     assert_eq!(h.format.get_untracked(), Some(FIT_WINDOW));
 }
+
+/// `CHROME-303`: each row of Export whose label ends on an ellipsis asks its
+/// options in the shell's dialog first, and no other row does.
+#[wasm_bindgen_test]
+fn each_export_row_with_an_ellipsis_asks_its_options_first() {
+    use ambre_chrome::ShellAction;
+    let h = handler();
+    for row in ambre_prose::commands::FILE_MENU.exports {
+        let asks = matches!(
+            h.on_command(row.command).as_slice(),
+            [ShellAction::AskOptions(_)]
+        );
+        assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
+    }
+}

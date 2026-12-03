@@ -42,3 +42,35 @@ fn the_fit_chord_runs_on_the_board_and_yields_to_a_text_field() {
     ));
     assert_eq!(h.menu_cmd.get_untracked(), None);
 }
+
+/// `CHROME-303`: each row of Export whose label ends on an ellipsis asks its
+/// options in the shell's dialog first, and no other row does. The frame
+/// choice of the PNG export takes the path of the frame's own entry
+/// (`TOILE-IO-200`).
+#[wasm_bindgen_test]
+fn each_export_row_with_an_ellipsis_asks_its_options_first() {
+    use ambre_chrome::ShellAction;
+    use ambre_chrome::commands::options::Answers;
+    use ambre_core::index::Pos;
+    let h = handler();
+    for row in ambre_toile::ui::commands::FILE_MENU.exports {
+        let actions = h.on_command(row.command);
+        let asks = matches!(actions.as_slice(), [ShellAction::AskOptions(_)]);
+        assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
+    }
+    let actions = h.on_command(ambre_toile::ui::menu_bar::EXPORT_PNG);
+    assert!(matches!(actions.as_slice(), [ShellAction::AskOptions(_)]));
+    for action in actions {
+        let ShellAction::AskOptions(png) = action else {
+            continue;
+        };
+        h.menu_cmd.set(None);
+        let mut answers = Answers::first(&png.questions);
+        answers.set(Pos::ZERO, Pos::new(1));
+        assert!((png.build)(&answers).is_none(), "the view sends the frame");
+        assert_eq!(
+            h.menu_cmd.get_untracked(),
+            Some(ambre_toile::ui::menu::EXPORT_FRAME_PNG)
+        );
+    }
+}

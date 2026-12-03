@@ -36,6 +36,7 @@ paginated document adds is the layout it must not compute twice.
 | `PROSE-IO-038` | `POST` | An export MUST write the document as it stood when the export began; an edit made while it runs MUST NOT reach the file in part. | this spec section 3 | `ambre_prose::logic::print::tests::an_edit_during_an_export_does_not_reach_the_file` -- a text typed after the first slice lands in the document and is absent from the file, which holds every paragraph of the document as it stood | none | verified |
 | `PROSE-IO-039` | `FRAME` | An export MUST NOT change what the screen shows: not the page the reader is on, not the layout, and not the selection. | derived | structural -- the export prints from a `ProseUiState` of its own, so the view's selection and page are out of its reach; `ambre_prose::logic::print::tests::an_export_lays_nothing_out_again_and_leaves_the_view_alone` -- the Logic thread has no new layout to hand the view after the export, and holds the same runs | none | verified |
 | `PROSE-IO-104` | `POST` | A PDF export taken one slice per pass MUST write the file that the same export taken whole writes. | this spec section 3; `PDF-011`; `PROSE-IO-100` | `ambre_prose::logic::print::tests::an_export_in_slices_writes_the_file_a_whole_export_writes` -- the same bytes taken in slices, taken whole, and landed whole one slice into a page far from the view | none | verified |
+| `PROSE-IO-130` | `POST` | The options dialog of the PDF export MUST offer the language of the file: the language of the document first, then English and French. | this spec section 4; `PROSE-IO-032`; `CHROME-303` | `ambre_prose::commands::tests::the_pdf_options_offer_the_language_and_send_it` -- the three choices in order, the first sends a request that names no language, and English and French each reach the request | none | verified |
 
 * **Budget.** the PDF export of a hundred pages, without and with pictures, one row of
   `ambre-spec-budgets.md section 1`, measured by no bench. One slice of the walk is the row
@@ -44,7 +45,7 @@ paginated document adds is the layout it must not compute twice.
 * **Boundary.** the finished file reaches the browser and nothing else, on the shared export path
   (`ambre-spec-pdf-export.md`, `PDF-017`, `PDF-015`). A link a reader may not open is no link in the
   file (`PROSE-UI-153`).
-* **Verification.** 10 `verified`. The shared rules and their coverage are
+* **Verification.** 11 `verified`. The shared rules and their coverage are
   `ambre-spec-pdf-export.md`; what is counted here is the pagination, the links, the language and
   the export's own run. `PROSE-IO-037` and `PROSE-IO-039` lean on a structure as much as on a test.
   No reading of the file tells a second pagination that agrees from the first.
@@ -148,7 +149,8 @@ The resolution is `ambre_client_core::locale::resolve`, which every consumer of 
 
 | Trigger | What happens |
 |---|---|
-| `Export to PDF (.pdf)`, in the File group | the Logic thread waits on the PDF module, then walks the pages, one slice per pass (`PROSE-IO-033`) |
+| `PDF (.pdf)...`, in the Export submenu, or `Export to PDF (.pdf)` in the palette | the options dialog asks the language of the file (`PROSE-IO-130`, `CHROME-303`) |
+| Export, in the options dialog | the Logic thread waits on the PDF module, then walks the pages, one slice per pass (`PROSE-IO-033`) |
 | the answer | the view hands the bytes to the browser; the document does not change (`PDF-015`) |
 | the report | the pictures whose bytes did not come back |
 
@@ -167,8 +169,8 @@ The resolution is `ambre_client_core::locale::resolve`, which every consumer of 
 The shared gaps -- lazy loading unbuilt, no benchmark of a whole export -- are in
 `ambre-spec-pdf-export.md section 6`. Prose's own:
 
-* **The export asks nothing.** The File entry exports with the document's language. No dialog
-  collects a language, a page range or a paper size; the persisted page setup is its own Story.
+* **The export asks for the language alone.** No dialog collects a page range or a paper size; the
+  persisted page setup is its own Story.
 * **A file without the review has no design.** The page carries the suggestions as the screen marks
   them. Leaving them out takes a layout of its own, which `PROSE-IO-037` refuses, so no rule covers
   it.

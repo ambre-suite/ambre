@@ -914,6 +914,82 @@ pub fn bind_keys(keymap: &mut Keymap) {
     }
 }
 
+/// The language a PDF export declares, as its options dialog offers it
+/// (`PROSE-IO-130`). The document's own comes first: it is the file the
+/// export writes when the person changes nothing (`PROSE-IO-032`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PdfLanguage {
+    /// The request names none, so the file takes the document's own.
+    Document,
+    English,
+    French,
+}
+
+impl PdfLanguage {
+    /// The locale the request carries. A tag that does not parse names
+    /// none, so the file falls back to the document's own.
+    #[must_use]
+    pub fn locale(self) -> ambre_client_core::DocumentLocale {
+        ambre_client_core::DocumentLocale::parse(match self {
+            Self::Document => return ambre_client_core::DocumentLocale::NONE,
+            Self::English => "en",
+            Self::French => "fr",
+        })
+        .unwrap_or(ambre_client_core::DocumentLocale::NONE)
+    }
+}
+
+/// The languages the options dialog of the PDF export offers, in order.
+pub const PDF_LANGUAGES: &[ambre_commands::options::Choice<PdfLanguage>] = &[
+    ambre_commands::options::Choice {
+        value: PdfLanguage::Document,
+        words: ambre_commands::words!("The language of the document", "La langue du document"),
+    },
+    ambre_commands::options::Choice {
+        value: PdfLanguage::English,
+        words: ambre_commands::words!("English", "Anglais"),
+    },
+    ambre_commands::options::Choice {
+        value: PdfLanguage::French,
+        words: ambre_commands::words!("French", "Fran\u{e7}ais"),
+    },
+];
+
+/// What the row `PDF (.pdf)...` asks before it writes the file
+/// (`CHROME-303`, `PROSE-IO-130`): the language the file declares. The pages
+/// are the ones the screen shows, so no question changes them
+/// (`PROSE-IO-037`).
+#[must_use]
+pub fn pdf_options() -> ambre_commands::options::OptionsAsk<crate::message::ProseCommand> {
+    use ambre_commands::options::{Choice, OptionsAsk, Question, Questions};
+    OptionsAsk {
+        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        notes: vec![ambre_commands::words!(
+            "The file holds the pages the screen shows, on the paper of the document.",
+            "Le fichier contient les pages que l'\u{e9}cran montre, sur le papier du document."
+        )],
+        questions: [Question::of(
+            ambre_commands::words!("Language of the file", "Langue du fichier"),
+            PDF_LANGUAGES,
+        )]
+        .into_iter()
+        .collect(),
+        build: Box::new(|answers| {
+            let language = Choice::chosen(
+                PDF_LANGUAGES,
+                answers.pick(ambre_core::index::Pos::<Questions>::ZERO),
+            )?;
+            Some(crate::message::ProseCommand::Interop(
+                ambre_bus::interop::InteropRequest::Export(crate::message::ExportFormat::Pdf(
+                    crate::message::PdfExport {
+                        language: language.locale(),
+                    },
+                )),
+            ))
+        }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -942,6 +1018,50 @@ mod tests {
         let row = ambre_commands::find(COMMANDS, FIT_WINDOW).map(Command::chord);
         assert_eq!(row, Some(Some(fit)));
         assert_eq!(fit.to_string(), "Ctrl+Alt+0");
+    }
+
+    /// `PROSE-IO-130`: the row `PDF (.pdf)...` asks the
+    /// language of the file, the document's own first, and each choice
+    /// reaches the request.
+    #[test]
+    fn the_pdf_options_offer_the_language_and_send_it() {
+        use crate::message::{ExportFormat, PdfExport, ProseCommand};
+        use ambre_bus::interop::InteropRequest;
+        use ambre_commands::options::Answers;
+        use ambre_core::index::Pos;
+        let ask = pdf_options();
+        assert_eq!(ask.questions.len().get(), 1);
+        let labels: Vec<&str> = ask
+            .questions
+            .iter()
+            .flat_map(|q| q.choices.iter().map(|w| w.en))
+            .collect();
+        assert_eq!(
+            labels,
+            ["The language of the document", "English", "French"]
+        );
+        let language = |command: Option<ProseCommand>| match command {
+            Some(ProseCommand::Interop(InteropRequest::Export(ExportFormat::Pdf(PdfExport {
+                language,
+            })))) => Some(language),
+            _ => None,
+        };
+        // Changing nothing names no language: the file takes the document's.
+        assert_eq!(
+            language(ask.default_command()),
+            Some(ambre_client_core::DocumentLocale::NONE)
+        );
+        let mut answers = Answers::first(&ask.questions);
+        answers.set(Pos::ZERO, Pos::new(2));
+        assert_eq!(
+            language((ask.build)(&answers)),
+            ambre_client_core::DocumentLocale::parse("fr").ok()
+        );
+        answers.set(Pos::ZERO, Pos::new(1));
+        assert_eq!(
+            language((ask.build)(&answers)),
+            ambre_client_core::DocumentLocale::parse("en").ok()
+        );
     }
 
     /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file
