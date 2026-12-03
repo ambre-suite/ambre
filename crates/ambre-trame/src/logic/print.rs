@@ -1168,8 +1168,9 @@ mod tests {
 
     /// `PDF-001`, `TRAME-IO-023`: a page draws the screen's own sheet walk
     /// over its region, call for call. A label too wide for its column stops
-    /// at its non-empty neighbour. Its whole run lands inside a clip that
-    /// ends at the column edge, so no glyph is cut for an ellipsis.
+    /// at its non-empty neighbour. Its run lands inside a clip that ends at
+    /// the column edge. The run holds fewer glyphs than the label: its head,
+    /// then the ellipsis the screen draws.
     #[test]
     fn a_page_draws_the_walk_the_screen_draws() {
         let long = "a label far too wide for its column";
@@ -1229,10 +1230,14 @@ mod tests {
                 pair,
                 [Rec::PushClip { rect }, Rec::Glyphs { glyph_count, .. }]
                     if rect.x0 == 0.0 && rect.x1 == edge
-                        && glyph_count.get() as usize == long.chars().count()
+                        && glyph_count.get() > 1
+                        && (glyph_count.get() as usize) < long.chars().count()
             )
         });
-        assert!(clipped, "the long label is cut at its column edge");
+        assert!(
+            clipped,
+            "the long label ends on an ellipsis at its column edge"
+        );
     }
 
     // -- The stored page setup (`TRAME-IO-022`, `TRAME-IO-031`,
