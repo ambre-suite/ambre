@@ -109,15 +109,21 @@ pub fn landing_view(
     } = signals;
 
     // New document (`ambre-spec-launcher.md`): the app-agnostic type picker hands
-    // us the chosen `DocType`. Generate the id client-side (UUID v7). The server
-    // row is created lazily on the first edit, so no request here and no name
-    // prompt (the clean default is unnamed). Same-kind creates swap in place
-    // (keeping the Sync worker), a cross-kind create hard-reloads to re-boot the
-    // right `AppView` -- both handled by `open_document`/`route::needs_reload`.
+    // us the chosen `DocType`. The Logic thread mints the id and stores the
+    // first state, and the page opens the document once the store holds it
+    // (`BUS-047`). The server row is created lazily on the first send, and no
+    // name is asked (the clean default is unnamed). Same-kind creates swap in
+    // place (keeping the Sync worker), a cross-kind create hard-reloads to
+    // re-boot the right `AppView` -- both handled by
+    // `open_document`/`route::needs_reload`.
     let on_pick = {
         let navigate = use_navigate();
+        let to_logic = to_logic.clone();
         Callback::new(move |doc_type: DocType| {
-            open_document(&navigate, doc_type, Id::<Document>::mint(), booted);
+            let navigate = navigate.clone();
+            crate::creating::ask(&to_logic, toasts, doc_type, move |doc_type, document_id| {
+                open_document(&navigate, doc_type, document_id, booted);
+            });
         })
     };
 

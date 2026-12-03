@@ -47,6 +47,17 @@ pub enum StoreRoom {
     Full,
 }
 
+/// Whether every write the local store took for a document landed in the
+/// browser store, up to a [`LogicCommand::Stored`] answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StoreOutcome {
+    /// Every write landed.
+    Landed,
+    /// A write did not land: its seal failed, the browser refused it, or the
+    /// store never opened.
+    Lost,
+}
+
 /// Message sent from the UI Thread to the Logic thread.
 ///
 /// - [`App`](LogicCommand::App) (**P2**): user edits / viewport requests, < 50 ms
@@ -129,6 +140,14 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
         room: StoreRoom,
     },
 
+    /// Whether every write the Logic thread queued for `document_id` before
+    /// its acknowledgement request landed in the local store (`BUS-048`).
+    /// Local-only, from the Main thread.
+    Stored {
+        document_id: Id<Document>,
+        outcome: StoreOutcome,
+    },
+
     // -- P3 -- Service plane (relayed request/response) -------------------------
     /// A [`RestCommand`] service operation. The Logic dispatcher applies any
     /// state hook (for example `Logout` clears the document registry) and forwards it
@@ -150,6 +169,13 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
         /// on its first modification.
         doc_type: DocType,
     },
+
+    /// Create a document of `doc_type`: the launcher's create path. The Logic
+    /// thread mints the id, writes the first state of the document, and
+    /// answers [`UiEvent::Created`](crate::UiEvent::Created) once the local
+    /// store holds it (`BUS-047`). The relay row stays lazy, so a create
+    /// works offline.
+    CreateDocument { doc_type: DocType },
 
     /// Pin the inviter that the invite link of `document_id` names
     /// (`ambre-spec-membership.md`, `SYNC-205`). Sent before the open the
@@ -332,6 +358,13 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
             Self::LocalStoreFull { document_id, room } => {
                 LogicCommand::LocalStoreFull { document_id, room }
             }
+            Self::Stored {
+                document_id,
+                outcome,
+            } => LogicCommand::Stored {
+                document_id,
+                outcome,
+            },
             Self::Rest { id, cmd } => LogicCommand::Rest { id, cmd },
             Self::OpenDocument {
                 document_id,
@@ -340,6 +373,7 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
                 document_id,
                 doc_type,
             },
+            Self::CreateDocument { doc_type } => LogicCommand::CreateDocument { doc_type },
             Self::PinInviter {
                 document_id,
                 inviter,

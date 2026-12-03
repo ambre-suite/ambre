@@ -159,14 +159,24 @@ impl PersistLink {
             // A store that never opens holds no copy: each reopen waiting on
             // one is answered empty, and fetches from the relay (`RESID-012`).
             for (document_id, write) in self.waiting.drain(..) {
-                if let PersistWrite::ReadBack { doc_type } = write {
-                    self.to_logic.send(LogicCommand::RestoreLocalSnapshot {
-                        document_id,
-                        doc_type,
-                        snapshot: None,
-                        deltas: Vec::new(),
-                        sessions: Vec::new(),
-                    });
+                match write {
+                    PersistWrite::ReadBack { doc_type } => {
+                        self.to_logic.send(LogicCommand::RestoreLocalSnapshot {
+                            document_id,
+                            doc_type,
+                            snapshot: None,
+                            deltas: Vec::new(),
+                            sessions: Vec::new(),
+                        });
+                    }
+                    // No write landed: the create opens nothing (`BUS-048`).
+                    PersistWrite::Ack => {
+                        self.to_logic.send(LogicCommand::Stored {
+                            document_id,
+                            outcome: ambre_bus::StoreOutcome::Lost,
+                        });
+                    }
+                    _ => {}
                 }
             }
         }

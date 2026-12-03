@@ -102,6 +102,12 @@ struct Inner {
     /// What reloads the page. A test takes the reload without leaving the
     /// page.
     reloads: Cell<fn()>,
+    /// The documents whose answer waits for the writes in flight
+    /// (`BUS-048`).
+    acks: RefCell<Vec<Id<Document>>>,
+    /// The documents a write of which did not land since their last answer:
+    /// its seal failed, or the browser refused it (`BUS-048`).
+    lost: RefCell<std::collections::HashSet<Id<Document>>>,
 }
 
 /// How many writes of the local store the browser has not finished.
@@ -150,6 +156,8 @@ impl LocalStore {
                 in_flight: Cell::new(Count::new(0)),
                 reload: Cell::new(ReloadOnIdle::No),
                 reloads: Cell::new(crate::platform::reload),
+                acks: RefCell::new(Vec::new()),
+                lost: RefCell::new(std::collections::HashSet::new()),
             }),
         }
     }
@@ -195,6 +203,7 @@ impl LocalStore {
             .seal(RowPlace::Document(id), plaintext, move |sealed| {
                 if sealed.is_none() {
                     tracing::warn!("Persistence: no session seals the copy, the write is dropped");
+                    this.inner.lost.borrow_mut().insert(id);
                 }
                 this.inner.queue.borrow_mut().sealed(ticket, sealed);
                 this.flush();
@@ -261,6 +270,12 @@ impl LocalStore {
             PersistWrite::Reload => {
                 self.inner.reload.set(ReloadOnIdle::Pending);
                 self.reload_if_idle();
+            }
+            // Every write queued before it already left for the browser:
+            // the answer waits until none is in flight (`BUS-048`).
+            PersistWrite::Ack => {
+                self.inner.acks.borrow_mut().push(id);
+                self.answer_if_idle();
             }
             // The copy leaves whole, with what the quota held back of it
             // (`SYNC-233`).
@@ -375,9 +390,13 @@ impl LocalStore {
             match stored {
                 Ok(Stored::Quota) => this.refused(id, write, attempt),
                 Ok(Stored::Done) if attempt == Attempt::Held => this.resumed(id),
-                _ => {}
+                Ok(Stored::Done) => {}
+                Ok(Stored::Failed) | Err(_) => {
+                    this.inner.lost.borrow_mut().insert(id);
+                }
             }
             this.reload_if_idle();
+            this.answer_if_idle();
         });
     }
 
@@ -388,6 +407,26 @@ impl LocalStore {
         {
             self.inner.reload.set(ReloadOnIdle::No);
             (self.inner.reloads.get())();
+        }
+    }
+
+    /// Answer each document whose answer waits, once no write is in flight:
+    /// whether every write of it landed (`BUS-048`).
+    fn answer_if_idle(&self) {
+        if !self.inner.in_flight.get().is_zero() {
+            return;
+        }
+        let acks = std::mem::take(&mut *self.inner.acks.borrow_mut());
+        for document_id in acks {
+            let outcome = if self.inner.lost.borrow_mut().remove(&document_id) {
+                ambre_bus::StoreOutcome::Lost
+            } else {
+                ambre_bus::StoreOutcome::Landed
+            };
+            self.inner.to_logic.send(LogicCommand::Stored {
+                document_id,
+                outcome,
+            });
         }
     }
 
@@ -415,12 +454,14 @@ impl LocalStore {
                 self.write(id, write, Attempt::Retry);
             }
             Refusal::Full => {
+                self.inner.lost.borrow_mut().insert(id);
                 self.inner.held.borrow_mut().push((id, write));
                 if attempt != Attempt::Held {
                     self.tell_logic(id, ambre_bus::StoreRoom::Full);
                 }
             }
             Refusal::Drop => {
+                self.inner.lost.borrow_mut().insert(id);
                 tracing::warn!("Persistence: the quota dropped a copy the relay holds");
             }
         }

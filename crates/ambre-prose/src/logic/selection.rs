@@ -432,11 +432,6 @@ impl ProseState {
     /// so an undo never retracts it (`CommitOrigin::Load`). It is an ordinary
     /// edit, never the scaffold, so no schema version moves.
     pub(super) fn seed_new_document(&mut self) -> ProseOutcome {
-        // A document someone wrote keeps its own defaults: the seed is for a
-        // document no one wrote yet, whoever opened it first.
-        if !self.is_untouched() {
-            return ProseOutcome::nothing();
-        }
         let body = ambre_core::FontFamily::Other(
             ambre_draw::BundledFamily::PageSerif.face_name().to_owned(),
         );
@@ -473,23 +468,6 @@ impl ProseState {
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());
         self.commit_with(Vec::new())
-    }
-
-    /// Whether no one wrote the document yet (`PROSE-UI-285`). It holds one
-    /// empty paragraph with no style of its own, on the scaffold's defaults
-    /// and page.
-    #[must_use]
-    fn is_untouched(&self) -> bool {
-        let tree = doc::blocks(&self.doc);
-        let [only] = doc::roots(&tree)[..] else {
-            return false;
-        };
-        doc::block_type_of(&tree, &only) == Some(BlockType::Paragraph)
-            && doc::get_block_text(&self.doc, &only).is_empty()
-            && doc::children_of(&tree, Some(only)).is_empty()
-            && doc::read_paragraph_style(&tree, &only) == ParagraphStyle::default()
-            && self.defaults() == doc::DocDefaults::default()
-            && self.page_format() == doc::PageFormat::default()
     }
 
     /// The defaults the document holds now: its fonts, its size, its line
@@ -942,25 +920,6 @@ pub(crate) mod tests {
             "an undo never retracts the opening of the document"
         );
         assert_eq!(state.paragraph_style_of(&root).space_after, nine);
-    }
-
-    /// `PROSE-UI-285`: a document someone wrote keeps its own defaults, so
-    /// the seed of a new document writes nothing in it.
-    #[test]
-    fn a_written_document_takes_no_seed() {
-        let mut state =
-            ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-        let root = state.root_blocks()[0];
-        state.handle_command(ProseCommand::InsertText {
-            block_id: root,
-            pos: Pos::<DocChar>::ZERO,
-            text: "hello".to_owned(),
-        });
-        assert!(!state.is_untouched());
-        let out = state.handle_command(ProseCommand::SeedNewDocument);
-        assert!(out.update.is_none(), "nothing is written");
-        assert_eq!(state.defaults(), crate::doc::DocDefaults::default());
-        assert_eq!(state.paragraph_style_of(&root).space_after, None);
     }
 
     /// The body font is written, read, resolved for each run, and one undo

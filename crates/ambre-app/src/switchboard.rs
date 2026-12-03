@@ -380,6 +380,17 @@ pub(crate) struct Notice {
     pub(crate) voice: ToastVoice,
 }
 
+/// The error of a create that failed, which a person reads (`BUS-048`).
+pub(crate) fn create_failure() -> Notice {
+    Notice::new(
+        ToastKind::Error,
+        ambre_chrome::commands::tr!(
+            "The new document could not be saved on this device, so it did not open.",
+            "Le nouveau document n'a pas pu \u{ea}tre enregistr\u{e9} sur cet appareil, il ne s'est donc pas ouvert."
+        ),
+    )
+}
+
 impl Notice {
     fn new(kind: ToastKind, text: impl Into<String>) -> Self {
         Self {
@@ -431,6 +442,15 @@ pub(crate) enum Effect<'e> {
     DropDocument(Id<Document>),
     /// Leave the document the view is on for the launcher's home.
     GoHome,
+    /// Open the document the launcher asked for: the local store holds its
+    /// first state (`BUS-047`).
+    OpenCreated {
+        doc_type: ambre_bus::DocType,
+        document_id: Id<Document>,
+    },
+    /// The document the launcher asked for was not stored: the launcher
+    /// waits for it no more and opens nothing (`BUS-048`).
+    ForgetCreate,
     /// Replace the share dialog's member list.
     ShowMembers(&'e [MemberInfo]),
     /// Show the share dialog of `document_id` the invite link pinned to this
@@ -535,6 +555,17 @@ impl Switchboard {
             ))),
             UiEvent::Rest { evt, .. } => self.rest(evt, shown, roster, &mut effects),
             UiEvent::SettingsChanged { settings } => effects.push(Effect::ApplySettings(settings)),
+            UiEvent::Created {
+                document_id,
+                doc_type,
+            } => effects.push(Effect::OpenCreated {
+                doc_type: *doc_type,
+                document_id: *document_id,
+            }),
+            UiEvent::CreateFailed { .. } => {
+                effects.push(Effect::ForgetCreate);
+                effects.push(Effect::Notice(create_failure()));
+            }
             // An unlock, a request or the socket met a key setup still owed:
             // the setup, never an error (`CHROME-098`, `SYNC-134`).
             UiEvent::SetupRequired => effects.push(Effect::AskKeys(KeysFace::SetUp)),
@@ -2252,6 +2283,35 @@ mod tests {
         ));
         let elsewhere = switchboard.service(&ev, on(Some(Id::<Document>::mint())), &nobody());
         assert!(matches!(elsewhere.as_slice(), [Effect::DropDocument(_)]));
+    }
+
+    /// `BUS-047`, `BUS-048`: a stored create opens its document, and a lost
+    /// one forgets the create and shows the failure.
+    #[test]
+    fn a_stored_create_opens_its_document_and_a_lost_one_shows_the_failure() {
+        let mut switchboard = Switchboard::new(Page::Document);
+        let created = Id::<Document>::mint();
+        let stored = UiEvent::Created {
+            document_id: created,
+            doc_type: ambre_bus::DocType::Prose,
+        };
+        assert!(matches!(
+            switchboard.service(&stored, on(None), &nobody()).as_slice(),
+            [Effect::OpenCreated { doc_type: ambre_bus::DocType::Prose, document_id }]
+                if *document_id == created
+        ));
+        let lost = UiEvent::CreateFailed {
+            doc_type: ambre_bus::DocType::Prose,
+        };
+        let effects = switchboard.service(&lost, on(None), &nobody());
+        assert!(matches!(effects.first(), Some(Effect::ForgetCreate)));
+        assert!(matches!(
+            effects.get(1),
+            Some(Effect::Notice(Notice {
+                kind: ToastKind::Error,
+                ..
+            }))
+        ));
     }
 
     /// Holds `SYNC-208` at the switchboard: a landed invite hands the share

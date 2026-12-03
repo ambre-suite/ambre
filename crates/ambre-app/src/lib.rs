@@ -114,6 +114,9 @@ mod chrome_mirror;
 /// The log subscriber, whose decisions the host tier tests.
 #[cfg(any(target_arch = "wasm32", test))]
 mod console_trace;
+/// The create the launcher asked the Logic thread for.
+#[cfg(target_arch = "wasm32")]
+mod creating;
 /// The order, the groups and the search of the launcher's list, which the host
 /// tier tests.
 // The development sign-in, behind the `dev-login` feature (`ZK-045`).
@@ -1411,6 +1414,11 @@ pub fn main() {
                             let _ = window.location().set_href("/");
                         }
                     }
+                    switchboard::Effect::OpenCreated {
+                        doc_type,
+                        document_id,
+                    } => creating::created(doc_type, document_id),
+                    switchboard::Effect::ForgetCreate => creating::failed(),
                     switchboard::Effect::ShowMembers(list) => members.set(list.to_vec()),
                     // The share dialog shows the link and copies it on a
                     // click, never here: a browser refuses a write outside a

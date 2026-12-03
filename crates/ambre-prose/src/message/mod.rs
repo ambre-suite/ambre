@@ -1661,10 +1661,11 @@ pub enum ProseCommand {
     SetDefaultFont {
         font: DefaultFont,
     },
-    /// Write the defaults of a new document, in a document no one wrote yet
-    /// (`PROSE-UI-285`, `PROSE-UI-304`). Elsewhere it writes nothing. The body takes Noto Serif
-    /// with 12 CSS pixels after each paragraph, and the headings Noto Sans.
-    /// The margins read 2.5 cm. An undo never retracts it.
+    /// Write the defaults of a new document (`PROSE-UI-285`, `PROSE-UI-304`).
+    /// Only the client that created the document sends it (`PROSE-UI-306`).
+    /// The body takes Noto Serif with 12 CSS pixels after each paragraph, and
+    /// the headings Noto Sans. The margins read 2.5 cm. An undo never
+    /// retracts it.
     SeedNewDocument,
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --

@@ -1240,7 +1240,13 @@ pub(crate) mod tests {
         emulate(&page.browser, &DESKTOP, "light").await;
         let mut docs = Vec::new();
         for (kind, _) in DOCS {
-            page.open_new(kind).await;
+            // Only the launcher seeds the defaults of a new Prose document
+            // (the Prose page rendering spec). The user creates it there.
+            if kind == "prose" {
+                page.create_new(kind).await;
+            } else {
+                page.open_new(kind).await;
+            }
             let url = page
                 .browser
                 .script("return location.href;", json!([]))

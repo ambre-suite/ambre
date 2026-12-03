@@ -153,17 +153,27 @@ fn kind_icon(kind: DocType) -> icondata::Icon {
 /// the New document picker of the home screen does.
 fn new_rows(booted: DocType) -> impl IntoView {
     let navigate = leptos_router::hooks::use_navigate();
+    let wiring = use_context::<crate::Wiring>();
     DocType::creatable()
         .iter()
         .map(|&kind| {
             let navigate = navigate.clone();
+            let wiring = wiring.clone();
             view! {
                 <button
                     role="menuitem"
                     class="ambre-menu-item ambre-new-row"
                     data-kind=kind.name()
                     on:click=move |_| {
-                        crate::landing::open_document(&navigate, kind, Id::<Document>::mint(), booted);
+                        // The Logic thread mints the id and stores the first
+                        // state; the page opens it then (`BUS-047`).
+                        let Some(wiring) = wiring.as_ref() else {
+                            return;
+                        };
+                        let navigate = navigate.clone();
+                        crate::creating::ask(&wiring.to_logic, wiring.toasts, kind, move |kind, document_id| {
+                            crate::landing::open_document(&navigate, kind, document_id, booted);
+                        });
                     }
                 >
                     <Icon icon=kind_icon(kind) />

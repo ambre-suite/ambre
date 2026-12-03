@@ -261,6 +261,17 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     SettingsChanged {
         settings: ambre_client_core::UserSettings,
     },
+
+    /// The document the launcher asked for is created, and the local store
+    /// holds its first state (`BUS-047`). The launcher opens it now.
+    Created {
+        document_id: Id<Document>,
+        doc_type: DocType,
+    },
+
+    /// The document the launcher asked for could not be stored. The launcher
+    /// shows an error and opens nothing (`BUS-048`).
+    CreateFailed { doc_type: DocType },
 }
 
 impl<E, P: ChannelPlane> UiEvent<E, P> {
@@ -450,6 +461,14 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             Self::SetupRequired => UiEvent::SetupRequired,
             Self::UpdateRequired => UiEvent::UpdateRequired,
             Self::SettingsChanged { settings } => UiEvent::SettingsChanged { settings },
+            Self::Created {
+                document_id,
+                doc_type,
+            } => UiEvent::Created {
+                document_id,
+                doc_type,
+            },
+            Self::CreateFailed { doc_type } => UiEvent::CreateFailed { doc_type },
         })
     }
 
