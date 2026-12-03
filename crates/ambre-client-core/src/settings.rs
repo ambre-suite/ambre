@@ -438,7 +438,7 @@ pub mod catalogue {
     }
 
     /// Every setting of the catalogue, by place.
-    pub const ALL: [SettingEntry; 9] = [
+    pub const ALL: [SettingEntry; 10] = [
         THEME.entry(),
         PANEL_SIDE.entry(),
         PANEL_FOLD_PROSE.entry(),
@@ -594,7 +594,7 @@ mod tests {
 
     /// The frozen register of `SETTINGS-020`. A key renamed, moved or
     /// dropped fails here: a new meaning takes a new key, appended.
-    const FROZEN: [(&str, &str); 9] = [
+    const FROZEN: [(&str, &str); 10] = [
         ("shell", "theme"),
         ("shell", "panel.side"),
         ("shell", "panel.fold.prose"),
