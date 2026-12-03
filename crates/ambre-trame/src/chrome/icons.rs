@@ -50,3 +50,10 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
     };
     Some(icon)
 }
+
+/// The icon of `command`. The context panel, the context bar and the context
+/// menu read this one map, so a command shows one icon in the three
+/// (`CHROME-411`).
+pub fn of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
+    command.icon.and_then(resolve)
+}

@@ -17,9 +17,9 @@ use crate::message::{DecimalsStep, StylePatch};
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    Availability, ChoiceRow, ChoiceView, ColourField, ColourLayout, CommandButton, Field,
-    FontSizeSelect, IconButton, Labelled, PanelContent, PanelSection, Pressed, Row, SegmentBar,
-    Select,
+    ActionButton, ActionFace, ActionFlow, ActionGroup, Availability, ChoiceRow, ChoiceView,
+    ColourField, ColourLayout, CommandButton, Field, FontSizeSelect, IconButton, PanelContent,
+    PanelSection, Pressed, SegmentBar, Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -392,6 +392,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // holds: the unmerge of a merged cell.
     let merge_row = move || {
         let open = RwSignal::new(ambre_chrome::Openness::Closed);
+        let menu_ref = NodeRef::<leptos::html::Div>::new();
         let merge = ambre_chrome::commands::find(registry::COMMANDS, registry::MERGE);
         let unmerge = ambre_chrome::commands::find(registry::COMMANDS, registry::UNMERGE);
         let can_merge = Signal::derive(move || match shape.get() {
@@ -399,6 +400,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             panel::SelectionShape::Cell => Availability::Disabled,
         });
         let icon = |id| registry::icon(id).and_then(super::icons::resolve);
+        // The arrow moves the focus into the menu it opens (`CHROME-027`).
+        Effect::new(move |_| {
+            if open.get() == ambre_chrome::Openness::Open
+                && let Some(menu) = menu_ref.get()
+            {
+                ambre_chrome::focus_first_item(&menu);
+            }
+        });
         view! {
             <Field label=ambre_commands::tr!("Merge", "Fusionner")>
                 <span
@@ -420,17 +429,33 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
                     />
                     <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
-                        <div class="ambre-split-menu" role="menu">
-                            {unmerge.map(|c| view! {
-                                <CommandButton
-                                    command=c
-                                    icon=icon(registry::UNMERGE)
-                                    on_command=Callback::new(move |id| {
-                                        open.set(ambre_chrome::Openness::Closed);
-                                        on_command.run(id);
-                                    })
-                                    labelled=Labelled::Text
-                                />
+                        <div
+                            class="ambre-split-menu"
+                            role="menu"
+                            aria-label=ambre_commands::tr!("Merge options", "Options de fusion")
+                            node_ref=menu_ref
+                            on:keydown=move |ev| {
+                                if let Some(menu) = menu_ref.get_untracked() {
+                                    ambre_chrome::on_menu_keydown(&ev, &menu, move || open.set(ambre_chrome::Openness::Closed));
+                                }
+                            }
+                        >
+                            {unmerge.map(|c| {
+                                let name = ambre_chrome::CommandTip::of(c).title().as_str().to_owned();
+                                view! {
+                                    <button
+                                        class="ambre-split-item"
+                                        role="menuitem"
+                                        data-reach=Reach::Command(registry::UNMERGE).marker()
+                                        on:click=move |_| {
+                                            open.set(ambre_chrome::Openness::Closed);
+                                            on_command.run(registry::UNMERGE);
+                                        }
+                                    >
+                                        {icon(registry::UNMERGE).map(|i| view! { <leptos_icons::Icon icon=i /> })}
+                                        <span>{name}</span>
+                                    </button>
+                                }
                             })}
                         </div>
                     </Show>
@@ -587,14 +612,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         .into_any()
     };
 
-    // A text action per command (`CHROME-249`): the name reads at a glance,
-    // where a row of bare icons asks the user to hover each one.
-    let labelled = move |id: StaticKey<Commands>, icon_of: StaticKey<Commands>| {
-        ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-            let icon = registry::icon(icon_of).and_then(super::icons::resolve);
-            view! { <CommandButton command=c icon=icon on_command=on_command labelled=Labelled::Text /> }
-        })
-    };
     // A Row group, then a Column group, each with its caption above its
     // buttons. Each group then fits one line in German (`CHROME-420` to
     // `CHROME-422`, `CHROME-404`).
@@ -605,28 +622,22 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             .collect_view()
             .into_any()
     };
-    // The sort commands of the shape (`CHROME-253`, `CHROME-423`, `CHROME-424`).
+    // A text action per command, which leads with its icon (`CHROME-249`).
+    // The shape picks the commands (`CHROME-253`, `CHROME-423`,
+    // `CHROME-424`).
     let sort_filter = move || {
         view! {
-            <Row>
+            <ActionFlow>
                 {move || {
                     shape
                         .get()
                         .sort_commands()
                         .iter()
-                        .filter_map(|&id| {
-                            // The two sheet sorts declare one icon; the
-                            // direction reads from the range sorts' arrows.
-                            let icon_of = match id {
-                                k if k == registry::SORT_SHEET_ASC => registry::SORT_RANGE_ASC,
-                                k if k == registry::SORT_SHEET_DESC => registry::SORT_RANGE_DESC,
-                                k => k,
-                            };
-                            labelled(id, icon_of)
-                        })
+                        .filter_map(|&id| ambre_chrome::commands::find(registry::COMMANDS, id))
+                        .map(|c| view! { <ActionButton command=c icon_of=super::icons::of on_command=on_command /> })
                         .collect_view()
                 }}
-            </Row>
+            </ActionFlow>
         }
         .into_any()
     };
@@ -709,36 +720,21 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
 /// delete shows its trash alone, and its tooltip names the axis
 /// (`CHROME-402`, `CHROME-422`).
 fn axis_group(group: panel::AxisGroup, on_command: Callback<StaticKey<Commands>>) -> AnyView {
-    let caption = ambre_commands::shown(&group.caption());
-    let icon = |id| registry::icon(id).and_then(super::icons::resolve);
+    let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
     let inserts = group
         .inserts
         .iter()
-        .filter_map(|&(id, words)| {
-            let command = ambre_chrome::commands::find(registry::COMMANDS, id)?;
-            let glyph = icon(id)?;
-            Some(view! {
-                <span class="ambre-kit-control" data-reach=Reach::Command(id).marker()>
-                    <IconButton
-                        icon=glyph
-                        tip=Signal::stored(ambre_chrome::CommandTip::of(command))
-                        class="ambre-text-action"
-                        on_press=Callback::new(move |()| on_command.run(id))
-                    >
-                        <span class="ambre-text-action-label">{ambre_commands::shown(&words)}</span>
-                    </IconButton>
-                </span>
-            })
+        .filter_map(|&(id, words)| find(id).map(|c| (c, words)))
+        .map(|(c, words)| {
+            view! {
+                <ActionButton command=c icon_of=super::icons::of on_command=on_command label=Some(words) />
+            }
         })
         .collect_view();
-    let delete = ambre_chrome::commands::find(registry::COMMANDS, group.delete).map(|c| {
-        view! { <CommandButton command=c icon=icon(group.delete) on_command=on_command /> }
+    let delete = find(group.delete).map(|c| {
+        view! {
+            <ActionButton command=c icon_of=super::icons::of on_command=on_command face=ActionFace::Icon />
+        }
     });
-    view! {
-        <div class="ambre-kit-group" role="group" aria-label=caption>
-            <span class="ambre-kit-group-caption" aria-hidden="true">{caption}</span>
-            <Row>{inserts}{delete}</Row>
-        </div>
-    }
-    .into_any()
+    view! { <ActionGroup caption=group.caption()>{inserts}{delete}</ActionGroup> }.into_any()
 }

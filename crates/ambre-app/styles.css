@@ -3546,6 +3546,33 @@ body {
     box-shadow: var(--shadow-mid);
 }
 
+.ambre-split-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: none;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-split-item:hover,
+.ambre-split-item:focus-visible {
+    background: var(--surface-hover);
+}
+
+.ambre-split-item svg {
+    width: var(--icon);
+    height: var(--icon);
+    color: var(--text-dim);
+}
+
 .ambre-kit-unit,
 .ambre-kit-mixed {
     color: var(--text-dim);

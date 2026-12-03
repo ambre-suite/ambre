@@ -962,7 +962,7 @@ async fn the_panel_announces_the_registry_labels() {
     for &id in &panel::RANGE_SORT_COMMANDS {
         let marker = ambre_chrome::commands::Reach::Command(id).marker();
         let action = container
-            .query_selector(&format!(".ambre-kit-command[data-reach=\"{marker}\"]"))
+            .query_selector(&format!(".ambre-action-text[data-reach=\"{marker}\"]"))
             .unwrap()
             .unwrap_or_else(|| panic!("{id:?} is a text action"));
         let first = action
@@ -973,17 +973,19 @@ async fn the_panel_announces_the_registry_labels() {
             "svg",
             "{id:?} leads with its icon"
         );
-        assert!(
-            !action.text_content().unwrap_or_default().trim().is_empty(),
-            "{id:?} reads its label"
-        );
+        let label = action
+            .query_selector(".ambre-action-label")
+            .unwrap()
+            .and_then(|l| l.text_content())
+            .unwrap_or_default();
+        assert!(!label.trim().is_empty(), "{id:?} reads its label");
     }
     // `CHROME-420` to `CHROME-422`: a Row group, then a Column group, each
     // with its caption above its buttons. Each group holds two inserts that
     // read their direction, then a trash whose tooltip names the axis.
     let groups = container
         .query_selector_all(&format!(
-            ".ambre-ctx-section[data-section=\"{}\"] [role=\"group\"]",
+            ".ambre-ctx-section[data-section=\"{}\"] .ambre-action-group",
             panel::ROWS_COLS.as_str()
         ))
         .unwrap();
@@ -1000,27 +1002,22 @@ async fn the_panel_announces_the_registry_labels() {
             .unwrap()
             .dyn_into()
             .unwrap();
-        assert_eq!(group.get_attribute("aria-label").as_deref(), Some(caption));
         let first = group.first_element_child().expect("the caption first");
+        assert_eq!(first.class_name(), "ambre-action-caption");
         assert_eq!(first.text_content().as_deref(), Some(caption));
-        let buttons = group.query_selector_all("button").unwrap();
+        let buttons = group.query_selector_all("button.ambre-action").unwrap();
         assert_eq!(buttons.length(), 3, "{caption}: two inserts and a trash");
         let read = |k: u32| -> web_sys::Element { buttons.item(k).unwrap().dyn_into().unwrap() };
-        // The words a button shows, its tooltip left out.
-        let shown = |b: &web_sys::Element| {
-            let all = b.text_content().unwrap_or_default();
-            let tip = b
-                .query_selector(".ambre-tip")
+        let label_of = |b: &web_sys::Element| {
+            b.query_selector(".ambre-action-label")
                 .unwrap()
-                .and_then(|t| t.text_content())
-                .unwrap_or_default();
-            all.replacen(&tip, "", 1).trim().to_owned()
+                .and_then(|l| l.text_content())
         };
         for (k, label) in labels.into_iter().enumerate() {
             let button = read(u32::try_from(k).unwrap());
             assert_eq!(
-                shown(&button),
-                label,
+                label_of(&button).as_deref(),
+                Some(label),
                 "{caption}: the insert reads its direction"
             );
             assert!(
@@ -1029,7 +1026,15 @@ async fn the_panel_announces_the_registry_labels() {
             );
         }
         let delete = read(2);
-        assert_eq!(shown(&delete), "", "{caption}: the trash shows no label");
+        assert!(
+            delete.class_list().contains("ambre-action-icon"),
+            "{caption}: the trash shows its icon alone"
+        );
+        assert_eq!(
+            label_of(&delete),
+            None,
+            "{caption}: the trash shows no label"
+        );
         assert!(
             delete
                 .query_selector(".ambre-tip-name")

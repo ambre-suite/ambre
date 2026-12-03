@@ -105,6 +105,18 @@ where
     on_cleanup(move || handle.remove());
 }
 
+/// Move the focus into the menu `menu` once `open` opens it, so the
+/// keyboard reaches its items (`CHROME-027`).
+fn focus_on_open(open: RwSignal<ambre_chrome::Openness>, menu: NodeRef<html::Div>) {
+    Effect::new(move |_| {
+        if open.get() == ambre_chrome::Openness::Open
+            && let Some(menu) = menu.get()
+        {
+            ambre_chrome::focus_first_item(&menu);
+        }
+    });
+}
+
 /// The grid of borders (`trame-cell-styles`): one icon button that opens a
 /// grid of eight presets (`CHROME-416`). A preset click applies the pen,
 /// the colour and the style the row lists beside it, via
@@ -115,7 +127,9 @@ where
 pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
     let root_ref = NodeRef::<html::Span>::new();
+    let menu_ref = NodeRef::<html::Div>::new();
     close_outside(open, root_ref);
+    focus_on_open(open, menu_ref);
     // Emit a border edit for `preset` using the current pen.
     let apply = move |preset: BorderPreset| {
         on_style.run(StylePatch {
@@ -139,7 +153,17 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             />
             <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
-                <div class="ambre-borders-popover" role="menu">
+                <div
+                    class="ambre-borders-popover"
+                    role="menu"
+                    aria-label=ambre_commands::tr!("Borders", "Bordures")
+                    node_ref=menu_ref
+                    on:keydown=move |ev| {
+                        if let Some(menu) = menu_ref.get_untracked() {
+                            ambre_chrome::on_menu_keydown(&ev, &menu, move || open.set(ambre_chrome::Openness::Closed));
+                        }
+                    }
+                >
                     <div class="grid">
                         {crate::ui::panel::BORDER_GRID
                             .iter()
@@ -188,7 +212,9 @@ pub(crate) fn BorderColour(style: StyleState) -> impl IntoView {
 pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
     let root_ref = NodeRef::<html::Span>::new();
+    let menu_ref = NodeRef::<html::Div>::new();
     close_outside(open, root_ref);
+    focus_on_open(open, menu_ref);
     view! {
         <span class="ambre-line-style" node_ref=root_ref>
             <button
@@ -202,7 +228,17 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
                 <span class=move || format!("line-preview {}", style.border_line.get().css_word())></span>
             </button>
             <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
-                <div class="ambre-line-style-popover" role="menu">
+                <div
+                    class="ambre-line-style-popover"
+                    role="menu"
+                    aria-label=ambre_commands::tr!("Border style", "Style de bordure")
+                    node_ref=menu_ref
+                    on:keydown=move |ev| {
+                        if let Some(menu) = menu_ref.get_untracked() {
+                            ambre_chrome::on_menu_keydown(&ev, &menu, move || open.set(ambre_chrome::Openness::Closed));
+                        }
+                    }
+                >
                     {BORDER_STYLES
                         .iter()
                         .map(|&(bs, words)| {
