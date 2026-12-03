@@ -268,9 +268,9 @@ A participant sends a screen or a window into the call, and stops it.
 | `CALL-112` | `POST` | The first share of a call MUST add the screen sender by one offer of the page, which the SFU answers. | this spec section 3, the screen; `CALL-008` | `ambre_sfu::forward::tests::a_first_share_adds_the_screen_section_by_one_offer_and_the_camera_flows_across`; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: Ada's first share and Bob's first share each set one local description | none | verified |
 | `CALL-113` | `FRAME` | The offer of a first share MUST NOT stop the camera of its sharer. | this spec section 3, the screen; `CALL-096` | `ambre_sfu::forward::tests::a_first_share_adds_the_screen_section_by_one_offer_and_the_camera_flows_across` -- each receiver reads every camera packet across the offer; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: Ada's three camera encodings send on across her first share, and Bob decodes her camera at the top size while her screen goes too | none | verified |
 | `CALL-114` | `FAIL` | Given an offer of a participant that crosses an offer of the SFU still unanswered, the SFU MUST answer none of it. | this spec section 3, the screen | `ambre_sfu::forward::tests::an_offer_that_crosses_an_offer_of_the_sfu_gets_no_answer_until_it_is_answered` -- the next offer, once the participant answered, gets its answer | none | verified |
-| `CALL-225` | `POST` | Given the share that holds the screen of the room, its stop MUST make the SFU tell each other participant of the room, and its sharer not, that the screen ended. | this spec section 3, the screen; `CALL-106` | `ambre_sfu::forward::tests::a_stopped_share_tells_each_other_participant_that_the_screen_ended` -- Ada shares and Bob takes over: Ada's stop tells no one, Bob's tells Ada and Carol once, and no picture of either reaches anyone after it | none | verified |
-| `CALL-226` | `POST` | A client that stops its share MUST mark the stop to the SFU once its screen sender gave its track up. | this spec section 3, the screen; `CALL-225` | none | unheld -- a browser test reads the mark on the socket of the SFU after a stop; lands with the `A stopped share leaves the scene of each receiver in the browser belt` Story (`ambre-roadmap.md` MVP) | failing |
-| `CALL-227` | `POST` | Given a screen that ended, a receiver MUST count the last picture of its screen slot as no picture until a later picture arrives. | this spec section 3, the screen; `CALL-225` | none | unheld -- a browser test reads the call of a receiver leave the scene after a stop, and take it again at the next share; lands with the `A stopped share leaves the scene of each receiver in the browser belt` Story (`ambre-roadmap.md` MVP) | failing |
+| `CALL-165` | `POST` | Given the share that holds the screen of the room, its stop MUST make the SFU tell each other participant of the room, and its sharer not, that the screen ended. | this spec section 3, the screen; `CALL-106` | `ambre_sfu::forward::tests::a_stopped_share_tells_each_other_participant_that_the_screen_ended` -- Ada shares and Bob takes over: Ada's stop tells no one, Bob's tells Ada and Carol once, and no picture of either reaches anyone after it | none | verified |
+| `CALL-166` | `POST` | A client that stops its share MUST mark the stop to the SFU once its screen sender gave its track up. | this spec section 3, the screen; `CALL-165` | none | unheld -- a browser test reads the mark on the socket of the SFU after a stop; lands with the `A stopped share leaves the scene of each receiver in the browser belt` Story (`ambre-roadmap.md` MVP) | failing |
+| `CALL-167` | `POST` | Given a screen that ended, a receiver MUST count the last picture of its screen slot as no picture until a later picture arrives. | this spec section 3, the screen; `CALL-165` | none | unheld -- a browser test reads the call of a receiver leave the scene after a stop, and take it again at the next share; lands with the `A stopped share leaves the scene of each receiver in the browser belt` Story (`ambre-roadmap.md` MVP) | failing |
 
 * **Budget.** the call rows of `ambre-spec-budgets.md section 1` and section 3. They cover the
   chunk transform, the worker load, the key switch, the cap, the latency and the SFU load.
@@ -624,12 +624,12 @@ encoding (`CALL-115`):
   (`CALL-109`). The header says why (`5-Murmure/features/ambre-spec-murmure-calls.md`).
 * The browser ends the track when the member stops the share in the browser bar, or the shared
   window closes. The page then stops the share as a second press does (`CALL-108`).
-* Once the screen sender gave its track up, the page marks the stop to the SFU (`CALL-226`). When
+* Once the screen sender gave its track up, the page marks the stop to the SFU (`CALL-166`). When
   that share held the screen of the room, the SFU tells each other participant that the screen
-  ended (`CALL-225`). A sharer who leaves the call stops its share the same way.
+  ended (`CALL-165`). A sharer who leaves the call stops its share the same way.
 * The screen slot of a receiver keeps the last picture of a stopped screen. No packet says that
   it stopped, and a still screen sends none for seconds too. So once the screen ended, the
-  receiver counts that picture as none until a later picture arrives (`CALL-227`).
+  receiver counts that picture as none until a later picture arrives (`CALL-167`).
   The call of the receiver then leaves the scene (`5-Murmure/features/ambre-spec-murmure-calls.md`).
 
 No sender of the screen exists before the first share. On 2026-11-13, the belt of three members read

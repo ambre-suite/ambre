@@ -1138,7 +1138,7 @@ pub(crate) mod tests {
     /// still on, as the scene with eleven people.
     ///
     /// A share that stops while the user's call is filled leaves the grid. The shot of the stop
-    /// shows it, and the SFU tells the receivers (`CALL-225`).
+    /// shows it, and the SFU tells the receivers (`CALL-165`).
     async fn reset(c: &Cast, dir: &Path, written: &mut Vec<String>) {
         let me = &c.me;
         follow_presenter(me, None).await;

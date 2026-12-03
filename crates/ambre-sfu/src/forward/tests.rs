@@ -797,7 +797,7 @@ fn a_later_share_tells_the_former_sharer_alone_each_time() {
     assert_eq!(carol, back, "Carol reads Ada's screen again");
 }
 
-/// `CALL-225`: the stop of the share that holds the screen of the room tells each other
+/// `CALL-165`: the stop of the share that holds the screen of the room tells each other
 /// participant, and its sharer not, that the screen ended. The screen of a stopped share then
 /// reaches no one, and the former share it took over never takes the screen back. Ada shares,
 /// Bob takes the screen over and stops: Ada and Carol hear it once. Ada's stop before, of a

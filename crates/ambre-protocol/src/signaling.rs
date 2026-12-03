@@ -516,7 +516,7 @@ impl TryFrom<ChoiceFields> for VideoChoice {
 /// `"unshared"` to a sharer once a later share took the screen (`CALL-107`).
 ///
 /// Once the share that held the screen of the room stops, the SFU sends `"sharestopped"` to the
-/// others of the room. So no receiver keeps the last picture of a stopped screen (`CALL-225`).
+/// others of the room. So no receiver keeps the last picture of a stopped screen (`CALL-165`).
 ///
 /// A later `{"admission": "<token>"}` renews the seat. The SFU keeps the seat while a renewal
 /// of it arrives before the last admission expires (audit `N25`).

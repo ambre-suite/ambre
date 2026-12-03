@@ -213,7 +213,7 @@ pub enum Signal {
     /// this one, which its page stops (`CALL-107`).
     TakenOver,
     /// The share that held the screen of the room stopped, and no share holds it now. The page
-    /// drops the last picture of its screen slot (`CALL-225`).
+    /// drops the last picture of its screen slot (`CALL-165`).
     ScreenEnded,
 }
 

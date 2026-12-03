@@ -237,7 +237,7 @@ impl SyncState {
 
     /// The screen sender of the page took a track, or gave it up: `mark` is the start or the stop
     /// of the share. Each goes to the socket of the SFU alone, with the other frames, and never to
-    /// the relay (`CALL-106`, `CALL-226`, `ZK-032`).
+    /// the relay (`CALL-106`, `CALL-166`, `ZK-032`).
     pub(crate) fn handle_share(&mut self, mark: SfuMsg) {
         let Some(link) = self.call.as_mut() else {
             return;
