@@ -57,11 +57,12 @@ BUDGET = 4_000_000
 # story row that names the new figure and the cut tried first (`ARCH-095`).
 # Sync read 1,325,809 under `just size` on 2026-11-25, after six cuts, and
 # 1,339,608 with the phantom thread merged (`ambre-spec-budgets.md` section 5).
-# It holds 1,350,000, the figure of the W10 raise, with 10,392 bytes of room
-# after that merge.
+# It held 1,350,000, the figure of the W10 raise, until the sort of the kept
+# writers put it at 1,350,244 on 2026-12-03. It now holds 1,400,000, the
+# figure the owner set for that fix.
 CEILINGS = {
     "Main": 11_250_000,
-    "Sync": 1_350_000,
+    "Sync": 1_400_000,
 }
 
 # The brotli budget of each lazy artefact, its row of `ambre-spec-budgets.md
