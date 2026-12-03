@@ -29,7 +29,6 @@
 use ambre_chrome::commands::Reach;
 use ambre_core::{Commands, Rgba, StaticKey};
 
-use super::icons;
 use crate::ui::commands as registry;
 use ambre_chrome::ColorPopover;
 use leptos::prelude::*;
@@ -97,8 +96,10 @@ pub fn SelectionToolbar(
     // does. The tooltip, its chord and its description and the glyph are the
     // ones the command declares (`UI-THREAD-019`, `CHROME-186`).
     let cmd_button = move |command: StaticKey<Commands>| {
-        let icon = registry::icon(command).and_then(icons::resolve);
         ambre_commands::find(registry::COMMANDS, command).map(|described| {
+            // The one map of the board, which the panel and the menu read
+            // too (`CHROME-450`).
+            let icon = super::icon_of(described);
             view! {
                 <ambre_chrome::CommandButton
                     command=described

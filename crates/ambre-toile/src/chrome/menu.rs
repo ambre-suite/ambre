@@ -16,15 +16,15 @@ use crate::ui::menu::{self, ClickSite, CtxScope, context_menu_ids};
 use ambre_chrome::{MenuEntry, MenuNote};
 use ambre_core::{Commands, StaticKey};
 
-use super::icons;
-
 /// The menu entry for one command, labelled and iconed from the registry.
 /// `None` for an identity the registry does not describe, which no layout below
 /// produces.
 fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
     let cmd = ambre_chrome::commands::find(registry::COMMANDS, id)?;
     let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language());
-    Some(match cmd.icon.and_then(icons::resolve) {
+    // The one map of the board, which the panel and the bar read too
+    // (`CHROME-450`).
+    Some(match super::icon_of(cmd) {
         Some(icon) => entry.icon(icon),
         None => entry,
     })

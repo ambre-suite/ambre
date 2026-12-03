@@ -182,7 +182,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The Toile context panel of the chrome mockup | MVP | a shape opens on its position, and its arrange section lists six rows that each name their chord. `research/mockups/shared-chrome.html` draws the panel of `research/ambre-context-panel-study.md` section 6.3: Appearance and Text open, then Arrange and Position folded. Two elements or more add Align after Text, and drop Position and Edit the text. Arrange opens on four stacking icons, then Lock and Delete as icons, then Duplicate and Group as buttons with their icons. The grid of the board previews its dots. Needs `The Prose context panel of the chrome mockup` first, for the button system. Done when `CHROME-250`, `CHROME-426` to `CHROME-435`, `CHROME-438`, `CHROME-442`, `CHROME-444`, `CHROME-446`, `CHROME-448` and `CHROME-450` read `verified`, and `CHROME-337` is narrowed to what the code still does. Before it reports done, the session screenshots the app in `none`, `selection` and `two shapes` on the desktop and the phone, light and dark through `just chrome-shots`, puts each shot beside the mockup render of the same state that the recipe writes, and fixes each difference or names it in its report |
 
 ### Prose
 

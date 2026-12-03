@@ -37,6 +37,7 @@ use ambre_core::{
 };
 use leptos::prelude::*;
 
+use super::icon_of;
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
 use crate::ui::floatbar::StyleEdit;
@@ -49,12 +50,6 @@ use crate::ui::style::{Mix, StyleModel};
 /// `RestyleElements` (`toile-styles`, "edits are debounced"). Short enough to feel
 /// live, long enough to fold a slider drag into a single command.
 const RESTYLE_DEBOUNCE: Duration = Duration::from_millis(120);
-
-/// The icon of a command, from the one map the context bar and the context
-/// menu read too (`CHROME-411`).
-fn icon_of(command: &ambre_chrome::commands::Command) -> Option<icondata::Icon> {
-    command.icon.and_then(super::icons::resolve)
-}
 
 /// The property of `id`. Every id this module names is in the table.
 fn prop(id: StaticKey<ambre_core::Properties>) -> &'static ambre_chrome::commands::Property {

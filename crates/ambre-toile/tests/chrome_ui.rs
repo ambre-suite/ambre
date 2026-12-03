@@ -3112,6 +3112,158 @@ async fn two_shapes_align_and_drop_the_position_and_the_text_row() {
     root.remove();
 }
 
+/// Whether the list that reaches `marker` in `root` names its choices in
+/// text. Its button and its rows draw no preview, beside the arrow.
+fn is_text_list(root: &web_sys::Element, marker: &str) -> bool {
+    let Some(host) = root
+        .query_selector(&format!("[data-reach=\"{marker}\"]"))
+        .unwrap()
+    else {
+        return false;
+    };
+    let list = if host.class_list().contains("ambre-select") {
+        host
+    } else {
+        host.query_selector(".ambre-select")
+            .unwrap()
+            .expect("a list")
+    };
+    let glyphs = list
+        .query_selector_all(".ambre-select-trigger svg")
+        .unwrap()
+        .length();
+    let rows = list
+        .query_selector_all(".ambre-select-option svg")
+        .unwrap()
+        .length();
+    let face = list
+        .query_selector(".ambre-select-value")
+        .unwrap()
+        .and_then(|v| v.text_content())
+        .unwrap_or_default();
+    glyphs == 1 && rows == 0 && !face.trim().is_empty()
+}
+
+/// `CHROME-444`: the snap of the board and the font of a shape name
+/// concepts with no established icon. Each is a list in text.
+#[wasm_bindgen_test]
+async fn the_named_choices_of_the_board_are_lists_in_text() {
+    use ambre_chrome::commands::Reach;
+    use ambre_toile::ui::panel;
+    let board = mount_toile_panel_on(None, CtxScope::default());
+    leptos::task::tick().await;
+    assert!(is_text_list(&board, &Reach::Property(panel::SNAP).marker()));
+    board.remove();
+    let shape = mount_rectangle(1);
+    leptos::task::tick().await;
+    assert!(is_text_list(&shape, &Reach::Property(panel::FONT).marker()));
+    shape.remove();
+}
+
+/// `CHROME-446`: the frame rows the context menu adds differ by a direction
+/// alone, so each shows as a text action that leads with its icon.
+#[wasm_bindgen_test]
+async fn the_frame_rows_show_as_text_actions_that_lead_with_their_icon() {
+    let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.kinds = vec![rect, rect];
+    let root = mount_toile_panel_on(
+        Some(model),
+        CtxScope {
+            site: ClickSite::Selection,
+            count: Count::<Elements>::new(2),
+            locks: LockMix::Unlocked,
+            framed: ambre_toile::ui::menu::FrameHeld::Framed,
+            containing_frame: Some(Id::<ambre_core::id::Element>::from_text("f1".to_owned())),
+            ..Default::default()
+        },
+    );
+    leptos::task::tick().await;
+    for id in [menu::ADD_TO_FRAME, menu::REMOVE_FROM_FRAME] {
+        let marker = ambre_chrome::commands::Reach::Command(id).marker();
+        let button = root
+            .query_selector(&format!(".ambre-action-text[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .expect("a frame row is a text action");
+        let first = button.first_element_child().expect("a face");
+        assert_eq!(
+            first.tag_name().to_lowercase(),
+            "svg",
+            "{id:?} leads with its icon"
+        );
+        assert!(!face_of(&root, id).is_empty(), "{id:?} names itself");
+    }
+    root.remove();
+}
+
+/// `CHROME-450`: each command the panel shares with the context bar and the
+/// context menu draws one glyph in the three.
+#[wasm_bindgen_test]
+async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
+    use ambre_toile::chrome::context_entries_for;
+    let scope = CtxScope {
+        site: ClickSite::Selection,
+        count: Count::<Elements>::new(1),
+        locks: LockMix::Unlocked,
+        ..Default::default()
+    };
+    let root = mount_rectangle(1);
+    let bar = RwSignal::new(Some(FloatBar {
+        at: css_point(40.0, 20.0),
+        count: Count::<Elements>::new(1),
+        groups: GroupHeld::Group,
+        locks: LockMix::Unlocked,
+        fill: None,
+        mixed: Default::default(),
+    }));
+    let model = RwSignal::new(Some(styled_lone()));
+    let toolbar = mount_in_container(move || {
+        view! {
+            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) on_style=Callback::new(|_| {}) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+        }
+    });
+    leptos::task::tick().await;
+    let glyph = |host: &web_sys::Element, marker: &str| {
+        host.query_selector(&format!("[data-reach=\"{marker}\"] svg"))
+            .unwrap()
+            .map(|svg| svg.inner_html())
+    };
+    let mut shared = 0;
+    for entry in context_entries_for(&scope) {
+        let ambre_chrome::MenuEntry::Item(item) = entry else {
+            continue;
+        };
+        let marker = ambre_chrome::commands::Reach::Command(item.command()).marker();
+        let Some(in_panel) = glyph(&root, &marker) else {
+            continue;
+        };
+        let menu = item
+            .icon()
+            .expect("a menu row the panel shares draws an icon");
+        assert_eq!(
+            in_panel,
+            menu.data,
+            "{:?}: the panel and the menu",
+            item.command()
+        );
+        if let Some(in_bar) = glyph(&toolbar, &marker) {
+            assert_eq!(
+                in_bar,
+                menu.data,
+                "{:?}: the bar and the menu",
+                item.command()
+            );
+        }
+        shared += 1;
+    }
+    assert!(
+        shared >= 5,
+        "duplicate, delete, the orders and the lock: {shared}"
+    );
+    root.remove();
+    toolbar.remove();
+}
+
 /// `CHROME-335`, `CHROME-337`, `CHROME-339`, `CHROME-340`, `CHROME-342` to
 /// `CHROME-344`: the sections of a rectangle follow the mockup, and keep the
 /// differences their rows name.
