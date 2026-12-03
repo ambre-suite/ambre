@@ -22,7 +22,7 @@
 
 use ambre_canvas::TextCache;
 use ambre_canvas::theme::{FONT_BODY, FONT_HERO, FONT_SMALL, FONT_XS};
-use ambre_canvas::video::Facing;
+use ambre_canvas::video::{Facing, Fit};
 use ambre_core::id::{Id, User};
 use ambre_core::index::{Axis, Len, Numbered, Pos, Shown};
 use ambre_core::{
@@ -1370,6 +1370,8 @@ pub struct Picture {
     pub dest: Rect,
     /// Mirrored for the member's own camera, as sent for every other (`MURMURE-656`).
     pub facing: Facing,
+    /// A face covers its box, and a shared screen shows whole inside it (`MURMURE-843`).
+    pub fit: Fit,
 }
 
 /// The video of each slot the region shows, in its box, for the render runtime. The screen
@@ -1379,6 +1381,7 @@ pub fn videos(placed: &Placed) -> Vec<Picture> {
         slot,
         dest,
         facing: Facing::AsSent,
+        fit: Fit::Contain,
     });
     let tiles = placed.tiles.iter().filter_map(|t| {
         let facing = match t.who {
@@ -1389,6 +1392,7 @@ pub fn videos(placed: &Placed) -> Vec<Picture> {
             slot,
             dest: t.picture,
             facing,
+            fit: Fit::Cover,
         })
     });
     screen.into_iter().chain(tiles).collect()
@@ -2649,6 +2653,7 @@ mod tests {
                 slot: ambre_core::OWN_SLOT,
                 dest: mine.picture,
                 facing: Facing::Mirrored,
+                fit: Fit::Cover,
             }]
         );
         let name = Validated::<DisplayName>::parse("Ada Lovelace").ok();
@@ -2926,6 +2931,7 @@ mod tests {
             slot: Pos::new(slot),
             dest,
             facing: Facing::AsSent,
+            fit: Fit::Cover,
         };
         assert_eq!(
             videos(&placed),
@@ -3251,6 +3257,23 @@ mod tests {
         assert_eq!(count(chrome.border_strong), 2, "the two other pages");
         shown.others.truncate(4);
         assert_eq!(place(at, &shown).indicator, None, "one page shows no dots");
+    }
+
+    /// `MURMURE-843`: each face covers its tile, and a shared screen shows whole inside its
+    /// frame.
+    #[test]
+    fn a_face_covers_its_tile_and_a_screen_shows_whole() {
+        let at = band(0.0, 506.0, 1066.0);
+        let mut shown = stage(4, 4);
+        (shown.fill, shown.screen) = (Fill::Region, Some(SCREEN_SLOT));
+        let placed = place(at, &shown);
+        let on = videos(&placed);
+        let (screens, faces): (Vec<&Picture>, Vec<&Picture>) =
+            on.iter().partition(|p| p.slot == SCREEN_SLOT);
+        assert_eq!(screens.len(), 1, "{on:?}");
+        assert!(screens.iter().all(|p| p.fit == Fit::Contain), "{screens:?}");
+        assert!(!faces.is_empty(), "{on:?}");
+        assert!(faces.iter().all(|p| p.fit == Fit::Cover), "{faces:?}");
     }
 
     /// `MURMURE-816`: the scene sets the screen in a rounded frame, and a chip at the left of

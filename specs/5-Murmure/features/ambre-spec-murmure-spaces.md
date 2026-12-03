@@ -27,6 +27,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-583` | `OBS` | The sidebar MUST offer a signed-in user a control that creates a space, and the new space MUST show in the sidebar once created. | this spec section 4 | `ambre_murmure::chrome_relay::a_space_created_from_the_sidebar_shows_in_it` -- wasm tier, a blank name sends nothing, a name sends the creation and the space lists once its catalogue lands | none | verified |
 | `MURMURE-584` | `OBS` | A space MUST offer its owner and its editors a control that creates a public channel in it, and the new channel MUST open once created. | this spec section 4 | `ambre_murmure::chrome_relay::an_admin_creates_a_public_channel_that_opens_once_created` -- wasm tier, an editor creates the channel last in the catalogue, a viewer is offered no control, and the created channel shows | none | verified |
 | `MURMURE-585` | `OBS` | A space MUST offer its owner a control that invites another user into it. | this spec section 4 | `ambre_murmure::chrome_relay::the_owner_of_a_space_invites_another_user_into_it` -- wasm tier, the owner fetches the key of the address on the space document, an editor is offered no control | none | verified |
+| `MURMURE-847` | `OBS` | In a space with channels, the head of each category and of the channels to join MUST show its owner and its editors a `+` on hover or focus, whose press opens the form that creates a public channel, and the foot of the sidebar MUST hold no control of the space. | this spec section 4; `MURMURE-584` | `ambre_app::shell::murmure_regions::a_category_head_offers_a_plus_that_creates_a_channel` -- wasm tier: a viewer sees no `+`, a private group or the direct messages offer none, the `+` is clear until pressed, and its form sends the creation in the space | none | verified |
+| `MURMURE-848` | `OBS` | The menu of the space switcher MUST offer the owner of the space shown `Invite people`, after the spaces, whose press opens the form that invites another user into it. | this spec section 4; `MURMURE-585`; `MURMURE-711` | `ambre_app::shell::murmure_regions::the_space_switcher_offers_its_owner_to_invite_people` -- wasm tier: an editor is offered none, the row sits between the spaces and `Create or join a space`, the menu closes, and the form fetches the key of the address on the space document | none | verified |
 
 ### 1.2 Create a space
 
@@ -116,7 +118,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   rotations (`MURMURE-671`).
 * **Boundary.** the catalogue and every key in it are sealed with the space document (`ZK-001`).
   The relay holds the public flag and the space of each channel (`ZK-015`).
-* **Verification.** 49 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
+* **Verification.** 51 `verified`, 5 `unimplemented`. The engine, the Logic thread, the Sync worker
   and the relay's database tier hold a new space, the catalogue and a signed self-join. The relay's
   database tier holds the leave and the delete, and the wasm tier the controls of the sidebar. The
   Sync worker and the Logic thread hold the key rotation on a leave. The guest and the retention are
@@ -230,6 +232,16 @@ nothing (`MURMURE-776`).
 The new space shows at once. Its sidebar says it has no channel, and offers the controls its role
 allows (`MURMURE-773`). The content keeps its channel, as a switch of space does (`MURMURE-713`).
 
+**The controls of a space with channels.** The head of each category holds a `+` for the owner
+and the editors. The head of the channels to join holds one too, for a member who joined none.
+The `+` shows while the pointer rests on the head, under the focus, and always on a
+screen with no hover. A press opens the form that creates a public channel under the head
+(`MURMURE-847`).
+
+The menu of the switcher offers the owner `Invite people` after the spaces, which
+opens the invite form under the switcher (`MURMURE-848`). The foot of the sidebar holds no control
+of the space.
+
 Join takes the link the owner sent, whose end carries the pin of the inviter (`SYNC-236`). A cut
 pin says so and joins nothing (`MURMURE-768`). A whole pin shows before the join (`MURMURE-769`).
 The join opens Murmure at the link, as following it does (`MURMURE-771`).
@@ -251,8 +263,8 @@ and accepts a self-join.
 | Trigger | Behaviour |
 |---|---|
 | create or join a space, the last row of the switcher | one screen: a new space by name and mark, with its creator as owner, or a join by the invite link |
-| create a public channel, from the space in the sidebar | an owner or an editor lists a new channel, which opens at once |
-| invite a user into a space, from the space in the sidebar | the owner names an email, and the user joins the space document once the key check passes. The owner sends the invitee the link the invite copies, and the invitee opens Murmure from it (`ambre-spec-membership.md`, `SYNC-235`) |
+| create a public channel, from the `+` of a category head, or from the box of a space with no channel | an owner or an editor lists a new channel, which opens at once (`MURMURE-847`) |
+| invite a user into a space, from `Invite people` of the switcher menu, or from the box of a space with no channel | the owner names an email, and the user joins the space document once the key check passes. The owner sends the invitee the link the invite copies, and the invitee opens Murmure from it (`ambre-spec-membership.md`, `SYNC-235`) |
 | the catalogue of a space | the public channels, grouped by category, joined ones marked |
 | join on a public channel | the channel opens, and joins the sidebar |
 | invite a guest into a channel | the guest reaches that channel alone |
@@ -264,6 +276,7 @@ and accepts a self-join.
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
+| The `+` of a category head creates a channel, and the switcher invites | two rows at the foot of the sidebar | the rows sit under the last channel, far from the group they add to, and take a line from the list at every visit |
 | A self-join is checked against the catalogue | trusting the public flag of the relay | the relay could flip a private channel to public and show a verified member |
 | A guest stays out of the space document | letting a guest read the catalogue | the catalogue holds every public key, so the guest would read every public channel |
 | One key per public channel | one key for every public channel of a space | a guest or a bot of one channel would read them all. The leave holds its budget without it: the exchanges cost the leave, and one per member is enough (`MURMURE-671`) |

@@ -8,7 +8,7 @@ use super::call_bar::{CallBar, CallFloat, FollowBanner, RingAlert};
 use super::header::HomedRows;
 use super::prose_status::ProseFigures;
 use super::share::{InviteLink, MurmureInviteLink, ShareInviteLink, ShareMembers};
-use super::sync_badge::SyncBadge;
+use super::sync_badge::{SyncBadge, SyncShown};
 use ambre_bus::DocType;
 use ambre_bus::{Authored, Instant};
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
@@ -17,7 +17,7 @@ use ambre_murmure::MurmurePane;
 use ambre_murmure::chrome::{
     ChannelHeader, ChannelList, ChannelMentionConfirm, DeleteConfirm, EmojiPicker, InviteControl,
     KeyList, MarkBarPanel, MemberList, MentionPanel, MessageSearch, MurmureRelay, PhoneTabs,
-    SpaceActions, SpaceList, SpaceReady, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
+    SpaceList, SpaceReady, SpaceScreen, ThreadHeader, UnprovenThreadsConfirm,
 };
 
 /// The table the command palette searches: the booted application's whole
@@ -113,16 +113,22 @@ pub(crate) fn MurmureShell(
     /// Where the call bubble and the mark bar publish what they cover
     /// (`CHROME-171`).
     cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// Whether the sidebar shows its channels, as the account keeps it (the Murmure layout spec). Open
+    /// and kept for the page when unset.
+    #[prop(optional)]
+    sidebar_open: Option<RwSignal<ambre_chrome::Openness>>,
     /// The shared header.
     children: ChildrenFn,
 ) -> impl IntoView {
     let pane = relay.pane;
+    let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(ambre_chrome::Openness::Open));
     // The page holds the call, and the header reads its phase (the Murmure calls spec).
     let call_phase = Signal::from(crate::call::phase());
     view! {
         <AppShell
             focus=Signal::derive(move || ambre_murmure::chrome::focus_of(pane.get()))
             panel_open=Signal::derive(move || ambre_murmure::chrome::panel_open(pane.get()))
+            sidebar_open=sidebar_open
         >
             <Header slot>{children()}</Header>
             <Toolbar slot>
@@ -145,10 +151,6 @@ pub(crate) fn MurmureShell(
                     relay=relay
                     send=send
                     in_call=Signal::derive(|| crate::call::where_from().get().map(|(channel, _)| channel))
-                />
-                <SpaceActions
-                    relay=relay
-                    send=send
                     now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
                 />
                 <PhoneTabs relay=relay />
@@ -345,7 +347,11 @@ fn ShellHeader(
     );
     view! {
         <HeaderTitle docs=docs current_doc=current_doc palette=palette table=table on_command=on_command about_open=about_open disabled=disabled app_name=app_name on_rename=Some(rename) toasts=Some(toasts) file_menu=booted.and_then(file_menu) booted=booted.unwrap_or(DocType::Prose) />
-        <SyncBadge status=chrome_status.into() />
+        // Murmure shows the sync state only when it is in trouble (`CHROME-397`).
+        <SyncBadge
+            status=chrome_status.into()
+            shown=if booted == Some(DocType::Murmure) { SyncShown::OnTrouble } else { SyncShown::Always }
+        />
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
         <div class="ambre-header-end">
@@ -1402,8 +1408,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
     // (the Murmure layout spec). It has no formula bar, tabs or status bar.
     let shell = if boot_is_murmure {
         let send = super::commands::murmure_send(to_logic.clone());
+        let sidebar_open = super::panel::sidebar_fold(account_settings, to_logic.clone());
         view! {
-            <MurmureShell relay=murmure_relay send=send invite_link=invite_link cover=shell_cover>
+            <MurmureShell relay=murmure_relay send=send invite_link=invite_link cover=shell_cover sidebar_open=sidebar_open>
                 {header.clone()}
             </MurmureShell>
         }

@@ -209,6 +209,11 @@ impl Acme {
     }
 
     fn catalogue(&self) -> UiEvent {
+        self.catalogue_as(ambre_bus::Role::Viewer)
+    }
+
+    /// The catalogue of the space, the user holding `role` in it.
+    fn catalogue_as(&self, role: ambre_bus::Role) -> UiEvent {
         let team = Id::<Category>::mint();
         let entry = |channel_id, name: &str, category, position: u32| CatalogueEntry {
             channel_id,
@@ -222,7 +227,7 @@ impl Acme {
             event: SpaceEvent::Catalogue {
                 name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Acme").unwrap()),
                 mark: None,
-                role: ambre_bus::Role::Viewer,
+                role,
                 categories: vec![CategoryView {
                     id: team,
                     name: ambre_core::Validated::<ambre_core::Name>::parse("Team").unwrap(),
@@ -419,26 +424,49 @@ async fn a_phone_shows_one_view_at_a_time() {
 }
 
 /// A region collapses at a narrow width, never disappears (`MURMURE-161`).
-/// The folded sidebar is a strip that unfolds again, and a phone reaches the
-/// channel list from the channel through the back control.
+/// The fold control shows at every width the sidebar sits beside the channel,
+/// and the folded sidebar is a strip that unfolds again. A phone lays out no
+/// fold control, and keeps its channel list whole under a fold. It reaches the
+/// list from the channel through the back control.
 #[wasm_bindgen_test]
 async fn a_region_collapses_and_never_disappears() {
-    let frame = Frame::new(800, channel()).await;
-    let open = frame.regions().await.sidebar;
-    frame.click(".ambre-sidebar-fold").await;
-    let strip = frame.regions().await.sidebar;
-    assert!(strip > 0.0 && strip < open, "the folded sidebar is a strip");
-    assert!(frame.query(".ambre-sidebar-fold").is_some());
-    frame.click(".ambre-sidebar-fold").await;
-    assert_eq!(frame.regions().await.sidebar, open);
+    for width in [800, 1025, 1440] {
+        let frame = Frame::new(width, channel()).await;
+        assert_ne!(
+            frame.style_of(".ambre-sidebar-fold", "display"),
+            "none",
+            "{width} px"
+        );
+        let open = frame.regions().await.sidebar;
+        frame.click(".ambre-sidebar-fold").await;
+        let strip = frame.regions().await.sidebar;
+        assert!(
+            strip > 0.0 && strip < open,
+            "the folded sidebar is a strip at {width} px"
+        );
+        assert!(frame.query(".ambre-sidebar-fold").is_some());
+        frame.click(".ambre-sidebar-fold").await;
+        assert_eq!(frame.regions().await.sidebar, open, "{width} px");
+    }
 
     let frame = Frame::new(360, channel()).await;
     assert!(
         frame.query(".ambre-sidebar").is_some(),
         "the list stays mounted"
     );
+    assert_eq!(frame.style_of(".ambre-sidebar-fold", "display"), "none");
+    // A fold the account holds from a wider window leaves the phone list whole.
+    frame.click(".ambre-sidebar-fold").await;
     frame.click(".murmure-back").await;
     assert_eq!(frame.regions().await.shown(), (true, false, false));
+    assert!(
+        frame.width_of(".ambre-sidebar-body") > 0.0
+            && frame
+                .query(".ambre-sidebar-body")
+                .map_or(0.0, |b| b.get_bounding_client_rect().height())
+                > 0.0,
+        "the folded phone list keeps its body"
+    );
 }
 
 /// The layout reads the three widths of the adaptive layout: each region
@@ -1257,56 +1285,97 @@ async fn the_share_button_names_itself_and_carries_its_pressed_state() {
     phase.set(CallPhase::Idle);
 }
 
-/// The device panel of the header (`MURMURE-611`). The devices control is a button with an
-/// accessible name that takes the focus, and reads whether the panel is open. Each choice of
-/// the panel is a select that its visible label names, and it takes the focus.
+/// The device panel of a call (`MURMURE-611`, `MURMURE-845`). Out of a call the header offers no
+/// devices control. During a call a chevron sits beside mute and another beside the camera. Each
+/// is a button with an accessible name that takes the focus, and reads whether the panel is open.
+/// Each choice of the panel is a select that its visible label names, and it takes the focus.
 #[wasm_bindgen_test]
 async fn the_device_controls_name_themselves_and_take_the_focus() {
-    let frame = Frame::new(1025, channel()).await;
-    let button: web_sys::HtmlElement = frame
-        .query(".murmure-channel-header .murmure-call-devices")
-        .expect("the devices control is in the header")
-        .dyn_into()
-        .unwrap();
-    assert_eq!(button.tag_name(), "BUTTON");
-    assert_eq!(
-        button.get_attribute("aria-label").as_deref(),
-        Some("Call devices")
+    use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
+    let pane = channel();
+    let shown = pane.shown_channel().unwrap();
+    let frame = Frame::new(1025, pane).await;
+    assert!(
+        frame
+            .query(".murmure-channel-header .murmure-call-devices")
+            .is_none(),
+        "out of a call, Settings holds the devices"
     );
-    assert_eq!(
-        button.get_attribute("aria-expanded").as_deref(),
-        Some("false")
-    );
-    button.focus().unwrap();
-    assert_eq!(
-        frame.inner.active_element().as_ref(),
-        Some(button.unchecked_ref::<web_sys::Element>())
-    );
-    frame.click(".murmure-call-devices").await;
-    assert_eq!(
-        button.get_attribute("aria-expanded").as_deref(),
-        Some("true")
-    );
-    let select: web_sys::HtmlElement = frame
-        .query(".murmure-call-panel .murmure-call-microphone")
-        .expect("the choice of microphone shows")
-        .dyn_into()
-        .unwrap();
-    assert_eq!(select.tag_name(), "SELECT");
-    // The label that wraps the select names it.
-    let named = select
-        .closest("label")
+    let phase = crate::call::phase();
+    crate::call::where_from().set(Some((shown, crate::host::now())));
+    phase.set(CallPhase::InCall(Microphone::Live));
+    leptos::task::tick().await;
+    let order: Vec<String> = frame
+        .inner
+        .query_selector_all(".murmure-call-pill .ambre-icon-button")
         .unwrap()
-        .and_then(|label| label.text_content())
-        .unwrap_or_default();
-    assert!(named.starts_with("Microphone"), "{named}");
-    select.focus().unwrap();
-    assert_eq!(
-        frame.inner.active_element().as_ref(),
-        Some(select.unchecked_ref::<web_sys::Element>())
+        .values()
+        .into_iter()
+        .filter_map(|n| n.ok()?.dyn_into::<web_sys::Element>().ok())
+        .map(|el| el.class_name())
+        .take(4)
+        .collect();
+    assert!(order[0].contains("murmure-call-mute"), "{order:?}");
+    assert!(
+        order[1].contains("murmure-call-devices-microphone"),
+        "{order:?}"
     );
-    frame.click(".murmure-call-devices").await;
-    assert!(frame.query(".murmure-call-panel").is_none());
+    assert!(order[2].contains("murmure-call-camera"), "{order:?}");
+    assert!(
+        order[3].contains("murmure-call-devices-camera"),
+        "{order:?}"
+    );
+    for chevron in [
+        ".murmure-call-devices-microphone",
+        ".murmure-call-devices-camera",
+    ] {
+        let button: web_sys::HtmlElement = frame
+            .query(&format!(".murmure-channel-header {chevron}"))
+            .expect("the chevron is in the pill")
+            .dyn_into()
+            .unwrap();
+        assert_eq!(button.tag_name(), "BUTTON");
+        assert_eq!(
+            button.get_attribute("aria-label").as_deref(),
+            Some("Call devices")
+        );
+        assert_eq!(
+            button.get_attribute("aria-expanded").as_deref(),
+            Some("false")
+        );
+        button.focus().unwrap();
+        assert_eq!(
+            frame.inner.active_element().as_ref(),
+            Some(button.unchecked_ref::<web_sys::Element>())
+        );
+        frame.click(chevron).await;
+        assert_eq!(
+            button.get_attribute("aria-expanded").as_deref(),
+            Some("true")
+        );
+        let select: web_sys::HtmlElement = frame
+            .query(".murmure-call-panel .murmure-call-microphone")
+            .expect("the choice of microphone shows")
+            .dyn_into()
+            .unwrap();
+        assert_eq!(select.tag_name(), "SELECT");
+        // The label that wraps the select names it.
+        let named = select
+            .closest("label")
+            .unwrap()
+            .and_then(|label| label.text_content())
+            .unwrap_or_default();
+        assert!(named.starts_with("Microphone"), "{named}");
+        select.focus().unwrap();
+        assert_eq!(
+            frame.inner.active_element().as_ref(),
+            Some(select.unchecked_ref::<web_sys::Element>())
+        );
+        frame.click(chevron).await;
+        assert!(frame.query(".murmure-call-panel").is_none());
+    }
+    crate::call::where_from().set(None);
+    phase.set(CallPhase::Idle);
 }
 
 /// The channel each command opens, `None` for any other command.
@@ -3176,6 +3245,36 @@ async fn the_bubble_draws_the_faces_and_the_controls_of_the_mockup() {
     );
     let controls = within(".murmure-float-controls");
     assert_eq!(computed(&controls, "border-top-style"), "solid");
+    // A chevron beside mute and another beside the camera open the device panel inside the
+    // bubble (`MURMURE-845`).
+    assert!(
+        controls
+            .query_selector(".murmure-call-mute + .murmure-call-devices-microphone")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        controls
+            .query_selector(".murmure-call-camera + .murmure-call-devices-camera")
+            .unwrap()
+            .is_some()
+    );
+    let chevron: web_sys::HtmlElement = within(".murmure-call-devices-microphone").unchecked_into();
+    chevron.click();
+    two_frames().await;
+    assert!(
+        root.query_selector(".murmure-call-float .murmure-call-panel .murmure-call-microphone")
+            .unwrap()
+            .is_some(),
+        "the bubble holds the device panel"
+    );
+    chevron.click();
+    two_frames().await;
+    assert!(
+        root.query_selector(".murmure-call-panel")
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(
         computed(&within(".murmure-call-hang-up"), "background-color"),
         resolved(doc, "var(--error)")
@@ -4128,5 +4227,143 @@ async fn a_space_with_no_channel_shows_its_ready_card() {
     assert!(
         frame.query(".murmure-ready").is_none(),
         "a space with channels"
+    );
+}
+
+/// Fills the field of the form of `class` with `text`, and submits it.
+async fn submit_form(frame: &Frame, class: &str, text: &str) {
+    let field: web_sys::HtmlInputElement = frame
+        .query(&format!(".{class}-field"))
+        .unwrap_or_else(|| panic!("the field of {class}"))
+        .dyn_into()
+        .unwrap();
+    field.set_value(text);
+    field
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    frame.click(&format!(".{class} button[type=submit]")).await;
+}
+
+/// `MURMURE-847`: the head of each public group offers its owner and its editors a `+` that shows
+/// on hover. A press opens the form that creates a public channel in that space, and the foot of
+/// the sidebar holds no control of the space. A viewer is offered no `+`, and no group but a
+/// category offers one.
+#[wasm_bindgen_test]
+async fn a_category_head_offers_a_plus_that_creates_a_channel() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    assert_eq!(frame.query_all_len(".murmure-section-add"), 0, "a viewer");
+    frame
+        .absorb(acme.catalogue_as(ambre_bus::Role::Editor))
+        .await;
+    assert!(frame.query_all_len(".murmure-section-add") >= 1);
+    for group in ["private", "direct"] {
+        assert!(
+            frame
+                .query(&format!(
+                    ".murmure-section[data-group=\"{group}\"] .murmure-section-add"
+                ))
+                .is_none(),
+            "{group}"
+        );
+    }
+    assert!(frame.query(".murmure-space-actions").is_none());
+    assert!(
+        frame
+            .query(".ambre-sidebar .murmure-new-channel-toggle")
+            .is_none()
+    );
+    assert_eq!(frame.style_of(".murmure-section-add", "opacity"), "0");
+    assert_eq!(
+        frame.named_button(".murmure-section-add"),
+        "Create a channel"
+    );
+    frame.click(".murmure-section-add").await;
+    assert_eq!(
+        frame
+            .query(".murmure-section-add")
+            .and_then(|b| b.get_attribute("aria-expanded"))
+            .as_deref(),
+        Some("true")
+    );
+    assert_eq!(frame.style_of(".murmure-section-add", "opacity"), "1");
+    frame.sent.set(Vec::new());
+    submit_form(&frame, "murmure-section-new-channel", "budget").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [LogicCommand::Space {
+                space_id,
+                command: ambre_murmure::message::SpaceCommand::CreatePublicChannel { draft, .. },
+            }] if *space_id == acme.space && draft.name.as_str() == "budget"
+        ),
+        "{sent:?}"
+    );
+    assert!(
+        frame.query(".murmure-section-new-channel").is_none(),
+        "a sent form closes"
+    );
+}
+
+/// `MURMURE-848`: the menu of the space switcher offers its owner `Invite people`, after the
+/// spaces. A press opens the invite form under the switcher, which fetches the key of the
+/// address typed. An editor is offered none.
+#[wasm_bindgen_test]
+async fn the_space_switcher_offers_its_owner_to_invite_people() {
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame
+        .absorb(acme.catalogue_as(ambre_bus::Role::Editor))
+        .await;
+    frame.click(".murmure-space-button").await;
+    assert!(
+        frame.query(".murmure-space-invite-item").is_none(),
+        "an editor"
+    );
+    frame.click(".murmure-space-button").await;
+    frame
+        .absorb(acme.catalogue_as(ambre_bus::Role::Owner))
+        .await;
+    frame.click(".murmure-space-button").await;
+    let items: Vec<String> = frame
+        .inner
+        .query_selector_all(".murmure-space-menu button")
+        .unwrap()
+        .values()
+        .into_iter()
+        .filter_map(|n| n.ok()?.dyn_into::<web_sys::Element>().ok())
+        .map(|el| el.class_name())
+        .collect();
+    let at = |class: &str| items.iter().position(|c| c.contains(class));
+    assert!(
+        at("murmure-space-row") < at("murmure-space-invite-item")
+            && at("murmure-space-invite-item") < at("murmure-new-space-toggle"),
+        "{items:?}"
+    );
+    assert_eq!(
+        frame
+            .query(".murmure-space-invite-item")
+            .and_then(|b| b.get_attribute("role"))
+            .as_deref(),
+        Some("menuitem")
+    );
+    frame.click(".murmure-space-invite-item").await;
+    assert!(
+        frame.query(".murmure-space-menu").is_none(),
+        "the menu closes"
+    );
+    frame.sent.set(Vec::new());
+    submit_form(&frame, "murmure-switch-invite", "bob@dev.local").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [LogicCommand::Rest {
+                cmd: ambre_bus::RestCommand::FetchInviteeKey { document_id, .. },
+                ..
+            }] if *document_id == acme.space.document_id()
+        ),
+        "{sent:?}"
     );
 }

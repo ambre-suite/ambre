@@ -17,6 +17,9 @@
 use ambre_core::{Image, Px, Size};
 use ambre_draw::Rect;
 
+use crate::render::UvBox;
+use crate::space::Uv;
+
 /// Which way a picture faces on the canvas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Facing {
@@ -40,6 +43,39 @@ impl Facing {
             }
         }
     }
+}
+
+/// How a picture fills the box it is drawn in. Both keep its aspect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fit {
+    /// The whole picture shows, centred, and the box keeps a margin on the free axis: a
+    /// shared screen, whose every edge may hold a word.
+    Contain,
+    /// The picture fills the whole box, and its centre part shows: a face, whose edges hold
+    /// nothing the call needs.
+    Cover,
+}
+
+/// The part of a picture of `frame` that fills the whole of `dest` with its aspect kept,
+/// centred on the axis it crops. The part reads in texture coordinates, from 0 to 1 on each
+/// axis. A picture of no size, or a box of no area, fills nothing.
+pub fn cover(frame: Size<Px<Image>>, dest: Rect) -> Option<UvBox> {
+    let (width, height) = (f64::from(frame.width.get()), f64::from(frame.height.get()));
+    if width <= 0.0 || height <= 0.0 || dest.width() <= 0.0 || dest.height() <= 0.0 {
+        return None;
+    }
+    let scale = (dest.width() / width).max(dest.height() / height);
+    // The share of each axis of the picture that the box shows: one on the axis it fills.
+    let (shown_x, shown_y) = (
+        dest.width() / (width * scale),
+        dest.height() / (height * scale),
+    );
+    let (x0, y0) = ((1.0 - shown_x) / 2.0, (1.0 - shown_y) / 2.0);
+    let uv = |v: f64| Px::<Uv>::new(v as f32);
+    Some(UvBox {
+        min: ambre_core::Point::new(uv(x0), uv(y0)),
+        max: ambre_core::Point::new(uv(x0 + shown_x), uv(y0 + shown_y)),
+    })
 }
 
 /// The box inside `dest` that a picture of `frame` fills with its aspect kept, centred on
@@ -277,6 +313,36 @@ mod tests {
             Facing::Mirrored.corners(Facing::Mirrored.corners(corners)),
             corners
         );
+    }
+
+    /// A face covers its tile. The picture fills the whole box with its aspect kept. The box
+    /// shows its centre part (the Murmure calls spec, the fill of a picture).
+    #[test]
+    fn a_face_covers_its_tile_and_shows_its_centre() {
+        let close = |a: f32, b: f32| (a - b).abs() < 1e-6;
+        let tile = Rect::new(10.0, 20.0, 170.0, 110.0);
+        // A 4:3 picture in a 16:9 tile fills its width, and crops the top and the foot alike.
+        let part = cover(size(640, 480), tile).expect("a part");
+        assert!(
+            close(part.min.x.get(), 0.0) && close(part.max.x.get(), 1.0),
+            "{part:?}"
+        );
+        assert!(
+            close(part.min.y.get(), 0.125) && close(part.max.y.get(), 0.875),
+            "{part:?}"
+        );
+        // A tall picture fills the width of a wide tile, and crops its height.
+        let tall = cover(size(90, 160), tile).expect("a part");
+        assert!(close(tall.min.x.get(), 0.0) && close(tall.max.x.get(), 1.0));
+        assert!(
+            close(tall.min.y.get() + tall.max.y.get(), 1.0),
+            "centred: {tall:?}"
+        );
+        // A picture of the aspect of its tile shows whole.
+        assert_eq!(cover(size(1280, 720), tile), Some(UvBox::WHOLE));
+        // No picture yet, or no room, fills nothing.
+        assert_eq!(cover(size(0, 480), tile), None);
+        assert_eq!(cover(size(640, 480), Rect::new(0.0, 0.0, 0.0, 10.0)), None);
     }
 
     /// `CALL-015`: a picture keeps its aspect inside its tile, centred on the free axis, and

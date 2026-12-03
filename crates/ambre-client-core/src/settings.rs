@@ -298,6 +298,46 @@ impl SettingValue for RulerShown {
     }
 }
 
+/// Whether the sidebar of Murmure shows its channels or is folded to a strip.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum SidebarFold {
+    /// The sidebar shows its channels, the default.
+    #[default]
+    Open,
+    /// The sidebar shows its strip alone.
+    Folded,
+}
+
+impl SidebarFold {
+    /// The other fold: the one a press of the fold control gives.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::Open => Self::Folded,
+            Self::Folded => Self::Open,
+        }
+    }
+}
+
+impl SettingValue for SidebarFold {
+    fn to_word(&self) -> SettingWord {
+        SettingWord::new(match self {
+            Self::Open => "open",
+            Self::Folded => "folded",
+        })
+    }
+
+    fn from_word(word: &SettingWord) -> Option<Self> {
+        match word.as_str() {
+            "open" => Some(Self::Open),
+            "folded" => Some(Self::Folded),
+            _ => None,
+        }
+    }
+}
+
 /// A locale as a setting: the empty word is no locale, and a malformed tag
 /// is a word this release does not read.
 impl SettingValue for DocumentLocale {
@@ -348,7 +388,7 @@ pub enum PanelApplication {
 pub mod catalogue {
     use super::{
         DocumentLocale, NumberConvention, PanelApplication, PanelFold, PanelSide, RulerShown,
-        Setting, SettingEntry, SettingsSection, StaticKey, ThemeChoice,
+        Setting, SettingEntry, SettingsSection, SidebarFold, StaticKey, ThemeChoice,
     };
 
     /// The theme (`SETTINGS-023`).
@@ -383,6 +423,10 @@ pub mod catalogue {
     pub const PROSE_RULER: Setting<RulerShown> =
         Setting::new(SettingsSection::Prose, StaticKey::new("ruler"));
 
+    /// The fold of the Murmure sidebar (the Murmure layout spec, the fold of the sidebar).
+    pub const SIDEBAR_FOLD: Setting<SidebarFold> =
+        Setting::new(SettingsSection::Murmure, StaticKey::new("sidebar.fold"));
+
     /// The fold setting of one application's panel.
     #[must_use]
     pub const fn panel_fold(application: PanelApplication) -> Setting<PanelFold> {
@@ -404,6 +448,7 @@ pub mod catalogue {
         READER_LOCALE.entry(),
         NUMBER_CONVENTION.entry(),
         PROSE_RULER.entry(),
+        SIDEBAR_FOLD.entry(),
     ];
 }
 
@@ -430,6 +475,8 @@ pub struct UserSettings {
     pub number_convention: NumberConvention,
     /// The ruler above the Prose page (`SETTINGS-056`).
     pub prose_ruler: RulerShown,
+    /// The fold of the Murmure sidebar (the Murmure layout spec).
+    pub sidebar_fold: SidebarFold,
 }
 
 impl UserSettings {
@@ -463,6 +510,8 @@ pub enum SettingChange {
     PanelSide(PanelSide),
     /// The fold of one application's panel.
     PanelFold(PanelApplication, PanelFold),
+    /// The fold of the Murmure sidebar.
+    SidebarFold(SidebarFold),
     /// The interface language.
     InterfaceLanguage(DocumentLocale),
     /// The reader's own locale.
@@ -555,6 +604,7 @@ mod tests {
         ("locale", "reader.locale"),
         ("locale", "number.convention"),
         ("prose", "ruler"),
+        ("murmure", "sidebar.fold"),
     ];
 
     #[test]
@@ -585,6 +635,7 @@ mod tests {
         let later = SettingWord::new("high-contrast");
         assert_eq!(catalogue::THEME.read(Some(&later)), ThemeChoice::System);
         assert_eq!(catalogue::PANEL_SIDE.read(None), PanelSide::Right);
+        assert_eq!(catalogue::SIDEBAR_FOLD.read(None), SidebarFold::Open);
         assert_eq!(
             catalogue::PANEL_FOLD_TRAME.read(Some(&SettingWord::new("half"))),
             PanelFold::Open

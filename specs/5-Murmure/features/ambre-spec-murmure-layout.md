@@ -19,7 +19,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-158` | `OBS` | Over the desktop width, the sidebar, the message list and an open thread MUST sit side by side. | this spec section 3; `ambre-spec-adaptive-layout.md section 2` | `ambre_app::shell::murmure_regions::a_desktop_shows_the_sidebar_the_channel_and_the_thread_side_by_side` -- the shell mounted on a thread in a frame of 1025 and 1024 pixels, each region's width read off the layout | none | verified |
 | `MURMURE-159` | `OBS` | Between the phone and the desktop widths, an open thread MUST replace the message list, with a way back to it. | this spec section 3; `ambre-spec-adaptive-layout.md section 2` | `ambre_app::shell::murmure_regions::a_tablet_thread_replaces_the_channel_with_a_way_back` -- a thread in a frame of 600 and 1024 pixels shows the sidebar and the thread, and the back control shows the channel | none | verified |
 | `MURMURE-160` | `OBS` | Under the phone width, Murmure MUST show one view at a time: the channel list, a channel, or a thread. | this spec section 3; `ambre-spec-adaptive-layout.md section 2` | `ambre_app::shell::murmure_regions::a_phone_shows_one_view_at_a_time` -- each pane in a frame of 360 and 599 pixels shows one region, as wide as the frame | none | verified |
-| `MURMURE-161` | `INV` | A region MUST collapse at a narrow width, never disappear. | this spec section 3; `CHROME-033` | `ambre_app::shell::murmure_regions::a_region_collapses_and_never_disappears` -- the folded sidebar of a tablet is a strip that unfolds, and a phone reaches the channel list through the back control | none | verified |
+| `MURMURE-161` | `INV` | A region MUST collapse at a narrow width, never disappear: over the phone width, the sidebar MUST offer its fold control at every width, and under it the channel list MUST show whole. | this spec section 3, the fold of the sidebar; `CHROME-033` | `ambre_app::shell::murmure_regions::a_region_collapses_and_never_disappears` -- wasm tier: at 800, 1025 and 1440 pixels the fold control shows and the folded sidebar is a strip that unfolds, and at 360 pixels no fold control shows, a fold leaves the list whole, and the back control reaches it | none | verified |
+| `MURMURE-844` | `INV` | The fold of the sidebar MUST be a setting of the account, in the Murmure section of the settings document. | this spec section 3, the fold of the sidebar; `1-Foundations/ambre-spec-user-settings.md section 3` (`SETTINGS-003`) | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` -- the key `sidebar.fold` of the section `murmure`; `ambre_app::shell::panel::tests::the_sidebar_fold_follows_the_account` -- wasm tier: the account folds the sidebar, a press reaches the account, and no value of the account is written back | none | verified |
 | `MURMURE-162` | `INV` | The layout MUST read the three widths of the adaptive layout, never a device class. | this spec section 3; `CHROME-034` | `ambre_app::shell::murmure_regions::the_layout_reads_the_three_widths` -- a channel and a thread in frames of 599, 600, 1024 and 1025 pixels, each region flipping at the two thresholds alone | none | verified |
 | `MURMURE-163` | `OBS` | The sidebar MUST group the public channels of the space it shows by category, then list the private channels of that space and the direct messages of every space. | this spec section 3, the sidebar | `ambre_murmure::ui::sidebar::tests::the_sidebar_shows_one_space_and_every_direct_message`; `ambre_murmure::ui::sidebar::tests::the_sidebar_groups_public_channels_by_category_then_private_then_direct`; `ambre_app::shell::murmure_regions::the_sidebar_draws_its_sections_in_order` -- wasm tier | none | verified |
 | `MURMURE-711` | `OBS` | The top of the sidebar MUST hold the space switcher, which names the space shown and lists every space of the user. | this spec section 3, the sidebar | `ambre_murmure::ui::sidebar::tests::the_sidebar_shows_one_space_and_every_direct_message`; `ambre_app::shell::murmure_regions::the_space_switcher_names_the_space_and_lists_each_one` -- wasm tier | none | verified |
@@ -161,7 +162,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Budget.** none of its own: the chrome regions are DOM, and the message list holds the frame
   budget of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the width of a window never leaves the client.
-* **Verification.** 69 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
+* **Verification.** 70 `verified`, 8 `unimplemented`. The regions, the back control, the rows of the
   shell, the sidebar entries and the list of the shown channel are built. The split view is not.
 
 ---
@@ -209,6 +210,15 @@ Trame and Toile alone, and its bans name a toolbar, a bar of menus and a button 
 (`CHROME-159` to `CHROME-161`). A bar of tabs holds no command: it moves between three views, as
 the back control does. The adaptive layout already declares a bottom bar for the navigation of a
 phone (`ambre-spec-adaptive-layout.md section 2`).
+
+**The fold of the sidebar.** Over the phone width, the sidebar sits beside the channel. Its fold
+control `<` shows at every such width, the desktop included. It folds the sidebar to a strip that
+keeps the unfold control (`MURMURE-161`). The fold is a setting of the account, in the `murmure`
+section. So a sidebar folded on one device folds on each other device (`MURMURE-844`).
+
+Under the phone width the sidebar is a view of its own. It lays out no fold control, and the
+channel list stays whole under a fold of the account. The `<` of a thread goes back to its channel
+at the root, at every width (`MURMURE-168`).
 
 **The sidebar shows one space.** The space switcher at its top names the space shown and lists
 every space of the user (`MURMURE-711`). The sidebar groups the categories, the private channels
@@ -366,7 +376,7 @@ the sidebar. `crates/ambre-murmure/src/chrome/mod.rs` maps them onto the regions
 | the join of a channel header | the member joins the call of the channel |
 | the search button of a channel header | the search box opens, and a second press closes it |
 | the back control on a phone or a tablet | the previous view |
-| the collapse control of the sidebar on a tablet | the sidebar folds to a strip, and stays reachable |
+| the fold control of the sidebar over the phone width | the sidebar folds to a strip, and stays reachable; the account keeps the fold |
 
 The sidebar and the header of each pane are DOM chrome. Every list of messages is canvas content,
 in a cell of its own (`MURMURE-421`).
@@ -377,6 +387,7 @@ in a cell of its own (`MURMURE-421`).
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
+| The fold of the sidebar follows the account | the fold kept on each device | a person who folds the sidebar on a laptop finds it open on the desktop, as the fold of the context panel would without `SETTINGS-026` |
 | Three columns on a desktop | a rail of space icons before the sidebar | more permanent chrome, against the rule that the messaging view stays minimal |
 | Three columns on a desktop | the thread over the message list | the user loses the channel while reading the thread |
 | No zoom of its own | the zoom model of the editors, with its chip | Murmure is no editor, and a chat has no page or board to fit. The browser zoom scales the chrome and the lists together (`ambre-spec-high-density.md`) |

@@ -3,7 +3,8 @@
 // The settings dialog, which the Settings entry of the avatar menu opens
 // (`CHROME-313`). The avatar menu of the shared chrome mockup holds the name,
 // Settings, the theme and Sign out alone. So the interface language sits here
-// (`SETTINGS-042`).
+// (`SETTINGS-042`). The devices of a call sit here too, so a person
+// chooses them out of a call (the Murmure calls spec, the devices).
 // ============================================================================
 
 use super::super::*;
@@ -54,6 +55,15 @@ pub(crate) fn SettingsDialog(
             });
         });
     });
+    // The names of the devices show once the browser lists them. So each opening reads the list
+    // again, as the chevrons of a call do.
+    Effect::new(move |_| {
+        if open.get() == ambre_chrome::Openness::Open {
+            leptos::task::spawn_local(async {
+                crate::call_devices::refresh().await;
+            });
+        }
+    });
     view! {
         <Dialog open=open class={StaticKey::<ambre_core::CssClasses>::new("ambre-settings")}>
             <div class="ambre-settings-panel">
@@ -66,6 +76,13 @@ pub(crate) fn SettingsDialog(
                         on_pick=pick_language
                     />
                 </div>
+                <section
+                    class="ambre-settings-devices"
+                    aria-label=ambre_chrome::commands::tr!("Call devices", "P\u{e9}riph\u{e9}riques de l'appel")
+                >
+                    <h3>{ambre_chrome::commands::tr!("Call devices", "P\u{e9}riph\u{e9}riques de l'appel")}</h3>
+                    <super::call_bar::DeviceChoices />
+                </section>
                 <div class="ambre-dialog-actions">
                     <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close", "Fermer")}</button>
                 </div>
@@ -148,6 +165,57 @@ mod tests {
         );
         crate::platform::forget_boot_hint();
         ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+        container.remove();
+    }
+
+    /// Settings holds the devices of a call, out of a call too. The choice of microphone is a
+    /// select its label names (the Murmure calls spec, the devices).
+    #[wasm_bindgen_test]
+    async fn the_settings_dialog_holds_the_devices_of_a_call() {
+        use wasm_bindgen::JsCast as _;
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a page");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        let (to_logic, _from_shell) =
+            ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                ambre_bus::conduit::ChannelSlots,
+            >::of::<8>());
+        let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+        let open = RwSignal::new(ambre_chrome::Openness::Open);
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            view! {
+                <SettingsDialog
+                    open=open
+                    theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                    to_logic=to_logic.clone()
+                />
+            }
+        }));
+        leptos::task::tick().await;
+        let select = container
+            .query_selector(".ambre-settings-devices select.murmure-call-microphone")
+            .expect("a selector")
+            .expect("the choice of microphone");
+        let label = select
+            .closest("label")
+            .expect("a selector")
+            .and_then(|l| l.text_content())
+            .unwrap_or_default();
+        assert!(label.starts_with("Microphone"), "{label}");
+        assert!(
+            select
+                .dyn_ref::<web_sys::HtmlSelectElement>()
+                .expect("a select")
+                .length()
+                >= 1,
+            "the default microphone at least"
+        );
         container.remove();
     }
 }

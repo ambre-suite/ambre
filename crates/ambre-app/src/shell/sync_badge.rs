@@ -8,14 +8,33 @@
 use super::super::ChromeStatus;
 use leptos::prelude::*;
 
-/// The header's sync state: a coloured dot and its label.
+/// When the header shows the sync state.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum SyncShown {
+    /// At every state: a document page, where a person checks that the work is saved.
+    Always,
+    /// While the link is down or the page syncs again alone: Murmure, where a message
+    /// that sent already says so (`CHROME-397`).
+    OnTrouble,
+}
+
+/// The header's sync state: a coloured dot and its label, at the states `shown` keeps.
 #[component]
-pub(super) fn SyncBadge(status: Signal<ChromeStatus>) -> impl IntoView {
+pub(super) fn SyncBadge(status: Signal<ChromeStatus>, shown: SyncShown) -> impl IntoView {
     view! {
-        <span class="ambre-sync">
-            <span class=move || status.get().dot_class()></span>
-            <span class="label">{move || status.get().label()}</span>
-        </span>
+        // A quiet header still shows the states of trouble: no link, or a sync again.
+        <Show when=move || {
+            let now = status.get();
+            match shown {
+                SyncShown::Always => true,
+                SyncShown::OnTrouble => now.hydrating || !now.connected.is_connected(),
+            }
+        }>
+            <span class="ambre-sync">
+                <span class=move || status.get().dot_class()></span>
+                <span class="label">{move || status.get().label()}</span>
+            </span>
+        </Show>
     }
 }
 
@@ -54,7 +73,7 @@ mod tests {
         let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
         StoredValue::new_local(mount_to(
             target,
-            move || view! { <SyncBadge status=status.into() /> },
+            move || view! { <SyncBadge status=status.into() shown=SyncShown::Always /> },
         ));
         assert_eq!(text(&container, ".label"), "Synced");
 
@@ -66,6 +85,47 @@ mod tests {
         assert_eq!(text(&container, ".label"), "Offline");
         let dot = container.query_selector(".dot").unwrap().unwrap();
         assert_eq!(dot.class_name(), "dot offline");
+        container.remove();
+    }
+
+    /// On Murmure the badge shows only while the link is down or the page syncs again: a
+    /// synced page shows none (`CHROME-397`).
+    #[wasm_bindgen_test]
+    async fn a_murmure_badge_shows_offline_and_syncing_alone() {
+        let status = RwSignal::new(ChromeStatus {
+            hydrating: false,
+            connected: ambre_core::LinkState::Connected,
+        });
+        let container = document().create_element("div").unwrap();
+        document().body().unwrap().append_child(&container).unwrap();
+        let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+        StoredValue::new_local(mount_to(
+            target,
+            move || view! { <SyncBadge status=status.into() shown=SyncShown::OnTrouble /> },
+        ));
+        leptos::task::tick().await;
+        assert!(
+            container.query_selector(".ambre-sync").unwrap().is_none(),
+            "a synced page shows no badge"
+        );
+        status.set(ChromeStatus {
+            hydrating: false,
+            connected: ambre_core::LinkState::Disconnected,
+        });
+        leptos::task::tick().await;
+        assert_eq!(text(&container, ".label"), "Offline");
+        status.set(ChromeStatus {
+            hydrating: true,
+            connected: ambre_core::LinkState::Connected,
+        });
+        leptos::task::tick().await;
+        assert_eq!(text(&container, ".label"), "Syncing");
+        status.set(ChromeStatus {
+            hydrating: false,
+            connected: ambre_core::LinkState::Connected,
+        });
+        leptos::task::tick().await;
+        assert!(container.query_selector(".ambre-sync").unwrap().is_none());
         container.remove();
     }
 
@@ -92,7 +152,7 @@ mod tests {
         let status = Signal::stored(ChromeStatus::default());
         StoredValue::new_local(mount_to(inner.body().unwrap(), move || {
             view! {
-                <SyncBadge status=status />
+                <SyncBadge status=status shown=SyncShown::Always />
                 <Kbd binding=KeyBinding::primary(KeyChar::K) />
             }
         }));

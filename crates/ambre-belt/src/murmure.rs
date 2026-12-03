@@ -55,6 +55,22 @@ pub(crate) mod tests {
     /// Fills the prompt control whose form has the class `class`, found
     /// under `scope` with `text`, and submits it.
     pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
+        // A space with channels holds no box of controls: the `+` of a category head creates a
+        // channel, and the switcher menu invites (`MURMURE-847`, `MURMURE-848`).
+        if scope == ".murmure-space" && class == "murmure-new-channel" {
+            return beside_a_box(
+                page,
+                class,
+                "murmure-section-new-channel",
+                NEW_CHANNEL_PLUS,
+                text,
+            )
+            .await;
+        }
+        if scope == ".murmure-space" && class == "murmure-space-invite" {
+            return beside_a_box(page, class, "murmure-switch-invite", INVITE_FROM_MENU, text)
+                .await;
+        }
         let (scope, text) = (
             Value::String(scope.to_owned()),
             Value::String(text.to_owned()),
@@ -70,6 +86,38 @@ pub(crate) mod tests {
                      f.value = {text}; \
                      f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                      s.querySelector('form.{class}').requestSubmit(); \
+                     return true;"
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// The script that opens the form of the `+` of the first category head.
+    const NEW_CHANNEL_PLUS: &str = "document.querySelector('.murmure-section-add')?.click();";
+
+    /// The script that opens the invite form from the menu of the space switcher.
+    const INVITE_FROM_MENU: &str = "const b = document.querySelector('.murmure-space-button'); \
+         if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
+         document.querySelector('.murmure-space-invite-item')?.click();";
+
+    /// Submits `text` in the form `class` of the box of a space with no channel when the box
+    /// shows. Else `open` opens the form `other`, which takes the text.
+    async fn beside_a_box(page: &Page, class: &str, other: &str, open: &str, text: &str) {
+        let text = Value::String(text.to_owned());
+        page.browser
+            .wait_for(
+                &format!("the control {class} or {other}"),
+                &format!(
+                    "const s = document.querySelector('.murmure-space'); \
+                     const boxed = s && s.querySelector('.{class}-toggle, .{class}-field'); \
+                     const c = boxed ? '{class}' : '{other}'; \
+                     const f = document.querySelector('.' + c + '-field'); \
+                     if (!f) {{ if (boxed) {{ const t = s.querySelector('.{class}-toggle'); \
+                       if (t) t.click(); }} else {{ {open} }} return false; }} \
+                     f.value = {text}; \
+                     f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                     f.closest('form').requestSubmit(); \
                      return true;"
                 ),
                 STEP,
@@ -155,6 +203,10 @@ pub(crate) mod tests {
 
     /// Clicks the sidebar entry `name` until the content shows its channel.
     /// A channel to join is joined by the first click and opened by the next.
+    ///
+    /// The poll runs with no pause, and each click on a channel to join sends a
+    /// join. So a click waits a second after the last one. A join in flight is
+    /// never sent again: on a loaded relay, the repeats held it past the step.
     pub(crate) async fn open(page: &Page, name: &str) {
         let shown = Value::String(name.to_owned());
         page.browser
@@ -162,8 +214,10 @@ pub(crate) mod tests {
                 &format!("the channel {shown} shown"),
                 &format!(
                     "const n = document.querySelector('.murmure-channel-name'); \
-                     if (n && n.textContent === {shown}) return true; \
-                     const e = {}; if (e) e.click(); return false;",
+                     if (n && n.textContent === {shown}) {{ window.__beltClickedAt = 0; return true; }} \
+                     const now = performance.now(); \
+                     if (now - (window.__beltClickedAt || -1e9) < 1000) return false; \
+                     const e = {}; if (e) {{ e.click(); window.__beltClickedAt = now; }} return false;",
                     entry_js(name)
                 ),
                 STEP,
@@ -1950,9 +2004,10 @@ pub(crate) mod tests {
     /// The length of the window that measures what a change of microphone conceals.
     const SPAN: std::time::Duration = std::time::Duration::from_secs(4);
 
-    /// Opens the device panel of the header, once it shows.
+    /// Opens the device panel of a call from the chevron beside mute, once it shows
+    /// (`MURMURE-845`).
     async fn open_devices(page: &Page) {
-        click_header(page, ".murmure-call-devices").await;
+        click_header(page, ".murmure-call-devices-microphone").await;
         page.browser
             .wait_for(
                 "the device panel",
@@ -1962,9 +2017,44 @@ pub(crate) mod tests {
             .await;
     }
 
-    /// Picks the entry `at` of the select `selector` of the device panel, and answers its text.
+    /// Opens the devices of Settings, out of a call, as a person does from the account menu
+    /// (`MURMURE-846`).
+    async fn open_settings_devices(page: &Page) {
+        page.browser
+            .wait_for(
+                "the devices of Settings",
+                "const b = document.querySelector('.ambre-account-menu .ambre-header-menu-button'); \
+                 if (!b) return false; \
+                 if (!document.querySelector('.ambre-settings-devices select')) { \
+                   if (b.getAttribute('aria-expanded') !== 'true') b.click(); \
+                   const item = document.querySelector('.ambre-menu-settings'); \
+                   if (item) item.click(); \
+                   return false; } \
+                 return true;",
+                STEP,
+            )
+            .await;
+    }
+
+    /// Closes the Settings dialog.
+    async fn close_settings(page: &Page) {
+        page.browser
+            .wait_for(
+                "the Settings dialog closed",
+                "const b = document.querySelector('.ambre-settings .ambre-dialog-actions button'); \
+                 if (b) b.click(); \
+                 return !document.querySelector('dialog.ambre-settings[open]');",
+                STEP,
+            )
+            .await;
+    }
+
+    /// Picks the entry `at` of the select `selector` of the device panel of the call, or of the
+    /// devices of Settings, and answers its text.
     async fn pick(page: &Page, selector: &str, at: usize) -> String {
-        let selector = Value::String(format!(".murmure-channel-header {selector}"));
+        let selector = Value::String(format!(
+            ".murmure-channel-header {selector}, .ambre-settings-devices {selector}"
+        ));
         page.browser
             .wait_for(
                 &format!("the entry {at} of {selector}"),
@@ -2066,12 +2156,12 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
-        open_devices(&ada_page).await;
+        open_settings_devices(&ada_page).await;
         let hidden = ada_page
             .browser
             .wait_for(
                 "the panel before the grant",
-                "const p = document.querySelector('.murmure-channel-header .murmure-call-panel'); \
+                "const p = document.querySelector('.ambre-settings-devices'); \
                  const s = p && p.querySelector('.murmure-call-microphone'); \
                  const h = p && p.querySelector('.murmure-call-hint'); \
                  if (!s || !h) return null; \
@@ -2087,7 +2177,7 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
-        click_header(&ada_page, ".murmure-call-devices").await;
+        close_settings(&ada_page).await;
 
         click_header(&ada_page, ".murmure-call-start").await;
         join_from_message(&bob_page).await;
@@ -2331,14 +2421,14 @@ pub(crate) mod tests {
         }
         let firefox = cfg!(feature = "firefox");
 
-        // Out of the call, the panel is where Bob sets the speaker of the next call.
+        // Out of the call, Settings is where Bob sets the speaker of the next call.
         let mut first = String::new();
         if !firefox {
-            open_devices(&bob_page).await;
+            open_settings_devices(&bob_page).await;
             let label = pick(&bob_page, ".murmure-call-speaker", 1).await;
             first = device_id(&bob_page, &label).await;
             assert!(!first.is_empty(), "no identifier for {label:?}");
-            click_header(&bob_page, ".murmure-call-devices").await;
+            close_settings(&bob_page).await;
         }
 
         click_header(&ada_page, ".murmure-call-start").await;
@@ -2897,7 +2987,7 @@ pub(crate) mod tests {
 
         // An element that keeps its own volume, as on iOS: the panel offers no volume, and
         // still offers the gain (`MURMURE-615`).
-        click_header(&ada_page, ".murmure-call-devices").await;
+        click_header(&ada_page, ".murmure-call-devices-microphone").await;
         ada_page
             .browser
             .script(

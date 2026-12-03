@@ -46,7 +46,9 @@ pub(super) fn CallBar(
         CallControls::of(phase.get(), pane.get().shown_channel(), call)
     });
     let controls = move || controls.get();
-    let offers_devices = move || !matches!(controls(), CallControls::None);
+    // The device panel opens from the chevrons beside mute and the camera, during a call alone
+    // (the Murmure calls spec, the devices). Out of a call, Settings holds it.
+    let in_pill = move || matches!(controls(), CallControls::During(_));
     let open = RwSignal::from(crate::call_stage::devices());
     let fallback: Signal<Option<ambre_murmure::ui::call_devices::Fallback>> =
         Signal::from(call_devices::fallback());
@@ -68,7 +70,9 @@ pub(super) fn CallBar(
                     >
                         <CallClock />
                         <MuteButton microphone=Signal::stored(microphone) relay=relay />
+                        <DevicesChevron relay=relay of=ChevronOf::Microphone />
                         <CameraButton relay=relay />
+                        <DevicesChevron relay=relay of=ChevronOf::Camera />
                         <ShareButton relay=relay />
                         <FillButton relay=relay />
                         <RosterButton relay=relay />
@@ -77,16 +81,7 @@ pub(super) fn CallBar(
                 }
                 .into_any(),
             }}
-            {move || offers_devices().then(|| view! {
-                <CallIcon
-                    verb=Signal::stored(CallVerb::Devices)
-                    icon=icondata::MdiTuneVariant
-                    relay=relay
-                    class="murmure-call-devices"
-                    expanded=Some(Signal::from(open))
-                />
-            })}
-            {move || (offers_devices() && open.get() == ambre_chrome::Openness::Open)
+            {move || (in_pill() && open.get() == ambre_chrome::Openness::Open)
                 .then(|| view! { <DevicePanel phase=phase relay=relay /> })}
             {move || fallback.get().map(|gone| view! {
                 <span class="murmure-call-fallback" role="status">{gone.notice()}</span>
@@ -327,6 +322,47 @@ fn CallIcon(
         />
     }
     .into_any()
+}
+
+/// Which control a chevron of the devices sits beside.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ChevronOf {
+    /// Mute.
+    Microphone,
+    /// The camera.
+    Camera,
+}
+
+impl ChevronOf {
+    /// The classes of the chevron: the one of every chevron of the devices, which the tests
+    /// press, then the one of its place.
+    const fn class(self) -> &'static str {
+        match self {
+            Self::Microphone => "murmure-call-devices murmure-call-devices-microphone",
+            Self::Camera => "murmure-call-devices murmure-call-devices-camera",
+        }
+    }
+}
+
+/// A chevron beside mute or the camera of a call, which opens the device panel and closes it
+/// (the Murmure calls spec, the devices). It names the command of the devices and carries the state of the panel.
+#[component]
+fn DevicesChevron(
+    /// The members of the spaces, which `run` takes.
+    relay: MurmureRelay,
+    /// The control the chevron sits beside.
+    of: ChevronOf,
+) -> impl IntoView {
+    let open = RwSignal::from(crate::call_stage::devices());
+    view! {
+        <CallIcon
+            verb=Signal::stored(CallVerb::Devices)
+            icon=icondata::LuChevronDown
+            relay=relay
+            class=of.class()
+            expanded=Some(Signal::from(open))
+        />
+    }
 }
 
 /// The mute button of a call, in the header and in the call float (the Murmure calls spec,
@@ -602,11 +638,23 @@ fn DevicePanel(
     relay: MurmureRelay,
 ) -> impl IntoView {
     let in_call = move || matches!(phase.get(), CallPhase::InCall(_));
+    view! {
+        <div class="murmure-call-panel" role="group" aria-label="Call devices">
+            <DeviceChoices />
+            {move || in_call().then(|| view! { <CallVolumes relay=relay /> })}
+        </div>
+    }
+}
+
+/// The devices of a call: the microphone, and the speaker where the browser routes the audio of
+/// a call. A hint shows while the names wait for the grant. The device panel holds them, and so
+/// does Settings, out of a call (the Murmure calls spec, the devices). Each is a labelled select.
+#[component]
+pub(super) fn DeviceChoices() -> impl IntoView {
     let listed: Signal<Vec<ambre_murmure::ui::call_devices::Device>> =
         Signal::from(call_devices::listed());
     let panel = Memo::new(move |_| Panel::of(&listed.get(), call_devices::routing()));
     view! {
-        <div class="murmure-call-panel" role="group" aria-label="Call devices">
             <DeviceSelect
                 kind=DeviceKind::Microphone
                 label=ambre_chrome::commands::tr!("Microphone", "Micro")
@@ -622,8 +670,6 @@ fn DevicePanel(
             {move || panel.get().names.hint().map(|hint| view! {
                 <p class="murmure-call-hint">{hint}</p>
             })}
-            {move || in_call().then(|| view! { <CallVolumes relay=relay /> })}
-        </div>
     }
 }
 
@@ -1073,6 +1119,7 @@ pub(super) fn CallFloat(
     });
     let mini = RwSignal::from(crate::call_stage::mini());
     let mini_shows = RwSignal::from(crate::call_stage::mini_shows());
+    let devices_open = RwSignal::from(crate::call_stage::devices());
     let mini_box = NodeRef::<leptos::html::Div>::new();
     // The page box of the mini video, after the layout of the frame.
     let measure = move || {
@@ -1222,8 +1269,10 @@ pub(super) fn CallFloat(
                 </Show>
                 <div class="murmure-float-controls">
                     <MuteButton microphone=microphone relay=relay />
+                    <DevicesChevron relay=relay of=ChevronOf::Microphone />
                     <span class="murmure-float-wide">
                         <CameraButton relay=relay />
+                        <DevicesChevron relay=relay of=ChevronOf::Camera />
                         <ShareButton relay=relay />
                         <CallIcon
                             verb=Signal::stored(CallVerb::BackToCall)
@@ -1234,6 +1283,10 @@ pub(super) fn CallFloat(
                     </span>
                     <HangUpButton relay=relay />
                 </div>
+                // The bubble holds the device panel its chevrons open (the Murmure calls spec).
+                <Show when=move || devices_open.get() == ambre_chrome::Openness::Open>
+                    <DevicePanel phase=phase relay=relay />
+                </Show>
             </div>
         </Show>
     }

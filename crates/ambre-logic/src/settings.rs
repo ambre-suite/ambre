@@ -273,6 +273,7 @@ impl SettingsDoc {
             reader_locale: self.read(catalogue::READER_LOCALE),
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
             prose_ruler: self.read(catalogue::PROSE_RULER),
+            sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
         }
     }
 
@@ -287,6 +288,7 @@ impl SettingsDoc {
             SettingChange::PanelFold(application, fold) => {
                 self.write(catalogue::panel_fold(*application), fold)
             }
+            SettingChange::SidebarFold(fold) => self.write(catalogue::SIDEBAR_FOLD, fold),
             SettingChange::InterfaceLanguage(language) => {
                 self.write(catalogue::INTERFACE_LANGUAGE, language)
             }
@@ -627,6 +629,7 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
             ambre_client_core::PanelApplication::Trame => settings.panel_fold_trame = *fold,
             ambre_client_core::PanelApplication::Toile => settings.panel_fold_toile = *fold,
         },
+        SettingChange::SidebarFold(fold) => settings.sidebar_fold = *fold,
         SettingChange::InterfaceLanguage(language) => {
             settings.interface_language = language.clone();
         }
@@ -825,6 +828,7 @@ mod tests {
             SettingChange::ReaderLocale(longest),
             SettingChange::NumberConvention(ambre_client_core::NumberConvention::TypeMine),
             SettingChange::ProseRuler(ambre_client_core::RulerShown::Hidden),
+            SettingChange::SidebarFold(ambre_client_core::SidebarFold::Folded),
         ] {
             settings.apply(&change).expect("a write");
         }

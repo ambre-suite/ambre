@@ -11,7 +11,10 @@ use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, StaticKey};
 use leptos::prelude::*;
 
-use super::{INVITE_TO_SPACE, MurmureRelay, NEW_CHANNEL, PromptControl, UNNAMED_SPACE};
+use super::{
+    INVITE_TO_SPACE, MurmureRelay, NEW_CHANNEL, PromptControl, PromptForm, SWITCHER_INVITE,
+    UNNAMED_SPACE,
+};
 use crate::message::LogicCommand;
 use crate::ui::commands::SHOW_SPACE;
 use crate::ui::space_screen::{
@@ -81,6 +84,14 @@ pub fn SpaceList(
     let head_shown = Memo::new(move |_| {
         let shown = shown.get();
         heads.get().into_iter().find(|h| Some(h.space) == shown)
+    });
+    // `Invite people` of the menu opens its form under the switcher, for the owner of the space
+    // shown (`MURMURE-848`).
+    let inviting = RwSignal::new(ambre_chrome::Openness::Closed);
+    let owns = move || head_shown.with(|h| h.as_ref().is_some_and(SpaceHead::is_owner));
+    let invite = Callback::new(move |email: String| {
+        let space = head_shown.with_untracked(|h| h.as_ref().map(|h| h.space))?;
+        relay.invite_to_space(space, email)
     });
     let button = move || {
         let (mark, name) = head_shown.get().map_or_else(
@@ -179,6 +190,18 @@ pub fn SpaceList(
                         <h4 class="murmure-space-menu-title">{ambre_commands::tr!("Spaces", "Espaces")}</h4>
                         {rows}
                         <hr />
+                        <Show when=owns>
+                            <button
+                                r#type="button"
+                                role="menuitem"
+                                class="murmure-space-invite-item"
+                                aria-haspopup="dialog"
+                                on:click=move |_| inviting.set(ambre_chrome::Openness::Open)
+                            >
+                                <span class="murmure-i-users" aria-hidden="true"></span>
+                                {ambre_commands::shown(&INVITE_TO_SPACE.toggle)}
+                            </button>
+                        </Show>
                         <button
                             r#type="button"
                             role="menuitem"
@@ -191,31 +214,11 @@ pub fn SpaceList(
                         </button>
                     </div>
                 </Show>
+                <PromptForm words=SWITCHER_INVITE send=send on_submit=invite open=inviting />
             </div>
             <super::Shortcuts relay=relay />
             <EmptySpace relay=relay send=send now=now head=head_shown />
         </section>
-    }
-}
-
-/// The controls of a space with channels, after its channel list. An owner or an editor
-/// creates a public channel (`MURMURE-584`), and an owner invites another user (`MURMURE-585`).
-/// A space with no channel holds them in its box instead (`MURMURE-773`).
-#[component]
-pub fn SpaceActions(
-    relay: MurmureRelay,
-    send: Callback<LogicCommand>,
-    now: Callback<(), Instant<Authored>>,
-) -> impl IntoView {
-    let heads = relay.space_heads();
-    let shown = relay.shown_space();
-    let empty = relay.shown_space_is_empty();
-    move || {
-        let space = shown.get();
-        let head = heads.get().into_iter().find(|h| Some(h.space) == space)?;
-        (!empty.get()).then(|| {
-            view! { <div class="murmure-space murmure-space-actions">{controls(relay, send, now, &head)}</div> }
-        })
     }
 }
 

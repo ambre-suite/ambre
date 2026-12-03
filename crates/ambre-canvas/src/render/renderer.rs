@@ -996,7 +996,7 @@ impl QuadRenderer {
             };
             self.images.insert(image.key, uploaded);
         }
-        self.push_textured(Binding::Picture(image.key), corners);
+        self.push_textured(Binding::Picture(image.key), corners, UvBox::WHOLE);
     }
 
     /// Whether the frame being built drew a video.
@@ -1015,6 +1015,7 @@ impl QuadRenderer {
         slot: Pos<VideoSlots>,
         picture: (&web_sys::HtmlVideoElement, Size<Px<Image>>),
         corners: [Point<Px<View>>; 4],
+        uv: UvBox,
     ) {
         let (element, size) = picture;
         if size.width == Px::ZERO || size.height == Px::ZERO {
@@ -1093,7 +1094,7 @@ impl QuadRenderer {
         // never reads the error back.
         drop(scope.pop());
         self.videos_drawn = VideosDrawn::Some;
-        self.push_textured(Binding::Video(slot), corners);
+        self.push_textured(Binding::Video(slot), corners, uv);
     }
 
     /// The bind group a run of the image batch draws with, while its texture is resident.
@@ -1104,8 +1105,9 @@ impl QuadRenderer {
         }
     }
 
-    /// Append one textured quad at `corners`, drawn with the texture `key` binds.
-    fn push_textured(&mut self, key: Binding, corners: [Point<Px<View>>; 4]) {
+    /// Append one textured quad at `corners`, drawn with the part `uv` of the texture `key`
+    /// binds.
+    fn push_textured(&mut self, key: Binding, corners: [Point<Px<View>>; 4], uv: UvBox) {
         let b = match self.active_layer {
             Layer::Content => &mut self.cells,
             Layer::Overlay => &mut self.overlay,
@@ -1115,7 +1117,7 @@ impl QuadRenderer {
             b.quads_under_images = Some(indices_len(&b.quad_indices));
         }
         let base = b.image_vertices.len() as u32;
-        for (pos, uv) in corners.into_iter().zip(UvBox::WHOLE.corners()) {
+        for (pos, uv) in corners.into_iter().zip(uv.corners()) {
             b.image_vertices.push(ImageVertex::new(pos, uv));
         }
         let quad = [base, base + 1, base + 2, base, base + 2, base + 3];
