@@ -519,6 +519,15 @@ impl SettingsSession {
         self.copy = Step::Done;
     }
 
+    /// The settings the view may show, once the document holds what the
+    /// device knows of it. That is the local copy, or a delta or the identity
+    /// written into it. Before, the view keeps the boot hint
+    /// (`SETTINGS-075`).
+    #[must_use]
+    pub fn loaded_settings(&self) -> Option<UserSettings> {
+        (self.copy == Step::Done || self.doc.kind() != SettingsKind::Empty).then(|| self.settings())
+    }
+
     /// The relay served its whole replay.
     pub fn replayed(&mut self) {
         self.replay = Step::Done;
