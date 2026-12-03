@@ -175,12 +175,17 @@ mod digit_tests {
 
     /// `CHROME-387`: Shift alone reads the key, so `Shift+1` answers on a US keyboard, where the
     /// character is `!`. Ctrl and Alt read the key too, so `Ctrl+Alt+0` answers under Option.
-    /// AltGr reads the character, so the `@` a French keyboard types there stays text. A bare
-    /// digit, or one under Ctrl alone, reads the character as before.
+    /// AltGr reads the character, so the `@` a French keyboard types there stays text. Ctrl and
+    /// Shift read the key, so `Ctrl+Shift+0` answers on that keyboard. A bare digit, or one
+    /// under Ctrl alone, reads the character as before.
     #[test]
     fn shift_or_ctrl_alt_reads_the_key_and_altgr_reads_the_character() {
         let up = KeyState::Released;
         assert_eq!(digit_by_key(ModifierKeys::SHIFT, up), KeyState::Held);
+        assert_eq!(
+            digit_by_key(ModifierKeys::PRIMARY.with(ModifierKeys::SHIFT), up),
+            KeyState::Held
+        );
         assert_eq!(digit_by_key(ModifierKeys::ALT_SHIFT, up), KeyState::Held);
         assert_eq!(digit_by_key(ModifierKeys::PRIMARY_ALT, up), KeyState::Held);
         assert_eq!(

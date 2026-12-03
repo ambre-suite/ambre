@@ -4,12 +4,13 @@
 // (`ambre-spec-shell.md` section 2, `features/ambre-spec-prose-toolbar.md`).
 // Pure, so the host tier reads it.
 //
-// With no text selected the panel shows the page: its paper, its orientation
-// and its four margins (`PROSE-UI-253`). With a selection it shows the text:
-// the marks, superscript and subscript, and clearing the formatting
-// (`PROSE-UI-191`). The paragraph, the paragraph style and the actions follow
-// (`PROSE-UI-258`). A page control writes the whole format in one command, so
-// one undo takes it back (`PROSE-UI-252`).
+// With nothing in focus the panel shows the page: its paper, its orientation
+// and its four margins, then the default styles (`PROSE-UI-253`,
+// `PROSE-UI-291`). Over a selection or a caret it opens on the paragraph
+// style, then the text, the paragraph and the actions (`PROSE-UI-312`). A
+// caret adds a folded page section last (`PROSE-UI-310`). A page control
+// writes the whole format in one command, so one undo takes it back
+// (`PROSE-UI-252`).
 // ============================================================================
 
 use ambre_commands::{Property, Reach};
@@ -19,24 +20,23 @@ use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, Properties, St
 use crate::commands;
 use crate::doc::PageFormat;
 use crate::events::Words;
+use crate::layout::run::Flow;
 
 /// The page, with no text selected.
 pub const PAGE: StaticKey<PanelSections> = StaticKey::new("prose.page");
+/// The page under a caret, folded last (`PROSE-UI-310`). A key of its own
+/// keeps its fold apart from the page that Page setup... opens.
+pub const PAGE_AT_CARET: StaticKey<PanelSections> = StaticKey::new("prose.page_at_caret");
 /// The text of the selection.
 pub const TEXT: StaticKey<PanelSections> = StaticKey::new("prose.text");
 /// The suggestion at the caret, whatever the kind (`PROSE-UI-273`).
 pub const SUGGESTION: StaticKey<PanelSections> = StaticKey::new("prose.suggestion");
-/// The review section: suggestion mode, shown whatever is selected
-/// (`PROSE-UI-276`).
-pub const REVIEW: StaticKey<PanelSections> = StaticKey::new("prose.review");
 /// The paragraphs of the selection: alignment, line spacing, indents.
 pub const PARAGRAPH: StaticKey<PanelSections> = StaticKey::new("prose.paragraph");
 /// The kind of each paragraph of the selection.
 pub const PARAGRAPH_STYLE: StaticKey<PanelSections> = StaticKey::new("prose.paragraph_style");
 /// The actions over the selection: link, comment, clear the formatting.
 pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("prose.actions");
-/// The four margins of the page, with no text selected (`PROSE-UI-291`).
-pub const PAGE_MARGINS: StaticKey<PanelSections> = StaticKey::new("prose.page_margins");
 /// The default fonts of the document, with no text selected.
 pub const DEFAULT_STYLES: StaticKey<PanelSections> = StaticKey::new("prose.default_styles");
 
@@ -137,34 +137,63 @@ pub fn property(id: StaticKey<Properties>) -> &'static Property {
     PROPERTIES.iter().find(|p| p.id == id).unwrap_or(&UNNAMED)
 }
 
-/// What the selection is, as the panel reads it.
+/// What holds the focus, as the panel reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PanelKind {
-    /// No text is selected: the panel shows the page.
+    /// Nothing in the document holds the focus, or Page setup... asked for
+    /// the page: the panel shows the page (`PROSE-UI-291`, `PROSE-UI-323`).
     Page,
+    /// A caret with no selection (`PROSE-UI-309`).
+    Caret,
     /// Some text is selected.
     Text,
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 2] = [Self::Page, Self::Text];
+    pub const ALL: [Self; 3] = [Self::Page, Self::Caret, Self::Text];
 
-    /// The header of the panel for this kind.
+    /// The kind the view state names. A selection wins over a caret, and
+    /// Page setup... wins over both until a key brings the caret back
+    /// (`PROSE-UI-323`, `PROSE-UI-325`).
+    #[must_use]
+    pub fn of(selected: TextSelected, caret: Option<Pos<Flow>>, setup: PageSetup) -> Self {
+        match (setup, selected, caret) {
+            (PageSetup::Shown, _, _) => Self::Page,
+            (PageSetup::Closed, TextSelected::Held, _) => Self::Text,
+            (PageSetup::Closed, TextSelected::Empty, Some(_)) => Self::Caret,
+            (PageSetup::Closed, TextSelected::Empty, None) => Self::Page,
+        }
+    }
+
+    /// The header of the panel for this kind (`PROSE-UI-319`,
+    /// `PROSE-UI-320`).
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
             Self::Page => ambre_commands::tr!("Document", "Document"),
+            Self::Caret => ambre_commands::tr!("Caret", "Curseur"),
             Self::Text => ambre_commands::tr!("Selection", "S\u{e9}lection"),
         }
     }
 
-    /// The subtitle of the panel for this kind (`CHROME-241`): the words of
-    /// the selected text. A count the view could not read shows nothing.
+    /// The subtitle of the panel for this kind (`CHROME-241`): nothing in
+    /// focus, the paragraph of the caret, or the words of the selected text.
+    /// A count the view could not read shows nothing.
     #[must_use]
-    pub fn subtitle(self, words: Option<Count<Words>>) -> String {
+    pub fn subtitle(self, words: Option<Count<Words>>, caret: Option<Pos<Flow>>) -> String {
         match self {
-            Self::Page => ambre_commands::NOTHING_SELECTED.to_owned(),
+            Self::Page => ambre_commands::tr!("nothing in focus", "rien n'a le focus").to_owned(),
+            Self::Caret => caret.map_or_else(
+                || ambre_commands::tr!("no selection", "aucune s\u{e9}lection").to_owned(),
+                |at| {
+                    ambre_commands::trf!(
+                        "no selection \u{b7} paragraph {}",
+                        "aucune s\u{e9}lection \u{b7} paragraphe {}",
+                        at.to_usize() + 1
+                    )
+                },
+            ),
             Self::Text => words.map_or_else(String::new, |n| {
                 let n = n.get();
                 format!("{n} {}", if n == 1 { "word" } else { "words" })
@@ -172,19 +201,29 @@ impl PanelKind {
         }
     }
 
-    /// The sections the panel shows for this kind.
+    /// The sections the panel shows for this kind (`PROSE-UI-291`,
+    /// `PROSE-UI-309` to `PROSE-UI-312`).
     #[must_use]
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
-            Self::Page => &[PAGE, PAGE_MARGINS, DEFAULT_STYLES],
-            Self::Text => &[TEXT, PARAGRAPH, PARAGRAPH_STYLE, ACTIONS],
+            Self::Page => &[PAGE, DEFAULT_STYLES],
+            Self::Caret => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, PAGE_AT_CARET],
+            Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS],
         }
+    }
+
+    /// Whether `section` starts folded: the actions (`PROSE-UI-313`), and
+    /// the page under a caret (`PROSE-UI-310`). The page that Page setup...
+    /// opens has a key of its own, and starts open (`PROSE-UI-323`).
+    #[must_use]
+    pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
+        section == ACTIONS || section == PAGE_AT_CARET
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`), in the
     /// mockup's order. Over a selection, they are three marks, the link, the
     /// paragraph style list and the comment of the actions section
-    /// (`PROSE-UI-262`, `PROSE-UI-290`). Over the page, none.
+    /// (`PROSE-UI-262`, `PROSE-UI-290`). Over the page or a caret, none.
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
         match self {
@@ -196,7 +235,8 @@ impl PanelKind {
                 Reach::Property(KIND),
                 Reach::Command(commands::COMMENT_SELECTION),
             ],
-            Self::Page => &[],
+            // No bar shows without a selection (`PROSE-UI-053`).
+            Self::Page | Self::Caret => &[],
         }
     }
 }
@@ -211,8 +251,9 @@ pub const ACTION_COMMANDS: [StaticKey<Commands>; 3] = [
 ];
 
 /// The commands the text section shows, in order: the five marks of the
-/// bar, superscript, subscript, then clearing the formatting.
-pub const TEXT_COMMANDS: [StaticKey<Commands>; 8] = [
+/// bar, then superscript and subscript. The last two end the size row
+/// (`PROSE-UI-315`). Clearing the formatting is an action (`PROSE-UI-314`).
+pub const TEXT_COMMANDS: [StaticKey<Commands>; 7] = [
     commands::BOLD,
     commands::ITALIC,
     commands::UNDERLINE,
@@ -220,27 +261,46 @@ pub const TEXT_COMMANDS: [StaticKey<Commands>; 8] = [
     commands::CODE,
     commands::SUPERSCRIPT,
     commands::SUBSCRIPT,
-    commands::CLEAR_FORMATTING,
 ];
 
 /// The commands the suggestion section shows, in order (`PROSE-UI-273`).
 pub const SUGGESTION_COMMANDS: [StaticKey<Commands>; 2] =
     [commands::ACCEPT_SUGGESTION, commands::REJECT_SUGGESTION];
 
-/// The commands the review section shows (`PROSE-UI-276`).
-pub const REVIEW_COMMANDS: [StaticKey<Commands>; 1] = [commands::SUGGEST_CHANGES];
-
-/// The sections the panel shows. First come those of `kind`, then the
-/// suggestion section while a suggestion holds the caret (`PROSE-UI-273`).
-/// The review section comes last, whatever is selected (`PROSE-UI-276`).
+/// The sections the panel shows. The suggestion section comes first while
+/// a suggestion holds the caret (`PROSE-UI-317`), then those of `kind`. No
+/// section holds the suggestion mode, which the status bar shows
+/// (`PROSE-UI-321`).
 #[must_use]
 pub fn sections(kind: PanelKind, at_caret: CaretSuggestion) -> Vec<StaticKey<PanelSections>> {
-    let mut all = kind.sections().to_vec();
-    if at_caret == CaretSuggestion::Held {
-        all.push(SUGGESTION);
+    (at_caret == CaretSuggestion::Held)
+        .then_some(SUGGESTION)
+        .into_iter()
+        .chain(kind.sections().iter().copied())
+        .collect()
+}
+
+ambre_core::define_flag! {
+    /// Whether the view holds a selection of text, as the format bar reads
+    /// it.
+    pub enum TextSelected {
+        /// A caret alone, or nothing.
+        Empty,
+        /// A range of text.
+        Held,
     }
-    all.push(REVIEW);
-    all
+}
+
+ambre_core::define_flag! {
+    /// Whether Page setup... shows the page in the panel, until a typed
+    /// character or Escape brings back the sections of the caret
+    /// (`PROSE-UI-323`, `PROSE-UI-325`).
+    pub enum PageSetup {
+        /// The panel follows the focus.
+        Closed,
+        /// The panel shows the page and the default styles.
+        Shown,
+    }
 }
 
 ambre_core::define_flag! {
@@ -588,14 +648,87 @@ pub fn with_orientation(format: PageFormat, orientation: crate::doc::Orientation
 mod tests {
     use super::*;
 
-    /// The subtitle reads nothing selected over the page, and the words of
-    /// a text selection (`CHROME-241`).
+    /// The subtitle counts the words of a text selection (`CHROME-241`).
     #[test]
     fn the_subtitle_counts_the_selected_words() {
-        assert_eq!(PanelKind::Page.subtitle(None), "nothing selected");
-        assert_eq!(PanelKind::Text.subtitle(Some(Count::of(1))), "1 word");
-        assert_eq!(PanelKind::Text.subtitle(Some(Count::of(4))), "4 words");
-        assert_eq!(PanelKind::Text.subtitle(None), "");
+        assert_eq!(PanelKind::Text.subtitle(Some(Count::of(1)), None), "1 word");
+        assert_eq!(
+            PanelKind::Text.subtitle(Some(Count::of(4)), None),
+            "4 words"
+        );
+        assert_eq!(PanelKind::Text.subtitle(None, None), "");
+    }
+
+    /// `PROSE-UI-319`, `PROSE-UI-320`: a caret reads `Caret` over `no
+    /// selection` and its paragraph, and nothing in focus reads `Document`
+    /// over `nothing in focus`.
+    #[test]
+    fn the_head_names_the_caret_and_its_paragraph_or_nothing_in_focus() {
+        ambre_commands::show_locale(ambre_commands::Locale::En);
+        let second = Some(Pos::<Flow>::from_usize(1));
+        assert_eq!(PanelKind::Caret.title(), "Caret");
+        assert_eq!(
+            PanelKind::Caret.subtitle(None, second),
+            "no selection \u{b7} paragraph 2"
+        );
+        assert_eq!(PanelKind::Caret.subtitle(None, None), "no selection");
+        assert_eq!(PanelKind::Page.title(), "Document");
+        assert_eq!(PanelKind::Page.subtitle(None, None), "nothing in focus");
+    }
+
+    /// `PROSE-UI-309` to `PROSE-UI-313`, `PROSE-UI-291`: the sections of
+    /// each kind, in order, and the two that start folded.
+    #[test]
+    fn each_kind_shows_its_sections_in_the_order_of_the_mockup() {
+        let text = [PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS];
+        assert_eq!(PanelKind::Text.sections(), &text);
+        assert_eq!(
+            PanelKind::Caret.sections()[..4],
+            text,
+            "a caret shows the text sections"
+        );
+        assert_eq!(PanelKind::Caret.sections().last(), Some(&PAGE_AT_CARET));
+        assert!(
+            !PanelKind::Text.sections().contains(&PAGE)
+                && !PanelKind::Text.sections().contains(&PAGE_AT_CARET),
+            "a selection shows no page"
+        );
+        assert_eq!(PanelKind::Page.sections(), &[PAGE, DEFAULT_STYLES]);
+        for kind in PanelKind::ALL {
+            assert!(kind.folds_first(ACTIONS), "{kind:?}");
+            assert!(!kind.folds_first(TEXT), "{kind:?}");
+        }
+        assert!(PanelKind::Caret.folds_first(PAGE_AT_CARET));
+        assert!(
+            !PanelKind::Page.folds_first(PAGE),
+            "Page setup... opens the page"
+        );
+    }
+
+    /// `PROSE-UI-323`, `PROSE-UI-325`: Page setup... shows
+    /// the page over a caret or a selection, and a caret comes back once it
+    /// closes. Nothing in focus shows the page.
+    #[test]
+    fn page_setup_shows_the_page_whatever_holds_the_focus() {
+        let caret = Some(Pos::<Flow>::from_usize(0));
+        for selected in [TextSelected::Empty, TextSelected::Held] {
+            assert_eq!(
+                PanelKind::of(selected, caret, PageSetup::Shown),
+                PanelKind::Page
+            );
+        }
+        assert_eq!(
+            PanelKind::of(TextSelected::Empty, caret, PageSetup::Closed),
+            PanelKind::Caret
+        );
+        assert_eq!(
+            PanelKind::of(TextSelected::Held, caret, PageSetup::Closed),
+            PanelKind::Text
+        );
+        assert_eq!(
+            PanelKind::of(TextSelected::Empty, None, PageSetup::Closed),
+            PanelKind::Page
+        );
     }
     use crate::doc::Orientation;
 
@@ -618,21 +751,39 @@ mod tests {
         }
     }
 
-    /// `PROSE-UI-276`: the review section shows over the page and over a
-    /// selection, with the caret in a suggestion or not. A selection never
-    /// hides the suggestion-mode control.
+    /// `PROSE-UI-317`, `PROSE-UI-321`: the suggestion section comes first
+    /// with the caret in a suggestion. No section holds the suggestion mode,
+    /// which homes in the status bar.
     #[test]
-    fn the_review_section_shows_whatever_is_selected() {
+    fn the_suggestion_comes_first_and_no_section_holds_the_mode() {
+        let shown = sections(PanelKind::Caret, CaretSuggestion::Held);
+        assert_eq!(shown.first(), Some(&SUGGESTION));
+        assert_eq!(shown[1..], *PanelKind::Caret.sections());
+        assert_eq!(
+            sections(PanelKind::Caret, CaretSuggestion::Outside),
+            PanelKind::Caret.sections()
+        );
         for kind in PanelKind::ALL {
             for at_caret in [CaretSuggestion::Outside, CaretSuggestion::Held] {
-                let shown = sections(kind, at_caret);
-                assert_eq!(shown.last(), Some(&REVIEW), "{kind:?} {at_caret:?}");
+                assert!(
+                    sections(kind, at_caret)
+                        .iter()
+                        .all(|key| key.as_str() != "prose.review"),
+                    "{kind:?} {at_caret:?}"
+                );
             }
         }
         let command =
             ambre_commands::find(commands::COMMANDS, commands::SUGGEST_CHANGES).expect("declared");
-        assert_eq!(command.home, ambre_commands::Home::ContextPanel);
-        assert_eq!(REVIEW_COMMANDS, [commands::SUGGEST_CHANGES]);
+        assert_eq!(command.home, ambre_commands::Home::StatusBar);
+    }
+
+    /// `PROSE-UI-294`: the paragraph style list offers Body, Heading 1,
+    /// Heading 2, Quote and List, in that order.
+    #[test]
+    fn the_paragraph_style_list_offers_five_styles() {
+        let labels: Vec<&str> = KINDS.iter().map(|(_, words)| words.en).collect();
+        assert_eq!(labels, ["Body", "Heading 1", "Heading 2", "Quote", "List"]);
     }
 
     #[test]

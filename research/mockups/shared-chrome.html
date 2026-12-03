@@ -2,12 +2,12 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ambre Panel Proposal</title>
+<title>Ambre Shared Chrome</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;600&display=swap">
 <style>
-/* Layout: control strip, then one live mock of the Ambre shell (desktop or phone), then the placement rules it embodies. */
+/* Layout: control strip, then one live mock of the Ambre shell (desktop or phone), then the placement rules it shows. */
 :root{
   --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
   --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
@@ -67,8 +67,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .stage.phone{display:flex;justify-content:center;padding:8px 0}
 
 /* ---------- desktop mock ---------- */
-/* minmax(0,1fr): the status bar of Trame is wider than 1fr at 980 px; with a bare 1fr it pushed the panel out of the clipped mock */
-/* min-width 960 px: at a 1012 px window, a vertical scroll bar of 15 px leaves the stage 965 px, so 980 px scrolled it sideways */
+/* minmax(0,1fr): the status bar of Trame is wider than 1fr at 980 px; a bare 1fr pushes the panel out of the clipped mock */
+/* min-width 960 px: at a 1012 px window, a vertical scroll bar of 15 px leaves the stage 965 px, so 980 px scrolls it sideways */
 .mock{min-width:960px;height:660px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);
   display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px auto 1fr 32px;position:relative;box-shadow:var(--shadow)}
 .topbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line);position:relative;background:var(--surface)}
@@ -149,7 +149,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .segi button:hover{background:var(--surface)}
 .segi button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
 .segi button:focus-visible{outline-offset:-2px}
-/* ruling of 2026-12-03 on the form of a control: dropdown buttons with a preview, the split button of Merge, the popovers they open */
+/* the form of a control: dropdown buttons with a preview, the split button of Merge, the popovers they open */
 .row{position:relative}
 .sizerow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 button.field{width:100%;font-size:13px;text-align:left}
@@ -172,7 +172,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .act{display:flex;align-items:center;gap:8px;width:100%;padding:8px 8px;border-radius:8px;font-size:13px;text-align:left}
 .act:hover{background:var(--sunken)}
 .act .kbd{margin-left:auto}
-/* ruling of 2026-12-03 (study 6.6): one button system; a text action is the icon button of the panel with a label */
+/* one button system; a text action is the icon button of the panel with a label */
 .sec-b .chips button.chip:hover{background:var(--surface)}
 .sec-b .chips button.chip:active{background:var(--line)}
 .sec-b .chips button.chip:focus-visible{border-radius:8px}
@@ -180,7 +180,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .sec-b>.chips.tacts:first-child{margin-top:0}
 .sec-b .chips button.chip.tact{padding:4px 8px 4px 5px;gap:6px;font-size:13px;line-height:16px;white-space:nowrap;color:var(--ink)}
 .phone-frame .sec-b .chips button.chip.tact{min-height:44px;padding:4px 12px 4px 10px}
-/* study 6.6, rule of the longest locale: the object label above its chips; Delete takes the trash alone */
+/* rule of the longest locale: the object label above its chips; Delete takes the trash alone */
 .sec-b .tgroup+.tgroup{margin-top:10px}
 .sec-b .tgroup .tg-l{display:block;margin-bottom:4px;font-size:12px;color:var(--muted)}
 .sec-b .tgroup .chips.tacts{margin-top:0}
@@ -369,8 +369,8 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 <div class="wrap">
   <header class="top">
     <h1>Ambre shared chrome</h1>
-    <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One amendment, ruled by the owner on 2026-12-01: the Export submenu of the Ambre menu (the <code>Menu</code> control, state <code>file-export</code>). A second amendment, on 2026-12-02: the fonts, the sizes, the region names and the palette order follow the specs, one edit per row of <code>specs/audits/chrome-mockup-alignment-2026-12-02.md</code>. A third amendment, on 2026-12-03: rulings 1, 2, 4 to 8, 11, 13, 15, 16 and 19 of <code>specs/audits/mockup-comparison-2026-12-02.md</code> section 9.</div>
-    <div class="banner" role="note"><b>Context panels, ported on 2026-12-03.</b> The context panels of Prose, Trame and Toile come from the panel proposal of the same day, merged into this page. Their sections, order and fold states follow section 6 of the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>, which gives the reason for each. A click on a section head folds or opens it, and the page remembers the choice, as the fold of each section is an account setting (ruling of the owner). Trame: <code>None</code> is a lone cell, which shows its formatting as a range does. Toile: the state <code>Two shapes</code> shows the Align section. One ruling, by the owner on 2026-12-03: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>). Two more rulings, by the owner on 2026-12-03. First, a Prose caret with no selection shows the Text and Paragraph sections, as Word, Docs and Pages do, then a Page section, folded, last (state <code>Caret, no selection</code>); a selection of text has no Page section. A click in the margin around the page leaves nothing in focus and shows the full Page view (state <code>Margin click</code>). <code>Page setup…</code>, in the Ambre menu and the palette, opens the same view while the caret keeps its place; typing or <span class="kbd">Esc</span> brings back Text and Paragraph. Second, the form of each control follows four rules: an icon alone when the icon is a convention and its group gives the context, a dropdown with a preview for visual choices, a dropdown in text for named concepts, and text with the command's icon before the label for actions that differ only by a direction or an object. A text action is the icon button of the panel with a label: the buttons of a section wrap in a flow, and the chord shows in the tooltip, the context menu and the palette. To check the fit of a long locale, add <code>?locale=de</code> to the address: the Trame section Rows and columns then shows its German labels. Section 6.6 of the study lists each decision; open the Borders grid and the Merge arrow of Trame to see the two popovers.</div>
+    <div class="banner" role="note"><b>Non-normative.</b> The shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs are normative; where this page and a spec disagree, the spec wins.</div>
+    <div class="banner" role="note"><b>Context panels.</b> The sections of the context panels of Prose, Trame and Toile, their order and their fold states follow section 6 of the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>, which gives the reason for each. A click on a section head folds or opens it, and the page remembers the choice, as the fold of each section is an account setting. Trame: <code>None</code> is a lone cell, which shows its formatting as a range does. Toile: the state <code>Two shapes</code> shows the Align section. Prose: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>). A Prose caret with no selection shows the Text and Paragraph sections, as Word, Docs and Pages do, then a Page section, folded, last (state <code>Caret, no selection</code>); a selection of text has no Page section. A click in the margin around the page leaves nothing in focus and shows the full Page view (state <code>Margin click</code>). <code>Page setup…</code>, in the Ambre menu and the palette, opens the same view while the caret keeps its place; typing or <span class="kbd">Esc</span> brings back Text and Paragraph. The form of each control follows four rules: an icon alone when the icon is a convention and its group gives the context, a dropdown with a preview for visual choices, a dropdown in text for named concepts, and text with the command's icon before the label for actions that differ only by a direction or an object. A text action is the icon button of the panel with a label: the buttons of a section wrap in a flow, and the chord shows in the tooltip, the context menu and the palette. To check the fit of a long locale, add <code>?locale=de</code> to the address: the Trame section Rows and columns then shows its German labels. Section 6.6 of the study gives the reason for each form of control; open the Borders grid and the Merge arrow of Trame to see the two popovers.</div>
     <p>One grammar for Prose, Trame and Toile. Each action has one place, chosen by what it touches: the view, the document, the file or the account. Everything is clickable. <span class="kbd">Ctrl+K</span> opens the command palette, and a right click on the content (or <span class="kbd">Shift+F10</span>) opens the context menu. Hovering an icon, or reaching it with the keyboard, shows its name and its shortcut.</p>
   </header>
 
@@ -491,9 +491,9 @@ const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,
 const CMD={};
 function def(home,role,rows){rows.forEach(([id,icon,name,chord,desc])=>CMD[id]={id,icon,name,chord:chord||"",desc:desc||"",home,role});}
 def("Context menu","ctx",[["cut","cut","Cut","Ctrl+X"],["copy","copy","Copy","Ctrl+C"],["paste","paste","Paste","Ctrl+V"]]);
-def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…","Ctrl+Shift+E"],["print","print","Print","Ctrl+P"],
+def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…"],["print","print","Print","Ctrl+P"],
  ["history","history","Version history"],["pagesetup","sliders","Page setup…","","Opens the context panel on the page: format, orientation, margins"],["present","play","Start presentation","F5","Shows the frames of the board one by one"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
-def("Status bar","view",[["mode","pen","Editing or Suggesting","","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","sep","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
+def("Status bar","view",[["mode","pen","Editing or Suggesting","Ctrl+Alt+Shift+Z","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","sep","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
  ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
  ["addsheet","plus","Add a sheet","Shift+F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
 def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","Italic","Ctrl+I"],["underline","underline","Underline","Ctrl+U"],
@@ -516,7 +516,7 @@ def("Context panel","doc",[["strike","strike","Strikethrough","Ctrl+Shift+X"],["
  ["tcolor","tcolor","Text colour"],["hlite","hl","Highlight"],["wrap","wrapov","Text wrapping","","Overflow, wrap or clip"],["wrapov","wrapov","Overflow"],["wrapwr","wrapwr","Wrap"],["wrapcl","wrapcl","Clip"],["unmerge","unmerge","Unmerge"],["sortd2","sortd","Sort the sheet by this column"],["clearf","filter","Clear the filter"],["colins2","colinr","Insert a column to the right"],
  ["al","alh","Align left edges"],["ac","alc","Align centres"],["ar","alr","Align right edges"],["at","alt","Align top edges"],["am","alm","Align middles"],["ab","alb","Align bottom edges"],["dh","disth","Distribute horizontally"],["dv","distv","Distribute vertically"],
  ["unlock","lock","Unlock","Ctrl+Shift+L"],["ungroup","group","Ungroup","Ctrl+Shift+G"],["edtext","type","Edit the text","Enter"]]);
-/* ruling of 2026-12-03 on the form of a control (study 6.6): the icons of rule 1 and the dropdowns of rules 2 and 3 */
+/* the form of a control: the icons of rule 1 and the dropdowns of rules 2 and 3 */
 def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"],["portrait","portrait","Portrait"],["landscape","landscape","Landscape"],
  ["cur","euro","Currency format","","Formats the number in the currency of the sheet"],["pctf","pctc","Percent format"],["decl","decl","Decrease decimal places"],["decm","decm","Increase decimal places"],
  ["numall","chev","All number formats","","Number, currency, accounting, date, time, percent, scientific, text"],
@@ -566,7 +566,7 @@ const APP={
   mode:()=>`<button class="mode${S.mode==="sug"?" sug":""}" data-act="mode" ${tipAttrs("mode")} aria-pressed="${S.mode==="sug"}">${ic("pen")}${S.mode==="sug"?"Suggesting":"Editing"}</button>`,
   views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"]],
   selTitle:"Selection",selCtx:"4 words",docTitle:"Document",docCtx:"nothing in focus",
-  /* study 6.1, ruling of 2026-12-03: the mode lives in the status bar; Suggestion shows only with the caret on one */
+  /* the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
   suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p>${acts(["accept","reject"])}`),
   selPanel:()=>""
@@ -574,9 +574,9 @@ const APP={
    +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("14.5 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
    +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segIcons("Lists",["bul","num","todo"])}${segIcons("Indent steps",["outdent","indent"])}</div>`)+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0.5 cm")}</div>`))
    +sec("Actions",acts(["link","comment","erase"]),true),
-  /* ruling of 2026-12-03: a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
+  /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
   caretTitle:"Caret",caretCtx:"no selection · paragraph 2",
-  /* refined the same day: the caret is in a page, so a folded Page section closes the panel, as the Document tab of Pages is always there; a selection has none */
+  /* the caret is in a page, so a folded Page section closes the panel, as the Document tab of Pages is always there; a selection has none */
   caretPanel:()=>(S.sug?APP.prose.suggestion():"")+APP.prose.selPanel()+sec("Page",APP.prose.pageBody(false),true,"Page at the caret"),
   pageBody:first=>row("Format",`<button class="field"${first?" data-pagefirst":""} aria-haspopup="menu">A4 · 21 × 29.7 cm ▾</button>`)+row("Orientation",segIcons("Orientation",["portrait","landscape"],"portrait"))+row("Margins","")+`<div class="grid4" style="margin-top:6px">${mini("Top","2.5")}${mini("Bottom","2.5")}${mini("Left","2.5")}${mini("Right","2.5")}</div><p class="hint">In centimetres. The margins are written to the document: every collaborator sees them change.</p>`,
   /* the Page panel shows only while nothing in the document has focus */
@@ -591,8 +591,8 @@ const APP={
   stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 18,960</span><span class="stat">Average 1,580</span>`:""}`,
   views:[["grid","grid","Gridlines"],["heads","table","Headers"]],
   selTitle:"Cells",selCtx:"B2:D5 · 12 cells",docTitle:"Cell B2",docCtx:"sheet “Expenses”",
-  /* study 6.2: one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
-  /* ruling of 2026-12-03 (study 6.6): the Sheets pattern € % .0 .00 then one text dropdown of every format */
+  /* one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
+  /* the Sheets pattern € % .0 .00 then one text dropdown of every format */
   sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
    +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec(tr("rows"),rowsCols(),true,"Rows and columns")
@@ -609,11 +609,11 @@ const APP={
   stats:()=>`<span class="stat">Toile</span>${S.sel?`<span class="stat">${S.multi?"2 selected":"1 selected"}</span>${S.multi?"":`<span class="stat">x 240 · y 120 · 220 × 120</span>`}`:`<span class="stat">5 items</span>`}`,
   views:[["grid","grid","Grid"],["snap","ruler","Snap"]],
   selTitle:"Rectangle",selCtx:"“Discovery”",docTitle:"Board",docCtx:"nothing selected",multiTitle:"2 elements",multiCtx:"Rectangle, Rectangle",
-  /* study 6.3: Appearance and Text open; Align only for two elements or more, after Text; Arrange and Position folded, Position last */
+  /* Appearance and Text open; Align only for two elements or more, after Text; Arrange and Position folded, Position last */
   selPanel:()=>sec("Appearance",row("Fill",`<div class="chips"><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#fff3a8"></span><span class="sw" style="background:#dff0e3"></span></div>`)+row("Stroke",`<div class="grid2">${field("2 px")}${field(`<span class="sw" style="background:#b4530b;width:16px;height:16px"></span>▾`)}</div>`)+row("Corners",field("10 px"))+row("Opacity",field("100 %")))
    +sec("Text",row("Font",field("Noto Sans 13 ▾"))+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span>${chipBtn("tcolor")}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+(S.multi?"":acts(["edtext"])))
    +(S.multi?sec("Align",row("Horizontal",segIcons("Align horizontally",["al","ac","ar"]))+row("Vertical",segIcons("Align vertically",["at","am","ab"]))+row("Distribute",segIcons("Distribute",["dh","dv"]))):"")
-   /* ruling of 2026-12-03: the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
+   /* the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
    +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
    +(S.multi?"":sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true)),
   docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`))+row("Snap",field("Off ▾")))
@@ -622,7 +622,7 @@ const APP={
 };
 /* the head of the panel: a multiple selection of Toile names its count */
 const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
-/* ruling of 2026-12-03: a Prose caret, alone or on a suggestion, shows the formatting; the document panel needs nothing in focus */
+/* a Prose caret, alone or on a suggestion, shows the formatting; the document panel needs nothing in focus */
 const atCaret=A=>!S.sel&&(S.caret||S.sug)&&!!A.caretPanel;
 /* Page setup… shows the full Page view while the caret keeps its place; typing or Escape ends it */
 const fmtPanel=A=>S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
@@ -635,10 +635,10 @@ function row(l,v){return `<div class="row"><span>${l}</span>${v}</div>`}
 function field(v){return `<div class="field">${v}</div>`}
 function mini(l,v){return `<div class="mini">${l}<div class="field">${v}</div></div>`}
 /* the panel and the context menu read the same entries: the panel is the one home */
-/* rule 4, amended on 2026-12-03 (study 6.6): text with the command's icon before the label, the icon of the menu and the bar */
-/* ruling of 2026-12-03 (study 6.6): each text action is the icon button with a label, in a wrapping flow; the chord lives in the tooltip */
+/* rule 4: text with the command's icon before the label, the icon of the menu and the bar */
+/* each text action is the icon button with a label, in a wrapping flow; the chord lives in the tooltip */
 function acts(ids){return `<div class="chips tacts">${ids.map(id=>{const c=CMD[id];return `<button class="chip tact" ${tipAttrs(id)}>${ic(c.icon)}${c.name}</button>`;}).join("")}</div>`;}
-/* rule of the longest locale (study 6.6): each object takes its label above its chips, so a group fits on one line in German */
+/* rule of the longest locale: each object takes its label above its chips, so a group fits on one line in German */
 const tactLbl=(id,label)=>`<button class="chip tact" ${tipAttrs(id)}>${ic(CMD[id].icon)}${label}</button>`;
 const tactIco=id=>`<button class="chip tact ico" ${tipAttrs(id)}>${ic("trash")}</button>`;
 const tgroup=(label,body)=>`<div class="tgroup" role="group" aria-label="${label}"><span class="tg-l" aria-hidden="true">${label}</span><div class="chips tacts">${body}</div></div>`;
@@ -656,12 +656,12 @@ function mergeRow(range){
   return row("Merge",`<div class="split"${range?"":' title="A lone cell has nothing to merge"'}>${iconBtn("merge","",off)}<button ${tipAttrs("mergeopts")} aria-haspopup="menu" data-act="pop" data-pop="merge" aria-expanded="${S.pop==="merge"}"${off}><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button></div>${menu}`);
 }
 const CLIP=["cut","copy","paste"];
-/* a creation-bar entry that opens a submenu (ruling 5 of 2026-12-03) */
+/* a creation-bar entry that opens a submenu */
 const SUB={tdraw:["tpen","laser"],tinsert:["pimage","embweb","embdoc"]};
 
 /* ---------- commands for the palette ----------
    one list per application: the commands its registry table declares, in the order of the table (CHROME-008),
-   then the rows of the shell, the same in the three applications (ruling of 2026-12-02) */
+   then the rows of the shell, the same in the three applications */
 const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
 const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste"],
  trame:["bold","italic","merge","sort","sortd","filter","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
@@ -712,7 +712,7 @@ const EXPORTS={prose:[["PDF (.pdf)…","print"],["Microsoft Word (.docx)","down"
   ["OpenDocument spreadsheet (.ods)","down"],["Selection as PDF (.pdf)","print"]],
  toile:[["PNG image (.png)…","image"],["SVG image (.svg)","down"],["PDF (.pdf)…","print"],"|",
   ["PowerPoint (.pptx)","down"],["Showcase page, readable by anyone (.html)","down"]]};
-/* the three formats of the first drawing lead, a rule, then each other format of the application (ruling 2 of 2026-12-03) */
+/* the three formats of the first drawing lead, a rule, then each other format of the application */
 function exportItems(){return EXPORTS[S.app].map(e=>e==="|"?`<hr>`:`<button class="it">${ic(e[1])}${e[0]}</button>`).join("");}
 function exportMenu(){return `<div class="pop" role="menu" aria-label="Export" style="left:calc(100% + 10px);top:-6px;min-width:300px">${exportItems()}</div>`;}
 function accountMenu(pos){
@@ -904,7 +904,7 @@ function render(){
   if(S.app!=="toile"||!S.sel)S.multi=false;
   if(S.app!=="prose"||S.sel||S.sug)S.caret=false;
   if(S.app!=="prose")S.pageView=false;
-  /* Prose: "None" is nothing in focus, now reached by a click in the margin around the page */
+  /* Prose: "None" is nothing in focus, reached by a click in the margin around the page */
   document.querySelector('#seg-sel button[data-v="0"]').textContent=S.app==="prose"?"Margin click":"None";
   for(const [id,key] of [["seg-app","app"],["seg-dev","dev"],["seg-sel","sel"]]){
     document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(String(key==="sel"?(S.multi?"multi":S.sel?1:S.sug?"sug":S.caret?"caret":0):S[key])===b.dataset.v)));
@@ -1004,7 +1004,7 @@ stage.addEventListener("click",e=>{
   if(S.menu){S.menu=null;render();return;}
   if(t.closest(".float,.panel,.sheetp,.acc,.status,.topbar,.ptop,.formula"))return;
   if(t.closest("[data-hit]")){if(!S.sel){S.sel=true;S.kb=true;render();}return;}
-  /* Prose: a click in the page puts the caret there (ruling of 2026-12-03); a click beside the page leaves nothing in focus */
+  /* Prose: a click in the page puts the caret there; a click beside the page leaves nothing in focus */
   if(S.app==="prose"&&t.closest(".page")){if(S.sel||!S.caret||S.pageView){S.sel=false;S.sug=false;S.caret=true;S.pageView=false;S.kb=true;render();}return;}
   if(S.app==="prose"&&t.closest("[data-bg]")&&(S.caret||S.sug||S.pageView)){S.caret=false;S.sug=false;S.sel=false;S.pageView=false;render();return;}
   if(t.closest("[data-bg]")){if(S.sel){S.sel=false;S.phoneSheet=null;render();}}

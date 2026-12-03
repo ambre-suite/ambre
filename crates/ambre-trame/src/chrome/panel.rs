@@ -2,7 +2,9 @@
 // ============================================================================
 // The sheet's sections of the context panel (`ambre-spec-shell.md` section
 // 2), wasm-only. The shell owns the frame; this module writes the content of
-// each section, and `ui::panel` holds what each one shows.
+// each section, and `ui::panel` holds what each one shows. The sections and
+// the form of each control follow the shared chrome mockup (`CHROME-436`,
+// `CHROME-398` to `CHROME-402`).
 //
 // Every control is a primitive of the chrome toolkit. A list of commands
 // names each command on its choice (`CHROME-207`). The panel then reaches the
@@ -15,9 +17,9 @@ use crate::message::{DecimalsStep, StylePatch};
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    Availability, ChoiceRow, ChoiceView, ColourField, ColourLayout, CommandButton, Field,
-    FontSizeSelect, IconButton, Labelled, PanelContent, PanelSection, Pressed, Row, SegmentBar,
-    Select,
+    ActionButton, ActionFace, ActionFlow, ActionGroup, Availability, ChoiceRow, ChoiceView,
+    ColourField, ColourLayout, CommandButton, Field, FontSizeSelect, IconButton, PanelContent,
+    PanelSection, Pressed, SegmentBar, Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -26,7 +28,8 @@ use leptos::prelude::*;
 
 use super::color::{theme_bg_default, theme_fg_default};
 use super::popovers::{
-    BordersPopover, ColorPopover, FontPopover, H_ALIGNS, NUMBER_FORMATS, V_ALIGNS,
+    BorderColour, BorderStyleList, BordersPopover, ColorPopover, FontPopover, H_ALIGNS,
+    NUMBER_FORMATS, V_ALIGNS,
 };
 use super::style::{Flip, StyleState};
 use crate::ui::commands as registry;
@@ -58,15 +61,6 @@ pub struct TramePanelSignals {
         ambre_core::Id<ambre_core::id::Sheet>,
         crate::message::SheetName,
     )>,
-}
-
-/// The command the merge toggle sends: a merged cell splits, any other cell
-/// merges the selection.
-fn merge_command(merged: crate::message::Merge) -> StaticKey<Commands> {
-    match merged {
-        crate::message::Merge::Single => registry::MERGE,
-        crate::message::Merge::Merged => registry::UNMERGE,
-    }
 }
 
 /// The `data-reach` word of a property.
@@ -221,6 +215,9 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         active_sheet,
         on_rename,
     } = signals;
+    // The shape of the selection picks the sort commands and the reach of the
+    // merge, never the content of the cells (`CHROME-253`).
+    let shape = Memo::new(move |_| selection.with(|s| panel::SelectionShape::of(&s.reference)));
     // The place in `ids` of the choice the active sheet reads.
     let place = move |ids: &'static [StaticKey<Commands>],
                       f: fn(ActiveSheet) -> Option<StaticKey<Commands>>| {
@@ -233,6 +230,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     };
 
     let sheet_section = move || {
+        let none = ambre_commands::tr!("None", "Aucun");
         // The name of the active sheet. A name the rule refuses keeps its
         // reason on the field and renames nothing (`TRAME-234`).
         let name = move || {
@@ -268,16 +266,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     }
                 />
             </Field>
-        }
-        .into_any()
-    };
-
-    // The rows and the columns that stay in view, one list each, as the
-    // mockup's freeze section lays them (`CHROME-226`, `CHROME-320`).
-    let freeze_section = move || {
-        let none = ambre_commands::tr!("None", "Aucun");
-        view! {
-            <Field label=ambre_commands::tr!("Rows", "Lignes")>
+            // The rows and the columns that stay in view, one list each, as
+            // the mockup's freeze row lays them (`CHROME-226`, `CHROME-320`,
+            // `CHROME-425`).
+            <Field label=ambre_commands::tr!("Freeze", "Figer")>
                 <Select
                     label=label(panel::FROZEN_ROWS)
                     choices=command_choices(
@@ -288,8 +280,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     on_pick=run_place(&panel::FROZEN_ROWS_COMMANDS, on_command)
                     reach=Reach::Property(panel::FROZEN_ROWS)
                 />
-            </Field>
-            <Field label=ambre_commands::tr!("Columns", "Colonnes")>
                 <Select
                     label=label(panel::FROZEN_COLS)
                     choices=command_choices(
@@ -342,7 +332,9 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         .into_any()
     };
 
-    // The number format and its decimals: the mockup's number section.
+    // The number section of the mockup. Four icons set the currency, the
+    // percent and the two steps of the decimals (`CHROME-414`). One list in
+    // text of every format follows them (`CHROME-415`).
     let number_section = move || {
         let decimals = Signal::derive(move || {
             if style.format.get().has_decimals() {
@@ -351,9 +343,29 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 Availability::Disabled
             }
         });
+        let set_format = move |format: crate::message::CellFormat| {
+            Callback::new(move |()| {
+                on_style.run(StylePatch {
+                    format: Some(format.clone()),
+                    ..Default::default()
+                });
+            })
+        };
+        let [currency, percent] = panel::FORMAT_ICONS;
         view! {
-            <Field label=ambre_commands::tr!("Format", "Format")>{number_format(style, on_style, None)}</Field>
-            <Field label=title(panel::DECIMALS)>
+            <Field label=ambre_commands::tr!("Format", "Format")>
+                <span class="ambre-kit-control" data-reach=reach(panel::NUMBER_FORMAT)>
+                    <IconButton
+                        icon=icondata::LuEuro
+                        label=ambre_commands::tr!("Currency format", "Format mon\u{e9}taire")
+                        on_press=set_format(currency)
+                    />
+                    <IconButton
+                        icon=icondata::LuPercent
+                        label=ambre_commands::tr!("Percent format", "Format pourcentage")
+                        on_press=set_format(percent)
+                    />
+                </span>
                 <span class="ambre-kit-control" data-reach=reach(panel::DECIMALS)>
                     <IconButton
                         icon=icondata::LuDecimalsArrowLeft
@@ -369,8 +381,87 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     />
                 </span>
             </Field>
+            <Field label=ambre_commands::tr!("All formats", "Tous les formats")>{number_format(style, on_style, None)}</Field>
         }
         .into_any()
+    };
+
+    // The merge, the last row of the cell section: a split button of its
+    // icon (`CHROME-324`, `CHROME-413`). A press merges the range; a lone
+    // cell has nothing to merge. The arrow opens the variants the engine
+    // holds: the unmerge of a merged cell.
+    let merge_row = move || {
+        let open = RwSignal::new(ambre_chrome::Openness::Closed);
+        let menu_ref = NodeRef::<leptos::html::Div>::new();
+        let merge = ambre_chrome::commands::find(registry::COMMANDS, registry::MERGE);
+        let unmerge = ambre_chrome::commands::find(registry::COMMANDS, registry::UNMERGE);
+        let can_merge = Signal::derive(move || match shape.get() {
+            panel::SelectionShape::Range => Availability::Enabled,
+            panel::SelectionShape::Cell => Availability::Disabled,
+        });
+        let icon = |id| registry::icon(id).and_then(super::icons::resolve);
+        // The arrow moves the focus into the menu it opens (`CHROME-027`).
+        Effect::new(move |_| {
+            if open.get() == ambre_chrome::Openness::Open
+                && let Some(menu) = menu_ref.get()
+            {
+                ambre_chrome::focus_first_item(&menu);
+            }
+        });
+        view! {
+            <Field label=ambre_commands::tr!("Merge", "Fusionner")>
+                <span
+                    class="ambre-kit-control ambre-split"
+                    data-reach=Reach::Command(registry::MERGE).marker()
+                >
+                    {merge.zip(icon(registry::MERGE)).map(|(c, i)| view! {
+                        <IconButton
+                            icon=i
+                            tip=Signal::stored(ambre_chrome::CommandTip::of(c))
+                            availability=can_merge
+                            on_press=Callback::new(move |()| on_command.run(registry::MERGE))
+                        />
+                    })}
+                    <IconButton
+                        icon=icondata::LuChevronDown
+                        label=ambre_commands::tr!("Merge options", "Options de fusion")
+                        expanded=Some(Signal::from(open))
+                        on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+                    />
+                    <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
+                        <div
+                            class="ambre-split-menu"
+                            role="menu"
+                            aria-label=ambre_commands::tr!("Merge options", "Options de fusion")
+                            node_ref=menu_ref
+                            on:keydown=move |ev| {
+                                if let Some(menu) = menu_ref.get_untracked() {
+                                    ambre_chrome::on_menu_keydown(&ev, &menu, move || open.set(ambre_chrome::Openness::Closed));
+                                }
+                            }
+                        >
+                            {unmerge.map(|c| {
+                                let name = ambre_chrome::CommandTip::of(c).title().as_str().to_owned();
+                                view! {
+                                    <button
+                                        class="ambre-split-item"
+                                        role="menuitem"
+                                        data-reach=Reach::Command(registry::UNMERGE).marker()
+                                        on:click=move |_| {
+                                            open.set(ambre_chrome::Openness::Closed);
+                                            on_command.run(registry::UNMERGE);
+                                        }
+                                    >
+                                        {icon(registry::UNMERGE).map(|i| view! { <leptos_icons::Icon icon=i /> })}
+                                        <span>{name}</span>
+                                    </button>
+                                }
+                            })}
+                        </div>
+                    </Show>
+                </span>
+            </Field>
+        }
     };
 
     // The font, the style, the fill, the borders and the alignment: the
@@ -470,9 +561,13 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 />
                 })}
             </Field>
+            // The grid of borders, then the colour and the style of the pen
+            // (`CHROME-416`, `CHROME-417`).
             <Field label=title(panel::BORDERS)>
                 <span class="ambre-kit-control" data-reach=reach(panel::BORDERS)>
                     <BordersPopover style=style on_style=on_style />
+                    <BorderColour style=style />
+                    <BorderStyleList style=style />
                 </span>
             </Field>
             <Field label=ambre_commands::tr!("Alignment", "Alignement")>
@@ -512,85 +607,44 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     />
                 </span>
             </Field>
+            {merge_row()}
         }
         .into_any()
     };
 
-    // The merge, a labelled row with its chord: the mockup's actions
-    // section. The label and the reach name the command the click will
-    // send, so a merged cell announces "Unmerge cells".
-    let actions_section = move || {
-        view! {
-            <Row>
-            {move || {
-                let id = merge_command(style.merged.get());
-                ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-                    let icon = registry::icon(registry::MERGE).and_then(super::icons::resolve);
-                    view! { <CommandButton command=c icon=icon on_command=on_command labelled=Labelled::Text /> }
-                })
-            }}
-            </Row>
-        }
-        .into_any()
-    };
-
-    // A lone cell keeps every control of the three, folded under one head.
-    let cells = move || {
-        view! {
-            {number_section()}
-            {cell_section()}
-            {actions_section()}
-        }
-        .into_any()
-    };
-
-    // A labelled row per command (`CHROME-249`): the name reads at a glance,
-    // where a row of bare icons asks the user to hover each one.
-    let labelled = move |id: StaticKey<Commands>, icon_of: StaticKey<Commands>| {
-        ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-            let icon = registry::icon(icon_of).and_then(super::icons::resolve);
-            view! { <CommandButton command=c icon=icon on_command=on_command labelled=Labelled::Text /> }
-        })
-    };
-    let rows = move |ids: &[StaticKey<Commands>]| {
-        ids.iter().filter_map(|&id| labelled(id, id)).collect_view()
-    };
+    // A Row group, then a Column group, each with its caption above its
+    // buttons. Each group then fits one line in German (`CHROME-420` to
+    // `CHROME-422`, `CHROME-404`).
     let rows_cols = move || {
-        view! {
-            <Row>
-                {rows(&[
-                    registry::INSERT_ROW_ABOVE,
-                    registry::INSERT_ROW_BELOW,
-                    registry::INSERT_COL_LEFT,
-                    registry::INSERT_COL_RIGHT,
-                    registry::DELETE_ROWS,
-                    registry::DELETE_COLS,
-                ])}
-            </Row>
-        }
-        .into_any()
+        panel::AXIS_GROUPS
+            .iter()
+            .map(|&group| axis_group(group, on_command))
+            .collect_view()
+            .into_any()
     };
+    // A text action per command, which leads with its icon (`CHROME-249`).
+    // The shape picks the commands (`CHROME-253`, `CHROME-423`,
+    // `CHROME-424`).
     let sort_filter = move || {
         view! {
-            <Row>
-                {rows(&[registry::SORT_RANGE_ASC, registry::SORT_RANGE_DESC, registry::SORT_RANGE_MULTI])}
-                // The two sheet sorts declare one icon; the direction reads
-                // from the range sorts' arrows.
-                {labelled(registry::SORT_SHEET_ASC, registry::SORT_RANGE_ASC)}
-                {labelled(registry::SORT_SHEET_DESC, registry::SORT_RANGE_DESC)}
-                {rows(&[registry::FILTER_COLUMN, registry::CLEAR_FILTER])}
-            </Row>
+            <ActionFlow>
+                {move || {
+                    shape
+                        .get()
+                        .sort_commands()
+                        .iter()
+                        .filter_map(|&id| ambre_chrome::commands::find(registry::COMMANDS, id))
+                        .map(|c| view! { <ActionButton command=c icon_of=super::icons::of on_command=on_command /> })
+                        .collect_view()
+                }}
+            </ActionFlow>
         }
         .into_any()
     };
 
-    // The shape of the selection picks the sections, never its content
-    // (`CHROME-253`).
-    let shape = Memo::new(move |_| selection.with(|s| panel::SelectionShape::of(&s.reference)));
+    // One order of sections over a lone cell and a range (`CHROME-436`).
     let sections = Signal::derive(move || {
-        shape
-            .get()
-            .sections()
+        panel::SECTIONS
             .iter()
             .filter_map(|&key| {
                 let section = match key {
@@ -599,18 +653,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Sheet", "Feuille"),
                         icondata::MdiTableLarge,
                         sheet_section,
-                    ),
-                    k if k == panel::FREEZE_PANES => PanelSection::new(
-                        k,
-                        ambre_commands::tr!("Freeze", "Figer"),
-                        icondata::MdiTableLarge,
-                        freeze_section,
-                    ),
-                    k if k == panel::CELLS => PanelSection::new(
-                        k,
-                        ambre_commands::tr!("Cells", "Cellules"),
-                        icondata::MdiFormatPaint,
-                        cells,
                     ),
                     k if k == panel::NUMBER => PanelSection::new(
                         k,
@@ -635,12 +677,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Sort and filter", "Trier et filtrer"),
                         icondata::MdiFilterOutline,
                         sort_filter,
-                    ),
-                    k if k == panel::ACTIONS => PanelSection::new(
-                        k,
-                        ambre_commands::tr!("Actions", "Actions"),
-                        icondata::MdiFormatPaint,
-                        actions_section,
                     ),
                     k if k == panel::PRINT => PanelSection::new(
                         k,
@@ -669,8 +705,36 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         })
     };
     PanelContent {
-        title: Signal::derive(move || shape.get().title(&sheet_name())),
-        subtitle: Signal::derive(move || selection.with(PanelSelection::subtitle)),
+        title: Signal::derive(move || selection.with(PanelSelection::title)),
+        subtitle: Signal::derive(move || {
+            let name = sheet_name();
+            selection.with(|s| s.subtitle(&name))
+        }),
         sections,
     }
+}
+
+/// One group of the rows and columns section: its caption above its buttons
+/// (`CHROME-420`). Each insert is a text action that leads with the icon of
+/// its command and reads its direction (`CHROME-401`, `CHROME-404`). The
+/// delete shows its trash alone, and its tooltip names the axis
+/// (`CHROME-402`, `CHROME-422`).
+fn axis_group(group: panel::AxisGroup, on_command: Callback<StaticKey<Commands>>) -> AnyView {
+    let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
+    let inserts = group
+        .inserts
+        .iter()
+        .filter_map(|&(id, words)| find(id).map(|c| (c, words)))
+        .map(|(c, words)| {
+            view! {
+                <ActionButton command=c icon_of=super::icons::of on_command=on_command label=Some(words) />
+            }
+        })
+        .collect_view();
+    let delete = find(group.delete).map(|c| {
+        view! {
+            <ActionButton command=c icon_of=super::icons::of on_command=on_command face=ActionFace::Icon />
+        }
+    });
+    view! { <ActionGroup caption=group.caption()>{inserts}{delete}</ActionGroup> }.into_any()
 }

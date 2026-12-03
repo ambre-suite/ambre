@@ -1,13 +1,13 @@
 // ambre-toile/src/chrome/palette.rs
 // ============================================================================
 // The board's creation bar (`toile-tools`, `CHROME-152`), wasm-only. The board
-// lays out the shared `ambre_chrome::CreationBar` over its own table. The nine
-// modes of the mockup come first, then a rule, Draw, the comment and Insert
-// (`CHROME-288`, `CHROME-289`). Draw opens a menu of the pen and the
-// highlighter, and Insert a menu of the two embeds (`CHROME-389`,
+// lays out the shared `ambre_chrome::CreationBar` over its own table. The eight
+// modes of the mockup come first, then Insert, a rule, Draw and the comment
+// (`CHROME-288`, `CHROME-289`). Insert opens a menu of the picture and the two
+// embeds, and Draw a menu of the pen and the highlighter (`CHROME-389`,
 // `CHROME-390`). Exactly one tool reads pressed: the shared `RwSignal<Tool>`
 // names it, and Draw reads pressed for either of its tools. A press on a tool
-// arms it, and a press on an embed runs its command.
+// arms it, and a press on an insert runs its command.
 //
 // A menu is a slot of the bar. The slot of its first member draws the button
 // and the menu; the slot of every other member draws nothing. The items stay
@@ -228,7 +228,7 @@ fn menu_button(
 
 /// The board's creation bar. `active` is the shared active-tool signal, the
 /// same signal the keyboard chords write and the canvas view reads. A tool
-/// writes it on a press, and reads it for its pressed state. An embed runs
+/// writes it on a press, and reads it for its pressed state. An insert runs
 /// `on_command`. The bar publishes the box it covers into `cover`, which a fit
 /// reads (`CHROME-170`, `ZOOM-011`).
 #[component]

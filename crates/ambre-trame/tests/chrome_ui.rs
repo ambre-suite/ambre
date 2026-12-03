@@ -27,7 +27,6 @@
 use ambre_bus::app::find::{FindQuery, Match};
 use ambre_bus::{Col, Row, UiEvent};
 use ambre_chrome::CommandStates;
-use ambre_commands::Locale;
 use ambre_core::id::Sheet;
 use ambre_core::id::{Document, Id};
 use ambre_core::index::{Len, Pos};
@@ -908,7 +907,7 @@ async fn sheet_tabs_refuse_a_name_the_rule_refuses() {
 async fn the_panel_announces_the_registry_labels() {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_trame::ui::panel;
-    // A lone cell shows the sheet and its frozen panes (`CHROME-253`).
+    // A lone cell shows the sections of a range (`CHROME-436`).
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
@@ -948,28 +947,101 @@ async fn the_panel_announces_the_registry_labels() {
     leptos::task::tick().await;
     let shown = panel::ROW_COL_COMMANDS
         .iter()
-        .chain(panel::SORT_FILTER_COMMANDS.iter())
+        .chain(panel::RANGE_SORT_COMMANDS.iter())
         .chain([BOLD, ITALIC, MERGE].iter());
+    let markers = ambre_chrome::reach_markers(&container);
     for &id in shown {
-        let expected = registry::title(id, &Locale::En).expect("described");
-        let found = container
-            .query_selector(&format!("[aria-label=\"{expected}\"]"))
-            .unwrap();
-        assert!(found.is_some(), "{id:?}: no control announces {expected:?}");
-    }
-    // `CHROME-249`: each command of the rows and columns and of the sort and
-    // filter is a labelled row, never a bare icon.
-    for &id in panel::ROW_COL_COMMANDS
-        .iter()
-        .chain(panel::SORT_FILTER_COMMANDS.iter())
-    {
-        let marker = ambre_chrome::commands::Reach::Command(id).marker();
+        let reach = ambre_chrome::commands::Reach::Command(id);
         assert!(
-            container
-                .query_selector(&format!(".ambre-kit-command[data-reach=\"{marker}\"] span"))
+            markers.iter().any(|m| reach.matches_marker(m)),
+            "{id:?}: no control reaches it"
+        );
+    }
+    // `CHROME-249`: each command of the sort and filter is a text action
+    // that leads with its icon, never a bare icon.
+    for &id in &panel::RANGE_SORT_COMMANDS {
+        let marker = ambre_chrome::commands::Reach::Command(id).marker();
+        let action = container
+            .query_selector(&format!(".ambre-action-text[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{id:?} is a text action"));
+        let first = action
+            .first_element_child()
+            .expect("an icon, then the label");
+        assert_eq!(
+            first.tag_name().to_lowercase(),
+            "svg",
+            "{id:?} leads with its icon"
+        );
+        let label = action
+            .query_selector(".ambre-action-label")
+            .unwrap()
+            .and_then(|l| l.text_content())
+            .unwrap_or_default();
+        assert!(!label.trim().is_empty(), "{id:?} reads its label");
+    }
+    // `CHROME-420` to `CHROME-422`: a Row group, then a Column group, each
+    // with its caption above its buttons. Each group holds two inserts that
+    // read their direction, then a trash whose tooltip names the axis.
+    let groups = container
+        .query_selector_all(&format!(
+            ".ambre-ctx-section[data-section=\"{}\"] .ambre-action-group",
+            panel::ROWS_COLS.as_str()
+        ))
+        .unwrap();
+    assert_eq!(groups.length(), 2);
+    for (i, (caption, labels, trash)) in [
+        ("Row", ["Above", "Below"], "Delete row"),
+        ("Column", ["Left", "Right"], "Delete column"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let group: web_sys::Element = groups
+            .item(u32::try_from(i).unwrap())
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        let first = group.first_element_child().expect("the caption first");
+        assert_eq!(first.class_name(), "ambre-action-caption");
+        assert_eq!(first.text_content().as_deref(), Some(caption));
+        let buttons = group.query_selector_all("button.ambre-action").unwrap();
+        assert_eq!(buttons.length(), 3, "{caption}: two inserts and a trash");
+        let read = |k: u32| -> web_sys::Element { buttons.item(k).unwrap().dyn_into().unwrap() };
+        let label_of = |b: &web_sys::Element| {
+            b.query_selector(".ambre-action-label")
                 .unwrap()
-                .is_some(),
-            "{id:?} is a labelled row"
+                .and_then(|l| l.text_content())
+        };
+        for (k, label) in labels.into_iter().enumerate() {
+            let button = read(u32::try_from(k).unwrap());
+            assert_eq!(
+                label_of(&button).as_deref(),
+                Some(label),
+                "{caption}: the insert reads its direction"
+            );
+            assert!(
+                button.query_selector("svg").unwrap().is_some(),
+                "{label} leads with its icon"
+            );
+        }
+        let delete = read(2);
+        assert!(
+            delete.class_list().contains("ambre-action-icon"),
+            "{caption}: the trash shows its icon alone"
+        );
+        assert_eq!(
+            label_of(&delete),
+            None,
+            "{caption}: the trash shows no label"
+        );
+        assert!(
+            delete
+                .query_selector(".ambre-tip-name")
+                .unwrap()
+                .and_then(|t| t.text_content())
+                .is_some_and(|t| t == trash),
+            "{caption}: the tooltip reads {trash}"
         );
     }
     assert_eq!(ambre_chrome::repeated_title(&container), None);
@@ -1151,8 +1223,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     // it spans (`CHROME-241`).
     assert_eq!(text(".ambre-ctx-title"), "Cells");
     assert_eq!(text(".ambre-ctx-subtitle"), "B2:D5 \u{b7} 12 cells");
-    // `CHROME-253`: a range shows the number first and no sheet section; a
-    // lone cell shows the sheet, its frozen panes, then the cells folded.
+    // `CHROME-436`: a range and a lone cell show one order of sections.
     let order = || {
         let list = container.query_selector_all(".ambre-ctx-section").unwrap();
         (0..list.length())
@@ -1161,13 +1232,11 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .filter_map(|e| e.get_attribute("data-section"))
             .collect::<Vec<_>>()
     };
-    assert_eq!(
-        order(),
-        panel::RANGE_SECTIONS
-            .iter()
-            .map(|k| k.as_str().to_owned())
-            .collect::<Vec<_>>()
-    );
+    let sections = panel::SECTIONS
+        .iter()
+        .map(|k| k.as_str().to_owned())
+        .collect::<Vec<_>>();
+    assert_eq!(order(), sections);
     // `CHROME-321` to `CHROME-323`: the cell section lists the rows of the
     // mockup in its order, then the vertical alignment it does not draw. The
     // fill shows its common colours inline.
@@ -1183,11 +1252,21 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .filter_map(|n| n.text_content())
             .collect::<Vec<_>>()
     };
+    // `CHROME-324`: the merge is the last row of the cell section.
     assert_eq!(
         labels(panel::CELL),
-        ["Font", "Style", "Fill", "Borders", "Alignment", "Vertical"]
+        [
+            "Font",
+            "Style",
+            "Fill",
+            "Borders",
+            "Alignment",
+            "Vertical",
+            "Merge"
+        ]
     );
-    assert_eq!(labels(panel::NUMBER), ["Format", "Decimals"]);
+    // `CHROME-415`: the number section ends on the list of every format.
+    assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
     let swatches = container
         .query_selector_all(&format!(
             ".ambre-ctx-section[data-section=\"{}\"] .ambre-swatch",
@@ -1208,25 +1287,104 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .unwrap()
             .length()
     };
-    // `CHROME-324`: the actions hold the merge alone.
-    assert_eq!(within(panel::ACTIONS, ".ambre-kit-command"), 1);
-    // `CHROME-328`: the decimals step with two buttons.
+    // `CHROME-413`: no actions section.
+    assert!(!order().iter().any(|k| k == "trame.actions"));
+    // `CHROME-324`, `CHROME-419`: the merge is a split button of its icon,
+    // whose arrow opens the unmerge.
+    let merge_marker = ambre_chrome::commands::Reach::Command(MERGE).marker();
+    let split = container
+        .query_selector(&format!(".ambre-split[data-reach=\"{merge_marker}\"]"))
+        .unwrap()
+        .expect("the split button of the merge");
+    assert_eq!(split.query_selector_all("button").unwrap().length(), 2);
+    let arrow: web_sys::HtmlElement = split
+        .query_selector("[aria-label=\"Merge options\"]")
+        .unwrap()
+        .expect("the arrow of the merge")
+        .dyn_into()
+        .unwrap();
+    arrow.click();
+    leptos::task::tick().await;
+    let unmerge = ambre_chrome::commands::Reach::Command(chrome::UNMERGE).marker();
+    assert!(
+        split
+            .query_selector(&format!("[role=\"menu\"] [data-reach=\"{unmerge}\"]"))
+            .unwrap()
+            .is_some(),
+        "the arrow opens the unmerge"
+    );
+    arrow.click();
+    leptos::task::tick().await;
+    // `CHROME-328`, `CHROME-414`: the format row holds the currency, the
+    // percent and the two steps of the decimals, four icons.
+    let format_row = container
+        .query_selector(&format!(
+            ".ambre-ctx-section[data-section=\"{}\"] .ambre-kit-field",
+            panel::NUMBER.as_str()
+        ))
+        .unwrap()
+        .expect("the format row");
+    let icons = format_row.query_selector_all("button").unwrap();
+    let names = (0..icons.length())
+        .filter_map(|i| icons.item(i))
+        .filter_map(|n| leptos::wasm_bindgen::JsCast::dyn_into::<web_sys::Element>(n).ok())
+        .filter_map(|e| e.get_attribute("aria-label"))
+        .collect::<Vec<_>>();
     assert_eq!(
-        within(
-            panel::NUMBER,
-            "[aria-label=\"Fewer decimals\"], [aria-label=\"More decimals\"]"
-        ),
-        2
+        names,
+        [
+            "Currency format",
+            "Percent format",
+            "Fewer decimals",
+            "More decimals"
+        ]
     );
     let reach_of = |id| ambre_chrome::commands::Reach::Property(id).marker();
-    // `CHROME-329`: the borders open the shared picker.
+    // `CHROME-329`, `CHROME-416`, `CHROME-417`: the borders row holds the
+    // grid, then the list of the colour, then the list of the style. The grid
+    // opens eight presets.
+    let borders = container
+        .query_selector(&format!(
+            ".ambre-ctx-section[data-section=\"{}\"] [data-reach=\"{}\"]",
+            panel::CELL.as_str(),
+            reach_of(panel::BORDERS)
+        ))
+        .unwrap()
+        .expect("the borders row");
+    let triggers = borders.query_selector_all(":scope button").unwrap();
+    let trigger_names = (0..triggers.length())
+        .filter_map(|i| triggers.item(i))
+        .filter_map(|n| leptos::wasm_bindgen::JsCast::dyn_into::<web_sys::Element>(n).ok())
+        .filter_map(|e| e.get_attribute("aria-label"))
+        .collect::<Vec<_>>();
+    assert_eq!(trigger_names.first().map(String::as_str), Some("Borders"));
+    let colour = trigger_names
+        .iter()
+        .position(|n| n.starts_with("Border colour"))
+        .expect("the list of the border colour");
+    let line = trigger_names
+        .iter()
+        .position(|n| n == "Border style")
+        .expect("the list of the border style");
+    assert!(colour < line, "the colour, then the style");
+    let grid_button: web_sys::HtmlElement = borders
+        .query_selector("[aria-label=\"Borders\"]")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    grid_button.click();
+    leptos::task::tick().await;
     assert_eq!(
-        within(
-            panel::CELL,
-            &format!("[data-reach=\"{}\"]", reach_of(panel::BORDERS))
-        ),
-        1
+        borders
+            .query_selector_all(".ambre-borders-popover [role=\"menuitem\"]")
+            .unwrap()
+            .length(),
+        8,
+        "a grid of eight"
     );
+    grid_button.click();
+    leptos::task::tick().await;
     // `CHROME-330`: the alignment is one bar of exclusive choices.
     assert_eq!(
         within(
@@ -1260,15 +1418,20 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
         cells: ambre_core::Count::new(1),
     });
     leptos::task::tick().await;
-    assert_eq!(text(".ambre-ctx-title"), "Sheet \u{201c}Budget\u{201d}");
-    assert_eq!(text(".ambre-ctx-subtitle"), "nothing selected");
-    assert_eq!(
-        order(),
-        panel::SECTIONS
-            .iter()
-            .map(|k| k.as_str().to_owned())
-            .collect::<Vec<_>>()
-    );
+    // `CHROME-437`, `CHROME-316`, `CHROME-315`: a lone cell reads the cell,
+    // then its sheet in quotes.
+    assert_eq!(text(".ambre-ctx-title"), "Cell C3");
+    assert_eq!(text(".ambre-ctx-subtitle"), "sheet \u{201c}Budget\u{201d}");
+    assert_eq!(order(), sections);
+    // `CHROME-423`: a lone cell sorts the sheet by its column, filters and
+    // clears; it offers no sort of a range.
+    let markers = ambre_chrome::reach_markers(&container);
+    for &id in &panel::CELL_SORT_COMMANDS {
+        let reach = ambre_chrome::commands::Reach::Command(id);
+        assert!(markers.iter().any(|m| reach.matches_marker(m)), "{id:?}");
+    }
+    let range_sort = ambre_chrome::commands::Reach::Command(registry::SORT_RANGE_ASC);
+    assert!(!markers.iter().any(|m| range_sort.matches_marker(m)));
     // The field takes its value on the next tick of the new section.
     leptos::task::tick().await;
     let name = container
@@ -1288,35 +1451,48 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
         .expect("the print section")
         .get_attribute("data-folded");
     assert_eq!(folded.as_deref(), Some("true"), "print starts folded");
-    let sheet_section = format!(
-        ".ambre-ctx-section[data-section=\"{}\"]",
-        panel::SHEET.as_str()
-    );
-    let open = container
-        .query_selector(&sheet_section)
-        .unwrap()
-        .expect("the sheet section")
-        .get_attribute("data-folded");
-    assert_eq!(open.as_deref(), Some("false"));
-    let cells = format!(
-        ".ambre-ctx-section[data-section=\"{}\"]",
-        panel::CELLS.as_str()
-    );
-    let folded = container
-        .query_selector(&cells)
-        .unwrap()
-        .expect("the cells section")
-        .get_attribute("data-folded");
-    assert_eq!(
-        folded.as_deref(),
-        Some("true"),
-        "a lone cell folds its cells"
-    );
+    // `CHROME-319`, `CHROME-412`: the number and the cell start open over a
+    // lone cell. The rows and columns, the sort and filter and the sheet
+    // start folded.
+    let folded_of = |key: ambre_core::StaticKey<ambre_core::PanelSections>| {
+        container
+            .query_selector(&format!(
+                ".ambre-ctx-section[data-section=\"{}\"]",
+                key.as_str()
+            ))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{key:?}"))
+            .get_attribute("data-folded")
+    };
+    for key in [panel::NUMBER, panel::CELL] {
+        assert_eq!(folded_of(key).as_deref(), Some("false"), "{key:?} open");
+    }
+    for key in [panel::ROWS_COLS, panel::SORT_FILTER, panel::SHEET] {
+        assert_eq!(folded_of(key).as_deref(), Some("true"), "{key:?} folded");
+    }
 
     let value = |name: &str| text(&format!("[aria-label=\"{name}\"] .ambre-select-value"));
-    // `CHROME-226`: one list per axis, each reading its own.
-    assert_eq!(labels(panel::FREEZE_PANES), ["Rows", "Columns"]);
-    assert_eq!(labels(panel::SHEET), ["Name"]);
+    // `CHROME-226`, `CHROME-425`: the name of the sheet, then one freeze
+    // list per axis, each reading its own.
+    assert_eq!(labels(panel::SHEET), ["Name", "Freeze"]);
+    let freeze = container
+        .query_selector_all(&format!(
+            ".ambre-ctx-section[data-section=\"{}\"] .ambre-kit-field",
+            panel::SHEET.as_str()
+        ))
+        .unwrap()
+        .item(1)
+        .and_then(|n| leptos::wasm_bindgen::JsCast::dyn_into::<web_sys::Element>(n).ok())
+        .expect("the freeze row");
+    for name in ["Frozen rows", "Frozen columns"] {
+        assert!(
+            freeze
+                .query_selector(&format!("[aria-label=\"{name}\"]"))
+                .unwrap()
+                .is_some(),
+            "{name} sits in the freeze row"
+        );
+    }
     assert_eq!(value("Frozen rows"), "Up to this row");
     assert_eq!(value("Frozen columns"), "None");
     assert_eq!(value("Paper"), "Letter");

@@ -1048,8 +1048,8 @@ fn select_and_hand_draw_the_outlined_glyphs() {
 }
 
 /// `CHROME-152`: the board's creation bar holds every command its table
-/// homes there, tools and embeds, and no other. A press on an embed runs its
-/// command and arms no tool.
+/// homes there, tools, the picture and the embeds, and no other. A press on
+/// an embed runs its command and arms no tool.
 #[wasm_bindgen_test]
 fn the_board_creation_bar_holds_its_tools_and_its_embeds_alone() {
     use ambre_toile::ui::menu_bar::{EMBED_DOC, EMBED_WEB};
@@ -1110,14 +1110,15 @@ fn creation_menu_list(root: &web_sys::Element, label: &str) -> web_sys::Element 
     .expect("the menu list")
 }
 
-/// `CHROME-289`, `CHROME-389`, `CHROME-390`: after the rule the bar draws
-/// Draw, Comment and Insert, and no button of the pen, the highlighter or an
-/// embed. Draw opens a menu of the pen and the highlighter, each with its
-/// chord; a choice arms that tool, closes the menu and presses Draw. Insert
-/// opens a menu of the two embeds.
+/// `CHROME-288`, `CHROME-289`, `CHROME-389`, `CHROME-390`: after the eight
+/// modes the bar draws Insert, then the rule, Draw and Comment. No folded
+/// command has a button of its own. Draw opens a menu of
+/// the pen and the highlighter, each with its chord; a choice arms that tool,
+/// closes the menu and presses Draw. Insert opens a menu of the picture and
+/// the two embeds, and reads no pressed state.
 #[wasm_bindgen_test]
 async fn draw_and_insert_fold_their_members_into_a_menu() {
-    use ambre_toile::ui::menu_bar::EMBED_DOC;
+    use ambre_toile::ui::menu_bar::{EMBED_DOC, INSERT_PICTURE};
     use ambre_toile::ui::palette::{TOOL_LASER, TOOL_PEN};
     let owner = Owner::new();
     owner.set();
@@ -1127,7 +1128,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
     let root = mount_in_container(move || {
         view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
     });
-    // The bar's own buttons: the nine modes, then Draw, Comment and Insert.
+    // The bar's own buttons: the eight modes, Insert, then Draw and Comment.
     let bar = root.query_selector(".ambre-creation-bar").unwrap().unwrap();
     let names: Vec<String> = (0..bar
         .query_selector_all(".ambre-icon-button")
@@ -1142,9 +1143,40 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         .filter_map(|el| el.get_attribute("aria-label"))
         .collect();
     assert_eq!(
-        names.get(9..),
-        Some(&["Draw", "Comment", "Insert"].map(String::from)[..]),
+        names.get(8..),
+        Some(&["Insert", "Draw", "Comment"].map(String::from)[..]),
         "{names:?}"
+    );
+    // The one rule of the bar sits between Insert and Draw.
+    let children = bar.children();
+    let kinds: Vec<String> = (0..children.length())
+        .filter_map(|i| children.item(i))
+        .map(|el| {
+            if el.class_list().contains("sep") {
+                "|".to_owned()
+            } else {
+                el.query_selector(".ambre-icon-button")
+                    .ok()
+                    .flatten()
+                    .or_else(|| Some(el.clone()))
+                    .and_then(|b| b.get_attribute("aria-label"))
+                    .unwrap_or_default()
+            }
+        })
+        .filter(|k| !k.is_empty())
+        .collect();
+    assert_eq!(
+        kinds.get(8..),
+        Some(&["Insert", "|", "Draw", "Comment"].map(String::from)[..]),
+        "{kinds:?}"
+    );
+    let insert = root
+        .query_selector("[aria-label=\"Insert\"]")
+        .unwrap()
+        .unwrap();
+    assert!(
+        !insert.has_attribute("aria-pressed"),
+        "Insert opens a menu and is no mode"
     );
 
     // Both menus start closed.
@@ -1205,14 +1237,35 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         "the pen has no button of its own"
     );
 
-    // Insert lists the two embeds and runs the one chosen.
+    // Insert lists the picture and the two embeds, and runs the one chosen.
     assert!(click_by_aria(&root, "Insert"));
     settle().await;
     assert!(!insert_list.has_attribute("hidden"));
-    let embeds = insert_list
+    let inserts = insert_list
         .query_selector_all("[role=\"menuitem\"]")
         .unwrap();
-    assert_eq!(embeds.length(), 2);
+    let names: Vec<String> = (0..inserts.length())
+        .filter_map(|i| inserts.item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Insert a picture",
+            "Embed a web page...",
+            "Embed a document..."
+        ]
+        .map(String::from),
+    );
+    assert!(
+        root.query_selector(&format!(
+            "[data-reach=\"{}\"].ambre-icon-button",
+            ambre_commands::Reach::Command(INSERT_PICTURE).marker()
+        ))
+        .unwrap()
+        .is_none(),
+        "the picture has no button of its own"
+    );
     assert!(click_by_reach(&root, EMBED_DOC));
     assert_eq!(fired.get_untracked(), Some(EMBED_DOC));
     assert!(
@@ -1240,7 +1293,9 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
     let root = mount_in_container(move || {
         view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
     });
-    assert!(click_by_aria(&root, "Insert a picture"));
+    // The picture sits in the Insert menu (`CHROME-390`).
+    assert!(click_by_aria(&root, "Insert"));
+    assert!(click_by_reach(&root, INSERT_PICTURE));
     assert_eq!(fired.get_untracked(), Some(INSERT_PICTURE));
     assert_eq!(
         active.get_untracked(),
@@ -1472,7 +1527,7 @@ fn assert_registry_labels(root: &web_sys::Element, ids: &[StaticKey<Commands>]) 
 /// command's description carries (`UI-THREAD-036`).
 #[wasm_bindgen_test]
 fn the_button_bars_announce_the_registry_labels() {
-    use ambre_toile::ui::menu_bar::{EMBED_DOC, EMBED_WEB};
+    use ambre_toile::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE};
     use ambre_toile::ui::palette::{
         TOOL_COMMENT, TOOL_CONNECTOR, TOOL_DRAW, TOOL_HAND, TOOL_LASER, TOOL_PEN, TOOL_SELECT,
         TOOL_SHAPE, TOOL_STICKY, TOOL_TEXT,
@@ -1499,7 +1554,7 @@ fn the_button_bars_announce_the_registry_labels() {
     );
     // The members of the Draw and Insert menus (`CHROME-389`, `CHROME-390`)
     // are rows that show the registry title as their text.
-    for id in [TOOL_PEN, TOOL_LASER, EMBED_WEB, EMBED_DOC] {
+    for id in [TOOL_PEN, TOOL_LASER, INSERT_PICTURE, EMBED_WEB, EMBED_DOC] {
         let expected = ambre_toile::ui::commands::title(id, &ambre_commands::Locale::En)
             .expect("the command is described")
             .to_string();
@@ -1564,8 +1619,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[role=\"tooltip\"]")
             .unwrap()
             .length(),
-        12,
-        "one tooltip for each button of the bar: nine modes, Draw, Comment and Insert"
+        11,
+        "one tooltip for each button of the bar: eight modes, Insert, Draw and Comment"
     );
     let hand: web_sys::HtmlElement = palette
         .query_selector("[aria-label=\"Hand\"]")
@@ -3322,7 +3377,7 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
 
 /// The floating bar over `model` shows the entries `kind` declares alone, in
 /// order, and its separator after the entries that style
-/// (`CHROME-338`, `CHROME-439`).
+/// (`CHROME-338`, `CHROME-451`).
 fn each_bar_entry_shows_alone(kind: ambre_toile::ui::panel::PanelKind, model: StyleModel) {
     let bar = RwSignal::new(Some(FloatBar {
         at: css_point(40.0, 20.0),

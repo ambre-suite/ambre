@@ -92,7 +92,9 @@ impl ProseKey {
             Key::Enter => Self::Enter,
             Key::Escape => Self::Escape,
             Key::Char(KeyChar::A) if ctrl => Self::SelectAll,
-            Key::Char(KeyChar::Z) if ctrl => Self::Undo,
+            // `Ctrl+Alt+Shift+Z` is the chord of suggestion mode, never a
+            // history step (`PROSE-UI-332`).
+            Key::Char(KeyChar::Z) if ctrl && !mods.contains(ModifierKeys::ALT) => Self::Undo,
             Key::Char(KeyChar::Y) if ctrl => Self::Redo,
             _ => return None,
         })
@@ -1043,6 +1045,14 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         self.picture_selected = picture.map(|(block, _)| block);
+        // A press outside every sheet leaves nothing in focus and writes
+        // nothing. The context panel then shows the page (`PROSE-UI-327`,
+        // `PROSE-UI-328`).
+        if !self.column.on_sheet(&self.viewport, at) {
+            self.cursor = None;
+            self.last_press = None;
+            return Consumed::Yes;
+        }
         let Some(spot) = self.place_at(at) else {
             return Consumed::No;
         };

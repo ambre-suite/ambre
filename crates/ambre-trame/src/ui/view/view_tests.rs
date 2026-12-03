@@ -786,7 +786,7 @@ fn the_panel_header_names_the_selection() {
     let mut rig = Rig::new();
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "A1");
-    assert_eq!(rig.view.selection_ref().subtitle(), "nothing selected");
+    assert_eq!(rig.view.selection_ref().title(), "Cell A1");
     let (b2, d5) = (
         CellPos::new(Pos::new(1), Pos::new(1)),
         CellPos::new(Pos::new(4), Pos::new(3)),
@@ -796,7 +796,10 @@ fn the_panel_header_names_the_selection() {
     rig.view.state.selection = range;
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "B2:D5");
-    assert_eq!(rig.view.selection_ref().subtitle(), "B2:D5 \u{b7} 12 cells");
+    assert_eq!(
+        rig.view.selection_ref().subtitle("Sheet1"),
+        "B2:D5 \u{b7} 12 cells"
+    );
 }
 
 /// `CHROME-246`: the range bar shows over two cells or more, centred on the

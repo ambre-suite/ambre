@@ -377,7 +377,7 @@ impl PanelKind {
     /// `CHROME-338`). The bar reads the fill, the stroke and the text, then
     /// duplicate, bring to front, the lock and delete. Two elements or more
     /// drop the text, which the panel opens for one element alone
-    /// (`CHROME-433`, `CHROME-439`).
+    /// (`CHROME-433`, `CHROME-451`).
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
         match self {
@@ -420,7 +420,7 @@ pub const BAR: &[Reach] = &[
 ];
 
 /// The context bar of two elements or more: [`BAR`] with no text
-/// (`CHROME-439`).
+/// (`CHROME-451`).
 pub const BAR_SEVERAL: &[Reach] = &[
     Reach::Property(FILL),
     Reach::Property(STROKE),
@@ -644,7 +644,7 @@ mod tests {
         assert_eq!(PanelKind::Placed.bar_style(), BAR_STYLE);
     }
 
-    /// `CHROME-439`: the bar of two elements or more drops the text, which
+    /// `CHROME-451`: the bar of two elements or more drops the text, which
     /// the panel opens for one element alone, and keeps the rest in order.
     #[test]
     fn the_bar_of_several_drops_the_text() {

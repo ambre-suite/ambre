@@ -132,6 +132,13 @@ pub struct ProseSignals {
     /// The words of the selected text, which the subtitle of the context
     /// panel shows (`CHROME-241`). `None` with no selection.
     pub selection_words: RwSignal<Option<ambre_core::Count<crate::events::Words>>>,
+    /// The block of a caret with no selection, in the flow, which the head of
+    /// the panel names (`PROSE-UI-319`). `None` with a selection, or with
+    /// nothing in focus (`PROSE-UI-327`).
+    pub caret: RwSignal<Option<ambre_core::index::Pos<crate::layout::run::Flow>>>,
+    /// Whether Page setup... shows the page in the panel. A typed character
+    /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
+    pub page_setup: RwSignal<crate::view::panel::PageSetup>,
 }
 
 /// What the local history holds, as the Logic thread last reported it. A
@@ -179,6 +186,8 @@ impl ProseSignals {
             fonts: RwSignal::new(None),
             prompt: RwSignal::new(None),
             selection_words: RwSignal::new(None),
+            caret: RwSignal::new(None),
+            page_setup: RwSignal::new(crate::view::panel::PageSetup::Closed),
         }
     }
 
@@ -724,6 +733,9 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "link" => icondata::MdiLink,
         "comment-outline" => icondata::MdiCommentOutline,
+        "page-setup" => icondata::LuSlidersHorizontal,
+        "suggestion-accept" => icondata::LuCheck,
+        "suggestion-reject" => icondata::LuX,
         "content-cut" => icondata::MdiContentCut,
         "content-copy" => icondata::MdiContentCopy,
         "content-paste" => icondata::MdiContentPaste,
@@ -731,34 +743,46 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
     })
 }
 
-/// The suggestion-mode chip of the status bar, shown while this session
-/// suggests (`PROSE-UI-275`). The context panel folds, and the status bar
-/// never does, so the mode stays in view. The chip is a reach of the
-/// command, never a second home: a press turns the mode off.
+/// The mode chip of the status bar, in both modes: it reads `Editing` or
+/// `Suggesting`, and a press turns suggestion mode (`PROSE-UI-329`,
+/// `PROSE-UI-332`). The status bar never folds, so the mode stays in view
+/// (`PROSE-UI-275`). The context panel holds no control of the mode
+/// (`PROSE-UI-321`). The tooltip names the command and its chord.
 #[component]
 pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
     let command = ambre_commands::find(crate::commands::COMMANDS, crate::commands::SUGGEST_CHANGES);
-    let on_command = Callback::new(move |id| {
-        if let Some(intent) = crate::view::annotate::review_intent(id, None) {
+    let on_press = Callback::new(move |()| {
+        if let Some(intent) =
+            crate::view::annotate::review_intent(crate::commands::SUGGEST_CHANGES, None)
+        {
             signals.intent.set(Some(intent));
         }
     });
-    move || {
-        let command = command?;
-        (signals.mode.get() == crate::events::EditMode::Suggesting).then(|| {
-            view! {
-                <span class="statusbar-mode" role="status">
-                    <ambre_chrome::CommandButton
-                        command=command
-                        icon=icon_of(command)
-                        on_command=on_command
-                        pressed=Some(Signal::derive(|| Pressed::On))
-                        labelled=ambre_chrome::Labelled::Text
-                    />
-                </span>
-            }
-        })
-    }
+    let suggesting = move || signals.mode.get() == crate::events::EditMode::Suggesting;
+    let words = move || {
+        if suggesting() {
+            ambre_commands::tr!("Suggesting", "Suggestion")
+        } else {
+            ambre_commands::tr!("Editing", "\u{c9}dition")
+        }
+    };
+    command.map(|command| {
+        let pressed = Signal::derive(move || Pressed::from_bool(suggesting()));
+        let icon = icon_of(command).unwrap_or(icondata::LuPen);
+        view! {
+            <span class="statusbar-mode" role="status">
+                <ambre_chrome::IconButton
+                    icon=icon
+                    tip=Signal::stored(ambre_chrome::CommandTip::of(command))
+                    pressed=Some(pressed)
+                    on_press=on_press
+                    class="ambre-mode-chip"
+                >
+                    <span class="ambre-mode-chip-label">{words}</span>
+                </ambre_chrome::IconButton>
+            </span>
+        }
+    })
 }
 
 /// One control, announced by its command's title, chord and description

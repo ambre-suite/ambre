@@ -156,7 +156,7 @@ pub fn SelectionToolbar(
                             </span>
                             {mixed_hint(b.mixed.stroke.is_mixed())}
                             // Two elements or more open no text, as the
-                            // panel does (`CHROME-433`, `CHROME-439`).
+                            // panel does (`CHROME-433`, `CHROME-451`).
                             {model
                                 .with(|m| panel::PanelKind::of(m.as_ref()).opens_text())
                                 .then(|| cmd_button(menu::EDIT_TEXT))}

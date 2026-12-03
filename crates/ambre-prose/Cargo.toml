@@ -139,6 +139,10 @@ lopdf = { version = "0.42", default-features = false, features = ["wasm_js"] }
 # `just test-wasm`), as ambre-trame's do.
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = "0.3"
+# Page setup... focuses its first control one frame later: the panel test
+# awaits that frame (`PROSE-UI-324`). The application already links both.
+js-sys = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
 
 [[bench]]
 name = "html_paste"

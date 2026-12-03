@@ -117,9 +117,15 @@ pub(crate) fn MurmureShell(
     /// and kept for the page when unset.
     #[prop(optional)]
     sidebar_open: Option<RwSignal<ambre_chrome::Openness>>,
+    /// The side of the context panel, as the account keeps it. The call bubble avoids it while
+    /// the member follows a presenter (the Murmure calls spec, section 3). The right side when
+    /// unset.
+    #[prop(optional)]
+    panel_side: Option<Signal<ambre_client_core::PanelSide>>,
     /// The shared header.
     children: ChildrenFn,
 ) -> impl IntoView {
+    let panel_side = panel_side.unwrap_or_else(|| Signal::stored(Default::default()));
     let pane = relay.pane;
     let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(ambre_chrome::Openness::Open));
     // The page holds the call, and the header reads its phase (the Murmure calls spec).
@@ -211,7 +217,7 @@ pub(crate) fn MurmureShell(
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
         />
         <KeyList relay=relay />
-        <CallFloat pane=pane phase=call_phase relay=relay cover=cover />
+        <CallFloat pane=pane phase=call_phase relay=relay cover=cover panel_side=panel_side />
         <FollowBanner relay=relay cover=cover />
         <MentionPanel relay=relay />
         <MarkBarPanel relay=relay cover=cover />
@@ -1409,8 +1415,21 @@ pub(crate) fn AppRoot() -> impl IntoView {
     let shell = if boot_is_murmure {
         let send = super::commands::murmure_send(to_logic.clone());
         let sidebar_open = super::panel::sidebar_fold(account_settings, to_logic.clone());
+        let panel_side = Signal::derive(move || {
+            account_settings
+                .get()
+                .map(|settings| settings.panel_side)
+                .unwrap_or_default()
+        });
         view! {
-            <MurmureShell relay=murmure_relay send=send invite_link=invite_link cover=shell_cover sidebar_open=sidebar_open>
+            <MurmureShell
+                relay=murmure_relay
+                send=send
+                invite_link=invite_link
+                cover=shell_cover
+                sidebar_open=sidebar_open
+                panel_side=panel_side
+            >
                 {header.clone()}
             </MurmureShell>
         }
@@ -1527,7 +1546,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             })
         />
 
-        <super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() />
+        <super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) />
 
         <Dialog open=about_open class={StaticKey::<ambre_core::CssClasses>::new("ambre-about")}>
             <div class="ambre-about-panel">
@@ -2109,6 +2128,8 @@ mod tests {
                 "ambre-menu-new",
                 "ambre-menu-import",
                 "ambre-menu-export",
+                // Page setup... sits between Export and Print in Prose.
+                "ambre-menu-setup",
                 "ambre-menu-print",
                 "ambre-menu-history",
                 "ambre-menu-rename",
@@ -2123,8 +2144,9 @@ mod tests {
             .collect();
         assert_eq!(names[0], "Ambre home");
         assert!(names[2].starts_with("Import..."), "{}", names[2]);
-        assert!(names[4].starts_with("Print"), "{}", names[4]);
-        assert!(names[8].starts_with("Keyboard shortcuts"), "{}", names[8]);
+        assert_eq!(names[4], "Page setup...");
+        assert!(names[5].starts_with("Print"), "{}", names[5]);
+        assert!(names[9].starts_with("Keyboard shortcuts"), "{}", names[9]);
         assert!(
             entries
                 .iter()

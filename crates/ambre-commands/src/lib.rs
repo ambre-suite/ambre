@@ -338,6 +338,10 @@ pub struct FileMenu {
     /// The one exception `CHROME-307` makes: the start of the presentation of
     /// the board. Prose and Trame list none.
     pub view_rows: &'static [StaticKey<Commands>],
+    /// The commands on the setup of the document the menu lists between
+    /// Export and Print. Prose lists Page setup...; Trame and Toile list
+    /// none.
+    pub setup_rows: &'static [StaticKey<Commands>],
 }
 
 /// The rows of the Export submenu in their two groups (`CHROME-386`).
@@ -694,16 +698,25 @@ pub mod shared {
     /// application, so the chord is shared.
     pub const PANEL_TOGGLE_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('.'))];
 
-    /// Fit to window answers one chord in every application that offers it,
-    /// as the owner ruled on 2026-12-03 (`CHROME-387`). `Ctrl` with `0` alone
-    /// stays the reset to one (`ZOOM-005`).
+    /// The primary chord of Fit to window in every application that offers
+    /// it (`CHROME-387`). A menu row shows it. `Ctrl` with `0` alone stays the reset to one (`ZOOM-005`).
     pub const FIT_CHORD: KeyBinding =
         KeyBinding::new(ModifierKeys::PRIMARY_ALT, Key::Char(KeyChar::new('0')));
 
+    /// The second chord of Fit to window. Windows reports AltGr as `Ctrl`
+    /// with `Alt`, and a French keyboard types `@` under AltGr and `0`, so
+    /// [`FIT_CHORD`] stays text there (`CHROME-387`).
+    pub const FIT_SHIFT_CHORD: KeyBinding = KeyBinding::primary_shift(KeyChar::new('0'));
+
+    /// The chords of Fit to window, the primary first, in every application
+    /// that offers it (`CHROME-387`).
+    pub const FIT_CHORDS: &[KeyBinding] = &[FIT_CHORD, FIT_SHIFT_CHORD];
+
     /// The zoom step a chord asks for, in every application (`ZOOM-004`,
     /// `ZOOM-005`). `Ctrl` with `=` or `+` zooms in, and with `-` zooms out.
-    /// `Ctrl` with `0` returns to one. Shift is free, as `+` is a shifted `=` on most
-    /// layouts. Any other chord is `None`, so it stays the caller's.
+    /// `Ctrl` with `0` returns to one. Shift is free for a step, as `+` is a shifted
+    /// `=` on most layouts. `Ctrl` with Shift and `0` is Fit to window, never the
+    /// reset ([`FIT_SHIFT_CHORD`]). Any other chord is `None`, so it stays the caller's.
     #[must_use]
     pub fn zoom_step(
         key: Key,
@@ -718,7 +731,7 @@ pub mod shared {
             Key::Char(c) => match c.get() {
                 '=' | '+' => Some(ZoomStep::In),
                 '-' => Some(ZoomStep::Out),
-                '0' => Some(ZoomStep::Reset),
+                '0' if !mods.contains(ModifierKeys::SHIFT) => Some(ZoomStep::Reset),
                 _ => None,
             },
             _ => None,
@@ -956,6 +969,8 @@ mod tests {
 
     /// `ZOOM-004`, `ZOOM-005`: the zoom chords are one decision, read by
     /// every application. A plain key and another modifier are no zoom.
+    /// Shift is free for a step, and `Ctrl+Shift+0` stays Fit to window
+    /// (`CHROME-387`).
     #[test]
     fn the_zoom_chords_step_the_zoom_in_every_application() {
         use ambre_core::ZoomStep;
@@ -968,14 +983,17 @@ mod tests {
         ] {
             let key = Key::Char(KeyChar::new(c));
             assert_eq!(shared::zoom_step(key, ctrl), Some(step), "{c}");
+            let shifted = (step != ZoomStep::Reset).then_some(step);
             assert_eq!(
                 shared::zoom_step(key, ctrl.with(ModifierKeys::SHIFT)),
-                Some(step)
+                shifted
             );
             assert_eq!(shared::zoom_step(key, ModifierKeys::NONE), None);
             assert_eq!(shared::zoom_step(key, ctrl.with(ModifierKeys::ALT)), None);
         }
         assert_eq!(shared::zoom_step(Key::Char(KeyChar::Z), ctrl), None);
+        let fit = shared::FIT_SHIFT_CHORD;
+        assert_eq!(shared::zoom_step(fit.key, fit.mods), None);
     }
 
     const BOLD_TITLE: crate::TitleWords = crate::TitleWords {
@@ -1204,6 +1222,7 @@ mod tests {
             exports: NAMED,
             palette_only: &[SAVE],
             view_rows: &[],
+            setup_rows: &[],
         };
         assert_eq!(file_menu_defects(&good, &table), []);
         let bad = FileMenu {
@@ -1211,6 +1230,7 @@ mod tests {
             exports: BARE,
             palette_only: &[IMPORT],
             view_rows: &[],
+            setup_rows: &[],
         };
         assert_eq!(
             file_menu_defects(&bad, &table),
@@ -1247,6 +1267,7 @@ mod tests {
             exports,
             palette_only: &[],
             view_rows: &[],
+            setup_rows: &[],
         };
         assert_eq!(
             menu(PAGED).print(),
@@ -1279,6 +1300,7 @@ mod tests {
             exports,
             palette_only: &[],
             view_rows: &[],
+            setup_rows: &[],
         };
         let five = menu(FIVE).export_groups();
         assert_eq!(

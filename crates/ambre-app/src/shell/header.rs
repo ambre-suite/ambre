@@ -333,6 +333,7 @@ pub(crate) fn FileRows(
                 </div>
             </Show>
         </div>
+        {setup_rows(menu, booted, on_command)}
         {match print {
             Some(id) => view! {
                 <button
@@ -436,6 +437,37 @@ fn view_rows(
             {buttons}
         }
     })
+}
+
+/// The commands on the setup of the document that the Ambre menu of `booted`
+/// lists between Export and Print: Page setup... in Prose. Each row takes its words from the table of the
+/// application, and its icon from the map the palette reads.
+fn setup_rows(
+    menu: &'static FileMenu,
+    booted: DocType,
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    let table = super::app_root::palette_table(booted);
+    let glyph = super::app_root::palette_icon(booted);
+    menu.setup_rows
+        .iter()
+        .filter_map(|&id| ambre_chrome::commands::find(table, id))
+        .map(|command| {
+            let id = command.id;
+            let icon = glyph(command);
+            view! {
+                <button
+                    role="menuitem"
+                    class="ambre-menu-item ambre-menu-setup"
+                    data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                    on:click=move |_| on_command.run(id)
+                >
+                    {icon.map(|icon| view! { <Icon icon=icon /> })}
+                    <span>{said(&command.title)}</span>
+                </button>
+            }
+        })
+        .collect_view()
 }
 
 /// The list of the keyboard shortcuts of the booted application

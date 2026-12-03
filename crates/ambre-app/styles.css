@@ -3329,8 +3329,8 @@ body {
     border-bottom: 1px solid var(--border);
 }
 
-/* A section heading is a small capital label with no icon, as the mockup
-   draws it (`CHROME-260`), and folds its section on a click. */
+/* A section heading is a small capital label, then a fold chevron at its
+   end (`CHROME-260`), and folds its section on a click. */
 .ambre-ctx-section-head {
     display: flex;
     align-items: center;
@@ -3350,6 +3350,22 @@ body {
 
 .ambre-ctx-section-head:hover {
     color: var(--text);
+}
+
+.ambre-ctx-section-head > span {
+    flex: 1;
+    text-align: left;
+}
+
+.ambre-ctx-section-head > svg {
+    flex: none;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    transition: transform 0.15s;
+}
+
+.ambre-ctx-section[data-folded="true"] > .ambre-ctx-section-head > svg {
+    transform: rotate(-90deg);
 }
 
 /* The body is a grid of two columns: every label of the panel sits in the
@@ -3519,6 +3535,58 @@ body {
         width: auto;
         padding: 0 var(--space-7);
     }
+}
+
+/* A split button: the icon runs the command, the arrow opens its variants
+   (`CHROME-324`). The menu hangs under the arrow, inside the panel. */
+.ambre-split {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 0;
+}
+
+.ambre-split-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 160px;
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-split-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: none;
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-split-item:hover,
+.ambre-split-item:focus-visible {
+    background: var(--surface-hover);
+}
+
+.ambre-split-item svg {
+    width: var(--icon);
+    height: var(--icon);
+    color: var(--text-dim);
 }
 
 .ambre-kit-unit,
@@ -4387,17 +4455,36 @@ body {
     gap: var(--space-7);
 }
 
-/* The suggestion-mode chip of Prose (PROSE-UI-275): the kit command at the
-   height of the band's small controls, 24 px, so a finger still reaches it. */
+/* The mode chip of Prose (PROSE-UI-329): a pill of the band that reads
+   Editing or Suggesting, in the accent while suggesting. */
 .ambre-statusbar .statusbar-mode {
     display: flex;
     align-items: center;
 }
 
-.ambre-statusbar .statusbar-mode .ambre-kit-command {
-    flex: none;
-    min-height: var(--control-sm);
-    padding: 0 var(--space-3);
+.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: auto;
+    height: var(--control-sm);
+    padding: 0 var(--space-4);
+    border-color: var(--border-strong);
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    font-size: var(--font-small);
+    white-space: nowrap;
+}
+
+.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
+.ambre-statusbar .statusbar-mode .ambre-icon-button.ambre-mode-chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 /* The app-agnostic <Tabs> slot, below the canvas and above the status bar.
@@ -6157,6 +6244,13 @@ body {
     height: 0;
 }
 
+/* The button of the border style list previews the stroke of the pen
+   (`CHROME-417`). */
+.ambre-line-style .line-style-trigger .line-preview {
+    width: 18px;
+    height: 0;
+}
+
 .line-preview.solid {
     border-bottom: 1px solid currentColor;
 }
@@ -6183,7 +6277,7 @@ body {
 
 .ambre-borders-popover .grid {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: var(--space-2);
 }
 
@@ -7223,7 +7317,9 @@ body {
     color: var(--text);
 }
 
-/* Settings holds the devices of a call, under the language (MURMURE-846). */
+/* Settings holds the side of the context panel (SETTINGS-057), then the
+   devices of a call (MURMURE-846), under the language. */
+.ambre-settings-panel-side,
 .ambre-settings-devices {
     display: flex;
     flex-direction: column;
@@ -7231,6 +7327,7 @@ body {
     margin-top: var(--space-6);
 }
 
+.ambre-settings-panel-side h3,
 .ambre-settings-devices h3 {
     margin: 0;
     font-size: var(--font-small);
@@ -7243,6 +7340,13 @@ body {
     border-color: transparent;
     background: color-mix(in srgb, var(--scrim) 45%, transparent);
     color: var(--on-accent);
+}
+
+/* The pill of a phone shows no handle, and its banner no word after the
+   name (`MURMURE-850`, `MURMURE-852`). */
+.murmure-float-handle,
+.murmure-follow-presenting {
+    display: none;
 }
 
 /* The phone of the pill, before the channel. The bubble shows none. */
@@ -7357,10 +7461,13 @@ body {
 }
 
 @media (min-width: 600px) {
+    /* At rest the bubble keeps 20px from the side and 46px from the foot,
+       clear of a status bar (`MURMURE-849`). It rounds its corners by 16px
+       (`MURMURE-850`). */
     .murmure-call-float {
         top: auto;
         right: var(--space-10);
-        bottom: var(--space-10);
+        bottom: calc(var(--status-h) + var(--space-7));
         left: auto;
         flex-direction: column;
         align-items: stretch;
@@ -7369,7 +7476,7 @@ body {
         padding: 0;
         overflow: hidden;
         border-color: var(--border);
-        border-radius: var(--radius-lg);
+        border-radius: calc(var(--radius-lg) + var(--radius-sm));
         background: var(--surface);
         color: var(--text);
         font-weight: 400;
@@ -7434,6 +7541,24 @@ body {
     .murmure-float-wide {
         display: flex;
         gap: var(--space-1);
+    }
+
+    /* Three dots end the grip in the faint ink, the mark of a handle
+       (`MURMURE-850`). */
+    .murmure-float-handle {
+        display: inline-flex;
+        margin-left: auto;
+        color: var(--text-faint);
+    }
+
+    .murmure-float-handle > svg {
+        width: var(--icon);
+        height: var(--icon);
+    }
+
+    /* A wider window has room for the word after the name (`MURMURE-852`). */
+    .murmure-follow-presenting {
+        display: inline;
     }
 
     .murmure-float-faces {

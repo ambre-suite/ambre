@@ -48,6 +48,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-699` | `OBS` | A press on the faces of the call bubble MUST show the video of the member who speaks, or the received screen, drawn by the render runtime of the page. | this spec section 3, away from the channel of the call; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`) | `ambre_belt::murmure::tests::a_press_on_the_faces_of_the_bubble_shows_the_video_of_the_speaker` -- browser tier, in Murmure: readbacks after a first one move 300 pixels of Bob's canvas and of the page, each pixel counted once, every moved pixel lies in the box, and the page shows them through it; `ambre_murmure::ui::call_float::tests::the_mini_video_draws_the_screen_then_the_speaker`; `ambre_murmure::ui::call_float::tests::the_mini_video_lands_at_its_box_less_the_corner_of_the_canvas`; `ambre_app::shell::murmure_regions::the_bubble_publishes_the_box_of_its_mini_video` -- wasm tier: over a picture, the box is topmost and paints nothing; structural -- `FrameHost` draws the mini video after the overlay of every application, so only Murmure verifies it end to end until `MURMURE-726` ships | none | verified |
 | `MURMURE-796` | `OBS` | Over the phone width, the call bubble MUST name the channel after a hash, and the time after a live dot in the success colour. Its faces MUST read the identity colour of each member, a ring MUST mark the member who speaks, and hang up MUST paint the error colour. | this spec section 3, away from the channel of the call; `MURMURE-696` | `ambre_app::shell::murmure_regions::the_bubble_draws_the_faces_and_the_controls_of_the_mockup` -- wasm tier: the computed colours of the clock, of each face and of hang up, the ring of the speaker alone and the rule over the controls | none | verified |
 | `MURMURE-797` | `OBS` | While the member follows a presenter, the page MUST show the follow banner in the mention ink: the face of the presenter on their identity colour, the first word of their name, and `Stop following`. | this spec section 3, present a document; `MURMURE-705` | `ambre_murmure::ui::call_float::tests::the_banner_names_the_presenter_until_the_member_stops`; `ambre_murmure::ui::call_videos::tests::a_shared_screen_and_the_banner_name_the_member_by_the_first_word`; `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier: no banner while the member follows nobody, then the first name of the presenter, the mention ink of the banner and the identity colour of the face | none | verified |
+| `MURMURE-849` | `OBS` | Over the phone width, a call bubble at rest MUST keep 20 px from the side of the content and 46 px from its foot. | this spec section 3, away from the channel of the call; `MURMURE-703` | `ambre_app::shell::murmure_regions::the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel` -- wasm tier at 1025 pixels: the computed right and bottom of the bubble in its first corner | none | verified |
+| `MURMURE-850` | `OBS` | Over the phone width, the call bubble MUST round its corners by 16 px, and its grip MUST end on three dots in the faint ink. | this spec section 3, away from the channel of the call; `MURMURE-796` | `ambre_app::shell::murmure_regions::the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel` -- wasm tier: the computed radius of the bubble, the dots inside the grip, after the clock, and their computed colour | none | verified |
+| `MURMURE-852` | `OBS` | Over the phone width, the follow banner MUST read a middle dot and `presenting` after the name of the presenter, and a phone MUST show neither. | this spec section 3, present a document; `MURMURE-797` | `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier at 1025 pixels: the text and the display of the word; `ambre_app::shell::murmure_regions::a_phone_banner_reads_no_presenting` -- wasm tier at 390 pixels: the word hides | none | verified |
 | `MURMURE-799` | `INV` | The follow banner MUST publish the part of the canvas it covers. | this spec section 3, present a document; `1-Foundations/ambre-spec-shell.md section 2` (`CHROME-171`) | `ambre_app::shell::murmure_regions::the_follow_banner_names_the_presenter_until_stop_following` -- wasm tier: the banner publishes its box, and clears it when it leaves | none | verified |
 | `MURMURE-629` | `OBS` | While the page receives a screen, the video region MUST draw it in a tile taller than each tile of a camera. | this spec section 3, the video region; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`) | `ambre_murmure::ui::call_videos::tests::a_screen_takes_a_tile_taller_than_each_camera_above_their_row`; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: the moved pixels of Bob's canvas span more than the tallest tile of a camera | none | verified |
 | `MURMURE-630` | `OBS` | Given a share that the screen of another member took over, the header MUST say that another member shares. | this spec section 3, the screen; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-107`) | `ambre_murmure::ui::call_controls::tests::another_screen_takes_over_a_share_and_the_header_says_so`; `ambre_app::shell::murmure_regions::the_share_button_names_itself_and_carries_its_pressed_state` -- wasm tier: the take-over is a status; `ambre_belt::murmure::tests::a_member_shares_its_screen_and_a_later_share_takes_it_over` -- browser tier, under Chrome and under Firefox: Ada's header reads that another member shares | none | verified |
@@ -194,6 +197,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-701` | `POST` | Showing another channel of Murmure, a thread or the channel list MUST keep the page in its call. | this spec section 3, away from the channel of the call | structural -- the call lives in the thread-local session of the page, which a change of the pane of Murmure leaves alone; `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier: the phase stays in a call across the change of channel | none | verified |
 | `MURMURE-726` | `POST` | Showing another application of the suite MUST keep the page in its call. | this spec section 3, away from the channel of the call; `1-Foundations/ambre-spec-launcher.md section 2` | not built | unbuilt -- lands with the `A call follows the member into another application` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `MURMURE-703` | `POST` | A drag of the call bubble MUST move it, and its release MUST rest it in the nearest corner of the content. | this spec section 3, away from the channel of the call | `ambre_murmure::ui::call_float::tests::a_released_bubble_rests_in_the_nearest_corner`; structural -- the bubble follows the pointer while a drag holds it, and its release sets the corner `Corner::nearest` answers | none | verified |
+| `MURMURE-851` | `POST` | While the member follows a presenter, a call bubble that no drag rested MUST rest in the bottom corner opposite the context panel. | this spec section 3, present a document; `MURMURE-703`; `MURMURE-797` | `ambre_murmure::ui::call_float::tests::a_followed_presenter_rests_the_bubble_opposite_the_panel`; `ambre_app::shell::murmure_regions::the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel` -- wasm tier: the corner of the bubble while the member follows, for each side of the panel, then once free again | none | verified |
 | `MURMURE-702` | `FRAME` | Leaving the channel of a call, or coming back to it, MUST NOT write into a channel, nor move a read cursor, nor change the choice of videos. | this spec section 3, away from the channel of the call; `ZK-025` | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier: the way back sends nothing; structural -- the float reads the participants and sets the pane, and no handler of it posts a choice of videos or a command | none | verified |
 
 ### 1.17 Present a document
@@ -245,7 +249,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 123 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 127 `verified`, 7 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -712,12 +716,14 @@ videos (`MURMURE-702`). Each control names itself and takes the focus (`MURMURE-
 The bubble draws as the mockup of calls. The grip names the channel after a hash, and the time in
 the success colour after a live dot. Each face is an avatar on the identity colour of its member,
 and a ring in the success colour marks the member who speaks. The controls sit under a rule, and
-hang up paints the error colour (`MURMURE-796`).
+hang up paints the error colour (`MURMURE-796`). The bubble rounds its corners by 16 px, and its
+grip ends on three dots in the faint ink, the mark of a handle (`MURMURE-850`).
 
 The bubble rests in a corner of the content. A drag moves it, and its release rests it in the
-nearest corner (`MURMURE-703`). It floats over the canvas, so it publishes the box it covers
-(`MURMURE-698`, `CHROME-171`), and the box of its mini video. A press on its faces opens the mini
-video, and a second press folds it (`MURMURE-699`):
+nearest corner (`MURMURE-703`). At rest it keeps 20 px from the side of the content and 46 px from
+its foot (`MURMURE-849`). That margin clears a status bar of 32 px. It floats over the canvas, so it
+publishes the box it covers (`MURMURE-698`, `CHROME-171`), and the box of its mini video. A press
+on its faces opens the mini video, and a second press folds it (`MURMURE-699`):
 
 | The call brings | The mini video shows |
 |---|---|
@@ -742,7 +748,13 @@ A member who follows reads the follow banner over the top of the content, in the
 banner shows the face of the presenter on their identity colour, their name, and `Stop following`
 (`MURMURE-797`). A press on `Stop following` leaves the member free, and the banner leaves
 (`MURMURE-798`). The banner floats over the canvas, so it publishes the box it covers
-(`MURMURE-799`, `CHROME-171`). Present sets the presenter once it lands (`MURMURE-705`).
+(`MURMURE-799`, `CHROME-171`). Present sets the presenter once it lands (`MURMURE-705`). Over
+the phone width, a middle dot and `presenting` follow the name; a phone has no room for them
+(`MURMURE-852`).
+
+The presented document keeps its context panel. A bubble that no drag rested takes the bottom
+corner on the other side of the panel (`MURMURE-851`). It then covers neither the panel nor the
+text beside it.
 
 A participant who is no member sees nothing of the document (`MURMURE-706`). The presenter is
 offered to invite them as a viewer, and to share the screen meanwhile. An invite hands the key
