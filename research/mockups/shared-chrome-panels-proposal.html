@@ -171,6 +171,21 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .act{display:flex;align-items:center;gap:8px;width:100%;padding:8px 8px;border-radius:8px;font-size:13px;text-align:left}
 .act:hover{background:var(--sunken)}
 .act .kbd{margin-left:auto}
+/* ruling of 2026-12-03 (study 6.6): the action rows of a section form one framed list, so each row reads as a button without hover */
+.acts{display:flex;flex-direction:column;margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.acts .act{gap:10px;padding:7px 10px;border-radius:0;color:var(--ink)}
+.acts .act+.act{border-top:1px solid var(--line)}
+.acts .act:first-child,.acts .act:first-child:focus-visible{border-top-left-radius:7px;border-top-right-radius:7px}
+.acts .act:last-child,.acts .act:last-child:focus-visible{border-bottom-left-radius:7px;border-bottom-right-radius:7px}
+.acts .act svg.i{color:var(--muted)}
+.acts .act .kbd{color:var(--faint);border-color:var(--line);background:transparent}
+.acts .act:hover{background:var(--sunken)}
+.acts .act:active{background:var(--line)}
+.acts .act:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:0}
+.sec-b>.acts:first-child{margin-top:0}
+.ppop .it svg.i{color:var(--muted)}
+.ppop .it:active{background:var(--line)}
+.ppop .it:focus-visible{outline-offset:-2px}
 .hint{font-size:12px;color:var(--faint);margin:8px 0 0}
 .rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0}
 
@@ -349,7 +364,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 <div class="wrap">
   <header class="top">
     <h1>Ambre shared chrome: context panel proposal</h1>
-    <div class="banner" role="note"><b>Proposal, 2026-12-03, second version.</b> A copy of <code>research/mockups/shared-chrome.html</code> in which only the context panels of Prose, Trame and Toile change. Their sections, order and fold states follow section 6 of the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>, which gives the reason for each. A click on a section head folds or opens it, and the page remembers the choice, as the fold of each section is an account setting (ruling of the owner). Trame: <code>None</code> is a lone cell, which shows its formatting as a range does. Toile: the state <code>Two shapes</code> shows the Align section. One ruling, by the owner on 2026-12-03: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>). Two more rulings, by the owner on 2026-12-03. First, a Prose caret with no selection shows the Text and Paragraph sections, as Word, Docs and Pages do, then a Page section, folded, last (state <code>Caret, no selection</code>); a selection of text has no Page section. A click in the margin around the page leaves nothing in focus and shows the full Page view (state <code>Margin click</code>). <code>Page setup…</code>, in the Ambre menu and the palette, opens the same view while the caret keeps its place; typing or <span class="kbd">Esc</span> brings back Text and Paragraph. Second, the form of each control follows four rules: an icon alone when the icon is a convention and its group gives the context, a dropdown with a preview for visual choices, a dropdown in text for named concepts, and text for actions that differ only by a direction or an object. Section 6.6 of the study lists each decision; open the Borders grid and the Merge arrow of Trame to see the two popovers.</div>
+    <div class="banner" role="note"><b>Proposal, 2026-12-03, second version.</b> A copy of <code>research/mockups/shared-chrome.html</code> in which only the context panels of Prose, Trame and Toile change. Their sections, order and fold states follow section 6 of the study <a href="../ambre-context-panel-study.md"><code>research/ambre-context-panel-study.md</code></a>, which gives the reason for each. A click on a section head folds or opens it, and the page remembers the choice, as the fold of each section is an account setting (ruling of the owner). Trame: <code>None</code> is a lone cell, which shows its formatting as a range does. Toile: the state <code>Two shapes</code> shows the Align section. One ruling, by the owner on 2026-12-03: the Editing or Suggesting mode lives in the status bar, and Accept and Reject show in the panel only while the caret is on a suggestion (state <code>Caret on a suggestion</code>). Two more rulings, by the owner on 2026-12-03. First, a Prose caret with no selection shows the Text and Paragraph sections, as Word, Docs and Pages do, then a Page section, folded, last (state <code>Caret, no selection</code>); a selection of text has no Page section. A click in the margin around the page leaves nothing in focus and shows the full Page view (state <code>Margin click</code>). <code>Page setup…</code>, in the Ambre menu and the palette, opens the same view while the caret keeps its place; typing or <span class="kbd">Esc</span> brings back Text and Paragraph. Second, the form of each control follows four rules: an icon alone when the icon is a convention and its group gives the context, a dropdown with a preview for visual choices, a dropdown in text for named concepts, and text with the command's icon before the label for actions that differ only by a direction or an object. The action rows of a section form one framed list, so each row reads as a button without hover. Section 6.6 of the study lists each decision; open the Borders grid and the Merge arrow of Trame to see the two popovers.</div>
     <div class="banner" role="note"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) and the application specs; where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One amendment, ruled by the owner on 2026-12-01: the Export submenu of the Ambre menu (the <code>Menu</code> control, state <code>file-export</code>). A second amendment, on 2026-12-02: the fonts, the sizes, the region names and the palette order follow the specs, one edit per row of <code>specs/audits/chrome-mockup-alignment-2026-12-02.md</code>.</div>
     <p>One grammar for Prose, Trame and Toile. Each action has one place, chosen by what it touches: the view, the document, the file or the account. Everything is clickable. <span class="kbd">Ctrl</span> <span class="kbd">K</span> opens the command palette, and a right click on the content (or <span class="kbd">Shift F10</span>) opens the context menu. Hovering an icon, or reaching it with the keyboard, shows its name and its shortcut.</p>
   </header>
@@ -519,8 +534,6 @@ const chipBtn=(id,on)=>iconBtn(id,"chip"+(on?" on":""));
 const segIcons=(label,ids,on)=>`<div class="segi" role="group" aria-label="${label}">${ids.map(id=>iconBtn(id,"",`aria-pressed="${id===on}"`)).join("")}</div>`;
 /* the same group for actions: a click runs, nothing stays pressed */
 const segActs=(label,ids)=>`<div class="segi" role="group" aria-label="${label}">${ids.map(id=>iconBtn(id,"")).join("")}</div>`;
-/* a text button of rule 4: the name is the label, the tooltip adds the chord */
-const textBtn=(id,extra="")=>`<button class="chip" ${tipAttrs(id)} ${extra}>${CMD[id].name}</button>`;
 /* a dropdown of rule 2: a preview of the current choice, then an arrow; ids name the popover it opens */
 const ddb=(id,inner,pop)=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="menu"${pop?` data-act="pop" data-pop="${pop}" aria-expanded="${S.pop===pop}"`:""}>${inner}<svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
 const cmdOf=it=>CMD[typeof it==="string"?it:it[0]];
@@ -538,7 +551,7 @@ const APP={
   selTitle:"Selection",selCtx:"4 words",docTitle:"Document",docCtx:"nothing in focus",
   /* study 6.1, ruling of 2026-12-03: the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
-  suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0 0 8px">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p><div class="chips">${textBtn("accept")}${textBtn("reject")}</div>`),
+  suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p>${acts(["accept","reject"])}`),
   selPanel:()=>""
    +sec("Paragraph style",field("Body ▾"))
    +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("14.5 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
@@ -605,17 +618,18 @@ function row(l,v){return `<div class="row"><span>${l}</span>${v}</div>`}
 function field(v){return `<div class="field">${v}</div>`}
 function mini(l,v){return `<div class="mini">${l}<div class="field">${v}</div></div>`}
 /* the panel and the context menu read the same entries: the panel is the one home */
-/* ruling of 2026-12-03: an action row is text, with no decorative icon (rule 4, study 6.6); the chord stays in view */
-function acts(ids){return ids.map(id=>{const c=CMD[id];return `<button class="act" ${tipAttrs(id)}>${c.name}${kbdHTML(c.chord)}</button>`;}).join("")}
+/* rule 4, amended on 2026-12-03 (study 6.6): text with the command's icon before the label, the icon of the menu and the bar; the chord stays in view */
+/* the rows of a section form one framed list with a divider between rows, as in iOS settings and the Keynote inspector */
+function acts(ids){return `<div class="acts">${ids.map(id=>{const c=CMD[id];return `<button class="act" ${tipAttrs(id)}>${ic(c.icon)}${c.name}${kbdHTML(c.chord)}</button>`;}).join("")}</div>`;}
 /* the borders of Trame: one icon button opens the grid of eight, then a colour and a style (rules 1 and 2) */
 function bordersRow(){
   const grid=S.pop==="borders"?`<div class="ppop" role="menu" aria-label="Borders"><div class="bgrid">${["bordall","bordin","bordout","bordclr","bordt","bordb","bordl","bordr"].map(id=>iconBtn(id,"",'role="menuitem"')).join("")}</div></div>`:"";
   return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${ddb("bordcolor",`<span class="sw" style="background:var(--ink);width:14px;height:14px"></span>`)}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}`);
 }
-/* Merge: an icon-only split button; a click merges, the arrow offers the three variants in text (rule 4) */
+/* Merge: an icon-only split button; a click merges, the arrow offers the three variants in text with their icons (rule 4) */
 function mergeRow(range){
   const off=range?"":" disabled";
-  const menu=S.pop==="merge"?`<div class="ppop" role="menu" aria-label="Merge options" style="right:0">${["mergeh","mergev","unmerge"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${CMD[id].name}</button>`).join("")}</div>`:"";
+  const menu=S.pop==="merge"?`<div class="ppop" role="menu" aria-label="Merge options" style="right:0">${["mergeh","mergev","unmerge"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:"";
   return row("Merge",`<div class="split"${range?"":' title="A lone cell has nothing to merge"'}>${iconBtn("merge","",off)}<button ${tipAttrs("mergeopts")} aria-haspopup="menu" data-act="pop" data-pop="merge" aria-expanded="${S.pop==="merge"}"${off}><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button></div>${menu}`);
 }
 const CLIP=["cut","copy","paste"];

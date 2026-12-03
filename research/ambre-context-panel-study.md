@@ -15,10 +15,10 @@
 > search excerpts alone, because the network refused their hosts. This version reads their own
 > pages. Section 8 lists the hosts that still refused.
 >
-> Three rulings of the owner, of 2026-12-03, came after this version and are recorded in it. A Prose
+> Four rulings of the owner, of 2026-12-03, came after this version and are recorded in it. A Prose
 > caret shows the formatting, and the second ruling refines the first: a folded Page section closes
 > the panel of the caret (sections 6.1 and 7). The form of each control follows four rules
-> (section 6.6).
+> (section 6.6). The fourth ruling amends rule 4 and frames the action rows (section 6.6).
 
 ## 1. METHOD
 
@@ -512,14 +512,49 @@ The owner set one rule for the form of each control of the context panel.
    arrowheads.
 3. **Dropdown in text** when the choices are named concepts with no established icon. Examples:
    number formats, fonts, styles.
-4. **Text,** with no decorative icon, when neighbouring actions differ only by a direction or an
-   object. Example: insert a row above or below, a column left or right.
+4. **Text, with the command's icon before the label when the command has one,** when neighbouring
+   actions differ only by a direction or an object. Example: insert a row above or below, a column
+   left or right. Rule 4 was amended by the owner the same day; the amendment follows.
 
 A clause for a lone action, ruled by the owner the same day: "A lone action takes an icon alone
 when its icon is universal (a trash can for Delete, a padlock for Lock); otherwise it takes text."
 
 The same rule holds on a phone, where no tooltip exists. So rule 1 admits only an icon that reads
 without a tooltip.
+
+**Amendment of rule 4 (ruling of the owner, 2026-12-03).** The first text of rule 4 read "Text,
+with no decorative icon". The icon of rule 4 is a scanning aid, and not a stand-alone signifier.
+The label carries the meaning. So only rule 1, an icon alone, needs a universal convention. A row
+of text in a lone action follows the same form: its icon leads the label.
+
+* A leading icon gives the rows a steady left edge, and the eye scans that edge.
+* The icon is the one that the context menu and the context bar show for the same command.
+* The menus of Sheets, of Office and Fluent, and of Material put an icon before the label.
+
+The first application of rule 4 removed these icons by mistake. The proposal shows them again.
+
+**Action rows read as buttons without hover (ruling of the owner, 2026-12-03).** The first rows
+had no border, and a background on hover only. Beside the bordered controls (segmented groups,
+dropdowns, fields), they read as labels. So the action rows of one section form one framed list.
+
+* The list has a border of 1 px in the line colour, the radius of the panel controls, and a
+  hairline divider between rows.
+* Each row holds the icon (16 px, muted colour), then the label, then the chord, faint and
+  right-aligned.
+* Each row has a hover background, a pressed state and a visible focus ring for the keyboard.
+* The colours come from the theme tokens, so the list holds in the light and the dark theme.
+
+iOS settings and the Keynote inspector group their rows the same way. The frame applies to the
+text action rows: Prose Actions and Suggestion, the Trame Rows and columns and Sort and filter,
+and the Toile Duplicate, Group and Edit the text. The entries of the Merge menu take their icons.
+The icon-only controls do not change.
+
+| Reason | Source |
+| :--- | :--- |
+| Flat interfaces often use weak signifiers. In an eyetracking test, weak signifiers required more user effort than strong ones | Kate Moran, "Flat UI Elements Attract Less Attention and Cause Uncertainty", NN/g, 2017, <https://www.nngroup.com/articles/flat-ui-less-attention-cause-uncertainty/> |
+| A touch screen has no hover, so a background on hover never shows on a phone | the same reason as the tooltip row below: the phone gives no pointer to rest on a control |
+| Fluent advises menu item icons for the most used items and for items with a standard icon | Microsoft, "Menus and context menus", <https://learn.microsoft.com/en-us/windows/apps/design/controls/menus> |
+| Sheets and Material show an icon before the label of a menu item | the Sheets menus come from the product. The Material host refused (section 8) |
 
 | Reason | Source |
 | :--- | :--- |
@@ -542,8 +577,8 @@ clause gives Delete and Lock their icons back.
 | Prose: bold, italic, underline, strikethrough, inline code | 1 | already icons; the Text group gives the context |
 | Prose: text colour, highlight | 2, 1 | the swatches preview the colour; the highlighter is a convention |
 | Prose: alignment, lists, indent steps | 1 | examples of the ruling |
-| Prose: Accept, Reject | 4 | the two differ only by a direction. The check and the cross leave |
-| Prose: link, comment, clear formatting (Actions) | lone action: text | none of the three icons is universal. The text keeps the chord in view |
+| Prose: Accept, Reject | 4: text with its icon | the two differ only by a direction. The check and the cross lead the labels (amendment) |
+| Prose: link, comment, clear formatting (Actions) | lone action: text with its icon | none of the three icons is universal. The text keeps the chord in view |
 | Prose and Trame: page orientation | 1 | portrait and landscape, a segmented control (ruling) |
 | Prose: page format, default styles | 3 | named sizes and fonts |
 | Trame: number format | 1 and 3 | the Sheets pattern: currency, percent, fewer and more decimals, then one dropdown of every format (ruling) |
@@ -554,19 +589,19 @@ clause gives Delete and Lock their icons back.
 | Trame: horizontal and vertical alignment | 1 | examples of the ruling |
 | Trame: text wrapping | 2 | one icon button opens three choices, overflow, wrap and clip, each with its preview, as in Sheets (ruling). It replaces the icon and text chip |
 | Trame: merge | 1 | an icon-only split button: arrows converging into a box. A click merges (ruling) |
-| Trame: merge horizontally, merge vertically, unmerge | 4 | the menu of the split button: the three differ by a direction |
-| Trame: rows and columns | 4 | above or below, left or right (ruling) |
-| Trame: sort A to Z, sort Z to A, filter, clear the filter | 4 | each pair differs only by a direction |
+| Trame: merge horizontally, merge vertically, unmerge | 4: text with its icon | the menu of the split button: the three differ by a direction |
+| Trame: rows and columns | 4: text with its icon | above or below, left or right (ruling) |
+| Trame: sort A to Z, sort Z to A, filter, clear the filter | 4: text with its icon | each pair differs only by a direction |
 | Trame: freeze, paper, print margins | 3 | numbers and named sizes |
 | Toile: fill, stroke colour, board background | 2 | swatches preview the colour |
 | Toile: board grid | 2 | dots or lines are visual. The dropdown gains a preview of the grid |
 | Toile: snap | 3 | a named state |
 | Toile: text font; text colour and style | 3; 2 and 1 | as in Trame |
-| Toile: Edit the text | lone action: text | no universal icon. The chord Enter stays in view |
+| Toile: Edit the text | lone action: text with its icon | no universal icon. The chord Enter stays in view |
 | Toile: align, distribute | 1 | conventions; the Align group gives the context |
 | Toile: bring to front, bring forward, send backward, send to back | 1 | four stacked-layer icons in a segmented control, in that order (ruling). A filled square marks the element |
 | Toile: delete, lock | lone action: icon | the trash can and the padlock are universal (ruling). Each has a tooltip and an `aria-label` |
-| Toile: duplicate, group | lone action: text | no universal icon. Keynote names these buttons in text |
+| Toile: duplicate, group | lone action: text with its icon | no universal icon. Keynote names these buttons in text |
 | Number fields: margins, indents, stroke width, corners, opacity, position, rotation | none | a field takes a number, not a choice |
 | Toile: frames list | none | entries of a list, not controls. The square marks a frame |
 
@@ -623,5 +658,6 @@ stacking icons also show in the context bar and in the context menu.
 | wiki.documentfoundation.org | a proof-of-work bot check that needs a browser | the LibreOffice Draw panels stay undocumented here (section 4.9) |
 | help.zoho.com | every help page of www.zoho.com redirects there, and the host is not allowed | the Zoho sections stay thin (section 4.11) |
 | www.w3.org, www.sap.com | the proxy refused the host | the growth of translated labels rests on the Microsoft guideline alone (section 6.6) |
+| m3.material.io, m2.material.io | the proxy refused the host | the Material menu pattern rests on the product, not on its guideline (section 6.6) |
 
 This note did not work around a bot check.
