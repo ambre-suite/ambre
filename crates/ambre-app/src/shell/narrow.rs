@@ -473,7 +473,7 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
 /// stylesheet each bar takes the sizes of the mockup. Prose marks text and
 /// Toile marks Select on the accent, and Trame marks no mode. Insert opens a
 /// menu and is no mode, so it sets no pressed state. Toile alone draws one
-/// rule, after the nine modes of the mockup.
+/// rule, after the eight modes of the mockup and Insert.
 #[wasm_bindgen_test]
 async fn the_creation_bar_takes_the_shape_of_the_mockup() {
     use ambre_bus::DocType;

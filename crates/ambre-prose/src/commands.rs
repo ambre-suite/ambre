@@ -863,9 +863,10 @@ pub const COMMANDS: &[Command] = &[
         id: FIT_WINDOW,
         title: FIT_WINDOW_TITLE,
         icon: None,
-        // The owner ruled `Ctrl+Alt+0` on 2026-12-03. `Shift+1` types `!` on
-        // a page, so the board alone takes it (`CHROME-387`).
-        keybindings: &[ambre_commands::shared::FIT_CHORD],
+        // The owner ruled `Ctrl+Alt+0`, then `Ctrl+Shift+0` for AltGr, on
+        // 2026-12-03. `Shift+1` types `!` on a page, so the board alone takes
+        // it (`CHROME-387`).
+        keybindings: ambre_commands::shared::FIT_CHORDS,
         category: VIEW,
         home: Home::StatusBar,
         description: None,
@@ -906,14 +907,17 @@ mod tests {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
     }
 
-    /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, and the palette
-    /// shows that chord. `Shift+1` stays a character of the page, and
-    /// `Ctrl+0` stays the reset to one.
+    /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0`,
+    /// and the palette shows the first. `Shift+1` stays a character of the
+    /// page, and `Ctrl+0` stays the reset to one.
     #[test]
-    fn fit_to_window_answers_ctrl_alt_0() {
+    fn fit_to_window_answers_ctrl_alt_0_and_ctrl_shift_0() {
         let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
         let fit = ambre_commands::shared::FIT_CHORD;
+        let shifted = ambre_commands::shared::FIT_SHIFT_CHORD;
         assert_eq!(keymap.resolve(fit), Some(FIT_WINDOW));
+        assert_eq!(keymap.resolve(shifted), Some(FIT_WINDOW));
+        assert_eq!(shifted.to_string(), "Ctrl+Shift+0");
         let shift_1 = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new('1')));
         assert_eq!(keymap.resolve(shift_1), None);
         let row = ambre_commands::find(COMMANDS, FIT_WINDOW).map(Command::chord);
