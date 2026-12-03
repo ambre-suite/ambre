@@ -3,21 +3,80 @@
 // The settings dialog, which the Settings entry of the avatar menu opens
 // (`CHROME-313`). The avatar menu of the shared chrome mockup holds the name,
 // Settings, the theme and Sign out alone. So the interface language sits here
-// (`SETTINGS-042`). The devices of a call sit here too, so a person
+// (`SETTINGS-042`), and so does the side of the context panel
+// (`SETTINGS-057`). The devices of a call sit here too, so a person
 // chooses them out of a call (the Murmure calls spec, the devices).
+// `Ctrl+,` opens the dialog on every page of the shell (`CHROME-314`).
 // ============================================================================
 
 use super::super::*;
 
+/// The sides of the context panel, in the order the control shows them.
+const PANEL_SIDES: [ambre_chrome::DockSide; 2] =
+    [ambre_chrome::DockSide::Left, ambre_chrome::DockSide::Right];
+
 /// The settings of the person, in a dialog. A pick of the language redraws
 /// every label at once, then follows the account (`SETTINGS-024`).
+///
+/// `panel_side` is the side of the context panel of the page, `None` on a
+/// page that lays out no panel. A pick sets it, and the panel keeps it on the
+/// device and writes it to the account (`SETTINGS-041`, `SETTINGS-057`).
 #[component]
 pub(crate) fn SettingsDialog(
     open: RwSignal<ambre_chrome::Openness>,
     theme_sig: RwSignal<ambre_canvas::Theme>,
     to_logic: crate::outbox::ShellOutbox,
+    panel_side: Option<RwSignal<ambre_chrome::DockSide>>,
 ) -> impl IntoView {
     let to_logic = StoredValue::new_local(to_logic);
+    // The chord of the Settings entry opens the dialog from anywhere on the
+    // page, a text field included (`CHROME-314`).
+    let keys = window_event_listener(leptos::ev::keydown, move |ev| {
+        if ambre_chrome::keybinding_from_event(&ev) == Some(super::header::SETTINGS_CHORD) {
+            ev.prevent_default();
+            open.set(ambre_chrome::Openness::Open);
+        }
+    });
+    on_cleanup(move || keys.remove());
+    // A closure, since the body of a dialog draws again on each opening.
+    let side_control = move || {
+        panel_side.map(|side| {
+        let choices = vec![
+            ambre_chrome::ChoiceView::icon(
+                ambre_chrome::commands::tr!("Left", "\u{c0} gauche"),
+                icondata::LuPanelLeft,
+            ),
+            ambre_chrome::ChoiceView::icon(
+                ambre_chrome::commands::tr!("Right", "\u{c0} droite"),
+                icondata::LuPanelRight,
+            ),
+        ];
+        let shown = Signal::derive(move || {
+            let now = side.get();
+            PANEL_SIDES
+                .iter()
+                .position(|s| *s == now)
+                .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
+        });
+        let pick = Callback::new(move |p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
+            if let Some(picked) = p.to_index().and_then(|index| PANEL_SIDES.get(index)) {
+                side.set(*picked);
+            }
+        });
+        let title = ambre_chrome::commands::tr!("Context panel", "Panneau contextuel");
+        view! {
+            <section class="ambre-settings-panel-side" aria-label=title>
+                <h3>{title}</h3>
+                <ambre_chrome::SegmentBar
+                    label=ambre_chrome::commands::tr!("Side of the context panel", "C\u{f4}t\u{e9} du panneau contextuel")
+                    choices=choices
+                    selected=shown
+                    on_pick=pick
+                />
+            </section>
+        }
+        })
+    };
     let languages: Vec<ambre_chrome::ChoiceView> = ambre_chrome::commands::Locale::ALL
         .into_iter()
         .map(|locale| ambre_chrome::ChoiceView::text(ambre_chrome::endonym(locale).into_string()))
@@ -76,6 +135,7 @@ pub(crate) fn SettingsDialog(
                         on_pick=pick_language
                     />
                 </div>
+                {side_control}
                 <section
                     class="ambre-settings-devices"
                     aria-label=ambre_chrome::commands::tr!("Call devices", "P\u{e9}riph\u{e9}riques de l'appel")
@@ -123,6 +183,7 @@ mod tests {
                     open=open
                     theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                     to_logic=to_logic.clone()
+                    panel_side=None
                 />
             }
         }));
@@ -194,6 +255,7 @@ mod tests {
                     open=open
                     theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                     to_logic=to_logic.clone()
+                    panel_side=None
                 />
             }
         }));
@@ -216,6 +278,191 @@ mod tests {
                 >= 1,
             "the default microphone at least"
         );
+        container.remove();
+    }
+
+    /// Mount the dialog open, with the panel of a Prose page whose account
+    /// answered. Returns the container, the side of the panel and the
+    /// receiver of the commands the page sends.
+    async fn mounted_with_a_panel() -> (
+        web_sys::Element,
+        RwSignal<ambre_chrome::DockSide>,
+        ambre_bus::conduit::Receiver<LogicCommand>,
+    ) {
+        use wasm_bindgen::JsCast as _;
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a page");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        let (to_logic, from_shell) =
+            ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                ambre_bus::conduit::ChannelSlots,
+            >::of::<8>());
+        let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+        let open = RwSignal::new(ambre_chrome::Openness::Open);
+        let side = std::rc::Rc::new(std::cell::Cell::new(None));
+        let put = side.clone();
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            let account = RwSignal::new(Some(ambre_client_core::UserSettings::default()));
+            let prefs = super::super::panel::panel_prefs(
+                ambre_bus::DocType::Prose,
+                account,
+                to_logic.clone(),
+            );
+            put.set(Some(prefs.side));
+            view! {
+                <SettingsDialog
+                    open=open
+                    theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                    to_logic=to_logic.clone()
+                    panel_side=Some(prefs.side)
+                />
+            }
+        }));
+        leptos::task::tick().await;
+        (container, side.get().expect("the panel side"), from_shell)
+    }
+
+    /// The dialog of a page with a context panel holds the side of the
+    /// panel. A pick docks the panel to that side and writes the side to the
+    /// account (`SETTINGS-057`).
+    #[wasm_bindgen_test]
+    async fn the_settings_dialog_sets_the_side_of_the_panel() {
+        use wasm_bindgen::JsCast as _;
+        let (container, side, from_shell) = mounted_with_a_panel().await;
+        // The effects of the panel applied the account: nothing left yet.
+        let _ = std::iter::from_fn(|| from_shell.try_recv().ok()).count();
+        assert_eq!(side.get_untracked(), ambre_chrome::DockSide::Right);
+        let segments = container
+            .query_selector_all(".ambre-settings-panel-side .ambre-segments > [role=radio]")
+            .expect("a selector");
+        assert_eq!(segments.length(), 2, "the left, then the right");
+        let left = segments
+            .item(0)
+            .and_then(|s| s.dyn_into::<web_sys::HtmlElement>().ok())
+            .expect("the left segment");
+        assert_eq!(left.get_attribute("aria-checked").as_deref(), Some("false"));
+        left.click();
+        leptos::task::tick().await;
+        assert_eq!(side.get_untracked(), ambre_chrome::DockSide::Left);
+        assert_eq!(left.get_attribute("aria-checked").as_deref(), Some("true"));
+        let written: Vec<_> = std::iter::from_fn(|| from_shell.try_recv().ok())
+            .filter_map(|cmd| match cmd {
+                LogicCommand::ChangeSetting { change } => Some(change),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            written,
+            vec![ambre_client_core::SettingChange::PanelSide(
+                ambre_client_core::PanelSide::Left
+            )]
+        );
+        side.set(ambre_chrome::DockSide::Right);
+        leptos::task::tick().await;
+        container.remove();
+    }
+
+    /// A page with no context panel shows no side control.
+    #[wasm_bindgen_test]
+    async fn a_page_with_no_panel_shows_no_side_control() {
+        use wasm_bindgen::JsCast as _;
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a page");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        let (to_logic, _from_shell) =
+            ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                ambre_bus::conduit::ChannelSlots,
+            >::of::<8>());
+        let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            view! {
+                <SettingsDialog
+                    open=RwSignal::new(ambre_chrome::Openness::Open)
+                    theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                    to_logic=to_logic.clone()
+                    panel_side=None
+                />
+            }
+        }));
+        leptos::task::tick().await;
+        assert!(
+            container
+                .query_selector(".ambre-settings-panel-side")
+                .expect("a selector")
+                .is_none()
+        );
+        container.remove();
+    }
+
+    /// `Ctrl+,` opens the closed dialog, from the body and from a text field
+    /// (`CHROME-314`).
+    #[wasm_bindgen_test]
+    async fn the_settings_chord_opens_the_dialog() {
+        use wasm_bindgen::JsCast as _;
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a page");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let field = page.create_element("input").expect("a field");
+        container.append_child(&field).expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        let (to_logic, _from_shell) =
+            ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                ambre_bus::conduit::ChannelSlots,
+            >::of::<8>());
+        let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+        let open = RwSignal::new(ambre_chrome::Openness::Closed);
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            view! {
+                <SettingsDialog
+                    open=open
+                    theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                    to_logic=to_logic.clone()
+                    panel_side=None
+                />
+            }
+        }));
+        leptos::task::tick().await;
+        let chord = |on: &web_sys::EventTarget, key: &str, code: &str| {
+            let init = web_sys::KeyboardEventInit::new();
+            init.set_key(key);
+            init.set_code(code);
+            init.set_ctrl_key(true);
+            init.set_bubbles(true);
+            init.set_cancelable(true);
+            let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+                .expect("a key event");
+            on.dispatch_event(&ev).expect("dispatched");
+            ev.default_prevented()
+        };
+        let body: web_sys::EventTarget = page.body().expect("a body").into();
+        assert!(
+            !chord(&body, "j", "KeyJ"),
+            "another chord leaves the dialog closed"
+        );
+        assert_eq!(open.get_untracked(), ambre_chrome::Openness::Closed);
+        assert!(chord(&body, ",", "Comma"), "the chord is the page's");
+        assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
+        open.set(ambre_chrome::Openness::Closed);
+        let field: web_sys::EventTarget = field.into();
+        assert!(chord(&field, ",", "Comma"));
+        assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
         container.remove();
     }
 }

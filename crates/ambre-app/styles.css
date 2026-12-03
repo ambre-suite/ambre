@@ -7154,7 +7154,9 @@ body {
     color: var(--text);
 }
 
-/* Settings holds the devices of a call, under the language (MURMURE-846). */
+/* Settings holds the side of the context panel (SETTINGS-057), then the
+   devices of a call (MURMURE-846), under the language. */
+.ambre-settings-panel-side,
 .ambre-settings-devices {
     display: flex;
     flex-direction: column;
@@ -7162,6 +7164,7 @@ body {
     margin-top: var(--space-6);
 }
 
+.ambre-settings-panel-side h3,
 .ambre-settings-devices h3 {
     margin: 0;
     font-size: var(--font-small);
