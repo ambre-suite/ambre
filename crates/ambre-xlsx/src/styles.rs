@@ -407,9 +407,7 @@ pub(crate) fn read(root: Option<&Element>, palette: &Palette, report: &mut Repor
                 .or_else(|| builtin_code(id));
             style.format = code.map_or(NumberFormat::General, number_format_of);
             read_alignment(xf.child("alignment"), &mut style, report);
-            if reads_clip(xf) {
-                style.wrap = Wrapping::Clip;
-            }
+            read_clip(xf, &mut style);
             style
         })
         .collect::<Vec<_>>();
@@ -546,6 +544,17 @@ fn read_border(border: &Element, palette: &Palette, report: &mut Report) -> Bord
     borders
 }
 
+/// Set `style` to clip when the cell format `xf` holds the clip extension
+/// the writer adds.
+fn read_clip(xf: &Element, style: &mut CellStyle) {
+    let clips = xf
+        .child("extLst")
+        .is_some_and(|list| list.children("ext").any(|ext| ext.child("clip").is_some()));
+    if clips {
+        style.wrap = Wrapping::Clip;
+    }
+}
+
 fn read_alignment(alignment: Option<&Element>, style: &mut CellStyle, report: &mut Report) {
     // An Excel cell without alignment sits at the bottom.
     style.v_align = VAlign::Bottom;
@@ -644,7 +653,15 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
                 " applyBorder=\"1\""
             },
             alignment_xml(style),
-            clip_xml(style),
+            // The format has no clip of its own: an extension of the cell
+            // format holds it, which another reader skips.
+            match style.wrap {
+                Wrapping::Clip => {
+                    "<extLst><ext uri=\"{8F3B6A52-1D4E-4C7A-B0E9-5A2C7D1E9F40}\" \
+                     xmlns:ambre=\"urn:ambre:spreadsheet:1.0\"><ambre:clip/></ext></extLst>"
+                }
+                Wrapping::Overflow | Wrapping::Wrap => "",
+            },
         );
     }
     let mut out = String::from(
@@ -795,24 +812,6 @@ fn alignment_xml(style: &CellStyle) -> String {
     out
 }
 
-/// The extension of a cell format that holds a clip. The format has no
-/// clip of its own. Another reader skips an extension it does not know.
-fn clip_xml(style: &CellStyle) -> &'static str {
-    match style.wrap {
-        Wrapping::Clip => {
-            "<extLst><ext uri=\"{8F3B6A52-1D4E-4C7A-B0E9-5A2C7D1E9F40}\" \
-             xmlns:ambre=\"urn:ambre:spreadsheet:1.0\"><ambre:clip/></ext></extLst>"
-        }
-        Wrapping::Overflow | Wrapping::Wrap => "",
-    }
-}
-
-/// Whether the cell format `xf` holds the clip extension [`clip_xml`] writes.
-fn reads_clip(xf: &Element) -> bool {
-    xf.child("extLst")
-        .is_some_and(|list| list.children("ext").any(|ext| ext.child("clip").is_some()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -840,9 +839,7 @@ mod tests {
                 .expect("the second cell format");
             let mut back = CellStyle::default();
             read_alignment(xf.child("alignment"), &mut back, &mut report);
-            if reads_clip(xf) {
-                back.wrap = Wrapping::Clip;
-            }
+            read_clip(xf, &mut back);
             assert_eq!(back.wrap, wrap, "{part}");
         }
     }
