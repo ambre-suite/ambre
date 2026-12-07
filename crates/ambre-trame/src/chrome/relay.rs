@@ -95,12 +95,11 @@ impl TrameRelay {
                 replacement: r.replacement,
             },
             TrameIntent::ActivateSheet(sheet_id) => TrameCommand::ActivateSheet { sheet_id },
-            // `Sheet` and a number is always a valid name, and the Logic thread
-            // makes a taken one free (`TRAME-078`).
-            TrameIntent::CreateSheet => TrameCommand::CreateSheet {
-                name: SheetName::new(&format!("Sheet{}", self.sheets.get_untracked().len() + 1))
-                    .unwrap_or_default(),
-            },
+            // The `+` of the tab strip and Add a sheet send one command
+            // (`CHROME-457`).
+            TrameIntent::CreateSheet => {
+                crate::ui::commands::add_sheet_command(self.sheets.get_untracked().len())
+            }
             TrameIntent::RenameSheet(sheet_id, name) => {
                 TrameCommand::RenameSheet { sheet_id, name }
             }

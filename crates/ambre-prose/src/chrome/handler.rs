@@ -22,7 +22,7 @@ use crate::commands::{
     COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
     EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
     IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    SAVE_FILE, UNDO, formats_selection, mark_key,
+    SAVE_FILE, UNDO, formats_selection, mark_key, paragraph_align,
 };
 use crate::view::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
 
@@ -230,6 +230,17 @@ impl CommandHandler for ProseHandler {
         // the palette (`PROSE-UI-276`).
         if let Some(intent) = review_intent(id, self.at_caret.get_untracked()) {
             self.intent.set(Some(intent));
+            return KeyRoute::Run(Vec::new());
+        }
+        // An alignment chord takes the key from the browser wherever the
+        // focus sits in the document, a chrome field included. The browser
+        // reloads the page on `Ctrl+Shift+R` and opens a console on
+        // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
+        // nothing (`CHROME-455`, `CHROME-456`).
+        if paragraph_align(id).is_some() {
+            if target == ambre_chrome::KeyTarget::Canvas {
+                self.format.set(Some(id));
+            }
             return KeyRoute::Run(Vec::new());
         }
         // A chrome text field keeps its own formatting chords.
