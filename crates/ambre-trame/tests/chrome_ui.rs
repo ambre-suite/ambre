@@ -1961,6 +1961,7 @@ fn the_function_of_the_creation_bar_asks_the_grid_for_a_formula() {
         style: ambre_trame::chrome::StyleState::new(),
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
     };
     assert!(
         handler
@@ -1979,6 +1980,60 @@ fn the_function_of_the_creation_bar_asks_the_grid_for_a_formula() {
     );
 }
 
+/// `CHROME-457`, `CHROME-458`: the chords of the mockup run what their
+/// entries run. Add a sheet sends the sheet of the `+` of the strip. Filter
+/// the column opens its popover. Merge cells and Sort reach the sheet. A
+/// text field keeps `Alt+S`.
+#[wasm_bindgen_test]
+fn the_chords_of_the_mockup_run_their_entries() {
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget, ShellAction};
+    use ambre_trame::message::TrameCommand;
+    let handler = ambre_trame::chrome::TrameHandler {
+        find: RwSignal::new(None),
+        filter_popover: RwSignal::new(None),
+        filter_values: RwSignal::new(Vec::new()),
+        style: ambre_trame::chrome::StyleState::new(),
+        anchor: RwSignal::new(None),
+        view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
+    };
+    let sent = |route: KeyRoute<TrameCommand>| match route {
+        KeyRoute::Run(actions) => match actions.as_slice() {
+            [ShellAction::Send(command)] => Some(format!("{command:?}")),
+            _ => None,
+        },
+        KeyRoute::Yield => None,
+    };
+    let add = sent(handler.on_key(registry::ADD_SHEET, KeyTarget::Canvas)).expect("a command");
+    assert_eq!(
+        add,
+        format!("{:?}", registry::add_sheet_command(&[])),
+        "the + of the strip and the chord send one sheet"
+    );
+    assert!(sent(handler.on_key(registry::FILTER_COLUMN, KeyTarget::Canvas)).is_some());
+    assert!(
+        handler.filter_popover.get_untracked().is_some(),
+        "the popover opens"
+    );
+    for (id, command) in [
+        (registry::MERGE, TrameCommand::MergeSelection),
+        (registry::SORT_RANGE_ASC, TrameCommand::SortSelectionAsc),
+        (registry::SORT_RANGE_DESC, TrameCommand::SortSelectionDesc),
+    ] {
+        assert_eq!(
+            sent(handler.on_key(id, KeyTarget::Canvas)),
+            Some(format!("{command:?}")),
+            "{id:?}"
+        );
+    }
+    for id in [registry::SORT_RANGE_ASC, registry::SORT_RANGE_DESC] {
+        assert!(
+            matches!(handler.on_key(id, KeyTarget::TextField), KeyRoute::Yield),
+            "{id:?} in a text field"
+        );
+    }
+}
+
 /// `CHROME-298`, `CHROME-299`, `CHROME-304`: Import... and its chord open one
 /// picker for every format Trame reads. The bytes of the file name the
 /// reader, whatever the name of the file.
@@ -1993,6 +2048,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
         style: ambre_trame::chrome::StyleState::new(),
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
     };
     let picked = |actions: Vec<ShellAction<TrameCommand>>| {
         let pick = match actions.as_slice() {
@@ -2268,7 +2324,8 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             .and_then(|f| f.text_content())
             .unwrap_or_default()
     };
-    let format = field("Format");
+    // The list of every format sits under the four format icons.
+    let format = field("All formats");
     assert!(format.contains("Currency \u{b7} \u{20ac}"), "{format}");
     let font = field("Font");
     assert!(font.contains("Noto Sans"), "{font}");
@@ -2345,6 +2402,7 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         style: ambre_trame::chrome::StyleState::new(),
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
     };
     for row in ambre_trame::ui::commands::FILE_MENU.exports {
         let asks = matches!(
