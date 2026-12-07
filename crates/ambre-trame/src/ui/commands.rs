@@ -220,14 +220,14 @@ pub fn icon(id: StaticKey<Commands>) -> Option<StaticKey<Icons>> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.icon)
 }
 
-/// The command that adds a sheet after the last of `open` sheets, named
+/// The command that adds a sheet after the last of the `tabs`, named
 /// `Sheet<n>`, `n` its position from 1. The `+` of the tab strip and Add a
 /// sheet both send it (`CHROME-457`). The name always obeys the rule, and
 /// the Logic thread makes a taken one free (`TRAME-078`).
 #[must_use]
-pub fn add_sheet_command(open: usize) -> TrameCommand {
+pub fn add_sheet_command(tabs: &[crate::message::SheetTab]) -> TrameCommand {
     TrameCommand::CreateSheet {
-        name: crate::message::SheetName::numbered(open + 1),
+        name: crate::message::SheetName::numbered(tabs.len() + 1),
     }
 }
 
@@ -805,10 +805,15 @@ mod tests {
     /// open ones, as the `+` of the tab strip does.
     #[test]
     fn add_a_sheet_names_the_sheet_after_the_open_count() {
+        let tab = |n: usize| crate::message::SheetTab {
+            id: ambre_core::id::Id::<ambre_core::id::Sheet>::from_text(format!("s{n}")),
+            name: crate::message::SheetName::numbered(n),
+        };
         for (open, expected) in [(0, "Sheet1"), (1, "Sheet2"), (3, "Sheet4")] {
+            let tabs: Vec<_> = (1..=open).map(tab).collect();
             assert!(
                 matches!(
-                    add_sheet_command(open),
+                    add_sheet_command(&tabs),
                     TrameCommand::CreateSheet { name } if name.as_str() == expected
                 ),
                 "{open} open sheets"

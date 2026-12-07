@@ -2007,7 +2007,7 @@ fn the_chords_of_the_mockup_run_their_entries() {
     let add = sent(handler.on_key(registry::ADD_SHEET, KeyTarget::Canvas)).expect("a command");
     assert_eq!(
         add,
-        format!("{:?}", registry::add_sheet_command(0)),
+        format!("{:?}", registry::add_sheet_command(&[])),
         "the + of the strip and the chord send one sheet"
     );
     assert!(sent(handler.on_key(registry::FILTER_COLUMN, KeyTarget::Canvas)).is_some());

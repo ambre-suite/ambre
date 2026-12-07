@@ -119,9 +119,10 @@ impl CommandHandler for TrameHandler {
                 ShellAction::AskOptions(crate::ui::commands::pdf_options())
             }
             FILTER_COLUMN => ShellAction::Send(self.open_filter()),
-            ADD_SHEET => ShellAction::Send(crate::ui::commands::add_sheet_command(
-                self.sheets.with_untracked(Vec::len),
-            )),
+            ADD_SHEET => ShellAction::Send(
+                self.sheets
+                    .with_untracked(|tabs| crate::ui::commands::add_sheet_command(tabs)),
+            ),
             BOLD => ShellAction::Send(self.toggle_style(StyleToggle::Bold)),
             ITALIC => ShellAction::Send(self.toggle_style(StyleToggle::Italic)),
             COPY => ShellAction::Copy(ClipboardWrite::Copy),

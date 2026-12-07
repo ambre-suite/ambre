@@ -97,9 +97,9 @@ impl TrameRelay {
             TrameIntent::ActivateSheet(sheet_id) => TrameCommand::ActivateSheet { sheet_id },
             // The `+` of the tab strip and Add a sheet send one command
             // (`CHROME-457`).
-            TrameIntent::CreateSheet => {
-                crate::ui::commands::add_sheet_command(self.sheets.get_untracked().len())
-            }
+            TrameIntent::CreateSheet => self
+                .sheets
+                .with_untracked(|tabs| crate::ui::commands::add_sheet_command(tabs)),
             TrameIntent::RenameSheet(sheet_id, name) => {
                 TrameCommand::RenameSheet { sheet_id, name }
             }
