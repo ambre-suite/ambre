@@ -838,12 +838,15 @@ pub(crate) mod fallback_tests {
                 (own - stand_in).abs() > 1.0,
                 "{face:?}: {own} against {stand_in}"
             );
-            // The bold run takes the bold face, whose advances differ.
-            let bold = width(&mut arrived, family, true);
-            assert!(
-                (bold - own).abs() > 0.5,
-                "{face:?}: bold {bold} against {own}"
-            );
+            // The bold run takes the bold face, whose advances differ. The
+            // monospace face keeps one advance in every style.
+            if face != MetricFace::Cousine {
+                let bold = width(&mut arrived, family, true);
+                assert!(
+                    (bold - own).abs() > 0.5,
+                    "{face:?}: bold {bold} against {own}"
+                );
+            }
         }
     }
 

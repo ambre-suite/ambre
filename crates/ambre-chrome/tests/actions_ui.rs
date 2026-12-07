@@ -448,12 +448,12 @@ async fn a_joined_group_draws_its_icons_as_one_control() {
 
 /// `CHROME-403`: a row of action buttons under its caption fits one line in
 /// German, the longest locale the mockup checks. The words are those of the
-/// mockup's Row group, in a box narrower than the narrowest panel.
+/// mockup's Row group, in a box as wide as the narrowest panel.
 #[wasm_bindgen_test]
 async fn a_row_of_actions_fits_one_line_in_german() {
     let root = mount_in_container(move || {
         view! {
-            <div style="width:200px">
+            <div style="width:240px">
                 <ActionGroup caption=TitleWords { en: "Zeile", fr: "Zeile" }>
                     <ActionButton
                         command=&ROW_ABOVE

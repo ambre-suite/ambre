@@ -283,8 +283,8 @@ enum Drag {
 }
 
 /// The uploads of the thread's composer. The channel's region alone reads
-/// the page's queue, so it hands each answer to one of these uploads on to
-/// the thread's region, whose composer holds it (`MURMURE-856`).
+/// the page's queue. It hands each answer to one of these uploads on to the
+/// thread's region, whose composer holds it (`MURMURE-856`).
 #[derive(Default)]
 struct ThreadUploads {
     asked: HashSet<Seq<Request>>,
