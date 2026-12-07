@@ -3522,7 +3522,7 @@ body {
 }
 
 /* A joined group: icon buttons drawn as one segmented control
-   (`CHROME-470`, `CHROME-471`). The buttons touch, each one after the first steps back over
+   (`CHROME-462`, `CHROME-463`). The buttons touch, each one after the first steps back over
    the border of its neighbour, so two neighbours share one line, and only
    the outer corners keep the radius. A hovered, pressed or focused button
    rises, so its whole border shows. */

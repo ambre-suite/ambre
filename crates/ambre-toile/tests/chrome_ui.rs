@@ -334,7 +334,7 @@ async fn the_grid_row_names_the_unit_the_board_holds_now() {
     panel.remove();
 }
 
-/// `CHROME-434`, `CHROME-472`: the grid row is a list. Its button previews
+/// `CHROME-434`, `CHROME-464`: the grid row is a list. Its button previews
 /// the grid this user shows, and each row previews its own grid.
 #[wasm_bindgen_test]
 async fn the_grid_list_previews_the_grid_on_its_button() {
@@ -3033,7 +3033,7 @@ async fn a_lone_shape_reads_the_four_sections_and_folds_the_last_two() {
     assert!(
         bar.class_list()
             .contains(ambre_chrome::JOINED_CLASS.as_str()),
-        "CHROME-470: the four orders are one joined group"
+        "CHROME-462: the four orders are one joined group"
     );
     assert_eq!(at(menu::LOCK), Some(4));
     assert_eq!(at(menu::DELETE), Some(5));
@@ -3102,7 +3102,7 @@ async fn two_shapes_align_and_drop_the_position_and_the_text_row() {
         assert!(
             bar.class_list()
                 .contains(ambre_chrome::JOINED_CLASS.as_str()),
-            "CHROME-470: each bar of the alignments is one joined group"
+            "CHROME-462: each bar of the alignments is one joined group"
         );
         for (marker, id) in shown.iter().zip(ids.iter()) {
             assert!(

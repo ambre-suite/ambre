@@ -355,7 +355,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         let format_reach = Some(Reach::Property(panel::NUMBER_FORMAT));
         let decimals_reach = Some(Reach::Property(panel::DECIMALS));
         // Two joined groups, the formats then the decimals, as the mockup
-        // draws them (`CHROME-441`, `CHROME-471`).
+        // draws them (`CHROME-441`, `CHROME-463`).
         view! {
             <Field label=ambre_commands::tr!("Format", "Format")>
                 <div class="ambre-joined-row">

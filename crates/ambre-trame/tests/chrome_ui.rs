@@ -2448,7 +2448,7 @@ fn shows_its_icon_alone(button: &web_sys::Element) -> bool {
     button.query_selector("svg").unwrap().is_some() && !words
 }
 
-/// `CHROME-399`, `CHROME-441`, `CHROME-443`, `CHROME-471`. In the cell
+/// `CHROME-399`, `CHROME-441`, `CHROME-443`, `CHROME-463`. In the cell
 /// and number sections, a choice among visual values is a list. Its button
 /// previews the current value, then an arrow. An icon that is a convention
 /// stands alone in a group that names it. A choice among named concepts is
@@ -2542,7 +2542,7 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
     assert!(borders.query_selector(".line-preview").unwrap().is_some());
     assert!(borders.query_selector(".swatch-strip").unwrap().is_some());
 
-    // `CHROME-471`, `CHROME-441`: the number format reads two joined groups,
+    // `CHROME-463`, `CHROME-441`: the number format reads two joined groups,
     // the formats then the decimals. Each icon stands alone: the group and
     // its label give the context.
     let format_row = one(&format!(

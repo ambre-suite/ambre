@@ -15,8 +15,8 @@
 //                 (`CHROME-404`), as the Row and Column groups of Trame.
 //
 //   JoinedGroup:  icon buttons drawn as one segmented control. They touch,
-//                 and two neighbours share one border (`CHROME-470`,
-//                 `CHROME-471`).
+//                 and two neighbours share one border (`CHROME-462`,
+//                 `CHROME-463`).
 //
 // The button is an `IconButton`. The face, the tooltip and the states take one
 // code path, so a text action cannot drift from an icon (`CHROME-405`). The
@@ -154,7 +154,7 @@ pub fn ActionGroup(caption: TitleWords, children: Children) -> impl IntoView {
     .into_any()
 }
 
-/// Icon buttons drawn as one segmented control (`CHROME-470`, `CHROME-471`): the buttons
+/// Icon buttons drawn as one segmented control (`CHROME-462`, `CHROME-463`): the buttons
 /// touch, two neighbours share one border, and the outer corners alone are
 /// round. `label` names the group for a screen reader, as the mockup's
 /// `Order` and `Number format` groups do. Each child keeps its own tooltip,

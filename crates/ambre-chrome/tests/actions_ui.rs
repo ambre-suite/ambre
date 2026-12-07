@@ -380,7 +380,7 @@ async fn on_a_phone_an_action_button_is_at_least_44_px_high() {
     root.remove();
 }
 
-/// `CHROME-470`, `CHROME-471`: a joined group draws its icon buttons as one segmented
+/// `CHROME-462`, `CHROME-463`: a joined group draws its icon buttons as one segmented
 /// control. The buttons sit on one line with no gap, two neighbours share one
 /// border, and only the outer corners are round.
 #[wasm_bindgen_test]
