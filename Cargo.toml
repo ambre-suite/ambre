@@ -281,6 +281,10 @@ web-sys = { version = "0.3.85", features = [
     "PointerEvent",
     "PointerEventInit",
     "Request",
+    # A same-origin asset fetch sends no referrer, so the relay never reads the
+    # address of the document that asked for a face (`CANVAS-105`).
+    "RequestInit",
+    "ReferrerPolicy",
     "ResizeObserver",
     "ResizeObserverEntry",
     "Response",

@@ -820,7 +820,10 @@ mod tests {
         let outcome = state.handle_converted_in_family(pdf_command(DocumentLocale::NONE));
         assert_eq!(file_of(&outcome), None, "the export waits for the face");
         const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
-        let face = ambre_draw::LazyFont::Metric(ambre_core::MetricFace::Gelasio);
+        let face = ambre_draw::LazyFont::Metric(
+            ambre_core::MetricFace::Gelasio,
+            ambre_draw::MetricStyle::Regular,
+        );
         let faces: Vec<ambre_draw::FontFace> = face
             .asset_urls()
             .iter()

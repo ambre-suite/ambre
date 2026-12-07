@@ -1264,8 +1264,8 @@ ambre-draw | src/lib.rs | crate | ImageKey::new(value) | param | u64	newtype-inn
 ambre-draw | src/text.rs | crate::text | BundledFamily::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
 ambre-draw | src/text.rs | crate::text | LazyFont::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
 ambre-draw | src/text.rs | crate::text | LazyFont::for_char(c) | param | char	generic	generic parser/reader/formatter over text
-ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u16	generic	the eleven bits that name a lazy face, the mask every set of them lies in
-ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u16	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
+ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u32	generic	the 29 bits that name a lazy face, the mask every set of them lies in
+ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u32	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
 ambre-draw | src/text.rs | crate::text | LazyScripts::of_text(text) | param | &str	generic	generic parser/reader/formatter over text
 ambre-draw | src/shaping.rs | crate::shaping | TextBuilder.text | field | &'a str	free-text	the text a layout is built from, the user's words with no rule, which parley's build takes as a str
 ambre-draw | src/shaping.rs | crate::shaping | emoji_sequences(text) | param | &str	free-text	the text a layout is built from, the user's words with no rule, scanned for emoji sequences
@@ -3151,8 +3151,8 @@ ambre-commands | src/keybinding.rs | crate::keybinding | FunctionKey::from_dom_n
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar.0 | field | char	newtype-inner	the inside of the character of a key, lowercased for an ASCII letter
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar::get() | ret | char	newtype-inner	the one way out of the character of a key, to a label or a menu initial
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar::new(c) | param | char	newtype-inner	the constructor of the character of a key; it lowercases an ASCII letter
-ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::ALL | const | u16	generic	the three bits that name a modifier, the mask every modifier set lies in
-ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::Repr | assoc | u16	newtype-inner	the integer a modifier set holds its three bits in, the inside of Flags
+ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::ALL | const | u32	generic	the three bits that name a modifier, the mask every modifier set lies in
+ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::Repr | assoc | u32	newtype-inner	the integer a modifier set holds its three bits in, the inside of Flags
 ambre-trame | src/message/text.rs | crate::message::text | <CellText<F> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-trame | src/message/text.rs | crate::message::text | CellText.text | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::as_str() | ret | &str	newtype-inner	CellText newtype, its text
@@ -3399,10 +3399,10 @@ ambre-core | src/count.rs | crate::count | CountRepr::saturating_from_usize(len)
 ambre-core | src/flag.rs | crate::flag | Flag::as_bool() | ret | bool	generic	the bool a store or a wire writes for a flag, through this one door for every flag
 ambre-core | src/flag.rs | crate::flag | Flag::from_bool(value) | param | bool	generic	the bool a store or a wire holds for a flag, which every flag reads through this one door
 ambre-core | src/flags.rs | crate::flags | Flags<K>::contains() | ret | bool	generic	predicate result
-ambre-core | src/flags.rs | crate::flags | Flags<K>::get() | ret | u16	newtype-inner	Flags newtype, the bits of the set
+ambre-core | src/flags.rs | crate::flags | Flags<K>::get() | ret | u32	newtype-inner	Flags newtype, the bits of the set
 ambre-core | src/flags.rs | crate::flags | Flags<K>::is_empty() | ret | bool	generic	predicate result
-ambre-core | src/flags.rs | crate::flags | Flags<K>::admitted(bits) | param | u16	newtype-inner	Flags newtype, bits already checked against FlagsKind::ALL or built from two sets that hold
-ambre-core | src/flags.rs | crate::flags | Flags<K>::new(bits) | param | u16	newtype-inner	Flags newtype, bits read at run time, refused when one lies outside FlagsKind::ALL
+ambre-core | src/flags.rs | crate::flags | Flags<K>::admitted(bits) | param | u32	newtype-inner	Flags newtype, bits already checked against FlagsKind::ALL or built from two sets that hold
+ambre-core | src/flags.rs | crate::flags | Flags<K>::new(bits) | param | u32	newtype-inner	Flags newtype, bits read at run time, refused when one lies outside FlagsKind::ALL
 ambre-core | src/opaque.rs | crate::opaque | <Opaque<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/opaque.rs | crate::opaque | Opaque.text | field | String	newtype-inner	Opaque newtype, a text the code carries and reads none of
 ambre-core | src/opaque.rs | crate::opaque | Opaque<K>::as_str() | ret | &str	newtype-inner	Opaque newtype, its text lent to the one site that reads it

@@ -1153,7 +1153,10 @@ mod convergence {
         }
         crate::doc::write_default_font(&document, &ambre_core::FontFamily::from_label("Georgia"))
             .expect("the body font is written");
-        let face = LazyFont::Metric(ambre_core::MetricFace::Gelasio);
+        let face = LazyFont::Metric(
+            ambre_core::MetricFace::Gelasio,
+            ambre_draw::MetricStyle::Regular,
+        );
         let mut paginator = Paginator::new();
         let register = |paginator: &mut Paginator, file: &str| {
             let bytes = std::fs::read(format!("{FONT_DIR}{file}")).expect("a shipped face");

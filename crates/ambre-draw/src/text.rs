@@ -14,7 +14,7 @@
 // from one still waiting for a face.
 // ============================================================================
 
-use ambre_core::{AssetPaths, Flags, FlagsKind, FontFamily, MetricFace, StaticKey};
+use ambre_core::{AssetPaths, Flags, FlagsKind, FontFamily, MetricFace, Slant, StaticKey, Weight};
 
 use crate::face::FontFace;
 use parley::fontique::Script;
@@ -36,8 +36,8 @@ pub enum BundledFamily {
     /// Prose page. A run in it falls back to the sans until it arrives.
     PageSerif,
     /// A face with the metrics of a family Ambre cannot ship, in regular,
-    /// bold, italic and bold-italic (`CANVAS-101`). A lazy face, fetched
-    /// when a text names its family. A run in it falls back to the sans
+    /// bold, italic and bold-italic (`CANVAS-101`). Each style is a lazy face,
+    /// fetched when a run in it names its family. A run falls back to the sans
     /// until it arrives.
     Metric(MetricFace),
 }
@@ -55,14 +55,63 @@ impl BundledFamily {
         }
     }
 
-    /// The lazy face this family is drawn in, or `None` for a base family
-    /// (`CANVAS-102`).
+    /// The lazy face a run of this family in `style` is drawn in, or `None`
+    /// for a base family (`CANVAS-102`). A metric face is fetched per style.
     #[must_use]
-    pub fn lazy_face(self) -> Option<LazyFont> {
+    pub fn lazy_face(self, style: MetricStyle) -> Option<LazyFont> {
         match self {
             BundledFamily::Sans | BundledFamily::Serif | BundledFamily::Mono => None,
             BundledFamily::PageSerif => Some(LazyFont::PageSerif),
-            BundledFamily::Metric(face) => Some(LazyFont::Metric(face)),
+            BundledFamily::Metric(face) => Some(LazyFont::Metric(face, style)),
+        }
+    }
+}
+
+/// One of the four styles a metric face ships in, each in a file of its own
+/// and fetched apart (`CANVAS-102`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum MetricStyle {
+    Regular,
+    Bold,
+    Italic,
+    BoldItalic,
+}
+
+impl MetricStyle {
+    /// Every style, in the order of the files of a face.
+    pub const ALL: [MetricStyle; 4] = [
+        MetricStyle::Regular,
+        MetricStyle::Bold,
+        MetricStyle::Italic,
+        MetricStyle::BoldItalic,
+    ];
+
+    /// The style a run of `weight` and `slant` is drawn in.
+    #[must_use]
+    pub fn of(weight: Weight, slant: Slant) -> Self {
+        match (weight, slant) {
+            (Weight::Regular, Slant::Upright) => MetricStyle::Regular,
+            (Weight::Bold, Slant::Upright) => MetricStyle::Bold,
+            (Weight::Regular, Slant::Italic) => MetricStyle::Italic,
+            (Weight::Bold, Slant::Italic) => MetricStyle::BoldItalic,
+        }
+    }
+
+    /// The weight of the style.
+    #[must_use]
+    pub fn weight(self) -> Weight {
+        match self {
+            MetricStyle::Regular | MetricStyle::Italic => Weight::Regular,
+            MetricStyle::Bold | MetricStyle::BoldItalic => Weight::Bold,
+        }
+    }
+
+    /// The slant of the style.
+    #[must_use]
+    pub fn slant(self) -> Slant {
+        match self {
+            MetricStyle::Regular | MetricStyle::Bold => Slant::Upright,
+            MetricStyle::Italic | MetricStyle::BoldItalic => Slant::Italic,
         }
     }
 }
@@ -116,26 +165,27 @@ pub enum LazyFont {
     /// it; the first open of a Prose page does. A run set in it that a
     /// context cannot cover is missing it, as a run misses a script.
     PageSerif,
-    /// A metric face, [`BundledFamily::Metric`]. No codepoint asks for it; a
-    /// text set in a family it stands in for does (`CANVAS-102`).
-    Metric(MetricFace),
+    /// One style of a metric face, [`BundledFamily::Metric`]. No codepoint
+    /// asks for it; a run in that style, set in a family the face stands in
+    /// for, does (`CANVAS-102`).
+    Metric(MetricFace, MetricStyle),
 }
 
 impl LazyFont {
     /// Every lazy script, in the order [`LazyScripts::iter`] reports them.
-    pub const ALL: [LazyFont; 11] = [
-        LazyFont::Cjk,
-        LazyFont::Arabic,
-        LazyFont::Devanagari,
-        LazyFont::Emoji,
-        LazyFont::PageSerif,
-        LazyFont::Metric(MetricFace::Gelasio),
-        LazyFont::Metric(MetricFace::Carlito),
-        LazyFont::Metric(MetricFace::Caladea),
-        LazyFont::Metric(MetricFace::Arimo),
-        LazyFont::Metric(MetricFace::Tinos),
-        LazyFont::Metric(MetricFace::Cousine),
-    ];
+    pub const ALL: [LazyFont; 29] = {
+        let mut all = [LazyFont::Cjk; 29];
+        all[1] = LazyFont::Arabic;
+        all[2] = LazyFont::Devanagari;
+        all[3] = LazyFont::Emoji;
+        all[4] = LazyFont::PageSerif;
+        let mut at = 0;
+        while at < 24 {
+            all[5 + at] = LazyFont::Metric(MetricFace::ALL[at / 4], MetricStyle::ALL[at % 4]);
+            at += 1;
+        }
+        all
+    };
 
     /// Classify a codepoint into the lazy script covering it.
     ///
@@ -191,8 +241,36 @@ impl LazyFont {
             LazyFont::Devanagari => "Noto Sans Devanagari",
             LazyFont::Emoji => "Noto Color Emoji",
             LazyFont::PageSerif => "Noto Serif",
-            LazyFont::Metric(face) => face.face_name(),
+            LazyFont::Metric(face, _) => face.face_name(),
         }
+    }
+
+    /// Whether `font_cx` holds this face. A metric face is held per style: its
+    /// family must hold a face of that weight and slant (`CANVAS-103`).
+    #[must_use]
+    pub fn is_held(self, font_cx: &mut parley::FontContext) -> bool {
+        let Some(id) = font_cx.collection.family_id(self.face_name()) else {
+            return false;
+        };
+        let LazyFont::Metric(_, style) = self else {
+            return true;
+        };
+        let Some(family) = font_cx.collection.family(id) else {
+            return false;
+        };
+        family.fonts().iter().any(|font| {
+            let weight = if font.weight() >= parley::fontique::FontWeight::SEMI_BOLD {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            };
+            let slant = if font.style() == parley::fontique::FontStyle::Normal {
+                Slant::Upright
+            } else {
+                Slant::Italic
+            };
+            weight == style.weight() && slant == style.slant()
+        })
     }
 
     /// The scripts, as the shaper itemizes text, whose runs fall back to this
@@ -220,12 +298,12 @@ impl LazyFont {
             LazyFont::Devanagari => &DEVANAGARI,
             LazyFont::Emoji => &EMOJI,
             // A family, not a script: a run reaches it by its family alone.
-            LazyFont::PageSerif | LazyFont::Metric(_) => &[],
+            LazyFont::PageSerif | LazyFont::Metric(..) => &[],
         }
     }
 
     /// Every same-origin asset this face is fetched from. A script has one
-    /// file, the page serif three styles and a metric face four.
+    /// file, the page serif three styles, and a style of a metric face one.
     ///
     /// The files live under `crates/ambre-app/fonts/` and Trunk copies them to
     /// `dist/fonts/`. A missing file leaves tofu rather than failing a boot.
@@ -250,7 +328,10 @@ impl LazyFont {
             LazyFont::Devanagari => &DEVANAGARI,
             LazyFont::Emoji => &EMOJI,
             LazyFont::PageSerif => &PAGE_SERIF_FILES,
-            LazyFont::Metric(face) => metric_files(face),
+            LazyFont::Metric(face, style) => {
+                let at = style as usize;
+                &metric_files(face)[at..=at]
+            }
         }
     }
 
@@ -264,12 +345,14 @@ impl LazyFont {
             LazyFont::Devanagari => Flags::of::<4>(),
             LazyFont::Emoji => Flags::of::<8>(),
             LazyFont::PageSerif => Flags::of::<16>(),
-            LazyFont::Metric(MetricFace::Gelasio) => Flags::of::<32>(),
-            LazyFont::Metric(MetricFace::Carlito) => Flags::of::<64>(),
-            LazyFont::Metric(MetricFace::Caladea) => Flags::of::<128>(),
-            LazyFont::Metric(MetricFace::Arimo) => Flags::of::<256>(),
-            LazyFont::Metric(MetricFace::Tinos) => Flags::of::<512>(),
-            LazyFont::Metric(MetricFace::Cousine) => Flags::of::<1024>(),
+            // Bits 5 to 28: four per face, one per style, in the order of
+            // `MetricFace::ALL` and `MetricStyle::ALL`.
+            LazyFont::Metric(face, style) => {
+                match Flags::new(1 << (5 + (face as u32) * 4 + (style as u32))) {
+                    Some(set) => set,
+                    None => panic!("a metric face past the bits of LazyScripts"),
+                }
+            }
         }
     }
 }
@@ -286,13 +369,13 @@ impl LazyFont {
 pub enum LazyScripts {}
 
 impl FlagsKind for LazyScripts {
-    type Repr = u16;
+    type Repr = u32;
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("ScriptSet");
-    const ALL: u16 = 0b111_1111_1111;
+    const ALL: u32 = (1 << 29) - 1;
 }
 
-/// The four styles of a metric face, regular, bold, italic and bold-italic,
+/// The four styles of a metric face, in the order of [`MetricStyle::ALL`],
 /// under `/fonts/` (`CANVAS-102`).
 fn metric_files(face: MetricFace) -> &'static [StaticKey<AssetPaths>] {
     macro_rules! styles {
@@ -461,14 +544,17 @@ mod tests {
         for (label, face) in map {
             let family = resolve_label(label);
             assert_eq!(family, BundledFamily::Metric(face), "{label}");
-            assert_eq!(family.lazy_face(), Some(LazyFont::Metric(face)), "{label}");
+            for style in super::MetricStyle::ALL {
+                let lazy = family.lazy_face(style);
+                assert_eq!(lazy, Some(LazyFont::Metric(face, style)), "{label}");
+            }
         }
         for base in [
             BundledFamily::Sans,
             BundledFamily::Serif,
             BundledFamily::Mono,
         ] {
-            assert_eq!(base.lazy_face(), None);
+            assert_eq!(base.lazy_face(super::MetricStyle::Bold), None);
         }
     }
 
@@ -570,10 +656,11 @@ pub(crate) mod fallback_tests {
     use ambre_core::Payload;
     use parley::{FontContext, LayoutContext, PositionedLayoutItem, StyleProperty};
 
-    use super::{BundledFamily, LazyFont, register_face, sealed_font_context};
+    use super::{BundledFamily, LazyFont, MetricStyle, register_face, sealed_font_context};
     use crate::ParleyBrush;
     use crate::face::FontFace;
     use crate::shaping::text_builder;
+    use ambre_core::MetricFace;
 
     const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
 
@@ -716,7 +803,8 @@ pub(crate) mod fallback_tests {
                 glyphs(&mut waiting, text, BundledFamily::Sans),
                 "{face:?}"
             );
-            let mut arrived = context_with(LazyFont::Metric(face));
+            let styles = MetricStyle::ALL.map(|style| LazyFont::Metric(face, style));
+            let mut arrived = context_with_all(&styles);
             let id = arrived.collection.family_id(face.face_name());
             assert!(id.is_some(), "{face:?} registers under its name");
             let after = glyphs(&mut arrived, text, family);
@@ -737,6 +825,30 @@ pub(crate) mod fallback_tests {
                 "{face:?}: bold {bold} against {own}"
             );
         }
+    }
+
+    /// A style of a metric face is held once its own file arrives, and each
+    /// style asks for its own file (`CANVAS-102`, `CANVAS-103`).
+    #[test]
+    fn a_metric_face_is_held_style_by_style() {
+        let regular = LazyFont::Metric(MetricFace::Gelasio, MetricStyle::Regular);
+        let mut font_cx = context_with(regular);
+        assert!(regular.is_held(&mut font_cx));
+        for style in [
+            MetricStyle::Bold,
+            MetricStyle::Italic,
+            MetricStyle::BoldItalic,
+        ] {
+            let other = LazyFont::Metric(MetricFace::Gelasio, style);
+            assert!(!other.is_held(&mut font_cx), "{style:?} is not held");
+            assert_eq!(other.asset_urls().len(), 1, "{style:?}");
+            assert_ne!(other.asset_urls(), regular.asset_urls(), "{style:?}");
+        }
+        let all = MetricStyle::ALL.map(|style| LazyFont::Metric(MetricFace::Gelasio, style));
+        let mut font_cx = context_with_all(&all);
+        assert!(all.iter().all(|face| face.is_held(&mut font_cx)));
+        let tinos = LazyFont::Metric(MetricFace::Tinos, MetricStyle::Regular);
+        assert!(!tinos.is_held(&mut font_cx), "another face is not held");
     }
 
     /// Every lazy face is fetched from a path on the origin that served the

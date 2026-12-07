@@ -218,6 +218,32 @@ pub(crate) fn push_shape(
     true
 }
 
+/// The family and the style of each run of a cached text. The text comes
+/// first, then each span, which keeps what it does not set from the text.
+fn lazy_runs(key: &CacheKey) -> impl Iterator<Item = (BundledFamily, ambre_draw::MetricStyle)> {
+    let body = (key.face, ambre_draw::MetricStyle::of(key.weight, key.slant));
+    let spans = key.spans.iter().map(|span| {
+        let family = span
+            .family
+            .as_ref()
+            .map_or(key.face, |family| registered_face(Some(family)));
+        let weight = span.weight.map_or(key.weight, |weight| {
+            if weight.is_bold() {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            }
+        });
+        let slant = if span.italic == Slant::Italic {
+            Slant::Italic
+        } else {
+            key.slant
+        };
+        (family, ambre_draw::MetricStyle::of(weight, slant))
+    });
+    std::iter::once(body).chain(spans)
+}
+
 // -----------------------------------------------------------------------------
 // TextCache
 // -----------------------------------------------------------------------------
@@ -545,12 +571,10 @@ impl TextCache {
                 // miss -- a cache hit means we already scanned this text.
                 if let LazyFaces::Fetch(loader) = &mut self.lazy_fonts {
                     loader.observe(&e.key().text);
-                    // A lazy family the text is set in asks for its face, as
-                    // a codepoint asks for its script (`CANVAS-102`).
-                    let spans = e.key().spans.iter();
-                    let families = spans.map(|span| registered_face(span.family.as_ref()));
-                    for family in std::iter::once(e.key().face).chain(families) {
-                        if let Some(face) = family.lazy_face() {
+                    // A run in a lazy family asks for its face in its style,
+                    // as a codepoint asks for its script (`CANVAS-102`).
+                    for (family, style) in lazy_runs(e.key()) {
+                        if let Some(face) = family.lazy_face(style) {
                             loader.require(face);
                         }
                     }
@@ -909,6 +933,15 @@ mod tests {
             2,
             "a span names its own face"
         );
+        let mut bold = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+        bold.family = Some(&georgia);
+        bold.weight = super::Weight::Bold;
+        let _ = cache.get_or_build(&mut cx, "Dear members", bold);
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            3,
+            "a bold run asks for the bold file"
+        );
     }
 
     /// The faces a layout of another thread missed arm their fetch once
@@ -917,9 +950,10 @@ mod tests {
     fn the_faces_a_layout_missed_arm_their_fetch_once() {
         use ambre_draw::LazyFont;
         let mut cache = TextCache::new();
-        let missing = LazyFont::Metric(ambre_core::MetricFace::Gelasio)
-            .as_set()
-            .with(LazyFont::Metric(ambre_core::MetricFace::Tinos).as_set());
+        use ambre_draw::MetricStyle;
+        let gelasio = LazyFont::Metric(ambre_core::MetricFace::Gelasio, MetricStyle::Regular);
+        let tinos = LazyFont::Metric(ambre_core::MetricFace::Tinos, MetricStyle::Italic);
+        let missing = gelasio.as_set().with(tinos.as_set());
         cache.require_missing(missing);
         cache.require_missing(missing);
         assert_eq!(cache.lazy_fonts_requested().get(), 2);
