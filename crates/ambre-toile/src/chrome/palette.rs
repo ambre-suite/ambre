@@ -27,6 +27,7 @@
 // Tool map, the swatch set) lives in the always-compiled, host-tested `ui::palette`.
 // ============================================================================
 
+use ambre_chrome::Show;
 use ambre_core::{Commands, StaticKey};
 use leptos::html;
 use leptos::prelude::*;

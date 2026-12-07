@@ -11,6 +11,7 @@ use super::share::{InviteLink, MurmureInviteLink, ShareInviteLink, ShareMembers}
 use super::sync_badge::{SyncBadge, SyncShown};
 use ambre_bus::DocType;
 use ambre_bus::{Authored, Instant};
+use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
 use ambre_core::{Commands, StaticKey};
 use ambre_murmure::MurmurePane;

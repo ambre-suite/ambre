@@ -5251,3 +5251,4 @@ ambre-trame | src/render/cells.rs | crate::render::cells | cut_to_room(text) | p
 ambre-trame | src/render/cells.rs | crate::render::cells | cut_to_room(width_of) | param | impl FnMut(&str)->Px<Surface>	free-text	free text: the measure reads a head of the cell's own text; its width is typed
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::set_look() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_look() | ret | bool	generic	predicate or did-it-change return
+ambre-chrome | src/show.rs | crate::show | Show(when) | param | Callback<(),bool>	generic	the predicate the view reruns, written by each call site as the leptos Show takes it; a predicate answer stays a bool, no family or type names a view condition

@@ -2,6 +2,7 @@
 // Formatting popovers (borders, font, number format, alignment, colour).
 
 use super::*;
+use ambre_chrome::Show;
 use ambre_core::Flag as _;
 use ambre_core::Rgb;
 

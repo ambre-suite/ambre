@@ -51,6 +51,7 @@ mod view {
     use super::KeysFace;
     use ambre_bus::{AuthFailure, RestCommand};
     use ambre_chrome::PassphraseIntent;
+    use ambre_chrome::Show;
     use ambre_core::{Confidential, DisplayName, Email, Passphrase, Validated};
     use ambre_logic::app::LogicCommand;
     use leptos::html;
