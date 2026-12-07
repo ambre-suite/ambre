@@ -767,13 +767,13 @@ impl TrameView {
     /// clear of the floating surfaces of the shell (`ZOOM-011`). The
     /// selection stays (`ZOOM-010`), and the chip's signal takes the new
     /// factor.
-    pub fn fit_to_window(&mut self, used: crate::CellRect) -> bool {
+    pub fn fit_to_window(&mut self, used: crate::CellRect) {
         #[cfg(target_arch = "wasm32")]
         let clear = ambre_chrome::cover::canvas_clearance(&self.cover.get_untracked());
         #[cfg(not(target_arch = "wasm32"))]
         let clear = ambre_client_core::cover::Clearance::default();
         if !self.state.fit_to_window(used, clear) {
-            return false;
+            return;
         }
         #[cfg(target_arch = "wasm32")]
         self.zoom_sig.set(self.state.zoom);
@@ -781,7 +781,6 @@ impl TrameView {
         self.viewport_changed = true;
         self.pending_viewport
             .coalesce(self.state.scroll_viewport_cmd());
-        true
     }
 
     /// The current grid zoom factor (`1.0` = 100%), for the status-bar readout.
