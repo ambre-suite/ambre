@@ -31,6 +31,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `CANVAS`,
 | `CANVAS-069` | `INV` | The context the UI thread shapes on MUST hold only the faces the application loaded into it: a face of the machine MUST NOT be discoverable from it. | this spec section 2; `PROSE-114` | `ambre_canvas::fonts::tests::a_built_context_discovers_no_face_of_the_machine` -- it asks for families a desktop carries; structural -- `font_context_from` builds on `font_context_from_bytes`, the one constructor, which starts from `ambre_draw::sealed_font_context`; `ambre_draw::text::tests::a_sealed_context_discovers_no_face_of_the_machine` -- that context, asked for the same families | none | verified |
 | `CANVAS-018` | `INV` | A font MUST NOT be embedded in a binary. | this spec section 3; `ambre-spec-budgets.md section 5` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses each font file a compile loads, whatever macro included it (`ambre_primitives::driver::rules::a_font_a_foreign_macro_includes_is_refused`) | none | verified |
 | `CANVAS-100` | `INV` | The IR the renderer builds for a shader MUST hold the program that its WGSL source states. | this spec section 3; `ambre-spec-budgets.md section 5` | `ambre_canvas::shaders::tests::each_built_module_matches_its_parsed_source` -- the parsed source and the built IR of each shader validate, and write back to the same WGSL; `ambre_canvas::shaders::tests::the_committed_shader_ir_is_not_stale` -- the committed file is what the generator writes | none | verified |
+| `CANVAS-101` | `INV` | A family that a metric face stands in for MUST resolve to that face by its label alone, and a family no face ships for MUST resolve to the sans. | this spec section 2, the metric faces; `CANVAS-017`; `PROSE-108` | `ambre_core::font::tests::each_named_family_maps_to_its_metric_face` -- the eight spellings, any ASCII case, and each face name map to their face, and an unknown label to none; `ambre_draw::text::tests::each_named_family_resolves_to_its_metric_face` -- each family resolves to its face with no context; `ambre_draw::text::tests::a_face_name_resolves_to_itself` -- the map is idempotent | none | verified |
+| `CANVAS-104` | `INV` | The font control of a panel MUST name a family a metric face stands in for, then that face. | this spec section 3 | `ambre_core::font::tests::the_shown_label_names_the_family_and_its_face` -- `Georgia (Gelasio)`, a face name alone, an unknown family alone; `ambre_chrome::controls_ui::an_unlisted_family_shows_its_name_and_the_face_that_draws_it` -- wasm tier: the shared picker shows the label in Prose, Trame and Toile alike | none | verified |
+| `CANVAS-105` | `INV` | A metric face MUST be fetched from the origin that served the application alone, by a path that names the face and nothing of the document. | this spec section 2, the metric faces; `ZK-001`; `UI-THREAD-004`; `CANVAS-051` | `ambre_draw::text::fallback_tests::every_lazy_face_is_a_path_on_the_own_origin` -- every path of every lazy face sits under `/fonts/`, holds no scheme and no host, and ships in the tree; `ambre_canvas::fonts::tests::every_face_is_fetched_from_the_page_origin` -- every base and lazy face path, refused a scheme or a host | none | verified |
 | `CANVAS-051` | `INV` | A font MUST be fetched from the same origin. | this spec section 3; `UI-THREAD-004` | `ambre_canvas::fonts::tests::every_face_is_fetched_from_the_page_origin` -- every base and lazy face path, refused a scheme or a host | none | verified |
 | `CANVAS-019` | `OBS` | A layout mixing text and colour emoji MUST paint both: a colour glyph through the colour atlas, a mask glyph through the alpha atlas. | this spec section 2 | `ambre_canvas::render::atlas::tests::an_emoji_rasterizes_to_colour_and_a_letter_to_a_mask` -- the raster; `ambre_canvas::render::surface::tests::a_mask_glyph_and_a_colour_glyph_land_in_their_own_batch` -- the batch each one is drawn through | none | verified |
 | `CANVAS-020` | `INV` | The colour atlas MUST NOT be allocated at full size before the first colour glyph appears. | this spec section 2; `ambre-spec-budgets.md section 6` | `ambre_canvas::render::atlas::tests::the_color_atlas_is_grown_only_for_a_color_glyph` -- no request without a colour glyph, one with the first | none | verified |
@@ -54,6 +57,8 @@ fetched, and the strings that were shaped without it are dropped.
 | `CANVAS-068` | `POST` | A face fetched after startup MUST travel to the other threads by the same path a base face travels. | this spec section 2 | `ambre_app::host::frame::tests::a_late_face_reaches_the_logic_thread_as_a_base_face_does` -- the base faces at boot and each late face leave through one function, and a face sent through it arrives as a font load with its bytes intact | none | verified |
 | `CANVAS-089` | `POST` | A face fetched after startup MUST draw its script in every base family, on every context it is registered in, whatever order the faces arrived in. | this spec section 2; `PROSE-108`, `PDF-007` | `ambre_draw::text::fallback_tests::arabic_falls_back_to_its_face_under_every_base_family`; `::devanagari_falls_back_to_its_face_under_every_base_family`; `::cjk_falls_back_to_its_face_under_every_base_family`; `::emoji_falls_back_to_its_face_under_every_base_family` -- each script under the sans, the serif and the mono on a sealed context, no glyph 0; `::the_order_of_arrival_leaves_the_fallback_table_unchanged` -- two arrival orders hold one table; `ambre_canvas::text_cache::tests::a_drained_lazy_face_draws_its_script_in_the_base_family` -- the screen, through the drain; `selectable::a_cluster_of_several_glyphs_reads_back_once`; `::emoji_read_back_as_their_sequences`; `::a_cjk_line_reads_back`; `::a_right_to_left_word_reads_back_in_logical_order` -- the export, under the base sans; structural -- every registration of the workspace calls `ambre_draw::register_face` | none | verified |
 | `CANVAS-090` | `POST` | An emoji closed by a presentation selector MUST draw from the emoji face in a base family, once that face arrived. | this spec section 2 | `ambre_draw::shaping::tests::an_emoji_closed_by_a_selector_draws_from_the_emoji_face_under_every_base_family` -- `U+2764 U+FE0F` and `U+263A U+FE0F` under the sans, the serif and the mono, alone, in a word and joined, no glyph 0; `::a_bare_heart_shapes_as_before`; `::before_the_emoji_face_arrives_a_sequence_shapes_in_its_base_family`; `::the_letters_around_a_sequence_keep_their_family`; `::a_family_pushed_as_a_property_is_dropped`; `ambre_canvas::text_cache::tests::a_drained_emoji_face_draws_a_selected_emoji_on_the_screen` -- the screen, through the drain; `ambre_canvas::editor::tests::a_typed_selected_emoji_draws_from_the_emoji_face` -- the inline editor with no span; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, refuses a parley layout builder called outside `ambre_draw::text_builder`, in a test build too (`ambre_primitives::driver::bounds::a_layout_built_outside_the_one_constructor_is_refused`) | none | verified |
+| `CANVAS-102` | `POST` | A metric face MUST be fetched once, when a text names a family it stands in for, and never at startup. | this spec section 2, the metric faces; `CANVAS-006` | `ambre_canvas::text_cache::tests::a_named_metric_family_arms_its_face_once` -- a base family arms nothing, two texts in Georgia arm one fetch, a span in Calibri arms its own; `ambre_canvas::text_cache::tests::the_faces_a_layout_missed_arm_their_fetch_once` -- the faces a Prose layout missed arm once each, and a held cache arms none | none | verified |
+| `CANVAS-103` | `POST` | A run in a family a metric face stands in for MUST shape on the sans until the face arrives, then MUST be laid out again on that face. | this spec section 2, the metric faces; `PROSE-111`; `PROSE-UI-286` | `ambre_draw::text::fallback_tests::a_metric_family_shapes_on_the_sans_until_its_face_arrives` -- each face: the sans stands in, then the face registers under its name, draws Latin and its bold run takes the bold face; `ambre_prose::layout::reflow::convergence::a_metric_face_is_missing_until_it_arrives_then_lays_the_page_out_again` -- the layout names Gelasio missing, and its arrival re-shapes the page | none | verified |
 
 ### 1.3 Overflow an atlas or a cache
 
@@ -71,8 +76,8 @@ keep the allocation where it is.
   check.
 * **Boundary.** the font fetch is the one network path this layer opens, same-origin by
   `CANVAS-018` and the single exception `UI-THREAD-004` names to the UI thread's ban. This layer
-  holds no key and reaches no relay.
-* **Verification.** 24 `verified`, 3 `unimplemented`. The atlases and the layout cache are driven on
+  holds no key and reaches no relay. A metric face too (`CANVAS-105`).
+* **Verification.** 29 `verified`, 3 `unimplemented`. The atlases and the layout cache are driven on
   the host past their capacity, and what survives is compared with what it drew before. The font
   fetch and its origin are read from the paths, and a source gate refuses an embedded face. The send
   of a late face runs in the browser tier, through the function the boot send calls.
@@ -93,9 +98,9 @@ never read, on any thread (`CANVAS-069`, `PDF-007`, `PROSE-114`).
 /// to fetch is logged and omitted.
 pub async fn fetch_base_font_faces() -> Vec<FontBytes>;
 
-/// The lazy scripts (`ambre-draw`), so the Logic thread classifies a codepoint
+/// The lazy faces (`ambre-draw`), so the Logic thread classifies a codepoint
 /// without the graphics stack.
-pub enum LazyFont { Cjk, Arabic, Devanagari, Emoji }
+pub enum LazyFont { Cjk, Arabic, Devanagari, Emoji, PageSerif, Metric(MetricFace) }
 
 /// Which lazy scripts were requested, and the faces fetched since the last drain.
 pub struct LazyFontLoader { /* private: the requested set and the inbox */ }
@@ -112,6 +117,7 @@ impl LazyFontLoader {
 |---|---|---|---|
 | base | Noto Sans in four styles, DejaVu Serif, DejaVu Sans Mono | at startup, one `fetch` on the UI thread | Latin, Latin Extended, Cyrillic, Greek |
 | lazy | CJK, Arabic, Devanagari, and Noto Color Emoji | the first time Parley meets a codepoint the base faces do not cover (`CANVAS-006`) | one face per script, fetched once |
+| lazy | the six metric faces, four styles each | the first time a text names a family one stands in for (`CANVAS-102`) | Latin, with the advances of the family it replaces |
 
 The UI thread is the only one that can fetch. It fetches once and hands the bytes to the Logic
 thread over the bus (`CANVAS-067`, `CANVAS-068`). Two `FontContext` in one linear memory
@@ -129,6 +135,26 @@ A script face fetched later takes the same route, on the frame that registers it
 (`CANVAS-068`). All bundled faces are OFL 1.1
 or equally permissive (`crates/ambre-app/fonts/LICENSES.md`). Under Trunk the files sit in
 `crates/ambre-app/fonts/` and are copied to `dist/fonts/`.
+
+**The metric faces.** An imported document names the family its author's machine held, such as
+Georgia. Ambre cannot ship those faces, so each named family maps to one face under the SIL Open
+Font License 1.1 with the same advance widths. A line of the document then breaks where it broke.
+
+| Family | Face | Upstream |
+|---|---|---|
+| Georgia | Gelasio | `SorkinType/Gelasio` |
+| Calibri | Carlito | `google/fonts`, `ofl/carlito` |
+| Cambria | Caladea | `google/fonts`, `ofl/caladea` |
+| Arial | Arimo | `googlefonts/arimo` |
+| Times New Roman, Times | Tinos | `googlefonts/tinos` |
+| Courier New, Courier | Cousine | `googlefonts/cousine` |
+
+`ambre_core::MetricFace` holds the map, so the panel names the face without the graphics stack
+(`CANVAS-104`). The label alone resolves the face (`CANVAS-101`), and a run shapes on the sans until
+it arrives (`CANVAS-103`). Arimo, Tinos and Cousine are the faces Liberation 2 derives from, with the
+same metrics. Each file, its source and its digest are in `crates/ambre-app/fonts/LICENSES.md`.
+The origin that served the application learns which face a browser fetched, as it learns a script.
+No other host learns it (`CANVAS-105`).
 
 **The fallback table.** A sealed context has none: the system backend fills it, and the seal turns
 that backend off. So `ambre_draw::register_face` writes it, on every thread and in the export
@@ -223,6 +249,7 @@ The icon pipeline and the shared image cache have no code.
 | a character outside the base faces appears | its face is fetched once, and the text reflows when it arrives |
 | an emoji appears | the colour atlas is allocated on the first one, and the emoji paints in colour |
 | a font family is picked in a toolbar | the label resolves to a loaded face, and an unknown label falls back to the sans |
+| a document names Georgia, Calibri, Cambria, Arial, Times or Courier | its metric face is fetched once, the text lays out again on it, and the panel names the family and the face |
 | the same string is drawn again | it is served from the layout cache with no shaping |
 | a document embeds an image | it is decoded once and served from the shared cache on every later frame |
 | an icon is drawn | its pre-tessellated vertex buffer is submitted, sharp at any density |
@@ -249,6 +276,9 @@ exist: an image reaches a surface only through the path
 | A lazy face is a script fallback | each caller names the lazy faces in its family stack | every renderer, measurer and export builds its own stack, so each would get the bug once. A face named in a stack also answers the codepoints the base face covers: the emoji face maps the digits. |
 | An emoji sequence takes the emoji family in its style | parley 0.12 | a spike on 2026-11-10 still drew `U+263A U+FE0F` from a base face and regressed a bare `U+2764`. It also added 18 KB to Main and a second `skrifa`. |
 | A lazy face is a script fallback | the fallback table in order of arrival | two peers fetch the faces in different orders, so a symbol two faces cover would shape on a different face per peer (`PROSE-108`). |
+| Arial, Times and Courier map to Arimo, Tinos and Cousine | Liberation Sans, Serif and Mono | Liberation 2 derives from these three, with the same metrics. Its built files ship only as a release attachment, which no git object pins, and its tree holds FontForge sources. Each face here is a git blob at a pinned commit, so its digest is checked against upstream. |
+| A metric face ships as upstream built it | a Latin subset cut by `pyftsubset` | a cut face is a modified version, and Carlito reserves its name under the OFL. An unmodified file also keeps its digest equal to the upstream blob. |
+| A metric face ships as four static files | the variable builds of `google/fonts` | one instance per style is what the PDF writer embeds and what the shaper selects by weight. A variable face asks both to handle the `fvar` axes. |
 | The family label is resolved in one place | each renderer mapping its own labels | it is what `CANVAS-017` withdrew: an unmatched `Named` family shapes zero glyphs, so the failure is invisible text rather than an error, and each renderer gets to have the bug once. |
 | Icons stay vector | a bitmap texture atlas | it blurs on a high-density screen and needs a second set at each density. A tessellated path is sharp at any density, so `ambre-spec-high-density.md` has nothing to say about icons; the tessellation is a build-time cost and the frame path pays a draw call and nothing else. |
 | A shader reaches wgpu as naga IR built by generated code | WGSL text, parsed at run time | the WGSL front end of naga weighs 177 321 raw bytes and 53 366 brotli bytes of Main, measured on 2026-12-02 (`ambre-spec-budgets.md section 5`). It parses five fixed files on every start. |

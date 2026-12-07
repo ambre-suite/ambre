@@ -44,6 +44,7 @@ is drawn by, what the bytes owe, and what the export must leave alone.
 | `PDF-018` | `POST` | A glyph run drawn with a text that is not its layout's own MUST still be written, with its shapes and with no character. | this spec section 3 | `ambre_pdf::document::tests::a_cluster_past_its_text_writes_the_shapes_alone` -- a recorded cluster past its text and one inside a character, which krilla would slice and panic on; `selectable::a_text_that_is_not_the_layouts_own_draws_shapes_alone` | none | verified |
 | `PDF-019` | `FRAME` | In Toile, a PDF export MUST NOT arm the fetch of a face: it MUST shape on the faces the Logic thread already holds. | this spec section 3; `CANVAS-097`; `CANVAS-068` | Toile `ambre_toile::logic::state::export::tests::an_export_arms_no_fetch_for_a_face_the_thread_lacks` -- two exports of a text no held face covers leave the thread's count of armed fetches unchanged, and a fetching cache on the same thread moves it as the control; `::an_export_draws_a_script_in_the_face_the_thread_holds` -- the deck recorded one page per step draws the run in the held CJK face, glyph 0 absent; `ambre_canvas::text_cache::tests::a_cache_over_held_faces_arms_no_fetch` -- the cache the recording builds, over every lazy script, all under the `pdf` feature | none | verified |
 | `PDF-020` | `POST` | In Toile, a codepoint that no face of the Logic thread covers MUST draw the missing glyph of a held face, and the export MUST still answer with the file. | this spec section 3; section 5 | Toile `ambre_toile::logic::state::export::tests::an_export_arms_no_fetch_for_a_face_the_thread_lacks` -- every glyph of the uncovered run is glyph 0; `ambre_logic::dispatch::tests::a_deck_export_over_a_face_the_thread_lacks_answers_with_the_file` -- the routed export answers with the file twice, under the PDF feature of the Logic crate | none | verified |
+| `PDF-021` | `POST` | In Prose, a run set in a family a metric face stands in for MUST export with that face embedded, once the Logic thread holds it. | this spec section 3; `CANVAS-101`; `CANVAS-103` | Prose `ambre_prose::logic::print::tests::a_metric_family_exports_with_its_face_embedded` -- a body in Georgia stops the export until Gelasio is held, then the file names Gelasio among the fonts it embeds | none | verified |
 
 * **Budget.** the per-application export rows of `ambre-spec-budgets.md section 1` (Toile 50 slides,
   Prose 100 pages); the writer's own weight is `ambre-spec-budgets.md section 5`, billed once to the
@@ -51,7 +52,7 @@ is drawn by, what the bytes owe, and what the export must leave alone.
 * **Boundary.** the finished file reaches the browser and nothing else; it leaves the machine only
   when the user sends it. The export runs in the Logic thread (`ambre-spec-drawing-surface.md`,
   `CANVAS-028`), opens no socket and reads no key.
-* **Verification.** 20 `verified`. The sealed faces hold for every application, since one context
+* **Verification.** 21 `verified`. The sealed faces hold for every application, since one context
   serves them all. Every other rule holds in each of the three applications, each through its own
   screen walk written by the shared writer. Trame's browser handoff is held by a host test of the
   view alone, while Prose also drives the served build.

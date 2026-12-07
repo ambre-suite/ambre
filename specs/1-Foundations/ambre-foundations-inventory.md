@@ -33,7 +33,7 @@
 | `media` | A picture in a document travels apart from it. | implemented | 20 |  |
 | `membership` | Sharing a document hands one person the key to it, sealed for that person alone. | implemented | 131 |  |
 | `op-authorship` | Who wrote each operation of a document. | implemented | 38 |  |
-| `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 20 |  |
+| `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 32 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 31 |  |
@@ -56,7 +56,7 @@
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 15 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | partial | 9 |  |
-| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 27 |  |
+| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 32 |  |
 | `server` | The one process every client talks to. | partial | 156 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 269 |  |
 | `sync` | The one part of the client that talks to the network. | partial | 91 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 28 implemented, 20 partial, 2 design-only. 2222 contract rows, 16 loose.**
+**50 features: 28 implemented, 20 partial, 2 design-only. 2228 contract rows, 16 loose.**

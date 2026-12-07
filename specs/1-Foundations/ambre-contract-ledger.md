@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5679 rows: 5272 shipped, of which 17 loose. 407 unbuilt.**
+**5685 rows: 5278 shipped, of which 17 loose. 407 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2050 | 601 | 1015 | 902 | 687 | 5255 |
+| `verified` | 2056 | 601 | 1015 | 902 | 687 | 5261 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 14 |  |  |  |  | 14 |
 | `unimplemented` | 157 | 42 | 20 | 20 | 168 | 407 |
@@ -66,10 +66,10 @@
 | `ambre-spec-object-store.md` | 25 | 24 | 24 |  | 1 |
 | `ambre-spec-op-authorship.md` | 38 | 38 | 38 |  |  |
 | `ambre-spec-organizations.md` | 15 | 13 | 13 |  | 2 |
-| `ambre-spec-pdf-export.md` | 20 | 20 | 20 |  |  |
+| `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
 | `ambre-spec-profile.md` | 9 | 1 | 1 |  | 8 |
-| `ambre-spec-render-assets.md` | 27 | 24 | 24 |  | 3 |
+| `ambre-spec-render-assets.md` | 32 | 29 | 29 |  | 3 |
 | `ambre-spec-residency.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-sealed-envelope.md` | 31 | 31 | 31 |  |  |
@@ -265,7 +265,7 @@
 | `ambre-spec-object-store.md` | SRV-002,004,052..059,078..079,121,138..141,158,265,271,292,313..315,334 |
 | `ambre-spec-op-authorship.md` | AUTHOR-001..038 |
 | `ambre-spec-organizations.md` | SRV-060..067,071,076..077,229,231,233,305 |
-| `ambre-spec-pdf-export.md` | PDF-001..020 |
+| `ambre-spec-pdf-export.md` | PDF-001..021 |
 | `ambre-spec-presence.md` | PRESENCE-001..018 |
 | `ambre-spec-profile.md` | PROFILE-001..009 |
 | `ambre-spec-prose-accessibility.md` | PROSE-UI-066..069,077..081 |
@@ -297,7 +297,7 @@
 | `ambre-spec-prose-undo.md` | PROSE-133..135; PROSE-UI-045,073..074 |
 | `ambre-spec-prose-viewport.md` | PROSE-UI-007,021..026,123..132,211..212,217..218,250..251,256,297..299 |
 | `ambre-spec-prose-word-count.md` | PROSE-FEAT-018,038..040,119..127,312,336,339 |
-| `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100 |
+| `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100..105 |
 | `ambre-spec-residency.md` | RESID-001..032 |
 | `ambre-spec-schema-version.md` | SCHEMA-001..020 |
 | `ambre-spec-sealed-envelope.md` | SYNC-001,003..005,008..009,018..023,072,088..091,112..114,125,135,138,144,203,216,257..259,287,297 |

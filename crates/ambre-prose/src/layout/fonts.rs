@@ -41,26 +41,22 @@ pub fn missing_scripts(font_cx: &mut FontContext, text: &str) -> Flags<LazyScrip
     missing
 }
 
-/// The page serif, when `families` asks for it and `font_cx` cannot cover
-/// it yet (`PROSE-UI-286`).
+/// The lazy families `families` asks for that `font_cx` cannot cover yet:
+/// the page serif (`PROSE-UI-286`) and each metric face (`CANVAS-103`).
 ///
-/// A run set in the page serif before its face arrives shapes on the sans.
+/// A run set in a lazy family before its face arrives shapes on the sans.
 /// Its heights are then not the ones a peer holding the face measures. The
 /// layout names the face as missing, and the arrival lays it out again
 /// (`PROSE-111`), as it does for a script.
 #[must_use]
 pub fn missing_family(
     font_cx: &mut FontContext,
-    mut families: impl Iterator<Item = BundledFamily>,
+    families: impl Iterator<Item = BundledFamily>,
 ) -> Flags<LazyScripts> {
-    let face = ambre_draw::LazyFont::PageSerif;
-    if families.any(|family| family == BundledFamily::PageSerif)
-        && font_cx.collection.family_id(face.face_name()).is_none()
-    {
-        face.as_set()
-    } else {
-        Flags::EMPTY
-    }
+    families
+        .filter_map(BundledFamily::lazy_face)
+        .filter(|face| font_cx.collection.family_id(face.face_name()).is_none())
+        .fold(Flags::EMPTY, |set, face| set.with(face.as_set()))
 }
 
 /// Load the faces of the font file `face` into `font_cx`, sharing its bytes

@@ -3395,10 +3395,10 @@ ambre-core | src/count.rs | crate::count | CountRepr::saturating_from_usize(len)
 ambre-core | src/flag.rs | crate::flag | Flag::as_bool() | ret | bool	generic	the bool a store or a wire writes for a flag, through this one door for every flag
 ambre-core | src/flag.rs | crate::flag | Flag::from_bool(value) | param | bool	generic	the bool a store or a wire holds for a flag, which every flag reads through this one door
 ambre-core | src/flags.rs | crate::flags | Flags<K>::contains() | ret | bool	generic	predicate result
-ambre-core | src/flags.rs | crate::flags | Flags<K>::get() | ret | u8	newtype-inner	Flags newtype, the bits of the set
+ambre-core | src/flags.rs | crate::flags | Flags<K>::get() | ret | u16	newtype-inner	Flags newtype, the bits of the set
 ambre-core | src/flags.rs | crate::flags | Flags<K>::is_empty() | ret | bool	generic	predicate result
-ambre-core | src/flags.rs | crate::flags | Flags<K>::admitted(bits) | param | u8	newtype-inner	Flags newtype, bits already checked against FlagsKind::ALL or built from two sets that hold
-ambre-core | src/flags.rs | crate::flags | Flags<K>::new(bits) | param | u8	newtype-inner	Flags newtype, bits read at run time, refused when one lies outside FlagsKind::ALL
+ambre-core | src/flags.rs | crate::flags | Flags<K>::admitted(bits) | param | u16	newtype-inner	Flags newtype, bits already checked against FlagsKind::ALL or built from two sets that hold
+ambre-core | src/flags.rs | crate::flags | Flags<K>::new(bits) | param | u16	newtype-inner	Flags newtype, bits read at run time, refused when one lies outside FlagsKind::ALL
 ambre-core | src/opaque.rs | crate::opaque | <Opaque<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/opaque.rs | crate::opaque | Opaque.text | field | String	newtype-inner	Opaque newtype, a text the code carries and reads none of
 ambre-core | src/opaque.rs | crate::opaque | Opaque<K>::as_str() | ret | &str	newtype-inner	Opaque newtype, its text lent to the one site that reads it

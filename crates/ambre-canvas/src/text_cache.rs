@@ -400,6 +400,16 @@ impl TextCache {
         }
     }
 
+    /// Start the fetch of each lazy face of `missing`, once: the faces a
+    /// layout of another thread measured without (`CANVAS-102`). A Prose page
+    /// is shaped on the Logic thread, so its families never reach this
+    /// cache's own shaping. A cache over held faces fetches nothing.
+    pub fn require_missing(&mut self, missing: ambre_core::Flags<ambre_draw::LazyScripts>) {
+        for face in ambre_draw::LazyScripts::iter(missing) {
+            self.require_lazy(face);
+        }
+    }
+
     /// Number of lazy scripts a fetch has been started for, over every string
     /// shaped so far (test/diagnostic hook).
     #[cfg(any(test, not(target_arch = "wasm32")))]
@@ -535,6 +545,15 @@ impl TextCache {
                 // miss -- a cache hit means we already scanned this text.
                 if let LazyFaces::Fetch(loader) = &mut self.lazy_fonts {
                     loader.observe(&e.key().text);
+                    // A lazy family the text is set in asks for its face, as
+                    // a codepoint asks for its script (`CANVAS-102`).
+                    let spans = e.key().spans.iter();
+                    let families = spans.map(|span| registered_face(span.family.as_ref()));
+                    for family in std::iter::once(e.key().face).chain(families) {
+                        if let Some(face) = family.lazy_face() {
+                            loader.require(face);
+                        }
+                    }
                 }
                 let layout = Self::build_layout(
                     &mut self.layout_cx,
@@ -852,6 +871,65 @@ mod tests {
         cache.loader().deliver(b"face".to_vec());
         assert_eq!(cache.poll_lazy_fonts(&mut cx).len(), 1);
         assert_eq!(cache.cache_size().get(), 0, "the stale layouts are dropped");
+    }
+
+    /// A text in Georgia arms the fetch of Gelasio once (`CANVAS-102`). A
+    /// Latin text in a base family arms none.
+    #[test]
+    fn a_named_metric_family_arms_its_face_once() {
+        let mut cx = font_cx();
+        let mut cache = TextCache::new();
+        shape(&mut cache, &mut cx, "Plain Latin");
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            0,
+            "a base family asks for nothing"
+        );
+        let georgia = ambre_core::FontFamily::from_label("Georgia");
+        for text in ["Dear members", "Yours faithfully"] {
+            let mut look = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+            look.family = Some(&georgia);
+            let _ = cache.get_or_build(&mut cx, text, look);
+        }
+        assert_eq!(cache.lazy_fonts_requested().get(), 1, "one face, one fetch");
+        let span = SpanShape {
+            range: Span::from_usize_range(0..4),
+            family: Some(ambre_core::FontFamily::from_label("Calibri")),
+            ..SpanShape::default()
+        };
+        let _ = cache.get_or_build_spans(
+            &mut cx,
+            "Body text",
+            Px::<View>::new(14.0),
+            Px::<View>::new(400.0),
+            &[span],
+        );
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            2,
+            "a span names its own face"
+        );
+    }
+
+    /// The faces a layout of another thread missed arm their fetch once
+    /// each, however often the frame asks (`CANVAS-102`).
+    #[test]
+    fn the_faces_a_layout_missed_arm_their_fetch_once() {
+        use ambre_draw::LazyFont;
+        let mut cache = TextCache::new();
+        let missing = LazyFont::Metric(ambre_core::MetricFace::Gelasio)
+            .as_set()
+            .with(LazyFont::Metric(ambre_core::MetricFace::Tinos).as_set());
+        cache.require_missing(missing);
+        cache.require_missing(missing);
+        assert_eq!(cache.lazy_fonts_requested().get(), 2);
+        let mut held = TextCache::over_held_faces();
+        held.require_missing(missing);
+        assert_eq!(
+            held.lazy_fonts_requested().get(),
+            0,
+            "a held cache fetches nothing"
+        );
     }
 
     /// A cache over held faces arms no fetch, however often it meets a script
