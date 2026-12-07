@@ -5791,9 +5791,11 @@ body {
         flex: 1 1 0;
     }
 
+    /* The column holds its border: 330 px in all (`MURMURE-855`). */
     .ambre-body[data-focus] > .ambre-panel {
         display: flex;
         flex: 0 0 var(--panel-w);
+        box-sizing: border-box;
     }
 }
 

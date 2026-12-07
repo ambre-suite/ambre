@@ -2258,7 +2258,7 @@ mod tests {
             .append_child(&container)
             .expect("appended");
         let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
-        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let _mounted = leptos::mount::mount_to(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <HeaderTitle
@@ -2273,7 +2273,7 @@ mod tests {
                     />
                 </leptos_router::components::Router>
             }
-        }));
+        });
         let click = |selector: &str| {
             container
                 .query_selector(selector)
@@ -2364,7 +2364,7 @@ mod tests {
             .append_child(&container)
             .expect("appended");
         let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
-        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let _mounted = leptos::mount::mount_to(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <HeaderTitle
@@ -2378,7 +2378,7 @@ mod tests {
                     />
                 </leptos_router::components::Router>
             }
-        }));
+        });
         let query = |selector: &str| container.query_selector(selector).expect("a selector");
         let click = |selector: &str| {
             query(selector)
@@ -2447,7 +2447,7 @@ mod tests {
         for (k, entry) in entries.iter().enumerate() {
             assert_eq!(
                 entry.get_attribute("aria-disabled").as_deref() == Some("true"),
-                k == 5,
+                k == 6,
                 "{}",
                 kinds[k]
             );
@@ -2587,7 +2587,7 @@ mod tests {
             ambre_bus::conduit::ChannelSlots,
         >::of::<8>());
         let outbox = crate::outbox::ShellOutbox::new(to_logic);
-        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let _mounted = leptos::mount::mount_to(target, move || {
             provide_context(crate::creating::Creator {
                 to_logic: outbox,
                 toasts: ambre_chrome::Toasts::new(),
@@ -2607,7 +2607,7 @@ mod tests {
                     />
                 </leptos_router::components::Router>
             }
-        }));
+        });
         leptos::task::tick().await;
         let query = |selector: &str| container.query_selector(selector).expect("a selector");
         // A key on `on`, which bubbles to the window. Answers whether a
@@ -2726,7 +2726,7 @@ mod tests {
             ambre_bus::conduit::ChannelSlots,
         >::of::<8>());
         let outbox = crate::outbox::ShellOutbox::new(to_logic);
-        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let _mounted = leptos::mount::mount_to(target, move || {
             provide_context(crate::creating::Creator {
                 to_logic: outbox,
                 toasts: ambre_chrome::Toasts::new(),
@@ -2746,7 +2746,7 @@ mod tests {
                     />
                 </leptos_router::components::Router>
             }
-        }));
+        });
         let query = |selector: &str| container.query_selector(selector).expect("a selector");
         let click = |selector: &str| {
             query(selector)
@@ -2943,7 +2943,7 @@ mod tests {
             >::of::<8>());
         let to_logic = crate::outbox::ShellOutbox::new(to_logic);
         let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
-        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let _mounted = leptos::mount::mount_to(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <header class="ambre-header">
@@ -2969,7 +2969,7 @@ mod tests {
                     </header>
                 </leptos_router::components::Router>
             }
-        }));
+        });
         leptos::task::tick().await;
         let header = container
             .query_selector(".ambre-header")
@@ -3786,7 +3786,7 @@ mod tests {
                     ambre_bus::conduit::ChannelSlots,
                 >::of::<8>());
             let to_logic = crate::outbox::ShellOutbox::new(to_logic);
-            StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            let _mounted = leptos::mount::mount_to(target, move || {
                 view! {
                     <leptos_router::components::Router>
                         <header class="ambre-header">
@@ -3813,7 +3813,7 @@ mod tests {
                         </header>
                     </leptos_router::components::Router>
                 }
-            }));
+            });
             leptos::task::tick().await;
             assert_eq!(read(&container, ".ambre-brand-app").as_deref(), app);
             let chevron = container

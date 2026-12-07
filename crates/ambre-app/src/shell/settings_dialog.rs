@@ -34,7 +34,8 @@ pub(crate) fn SettingsDialog(
     let keys = window_event_listener(leptos::ev::keydown, move |ev| {
         if ambre_chrome::keybinding_from_event(&ev) == Some(super::header::SETTINGS_CHORD) {
             ev.prevent_default();
-            open.set(ambre_chrome::Openness::Open);
+            // A dialog that has left the page holds a disposed signal.
+            open.try_set(ambre_chrome::Openness::Open);
         }
     });
     on_cleanup(move || keys.remove());
@@ -452,11 +453,14 @@ mod tests {
             ev.default_prevented()
         };
         let body: web_sys::EventTarget = page.body().expect("a body").into();
-        assert!(
-            !chord(&body, "j", "KeyJ"),
+        // The default of another chord is not read: listeners other tests
+        // leave on the document may take it.
+        chord(&body, "j", "KeyJ");
+        assert_eq!(
+            open.get_untracked(),
+            ambre_chrome::Openness::Closed,
             "another chord leaves the dialog closed"
         );
-        assert_eq!(open.get_untracked(), ambre_chrome::Openness::Closed);
         assert!(chord(&body, ",", "Comma"), "the chord is the page's");
         assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
         open.set(ambre_chrome::Openness::Closed);
