@@ -302,6 +302,10 @@ pub enum MurmureCommand {
     Reply {
         root: Id<Message>,
         draft: MessageDraft,
+        /// The files it carries, as [`MurmureCommand::SendMessage`] names
+        /// them: uploaded under the channel's `meta` (`MURMURE-857`). A copy
+        /// to the channel carries them too (`MURMURE-858`).
+        attachments: Vec<Attachment>,
         /// The reply also goes to the channel, as a copy that names its
         /// thread (`MURMURE-109`).
         also_in_channel: ReplyEcho,

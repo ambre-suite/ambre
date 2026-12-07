@@ -3881,12 +3881,12 @@ async fn the_thread_pane_names_its_channel_and_closes_to_the_root() {
     assert_eq!(tablet.style_of(".murmure-thread-header", "display"), "none");
 }
 
-/// The controls of the thread's composer (`MURMURE-802`). Emoji, mention and send sit at the
-/// right end of its frame, with no attach: a reply carries no file. Each is a named button.
-/// Emoji opens the picker of the thread's composer, and mention and send reach the thread's
-/// region alone. No press sends a command.
+/// The controls of the thread's composer (`MURMURE-802`). Attach, emoji, mention and send sit
+/// at the right end of its frame, as the channel's row lays them. Each is a named button.
+/// Attach clicks the thread's own file field, emoji opens the picker of the thread's composer,
+/// and mention and send reach the thread's region alone. No press sends a command.
 #[wasm_bindgen_test]
-async fn the_thread_composer_lays_emoji_mention_and_send() {
+async fn the_thread_composer_lays_attach_emoji_mention_and_send() {
     use ambre_murmure::Region;
     use ambre_murmure::ui::composer::BarPress;
     let frame = Frame::new(1025, thread()).await;
@@ -3899,12 +3899,20 @@ async fn the_thread_composer_lays_emoji_mention_and_send() {
         .filter(|el| el.tag_name() == "BUTTON")
         .map(|el| el.get_attribute("aria-label").unwrap_or_default())
         .collect();
-    assert_eq!(order, ["Insert an emoji", "Mention someone", "Send"]);
-    assert!(
-        bar.query_selector(".murmure-composer-files")
-            .unwrap()
-            .is_none()
+    assert_eq!(
+        order,
+        [
+            "Attach a file",
+            "Insert an emoji",
+            "Mention someone",
+            "Send"
+        ]
     );
+    let field = bar
+        .query_selector(".murmure-composer-files")
+        .unwrap()
+        .expect("the thread's own file field");
+    assert_eq!(field.get_attribute("type").as_deref(), Some("file"));
     let rect = |el: &web_sys::Element| el.get_bounding_client_rect();
     let cell = rect(&frame.query(".murmure-thread-body").unwrap());
     let send = rect(
@@ -3923,6 +3931,24 @@ async fn the_thread_composer_lays_emoji_mention_and_send() {
             .unwrap();
         el.click();
     };
+    // Attach clicks the thread's file field, whose dialog this test keeps shut.
+    let clicks = std::rc::Rc::new(std::cell::Cell::new(0_u32));
+    let counted = std::rc::Rc::clone(&clicks);
+    let listener = leptos::wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
+        move |ev: web_sys::Event| {
+            ev.prevent_default();
+            counted.set(counted.get() + 1);
+        },
+    );
+    field
+        .add_event_listener_with_callback("click", listener.as_ref().unchecked_ref())
+        .unwrap();
+    press("attach");
+    leptos::task::tick().await;
+    assert_eq!(clicks.get(), 1, "the picker opens");
+    field
+        .remove_event_listener_with_callback("click", listener.as_ref().unchecked_ref())
+        .unwrap();
     press("emoji");
     leptos::task::tick().await;
     assert!(matches!(
@@ -4151,7 +4177,51 @@ async fn a_file_picked_by_attach_joins_the_files_of_the_draft() {
     // The page reads the bytes before it hands the file over.
     let mut taken = Vec::new();
     for _ in 0..50 {
-        taken = frame.relay.take_files();
+        taken = frame.relay.take_files(ambre_murmure::Region::Channel);
+        if !taken.is_empty() {
+            break;
+        }
+        two_frames().await;
+    }
+    let [file] = taken.as_slice() else {
+        panic!("one file: {}", taken.len());
+    };
+    assert_eq!(file.name, "notes.txt");
+    assert_eq!(field.value(), "", "the field forgets it");
+}
+
+/// A file picked by the attach of the thread's composer reaches the thread's region, and the
+/// channel's region takes none of it (`MURMURE-856`).
+#[wasm_bindgen_test]
+async fn a_file_picked_by_the_threads_attach_joins_the_threads_draft() {
+    use ambre_murmure::Region;
+    let frame = Frame::new(1025, thread()).await;
+    let field: web_sys::HtmlInputElement = frame
+        .query(".ambre-panel .murmure-composer-bar[data-region=\"thread\"] .murmure-composer-files")
+        .expect("the thread's file field")
+        .dyn_into()
+        .unwrap();
+    let parts = js_sys::Array::of1(&"abc".into());
+    let file = web_sys::File::new_with_str_sequence(&parts, "notes.txt").unwrap();
+    let picked = web_sys::DataTransfer::new().unwrap();
+    // The list of items is no binding of this build: the call goes through its object.
+    let items = js_sys::Reflect::get(&picked, &"items".into()).unwrap();
+    let add: js_sys::Function = js_sys::Reflect::get(&items, &"add".into())
+        .unwrap()
+        .unchecked_into();
+    add.call1(&items, &file).unwrap();
+    field.set_files(picked.files().as_ref());
+    field
+        .dispatch_event(&web_sys::Event::new("change").unwrap())
+        .unwrap();
+    // The page reads the bytes before it hands the file over.
+    let mut taken = Vec::new();
+    for _ in 0..50 {
+        assert!(
+            frame.relay.take_files(Region::Channel).is_empty(),
+            "the channel's region takes none"
+        );
+        taken = frame.relay.take_files(Region::Thread);
         if !taken.is_empty() {
             break;
         }

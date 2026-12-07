@@ -140,9 +140,10 @@ pub struct PageReads {
     /// Take the emoji the picker picked for the composer. Given `true`, it
     /// takes a pick for the thread's composer alone (`MURMURE-139`).
     pub take_emoji: Rc<dyn Fn(Region) -> Option<ambre_bus::Emoji>>,
-    /// Take the files the member dropped on the channel's canvas since the
-    /// last frame. The channel's composer uploads them (`MURMURE-132`).
-    pub take_files: Rc<dyn Fn() -> Vec<PickedFile>>,
+    /// Take the files the member dropped on the channel's canvas, or picked
+    /// by the attach of the region's composer, since the last frame. The
+    /// composer of that region uploads them (`MURMURE-132`, `MURMURE-856`).
+    pub take_files: Rc<dyn Fn(Region) -> Vec<PickedFile>>,
     /// Take what a press on a control of the composer asked of the region:
     /// a mention or a send (`MURMURE-792`, `MURMURE-793`).
     pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,
@@ -809,19 +810,18 @@ impl MurmureView {
     }
 
     /// Ask the Logic thread to upload each file the page took for this
-    /// region's draft. A thread's draft takes none (`MURMURE-128`).
+    /// region's draft: the channel's, or the thread's (`MURMURE-856`). Each
+    /// one goes under the channel's `meta`, so a reply's file is sealed as a
+    /// message's is (`MURMURE-128`).
     fn upload_files(&mut self) {
-        if self.region != Region::Channel {
-            return;
-        }
-        let files = (self.reads.take_files)();
-        let Some(DraftOf::Channel(channel_id)) = self.writes_in() else {
+        let files = (self.reads.take_files)(self.region);
+        let Some(of) = self.writes_in() else {
             return;
         };
+        let channel_id = of.channel();
         for file in files {
             let id = ambre_bus::next_request();
             let (media_type, size) = (file.media_type(), file.data.len());
-            let of = DraftOf::Channel(channel_id);
             if !self
                 .composer
                 .uploads_mut()
@@ -2352,8 +2352,9 @@ mod tests {
         asked_emoji: Rc<RefCell<Vec<Region>>>,
         /// The emoji the picker picked, for the region it names.
         emoji: Rc<RefCell<Option<(Region, ambre_bus::Emoji)>>>,
-        /// The files dropped on the canvas, for the view to take.
-        dropped: Rc<RefCell<Vec<PickedFile>>>,
+        /// The files dropped on the canvas or picked by an attach, each for
+        /// the region it names, for the view to take.
+        dropped: Rc<RefCell<Vec<(Region, PickedFile)>>>,
         /// Each file the view opened or saved, and its bytes, oldest first.
         saved: Rc<RefCell<Vec<Saved>>>,
         /// Each warning the view gave the user, oldest first.
@@ -2517,7 +2518,13 @@ mod tests {
                     None
                 }
             }),
-            take_files: Rc::new(move || std::mem::take(&mut *taken.borrow_mut())),
+            take_files: Rc::new(move |region| {
+                let (mine, others) = std::mem::take(&mut *taken.borrow_mut())
+                    .into_iter()
+                    .partition::<Vec<_>, _>(|(of, _)| *of == region);
+                *taken.borrow_mut() = others;
+                mine.into_iter().map(|(_, file)| file).collect()
+            }),
             take_bar: Rc::new(move |region| {
                 let mut pressed = bar_pressed.borrow_mut();
                 if pressed.as_ref()?.0 == region {
@@ -4341,11 +4348,25 @@ mod tests {
 
     /// Drop `name` on the canvas, paint, and return the upload it asked.
     fn drop_file(page: &mut Page, channel: Id<Channel>, name: &str) -> Seq<Request> {
-        page.dropped.borrow_mut().push(PickedFile {
-            name: name.to_owned(),
-            media_type: MediaType::new(String::new()),
-            data: vec![7; 3].into(),
-        });
+        hand_file(page, Region::Channel, channel, name)
+    }
+
+    /// Hand `name` to the composer of `region`, as a drop or an attach does,
+    /// paint the page's view, and return the upload it asked.
+    fn hand_file(
+        page: &mut Page,
+        region: Region,
+        channel: Id<Channel>,
+        name: &str,
+    ) -> Seq<Request> {
+        page.dropped.borrow_mut().push((
+            region,
+            PickedFile {
+                name: name.to_owned(),
+                media_type: MediaType::new(String::new()),
+                data: vec![7; 3].into(),
+            },
+        ));
         frame_with_fonts(&mut page.view);
         let mut uploads = Vec::new();
         while let Ok(command) = page.commands.try_recv() {
@@ -6107,6 +6128,7 @@ mod tests {
                 MurmureCommand::Reply {
                     root,
                     draft,
+                    attachments: _,
                     also_in_channel,
                     now,
                     confirmed,
@@ -6573,9 +6595,9 @@ mod tests {
         (runs, caps)
     }
 
-    /// In a region as narrow as the docked thread, the words of the box
-    /// take two lines so the chord keeps its room. A region too narrow for
-    /// two lines drops the chord (`MURMURE-853`).
+    /// In a region 359 pixels wide, the words of the box take two lines. So
+    /// the chord keeps its room past attach, emoji, mention and send. A
+    /// region too narrow for two lines drops the chord (`MURMURE-853`).
     #[test]
     fn the_box_wraps_its_words_before_it_drops_its_chord() {
         let channel = Id::<Channel>::mint();
@@ -6583,7 +6605,7 @@ mod tests {
         let words = "Also send to #design".chars().count();
         let chord = crate::ui::composer::ALSO_CHORD.to_string().chars().count();
         page.view.resize(ambre_core::Size::new(
-            ambre_core::Px::new(329),
+            ambre_core::Px::new(359),
             ambre_core::Px::new(400),
         ));
         page.view.set_width(WindowWidth::Narrow);
@@ -6604,7 +6626,7 @@ mod tests {
         );
 
         page.view.resize(ambre_core::Size::new(
-            ambre_core::Px::new(280),
+            ambre_core::Px::new(310),
             ambre_core::Px::new(400),
         ));
         let (_, caps) = box_row(&mut page, 400.0);
@@ -6638,6 +6660,166 @@ mod tests {
             0,
             "no keycap below the desktop width"
         );
+    }
+
+    /// The files of each reply sent since the last call, with the copy it
+    /// asks for. A message sent to the channel fails the test.
+    fn replied_files(page: &Page) -> Vec<(Vec<Attachment>, ReplyEcho)> {
+        std::iter::from_fn(|| page.commands.try_recv().ok())
+            .filter_map(|command| match command {
+                LogicCommand::Channel {
+                    command:
+                        MurmureCommand::Reply {
+                            attachments,
+                            also_in_channel,
+                            ..
+                        },
+                    ..
+                } => Some((attachments, also_in_channel)),
+                LogicCommand::Channel {
+                    command: MurmureCommand::SendMessage { .. },
+                    ..
+                } => panic!("a message in the channel"),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// `MURMURE-856`, `MURMURE-857`, `MURMURE-858`: a file handed to the
+    /// thread's composer uploads for the thread's draft alone, and the
+    /// channel's region takes none of it. The reply waits for the upload,
+    /// then carries the file, and the box asks for the copy that carries it.
+    #[test]
+    fn a_file_handed_to_the_thread_uploads_and_its_reply_carries_it() {
+        let channel = Id::<Channel>::mint();
+        let (mut page, mut channel_view, _root, _) = threaded(channel);
+        while page.commands.try_recv().is_ok() {}
+        page.dropped.borrow_mut().push((
+            Region::Thread,
+            PickedFile {
+                name: "a.png".to_owned(),
+                media_type: MediaType::new(String::new()),
+                data: vec![7; 3].into(),
+            },
+        ));
+        frame_with_fonts(&mut channel_view);
+        assert!(
+            !std::iter::from_fn(|| page.commands.try_recv().ok()).any(|command| matches!(
+                command,
+                LogicCommand::Channel {
+                    command: MurmureCommand::UploadFile { .. },
+                    ..
+                }
+            )),
+            "the channel's region takes no file of the thread"
+        );
+        assert_eq!(
+            page.dropped.borrow().len(),
+            1,
+            "the file waits for the thread"
+        );
+        page.dropped.borrow_mut().clear();
+        let id = hand_file(&mut page, Region::Thread, channel, "a.png");
+        assert!(press_composer(&mut page));
+        assert!(type_text(&mut page, "see"));
+        assert!(alt_enter(&mut page), "the box takes the copy");
+        key(
+            &mut page,
+            Key::Enter,
+            ModifierKeys::NONE,
+            Instant::<PageLoad>::new(0.0),
+        );
+        frame_with_fonts(&mut page.view);
+        assert!(
+            replied_files(&page).is_empty(),
+            "the upload holds the reply"
+        );
+
+        let evt = RestEvent::MediaUploaded {
+            document_id: Id::<Document>::mint(),
+            content_hash: Validated::<ContentHash>::parse(HASH).expect("an address"),
+        };
+        page.events
+            .try_send(UiEvent::Rest { id: Some(id), evt })
+            .expect("room");
+        frame_with_fonts(&mut page.view);
+        assert!(
+            page.view
+                .composer()
+                .uploads()
+                .ready(DraftOf::Channel(channel))
+                .is_empty(),
+            "the channel's draft carries nothing of the thread's"
+        );
+        key(
+            &mut page,
+            Key::Enter,
+            ModifierKeys::NONE,
+            Instant::<PageLoad>::new(0.0),
+        );
+        frame_with_fonts(&mut page.view);
+        let replied = replied_files(&page);
+        let [(files, echo)] = replied.as_slice() else {
+            panic!("one reply, got {replied:?}");
+        };
+        assert_eq!(*echo, ReplyEcho::AlsoInChannel, "the copy carries them too");
+        let [file] = files.as_slice() else {
+            panic!("one file, got {files:?}");
+        };
+        assert_eq!(
+            (file.name.as_str(), file.size, file.media_ref.as_str()),
+            ("a.png", Count::<Octets>::new(3), HASH)
+        );
+    }
+
+    /// `MURMURE-860`: a reply shows its image as a message does. The thread's
+    /// region asks its preview once, and paints it.
+    #[test]
+    fn a_reply_shows_its_files_as_a_message_does() {
+        let channel = Id::<Channel>::mint();
+        let mut page = page();
+        let (me, ada) = (Id::<User>::mint(), Id::<User>::mint());
+        page.me.set(Some(me));
+        let root = message(me, Instant::<Authored>::new(0), "root");
+        let segment = Id::<Segment>::mint();
+        let messages = vec![root.clone()];
+        send(&page, channel, MurmureEvent::Messages { segment, messages });
+        let file = Attachment {
+            media_ref: Validated::<ContentHash>::parse(HASH).expect("an address"),
+            name: "a.png".to_owned(),
+            media_type: MediaType::new("image/png".to_owned()),
+            size: Count::<Octets>::new(3),
+        };
+        let mut reply = message(ada, Instant::<Authored>::new(1), "see");
+        reply.attachments = vec![file.clone()];
+        let ev = MurmureEvent::ThreadMessages {
+            root: root.id,
+            thread: Id::<Document>::mint(),
+            messages: vec![reply],
+        };
+        send(&page, channel, ev);
+        let at = MessageRef {
+            segment,
+            message: root.id,
+        };
+        page.pane.set(MurmurePane::Thread { channel, root: at });
+        let thread = page.view.region(ambre_core::Size::new(
+            ambre_core::Px::new(300),
+            ambre_core::Px::new(400),
+        ));
+        let mut channel_view = std::mem::replace(&mut page.view, thread);
+        frame_with_fonts(&mut channel_view);
+        while page.commands.try_recv().is_ok() {}
+        frame_with_fonts(&mut page.view);
+        assert_eq!(pictures_asked(&page), 1, "the reply's preview");
+        assert!(
+            page.view
+                .last_painted()
+                .is_some_and(|painted| painted.pictures.contains(&file.media_ref)),
+            "the thread paints it"
+        );
+        frame_with_fonts(&mut page.view);
+        assert_eq!(pictures_asked(&page), 0, "asked once");
     }
 
     /// Alt+Enter in a channel's composer sends, as Enter does, since a

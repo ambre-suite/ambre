@@ -6,7 +6,9 @@
 //! (`MURMURE-107`), the one field of it another member may write
 //! (`MURMURE-255`).
 
-use crate::message::{Deletion, MessageDraft, MessageView, MurmureEvent, ReplyEcho, ThreadHead};
+use crate::message::{
+    Attachment, Deletion, MessageDraft, MessageView, MurmureEvent, ReplyEcho, ThreadHead,
+};
 use ambre_bus::{Authored, Instant};
 use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
 use ambre_core::{DeltaBytes, Payload, PeerEntryBytes};
@@ -612,6 +614,21 @@ impl ChannelState {
         })
     }
 
+    /// The replies of the held thread of `root`, `None` for a thread the
+    /// channel does not hold.
+    pub(super) fn replies_of(&self, root: Id<Message>) -> Option<Vec<MessageView>> {
+        let thread = self.threads.get(&root)?;
+        Some(read_messages(&thread.held.doc, self.channel_id))
+    }
+
+    /// The replies of every held thread, in no order.
+    pub(super) fn held_replies(&self) -> Vec<MessageView> {
+        self.threads
+            .values()
+            .flat_map(|thread| read_messages(&thread.held.doc, self.channel_id))
+            .collect()
+    }
+
     /// What a reaction delta in the thread of `root` produced: the delta,
     /// its summary of kind reaction, and the replies for the view
     /// (`MURMURE-485`).
@@ -667,16 +684,35 @@ impl ChannelState {
     /// thread (`MURMURE-109`).
     ///
     /// # Errors
-    /// [`MurmureError::BadMention`] for a mention past the draft,
-    /// [`MurmureError::BadStyle`] for a style it refuses, and
-    /// [`MurmureError::NoThread`] before the channel holds the thread.
-    /// [`MurmureError::NoSession`] before the PeerID of the thread, or of
-    /// the active segment for a copy, landed. [`MurmureError::Crdt`] when
-    /// Loro refuses a write or the export.
+    /// Every refusal of [`ChannelState::reply_attached`].
     pub fn reply(
         &mut self,
         root: Id<Message>,
         draft: &MessageDraft,
+        author: Id<User>,
+        now: Instant<Authored>,
+        echo: ReplyEcho,
+    ) -> Result<Replied, MurmureError> {
+        self.reply_attached(root, draft, &[], author, now, echo)
+    }
+
+    /// [`ChannelState::reply`], the reply carrying `attachments` by their
+    /// addresses alone, as a message does (`MURMURE-857`, `MURMURE-134`).
+    /// A copy to the channel carries the same files (`MURMURE-858`).
+    ///
+    /// # Errors
+    /// [`MurmureError::BadMention`] for a mention past the draft, and
+    /// [`MurmureError::BadStyle`] for a style it refuses.
+    /// [`MurmureError::BadAttachment`] for a file with a blank name, and
+    /// [`MurmureError::NoThread`] before the channel holds the thread.
+    /// [`MurmureError::NoSession`] before the PeerID of the thread, or of
+    /// the active segment for a copy, landed. [`MurmureError::Crdt`] when
+    /// Loro refuses a write or the export.
+    pub fn reply_attached(
+        &mut self,
+        root: Id<Message>,
+        draft: &MessageDraft,
+        attachments: &[Attachment],
         author: Id<User>,
         now: Instant<Authored>,
         echo: ReplyEcho,
@@ -686,6 +722,9 @@ impl ChannelState {
         }
         if !style::fits(&draft.styles, &draft.text) {
             return Err(MurmureError::BadStyle);
+        }
+        if !crate::logic::attachment::fits(attachments) {
+            return Err(MurmureError::BadAttachment);
         }
         // Checked before the first write, so a reply never lands without
         // the copy it was sent with.
@@ -700,7 +739,8 @@ impl ChannelState {
         let segment = thread.segment;
         let document = thread.held.id;
         let (doc, session) = thread.held.session()?;
-        let (id, mentions, _) = super::write_message(doc, draft, &[], author, now, channel, None)?;
+        let (id, mentions, _) =
+            super::write_message(doc, draft, attachments, author, now, channel, None)?;
         let delta = session.export_json(doc)?;
         let event = self
             .thread_view(document)
@@ -713,7 +753,7 @@ impl ChannelState {
             event,
         };
         let copy = if echo == ReplyEcho::AlsoInChannel {
-            Some(self.send_from(draft, &[], author, now, Some((document, id)))?)
+            Some(self.send_from(draft, attachments, author, now, Some((document, id)))?)
         } else {
             None
         };

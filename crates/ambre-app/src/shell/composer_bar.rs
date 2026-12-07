@@ -17,10 +17,13 @@ use leptos::wasm_bindgen::JsCast;
 
 /// Attach, emoji and mention, then send at the right end, over the foot of
 /// the frame of the composer of `region`. They show while the pane shows
-/// that region. Attach opens the file picker of the browser, emoji the emoji
-/// picker. Mention and send reach the region through the relay. None of the
-/// first three sends the draft. A thread lays no attach: a reply carries no
-/// file (the Murmure composer spec, the box of a thread).
+/// that region. A thread lays the same four, past its box (the Murmure
+/// composer spec, the box of a thread).
+///
+/// Attach opens the file picker of the browser, and each file picked
+/// reaches that region alone. Emoji opens the emoji picker. Mention and send
+/// reach the region through the relay. None of the first three sends the
+/// draft.
 #[component]
 pub(super) fn ComposerBar(
     /// The pane, the emoji picker and the region's presses.
@@ -36,7 +39,6 @@ pub(super) fn ComposerBar(
         }
         Region::Thread => matches!(relay.pane.get(), ambre_murmure::MurmurePane::Thread { .. }),
     };
-    let attaches = region == Region::Channel;
     let input = NodeRef::<leptos::html::Input>::new();
     // Each file picked joins the draft as a dropped one does, then the field
     // forgets it, so the same file can be picked again.
@@ -49,7 +51,7 @@ pub(super) fn ComposerBar(
         };
         if let Some(files) = el.files() {
             for file in (0..files.length()).filter_map(|i| files.get(i)) {
-                crate::platform::hand_file(relay, file);
+                crate::platform::hand_file(relay, region, file);
             }
         }
         el.set_value("");
@@ -66,7 +68,6 @@ pub(super) fn ComposerBar(
                 Region::Channel => "channel",
                 Region::Thread => "thread",
             }>
-                <Show when=move || attaches>
                 <input
                     node_ref=input
                     class="murmure-composer-files"
@@ -84,7 +85,6 @@ pub(super) fn ComposerBar(
                     class="murmure-composer-attach"
                     on_press=Callback::new(attach)
                 />
-                </Show>
                 <IconButton
                     icon=icondata::LuSmile
                     label=label(ambre_chrome::commands::tr!("Insert an emoji", "Ins\u{e9}rer un \u{e9}moji"))

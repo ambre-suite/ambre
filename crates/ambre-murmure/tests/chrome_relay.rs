@@ -266,8 +266,11 @@ fn a_channel_that_cannot_open_is_told_and_opens_anew() {
 
 /// The files dropped on the channel's canvas wait in the relay, in the order
 /// they landed, until the channel's region takes them once (`MURMURE-132`).
+/// A file picked for the thread waits for the thread's region alone
+/// (`MURMURE-856`).
 #[wasm_bindgen_test]
 fn dropped_files_wait_for_the_region_and_are_taken_once() {
+    use ambre_murmure::Region;
     let owner = Owner::new();
     owner.set();
     let relay = MurmureRelay::new();
@@ -276,11 +279,22 @@ fn dropped_files_wait_for_the_region_and_are_taken_once() {
         media_type: ambre_core::MediaType::from("image/png"),
         data: vec![1].into(),
     };
-    relay.drop_file(file("a.png"));
-    relay.drop_file(file("b.png"));
-    let names: Vec<String> = relay.take_files().into_iter().map(|f| f.name).collect();
+    relay.drop_file(Region::Channel, file("a.png"));
+    relay.drop_file(Region::Thread, file("t.png"));
+    relay.drop_file(Region::Channel, file("b.png"));
+    let names: Vec<String> = relay
+        .take_files(Region::Channel)
+        .into_iter()
+        .map(|f| f.name)
+        .collect();
     assert_eq!(names, ["a.png", "b.png"]);
-    assert!(relay.take_files().is_empty(), "taken once");
+    assert!(relay.take_files(Region::Channel).is_empty(), "taken once");
+    let names: Vec<String> = relay
+        .take_files(Region::Thread)
+        .into_iter()
+        .map(|f| f.name)
+        .collect();
+    assert_eq!(names, ["t.png"], "the thread's waited for it");
 }
 
 /// A space that could not open is told, and the next listing naming it
