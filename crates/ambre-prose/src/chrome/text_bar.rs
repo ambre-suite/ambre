@@ -108,7 +108,7 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
             };
             let open_sheet = move |()| {
                 hide_keyboard();
-                signals.sheet.set(PhoneSheet::Open);
+                signals.sheet.set(PhoneSheet::Selection);
                 ambre_chrome::show_panel();
             };
             view! {

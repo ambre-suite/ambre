@@ -776,7 +776,7 @@ async fn aa_opens_the_sheet_and_hides_the_keyboard() {
     assert!(holds_focus(&pipe));
     text_bar_buttons(&root)[5].click();
     leptos::task::tick().await;
-    assert_eq!(signals.sheet.get_untracked(), PhoneSheet::Open);
+    assert_eq!(signals.sheet.get_untracked(), PhoneSheet::Selection);
     assert!(!holds_focus(&pipe), "the keyboard hides");
     assert!(
         text_bar_buttons(&root).is_empty(),

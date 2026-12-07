@@ -111,8 +111,11 @@ pub enum PhoneSheet {
     /// No request opened the sheet, or its close button hid it.
     #[default]
     Closed,
-    /// A request opened the sheet.
-    Open,
+    /// The sheet of the document: the properties button or a page command
+    /// opened it.
+    Document,
+    /// The sheet of the selection: Show all or a format button opened it.
+    Selection,
 }
 
 impl PhoneSheet {
@@ -120,7 +123,8 @@ impl PhoneSheet {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Closed => "closed",
-            Self::Open => "open",
+            Self::Document => "document",
+            Self::Selection => "selection",
         }
     }
 }
@@ -351,7 +355,13 @@ pub fn ContextPanel(
     let shows = window_event_listener_untyped(SHOW_EVENT, move |_| {
         fold.set(Fold::Open);
         if let Some(sheet) = sheet {
-            sheet.set(PhoneSheet::Open);
+            // A request keeps the sheet a format button chose, and opens a
+            // closed sheet on the document.
+            sheet.update(|s| {
+                if *s == PhoneSheet::Closed {
+                    *s = PhoneSheet::Document;
+                }
+            });
         }
     });
     on_cleanup(move || shows.remove());
@@ -420,7 +430,7 @@ pub fn ContextPanel(
     };
 
     // A held sheet rises over a scrim, which closes it (`CHROME-476`).
-    let sheet_scrim = sheet.map(crate::phone::scrim);
+    let sheet_scrim = sheet.map(crate::phone::panel_scrim);
     view! {
         {sheet_scrim}
         <aside

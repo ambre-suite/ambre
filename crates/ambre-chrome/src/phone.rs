@@ -11,6 +11,7 @@
 // ============================================================================
 
 use ambre_commands::{Command, Reach, TitleWords};
+use ambre_core::Flag as _;
 use ambre_core::{Commands, Scale, ScalesTo, StaticKey, View};
 use leptos::prelude::*;
 
@@ -42,15 +43,24 @@ fn grab(on_press: Option<Callback<()>>) -> impl IntoView {
     }
 }
 
-/// The scrim under a phone sheet. A press closes the sheet (`CHROME-476`).
-pub(crate) fn scrim(sheet: RwSignal<PhoneSheet>) -> impl IntoView {
+/// The scrim under a phone sheet, which shows while `open` reads open. A
+/// press runs `close` (`CHROME-476`).
+fn scrim(open: Signal<crate::Openness>, close: Callback<()>) -> impl IntoView {
     view! {
         <div
             class="ambre-sheet-scrim"
-            data-sheet=move || sheet.get().as_str()
-            on:click=move |_| sheet.set(PhoneSheet::Closed)
+            data-open=move || open.get().aria()
+            on:click=move |_| close.run(())
         ></div>
     }
+}
+
+/// The scrim under the sheet of the context panel. A press closes the sheet.
+pub(crate) fn panel_scrim(sheet: RwSignal<PhoneSheet>) -> impl IntoView {
+    scrim(
+        Signal::derive(move || crate::Openness::from_bool(sheet.get() != PhoneSheet::Closed)),
+        Callback::new(move |()| sheet.set(PhoneSheet::Closed)),
+    )
 }
 
 /// The grab bar of the sheet of the context panel, which a phone alone shows.
@@ -80,13 +90,14 @@ pub fn PhoneInsert(
     #[prop(optional_no_strip)]
     pinch: Option<ViewFn>,
 ) -> impl IntoView {
-    let sheet = RwSignal::new(PhoneSheet::Closed);
+    let sheet = RwSignal::new(crate::Openness::Closed);
     let hidden = move || {
         (focus.get() == Selection::Held
-            || panel.get() == PhoneSheet::Open
-            || sheet.get() == PhoneSheet::Open)
+            || panel.get() != PhoneSheet::Closed
+            || sheet.get() == crate::Openness::Open)
             .then_some("none")
     };
+    let close = Callback::new(move |()| sheet.set(crate::Openness::Closed));
     let tiles = crate::creation_entries(table)
         .into_iter()
         .map(|command| {
@@ -96,7 +107,7 @@ pub fn PhoneInsert(
                     class="ambre-insert-tile"
                     data-reach=Reach::Command(id).marker()
                     on:click=move |_| {
-                        sheet.set(PhoneSheet::Closed);
+                        close.run(());
                         run.run(id);
                     }
                 >
@@ -113,16 +124,16 @@ pub fn PhoneInsert(
             label=title
             class="ambre-fab"
             look=crate::IconLook::Ghost
-            on_press=Callback::new(move |()| sheet.set(PhoneSheet::Open))
+            on_press=Callback::new(move |()| sheet.set(crate::Openness::Open))
             {..}
             style:display=hidden
         />
         {pinch.map(|pinch| view! { <span class="ambre-pinch" style:display=hidden>{pinch.run()}</span> })}
-        {scrim(sheet)}
+        {scrim(sheet.into(), close)}
         <section
             class="ambre-phone-sheet ambre-insert-sheet"
             aria-label=title
-            data-sheet=move || sheet.get().as_str()
+            data-open=move || sheet.get().aria()
         >
             {grab(None)}
             <header class="ambre-phone-sheet-head">
@@ -132,7 +143,7 @@ pub fn PhoneInsert(
                     label=ambre_commands::tr!("Close", "Fermer")
                     class="ambre-phone-sheet-close"
                     look=crate::IconLook::Ghost
-                    on_press=Callback::new(move |()| sheet.set(PhoneSheet::Closed))
+                    on_press=close
                 />
             </header>
             <div class="ambre-insert-grid">{tiles}</div>
@@ -174,9 +185,9 @@ pub fn QuickSheet(
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
 ) -> impl IntoView {
-    let show_all = Callback::new(move |()| panel.set(PhoneSheet::Open));
+    let show_all = Callback::new(move |()| panel.set(PhoneSheet::Selection));
     let hidden = move || {
-        (focus.get() == Selection::Empty || panel.get() == PhoneSheet::Open).then_some("none")
+        (focus.get() == Selection::Empty || panel.get() != PhoneSheet::Closed).then_some("none")
     };
     view! {
         <section

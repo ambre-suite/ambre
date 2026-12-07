@@ -16,7 +16,7 @@ pub(super) const STYLES: &str = include_str!("../../styles.css");
 pub(super) const TOKENS: &str = include_str!("../../../ambre-canvas/src/theme.css");
 
 /// The frame's height.
-const HEIGHT: f64 = 300.0;
+pub(super) const HEIGHT: f64 = 300.0;
 
 /// A frame of `width` pixels under the shell stylesheet, its body at the
 /// height of the page.
@@ -132,7 +132,7 @@ async fn a_prose_phone_holds_the_panel_back_until_asked() {
             );
             ambre_chrome::show_panel();
             leptos::task::tick().await;
-            assert_eq!(sheet.get_untracked(), PhoneSheet::Open);
+            assert_eq!(sheet.get_untracked(), PhoneSheet::Document);
             assert!(
                 laid_out(&frame, &inner, ".ambre-ctx-panel"),
                 "a request opens the sheet"

@@ -13,6 +13,11 @@
    properties. Only layout constants specific to the shell live here. */
 :root {
     --header-h: 48px;
+    /* The heights of the held sheet of the context panel on a phone, as
+       shares of the content under the header that the mockup draws: 58 % for
+       the document, 62 % for the selection (`CHROME-167`). */
+    --sheet-document-h: calc((100dvh - var(--header-h)) * 0.58);
+    --sheet-selection-h: calc((100dvh - var(--header-h)) * 0.62);
     /* The one family of the chrome. The page loads no web face for the chrome,
        so the stack names the platform's interface face alone. */
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1086,7 +1091,7 @@ body {
     /* Centre horizontally on the anchor, sit above the selection's top edge with
        a 36px gap. `left`/`top` are the selection's top-edge midpoint. */
     transform: translate(-50%, calc(-100% - 36px));
-    display: flex;
+    display: none;
     flex-direction: row;
     align-items: center;
     gap: var(--space-1);
@@ -1095,6 +1100,22 @@ body {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-mid);
+}
+
+/* A phone shows no floating context bar: the quick sheet carries its
+   entries (`CHROME-477`). The narrow layout is the base. */
+.ambre-range-bar {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-selbar {
+        display: flex;
+    }
+
+    .ambre-range-bar {
+        display: contents;
+    }
 }
 
 /* The opacity slider inside the ARGB colour popover (Toile fill / stroke). */
@@ -4427,6 +4448,18 @@ body {
         justify-content: center;
         padding: var(--space-2) var(--space-3);
     }
+    /* A held sheet takes the height the mockup draws for its state
+       (`CHROME-167`). */
+    .ambre-body > .ambre-ctx-panel[data-sheet="document"] {
+        height: var(--sheet-document-h);
+        max-height: none;
+    }
+
+    .ambre-body > .ambre-ctx-panel[data-sheet="selection"] {
+        height: var(--sheet-selection-h);
+        max-height: none;
+    }
+
     /* The close button of a held sheet takes the place of the collapse
        button (`CHROME-460`). */
     .ambre-ctx-panel[data-sheet] .ambre-ctx-sheet-close {
@@ -4519,7 +4552,7 @@ body {
     }
 
     /* The scrim leaves the header bare, as the mockup's does (`CHROME-476`). */
-    .ambre-sheet-scrim[data-sheet="open"] {
+    .ambre-sheet-scrim[data-open="true"] {
         display: block;
         position: fixed;
         inset: var(--header-h) 0 0;
@@ -4537,7 +4570,7 @@ body {
         background: var(--border-strong);
     }
 
-    .ambre-insert-sheet[data-sheet="open"],
+    .ambre-insert-sheet[data-open="true"],
     .ambre-quick-sheet {
         display: flex;
         flex-direction: column;

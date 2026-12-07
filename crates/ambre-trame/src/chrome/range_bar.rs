@@ -86,7 +86,13 @@ pub fn RangeBar(
             merge.into_any(),
             command(registry::SORT_RANGE_ASC, None).into_any(),
         ];
-        Some(view! { <FormatBar anchor=at>{controls}</FormatBar> })
+        // The wrapper lets a phone hide the bar: the quick sheet carries its
+        // entries there (`CHROME-477`).
+        Some(view! {
+            <div class="ambre-range-bar">
+                <FormatBar anchor=at>{controls}</FormatBar>
+            </div>
+        })
     }
 }
 
