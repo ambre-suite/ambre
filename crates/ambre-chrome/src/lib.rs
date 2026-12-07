@@ -117,7 +117,7 @@ pub use menu::{
 };
 pub use options_dialog::OptionsDialog;
 pub use palette::{
-    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, filter as filter_commands,
+    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, ShellRow, filter as filter_commands,
     matches as command_matches, rows as palette_rows,
 };
 pub use passphrase::{

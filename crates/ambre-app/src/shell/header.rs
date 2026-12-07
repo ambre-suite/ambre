@@ -78,7 +78,7 @@ const PRINT_CHORD: KeyBinding = KeyBinding::primary(KeyChar::P);
 const RENAME_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F2));
 const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
 /// The chord the mockup shows beside Settings (`CHROME-314`).
-pub(crate) const SETTINGS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new(','));
+pub(crate) use ambre_chrome::commands::shared::SETTINGS_CHORD;
 
 /// The words of `words` in the interface language.
 fn said(words: &TitleWords) -> impl IntoView + use<> {
