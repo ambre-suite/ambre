@@ -1264,6 +1264,7 @@ ambre-draw | src/lib.rs | crate | ImageKey::new(value) | param | u64	newtype-inn
 ambre-draw | src/text.rs | crate::text | BundledFamily::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
 ambre-draw | src/text.rs | crate::text | LazyFont::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
 ambre-draw | src/text.rs | crate::text | LazyFont::for_char(c) | param | char	generic	generic parser/reader/formatter over text
+ambre-draw | src/text.rs | crate::text | LazyFont::is_held() | ret | bool	generic	predicate result
 ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u32	generic	the 29 bits that name a lazy face, the mask every set of them lies in
 ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u32	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
 ambre-draw | src/text.rs | crate::text | LazyScripts::of_text(text) | param | &str	generic	generic parser/reader/formatter over text
