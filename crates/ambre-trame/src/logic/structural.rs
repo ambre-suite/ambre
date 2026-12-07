@@ -495,6 +495,14 @@ impl TrameState {
         }])
     }
 
+    /// The used range of the active sheet, for Fit to window of the grid
+    /// (`CHROME-278`). A read-only query: no CRDT delta.
+    pub(super) fn used_range_query(&self) -> TrameOutcome {
+        TrameOutcome::display_only(vec![TrameEvent::UsedRange {
+            range: self.index.used_range(),
+        }])
+    }
+
     /// Single-column shared sort resolved against the tracked selection rectangle
     /// (`trame-sort`). Sorts on the range's first column with no header row,
     /// exactly the parameterless context-menu intent. Whole rows are permuted, so

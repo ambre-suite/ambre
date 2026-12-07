@@ -8,7 +8,7 @@
 use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget, Toasts};
 use ambre_toile::chrome::{FindPanelState, ToileDialogs, ToileHandler};
 use ambre_toile::ui::Tool;
-use ambre_toile::ui::menu_bar::ZOOM_FIT;
+use ambre_toile::ui::menu_bar::{ZOOM_FIT, ZOOM_TO_SELECTION};
 use leptos::prelude::*;
 use wasm_bindgen_test::*;
 
@@ -38,6 +38,23 @@ fn the_fit_chord_runs_on_the_board_and_yields_to_a_text_field() {
     let h = handler();
     assert!(matches!(
         h.on_key(ZOOM_FIT, KeyTarget::TextField),
+        KeyRoute::Yield
+    ));
+    assert_eq!(h.menu_cmd.get_untracked(), None);
+}
+
+/// `CHROME-279`: on the board, `Shift+2` takes the path of the row of the
+/// zoom to the selection, which the view resolves next frame. Typed into a
+/// text field, the chord is a character, so the handler yields the key.
+#[wasm_bindgen_test]
+fn the_zoom_to_selection_chord_runs_on_the_board_and_yields_to_a_text_field() {
+    let h = handler();
+    let route = h.on_key(ZOOM_TO_SELECTION, KeyTarget::Canvas);
+    assert!(matches!(route, KeyRoute::Run(ref a) if a.is_empty()));
+    assert_eq!(h.menu_cmd.get_untracked(), Some(ZOOM_TO_SELECTION));
+    let h = handler();
+    assert!(matches!(
+        h.on_key(ZOOM_TO_SELECTION, KeyTarget::TextField),
         KeyRoute::Yield
     ));
     assert_eq!(h.menu_cmd.get_untracked(), None);

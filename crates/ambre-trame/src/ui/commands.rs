@@ -123,6 +123,8 @@ commands! {
     FREEZE_ROWS = StaticKey::<Commands>::new("trame.view.freeze_rows"), "Freeze up to this row", "Figer jusqu'\u{e0} cette ligne", None, &[], VIEW, ContextPanel;
     FREEZE_COLS = StaticKey::<Commands>::new("trame.view.freeze_cols"), "Freeze up to this column", "Figer jusqu'\u{e0} cette colonne", None, &[], VIEW, ContextPanel;
     UNFREEZE = StaticKey::<Commands>::new("trame.view.unfreeze"), "Unfreeze rows and columns", "Lib\u{e9}rer les lignes et les colonnes", None, &[], VIEW, ContextPanel;
+    // `Shift+1` types `!` into a cell, so the board alone takes it (`CHROME-388`).
+    FIT_WINDOW = StaticKey::<Commands>::new("trame.view.fit_window"), "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", None, shared::FIT_CHORDS, VIEW, StatusBar;
     ZOOM_TO_SELECTION = StaticKey::<Commands>::new("trame.view.zoom_to_selection"), "Zoom to selection", "Zoomer sur la s\u{e9}lection", None, &[], VIEW, StatusBar;
     PALETTE = StaticKey::<Commands>::new("trame.palette.open"), "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
     INSERT_FUNCTION = StaticKey::<Commands>::new("trame.insert.function"), "Insert a function", "Ins\u{e9}rer une fonction", Some(StaticKey::<Icons>::new("function-variant")), &[], INSERT, CreationBar;
@@ -411,6 +413,9 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         FREEZE_ROWS => TrameCommand::Freeze(FreezeIntent::RowsThroughActive),
         FREEZE_COLS => TrameCommand::Freeze(FreezeIntent::ColsThroughActive),
         UNFREEZE => TrameCommand::Freeze(FreezeIntent::Clear),
+        // Only the Logic thread knows the used range, and the grid frames
+        // its reply (`CHROME-278`).
+        FIT_WINDOW => TrameCommand::RequestUsedRange,
         // Parameterless: the Logic thread serializes the active sheet itself.
         EXPORT_CSV => TrameCommand::export(crate::message::TrameExport::Csv {
             sheet_id: None,
@@ -870,6 +875,37 @@ mod tests {
         let cell = context_layout(CtxScope::Cell, SheetFilter::Filtered);
         assert!(cell.contains(&MenuRow::Command(CLEAR_FILTER)));
         assert!(!cell.contains(&MenuRow::Command(FILTER_COLUMN)));
+    }
+
+    /// `CHROME-388`: Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0`,
+    /// the palette shows the first, and the row asks the Logic thread for
+    /// the used range (`CHROME-278`). `Ctrl+0` stays the reset to one.
+    #[test]
+    fn fit_to_window_answers_ctrl_alt_0_and_ctrl_shift_0() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let fit = shared::FIT_CHORD;
+        assert_eq!(keymap.resolve(fit), Some(FIT_WINDOW));
+        assert_eq!(keymap.resolve(shared::FIT_SHIFT_CHORD), Some(FIT_WINDOW));
+        assert_eq!(keymap.resolve(KeyBinding::primary(KeyChar::new('0'))), None);
+        let row = ambre_commands::find(COMMANDS, FIT_WINDOW).map(Command::chord);
+        assert_eq!(row, Some(Some(fit)));
+        assert!(matches!(
+            command_to_app(FIT_WINDOW),
+            Some(TrameCommand::RequestUsedRange)
+        ));
+    }
+
+    /// `CHROME-279`: `Shift+1` and `Shift+2` stay characters a cell takes,
+    /// and the zoom to the selection declares no chord.
+    #[test]
+    fn shift_1_and_shift_2_stay_characters_of_the_grid() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        for digit in ['1', '2'] {
+            let chord = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new(digit)));
+            assert_eq!(keymap.resolve(chord), None, "{digit}");
+        }
+        let row = ambre_commands::find(COMMANDS, ZOOM_TO_SELECTION).map(Command::chord);
+        assert_eq!(row, Some(None));
     }
 
     /// `DOCFILE-009`: the surface that offers the export says the file carries

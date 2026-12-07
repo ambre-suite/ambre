@@ -155,8 +155,22 @@ impl TrameUiState {
     /// of the strips `clear` takes of the canvas (`ZOOM-011`). Returns `true`
     /// when the view moved.
     pub fn zoom_to_selection(&mut self, clear: Clearance) -> bool {
-        let rect = self.selection.bounds();
-        let kind = self.selection.kind;
+        self.frame_cells(self.selection.bounds(), self.selection.kind, clear)
+    }
+
+    /// Zoom so the used range shows whole from the first cell, through the one
+    /// engine (`CHROME-278`, `ZOOM-007`). The factor is clamped to the grid's
+    /// range. The selection stays as it was (`ZOOM-010`), and the cells land
+    /// clear of the strips `clear` takes of the canvas (`ZOOM-011`). Returns
+    /// `true` when the view moved.
+    pub fn fit_to_window(&mut self, used: CellRect, clear: Clearance) -> bool {
+        let from_origin = CellRect::spanning(CellPos::ORIGIN, used.bottom_right);
+        self.frame_cells(from_origin, SelKind::Cells, clear)
+    }
+
+    /// Zoom so `rect` shows whole, its top-left cell at the top-left of the
+    /// cells. A band of `kind` frames its own axis alone.
+    fn frame_cells(&mut self, rect: CellRect, kind: SelKind, clear: Clearance) -> bool {
         let zoom = self.zoom.get();
         // Past what the floor shows, the sum only proves the floor governs.
         let floor = Self::ZOOM_RANGE.floor().get();

@@ -413,6 +413,75 @@ fn the_zoom_chip_closes_the_status_bar() {
     container.remove();
 }
 
+/// `CHROME-278`: the zoom menu of the grid ends on Fit to window, its chord
+/// named. It adds the zoom to the selection while a range is selected, and
+/// a row runs its command.
+#[wasm_bindgen_test]
+async fn the_zoom_menu_of_the_grid_offers_fit_to_window() {
+    let ran = RwSignal::new(None);
+    let stats = RwSignal::new(None);
+    let container = mount_in_container(move || {
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
+        let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
+        let locale = RwSignal::new(None);
+        view! {
+            <StatusBar
+                stats=stats
+                look=look
+                zoom=zoom
+                locale=locale
+                on_command=Callback::new(move |id| ran.set(Some(id)))
+            />
+        }
+    });
+    let chip: web_sys::HtmlElement = container
+        .query_selector(".statusbar-zoom-btn")
+        .unwrap()
+        .expect("the chip")
+        .dyn_into()
+        .unwrap();
+    let fits = |selector: &str| -> Vec<String> {
+        let menu = container.query_selector(".statusbar-zoom-menu").unwrap();
+        let Some(menu) = menu else {
+            return Vec::new();
+        };
+        let rows = menu.query_selector_all(selector).unwrap();
+        (0..rows.length())
+            .filter_map(|i| rows.item(i))
+            .filter_map(|n| n.text_content())
+            .collect()
+    };
+    chip.click();
+    settle().await;
+    assert_eq!(fits(".statusbar-zoom-fit"), ["Fit to windowCtrl+Alt+0"]);
+    let fit: web_sys::HtmlElement = container
+        .query_selector(".statusbar-zoom-fit")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    fit.click();
+    assert_eq!(ran.get_untracked(), Some(ambre_trame::chrome::FIT_WINDOW));
+    settle().await;
+    stats.set(Some(SelStats {
+        count: ambre_core::Count::<ambre_trame::message::Cells>::new(4),
+        numbers: None,
+    }));
+    if container
+        .query_selector(".statusbar-zoom-menu")
+        .unwrap()
+        .is_none()
+    {
+        chip.click();
+    }
+    settle().await;
+    assert_eq!(
+        fits(".statusbar-zoom-fit"),
+        ["Fit to windowCtrl+Alt+0", "Zoom to selection"]
+    );
+    container.remove();
+}
+
 /// The sheet tabs sit in the status bar, before its zoom (`CHROME-162`). A
 /// tab in the band still activates its sheet, and the add button still adds
 /// one.

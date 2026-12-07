@@ -514,6 +514,11 @@ pub enum TrameCommand {
     /// [`TrameEvent::SortRange`](super::TrameEvent::SortRange). A read-only query:
     /// no CRDT delta.
     RequestSortRange,
+    /// Resolve the used range of the active sheet, for Fit to window of the
+    /// grid (`CHROME-278`). Only the Logic thread knows the used range. Replies
+    /// with [`TrameEvent::UsedRange`](super::TrameEvent::UsedRange). A
+    /// read-only query: no CRDT delta.
+    RequestUsedRange,
     /// Every non-empty cell of grid column `col`, all rows, for a column
     /// auto-fit (`TRAME-UI-128`). The canvas caches the loaded window only. A
     /// column is measured whole or not resized. Replies with
@@ -1018,6 +1023,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestActiveColumnValues => f.write_str("RequestActiveColumnValues"),
             Self::RequestSelectionStats => f.write_str("RequestSelectionStats"),
             Self::RequestSortRange => f.write_str("RequestSortRange"),
+            Self::RequestUsedRange => f.write_str("RequestUsedRange"),
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
             Self::CopyRange => f.write_str("CopyRange"),
             Self::ApplyFilterToActiveColumn { kind } => {
@@ -1208,6 +1214,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::SortSelectionMulti { .. }
             | Self::RequestActiveColumnValues
             | Self::RequestSortRange
+            | Self::RequestUsedRange
             | Self::RequestColumnContent { .. }
             | Self::CopyRange
             | Self::ApplyFilterToActiveColumn { .. }
@@ -1305,6 +1312,7 @@ impl TrameCommand {
                 | Self::RequestActiveColumnValues
                 | Self::RequestSelectionStats
                 | Self::RequestSortRange
+                | Self::RequestUsedRange
                 | Self::RequestColumnContent { .. }
                 | Self::CopyRange
                 | Self::FindNext { .. }

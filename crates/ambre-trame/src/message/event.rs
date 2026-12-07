@@ -312,6 +312,11 @@ pub enum TrameEvent {
         c2: Pos<Col>,
     },
 
+    /// The used range of the active sheet, replying to
+    /// [`RequestUsedRange`](super::TrameCommand::RequestUsedRange). `None`
+    /// while the sheet holds no line. Fit to window frames it (`CHROME-278`).
+    UsedRange { range: Option<CellRect> },
+
     /// Every non-empty cell of grid column `col`, all rows, replying to
     /// [`RequestColumnContent`](super::TrameCommand::RequestColumnContent). The
     /// canvas measures them for an auto-fit (`TRAME-UI-128`).
@@ -638,6 +643,7 @@ impl std::fmt::Debug for TrameEvent {
             Self::UndecodableRecords => f.write_str("UndecodableRecords"),
             Self::SortComplete => f.write_str("SortComplete"),
             Self::SortRange { r1, c1, r2, c2 } => fields!("SortRange", r1, c1, r2, c2),
+            Self::UsedRange { range } => fields!("UsedRange", range),
             Self::ColumnContent { col, cells } => fields!("ColumnContent", col, cells),
             Self::FilterApplied {
                 hidden_row_count,

@@ -99,7 +99,46 @@ impl ProseUiState {
         &mut self,
         id: ambre_core::StaticKey<ambre_core::Commands>,
     ) -> Option<ZoomChange> {
-        (id == crate::commands::FIT_WINDOW).then(|| self.fit_to_window())
+        if id == crate::commands::FIT_WINDOW {
+            Some(self.fit_to_window())
+        } else if id == crate::commands::ZOOM_TO_SELECTION {
+            Some(self.zoom_to_selection())
+        } else {
+            None
+        }
+    }
+
+    /// Zoom so the selected lines fill the canvas, top to bottom, and scroll
+    /// the first of them to the top (`CHROME-278`, `ZOOM-007`). The zoom
+    /// never passes the fit of the page width, so the selected lines show
+    /// whole across. The factor is clamped to the range. The selection
+    /// stays (`ZOOM-010`). No selection, or one the layout does not carry,
+    /// moves nothing (`ZOOM-009`).
+    pub fn zoom_to_selection(&mut self) -> ZoomChange {
+        let Some((top, bottom)) = self.selection_span() else {
+            return ZoomChange::Same;
+        };
+        // The page across, less its ground, and the selected lines down: the
+        // tighter axis governs, so the lines show whole across too.
+        let ground = crate::view::column::FIT_GROUND.get() * 2.0;
+        let room = ambre_core::Vector::new(
+            Px::<View>::new(self.viewport.width.get() - ground),
+            self.viewport.height,
+        );
+        let content = ambre_core::Vector::new(self.column.page_width, bottom - top);
+        let Some(framed) = Zoom::at(ZOOM_RANGE, self.viewport.zoom).framing(content, room) else {
+            return ZoomChange::Same;
+        };
+        let zoom = framed.factor();
+        let before = (self.viewport.zoom, self.viewport.scroll_y);
+        self.viewport.zoom = zoom;
+        self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, top);
+        self.clamp_scroll();
+        if (self.viewport.zoom, self.viewport.scroll_y) == before {
+            ZoomChange::Same
+        } else {
+            ZoomChange::Moved
+        }
     }
 
     /// Show or hide the gap between two sheets (`PROSE-UI-297`). The column
@@ -390,5 +429,55 @@ mod tests {
         assert_eq!(ui.set_page_breaks(PageBreaks::Hidden), ZoomChange::Moved);
         assert_eq!(ui.set_page_breaks(PageBreaks::Hidden), ZoomChange::Same);
         assert_eq!(PageBreaks::Hidden.toggled(), PageBreaks::Shown);
+    }
+
+    /// `CHROME-278`, `ZOOM-007`, `ZOOM-010`: a zoom to the selection fits
+    /// the selected lines in the height of the canvas, inside the range. It
+    /// stays no wider than the page fits its width. The first line
+    /// lands at the top, and the selection stays. No selection moves nothing.
+    #[test]
+    fn a_zoom_to_the_selection_fits_its_lines_and_keeps_it() {
+        let (_, shaped) = crate::view::tests::laid_out(40, 20);
+        let mut ui = ProseUiState::default();
+        ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+        ui.apply_layout(shaped);
+        assert_eq!(ui.zoom_to_selection(), ZoomChange::Same, "no selection");
+        let blocks: Vec<_> = ui
+            .shaped
+            .layout
+            .blocks
+            .iter()
+            .filter(|block| !ui.shaped.blocks[&block.block_id].data().is_empty())
+            .map(|block| crate::events::block_id(block.block_id))
+            .collect();
+        for (first, last) in [(3, 3), (5, 6), (2, 12)] {
+            let (Some(&from), Some(&to)) = (blocks.get(first), blocks.get(last)) else {
+                panic!("the document holds the blocks");
+            };
+            ui.cursor = Some(crate::message::CursorPosition {
+                block_id: to,
+                offset: Pos::new(10),
+                anchor: Some((from, Pos::new(2))),
+            });
+            let _ = ui.zoom_to(Scale::<Doc, View>::ONE);
+            let selection = ui.selection();
+            let (top, bottom) = ui.selection_span().expect("the layout carries it");
+            let _ = ui.zoom_to_selection();
+            assert_eq!(ui.selection(), selection, "the selection stays");
+            let zoom = ui.viewport.zoom;
+            assert!(zoom >= ZOOM_RANGE.floor() && zoom <= ZOOM_RANGE.ceiling());
+            let fit = ui.column.fit_width(&ui.viewport).expect("a layout");
+            assert!(
+                zoom <= fit || zoom == ZOOM_RANGE.floor(),
+                "{zoom:?} over {fit:?}"
+            );
+            let tall = (bottom - top).get() * ui.viewport.scale();
+            assert!(
+                tall <= ui.viewport.height.get() + 1e-3 || zoom == ZOOM_RANGE.floor(),
+                "{tall} at {zoom:?}"
+            );
+            let scrolled = ui.column.clamp_scroll(&ui.viewport, top);
+            assert_eq!(ui.viewport.scroll_y, scrolled, "the first line at the top");
+        }
     }
 }

@@ -693,17 +693,31 @@ fn bar_prompt(
     }
 }
 
-/// The fit row of the zoom menu of the page: Fit to window, always offered
-/// (`PROSE-UI-298`).
+/// The rows of the zoom menu of the page. Fit to window is always offered
+/// (`PROSE-UI-298`). The zoom to the selection follows while text is
+/// selected (`CHROME-278`).
 #[must_use]
-pub fn zoom_foot() -> Vec<ambre_chrome::ZoomFoot> {
-    ambre_commands::find(crate::commands::COMMANDS, crate::commands::FIT_WINDOW)
-        .map(|command| ambre_chrome::ZoomFoot {
+pub fn zoom_foot(signals: ProseSignals) -> Vec<ambre_chrome::ZoomFoot> {
+    [
+        (
+            crate::commands::FIT_WINDOW,
+            Signal::stored(ambre_core::Availability::Enabled),
+        ),
+        (
+            crate::commands::ZOOM_TO_SELECTION,
+            Signal::derive(move || {
+                ambre_core::Availability::from_bool(signals.selection.with(Option::is_some))
+            }),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(id, availability)| {
+        ambre_commands::find(crate::commands::COMMANDS, id).map(|command| ambre_chrome::ZoomFoot {
             command,
-            availability: Signal::stored(ambre_core::Availability::Enabled),
+            availability,
         })
-        .into_iter()
-        .collect()
+    })
+    .collect()
 }
 
 /// The current mode of the creation bar of the page: the keyboard writes text
