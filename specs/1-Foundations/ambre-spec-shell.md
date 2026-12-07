@@ -288,6 +288,10 @@ other six documents of the DOM side.
 | `CHROME-173` | `POST` | Besides a paste over a text selection, one undo MUST take back the whole of a command that writes to the document, whichever region ran it. | this spec section 2; `ambre-spec-undo.md` | `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the board's table, through the one sink, then one undo, compares the whole document; `ambre_toile::ui::view::view_tests::a_placed_embed_keeps_the_zoom_and_is_one_undo_item`; `::a_set_link_keeps_the_zoom_and_is_one_undo_item`; `ambre_toile::logic::state::import::tests::import_is_one_undo_group`; `ambre_trame::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the Trame table; `ambre_trame::ui::view::view_tests::a_paste_keeps_the_zoom_and_is_one_undo_item`; `::a_resolved_dialog_keeps_the_zoom_and_is_one_undo_item`; `ambre_trame::logic::tests::group12::an_import_is_one_undo_item`; `ambre_trame::logic::xlsx_tests::an_edit_lands_the_import_first_and_undo_removes_it_whole` -- the workbook path, which an ODS file takes too; `ambre_prose::input_tests::each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item` -- the marks, the cut and the pastes at a caret; `ambre_prose::logic::pictures::tests::a_picture_from_a_file_is_one_undo_item`; `ambre_prose::logic::interop::tests::one_undo_takes_the_import_back`; `ambre_prose::input_tests::each_panel_write_is_one_command_over_the_selection_and_one_undo_item` -- every write of the Prose text, paragraph and default styles sections | none | verified |
 | `CHROME-184` | `POST` | One undo MUST take back the whole of a paste over a text selection, the text it replaced included. | this spec section 2; `CHROME-173`; `ambre-spec-undo.md` | `ambre_prose::input_tests::a_paste_over_a_selection_is_one_undo_item` -- one plain line, several lines, an HTML half and the application's own bytes, over a selection in one block and, save several lines, across two, then one undo compares the live blocks; `ambre_prose::logic::clipboard::tests::a_paste_over_a_selection_that_writes_nothing_leaves_the_selection` | none | verified |
 | `CHROME-345` | `POST` | In Toile, `Ctrl+]`, `Ctrl+[` and `Ctrl+Shift+L` MUST run Bring to front, Send to back and Lock on the selection, and `Enter` MUST open the text of a lone note. | this spec section 2, the Toile panel; `CHROME-337` | `ambre_toile::ui::view::view_tests::the_chords_of_the_panel_run_their_rows` | none | verified |
+| `CHROME-455` | `POST` | In Prose, `Ctrl+Shift+L`, `Ctrl+Shift+E`, `Ctrl+Shift+R` and `Ctrl+Shift+J` MUST align left, centre, align right and justify the paragraphs of the selection, or of the caret. | this spec section 2, the chords of the mockup; `CHROME-345` | `ambre_prose::commands::tests::each_alignment_chord_resolves_to_its_command`; `ambre_prose::input_tests::an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection`; `ambre_prose::tests::chrome_panel::the_alignment_chords_take_the_key_from_the_browser` -- wasm tier | none | verified |
+| `CHROME-456` | `POST` | In Prose, the keymap MUST cancel the browser default of `Ctrl+Shift+R` and `Ctrl+Shift+J` whenever the browser hands the key to the page. | this spec section 2, the chords of the mockup; `CHROME-455` | `ambre_prose::tests::chrome_panel::the_alignment_chords_take_the_key_from_the_browser` -- wasm tier, the route cancels the default over the page and in a chrome field | none | verified |
+| `CHROME-457` | `POST` | In Trame, `Alt+S`, `Alt+Shift+S`, `Ctrl+Shift+F`, `Ctrl+Shift+M` and `Shift+F11` MUST run Sort A to Z, Sort Z to A, Filter the column, Merge cells and Add a sheet. | this spec section 2, the chords of the mockup; `CHROME-345` | `ambre_trame::ui::commands::tests::the_chords_of_the_mockup_resolve_to_their_commands`; `::add_a_sheet_names_the_sheet_after_the_open_count`; `ambre_trame::tests::chrome_ui::the_chords_of_the_mockup_run_their_entries` -- wasm tier | none | verified |
+| `CHROME-458` | `FRAME` | In Trame, a text field MUST keep `Alt+S` and `Alt+Shift+S`. | this spec section 2, the chords of the mockup; `CHROME-457` | `ambre_trame::tests::chrome_ui::the_chords_of_the_mockup_run_their_entries` -- wasm tier, both chords yield in a text field | none | verified |
 | `CHROME-174` | `FRAME` | A command that writes to the document MUST NOT change the zoom. | this spec section 2; `ambre-spec-zoom.md` | `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the board's table, from a zoom off one hundred per cent; `ambre_toile::ui::view::view_tests::a_placed_embed_keeps_the_zoom_and_is_one_undo_item`; `::a_set_link_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom`; `ambre_trame::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- every writer of the Trame table; `ambre_trame::ui::view::view_tests::a_paste_keeps_the_zoom_and_is_one_undo_item`; `::a_resolved_dialog_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom`; `ambre_prose::input_tests::each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item`; `::an_import_keeps_the_zoom` | none | verified |
 
 ### 1.4 Collapse, open, dock and size the context panel
@@ -324,7 +328,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 264 `verified`, 8 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 268 `verified`, 8 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -397,6 +401,26 @@ offers a function alone, and `CHROME-181` names the three inserts it lacks.
 **A home is not the only way in.** A chord and the command palette reach a command in any
 region. The share button of the header reaches a command whose home is the Ambre menu. A reach
 never makes a second home, so a command keeps one entry in the region map.
+
+**The chords of the mockup.** `research/mockups/shared-chrome.html` gives a chord to each command
+below, and its table declares it. Prose takes the alignment chords of Google Docs (`CHROME-455`).
+Trame takes the sort, the filter, the merge and the new sheet (`CHROME-457`). Add a sheet sends the
+sheet that the `+` of the tab strip sends. Toile takes the
+stacking orders and Lock (`CHROME-345`).
+
+`Ctrl+Shift+L` is Align left in Prose and Lock in Toile: two tables may share a chord, one table
+never (`UI-THREAD-037`).
+
+| Chord | Browser default | What Ambre does |
+| :--- | :--- | :--- |
+| `Ctrl+Shift+R` | reload the page, cache bypassed | the keymap cancels the default and aligns right (`CHROME-456`) |
+| `Ctrl+Shift+J` | open a console of the developer tools | the keymap cancels the default and justifies (`CHROME-456`) |
+| `Alt+S` | types a character on some keyboards | a text field keeps it (`CHROME-458`) |
+
+A page cancels only a key the browser hands it. Chrome and Edge hand both chords to the page.
+Firefox keeps some chords of its own window and of its developer tools before the page reads them.
+On Firefox, `Ctrl+Shift+J` may open the Browser Console whatever the page does, and no page takes
+that back.
 
 **A hover is never the only way in.** A keyboard and a touch screen have no hover. A control that
 a hover reveals shows under the keyboard focus too, and always on a screen with no hover

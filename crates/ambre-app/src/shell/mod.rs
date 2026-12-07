@@ -310,6 +310,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 style: style_state,
                 anchor: anchor_pos,
                 view_cmd: trame_view_cmd,
+                sheets,
             })
         };
         let commands = CommandPath {
