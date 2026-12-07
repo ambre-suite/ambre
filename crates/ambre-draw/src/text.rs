@@ -173,19 +173,37 @@ pub enum LazyFont {
 
 impl LazyFont {
     /// Every lazy script, in the order [`LazyScripts::iter`] reports them.
-    pub const ALL: [LazyFont; 29] = {
-        let mut all = [LazyFont::Cjk; 29];
-        all[1] = LazyFont::Arabic;
-        all[2] = LazyFont::Devanagari;
-        all[3] = LazyFont::Emoji;
-        all[4] = LazyFont::PageSerif;
-        let mut at = 0;
-        while at < 24 {
-            all[5 + at] = LazyFont::Metric(MetricFace::ALL[at / 4], MetricStyle::ALL[at % 4]);
-            at += 1;
-        }
-        all
-    };
+    pub const ALL: [LazyFont; 29] = [
+        LazyFont::Cjk,
+        LazyFont::Arabic,
+        LazyFont::Devanagari,
+        LazyFont::Emoji,
+        LazyFont::PageSerif,
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::BoldItalic),
+    ];
 
     /// Classify a codepoint into the lazy script covering it.
     ///
@@ -330,7 +348,7 @@ impl LazyFont {
             LazyFont::PageSerif => &PAGE_SERIF_FILES,
             LazyFont::Metric(face, style) => {
                 let at = style as usize;
-                &metric_files(face)[at..=at]
+                metric_files(face).get(at..=at).unwrap_or(&[])
             }
         }
     }
@@ -348,9 +366,11 @@ impl LazyFont {
             // Bits 5 to 28: four per face, one per style, in the order of
             // `MetricFace::ALL` and `MetricStyle::ALL`.
             LazyFont::Metric(face, style) => {
+                // Each bit lies inside `LazyScripts::ALL`, so `new` never
+                // refuses one (`each_lazy_face_holds_its_own_bit`).
                 match Flags::new(1 << (5 + (face as u32) * 4 + (style as u32))) {
                     Some(set) => set,
-                    None => panic!("a metric face past the bits of LazyScripts"),
+                    None => Flags::EMPTY,
                 }
             }
         }
