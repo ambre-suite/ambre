@@ -69,7 +69,8 @@ other six documents of the DOM side.
 | `CHROME-369` | `OBS` | Print MUST run the first row of the Export submenu that shows a printer, the paged file of the application. | this spec section 2, the Ambre menu; `CHROME-300` | `ambre_commands::tests::print_runs_the_first_paged_row_of_export` -- the first paged row, and no Print for a menu with none; `ambre_app::shell::app_root::tests::the_file_entries_of_the_ambre_menu_reach_their_commands` -- wasm tier, Print runs the PDF export of Prose | none | verified |
 | `CHROME-370` | `OBS` | Rename MUST put the keys in the name of the open document, its whole text selected. | this spec section 2, the Ambre menu; `CHROME-263` | `ambre_app::shell::app_root::tests::the_file_entries_of_the_ambre_menu_reach_their_commands` -- wasm tier, the name holds the focus and its four letters are selected | none | verified |
 | `CHROME-371` | `OBS` | Keyboard shortcuts MUST open a list of each command of the application that a chord runs, with each chord the command answers. | this spec section 2, the Ambre menu; `CHROME-186` | `ambre_app::shell::app_root::tests::the_file_entries_of_the_ambre_menu_reach_their_commands` -- wasm tier, the dialog opens with one row per chorded command of the Prose table, and the first row shows each of its chords | none | verified |
-| `CHROME-372` | `OBS` | `Ctrl+P`, `F2` and `Ctrl+/` MUST run Print, Rename and Keyboard shortcuts, as the entries do. | this spec section 2, the Ambre menu; `CHROME-308` | not built | unbuilt -- lands with the `The shared menus of the chrome mockup, second pass` Story (`ambre-roadmap.md` MVP). The entries show the chords of the mockup, and no keymap of the shell answers them yet | unimplemented |
+| `CHROME-372` | `OBS` | `Ctrl+P`, `F2` and `Ctrl+/` MUST run Print, Rename and Keyboard shortcuts, as the entries do. | this spec section 2, the Ambre menu; `CHROME-308` | `ambre_app::shell::app_root::tests::the_chords_of_the_ambre_menu_run_their_entries` -- wasm tier, with the menu closed, each chord of a Prose page runs what its entry runs and takes the key from the browser | none | verified |
+| `CHROME-461` | `OBS` | A chord of `CHROME-372` that the content or the keymap of the application consumed first MUST run no entry of the Ambre menu. | this spec section 2, the Ambre menu; `CHROME-372` | `ambre_app::shell::app_root::tests::the_chords_of_the_ambre_menu_run_their_entries` -- wasm tier, an `F2` and a `Ctrl+P` that a listener under the window consumed leave the name unfocused and run no command | none | verified |
 | `CHROME-379` | `OBS` | Version history MUST run its command from the Ambre menu. | this spec section 2, the Ambre menu; `CHROME-305` | not built | unbuilt -- lands with the `The Ambre menu opens the version history` Story (`ambre-roadmap.md` POST-V1). No application keeps a history a user can return to, so the entry shows as unavailable (`CHROME-305`) | unimplemented |
 | `CHROME-309` | `OBS` | The avatar menu MUST list the name of the account, Settings with its chord, Theme with its value and Sign out, in that order, and no other entry. | this spec section 2, the avatar menu; `CHROME-156` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the three entries follow the name in order, and a board shows no row of a table | none | verified |
 | `CHROME-310` | `OBS` | The avatar menu MUST show the address of the account under its name. | this spec section 2, the avatar menu | `ambre_app::shell::app_root::tests::the_desktop_header_takes_the_measures_of_the_mockup` -- wasm tier, the address the member list of the open document holds for the user shows right after the name | none | verified |
@@ -327,7 +328,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 260 `verified`, 15 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 262 `verified`, 14 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -488,7 +489,9 @@ no document the browser can print. Rename edits the name that the header already
 menu adds no second field. The list of the shortcuts reads the table of the application, so it never
 disagrees with a key.
 
-The entries show the chords of the mockup, which no keymap answers yet (`CHROME-372`). An entry
+Each chord of an entry runs the entry while the menu is closed (`CHROME-372`). A key that the
+content or the keymap of the application takes first stays theirs, so `F2` on a Trame grid edits
+the cell (`CHROME-461`). An entry
 shows its chord in a key cap at every width, as the mockup draws it on a phone too (`CHROME-375`).
 
 A menu that a press of the pointer opens lights no entry, and the keys light the entry they reach

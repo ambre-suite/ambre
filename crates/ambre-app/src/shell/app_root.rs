@@ -530,6 +530,11 @@ pub(crate) fn HeaderTitle(
     // The list of the keyboard shortcuts outlives the menu that opens it
     // (`CHROME-371`).
     let shortcuts_open = RwSignal::new(ambre_chrome::Openness::Closed);
+    // The chords of Print, Rename and Keyboard shortcuts answer while the
+    // menu is closed (`CHROME-372`).
+    if let Some(menu) = file_menu {
+        super::header::listen_to_file_chords(menu, on_command, shortcuts_open);
+    }
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
     let navigate = leptos_router::hooks::use_navigate();
     let go_home = Callback::new(move |ev: web_sys::MouseEvent| {
@@ -2283,6 +2288,139 @@ mod tests {
             button.is_connected(),
             "the page did not reload (`CHROME-205`)"
         );
+        container.remove();
+    }
+
+    /// `Ctrl+P`, `F2` and `Ctrl+/` run Print, Rename and Keyboard shortcuts
+    /// while the Ambre menu is closed, as the entries do (`CHROME-372`). A
+    /// key the content consumed first stays the content's (`CHROME-461`).
+    #[wasm_bindgen_test]
+    async fn the_chords_of_the_ambre_menu_run_their_entries() {
+        use wasm_bindgen::JsCast as _;
+        let document_id = Id::<Document>::mint();
+        let docs = RwSignal::new(vec![crate::landing::DocItem {
+            document_id,
+            doc_type: DocType::Prose,
+            name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
+            updated_at: None,
+            member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        }]);
+        let current_doc = RwSignal::new(Some(document_id));
+        let ran = RwSignal::new(None::<StaticKey<Commands>>);
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a document");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        let (to_logic, _from_ui) = ambre_bus::conduit::local(ambre_core::Bounded::<
+            ambre_bus::conduit::ChannelSlots,
+        >::of::<8>());
+        let outbox = crate::outbox::ShellOutbox::new(to_logic);
+        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+            provide_context(crate::creating::Creator {
+                to_logic: outbox,
+                toasts: ambre_chrome::Toasts::new(),
+            });
+            view! {
+                <leptos_router::components::Router>
+                    <HeaderTitle
+                        docs=docs
+                        current_doc=current_doc
+                        palette=palette_command(DocType::Prose)
+                        table=ambre_prose::commands::COMMANDS
+                        on_command=Callback::new(move |id| ran.set(Some(id)))
+                        about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                        on_rename=Some(Callback::new(|_| {}))
+                        file_menu=file_menu(DocType::Prose)
+                        booted=DocType::Prose
+                    />
+                </leptos_router::components::Router>
+            }
+        }));
+        leptos::task::tick().await;
+        let query = |selector: &str| container.query_selector(selector).expect("a selector");
+        // A key on `on`, which bubbles to the window. Answers whether a
+        // listener took the key from the browser.
+        let press = |on: &web_sys::EventTarget, key: &str, code: &str, ctrl: bool| {
+            let init = web_sys::KeyboardEventInit::new();
+            init.set_key(key);
+            init.set_code(code);
+            init.set_ctrl_key(ctrl);
+            init.set_bubbles(true);
+            init.set_cancelable(true);
+            let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+                .expect("a key event");
+            on.dispatch_event(&ev).expect("dispatched");
+            ev.default_prevented()
+        };
+        let body: web_sys::EventTarget = page.body().expect("a body").into();
+        assert!(query("a.ambre-home").is_none(), "the menu stays closed");
+
+        assert!(
+            !press(&body, "j", "KeyJ", true),
+            "another chord stays the browser's"
+        );
+        assert_eq!(ran.get_untracked(), None);
+
+        // Ctrl+P runs the PDF row of Export, and the browser prints nothing.
+        assert!(press(&body, "p", "KeyP", true), "the chord is the page's");
+        assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
+
+        // F2 puts the keys in the name, all of it selected.
+        assert!(press(&body, "F2", "F2", false));
+        leptos::task::tick().await;
+        let name: web_sys::HtmlInputElement = query(".ambre-doc-name")
+            .expect("the name")
+            .dyn_into()
+            .expect("a field");
+        assert!(
+            page.active_element().is_some_and(|e| e == *name.as_ref()),
+            "the name holds the keys"
+        );
+        assert_eq!(name.selection_start().ok().flatten(), Some(0));
+        assert_eq!(name.selection_end().ok().flatten(), Some(4));
+        let _ = name.blur();
+
+        // Ctrl+/ opens the list of the shortcuts.
+        assert!(press(&body, "/", "Slash", true));
+        leptos::task::tick().await;
+        let dialog: web_sys::HtmlDialogElement = query("dialog.ambre-shortcuts")
+            .expect("the list")
+            .dyn_into()
+            .expect("a dialog");
+        assert!(dialog.open(), "the list opens");
+        dialog.close();
+        leptos::task::tick().await;
+
+        // A key the content consumed on its way up stays the content's: the
+        // name keeps no focus.
+        let content = page.create_element("div").expect("a content");
+        container.append_child(&content).expect("appended");
+        let consume = wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
+            |ev: web_sys::Event| ev.prevent_default(),
+        );
+        content
+            .add_event_listener_with_callback("keydown", consume.as_ref().unchecked_ref())
+            .expect("a listener");
+        let content: web_sys::EventTarget = content.into();
+        press(&content, "F2", "F2", false);
+        leptos::task::tick().await;
+        assert!(
+            !page.active_element().is_some_and(|e| e == *name.as_ref()),
+            "a consumed F2 renames nothing"
+        );
+        ran.set(None);
+        press(&content, "p", "KeyP", true);
+        assert_eq!(
+            ran.get_untracked(),
+            None,
+            "a consumed Ctrl+P prints nothing"
+        );
+        drop(consume);
         container.remove();
     }
 
