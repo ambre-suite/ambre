@@ -1034,6 +1034,9 @@ const fn excel_words(c: ambre_xlsx::report::XlsxConstruct) -> ambre_commands::Ti
         ambre_xlsx::report::XlsxConstruct::ErrorValue => {
             ambre_commands::words!("error value", "valeur d'erreur")
         }
+        ambre_xlsx::report::XlsxConstruct::Clip => {
+            ambre_commands::words!("clipped text", "texte rogn\u{e9}")
+        }
     }
 }
 

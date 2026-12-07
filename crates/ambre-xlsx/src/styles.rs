@@ -633,6 +633,10 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
         if outcome != Outcome::Carried {
             report.record(XlsxConstruct::NumberFormat, outcome);
         }
+        // Another reader skips the clip mark and draws the text overflowing.
+        if style.wrap == Wrapping::Clip {
+            report.record(XlsxConstruct::Clip, Outcome::Approximated);
+        }
         let num_fmt = builtin_id(&code).unwrap_or_else(|| {
             let at = intern(&mut codes, code.clone());
             164 + u32::try_from(at).unwrap_or(0)
@@ -827,6 +831,13 @@ mod tests {
             };
             let mut report = Report::default();
             let part = write(&[CellStyle::default(), style.clone()], &mut report);
+            assert_eq!(
+                report
+                    .count(XlsxConstruct::Clip, Outcome::Approximated)
+                    .get(),
+                u32::from(wrap == Wrapping::Clip),
+                "{wrap:?}: the report names a clip alone"
+            );
             assert_eq!(
                 part.contains("<ambre:clip/>"),
                 wrap == Wrapping::Clip,

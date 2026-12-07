@@ -398,9 +398,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     };
 
     // The merge, the last row of the cell section: a split button of its
-    // icon (`CHROME-324`, `CHROME-413`). A press merges the range; a lone
-    // cell has nothing to merge. The arrow opens merge horizontally, merge
-    // vertically and unmerge, in text with their icons (`CHROME-419`).
+    // icon (`CHROME-324`, `CHROME-413`). A press merges the range. A lone
+    // cell has nothing to merge or split, so both halves are off on it
+    // (`CHROME-470`). The arrow opens merge horizontally, merge vertically
+    // and unmerge, in text with their icons (`CHROME-419`).
     let merge_row = move || {
         let open = RwSignal::new(ambre_chrome::Openness::Closed);
         let menu_ref = NodeRef::<leptos::html::Div>::new();
@@ -441,6 +442,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         icon=icondata::LuChevronDown
                         label=ambre_commands::tr!("Merge options", "Options de fusion")
                         expanded=Some(Signal::from(open))
+                        availability=can_merge
                         on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
                     />
                     <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>

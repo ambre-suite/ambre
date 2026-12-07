@@ -69,6 +69,9 @@ pub enum XlsxConstruct {
     ExternalLink,
     /// A Trame error Excel lacks, written as the nearest one.
     ErrorValue,
+    /// A cell that clips its text. The file keeps it in a mark of Ambre's
+    /// own, and another spreadsheet draws the text overflowing.
+    Clip,
 }
 
 impl XlsxConstruct {
@@ -116,6 +119,7 @@ impl XlsxConstruct {
             Self::AutoFilter => "filter",
             Self::ExternalLink => "link to another workbook",
             Self::ErrorValue => "error value",
+            Self::Clip => "clipped text",
         }
     }
 }

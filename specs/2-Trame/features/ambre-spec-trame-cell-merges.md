@@ -200,7 +200,7 @@ Everything the user touches. The grid machinery modified here is specified elsew
 | Trigger | Sends | Behaviour |
 |---|---|---|
 | context menu, "Merge cells" | `StaticKey<Commands>::MergeSelection` | over the selection the Logic thread tracks. A single cell is a silent no-op; a non-empty covered cell replies `MergeRejected`, shown as a toast |
-| context menu, "Unmerge cells" | `StaticKey<Commands>::UnmergeActive` | over the selection the Logic thread tracks: every merge it crosses is split, and the selection grows over every freed cell. A selection crossing no merge is a no-op |
+| context menu, "Unmerge" | `StaticKey<Commands>::UnmergeActive` | over the selection the Logic thread tracks: every merge it crosses is split, and the selection grows over every freed cell. A selection crossing no merge is a no-op |
 | toolbar, the merge button | `StaticKey<Commands>::MergeSelection` | the same path: the `ToolbarAction::Merge` control reuses `merge_selection` |
 | the arrow of the merge button, "Merge horizontally" or "Merge vertically" | `MERGE_ACROSS` or `MERGE_DOWN`, to `TrameCommand::MergeSelectionLines` | over the selection the Logic thread tracks: one block per row or per column, in one commit. A line of one cell is skipped; a non-empty covered cell replies `MergeRejected` and writes nothing |
 

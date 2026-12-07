@@ -513,6 +513,10 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> Written {
     let mut automatic = String::new();
     for (at, style) in styles.iter().enumerate() {
         let data = data_style(at, &style.format, &mut named, report);
+        // Another reader skips the clip mark and draws the text overflowing.
+        if style.wrap == Wrapping::Clip {
+            report.record(XlsxConstruct::Clip, Outcome::Approximated);
+        }
         let body = style_body(style);
         if at == 0 {
             let _ = write!(
@@ -670,5 +674,37 @@ fn border_text(edge: Option<CellBorder>) -> String {
     match edge.color {
         Some(color) => format!("{stroke} {}", hex(color)),
         None => stroke.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod clip_tests {
+    use super::*;
+
+    /// A written clip carries the mark of Ambre's namespace and a report
+    /// entry, and an overflow or a wrap carries neither.
+    #[test]
+    fn a_written_clip_is_marked_and_reported() {
+        for wrap in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
+            let style = CellStyle {
+                wrap,
+                ..CellStyle::default()
+            };
+            let mut report = Report::default();
+            let written = write(&[CellStyle::default(), style], &mut report);
+            let clips = wrap == Wrapping::Clip;
+            assert_eq!(
+                written.automatic.contains("ambre:cell-overflow=\"clip\""),
+                clips,
+                "{wrap:?}"
+            );
+            assert_eq!(
+                report
+                    .count(XlsxConstruct::Clip, Outcome::Approximated)
+                    .get(),
+                u32::from(clips),
+                "{wrap:?}"
+            );
+        }
     }
 }

@@ -1400,10 +1400,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     let names: Vec<String> = (0..items.length())
         .map(|k| item(k).text_content().unwrap_or_default())
         .collect();
-    assert_eq!(
-        names,
-        ["Merge horizontally", "Merge vertically", "Unmerge cells"]
-    );
+    assert_eq!(names, ["Merge horizontally", "Merge vertically", "Unmerge"]);
     for k in 0..items.length() {
         assert!(
             item(k).query_selector("svg").unwrap().is_some(),
@@ -2543,6 +2540,39 @@ fn shows_its_icon_alone(button: &web_sys::Element) -> bool {
         .filter_map(|c| c.text_content())
         .any(|t| !t.trim().is_empty());
     button.query_selector("svg").unwrap().is_some() && !words
+}
+
+/// `CHROME-470`: over a lone cell both halves of the merge button are off,
+/// and over a range both are on.
+#[wasm_bindgen_test]
+async fn the_merge_arrow_is_off_on_a_lone_cell() {
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2"),
+        cells: ambre_core::Count::new(1),
+    });
+    let container = mount_sheet_panel(selection, StyleState::new());
+    leptos::task::tick().await;
+    let merge_marker = ambre_chrome::commands::Reach::Command(MERGE).marker();
+    let halves = || {
+        let split = container
+            .query_selector(&format!(".ambre-split[data-reach=\"{merge_marker}\"]"))
+            .unwrap()
+            .expect("the split button of the merge");
+        let buttons = split.query_selector_all(":scope > button").unwrap();
+        (0..buttons.length())
+            .filter_map(|i| buttons.item(i))
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .map(|b| b.has_attribute("disabled"))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(halves(), [true, true], "a lone cell has nothing to merge");
+    selection.set(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+    });
+    leptos::task::tick().await;
+    assert_eq!(halves(), [false, false], "a range merges");
 }
 
 /// `CHROME-399`, `CHROME-441`, `CHROME-443`, `CHROME-463`. In the cell
