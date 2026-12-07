@@ -9,7 +9,7 @@
 
 use ambre_core::{
     Bounded, FontFamily, FontSize, Payload, PayloadKind, Rgb, Slant, Strikethrough, Underline,
-    Validated, Weight, WordBreak,
+    Validated, Weight, Wrapping,
 };
 use serde::{Deserialize, Serialize};
 
@@ -99,7 +99,7 @@ pub struct TrameCellStyle {
     pub strikethrough: Strikethrough,
     pub h_align: HAlign,
     pub v_align: VAlign,
-    pub wrap: WordBreak,
+    pub wrap: Wrapping,
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
     pub font: Option<FontFamily>,

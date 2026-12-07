@@ -99,6 +99,8 @@ commands! {
     MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[KeyBinding::primary_shift(KeyChar::M)], STRUCTURE, ContextPanel;
     ADD_SHEET = StaticKey::<Commands>::new("trame.sheet.add"), "Add a sheet", "Ajouter une feuille", Some(StaticKey::<Icons>::new("plus")), &[ADD_SHEET_CHORD], STRUCTURE, ContextPanel;
     UNMERGE = StaticKey::<Commands>::new("trame.unmerge"), "Unmerge cells", "Annuler la fusion", Some(StaticKey::<Icons>::new("table-split-cell")), &[], STRUCTURE, ContextPanel;
+    MERGE_ACROSS = StaticKey::<Commands>::new("trame.merge.across"), "Merge horizontally", "Fusionner horizontalement", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
+    MERGE_DOWN = StaticKey::<Commands>::new("trame.merge.down"), "Merge vertically", "Fusionner verticalement", Some(StaticKey::<Icons>::new("arrow-collapse-vertical")), &[], STRUCTURE, ContextPanel;
     SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort A to Z", "Trier de A \u{e0} Z", Some(StaticKey::<Icons>::new("sort-ascending")), &[SORT_ASC_CHORD], SORT, ContextPanel;
     SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort Z to A", "Trier de Z \u{e0} A", Some(StaticKey::<Icons>::new("sort-descending")), &[SORT_DESC_CHORD], SORT, ContextPanel;
     SORT_SHEET_ASC = StaticKey::<Commands>::new("trame.sort.sheet_asc"), "Sort sheet by column (asc)", "Trier la feuille par colonne (croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
@@ -427,6 +429,12 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         DELETE_COLS => TrameCommand::DeleteSelectedCols,
         MERGE => TrameCommand::MergeSelection,
         UNMERGE => TrameCommand::UnmergeActive,
+        MERGE_ACROSS => TrameCommand::MergeSelectionLines {
+            lines: crate::message::MergeLines::Rows,
+        },
+        MERGE_DOWN => TrameCommand::MergeSelectionLines {
+            lines: crate::message::MergeLines::Cols,
+        },
         SORT_RANGE_ASC => TrameCommand::SortSelectionAsc,
         SORT_RANGE_DESC => TrameCommand::SortSelectionDesc,
         SORT_SHEET_ASC => TrameCommand::SortSheetAsc,

@@ -10,4 +10,4 @@ sheet "Sheet1" Visible merges []
   A5 s0 formula "A4+1" trame Some("=A4+1") array None cached Number(5.0)
   A6 s0 formula "A5+1" trame Some("=A5+1") array None cached Number(6.0)
   A7 s0 formula "A6+1" trame Some("=A6+1") array None cached Number(7.0)
-style 0 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 0 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }

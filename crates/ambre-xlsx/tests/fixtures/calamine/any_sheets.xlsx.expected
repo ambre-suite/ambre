@@ -13,4 +13,4 @@ sheet "Visible" Visible merges []
   A5 s0 Text("This workbook contains 4 sheets: Visible, Hidden, VeryHidden and Chart")
 sheet "Hidden" Hidden merges []
 sheet "VeryHidden" Hidden merges []
-style 0 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 0 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }

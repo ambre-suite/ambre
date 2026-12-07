@@ -448,6 +448,11 @@ pub enum TrameCommand {
     /// `selection.bounds()`). Rejected with [`TrameEvent::MergeRejected`] on a
     /// single-cell selection or a non-empty covered cell.
     MergeSelection,
+    /// Merge each row, or each column, of the current selection rectangle
+    /// into a block of its own, in one commit (`TRAME-318`). Rejected with
+    /// [`TrameEvent::MergeRejected`] on a non-empty covered cell; a line of
+    /// one cell is no merge.
+    MergeSelectionLines { lines: MergeLines },
     /// Unmerge the merge containing the active cell (equivalent to
     /// [`UnmergeCells`] at the active cell). A no-op outside a merge.
     UnmergeActive,
@@ -1012,6 +1017,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::DeleteSelectedRows => f.write_str("DeleteSelectedRows"),
             Self::DeleteSelectedCols => f.write_str("DeleteSelectedCols"),
             Self::MergeSelection => f.write_str("MergeSelection"),
+            Self::MergeSelectionLines { lines } => fields!("MergeSelectionLines", lines),
             Self::UnmergeActive => f.write_str("UnmergeActive"),
             Self::SortSelectionAsc => f.write_str("SortSelectionAsc"),
             Self::SortSelectionDesc => f.write_str("SortSelectionDesc"),
@@ -1206,6 +1212,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DeleteSelectedRows
             | Self::DeleteSelectedCols
             | Self::MergeSelection
+            | Self::MergeSelectionLines { .. }
             | Self::UnmergeActive
             | Self::SortSelectionAsc
             | Self::SortSelectionDesc
@@ -1550,6 +1557,16 @@ impl FrozenPane {
     pub const fn is_none(self) -> bool {
         self.rows.is_zero() && self.cols.is_zero()
     }
+}
+
+/// The lines a [`TrameCommand::MergeSelectionLines`] joins, each into a
+/// block of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MergeLines {
+    /// Each row of the rectangle: merge horizontally.
+    Rows,
+    /// Each column of the rectangle: merge vertically.
+    Cols,
 }
 
 /// What a [`TrameCommand::Freeze`] does, against the active cell.

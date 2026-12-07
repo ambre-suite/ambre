@@ -6,6 +6,7 @@
 // module through the `use super::*` glob.
 
 use super::*;
+use crate::message::MergeLines;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::{Cells, Count};
 
@@ -35,6 +36,67 @@ impl TrameState {
         }
         self.doc.commit();
         self.after_merge_change()
+    }
+
+    /// Merge each row, or each column, of `rect` into a block of its own
+    /// (`TRAME-318`). The blocks share one commit, so they are one undo item
+    /// and reach a peer as one delta (`TRAME-319`, `TRAME-322`). Each block is an ordinary
+    /// merge entry. A concurrent edit under it is masked, and an overlap with
+    /// another merge resolves by master key, as for a whole-range merge
+    /// (`TRAME-321`, `TRAME-029`, `TRAME-126`). A line of one cell is no
+    /// merge; a non-empty covered cell of any block refuses the whole gesture
+    /// (`TRAME-320`).
+    pub(super) fn merge_lines(&mut self, rect: CellRect, lines: MergeLines) -> TrameOutcome {
+        let blocks: Vec<CellRect> = match lines {
+            MergeLines::Rows => rect
+                .rows()
+                .into_iter()
+                .map(|row| {
+                    CellRect::spanning(
+                        CellPos::new(row, rect.top_left.col),
+                        CellPos::new(row, rect.bottom_right.col),
+                    )
+                })
+                .collect(),
+            MergeLines::Cols => rect
+                .cols()
+                .into_iter()
+                .map(|col| {
+                    CellRect::spanning(
+                        CellPos::new(rect.top_left.row, col),
+                        CellPos::new(rect.bottom_right.row, col),
+                    )
+                })
+                .collect(),
+        };
+        // The blocks tile `rect`, so the area bound of the sheet reads the
+        // rectangle once (`TRAME-315`).
+        if blocks.iter().all(|b| b.is_single_cell()) || merge_area(rect) > SHEET_MERGED_MAX_CELLS {
+            return TrameOutcome::display_only(vec![]);
+        }
+        let full = blocks
+            .iter()
+            .flat_map(|&block| block.cells().filter(move |&at| at != block.top_left))
+            .find(|&at| self.cell_has_raw(at));
+        if let Some(at) = full {
+            return TrameOutcome::display_only(vec![TrameEvent::MergeRejected { at }]);
+        }
+        // Every corner lies inside `rect`: once its last cell has lines, no
+        // block can fail to resolve, so a refusal writes no entry at all.
+        if let Err(why) = self.materialize(rect.bottom_right) {
+            return TrameOutcome::display_only(vec![why.notice()]);
+        }
+        let mut refused = None;
+        for block in blocks.into_iter().filter(|b| !b.is_single_cell()) {
+            if let Err(why) = self.insert_merge_entry(block) {
+                refused = Some(why.notice());
+                break;
+            }
+        }
+        self.doc.commit();
+        let mut outcome = self.after_merge_change();
+        outcome.display.extend(refused);
+        outcome
     }
 
     /// Record one master->extent merge entry in `merges_{sheet}` for `rect`. Shared

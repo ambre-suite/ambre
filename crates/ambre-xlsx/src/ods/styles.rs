@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use ambre_core::{FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Weight, WordBreak};
+use ambre_core::{FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Weight, Wrapping};
 
 use super::number::{self, Approximation};
 use super::{Node, length_px, push_escaped};
@@ -35,7 +35,7 @@ struct Props {
     strikethrough: Option<Strikethrough>,
     h_align: Option<HAlign>,
     v_align: Option<VAlign>,
-    wrap: Option<WordBreak>,
+    wrap: Option<Wrapping>,
     fg: Option<Option<Rgb>>,
     bg: Option<Option<Rgb>>,
     font: Option<String>,
@@ -229,7 +229,7 @@ impl Styles {
             // A cell that names no vertical alignment sits at the bottom, as
             // an Excel cell does.
             v_align: props.v_align.unwrap_or(VAlign::Bottom),
-            wrap: props.wrap.unwrap_or(WordBreak::Whole),
+            wrap: props.wrap.unwrap_or(Wrapping::Overflow),
             fg: props
                 .fg
                 .flatten()
@@ -356,10 +356,15 @@ fn cell_props(part: &Node, props: &mut Props) {
     }
     if let Some(w) = part.attr("wrap-option") {
         props.wrap = Some(if w == "wrap" {
-            WordBreak::Anywhere
+            Wrapping::Wrap
         } else {
-            WordBreak::Whole
+            Wrapping::Overflow
         });
+    }
+    // OpenDocument has no clip: Ambre writes it as an attribute of its own
+    // namespace, which another reader skips as a foreign attribute.
+    if part.attr("cell-overflow") == Some("clip") {
+        props.wrap = Some(Wrapping::Clip);
     }
     if let Some(b) = part.attr("border") {
         let edge = border_of(b, &mut props.losses);
@@ -581,8 +586,8 @@ fn style_body(style: &CellStyle) -> String {
         out,
         " fo:wrap-option=\"{}\" style:vertical-align=\"{}\"",
         match style.wrap {
-            WordBreak::Anywhere => "wrap",
-            _ => "no-wrap",
+            Wrapping::Wrap => "wrap",
+            Wrapping::Overflow | Wrapping::Clip => "no-wrap",
         },
         match style.v_align {
             VAlign::Top => "top",
@@ -590,6 +595,9 @@ fn style_body(style: &CellStyle) -> String {
             VAlign::Bottom => "bottom",
         }
     );
+    if style.wrap == Wrapping::Clip {
+        out.push_str(" ambre:cell-overflow=\"clip\"");
+    }
     match style.h_align {
         HAlign::Auto => out.push_str(" style:text-align-source=\"value-type\"/>"),
         _ => out.push_str(" style:text-align-source=\"fix\"/>"),

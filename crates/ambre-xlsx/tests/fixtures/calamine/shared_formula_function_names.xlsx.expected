@@ -23,4 +23,4 @@ sheet "Sheet1" Visible merges []
   B9 s0 formula "LOG10(ABS(A9)+1)" trame Some("=LOG10(ABS(A9)+1)") array None cached Number(3.0)
   A10 s0 Number(42.0)
   B10 s0 formula "LOG10(ABS(A10)+1)" trame Some("=LOG10(ABS(A10)+1)") array None cached Number(1.6334684555795864)
-style 0 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 0 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }

@@ -16,7 +16,7 @@
 use ambre_client_core::FileBytes;
 use ambre_core::index::Pos;
 use ambre_core::{
-    FontFamily, FontSize, Payload, Rgb, Slant, Underline, Validated, Weight, WordBreak,
+    FontFamily, FontSize, Payload, Rgb, Slant, Underline, Validated, Weight, Wrapping,
 };
 use ambre_xlsx::cellref::{CellRange, CellRef};
 use ambre_xlsx::formula::Formula;
@@ -194,7 +194,7 @@ fn excel_styles_read_as_trame_cell_styles() {
     assert!(style(&book, s, "A6").bg.is_some());
     assert_eq!(style(&book, s, "A7").h_align, HAlign::Center);
     assert_eq!(style(&book, s, "A8").v_align, VAlign::Middle);
-    assert_eq!(style(&book, s, "A9").wrap, WordBreak::Anywhere);
+    assert_eq!(style(&book, s, "A9").wrap, Wrapping::Wrap);
     // A cell that names no alignment sits at the bottom, as Excel draws it.
     assert_eq!(style(&book, s, "A1").v_align, VAlign::Bottom);
     // The default font's colour stays the theme's text colour.
@@ -330,7 +330,7 @@ fn a_libreoffice_workbook_reads_its_values_formulas_styles_and_layout() {
     );
     assert!(matches!(style(&book, data, "C1").format, NumberFormat::Number(d) if d.get() == 2));
     assert!(matches!(style(&book, data, "C2").format, NumberFormat::Percent(d) if d.get() == 0));
-    assert_eq!(style(&book, data, "C3").wrap, WordBreak::Anywhere);
+    assert_eq!(style(&book, data, "C3").wrap, Wrapping::Wrap);
     assert_eq!(
         data.merges
             .iter()

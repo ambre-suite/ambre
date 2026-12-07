@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 
 use ambre_core::{
     Bounded, FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Validated, Weight,
-    WordBreak,
+    Wrapping,
 };
 
 use crate::model::{
@@ -407,6 +407,9 @@ pub(crate) fn read(root: Option<&Element>, palette: &Palette, report: &mut Repor
                 .or_else(|| builtin_code(id));
             style.format = code.map_or(NumberFormat::General, number_format_of);
             read_alignment(xf.child("alignment"), &mut style, report);
+            if reads_clip(xf) {
+                style.wrap = Wrapping::Clip;
+            }
             style
         })
         .collect::<Vec<_>>();
@@ -573,9 +576,9 @@ fn read_alignment(alignment: Option<&Element>, style: &mut CellStyle, report: &m
         }
     };
     style.wrap = if matches!(a.attr("wrapText"), Some("1" | "true")) {
-        WordBreak::Anywhere
+        Wrapping::Wrap
     } else {
-        WordBreak::Whole
+        Wrapping::Overflow
     };
     let turned = a.attr("textRotation").is_some_and(|r| r != "0")
         || a.attr("indent").is_some_and(|i| i != "0");
@@ -627,7 +630,7 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
         });
         let _ = write!(
             xfs,
-            "<xf numFmtId=\"{num_fmt}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\"{}{}{}{}>{}</xf>",
+            "<xf numFmtId=\"{num_fmt}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\"{}{}{}{}>{}{}</xf>",
             if num_fmt == 0 {
                 ""
             } else {
@@ -641,6 +644,7 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
                 " applyBorder=\"1\""
             },
             alignment_xml(style),
+            clip_xml(style),
         );
     }
     let mut out = String::from(
@@ -773,7 +777,7 @@ fn alignment_xml(style: &CellStyle) -> String {
         VAlign::Middle => Some("center"),
         VAlign::Bottom => None,
     };
-    let wrap = style.wrap == WordBreak::Anywhere;
+    let wrap = style.wrap == Wrapping::Wrap;
     if horizontal.is_none() && vertical.is_none() && !wrap {
         return String::new();
     }
@@ -791,9 +795,57 @@ fn alignment_xml(style: &CellStyle) -> String {
     out
 }
 
+/// The extension of a cell format that holds a clip. The format has no
+/// clip of its own. Another reader skips an extension it does not know.
+fn clip_xml(style: &CellStyle) -> &'static str {
+    match style.wrap {
+        Wrapping::Clip => {
+            "<extLst><ext uri=\"{8F3B6A52-1D4E-4C7A-B0E9-5A2C7D1E9F40}\" \
+             xmlns:ambre=\"urn:ambre:spreadsheet:1.0\"><ambre:clip/></ext></extLst>"
+        }
+        Wrapping::Overflow | Wrapping::Wrap => "",
+    }
+}
+
+/// Whether the cell format `xf` holds the clip extension [`clip_xml`] writes.
+fn reads_clip(xf: &Element) -> bool {
+    xf.child("extLst")
+        .is_some_and(|list| list.children("ext").any(|ext| ext.child("clip").is_some()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A cell format of each wrapping reads back as that wrapping, and only
+    /// a clip writes the extension.
+    #[test]
+    fn a_clip_survives_a_write_and_a_read() {
+        for wrap in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
+            let style = CellStyle {
+                wrap,
+                ..CellStyle::default()
+            };
+            let mut report = Report::default();
+            let part = write(&[CellStyle::default(), style.clone()], &mut report);
+            assert_eq!(
+                part.contains("<ambre:clip/>"),
+                wrap == Wrapping::Clip,
+                "{wrap:?}: {part}"
+            );
+            let root = crate::xml::parse_tree(part.as_bytes()).expect("the part parses");
+            let xf = root
+                .child("cellXfs")
+                .and_then(|x| x.children("xf").nth(1))
+                .expect("the second cell format");
+            let mut back = CellStyle::default();
+            read_alignment(xf.child("alignment"), &mut back, &mut report);
+            if reads_clip(xf) {
+                back.wrap = Wrapping::Clip;
+            }
+            assert_eq!(back.wrap, wrap, "{part}");
+        }
+    }
 
     #[test]
     fn a_family_code_reads_as_its_family_and_any_other_as_a_pattern() {

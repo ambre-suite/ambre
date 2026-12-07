@@ -1375,8 +1375,8 @@ sheet "ml_out" Visible merges []
   P76 s4 Number(0.51409)
   Q76 s3 Number(64261.25)
   R76 s2 Number(15.0)
-style 0 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
-style 1 Regular Upright Plain Plain Left Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
-style 2 Regular Upright Plain Plain Right Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
-style 3 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None Number(XlsxDecimals(2)) Borders { top: None, right: None, bottom: None, left: None }
-style 4 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None Number(XlsxDecimals(4)) Borders { top: None, right: None, bottom: None, left: None }
+style 0 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 1 Regular Upright Plain Plain Left Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 2 Regular Upright Plain Plain Right Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 3 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None Number(XlsxDecimals(2)) Borders { top: None, right: None, bottom: None, left: None }
+style 4 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None Number(XlsxDecimals(4)) Borders { top: None, right: None, bottom: None, left: None }

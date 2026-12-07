@@ -56,15 +56,6 @@ impl Flip for ambre_core::Strikethrough {
     }
 }
 
-impl Flip for ambre_core::WordBreak {
-    fn flipped(self) -> Self {
-        match self {
-            Self::Whole => Self::Anywhere,
-            Self::Anywhere => Self::Whole,
-        }
-    }
-}
-
 /// The Send toggle signals the Trame chrome components subscribe to, resolved
 /// once from the launcher's `CommandStates` store. Plain `RwSignal`s, so this is
 /// `Copy` and `Send` and may live inside the `<Router>` subtree. The `!Send`
@@ -106,7 +97,7 @@ pub struct StyleState {
     pub italic: RwSignal<ambre_core::Slant>,
     pub underline: RwSignal<ambre_core::Underline>,
     pub strikethrough: RwSignal<ambre_core::Strikethrough>,
-    pub wrap: RwSignal<ambre_core::WordBreak>,
+    pub wrap: RwSignal<ambre_core::Wrapping>,
     pub h_align: RwSignal<HAlign>,
     pub v_align: RwSignal<VAlign>,
     /// What the active cell's value is. Lets the alignment control resolve
@@ -142,7 +133,7 @@ impl StyleState {
             italic: RwSignal::new(ambre_core::Slant::Upright),
             underline: RwSignal::new(ambre_core::Underline::Plain),
             strikethrough: RwSignal::new(ambre_core::Strikethrough::Plain),
-            wrap: RwSignal::new(ambre_core::WordBreak::Whole),
+            wrap: RwSignal::new(ambre_core::Wrapping::Overflow),
             h_align: RwSignal::new(HAlign::Auto),
             v_align: RwSignal::new(VAlign::Middle),
             numeric: RwSignal::new(crate::message::CellValueKind::Text),

@@ -774,8 +774,8 @@ pub struct DisplayCell {
     pub numeric: CellValueKind,
     /// Vertical text alignment.
     pub v_align: super::VAlign,
-    /// Wrap long text onto multiple lines inside the cell.
-    pub wrap: super::WordBreak,
+    /// Whether a line wider than the cell overflows, wraps or is clipped.
+    pub wrap: super::Wrapping,
     /// Text colour, packed `0xRRGGBB` (`None` = theme default).
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).

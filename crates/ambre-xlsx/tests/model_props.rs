@@ -10,7 +10,7 @@ use ambre_client_core::FileBytes;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{
     Bounded, FontFamily, FontSize, Payload, Px, Rgb, Slant, Strikethrough, Underline, Validated,
-    Weight, WordBreak,
+    Weight, Wrapping,
 };
 use ambre_xlsx::cellref::{CellRange, CellRef};
 use ambre_xlsx::formula::Formula;
@@ -78,7 +78,7 @@ fn style() -> impl Strategy<Value = CellStyle> {
                 HAlign::Right,
             ]),
             prop::sample::select(vec![VAlign::Top, VAlign::Middle, VAlign::Bottom]),
-            prop::sample::select(vec![WordBreak::Whole, WordBreak::Anywhere]),
+            prop::sample::select(vec![Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip]),
         ),
         (
             prop::option::of(rgb()),

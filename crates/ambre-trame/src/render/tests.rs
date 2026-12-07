@@ -708,12 +708,54 @@ fn a_wrapped_cell_is_cut_at_its_own_box() {
     // `TRAME-UI-097`: wrap takes the cell out of the spill and clips it.
     let l = layout();
     let mut c = CellContent::plain(LONG);
-    c.wrap = ambre_core::WordBreak::Anywhere;
+    c.wrap = ambre_core::Wrapping::Wrap;
     let ops = draw_one(&l, 0, 3, c);
     assert_eq!(
         the_clip(&ops),
         l.cell_rect(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(3)))
     );
+}
+
+#[test]
+fn a_clipped_cell_is_cut_at_its_own_box_with_no_ellipsis() {
+    // `TRAME-UI-211`: clip takes the cell out of the spill, beside empty or
+    // full neighbours. The whole line draws, cut at the cell's edge, with no
+    // ellipsis.
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let draw = |wrap, is_empty: fn(CellPos) -> bool| {
+        let (mut s, mut fc, mut tc) = harness();
+        let mut c = CellContent::plain(LONG);
+        c.wrap = wrap;
+        draw_cells_on(
+            &mut s,
+            &l,
+            palette,
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            [(at(0, 3), c)],
+            is_empty,
+        );
+        assert!(s.clips_balanced());
+        s.ops().to_vec()
+    };
+    let glyphs = |ops: &[DrawOp]| {
+        ops.iter()
+            .map(|op| match op {
+                DrawOp::Glyphs { glyph_count, .. } => glyph_count.get(),
+                _ => 0,
+            })
+            .sum::<u32>()
+    };
+    let whole = glyphs(&draw(ambre_core::Wrapping::Overflow, |_| true));
+    for is_empty in [(|_| true) as fn(CellPos) -> bool, |_| false] {
+        let ops = draw(ambre_core::Wrapping::Clip, is_empty);
+        assert_eq!(the_clip(&ops), l.cell_rect(at(0, 3)), "no spill");
+        assert_eq!(glyphs(&ops), whole, "the whole line, with no ellipsis");
+    }
 }
 
 #[test]

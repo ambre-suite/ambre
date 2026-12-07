@@ -399,13 +399,16 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
 
     // The merge, the last row of the cell section: a split button of its
     // icon (`CHROME-324`, `CHROME-413`). A press merges the range; a lone
-    // cell has nothing to merge. The arrow opens the variants the engine
-    // holds: the unmerge of a merged cell.
+    // cell has nothing to merge. The arrow opens merge horizontally, merge
+    // vertically and unmerge, in text with their icons (`CHROME-419`).
     let merge_row = move || {
         let open = RwSignal::new(ambre_chrome::Openness::Closed);
         let menu_ref = NodeRef::<leptos::html::Div>::new();
         let merge = ambre_chrome::commands::find(registry::COMMANDS, registry::MERGE);
-        let unmerge = ambre_chrome::commands::find(registry::COMMANDS, registry::UNMERGE);
+        let variants = panel::MERGE_VARIANTS
+            .iter()
+            .filter_map(|&id| ambre_chrome::commands::find(registry::COMMANDS, id))
+            .collect::<Vec<_>>();
         let can_merge = Signal::derive(move || match shape.get() {
             panel::SelectionShape::Range => Availability::Enabled,
             panel::SelectionShape::Cell => Availability::Disabled,
@@ -452,23 +455,24 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                                 }
                             }
                         >
-                            {unmerge.map(|c| {
+                            {variants.iter().map(|&c| {
+                                let id = c.id;
                                 let name = ambre_chrome::CommandTip::of(c).title().as_str().to_owned();
                                 view! {
                                     <button
                                         class="ambre-split-item"
                                         role="menuitem"
-                                        data-reach=Reach::Command(registry::UNMERGE).marker()
+                                        data-reach=Reach::Command(id).marker()
                                         on:click=move |_| {
                                             open.set(ambre_chrome::Openness::Closed);
-                                            on_command.run(registry::UNMERGE);
+                                            on_command.run(id);
                                         }
                                     >
-                                        {icon(registry::UNMERGE).map(|i| view! { <leptos_icons::Icon icon=i /> })}
+                                        {icon(id).map(|i| view! { <leptos_icons::Icon icon=i /> })}
                                         <span>{name}</span>
                                     </button>
                                 }
-                            })}
+                            }).collect_view()}
                         </div>
                     </Show>
                 </span>

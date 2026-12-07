@@ -71,7 +71,7 @@ where
             // Wrap constrains the layout to the span width, breaking long tokens
             // within the word. Otherwise the line lays out unbounded, and is
             // clipped to the span rect below (`trame-cell-rendering`).
-            let max_w = if content.wrap == ambre_canvas::WordBreak::Anywhere {
+            let max_w = if content.wrap == ambre_core::Wrapping::Wrap {
                 avail as f32
             } else {
                 f32::MAX
@@ -83,7 +83,7 @@ where
                     weight: content.bold,
                     slant: content.italic,
                     family: content.font,
-                    word_break: content.wrap,
+                    word_break: content.wrap.word_break(),
                     ..ambre_canvas::Look::body(font_size, Px::<View>::new(max_w))
                 },
             );

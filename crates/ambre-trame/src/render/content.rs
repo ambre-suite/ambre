@@ -38,8 +38,8 @@ pub struct CellContent<'a> {
     pub font: Option<&'a ambre_core::FontFamily>,
     /// Font size (`None` = the grid default [`BODY_FONT`](super::BODY_FONT)).
     pub size: Option<ambre_core::FontSize>,
-    /// Wrap onto multiple lines inside the cell instead of overflowing.
-    pub wrap: WordBreak,
+    /// Whether a line wider than the cell overflows, wraps or is clipped.
+    pub wrap: Wrapping,
     /// Per-edge border (style + colour each); `None` edges are not drawn.
     pub borders: crate::message::Borders,
 }
@@ -61,7 +61,7 @@ impl<'a> CellContent<'a> {
             bg: None,
             font: None,
             size: None,
-            wrap: WordBreak::Whole,
+            wrap: Wrapping::Overflow,
             borders: crate::message::Borders::default(),
         }
     }
@@ -76,7 +76,7 @@ pub struct Decoration {
 
 use crate::message::CellValueKind;
 use ambre_core::{Px, Surface};
-use ambre_core::{Slant, Weight, WordBreak};
+use ambre_core::{Slant, Weight, Wrapping};
 pub use ambre_core::{Strikethrough, Underline};
 
 impl Decoration {
