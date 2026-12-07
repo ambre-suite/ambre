@@ -22,6 +22,8 @@ mod murmure_regions;
 #[cfg(test)]
 mod narrow;
 mod panel;
+#[cfg(test)]
+mod prose_phone;
 pub(crate) mod prose_status;
 mod settings_dialog;
 mod share;

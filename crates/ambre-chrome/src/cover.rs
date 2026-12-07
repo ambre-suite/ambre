@@ -76,7 +76,7 @@ fn shown(rect: &web_sys::DomRect) -> bool {
     clippy::cast_possible_truncation,
     reason = "a coordinate of the page fits an f32"
 )]
-fn css(v: f64) -> Px<Css> {
+pub(crate) fn css(v: f64) -> Px<Css> {
     Px::<Css>::new(v as f32)
 }
 

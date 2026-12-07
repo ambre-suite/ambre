@@ -91,6 +91,9 @@ fn face_words(
 ///
 /// A command with no icon in the map shows its label alone, whatever `face`
 /// asks. A button with its words is usable, and an empty box is not.
+///
+/// `pressed` makes the button a toggle. It shows the state of its command on
+/// the selection, as a mark of a text bar does.
 #[component]
 pub fn ActionButton(
     command: &'static Command,
@@ -99,6 +102,7 @@ pub fn ActionButton(
     #[prop(optional)] face: ActionFace,
     #[prop(optional_no_strip)] label: Option<TitleWords>,
     #[prop(optional, into)] availability: Option<Signal<Availability>>,
+    #[prop(optional_no_strip)] pressed: Option<Signal<crate::Pressed>>,
 ) -> impl IntoView {
     let id = command.id;
     let tip = crate::CommandTip::of(command);
@@ -115,6 +119,7 @@ pub fn ActionButton(
             icon=glyph
             tip=Signal::stored(tip)
             availability=availability
+            pressed=pressed
             on_press=Callback::new(move |()| on_command.run(id))
             class=classes.as_str()
         >
