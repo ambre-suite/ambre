@@ -18,8 +18,8 @@ use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
     ActionButton, ActionFace, ActionFlow, ActionGroup, Availability, ChoiceRow, ChoiceView,
-    ColourField, ColourLayout, CommandButton, Field, FontSizeSelect, IconButton, PanelContent,
-    PanelSection, Pressed, SegmentBar, Select,
+    ColourField, ColourLayout, CommandButton, Field, FontSizeSelect, IconButton, JoinedGroup,
+    PanelContent, PanelSection, Pressed, SegmentBar, Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -29,7 +29,7 @@ use leptos::prelude::*;
 use super::color::{theme_bg_default, theme_fg_default};
 use super::popovers::{
     BorderColour, BorderStyleList, BordersPopover, ColorPopover, FontPopover, H_ALIGNS,
-    NUMBER_FORMATS, V_ALIGNS,
+    NUMBER_FORMATS, V_ALIGNS, WrapList,
 };
 use super::style::{Flip, StyleState};
 use crate::ui::commands as registry;
@@ -352,34 +352,44 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             })
         };
         let [currency, percent] = panel::FORMAT_ICONS;
+        let format_reach = Some(Reach::Property(panel::NUMBER_FORMAT));
+        let decimals_reach = Some(Reach::Property(panel::DECIMALS));
+        // Two joined groups, the formats then the decimals, as the mockup
+        // draws them (`CHROME-441`, `CHROME-471`).
         view! {
             <Field label=ambre_commands::tr!("Format", "Format")>
-                <span class="ambre-kit-control" data-reach=reach(panel::NUMBER_FORMAT)>
-                    <IconButton
-                        icon=icondata::LuEuro
-                        label=ambre_commands::tr!("Currency format", "Format mon\u{e9}taire")
-                        on_press=set_format(currency)
-                    />
-                    <IconButton
-                        icon=icondata::LuPercent
-                        label=ambre_commands::tr!("Percent format", "Format pourcentage")
-                        on_press=set_format(percent)
-                    />
-                </span>
-                <span class="ambre-kit-control" data-reach=reach(panel::DECIMALS)>
-                    <IconButton
-                        icon=icondata::LuDecimalsArrowLeft
-                        label=ambre_commands::tr!("Fewer decimals", "Moins de d\u{e9}cimales")
-                        availability=decimals
-                        on_press=Callback::new(move |()| on_style.run(StylePatch { decimals_step: Some(DecimalsStep::FEWER), ..Default::default() }))
-                    />
-                    <IconButton
-                        icon=icondata::LuDecimalsArrowRight
-                        label=ambre_commands::tr!("More decimals", "Plus de d\u{e9}cimales")
-                        availability=decimals
-                        on_press=Callback::new(move |()| on_style.run(StylePatch { decimals_step: Some(DecimalsStep::MORE), ..Default::default() }))
-                    />
-                </span>
+                <div class="ambre-joined-row">
+                    <JoinedGroup label=label(panel::NUMBER_FORMAT)>
+                        <IconButton
+                            icon=icondata::LuEuro
+                            label=ambre_commands::tr!("Currency format", "Format mon\u{e9}taire")
+                            reach=format_reach
+                            on_press=set_format(currency)
+                        />
+                        <IconButton
+                            icon=icondata::LuPercent
+                            label=ambre_commands::tr!("Percent format", "Format pourcentage")
+                            reach=format_reach
+                            on_press=set_format(percent)
+                        />
+                    </JoinedGroup>
+                    <JoinedGroup label=label(panel::DECIMALS)>
+                        <IconButton
+                            icon=icondata::LuDecimalsArrowLeft
+                            label=ambre_commands::tr!("Fewer decimals", "Moins de d\u{e9}cimales")
+                            availability=decimals
+                            reach=decimals_reach
+                            on_press=Callback::new(move |()| on_style.run(StylePatch { decimals_step: Some(DecimalsStep::FEWER), ..Default::default() }))
+                        />
+                        <IconButton
+                            icon=icondata::LuDecimalsArrowRight
+                            label=ambre_commands::tr!("More decimals", "Plus de d\u{e9}cimales")
+                            availability=decimals
+                            reach=decimals_reach
+                            on_press=Callback::new(move |()| on_style.run(StylePatch { decimals_step: Some(DecimalsStep::MORE), ..Default::default() }))
+                        />
+                    </JoinedGroup>
+                </div>
             </Field>
             <Field label=ambre_commands::tr!("All formats", "Tous les formats")>{number_format(style, on_style, None)}</Field>
         }
@@ -399,7 +409,8 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             panel::SelectionShape::Range => Availability::Enabled,
             panel::SelectionShape::Cell => Availability::Disabled,
         });
-        let icon = |id| registry::icon(id).and_then(super::icons::resolve);
+        let icon =
+            |id| ambre_chrome::commands::find(registry::COMMANDS, id).and_then(super::icons::of);
         // The arrow moves the focus into the menu it opens (`CHROME-027`).
         Effect::new(move |_| {
             if open.get() == ambre_chrome::Openness::Open
@@ -472,7 +483,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     let cell_section = move || {
         let toggle = move |id, pressed: Signal<Pressed>| {
             ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
-                let icon = c.icon.and_then(super::icons::resolve);
+                let icon = super::icons::of(c);
                 view! { <CommandButton command=c icon=icon on_command=on_command pressed=Some(pressed) /> }
             })
         };
@@ -595,16 +606,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     })
                     reach=Reach::Property(panel::V_ALIGN)
                 />
+                // The wrap is a list whose button previews the current
+                // choice (`CHROME-399`).
                 <span class="ambre-kit-control" data-reach=reach(panel::WRAP)>
-                    <IconButton
-                        icon=icondata::BsTextWrap
-                        label=title(panel::WRAP)
-                        pressed=Some(Signal::derive(move || Pressed::from_bool(style.wrap.get().as_bool())))
-                        on_press=Callback::new(move |()| on_style.run(StylePatch {
-                            wrap: Some(style.wrap.get_untracked().flipped()),
-                            ..Default::default()
-                        }))
-                    />
+                    <WrapList style=style on_style=on_style />
                 </span>
             </Field>
             {merge_row()}

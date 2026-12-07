@@ -4980,6 +4980,7 @@ ambre-chrome | src/controls.rs | crate::controls | IconButton(label) | param | O
 ambre-chrome | src/controls.rs | crate::controls | IconButton(class) | param | Option<&'static str>	free-text	the class an application gives the button for its own stylesheet and its tests
 ambre-chrome | src/controls.rs | crate::controls | SLIDER_STEPS | const | f32	foreign-api	the max of the range input, which the one foreign call that renders the input reads
 ambre-chrome | src/controls.rs | crate::controls | SegmentBar(label) | param | String	free-text	the accessible name of a radio group, display text
+ambre-chrome | src/actions.rs | crate::actions | JoinedGroup(label) | param | String	free-text	the accessible name of a group of icon buttons, display text
 ambre-chrome | src/controls.rs | crate::controls | Select(label) | param | String	free-text	the accessible name of a list, display text
 ambre-chrome | src/controls.rs | crate::controls | Select(placeholder) | param | Signal<String>	free-text	the words a list shows for a mixed selection, or for a value no choice names
 ambre-chrome | src/font.rs | crate::font | FontPicker(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, display text

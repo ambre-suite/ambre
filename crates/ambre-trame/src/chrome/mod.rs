@@ -55,7 +55,7 @@ pub use commands::{
 /// The glyph a command of the sheet declares, resolved to its asset.
 #[must_use]
 pub fn icon_of(command: &ambre_chrome::commands::Command) -> Option<icondata::Icon> {
-    command.icon.and_then(icons::resolve)
+    icons::of(command)
 }
 
 pub use find_replace::{FindMode, FindPosition, FindReplace, FindReplaceState, ReplaceRequest};

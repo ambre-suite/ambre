@@ -3521,6 +3521,50 @@ body {
     font-size: var(--font-small);
 }
 
+/* A joined group: icon buttons drawn as one segmented control
+   (`CHROME-470`, `CHROME-471`). The buttons touch, each one after the first steps back over
+   the border of its neighbour, so two neighbours share one line, and only
+   the outer corners keep the radius. A hovered, pressed or focused button
+   rises, so its whole border shows. */
+.ambre-joined {
+    display: inline-flex;
+    flex: none;
+    gap: 0;
+    justify-self: start;
+}
+
+.ambre-joined > .ambre-icon-button {
+    border-radius: 0;
+}
+
+.ambre-joined > .ambre-icon-button + .ambre-icon-button {
+    margin-left: -1px;
+}
+
+.ambre-joined > .ambre-icon-button:first-child {
+    border-top-left-radius: var(--radius-md);
+    border-bottom-left-radius: var(--radius-md);
+}
+
+.ambre-joined > .ambre-icon-button:last-child {
+    border-top-right-radius: var(--radius-md);
+    border-bottom-right-radius: var(--radius-md);
+}
+
+.ambre-joined > .ambre-icon-button:hover,
+.ambre-joined > .ambre-icon-button:focus-visible,
+.ambre-joined > .ambre-icon-button[aria-pressed="true"] {
+    z-index: 1;
+}
+
+/* Two joined groups of one row sit 6 px apart, as the mockup lays the
+   number formats beside the decimals. */
+.ambre-joined-row {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+}
+
 /* A phone shows no tooltip and takes a finger: each button is at least
    44 px high (`CHROME-410`). */
 @media (max-width: 599px) {
@@ -3589,6 +3633,36 @@ body {
     width: var(--icon);
     height: var(--icon);
     color: var(--text-dim);
+}
+
+/* A list among visual values (`CHROME-399`): the button shows a preview of
+   the current value, then an arrow, in the box of an icon button whose width
+   hugs the two. The wrap menu hangs under its button, as the merge menu
+   does. */
+.ambre-icon-button.ambre-preview-list,
+.ambre-line-style .line-style-trigger.ambre-preview-list {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: auto;
+    padding: 0 var(--space-1) 0 var(--space-2);
+}
+
+.ambre-preview-arrow {
+    display: inline-grid;
+    place-items: center;
+    color: var(--text-dim);
+}
+
+.ambre-icon-button > .ambre-preview-arrow > svg,
+.ambre-preview-arrow > svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+}
+
+.ambre-wrap {
+    position: relative;
+    display: inline-flex;
 }
 
 .ambre-kit-unit,

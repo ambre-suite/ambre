@@ -424,6 +424,17 @@ pub const RANGE_SORT_COMMANDS: [StaticKey<Commands>; 5] = [
     cmd::CLEAR_FILTER,
 ];
 
+/// The entries of the cell menu that the panel of a lone cell has no control
+/// for: the sorts of a range. The context menu and the palette reach them
+/// over a lone cell (`CHROME-209`).
+pub const LONE_CELL_MENU_ONLY: [StaticKey<Commands>; 2] =
+    [cmd::SORT_RANGE_ASC, cmd::SORT_RANGE_DESC];
+
+/// The entries of the column, row and corner menus that the panel of a range
+/// has no control for: the sorts of the sheet. Those menus and the palette
+/// reach them (`CHROME-209`).
+pub const HEADER_MENU_ONLY: [StaticKey<Commands>; 2] = [cmd::SORT_SHEET_ASC, cmd::SORT_SHEET_DESC];
+
 /// Every command the sort and filter section shows, for either shape.
 pub const SORT_FILTER_COMMANDS: [StaticKey<Commands>; 7] = [
     cmd::SORT_RANGE_ASC,
@@ -450,6 +461,13 @@ pub const BORDER_GRID: [crate::message::BorderPreset; 8] = {
         BorderPreset::Right,
     ]
 };
+
+/// The choices of the wrap list of the cell section, in order: overflow,
+/// then wrap (`CHROME-399`). Clip joins them with its story (`CHROME-418`).
+pub const WRAPS: [ambre_core::WordBreak; 2] = [
+    ambre_core::WordBreak::Whole,
+    ambre_core::WordBreak::Anywhere,
+];
 
 /// The number formats the format row of the number section sets with one
 /// icon each, in order: currency, then percent (`CHROME-414`). The two steps
@@ -617,6 +635,17 @@ mod tests {
         );
     }
 
+    /// `CHROME-399`: the wrap list offers overflow, then wrap, and each
+    /// style a cell holds is one of its choices.
+    #[test]
+    fn the_wrap_list_offers_overflow_then_wrap() {
+        use ambre_core::WordBreak;
+        assert_eq!(WRAPS, [WordBreak::Whole, WordBreak::Anywhere]);
+        for held in [WordBreak::Whole, WordBreak::Anywhere] {
+            assert!(WRAPS.contains(&held), "{held:?}");
+        }
+    }
+
     /// `CHROME-414`: the format row sets the currency, then the percent.
     #[test]
     fn the_format_row_sets_the_currency_then_the_percent() {
@@ -672,24 +701,38 @@ mod tests {
 
     /// Every scope of the sheet's context menu lists its clipboard entries
     /// first, in the order cut, copy, paste. Then it lists commands the panel
-    /// shows (`CHROME-179`, `CHROME-182`, `CHROME-209`).
+    /// shows (`CHROME-179`, `CHROME-182`, `CHROME-209`). The cell menu is
+    /// read against the panel of each shape, and a header menu against the
+    /// panel of a range. The range sorts over a lone cell and the sheet sorts
+    /// of a header menu have no control, and the palette still lists them.
     #[test]
     fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
         use crate::ui::commands::{MenuRow, SheetFilter, context_layout};
         use crate::ui::grid::CtxScope;
-        let shown: Vec<StaticKey<Commands>> = SHEET_COMMANDS
-            .iter()
-            .chain(ROW_COL_COMMANDS.iter())
-            .chain(SORT_FILTER_COMMANDS.iter())
-            .copied()
-            .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
-            .collect();
-        for scope in [
-            CtxScope::Cell,
-            CtxScope::Column,
-            CtxScope::Row,
-            CtxScope::Corner,
-        ] {
+        let base = || {
+            SHEET_COMMANDS
+                .iter()
+                .chain(ROW_COL_COMMANDS.iter())
+                .copied()
+                .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
+        };
+        let of_shape = |shape: SelectionShape| -> Vec<StaticKey<Commands>> {
+            base()
+                .chain(shape.sort_commands().iter().copied())
+                .collect()
+        };
+        let cell = of_shape(SelectionShape::Cell);
+        let range = of_shape(SelectionShape::Range);
+        // Each case: the scope of the menu, the controls of the panel of its
+        // shape, and the entries that menu alone reaches.
+        let cases: [(CtxScope, &[StaticKey<Commands>], &[StaticKey<Commands>]); 5] = [
+            (CtxScope::Cell, &cell, &LONE_CELL_MENU_ONLY),
+            (CtxScope::Cell, &range, &[]),
+            (CtxScope::Column, &range, &HEADER_MENU_ONLY),
+            (CtxScope::Row, &range, &HEADER_MENU_ONLY),
+            (CtxScope::Corner, &range, &HEADER_MENU_ONLY),
+        ];
+        for (scope, shown, menu_only) in cases {
             for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
                 let menu: Vec<Reach> = context_layout(scope, filter)
                     .into_iter()
@@ -704,13 +747,46 @@ mod tests {
                     "{scope:?}"
                 );
                 for entry in menu {
-                    if let Reach::Command(id) = entry
-                        && !ambre_commands::shared::BROWSER_SERVICED.contains(&id)
+                    let Reach::Command(id) = entry else {
+                        continue;
+                    };
+                    if ambre_commands::shared::BROWSER_SERVICED.contains(&id) || shown.contains(&id)
                     {
-                        assert!(shown.contains(&id), "{id:?} is a control of the panel");
+                        continue;
                     }
+                    assert!(
+                        menu_only.contains(&id),
+                        "{scope:?}: {id:?} is a control of the panel"
+                    );
                 }
             }
+        }
+        // The panel of a lone cell has no control for the range sorts, nor the
+        // panel of a range for the sheet sorts. The palette lists every
+        // command the table declares, so it reaches them.
+        let cell_menu = context_layout(CtxScope::Cell, SheetFilter::Unfiltered);
+        for id in LONE_CELL_MENU_ONLY {
+            assert!(
+                cell_menu.contains(&MenuRow::Command(id)),
+                "{id:?} is in the menu"
+            );
+            assert!(
+                !SelectionShape::Cell.sort_commands().contains(&id),
+                "{id:?}"
+            );
+            assert!(ambre_commands::find(cmd::COMMANDS, id).is_some(), "{id:?}");
+        }
+        let column_menu = context_layout(CtxScope::Column, SheetFilter::Unfiltered);
+        for id in HEADER_MENU_ONLY {
+            assert!(
+                column_menu.contains(&MenuRow::Command(id)),
+                "{id:?} is in the menu"
+            );
+            assert!(
+                !SelectionShape::Range.sort_commands().contains(&id),
+                "{id:?}"
+            );
+            assert!(ambre_commands::find(cmd::COMMANDS, id).is_some(), "{id:?}");
         }
     }
 

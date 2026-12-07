@@ -2,6 +2,7 @@
 // Formatting popovers (borders, font, number format, alignment, colour).
 
 use super::*;
+use ambre_core::Flag as _;
 use ambre_core::Rgb;
 
 /// The icon and the tooltip of each preset of the grid of borders. The grid
@@ -117,6 +118,21 @@ fn focus_on_open(open: RwSignal<ambre_chrome::Openness>, menu: NodeRef<html::Div
     });
 }
 
+/// The classes of the button of a list among visual values: its preview of
+/// the current value, then an arrow (`CHROME-399`).
+const PREVIEW_LIST_CLASS: ambre_core::StaticKey<ambre_core::CssClasses> =
+    ambre_core::StaticKey::new("ambre-preview-list");
+
+/// The arrow after the preview on the button of a list among visual values
+/// (`CHROME-399`). It tells a list from a button that runs at once.
+fn list_arrow() -> impl IntoView {
+    view! {
+        <span class="ambre-preview-arrow" aria-hidden="true">
+            <Icon icon=icondata::LuChevronDown />
+        </span>
+    }
+}
+
 /// The grid of borders (`trame-cell-styles`): one icon button that opens a
 /// grid of eight presets (`CHROME-416`). A preset click applies the pen,
 /// the colour and the style the row lists beside it, via
@@ -150,8 +166,11 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
                 icon=icondata::BsBorderAll
                 label=ambre_commands::tr!("Borders", "Bordures")
                 expanded=Some(Signal::from(open))
+                class=PREVIEW_LIST_CLASS.as_str()
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
-            />
+            >
+                {list_arrow()}
+            </ambre_chrome::IconButton>
             <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
                 <div
                     class="ambre-borders-popover"
@@ -218,7 +237,7 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
     view! {
         <span class="ambre-line-style" node_ref=root_ref>
             <button
-                class="line-style-trigger"
+                class="line-style-trigger ambre-preview-list"
                 aria-label=ambre_commands::tr!("Border style", "Style de bordure")
                 title=ambre_commands::tr!("Border style", "Style de bordure")
                 aria-haspopup="menu"
@@ -226,6 +245,7 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
                 on:click=move |_| open.update(|o| *o = o.toggled())
             >
                 <span class=move || format!("line-preview {}", style.border_line.get().css_word())></span>
+                {list_arrow()}
             </button>
             <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
                 <div
@@ -262,6 +282,83 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
                                         </Show>
                                     </span>
                                     <span class=format!("line-preview {}", bs.css_word())></span>
+                                </button>
+                            }
+                        })
+                        .collect_view()}
+                </div>
+            </Show>
+        </span>
+    }
+}
+
+/// The icon and the name of each choice of the wrap list
+/// (`ui::panel::WRAPS`).
+fn wrap_face(wrap: ambre_core::WordBreak) -> (icondata::Icon, ambre_commands::TitleWords) {
+    match wrap {
+        ambre_core::WordBreak::Whole => (
+            icondata::MdiFormatTextWrappingOverflow,
+            ambre_commands::words!("Overflow", "D\u{e9}border"),
+        ),
+        ambre_core::WordBreak::Anywhere => (
+            icondata::MdiFormatTextWrappingWrap,
+            ambre_commands::words!("Wrap", "Renvoyer \u{e0} la ligne"),
+        ),
+    }
+}
+
+/// The list of the text wrapping of the cells (`CHROME-399`). The choices
+/// are visual, so its button previews the current choice, then an arrow.
+/// Each row draws its own icon, then its name, with the current one checked.
+#[component]
+pub(crate) fn WrapList(style: StyleState, on_style: Callback<StylePatch>) -> impl IntoView {
+    let open = RwSignal::new(ambre_chrome::Openness::Closed);
+    let root_ref = NodeRef::<html::Span>::new();
+    let menu_ref = NodeRef::<html::Div>::new();
+    close_outside(open, root_ref);
+    focus_on_open(open, menu_ref);
+    let title = ambre_commands::tr!("Text wrapping", "Renvoi \u{e0} la ligne");
+    view! {
+        <span class="ambre-wrap" node_ref=root_ref>
+            <ambre_chrome::IconButton
+                icon=Signal::derive(move || wrap_face(style.wrap.get()).0)
+                label=title
+                expanded=Some(Signal::from(open))
+                class=PREVIEW_LIST_CLASS.as_str()
+                on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+            >
+                {list_arrow()}
+            </ambre_chrome::IconButton>
+            <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
+                <div
+                    class="ambre-split-menu"
+                    role="menu"
+                    aria-label=title
+                    node_ref=menu_ref
+                    on:keydown=move |ev| {
+                        if let Some(menu) = menu_ref.get_untracked() {
+                            ambre_chrome::on_menu_keydown(&ev, &menu, move || open.set(ambre_chrome::Openness::Closed));
+                        }
+                    }
+                >
+                    {crate::ui::panel::WRAPS
+                        .iter()
+                        .map(|&wrap| {
+                            let (icon, words) = wrap_face(wrap);
+                            let name = ambre_commands::shown(&words);
+                            view! {
+                                <button
+                                    class="ambre-split-item"
+                                    role="menuitemradio"
+                                    aria-checked=move || ambre_chrome::Checked::from_bool(style.wrap.get() == wrap).aria()
+                                    on:mousedown=move |ev| ev.prevent_default()
+                                    on:click=move |_| {
+                                        open.set(ambre_chrome::Openness::Closed);
+                                        on_style.run(StylePatch { wrap: Some(wrap), ..Default::default() });
+                                    }
+                                >
+                                    <Icon icon=icon />
+                                    <span>{name}</span>
                                 </button>
                             }
                         })

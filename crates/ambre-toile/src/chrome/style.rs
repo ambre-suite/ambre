@@ -28,8 +28,8 @@ use crate::message::{ElementStyle, FontFamily, FontSizeChoice};
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
     ActionButton, ActionFace, ActionFlow, ChoiceRow, ChoiceView, ColourField, Debouncer, Field,
-    FontField, FontSizeSelect, LengthField, PanelContent, PanelSection, Pressed, PropertyToggle,
-    Select, Slider,
+    FontField, FontSizeSelect, JoinedGroup, LengthField, PanelContent, PanelSection, Pressed,
+    PropertyToggle, Select, Slider,
 };
 use ambre_core::Flag as _;
 use ambre_core::{
@@ -151,16 +151,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             }
         })
     };
-    // A bar of icons that act as one group, named for a screen reader. The
-    // mockup groups the stacking orders and the alignments so
-    // (`CHROME-431`, `CHROME-438`).
+    // A bar of icons drawn as one segmented control and named for a screen
+    // reader. The mockup groups the stacking orders and the alignments so
+    // (`CHROME-431`, `CHROME-438`, `CHROME-470`).
     let icon_bar = move |label: &'static str, ids: &'static [StaticKey<Commands>]| {
         let buttons: Vec<_> = ids.iter().filter_map(|&id| icon(id)).collect();
-        view! {
-            <div class=ambre_chrome::ACTION_FLOW_CLASS.as_str() role="group" aria-label=label>
-                {buttons}
-            </div>
-        }
+        view! { <JoinedGroup label=label>{buttons}</JoinedGroup> }
     };
 
     // A row of each command the context menu reaches that the panel shows

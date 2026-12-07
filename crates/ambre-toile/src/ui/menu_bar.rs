@@ -219,28 +219,44 @@ pub enum PngChoice {
     Frame,
 }
 
-/// The scopes the options dialog of the PNG export offers, the board first.
+/// The choice of the whole board, which the options dialog of the PNG export
+/// always offers first.
+const PNG_BOARD: ambre_commands::options::Choice<PngChoice> = ambre_commands::options::Choice {
+    value: PngChoice::Board,
+    words: ambre_commands::words!("The whole board", "Tout le tableau"),
+};
+
+/// The scopes the options dialog of the PNG export offers over one lone
+/// frame: the board first, then the frame (`TOILE-IO-199`).
 pub const PNG_SCOPES: &[ambre_commands::options::Choice<PngChoice>] = &[
-    ambre_commands::options::Choice {
-        value: PngChoice::Board,
-        words: ambre_commands::words!("The whole board", "Tout le tableau"),
-    },
+    PNG_BOARD,
     ambre_commands::options::Choice {
         value: PngChoice::Frame,
         words: ambre_commands::words!("The selected frame", "Le cadre s\u{e9}lectionn\u{e9}"),
     },
 ];
 
+/// The scope the options dialog of the PNG export offers when the selection
+/// is no lone frame: the board alone (`TOILE-IO-201`).
+pub const PNG_BOARD_ALONE: &[ambre_commands::options::Choice<PngChoice>] = &[PNG_BOARD];
+
 /// What the row `PNG image (.png)...` asks before it writes the file
 /// (`CHROME-303`, `TOILE-IO-199`): the whole board, or the frame selected
 /// alone. The view alone knows the selection. So `frame` takes the frame out
-/// through the path of the frame's own entry. It answers the command the
-/// shell sends, if any.
+/// through the path of the frame's own entry, and answers the command the
+/// shell sends, if any. `frame` is `None` when the selection is no lone
+/// frame: the dialog then offers the board alone, so Export always sends
+/// an export (`TOILE-IO-201`).
 #[must_use]
 pub fn png_options(
-    frame: Box<dyn Fn() -> Option<ToileCommand>>,
+    frame: Option<Box<dyn Fn() -> Option<ToileCommand>>>,
 ) -> ambre_commands::options::OptionsAsk<ToileCommand> {
     use ambre_commands::options::{Choice, OptionsAsk, Question, Questions};
+    let scopes = if frame.is_some() {
+        PNG_SCOPES
+    } else {
+        PNG_BOARD_ALONE
+    };
     OptionsAsk {
         title: ambre_commands::words!("Export as a PNG image", "Exporter en image PNG"),
         notes: vec![ambre_commands::words!(
@@ -249,17 +265,17 @@ pub fn png_options(
         )],
         questions: [Question::of(
             ambre_commands::words!("Image of", "Image de"),
-            PNG_SCOPES,
+            scopes,
         )]
         .into_iter()
         .collect(),
         build: Box::new(move |answers| {
             match Choice::chosen(
-                PNG_SCOPES,
+                scopes,
                 answers.pick(ambre_core::index::Pos::<Questions>::ZERO),
             )? {
                 PngChoice::Board => Some(ToileCommand::export(ToileExport::Png(PngScope::Board))),
-                PngChoice::Frame => frame(),
+                PngChoice::Frame => frame.as_ref().and_then(|f| f()),
             }
         }),
     }
@@ -296,7 +312,7 @@ mod tests {
     fn the_png_options_offer_the_board_then_the_frame() {
         use ambre_commands::options::Answers;
         use ambre_core::index::Pos;
-        let ask = png_options(Box::new(|| Some(ToileCommand::Undo)));
+        let ask = png_options(Some(Box::new(|| Some(ToileCommand::Undo))));
         let labels: Vec<&str> = ask
             .questions
             .iter()
@@ -310,6 +326,24 @@ mod tests {
         let mut answers = Answers::first(&ask.questions);
         answers.set(Pos::ZERO, Pos::new(1));
         assert!(matches!((ask.build)(&answers), Some(ToileCommand::Undo)));
+    }
+
+    /// `TOILE-IO-201`: with no lone frame selected, the dialog offers the
+    /// whole board alone, and its default answer sends the board export.
+    #[test]
+    fn with_no_lone_frame_the_png_options_offer_the_board_alone() {
+        let ask = png_options(None);
+        let labels: Vec<&str> = ask
+            .questions
+            .iter()
+            .flat_map(|q| q.choices.iter().map(|w| w.en))
+            .collect();
+        assert_eq!(labels, ["The whole board"]);
+        assert_eq!(
+            format!("{:?}", ask.default_command()),
+            format!("{:?}", menu_bar_edit(EXPORT_PNG))
+        );
+        assert!(ask.default_command().is_some(), "Export sends the board");
     }
 
     /// The home region the board's table gives `id`, or `None` for an id it

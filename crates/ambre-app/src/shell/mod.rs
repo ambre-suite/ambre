@@ -274,6 +274,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 dropped: toile_dropped_file,
                 toasts,
                 dialogs: toile_dialogs,
+                scope: toile_ctx_scope,
             })
         } else if booted == ambre_bus::DocType::Prose {
             AppHandler::Prose(ambre_prose::chrome::ProseHandler {
