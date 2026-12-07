@@ -16,7 +16,10 @@
 // ============================================================================
 
 use crate::message::TrameCommand;
-use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap, Locale, shared};
+use ambre_commands::{
+    Command, ExportGlyph, FunctionKey, Home, Key, KeyBinding, KeyChar, Keymap, Locale,
+    ModifierKeys, shared,
+};
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
 use crate::ui::grid::CtxScope;
@@ -67,6 +70,13 @@ const INSERT: StaticKey<Categories> = shared::INSERT;
 /// Commands that belong to the application shell rather than the document.
 const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 
+/// The chords of the sort and of the sheet, as the mockup draws them
+/// (`CHROME-457`). Sort takes `Alt` and no `Ctrl`, so a cell editor that
+/// types a character on `Alt+S` keeps it.
+const SORT_ASC_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::ALT, Key::Char(KeyChar::S));
+const SORT_DESC_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::ALT_SHIFT, Key::Char(KeyChar::S));
+const ADD_SHEET_CHORD: KeyBinding = KeyBinding::shift(Key::F(FunctionKey::F11));
+
 // The labels are the ones the chrome shows today: the context-menu entries of
 // `chrome::commands` and the toolbar `aria-label`s of `chrome::bars`. Those
 // carried "Copy", "Bold" and "Undo" twice over.
@@ -86,14 +96,15 @@ commands! {
     INSERT_COL_RIGHT = StaticKey::<Commands>::new("trame.col.insert_right"), "Insert column right", "Ins\u{e9}rer une colonne \u{e0} droite", Some(StaticKey::<Icons>::new("table-column-plus-after")), &[], STRUCTURE, ContextPanel;
     DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete row", "Supprimer la ligne", Some(StaticKey::<Icons>::new("delete")), &[], STRUCTURE, ContextPanel;
     DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete column", "Supprimer la colonne", Some(StaticKey::<Icons>::new("delete")), &[], STRUCTURE, ContextPanel;
-    MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
+    MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[KeyBinding::primary_shift(KeyChar::M)], STRUCTURE, ContextPanel;
+    ADD_SHEET = StaticKey::<Commands>::new("trame.sheet.add"), "Add a sheet", "Ajouter une feuille", Some(StaticKey::<Icons>::new("plus")), &[ADD_SHEET_CHORD], STRUCTURE, ContextPanel;
     UNMERGE = StaticKey::<Commands>::new("trame.unmerge"), "Unmerge cells", "Annuler la fusion", Some(StaticKey::<Icons>::new("table-split-cell")), &[], STRUCTURE, ContextPanel;
-    SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort A to Z", "Trier de A \u{e0} Z", Some(StaticKey::<Icons>::new("sort-ascending")), &[], SORT, ContextPanel;
-    SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort Z to A", "Trier de Z \u{e0} A", Some(StaticKey::<Icons>::new("sort-descending")), &[], SORT, ContextPanel;
+    SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort A to Z", "Trier de A \u{e0} Z", Some(StaticKey::<Icons>::new("sort-ascending")), &[SORT_ASC_CHORD], SORT, ContextPanel;
+    SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort Z to A", "Trier de Z \u{e0} A", Some(StaticKey::<Icons>::new("sort-descending")), &[SORT_DESC_CHORD], SORT, ContextPanel;
     SORT_SHEET_ASC = StaticKey::<Commands>::new("trame.sort.sheet_asc"), "Sort sheet by column (asc)", "Trier la feuille par colonne (croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
     SORT_SHEET_DESC = StaticKey::<Commands>::new("trame.sort.sheet_desc"), "Sort sheet by column (desc)", "Trier la feuille par colonne (d\u{e9}croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
     SORT_RANGE_MULTI = StaticKey::<Commands>::new("trame.sort.range_multi"), "Sort range...", "Trier la plage...", Some(StaticKey::<Icons>::new("sort-variant")), &[], SORT, ContextPanel;
-    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter the column", "Filtrer la colonne", Some(StaticKey::<Icons>::new("filter")), &[], FILTER, ContextPanel;
+    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter the column", "Filtrer la colonne", Some(StaticKey::<Icons>::new("filter")), &[KeyBinding::primary_shift(KeyChar::F)], FILTER, ContextPanel;
     CLEAR_FILTER = StaticKey::<Commands>::new("trame.filter.clear"), "Remove filter", "Supprimer le filtre", Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
     FIND = StaticKey::<Commands>::new("trame.find.open"), "Find and replace", "Rechercher et remplacer", Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     REPLACE = StaticKey::<Commands>::new("trame.find.replace"), "Replace", "Remplacer", None, &[KeyBinding::primary(KeyChar::H)], FIND_REPLACE, AmbreMenu;
@@ -209,6 +220,17 @@ pub fn title(
 /// asset (`chrome::icons`).
 pub fn icon(id: StaticKey<Commands>) -> Option<StaticKey<Icons>> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.icon)
+}
+
+/// The command that adds a sheet after the last of the `tabs`, named
+/// `Sheet<n>`, `n` its position from 1. The `+` of the tab strip and Add a
+/// sheet both send it (`CHROME-457`). The name always obeys the rule, and
+/// the Logic thread makes a taken one free (`TRAME-078`).
+#[must_use]
+pub fn add_sheet_command(tabs: &[crate::message::SheetTab]) -> TrameCommand {
+    TrameCommand::CreateSheet {
+        name: crate::message::SheetName::numbered(tabs.len() + 1),
+    }
 }
 
 /// Bind Trame's chords into the launcher's keymap.
@@ -758,6 +780,48 @@ mod tests {
             assert!(
                 !chords[i + 1..].contains(chord),
                 "{chord:?} is declared twice"
+            );
+        }
+    }
+
+    /// `CHROME-457`: the five chords of the mockup resolve to their
+    /// commands through the keymap the launcher builds, and each prints as
+    /// the mockup writes it.
+    #[test]
+    fn the_chords_of_the_mockup_resolve_to_their_commands() {
+        let mut keymap = Keymap::new();
+        bind_keys(&mut keymap);
+        for (id, text) in [
+            (SORT_RANGE_ASC, "Alt+S"),
+            (SORT_RANGE_DESC, "Alt+Shift+S"),
+            (FILTER_COLUMN, "Ctrl+Shift+F"),
+            (MERGE, "Ctrl+Shift+M"),
+            (ADD_SHEET, "Shift+F11"),
+        ] {
+            let chord = ambre_commands::find(COMMANDS, id)
+                .and_then(Command::chord)
+                .expect("the command declares a chord");
+            assert_eq!(chord.to_string(), text, "{id:?}");
+            assert_eq!(keymap.resolve(chord), Some(id), "{id:?}");
+        }
+    }
+
+    /// `CHROME-457`: Add a sheet names the new sheet after the count of the
+    /// open ones, as the `+` of the tab strip does.
+    #[test]
+    fn add_a_sheet_names_the_sheet_after_the_open_count() {
+        let tab = |n: usize| crate::message::SheetTab {
+            id: ambre_core::id::Id::<ambre_core::id::Sheet>::from_text(format!("s{n}")),
+            name: crate::message::SheetName::numbered(n),
+        };
+        for (open, expected) in [(0, "Sheet1"), (1, "Sheet2"), (3, "Sheet4")] {
+            let tabs: Vec<_> = (1..=open).map(tab).collect();
+            assert!(
+                matches!(
+                    add_sheet_command(&tabs),
+                    TrameCommand::CreateSheet { name } if name.as_str() == expected
+                ),
+                "{open} open sheets"
             );
         }
     }

@@ -3436,6 +3436,25 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             let input = rig.ui.paste_input(blob, PasteSource::Foreign);
             rig.input(input);
             rig.deliver();
+        } else if id == crate::commands::SUGGEST_CHANGES {
+            // `CHROME-149`, `PROSE-UI-274`: the mode chip of the status bar
+            // asks the Logic thread for suggestion mode, and the document
+            // stays as it was.
+            use crate::view::annotate::{AnnotationIntent, review_intent};
+            rig.logic
+                .set_user_id(ambre_core::id::Id::<ambre_core::id::User>::mint());
+            let intent = review_intent(id, None).expect("the mode always toggles");
+            assert_eq!(intent, AnnotationIntent::ToggleSuggesting);
+            let asked = rig
+                .ui
+                .take_intent(intent, Instant::new(0))
+                .expect("the toggle asks for a mode");
+            rig.take_sent(vec![asked]);
+            rig.deliver();
+            rig.lay();
+            assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            viewed.push(id);
+            continue;
         } else if command.home == ambre_commands::Home::StatusBar {
             // `CHROME-149`: a command of the status bar shows the document
             // and never writes it. Fit to window moves the zoom by design
@@ -3865,4 +3884,34 @@ fn a_comment_from_the_bar_anchors_in_the_first_block_of_the_selection() {
             now,
         })
     );
+}
+
+/// `CHROME-455`: each alignment command aligns the paragraph of the caret
+/// with no range. Over a selection, it aligns every paragraph the selection
+/// touches, and no other. With no caret, it sends nothing.
+#[test]
+fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
+    use crate::commands::ALIGNMENTS;
+    for (id, align) in ALIGNMENTS {
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+        caret_at(&mut rig, first, 2);
+        assert!(rig.format(id).is_some(), "{id:?} at a caret");
+        assert_eq!(rig.logic.paragraph_style_of(&first).align, Some(align));
+        assert_eq!(rig.logic.paragraph_style_of(&second).align, None);
+
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        let (first, second, third) = (rig.blocks()[0], rig.blocks()[1], rig.blocks()[2]);
+        rig.ui.cursor = Some(CursorPosition {
+            block_id: second,
+            offset: Pos::<DocChar>::new(3),
+            anchor: Some((first, Pos::<DocChar>::new(1))),
+        });
+        assert!(rig.format(id).is_some(), "{id:?} over a selection");
+        for block in [first, second] {
+            assert_eq!(rig.logic.paragraph_style_of(&block).align, Some(align));
+        }
+        assert_eq!(rig.logic.paragraph_style_of(&third).align, None, "{id:?}");
+    }
 }

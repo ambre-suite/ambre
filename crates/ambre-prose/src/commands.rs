@@ -23,6 +23,8 @@ const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 const HISTORY: StaticKey<Categories> = StaticKey::<Categories>::new("history");
 /// Adding a new object to the page, such as a picture.
 const INSERT: StaticKey<Categories> = ambre_commands::shared::INSERT;
+/// Paragraph formatting: the alignment of the paragraphs of the selection.
+const PARAGRAPH: StaticKey<Categories> = StaticKey::<Categories>::new("paragraph");
 /// Ruling on the suggestions of a review.
 const REVIEW: StaticKey<Categories> = StaticKey::<Categories>::new("review");
 
@@ -202,6 +204,35 @@ pub const COMMENT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.comme
 pub const COMMENT_SELECTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.comment.selection");
 
+/// The four paragraph alignments, the Google Docs family of chords
+/// (`CHROME-455`). Each aligns every paragraph the selection touches, or the
+/// paragraph of the caret.
+pub const ALIGN_LEFT: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.paragraph.align_left");
+pub const ALIGN_CENTRE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.paragraph.align_centre");
+pub const ALIGN_RIGHT: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.paragraph.align_right");
+pub const JUSTIFY: StaticKey<Commands> = StaticKey::<Commands>::new("prose.paragraph.justify");
+
+/// Each alignment command, in the order of the mockup, with the alignment it
+/// writes.
+pub const ALIGNMENTS: [(StaticKey<Commands>, crate::message::Align); 4] = [
+    (ALIGN_LEFT, crate::message::Align::Left),
+    (ALIGN_CENTRE, crate::message::Align::Center),
+    (ALIGN_RIGHT, crate::message::Align::Right),
+    (JUSTIFY, crate::message::Align::Justify),
+];
+
+/// The alignment an alignment command writes, or `None` for any other id.
+#[must_use]
+pub fn paragraph_align(id: StaticKey<Commands>) -> Option<crate::message::Align> {
+    ALIGNMENTS
+        .iter()
+        .find(|(command, _)| *command == id)
+        .map(|(_, align)| *align)
+}
+
 /// The three marks the floating bar shows, in the mockup's order. The bar
 /// adds the link and the paragraph style list after them.
 pub const BAR_MARKS: [(StaticKey<Commands>, MarkRoot); 3] = [
@@ -236,12 +267,13 @@ pub fn mark_key(id: StaticKey<Commands>) -> Option<MarkRoot> {
         .map(|(_, key)| *key)
 }
 
-/// Whether `id` formats the selection: a mark, or clearing every mark. The
-/// view drains such an id from the one signal a control, a chord and a menu
-/// entry each set (`PROSE-UI-056`, `CHROME-214`).
+/// Whether `id` formats the selection: a mark, clearing every mark, or an
+/// alignment of its paragraphs. The view drains such an id from the one
+/// signal a control, a chord and a menu entry each set (`PROSE-UI-056`,
+/// `CHROME-214`, `CHROME-455`).
 #[must_use]
 pub fn formats_selection(id: StaticKey<Commands>) -> bool {
-    id == CLEAR_FORMATTING || mark_key(id).is_some()
+    id == CLEAR_FORMATTING || mark_key(id).is_some() || paragraph_align(id).is_some()
 }
 
 const SUPERSCRIPT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -257,6 +289,26 @@ const SUBSCRIPT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
 const CLEAR_FORMATTING_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Clear formatting",
     fr: "Effacer la mise en forme",
+};
+
+const ALIGN_LEFT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Align left",
+    fr: "Aligner \u{e0} gauche",
+};
+
+const ALIGN_CENTRE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Centre",
+    fr: "Centrer",
+};
+
+const ALIGN_RIGHT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Align right",
+    fr: "Aligner \u{e0} droite",
+};
+
+const JUSTIFY_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Justify",
+    fr: "Justifier",
 };
 
 const LINK_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -627,6 +679,46 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: ALIGN_LEFT,
+        title: ALIGN_LEFT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-align-left")),
+        keybindings: &[KeyBinding::primary_shift(KeyChar::L)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: ALIGN_CENTRE,
+        title: ALIGN_CENTRE_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-align-center")),
+        keybindings: &[KeyBinding::primary_shift(KeyChar::E)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: ALIGN_RIGHT,
+        title: ALIGN_RIGHT_TITLE,
+        // The browser reloads the page on this chord, and the handler takes
+        // it back while the document has the focus (`CHROME-456`).
+        icon: Some(StaticKey::<Icons>::new("format-align-right")),
+        keybindings: &[KeyBinding::primary_shift(KeyChar::R)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: JUSTIFY,
+        title: JUSTIFY_TITLE,
+        // The browser opens a console on this chord, and the handler takes
+        // it back while the document has the focus (`CHROME-456`).
+        icon: Some(StaticKey::<Icons>::new("format-align-justify")),
+        keybindings: &[KeyBinding::primary_shift(KeyChar::J)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
         id: PAGE_SETUP,
         title: ambre_commands::words!("Page setup...", "Mise en page..."),
         icon: Some(StaticKey::<Icons>::new("page-setup")),
@@ -926,6 +1018,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
     for id in FORMAT_BAR
         .map(|(id, _)| id)
         .into_iter()
+        .chain(ALIGNMENTS.map(|(id, _)| id))
         .chain([PALETTE, SUGGEST_CHANGES])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {
@@ -1163,6 +1256,36 @@ mod tests {
             keymap.resolve(KeyBinding::primary(KeyChar::K)),
             Some(PALETTE)
         );
+    }
+
+    /// `CHROME-455`: each alignment chord of the mockup resolves to its own
+    /// command, and the command to one alignment. The view drains it with
+    /// the formatting ids. No other command of the table holds the chord.
+    #[test]
+    fn each_alignment_chord_resolves_to_its_command() {
+        use crate::message::Align;
+        let mut keymap = Keymap::new();
+        bind_keys(&mut keymap);
+        let chords: Vec<KeyBinding> = COMMANDS
+            .iter()
+            .flat_map(|c| c.keybindings.iter().copied())
+            .collect();
+        for (id, letter, align, text) in [
+            (ALIGN_LEFT, KeyChar::L, Align::Left, "Ctrl+Shift+L"),
+            (ALIGN_CENTRE, KeyChar::E, Align::Center, "Ctrl+Shift+E"),
+            (ALIGN_RIGHT, KeyChar::R, Align::Right, "Ctrl+Shift+R"),
+            (JUSTIFY, KeyChar::J, Align::Justify, "Ctrl+Shift+J"),
+        ] {
+            let chord = KeyBinding::primary_shift(letter);
+            let command = ambre_commands::find(COMMANDS, id).expect("declared");
+            assert_eq!(command.chord(), Some(chord), "{id:?}");
+            assert_eq!(chord.to_string(), text);
+            assert_eq!(keymap.resolve(chord), Some(id));
+            assert_eq!(paragraph_align(id), Some(align));
+            assert!(formats_selection(id), "{id:?}");
+            assert_eq!(chords.iter().filter(|&&c| c == chord).count(), 1, "{id:?}");
+        }
+        assert_eq!(paragraph_align(BOLD), None);
     }
 
     /// `PROSE-UI-056`: each control's chord resolves to the control's own

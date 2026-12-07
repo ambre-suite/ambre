@@ -46,6 +46,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "export" => icondata::BiExportRegular,
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
+        // The `+` of the tab strip, which Add a sheet shares.
+        "plus" => icondata::LuPlus,
         _ => return None,
     };
     Some(icon)
