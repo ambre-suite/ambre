@@ -2324,7 +2324,8 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             .and_then(|f| f.text_content())
             .unwrap_or_default()
     };
-    let format = field("Format");
+    // The list of every format sits under the four format icons.
+    let format = field("All formats");
     assert!(format.contains("Currency \u{b7} \u{20ac}"), "{format}");
     let font = field("Font");
     assert!(font.contains("Noto Sans"), "{font}");

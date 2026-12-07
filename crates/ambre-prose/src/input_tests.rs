@@ -3436,6 +3436,25 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             let input = rig.ui.paste_input(blob, PasteSource::Foreign);
             rig.input(input);
             rig.deliver();
+        } else if id == crate::commands::SUGGEST_CHANGES {
+            // `CHROME-149`, `PROSE-UI-274`: the mode chip of the status bar
+            // asks the Logic thread for suggestion mode, and the document
+            // stays as it was.
+            use crate::view::annotate::{AnnotationIntent, review_intent};
+            rig.logic
+                .set_user_id(ambre_core::id::Id::<ambre_core::id::User>::mint());
+            let intent = review_intent(id, None).expect("the mode always toggles");
+            assert_eq!(intent, AnnotationIntent::ToggleSuggesting);
+            let asked = rig
+                .ui
+                .take_intent(intent, Instant::new(0))
+                .expect("the toggle asks for a mode");
+            rig.take_sent(vec![asked]);
+            rig.deliver();
+            rig.lay();
+            assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            viewed.push(id);
+            continue;
         } else if command.home == ambre_commands::Home::StatusBar {
             // `CHROME-149`: a command of the status bar shows the document
             // and never writes it. Fit to window moves the zoom by design
