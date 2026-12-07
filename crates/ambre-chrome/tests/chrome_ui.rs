@@ -1230,6 +1230,95 @@ async fn palette_entry_comes_first_and_hands_back_its_key() {
     root.remove();
 }
 
+/// DOM test: the rows of the shell follow the table, each with its glyph,
+/// its chord when it has one and its home tag. Choosing one hands the row to
+/// the sink of the shell, runs no command and closes the overlay
+/// (`CHROME-008`, `CHROME-465` to `CHROME-469`).
+#[wasm_bindgen_test]
+async fn palette_lists_the_shell_rows_after_the_table() {
+    use ambre_chrome::ShellRow;
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let chosen: RwSignal<Option<ShellRow>> = RwSignal::new(None);
+    let invoked: RwSignal<Option<StaticKey<Commands>>> = RwSignal::new(None);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=PALETTE_TABLE
+                on_command=Callback::new(move |id| invoked.set(Some(id)))
+                shell=&ShellRow::ALL
+                on_shell=Callback::new(move |row| chosen.set(Some(row)))
+            />
+        }
+    });
+
+    let labels = palette_labels(&root);
+    let shell: Vec<&str> = labels
+        .iter()
+        .skip(PALETTE_TABLE.len())
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        shell,
+        [
+            "Show the panel",
+            "Back to home",
+            "Dark theme",
+            "Settings",
+            "Sign out"
+        ],
+        "labels: {labels:?}"
+    );
+    let rows = root.query_selector_all(".ambre-palette-row").unwrap();
+    for (i, row) in ShellRow::ALL.iter().enumerate() {
+        let at = u32::try_from(PALETTE_TABLE.len() + i).unwrap();
+        let drawn: web_sys::Element = rows.item(at).unwrap().dyn_into().unwrap();
+        let home = drawn
+            .query_selector(".ambre-palette-home")
+            .unwrap()
+            .and_then(|n| n.text_content());
+        assert_eq!(
+            home.as_deref(),
+            Some(row.home().name(&ambre_commands::Locale::En).as_str()),
+            "{row:?} names its home region"
+        );
+        assert_eq!(
+            drawn
+                .query_selector(".ambre-palette-kbd")
+                .unwrap()
+                .is_some(),
+            row.chord().is_some(),
+            "{row:?} shows a chord chip exactly when the shell binds one"
+        );
+        assert!(
+            drawn
+                .query_selector(".ambre-palette-icon svg")
+                .unwrap()
+                .is_some(),
+            "{row:?} shows its glyph"
+        );
+    }
+
+    let settings: web_sys::HtmlElement = rows
+        .item(u32::try_from(PALETTE_TABLE.len() + 3).unwrap())
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    settings.click();
+    assert_eq!(chosen.get_untracked(), Some(ShellRow::Settings));
+    assert_eq!(invoked.get_untracked(), None);
+    assert_eq!(
+        open.get_untracked(),
+        Openness::Closed,
+        "choosing a row of the shell closes the palette"
+    );
+
+    leptos::task::tick().await;
+    root.remove();
+}
+
 // -- The modal (dialog.rs) ---------------------------------------------------
 
 /// A mounted modal, the hold count its `ModalHold` reached, and its element.

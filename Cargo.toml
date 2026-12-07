@@ -145,6 +145,7 @@ leptos_router = { version = "0.8", default-features = false }
 # embedded in the WASM bundle (one <Icon icon=.../> -> one inlined <svg>).
 leptos_icons = { version = "0.7" }
 icondata     = { version = "0.7" }
+icondata_core = { version = "0.1" }
 # No default feature: the client drives two browser backends alone, WebGL2 by
 # default and WebGPU behind `?webgpu` (`ambre-canvas/src/host.rs`). No native
 # backend and no `parking_lot`. The shaders reach wgpu as naga IR that
@@ -281,6 +282,10 @@ web-sys = { version = "0.3.85", features = [
     "PointerEvent",
     "PointerEventInit",
     "Request",
+    # A same-origin asset fetch sends no referrer, so the relay never reads the
+    # address of the document that asked for a face (`CANVAS-105`).
+    "RequestInit",
+    "ReferrerPolicy",
     "ResizeObserver",
     "ResizeObserverEntry",
     "Response",

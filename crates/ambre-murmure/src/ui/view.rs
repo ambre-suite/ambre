@@ -12,7 +12,7 @@
 
 use ambre_core::index::{Delta, IdxVec, Pos};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
 use std::rc::Rc;
 
@@ -282,6 +282,15 @@ enum Drag {
     Moved,
 }
 
+/// The uploads of the thread's composer. The channel's region alone reads
+/// the page's queue, so it hands each answer to one of these uploads on to
+/// the thread's region, whose composer holds it (`MURMURE-856`).
+#[derive(Default)]
+struct ThreadUploads {
+    asked: HashSet<Seq<Request>>,
+    answered: Vec<UiEvent>,
+}
+
 /// The canvas view of a Murmure message region.
 pub struct MurmureView {
     /// The events of the Logic thread. The content canvas holds the page's
@@ -350,6 +359,9 @@ pub struct MurmureView {
     /// The files a click asked for, by the request that fetches each. Both
     /// regions share it, and the content canvas reads the answers.
     fetching: Rc<RefCell<HashMap<Seq<Request>, Attachment>>>,
+    /// The uploads of the thread's composer and their answers, shared by
+    /// the two regions.
+    thread_uploads: Rc<RefCell<ThreadUploads>>,
     /// The pictures the previews show. Both regions share it, and the
     /// content canvas takes the answers.
     pictures: Rc<RefCell<Pictures>>,
@@ -464,6 +476,7 @@ impl MurmureView {
             composer: Composer::default(),
             parked: Rc::default(),
             fetching: Rc::default(),
+            thread_uploads: Rc::default(),
             pictures: Rc::default(),
             next_frame: None,
             ticked: None,
@@ -486,6 +499,7 @@ impl MurmureView {
         view.region = Region::Thread;
         view.parked = Rc::clone(&self.parked);
         view.fetching = Rc::clone(&self.fetching);
+        view.thread_uploads = Rc::clone(&self.thread_uploads);
         view.pictures = Rc::clone(&self.pictures);
         if let Some(composer) = view.parked.borrow_mut().take() {
             view.composer = composer;
@@ -597,6 +611,12 @@ impl MurmureView {
     /// Drain the inbound queue into the lists, so a full queue never stalls
     /// the Logic thread.
     pub fn update(&mut self) {
+        if self.region == Region::Thread {
+            let answered = std::mem::take(&mut self.thread_uploads.borrow_mut().answered);
+            for ev in answered {
+                self.answer_file(ev);
+            }
+        }
         let Some(from_logic) = &self.from_logic else {
             return;
         };
@@ -620,6 +640,21 @@ impl MurmureView {
     /// failed one adds nothing, and the page told the user of the error
     /// (`MURMURE-133`).
     fn answer_file(&mut self, ev: UiEvent) -> Option<UiEvent> {
+        if self.region == Region::Channel {
+            let answers = match &ev {
+                UiEvent::Rest {
+                    id: Some(id),
+                    evt: RestEvent::MediaUploaded { .. },
+                }
+                | UiEvent::ApiError { id: Some(id), .. } => Some(*id),
+                _ => None,
+            };
+            let mut thread = self.thread_uploads.borrow_mut();
+            if answers.is_some_and(|id| thread.asked.remove(&id)) {
+                thread.answered.push(ev);
+                return None;
+            }
+        }
         match ev {
             UiEvent::Rest {
                 id: Some(id),
@@ -828,6 +863,9 @@ impl MurmureView {
                 .begin(id, of, file.name, media_type, size)
             {
                 continue;
+            }
+            if self.region == Region::Thread {
+                self.thread_uploads.borrow_mut().asked.insert(id);
             }
             self.send(LogicCommand::Channel {
                 channel_id,
@@ -6742,6 +6780,9 @@ mod tests {
         page.events
             .try_send(UiEvent::Rest { id: Some(id), evt })
             .expect("room");
+        // The channel's region reads the page's queue, and hands the answer
+        // on to the thread's region.
+        frame_with_fonts(&mut channel_view);
         frame_with_fonts(&mut page.view);
         assert!(
             page.view

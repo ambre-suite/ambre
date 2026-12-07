@@ -793,6 +793,55 @@ mod tests {
         assert_ne!(file_of(&outcome), Some(once));
     }
 
+    /// The name of every font the file embeds, read from its font objects.
+    fn embedded_fonts(bytes: &Payload<FileBytes>) -> Vec<String> {
+        parsed(bytes)
+            .objects
+            .values()
+            .filter_map(|object| object.as_dict().ok())
+            .filter_map(|dict| dict.get(b"BaseFont").ok())
+            .filter_map(|name| name.as_name().ok())
+            .map(|name| String::from_utf8_lossy(name).into_owned())
+            .collect()
+    }
+
+    /// `PDF-021`: a body set in Georgia exports once Gelasio is held, and the
+    /// file embeds Gelasio, never a font it only names. Before the face
+    /// arrives the export stops, as for a script.
+    #[test]
+    fn a_metric_family_exports_with_its_face_embedded() {
+        let mut state = state();
+        let _ = paragraphs(&mut state, 2);
+        crate::doc::write_default_font(
+            state.document(),
+            &ambre_core::FontFamily::from_label("Georgia"),
+        )
+        .expect("the body font is written");
+        let outcome = state.handle_converted_in_family(pdf_command(DocumentLocale::NONE));
+        assert_eq!(file_of(&outcome), None, "the export waits for the face");
+        const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
+        let face = ambre_draw::LazyFont::Metric(
+            ambre_core::MetricFace::Gelasio,
+            ambre_draw::MetricStyle::Regular,
+        );
+        let faces: Vec<ambre_draw::FontFace> = face
+            .asset_urls()
+            .iter()
+            .map(|url| {
+                let file = url.as_str().trim_start_matches("/fonts/");
+                let bytes = std::fs::read(format!("{DIR}{file}")).expect("a shipped face");
+                ambre_draw::FontFace::new(Payload::new(bytes))
+            })
+            .collect();
+        state.load_faces(&faces);
+        let file = export(&mut state, DocumentLocale::NONE);
+        let fonts = embedded_fonts(&file);
+        assert!(
+            fonts.iter().any(|name| name.contains("Gelasio")),
+            "the file embeds Gelasio: {fonts:?}"
+        );
+    }
+
     /// `PDF-013`: a page holding text, a table and a heading records glyphs
     /// and vector rules, and no image.
     #[test]

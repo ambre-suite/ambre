@@ -15,7 +15,7 @@
 // the DOM half, tested under wasm.
 // ============================================================================
 
-use ambre_commands::{Command, Home, Locale};
+use ambre_commands::{Command, Home, KeyBinding, Locale, TitleWords, shared};
 use ambre_core::id::{Channel, Id, User};
 use ambre_core::index::{Axis, Circular, Delta, Len, Pos};
 use ambre_core::{Commands, StaticKey};
@@ -89,19 +89,93 @@ pub struct PaletteEntry {
     pub hint: Option<&'static str>,
 }
 
-/// One row of the palette: an entry of the application, or a command.
+/// A command of the shell that the palette lists after the table of the
+/// application (`CHROME-008`). The shell runs it, as the control it
+/// repeats does (`CHROME-465` to `CHROME-469`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShellRow {
+    /// Opens a collapsed context panel.
+    ShowPanel,
+    /// Opens the home, as All documents of the Ambre menu does.
+    BackToHome,
+    /// Switches the theme, as Theme of the avatar menu does.
+    DarkTheme,
+    /// Opens the settings dialog.
+    Settings,
+    /// Ends the session.
+    SignOut,
+}
+
+impl ShellRow {
+    /// The five rows, in the order of the shared chrome mockup.
+    pub const ALL: [Self; 5] = [
+        Self::ShowPanel,
+        Self::BackToHome,
+        Self::DarkTheme,
+        Self::Settings,
+        Self::SignOut,
+    ];
+
+    /// The words of the row.
+    pub fn title(self) -> TitleWords {
+        match self {
+            Self::ShowPanel => ambre_commands::words!("Show the panel", "Afficher le panneau"),
+            Self::BackToHome => {
+                ambre_commands::words!("Back to home", "Retour \u{e0} l'accueil")
+            }
+            Self::DarkTheme => ambre_commands::words!("Dark theme", "Th\u{e8}me sombre"),
+            Self::Settings => ambre_commands::words!("Settings", "Param\u{e8}tres"),
+            Self::SignOut => ambre_commands::words!("Sign out", "Se d\u{e9}connecter"),
+        }
+    }
+
+    /// The region the mockup tags the row with.
+    pub fn home(self) -> Home {
+        match self {
+            Self::ShowPanel => Home::StatusBar,
+            Self::BackToHome => Home::AmbreMenu,
+            Self::DarkTheme | Self::Settings | Self::SignOut => Home::AvatarMenu,
+        }
+    }
+
+    /// The chord the row shows, when the shell binds one.
+    pub fn chord(self) -> Option<KeyBinding> {
+        match self {
+            Self::ShowPanel => shared::PANEL_TOGGLE_CHORDS.first().copied(),
+            Self::Settings => Some(shared::SETTINGS_CHORD),
+            Self::BackToHome | Self::DarkTheme | Self::SignOut => None,
+        }
+    }
+
+    /// The glyph of the row, the one the control it repeats shows.
+    fn icon(self) -> icondata::Icon {
+        match self {
+            Self::ShowPanel => icondata::LuPanelRight,
+            Self::BackToHome => icondata::LuHouse,
+            Self::DarkTheme => icondata::LuMoon,
+            Self::Settings => icondata::LuSlidersVertical,
+            Self::SignOut => icondata::LuLogOut,
+        }
+    }
+}
+
+/// One row of the palette: an entry of the application, a command, or a row
+/// of the shell.
 #[derive(Clone, Copy)]
 pub enum PaletteRow<'a> {
     Entry(&'a PaletteEntry),
     Command(&'a Command),
+    Shell(ShellRow),
 }
 
 /// The rows `query` lists: the entries whose label answers it, then the
-/// commands (`CHROME-093`). A query that starts with `>` lists the commands
+/// commands (`CHROME-093`), then the rows of the shell (`CHROME-008`). A
+/// query that starts with `>` lists the commands and the rows of the shell
 /// alone, matched against what follows it (`CHROME-094`).
 pub fn rows<'a>(
     entries: &'a [PaletteEntry],
     table: &'a [Command],
+    shell: &[ShellRow],
     query: &str,
     locale: &Locale,
 ) -> Vec<PaletteRow<'a>> {
@@ -117,6 +191,12 @@ pub fn rows<'a>(
             filter(table, query, locale)
                 .into_iter()
                 .map(PaletteRow::Command),
+        )
+        .chain(
+            shell
+                .iter()
+                .filter(|row| matches(row.title().pick(locale).as_str(), query))
+                .map(|row| PaletteRow::Shell(*row)),
         )
         .collect()
 }
@@ -142,6 +222,7 @@ struct Drawn {
 enum Chosen {
     Entry(PaletteKey),
     Command(StaticKey<Commands>),
+    Shell(ShellRow),
 }
 
 /// The command palette overlay.
@@ -173,6 +254,13 @@ pub fn CommandPalette(
     /// A table with no glyph keeps the default, which resolves none.
     #[prop(default = no_icon)]
     icon: fn(&Command) -> Option<icondata::Icon>,
+    /// The rows of the shell, listed after the table (`CHROME-008`). A page
+    /// that hands none lists the table alone.
+    #[prop(default = &[])]
+    shell: &'static [ShellRow],
+    /// Runs the row of the shell chosen.
+    #[prop(optional)]
+    on_shell: Option<Callback<ShellRow>>,
 ) -> impl IntoView {
     let query = RwSignal::new(String::new());
     let focused = RwSignal::new(Pos::<PaletteLine>::ZERO);
@@ -193,7 +281,7 @@ pub fn CommandPalette(
 
     let rows = Memo::new(move |_| {
         let entries = entries.map(|e| e.get()).unwrap_or_default();
-        self::rows(&entries, table, &query.get(), &crate::language())
+        self::rows(&entries, table, shell, &query.get(), &crate::language())
             .into_iter()
             .map(|row| match row {
                 PaletteRow::Entry(e) => Drawn {
@@ -212,6 +300,14 @@ pub fn CommandPalette(
                     home: Some(c.home),
                     chord: c.chord(),
                 },
+                PaletteRow::Shell(row) => Drawn {
+                    chosen: Chosen::Shell(row),
+                    label: row.title().pick(&crate::language()).into_string(),
+                    hint: None,
+                    icon: Some(row.icon()),
+                    home: Some(row.home()),
+                    chord: row.chord(),
+                },
             })
             .collect::<Vec<_>>()
     });
@@ -223,6 +319,11 @@ pub fn CommandPalette(
             Chosen::Entry(key) => {
                 if let Some(on_entry) = on_entry {
                     on_entry.run(key);
+                }
+            }
+            Chosen::Shell(row) => {
+                if let Some(on_shell) = on_shell {
+                    on_shell.run(row);
                 }
             }
         }
@@ -473,13 +574,80 @@ mod tests {
 
     /// Each row as the label of its entry or the id of its command.
     fn shown(entries: &[PaletteEntry], query: &str) -> Vec<String> {
-        rows(entries, TABLE, query, &Locale::En)
+        rows(entries, TABLE, &[], query, &Locale::En)
             .into_iter()
             .map(|row| match row {
                 PaletteRow::Entry(e) => e.label.clone(),
                 PaletteRow::Command(c) => c.id.as_str().to_owned(),
+                PaletteRow::Shell(row) => row.title().en.to_owned(),
             })
             .collect()
+    }
+
+    /// The five rows of the shell follow the table in the mockup order. Each
+    /// row reads the words, the tag and the chord of the mockup
+    /// (`CHROME-008`, `CHROME-465` to `CHROME-469`).
+    #[test]
+    fn the_shell_rows_follow_the_table_in_the_mockup_order() {
+        let listed = rows(&[], TABLE, &ShellRow::ALL, "", &Locale::En);
+        assert_eq!(listed.len(), TABLE.len() + ShellRow::ALL.len());
+        let shell: Vec<ShellRow> = listed
+            .iter()
+            .filter_map(|row| match row {
+                PaletteRow::Shell(row) => Some(*row),
+                PaletteRow::Entry(_) | PaletteRow::Command(_) => None,
+            })
+            .collect();
+        assert_eq!(shell, ShellRow::ALL);
+        assert!(
+            listed
+                .iter()
+                .take(TABLE.len())
+                .all(|row| matches!(row, PaletteRow::Command(_))),
+            "the table comes first"
+        );
+        let words: Vec<&str> = ShellRow::ALL.iter().map(|row| row.title().en).collect();
+        assert_eq!(
+            words,
+            [
+                "Show the panel",
+                "Back to home",
+                "Dark theme",
+                "Settings",
+                "Sign out"
+            ]
+        );
+        let homes: Vec<Home> = ShellRow::ALL.iter().map(|row| row.home()).collect();
+        assert_eq!(
+            homes,
+            [
+                Home::StatusBar,
+                Home::AmbreMenu,
+                Home::AvatarMenu,
+                Home::AvatarMenu,
+                Home::AvatarMenu
+            ]
+        );
+        let chords: Vec<Option<String>> = ShellRow::ALL
+            .iter()
+            .map(|row| row.chord().map(|kb| kb.to_string()))
+            .collect();
+        assert_eq!(
+            chords,
+            [
+                Some(KeyBinding::primary(KeyChar::new('.')).to_string()),
+                None,
+                None,
+                Some(KeyBinding::primary(KeyChar::new(',')).to_string()),
+                None
+            ]
+        );
+        // A query narrows the rows of the shell as it narrows the table.
+        let narrowed = rows(&[], TABLE, &ShellRow::ALL, "theme", &Locale::En);
+        assert!(matches!(
+            narrowed.as_slice(),
+            [PaletteRow::Shell(ShellRow::DarkTheme)]
+        ));
     }
 
     /// The entries an application supplies come before its commands, each

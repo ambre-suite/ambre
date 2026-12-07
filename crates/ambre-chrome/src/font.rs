@@ -79,7 +79,7 @@ fn place_of(current: Option<&FontFamily>) -> Option<Pos<ChoiceRow>> {
 /// entry and the button show their family in its own face. `current` is the
 /// active family (`None` = "Default"); `on_pick` receives the chosen family
 /// (`None` for the "Default" reset). A family the picker does not offer
-/// shows its own name, with no entry selected. `default_label` renames the
+/// shows its own name and the face that draws it, with no entry selected. `default_label` renames the
 /// entry that names no family, where the caller's default has a name.
 #[component]
 pub fn FontPicker(
@@ -98,10 +98,12 @@ pub fn FontPicker(
         })
         .collect();
     let selected = Signal::derive(move || place_of(current.get().as_ref()));
+    // A family the picker does not list shows its own name, then the face
+    // that draws it when a metric face stands in (`CANVAS-104`).
     let unlisted = Signal::derive(move || {
         current
             .get()
-            .map_or_else(String::new, |family| family.label().to_owned())
+            .map_or_else(String::new, |family| family.shown_label())
     });
     let pick = Callback::new(move |p: Pos<ChoiceRow>| {
         if let Some(choice) = p.to_index().and_then(|i| FONT_FAMILIES.get(i)) {

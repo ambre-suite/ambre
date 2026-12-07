@@ -6479,13 +6479,6 @@ body {
     height: 0;
 }
 
-/* The button of the border style list previews the stroke of the pen
-   (`CHROME-417`). */
-.ambre-line-style .line-style-trigger .line-preview {
-    width: 18px;
-    height: 0;
-}
-
 .line-preview.solid {
     border-bottom: 1px solid currentColor;
 }

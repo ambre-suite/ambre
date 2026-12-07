@@ -432,11 +432,12 @@ fn the_palette_lists_the_channels_first_in_sidebar_order() {
     assert_eq!(entries[2].hint, Some("Direct message"));
 
     let shown = |query| -> Vec<String> {
-        ambre_chrome::palette_rows(&entries, COMMANDS, query, &Locale::En)
+        ambre_chrome::palette_rows(&entries, COMMANDS, &[], query, &Locale::En)
             .into_iter()
             .map(|row| match row {
                 PaletteRow::Entry(e) => e.label.clone(),
                 PaletteRow::Command(c) => c.id.as_str().to_owned(),
+                PaletteRow::Shell(row) => row.title().en.to_owned(),
             })
             .collect()
     };
@@ -576,13 +577,15 @@ fn the_palette_lists_the_other_members_of_the_space_after_the_channels() {
         "{entries:?}"
     );
     assert_eq!(entries[1].hint, Some("Member"));
-    let shown: Vec<String> = ambre_chrome::palette_rows(&entries, COMMANDS, "bob", &Locale::En)
-        .into_iter()
-        .map(|row| match row {
-            PaletteRow::Entry(e) => e.label.clone(),
-            PaletteRow::Command(c) => c.id.as_str().to_owned(),
-        })
-        .collect();
+    let shown: Vec<String> =
+        ambre_chrome::palette_rows(&entries, COMMANDS, &[], "bob", &Locale::En)
+            .into_iter()
+            .map(|row| match row {
+                PaletteRow::Entry(e) => e.label.clone(),
+                PaletteRow::Command(c) => c.id.as_str().to_owned(),
+                PaletteRow::Shell(row) => row.title().en.to_owned(),
+            })
+            .collect();
     assert_eq!(shown, ["Bob"]);
 }
 
