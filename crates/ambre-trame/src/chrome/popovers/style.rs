@@ -2,6 +2,7 @@
 // Formatting popovers (borders, font, number format, alignment, colour).
 
 use super::*;
+use ambre_chrome::Show;
 use ambre_core::Flag as _;
 use ambre_core::Rgb;
 
@@ -224,9 +225,60 @@ pub(crate) fn BorderColour(style: StyleState) -> impl IntoView {
     }
 }
 
+/// The classes of the button of the border style list: a list among visual
+/// values (`CHROME-399`).
+const LINE_STYLE_TRIGGER_CLASS: ambre_core::StaticKey<ambre_core::CssClasses> =
+    ambre_core::StaticKey::new("line-style-trigger ambre-preview-list");
+
+/// A stroke drawn across the box of an icon, for the button of the border
+/// style list: it previews the stroke of the pen (`CHROME-417`).
+macro_rules! line_glyph {
+    ($name:ident, $data:literal) => {
+        static $name: icondata::Icon = &icondata_core::IconData {
+            style: None,
+            x: None,
+            y: None,
+            width: Some("24"),
+            height: Some("24"),
+            view_box: Some("0 0 24 24"),
+            stroke_linecap: Some("butt"),
+            stroke_linejoin: None,
+            stroke_width: Some("1.5"),
+            stroke: Some("currentColor"),
+            fill: Some("none"),
+            data: $data,
+        };
+    };
+}
+
+line_glyph!(SOLID_LINE, r#"<path d="M2 12h20" />"#);
+line_glyph!(
+    DASHED_LINE,
+    r#"<path d="M2 12h20" stroke-dasharray="4 3" />"#
+);
+line_glyph!(
+    DOTTED_LINE,
+    r#"<path d="M2 12h20" stroke-dasharray="1.5 2" />"#
+);
+line_glyph!(MEDIUM_LINE, r#"<path d="M2 12h20" stroke-width="2.5" />"#);
+line_glyph!(THICK_LINE, r#"<path d="M2 12h20" stroke-width="4" />"#);
+line_glyph!(DOUBLE_LINE, r#"<path d="M2 10.5h20 M2 13.5h20" />"#);
+
+/// The glyph of the button of the border style list for `style`.
+fn line_glyph(style: BorderStyle) -> icondata::Icon {
+    match style {
+        BorderStyle::Solid => SOLID_LINE,
+        BorderStyle::Dashed => DASHED_LINE,
+        BorderStyle::Dotted => DOTTED_LINE,
+        BorderStyle::Medium => MEDIUM_LINE,
+        BorderStyle::Thick => THICK_LINE,
+        BorderStyle::Double => DOUBLE_LINE,
+    }
+}
+
 /// The list of the border style, after the border colour (`CHROME-417`).
-/// Its button previews the stroke of the pen, and each choice draws its
-/// stroke with a check on the active one.
+/// Its button draws the stroke of the pen as its icon, and each choice draws
+/// its stroke with a check on the active one.
 #[component]
 pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
@@ -234,19 +286,18 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
     let menu_ref = NodeRef::<html::Div>::new();
     close_outside(open, root_ref);
     focus_on_open(open, menu_ref);
+    let title = ambre_commands::tr!("Border style", "Style de bordure");
     view! {
         <span class="ambre-line-style" node_ref=root_ref>
-            <button
-                class="line-style-trigger ambre-preview-list"
-                aria-label=ambre_commands::tr!("Border style", "Style de bordure")
-                title=ambre_commands::tr!("Border style", "Style de bordure")
-                aria-haspopup="menu"
-                aria-expanded=move || open.get().aria()
-                on:click=move |_| open.update(|o| *o = o.toggled())
+            <ambre_chrome::IconButton
+                icon=Signal::derive(move || line_glyph(style.border_line.get()))
+                label=title
+                expanded=Some(Signal::from(open))
+                class=LINE_STYLE_TRIGGER_CLASS.as_str()
+                on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             >
-                <span class=move || format!("line-preview {}", style.border_line.get().css_word())></span>
                 {list_arrow()}
-            </button>
+            </ambre_chrome::IconButton>
             <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
                 <div
                     class="ambre-line-style-popover"

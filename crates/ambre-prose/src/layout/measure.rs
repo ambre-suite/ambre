@@ -557,13 +557,30 @@ impl Measurer {
     }
 }
 
-/// The faces a run asks for: its own family and the family of each span.
+/// The faces a run asks for: its own family in its own style, and each span
+/// in its family and style. A span inherits what it does not set, as the
+/// shaper applies it.
 fn families_of<'a>(
     style: &EffectiveStyle,
     marks: &'a [MarkedSpan],
-) -> impl Iterator<Item = BundledFamily> + 'a {
-    std::iter::once(fonts::resolve(&style.font_family))
-        .chain(marks.iter().filter_map(|span| span.family))
+) -> impl Iterator<Item = (BundledFamily, ambre_draw::MetricStyle)> + 'a {
+    let family = fonts::resolve(&style.font_family);
+    let (weight, slant) = (style.weight, style.slant);
+    let spans = marks.iter().map(move |span| {
+        let bold = if span.bold == Weight::Bold {
+            Weight::Bold
+        } else {
+            weight
+        };
+        let italic = if span.italic == ambre_core::Slant::Italic {
+            ambre_core::Slant::Italic
+        } else {
+            slant
+        };
+        let face = span.family.unwrap_or(family);
+        (face, ambre_draw::MetricStyle::of(bold, italic))
+    });
+    std::iter::once((family, ambre_draw::MetricStyle::of(weight, slant))).chain(spans)
 }
 
 /// Shape a paragraph broken to `width`, as the Logic thread lays it out

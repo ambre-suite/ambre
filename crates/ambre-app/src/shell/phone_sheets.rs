@@ -149,7 +149,7 @@ async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page
     }
 }
 
-/// `CHROME-465`, `CHROME-466`, `CHROME-467`, `CHROME-471`: on a phone, a page
+/// `CHROME-470`, `CHROME-471`, `CHROME-472`, `CHROME-476`: on a phone, a page
 /// with nothing selected shows no panel and no creation bar. It shows the
 /// insert button, 52 px square and 16 px from the right edge, and the pinch
 /// chip in Prose and Toile alone. A request opens the sheet of the panel,
@@ -257,7 +257,7 @@ async fn a_phone_page_holds_its_panel_and_shows_the_insert_button() {
     }
 }
 
-/// `CHROME-468`, `CHROME-471`: the insert button opens the Insert sheet over
+/// `CHROME-473`, `CHROME-476`: the insert button opens the Insert sheet over
 /// a scrim, with a grab bar and a close button. It holds one labelled tile
 /// per command of the creation bar, in the order of the table, four to a
 /// row. A tile runs its command, a tool of the board arms it, and the sheet
@@ -361,7 +361,7 @@ async fn the_insert_button_opens_a_sheet_of_labelled_tiles() {
     }
 }
 
-/// `CHROME-469`, `CHROME-470`: on a phone, a selection in Trame and Toile
+/// `CHROME-474`, `CHROME-475`: on a phone, a selection in Trame and Toile
 /// raises the quick sheet. It shows a grab bar, the title and the count of
 /// the selection, and Show all. Each entry of the context bar is a button
 /// with its glyph and its name. A command entry runs its command. Show all,

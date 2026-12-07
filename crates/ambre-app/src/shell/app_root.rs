@@ -11,6 +11,7 @@ use super::share::{InviteLink, MurmureInviteLink, ShareInviteLink, ShareMembers}
 use super::sync_badge::{SyncBadge, SyncShown};
 use ambre_bus::DocType;
 use ambre_bus::{Authored, Instant};
+use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
 use ambre_core::{Commands, StaticKey};
 use ambre_murmure::MurmurePane;
@@ -45,6 +46,82 @@ pub(crate) fn palette_icon(
         DocType::Trame => trame_chrome::icon_of,
         DocType::Murmure | DocType::Settings => |_| None,
     }
+}
+
+/// The rows of the shell the palette of `kind` lists after its table
+/// (`CHROME-008`). A Murmure page keeps the palette of its own mockup.
+pub(crate) fn palette_shell(kind: DocType) -> &'static [ambre_chrome::ShellRow] {
+    match kind {
+        DocType::Toile | DocType::Prose | DocType::Trame => &ambre_chrome::ShellRow::ALL,
+        DocType::Murmure | DocType::Settings => &[],
+    }
+}
+
+/// Switch the theme of the page and of the account, and say which one holds
+/// (`CHROME-311`, `CHROME-467`). The theme follows the account (`SETTINGS-023`).
+fn toggle_theme(
+    theme_ctl: &ambre_canvas::ThemeControl,
+    theme_sig: RwSignal<ambre_canvas::Theme>,
+    outbox: &crate::outbox::ShellOutbox,
+    toasts: Toasts,
+) {
+    let next = switch_theme(theme_ctl);
+    theme_sig.set(next);
+    outbox.send(LogicCommand::ChangeSetting {
+        change: ambre_client_core::SettingChange::Theme(crate::settings_view::chosen(next)),
+    });
+    let label = if next == ambre_canvas::Theme::Dark {
+        ambre_chrome::commands::tr!("Dark theme", "Th\u{e8}me sombre")
+    } else {
+        ambre_chrome::commands::tr!("Light theme", "Th\u{e8}me clair")
+    };
+    toasts.info(label);
+}
+
+/// Ask the threads to end the session (`CHROME-312`, `CHROME-469`). The page
+/// boots home afresh once the Sync worker confirms, and a refused request
+/// leaves the control to press again (`BUS-018`).
+fn sign_out(outbox: &crate::outbox::ShellOutbox) {
+    let _ = outbox.send(LogicCommand::Rest {
+        id: ambre_bus::next_request(),
+        cmd: RestCommand::Logout,
+    });
+}
+
+/// What the rows of the shell in the palette act on.
+struct ShellReach {
+    theme_ctl: ambre_canvas::ThemeControl,
+    theme_sig: RwSignal<ambre_canvas::Theme>,
+    to_logic: crate::outbox::ShellOutbox,
+    toasts: Toasts,
+    settings_open: RwSignal<ambre_chrome::Openness>,
+    /// Opens the home, as All documents of the Ambre menu does.
+    home: Callback<()>,
+}
+
+/// The sink of the rows of the shell in the palette: each row acts as the
+/// control it repeats (`CHROME-465` to `CHROME-469`).
+fn shell_row_sink(reach: ShellReach) -> Callback<ambre_chrome::ShellRow> {
+    use ambre_chrome::ShellRow;
+    let ShellReach {
+        theme_ctl,
+        theme_sig,
+        to_logic,
+        toasts,
+        settings_open,
+        home,
+    } = reach;
+    let theme_ctl = StoredValue::new_local(theme_ctl);
+    let to_logic = StoredValue::new_local(to_logic);
+    Callback::new(move |row| match row {
+        ShellRow::ShowPanel => ambre_chrome::show_panel(),
+        ShellRow::BackToHome => home.run(()),
+        ShellRow::DarkTheme => theme_ctl.with_value(|ctl| {
+            to_logic.with_value(|outbox| toggle_theme(ctl, theme_sig, outbox, toasts));
+        }),
+        ShellRow::Settings => settings_open.set(ambre_chrome::Openness::Open),
+        ShellRow::SignOut => to_logic.with_value(sign_out),
+    })
 }
 
 /// The file entries of the Ambre menu of a page of `kind`, after the shared
@@ -112,7 +189,7 @@ pub(crate) struct PhoneSurfaces {
 }
 
 /// The insert button, the pinch chip, the Insert sheet and the quick sheet
-/// of a phone (`CHROME-466` to `CHROME-470`). A caret of Prose holds the
+/// of a phone (`CHROME-471` to `CHROME-475`). A caret of Prose holds the
 /// focus as a selection does, since the text bar of Prose then shows. The
 /// board arms a tool where its creation bar does. Trame shows its zoom in
 /// its strip of tabs, so its page shows no pinch chip.
@@ -383,33 +460,13 @@ fn ShellHeader(
     let theme_ctl = StoredValue::new_local(theme_ctl);
     let to_logic = StoredValue::new_local(to_logic);
     let toggle_theme = move |_| {
-        let next = theme_ctl.with_value(switch_theme);
-        theme_sig.set(next);
-        // The theme follows the account (`SETTINGS-023`).
-        to_logic.with_value(|outbox| {
-            outbox.send(LogicCommand::ChangeSetting {
-                change: ambre_client_core::SettingChange::Theme(crate::settings_view::chosen(next)),
-            });
+        theme_ctl.with_value(|ctl| {
+            to_logic.with_value(|outbox| toggle_theme(ctl, theme_sig, outbox, toasts));
         });
-        let label = if next == ambre_canvas::Theme::Dark {
-            ambre_chrome::commands::tr!("Dark theme", "Th\u{e8}me sombre")
-        } else {
-            ambre_chrome::commands::tr!("Light theme", "Th\u{e8}me clair")
-        };
-        toasts.info(label);
     };
     // The entry ends the session as the control of the home screen does
-    // (`CHROME-312`). The page boots home afresh once the Sync worker
-    // confirms, and a refused request leaves the menu to press again
-    // (`BUS-018`).
-    let sign_out = move |_| {
-        to_logic.with_value(|outbox| {
-            let _ = outbox.send(LogicCommand::Rest {
-                id: ambre_bus::next_request(),
-                cmd: RestCommand::Logout,
-            });
-        });
-    };
+    // (`CHROME-312`).
+    let sign_out = move |_| to_logic.with_value(sign_out);
     // A rename from the name field takes the path of the document list
     // (`CHROME-263`). The list follows at once, and again on the relay's
     // `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
@@ -1267,6 +1324,18 @@ pub(crate) fn AppRoot() -> impl IntoView {
             h.choose(key);
         }
     });
+    // The rows of the shell the palette lists after the table (`CHROME-008`).
+    let on_shell_row = shell_row_sink(ShellReach {
+        theme_ctl: theme_ctl.clone(),
+        theme_sig,
+        to_logic: to_logic.clone(),
+        toasts,
+        settings_open,
+        home: Callback::new({
+            let navigate = leptos_router::hooks::use_navigate();
+            move |()| navigate("/", Default::default())
+        }),
+    });
 
     // A panel's intent becomes its application's command in that application's
     // crate (`ARCH-018`). The shell only sends it to the routed document.
@@ -1449,7 +1518,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
     };
 
     // On a phone the three applications hold their panel back until a
-    // request opens its sheet (`CHROME-459`, `CHROME-465`). Prose keeps the
+    // request opens its sheet (`CHROME-459`, `CHROME-470`). Prose keeps the
     // sheet among its signals, which its page commands read.
     let phone_sheet = if boot_is_prose {
         prose_signals.sheet
@@ -1842,6 +1911,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
             on_command=on_command
             entries=palette_entries
             on_entry=on_palette_entry
+            shell=palette_shell(booted)
+            on_shell=on_shell_row
         />
         // Find panel, pinned top-right. Trame ships `trame-find-replace`;
         // Toile ships a find-only panel (`toile-find`). The booted app kind
@@ -2056,6 +2127,202 @@ pub(super) fn read_clipboard(
 mod tests {
     use super::*;
     use wasm_bindgen_test::wasm_bindgen_test;
+
+    /// A palette that lists the rows of the shell, mounted open, the sink of
+    /// those rows, and what each row reaches (`CHROME-465` to `CHROME-469`).
+    struct ShellPalette {
+        container: web_sys::Element,
+        theme_sig: RwSignal<ambre_canvas::Theme>,
+        settings_open: RwSignal<ambre_chrome::Openness>,
+        homes: RwSignal<usize>,
+        fold: RwSignal<ambre_chrome::Fold>,
+        from_shell: ambre_bus::conduit::Receiver<LogicCommand>,
+        /// The mount: its drop unmounts the panel and removes its window
+        /// listeners, so no later test reaches them.
+        _mounted: Box<dyn std::any::Any>,
+    }
+
+    impl ShellPalette {
+        /// Mounts the palette of a Prose page beside a collapsed context panel.
+        fn mount() -> Self {
+            use wasm_bindgen::JsCast as _;
+            let page = web_sys::window()
+                .and_then(|w| w.document())
+                .expect("a page");
+            let container = page.create_element("div").expect("a container");
+            page.body()
+                .expect("a body")
+                .append_child(&container)
+                .expect("appended");
+            let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+            let theme_sig = RwSignal::new(ambre_canvas::Theme::Light);
+            let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
+            let homes = RwSignal::new(0_usize);
+            let prefs = ambre_chrome::PanelPrefs::new(
+                ambre_chrome::DockSide::Right,
+                ambre_chrome::PanelWidth::DEFAULT,
+                ambre_chrome::Fold::Rail,
+            );
+            let fold = prefs.fold;
+            let (to_logic, from_shell) =
+                ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                    ambre_bus::conduit::ChannelSlots,
+                >::of::<8>());
+            let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+            let mounted = leptos::mount::mount_to(target, move || {
+                let on_shell = shell_row_sink(ShellReach {
+                    theme_ctl: ambre_canvas::ThemeControl::new(ambre_canvas::Theme::Light),
+                    theme_sig,
+                    to_logic: to_logic.clone(),
+                    toasts: Toasts::new(),
+                    settings_open,
+                    home: Callback::new(move |()| homes.update(|n| *n += 1)),
+                });
+                view! {
+                    <ambre_chrome::ContextPanel
+                        prefs=prefs
+                        title="Nothing selected"
+                        sections=Signal::stored(Vec::<ambre_chrome::PanelSection>::new())
+                        cover=RwSignal::new(ambre_client_core::cover::Cover::default())
+                    />
+                    <ambre_chrome::CommandPalette
+                        open=RwSignal::new(ambre_chrome::Openness::Open)
+                        table=palette_table(DocType::Prose)
+                        icon=palette_icon(DocType::Prose)
+                        on_command=Callback::new(|_| {})
+                        shell=palette_shell(DocType::Prose)
+                        on_shell=on_shell
+                    />
+                }
+            });
+            Self {
+                container,
+                theme_sig,
+                settings_open,
+                homes,
+                fold,
+                from_shell,
+                _mounted: Box::new(mounted),
+            }
+        }
+
+        /// Clicks the row of the palette that reads `label`.
+        async fn choose(&self, label: &str) {
+            use wasm_bindgen::JsCast as _;
+            let rows = self
+                .container
+                .query_selector_all(".ambre-palette-row")
+                .expect("a selector");
+            let row = (0..rows.length())
+                .filter_map(|i| rows.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
+                .find(|row| {
+                    row.query_selector(".ambre-palette-label")
+                        .ok()
+                        .flatten()
+                        .and_then(|l| l.text_content())
+                        .as_deref()
+                        == Some(label)
+                })
+                .unwrap_or_else(|| panic!("a row reads {label}"));
+            row.click();
+            leptos::task::tick().await;
+        }
+
+        /// The commands the shell sent to the Logic thread since the last read.
+        fn sent(&self) -> Vec<LogicCommand> {
+            std::iter::from_fn(|| self.from_shell.try_recv().ok()).collect()
+        }
+    }
+
+    impl Drop for ShellPalette {
+        fn drop(&mut self) {
+            self.container.remove();
+        }
+    }
+
+    /// The palette row Show the panel opens a collapsed context panel
+    /// (`CHROME-465`).
+    #[wasm_bindgen_test]
+    async fn the_show_the_panel_row_opens_a_collapsed_panel() {
+        let palette = ShellPalette::mount();
+        leptos::task::tick().await;
+        assert_eq!(palette.fold.get_untracked(), ambre_chrome::Fold::Rail);
+        palette.choose("Show the panel").await;
+        assert_eq!(palette.fold.get_untracked(), ambre_chrome::Fold::Open);
+    }
+
+    /// The palette row Back to home runs the path to the home that All
+    /// documents runs (`CHROME-466`).
+    #[wasm_bindgen_test]
+    async fn the_back_to_home_row_opens_the_home() {
+        let palette = ShellPalette::mount();
+        leptos::task::tick().await;
+        palette.choose("Back to home").await;
+        assert_eq!(palette.homes.get_untracked(), 1);
+        assert!(palette.sent().is_empty(), "the home sends nothing");
+    }
+
+    /// The palette row Dark theme switches the theme and writes it to the
+    /// account, as Theme of the avatar menu does (`CHROME-467`).
+    #[wasm_bindgen_test]
+    async fn the_dark_theme_row_switches_the_theme() {
+        let palette = ShellPalette::mount();
+        leptos::task::tick().await;
+        palette.choose("Dark theme").await;
+        assert_eq!(palette.theme_sig.get_untracked(), ambre_canvas::Theme::Dark);
+        let changes = palette
+            .sent()
+            .into_iter()
+            .filter(|cmd| matches!(cmd, LogicCommand::ChangeSetting { .. }))
+            .count();
+        assert_eq!(changes, 1);
+        crate::platform::apply_theme_attr(ambre_canvas::Theme::Light);
+    }
+
+    /// The palette row Settings opens the settings dialog (`CHROME-468`).
+    #[wasm_bindgen_test]
+    async fn the_settings_row_opens_the_settings_dialog() {
+        let palette = ShellPalette::mount();
+        leptos::task::tick().await;
+        palette.choose("Settings").await;
+        assert_eq!(
+            palette.settings_open.get_untracked(),
+            ambre_chrome::Openness::Open
+        );
+    }
+
+    /// The palette row Sign out asks the threads to end the session once
+    /// (`CHROME-469`).
+    #[wasm_bindgen_test]
+    async fn the_sign_out_row_ends_the_session_once() {
+        let palette = ShellPalette::mount();
+        leptos::task::tick().await;
+        palette.choose("Sign out").await;
+        let logouts = palette
+            .sent()
+            .into_iter()
+            .filter(|cmd| {
+                matches!(
+                    cmd,
+                    LogicCommand::Rest {
+                        cmd: RestCommand::Logout,
+                        ..
+                    }
+                )
+            })
+            .count();
+        assert_eq!(logouts, 1);
+    }
+
+    /// Prose, Trame and Toile list the rows of the shell after their table,
+    /// and Murmure keeps the palette of its own mockup (`CHROME-008`).
+    #[wasm_bindgen_test]
+    fn the_palette_lists_the_shell_rows_on_the_three_pages() {
+        for kind in [DocType::Prose, DocType::Trame, DocType::Toile] {
+            assert_eq!(palette_shell(kind), ambre_chrome::ShellRow::ALL, "{kind:?}");
+        }
+        assert!(palette_shell(DocType::Murmure).is_empty());
+    }
 
     /// The palette is fed each application's whole table, not a menu's subset
     /// (`CHROME-008`). A Toile menu lists fewer ids than the board declares.

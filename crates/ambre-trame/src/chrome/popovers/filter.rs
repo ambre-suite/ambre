@@ -2,6 +2,7 @@
 // The shared autofilter popover and its state.
 
 use super::*;
+use ambre_chrome::Show;
 use ambre_core::index::Pos;
 use ambre_core::{Commands, StaticKey};
 

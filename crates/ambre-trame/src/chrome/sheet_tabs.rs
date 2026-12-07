@@ -14,6 +14,7 @@
 // ============================================================================
 
 use crate::message::{SheetName, SheetTab, TabStrip};
+use ambre_chrome::Show;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
 use leptos::prelude::*;

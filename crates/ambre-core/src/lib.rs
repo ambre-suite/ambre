@@ -166,8 +166,8 @@ pub use fixtures::{
 pub use flag::Flag;
 pub use flags::{Flags, FlagsKind, FlagsRepr};
 pub use font::{
-    FontFamily, FontPoints, FontSize, FontWeight, Slant, Strikethrough, Underline, Weight,
-    WordBreak,
+    FontFamily, FontPoints, FontSize, FontWeight, MetricFace, Slant, Strikethrough, Underline,
+    Weight, WordBreak,
 };
 pub use id::{DocumentScoped, Entity, Id, IdRepr, TextKeyed, UuidEntity};
 pub use key_id::{KEY_ID_LEN, KeyId};

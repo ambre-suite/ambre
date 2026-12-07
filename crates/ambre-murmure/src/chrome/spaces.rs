@@ -7,6 +7,7 @@
 // ============================================================================
 
 use ambre_bus::{SpaceColour, SpaceMark};
+use ambre_chrome::Show;
 use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, StaticKey};
 use leptos::prelude::*;

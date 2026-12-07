@@ -14,6 +14,7 @@
 // the app styles, so Trame and Toile status bars are visually identical.
 // ============================================================================
 
+use crate::Show;
 use ambre_core::Flag as _;
 use ambre_core::{Availability, Commands, Scale, ScalesTo, StaticKey, View, ZoomRange};
 use leptos::prelude::*;

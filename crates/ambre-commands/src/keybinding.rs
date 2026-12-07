@@ -24,10 +24,10 @@ use ambre_core::{Flags, FlagsKind};
 pub enum ModifierKeys {}
 
 impl FlagsKind for ModifierKeys {
-    type Repr = u8;
+    type Repr = u32;
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("Modifiers");
-    const ALL: u8 = 0b111;
+    const ALL: u32 = 0b111;
 }
 
 impl ModifierKeys {

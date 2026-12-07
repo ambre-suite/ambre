@@ -28,6 +28,7 @@
 // ============================================================================
 
 use ambre_bus::{DocType, RestCommand};
+use ambre_chrome::Show;
 use ambre_core::id::{Document, Id};
 use ambre_logic::app::LogicCommand;
 use leptos::prelude::*;

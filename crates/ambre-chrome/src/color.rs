@@ -20,6 +20,7 @@
 
 use crate::debounce::{DRAG_DEBOUNCE, Debouncer};
 
+use crate::Show;
 use ambre_core::{Alpha, Rgb, Rgba};
 use leptos::html;
 use leptos::prelude::*;

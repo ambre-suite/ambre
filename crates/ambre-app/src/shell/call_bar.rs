@@ -7,6 +7,7 @@
 // header offers (`ambre_murmure::ui::call_controls`), and holds its header.
 // ============================================================================
 
+use ambre_chrome::Show;
 use ambre_chrome::{Availability, CallVerb, CommandTip, ControlSize, IconButton, IconLook};
 use ambre_core::{Bounded, Validated};
 use ambre_murmure::MurmurePane;

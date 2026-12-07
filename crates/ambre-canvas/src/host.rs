@@ -307,11 +307,22 @@ async fn create_gpu_state(
 // Font fetch helper
 // -----------------------------------------------------------------------------
 
+/// The options of every asset fetch: no referrer (`CANVAS-105`). The page
+/// address names the document a view shows, and the origin that serves the
+/// faces is the relay. A referrer would tell it which document asked for
+/// which face.
+#[must_use]
+pub fn asset_request() -> web_sys::RequestInit {
+    let init = web_sys::RequestInit::new();
+    init.set_referrer("");
+    init.set_referrer_policy(web_sys::ReferrerPolicy::NoReferrer);
+    init
+}
+
 pub async fn fetch_bytes(url: StaticKey<AssetPaths>) -> Option<Vec<u8>> {
     let window = web_sys::window()?;
-    let resp_val = wasm_bindgen_futures::JsFuture::from(window.fetch_with_str(url.as_str()))
-        .await
-        .ok()?;
+    let request = window.fetch_with_str_and_init(url.as_str(), &asset_request());
+    let resp_val = wasm_bindgen_futures::JsFuture::from(request).await.ok()?;
     let resp: web_sys::Response = resp_val.dyn_into().ok()?;
     if !resp.ok() {
         return None;

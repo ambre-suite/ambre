@@ -36,7 +36,8 @@ use ambre_trame::chrome::{
     StyleState, UNDO,
 };
 use ambre_trame::message::{
-    CellFormat, CellStyle, HAlign, SheetName, SheetTab, TrameCommand, TrameEvent, VAlign,
+    BorderStyle, CellFormat, CellStyle, HAlign, SheetName, SheetTab, TrameCommand, TrameEvent,
+    VAlign,
 };
 use ambre_trame::ui::commands as registry;
 use leptos::mount::mount_to;
@@ -2608,7 +2609,17 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
             "{name} ends on an arrow"
         );
     }
-    assert!(borders.query_selector(".line-preview").unwrap().is_some());
+    let stroke = |borders: &web_sys::Element| {
+        borders
+            .query_selector("button[aria-label=\"Border style\"] > svg")
+            .unwrap()
+            .expect("the stroke of the pen")
+            .inner_html()
+    };
+    let solid = stroke(&borders);
+    style.border_line.set(BorderStyle::Dashed);
+    leptos::task::tick().await;
+    assert_ne!(stroke(&borders), solid, "the button previews the stroke");
     assert!(borders.query_selector(".swatch-strip").unwrap().is_some());
 
     // `CHROME-463`, `CHROME-441`: the number format reads two joined groups,
@@ -2800,16 +2811,25 @@ async fn a_sheet_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         let menu = item
             .icon()
             .expect("a menu row the panel shares draws an icon");
+        // The panel's icon nests its path in groups, the menu's holds it
+        // bare: the paths they draw are what they share.
+        let paths = |svg: &str| -> Vec<String> {
+            svg.split("d=\"")
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+                .map(str::to_owned)
+                .collect()
+        };
         assert_eq!(
-            in_panel,
-            menu.data,
+            paths(&in_panel),
+            paths(menu.data),
             "{:?}: the panel and the menu",
             item.command()
         );
         if let Some(in_bar) = glyph(&bar, &marker) {
             assert_eq!(
-                in_bar,
-                menu.data,
+                paths(&in_bar),
+                paths(menu.data),
                 "{:?}: the bar and the menu",
                 item.command()
             );

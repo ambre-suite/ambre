@@ -4466,7 +4466,7 @@ body {
 }
 
 /* A phone lays out no creation bar: the insert button opens the modes in
-   its place (`CHROME-466`). The narrow layout is the base, and a wider
+   its place (`CHROME-471`). The narrow layout is the base, and a wider
    window shows the bar. */
 .ambre-content > .ambre-creation-bar {
     display: none;
@@ -4500,7 +4500,7 @@ body {
         height: var(--space-11);
     }
 
-    /* The pinch chip (`CHROME-467`). */
+    /* The pinch chip (`CHROME-472`). */
     .ambre-pinch {
         display: flex;
         align-items: center;
@@ -4518,7 +4518,7 @@ body {
         white-space: nowrap;
     }
 
-    /* The scrim leaves the header bare, as the mockup's does (`CHROME-471`). */
+    /* The scrim leaves the header bare, as the mockup's does (`CHROME-476`). */
     .ambre-sheet-scrim[data-sheet="open"] {
         display: block;
         position: fixed;
@@ -4576,7 +4576,7 @@ body {
         color: var(--text-faint);
     }
 
-    /* The tiles of the Insert sheet, four to a row (`CHROME-468`). */
+    /* The tiles of the Insert sheet, four to a row (`CHROME-473`). */
     .ambre-insert-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
@@ -4609,7 +4609,7 @@ body {
         height: var(--space-11);
     }
 
-    /* The entries of the quick sheet, one row that scrolls (`CHROME-469`). */
+    /* The entries of the quick sheet, one row that scrolls (`CHROME-474`). */
     .ambre-quick-row {
         display: flex;
         gap: var(--space-3);
@@ -6658,13 +6658,6 @@ body {
 
 .ambre-line-style-popover .line-preview {
     flex: 1;
-    height: 0;
-}
-
-/* The button of the border style list previews the stroke of the pen
-   (`CHROME-417`). */
-.ambre-line-style .line-style-trigger .line-preview {
-    width: 18px;
     height: 0;
 }
 

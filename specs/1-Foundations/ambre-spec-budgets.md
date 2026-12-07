@@ -496,6 +496,33 @@
 | **`-Z merge-functions=trampolines`** | It grew the code of Main by 41 713 bytes: each folded copy keeps a thunk of its own. `ARCH-033` refuses a `-Z` flag in a rustflags list too |
 | **`-Z merge-functions=aliases`** | It wrote the same bytes: the build already merges functions this way |
 | **An `into_any` at each section of the panels** | `twiggy` shows the kit already builds one instance per value type, about 0.5 KB each. The estimate of 30 KB to 50 KB stays short of the 100 KB of the Story |
+| **A shared box for each reactive closure of `view!`, alone** | The vendored macro wrapped each closure child in one boxed type. Main lost 5 645 bytes of code: each closure returns a view type of its own, so the boxes share no render code |
+
+* **The cuts of the Win back room in Main Story (`ambre-roadmap.md`).** Each figure is
+  `just size` on the session container. The base is the branch base `adc4bd8`, where Main
+  read 20 639 bytes over its ceiling of 11 250 000.
+
+| Build | Main raw | Main brotli | Sync raw | Cut |
+|---|---|---|---|---|
+| `adc4bd8` | 11 270 639 | 3 029 193 | 1 350 471 | -- |
+| the shared `Show` | 11 144 567 | 3 020 563 | 1 350 471 | -126 072 raw |
+
+* **The shared `Show`.** The `Show` of leptos is generic over its condition and its content.
+  So each of its 54 call sites compiled its own build, mount and drop code, about 2.5 KB each.
+  The `Show` of `ambre-chrome` takes the condition as a `Callback` and the content as
+  `ChildrenFn`. Main then holds one copy of its render code. Each file that shows a view under a
+  condition imports it by name, with the props of the leptos one.
+* **Where the bytes of the shared `Show` came from.** The table below is `twiggy top` on builds
+  that keep the name section, before the bindings. The code lost 137 204 bytes in all.
+
+| Crate | Change | Why |
+|---|---|---|
+| `leptos` | -140 862 | The render closure of each `Show`, and the typed children of each call site |
+| `tachys`, `reactive_graph`, `core` | -116 343 | The render, mount and drop code of each `Show` type, and its memo |
+| `.rodata` | -4 096 | The type names and the vtables of the views that left |
+| `alloc` | +70 200 | The shared box of the content of each call site |
+| `tachys`, erased views | +50 999 | The erased view of the content of each call site |
+| the rest | +2 898 | The application crates |
 
 * **A budget or the Main ceiling rises only through a story of its own (`ARCH-095`).** The ceiling
   of Main rose twice in a row, to 2.73 MB and then 2.74 MB, each time inside the merge of a feature
@@ -1363,6 +1390,7 @@
 | Document or channel name | 128 characters, sealed in at most 697 bytes | Every listing of documents and of channels serves each sealed name, so the cap bounds a listing. The same cap as a display name. `SealedName::MAX_CHARS` in `ambre_core` (`SRV-230`, `SYNC-178`) |
 | User settings document | < 256 KB, to measure | Pinned while the user is signed in (`SETTINGS-005`), and counted in the documents held in memory. The catalogue of `ambre-spec-user-settings.md section 3` weighs under 1 KB; the Murmure section takes the rest (`SETTINGS-006`) |
 | Prose page serif | fetched on the first open of a Prose page, never at boot; 405 000 bytes raw | Noto Serif in a Latin subset, regular, bold and italic, at `/fonts/` (`PROSE-UI-286`). Charged to the fonts row above. On 2026-12-02, `stat` read 131 516, 132 056 and 141 428 bytes, and `brotli -q 11` 52 915, 53 414 and 57 787. `pyftsubset` cut them from Noto Serif 2.004, the Latin and Latin Extended blocks with no hinting |
+| Metric faces | fetched one style at a time, when a run in that style names the family a face stands in for, never at boot | The six faces of `CANVAS-101`, at `/fonts/`, unmodified upstream files (`CANVAS-102`). Charged to the fonts row above. On 2026-12-07, `stat` read the largest style of each face: Gelasio 160 812, Carlito 808 508, Caladea 84 492, Arimo 508 508, Tinos 597 880 and Cousine 308 292 bytes. A document in regular Calibri adds 628 032 bytes, and the four styles of Carlito 2 734 244. The UI thread holds a second copy until the `The UI thread holds one copy of each font face` Story (`ambre-roadmap.md`) lands. Every style of every face, 9 133 464 bytes, passes the fonts row on its own |
 | Color emoji font | loaded on first use, size to measure | Charged to the fonts row above. A full color emoji font weighs about 10 MB, so its size decides whether the fonts row still holds |
 
 ---

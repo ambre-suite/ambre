@@ -10,6 +10,7 @@
 // the tracked active cell, so the panel never carries the cursor.
 // ============================================================================
 
+use ambre_chrome::Show;
 use ambre_core::index::{Len, Pos};
 use leptos::html;
 use leptos::prelude::*;

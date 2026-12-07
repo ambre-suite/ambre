@@ -70,6 +70,7 @@ leptos       = { workspace = true }
 # Tree-shaken SVG icons for the borders popover (BsBorder* set).
 leptos_icons = { workspace = true }
 icondata     = { workspace = true }
+icondata_core = { workspace = true }
 # Current wall-clock time for TODAY()/NOW() (std::time is unavailable on
 # wasm32-unknown-unknown).
 js-sys       = { workspace = true }

@@ -69,6 +69,7 @@ mod palette;
 mod passphrase;
 mod phone;
 mod shortcut;
+mod show;
 mod status;
 mod tip;
 mod toast;
@@ -118,7 +119,7 @@ pub use menu::{
 };
 pub use options_dialog::OptionsDialog;
 pub use palette::{
-    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, filter as filter_commands,
+    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, ShellRow, filter as filter_commands,
     matches as command_matches, rows as palette_rows,
 };
 pub use passphrase::{
@@ -126,6 +127,7 @@ pub use passphrase::{
 };
 pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
 pub use shortcut::{Kbd, KeyCap, spaced_chord};
+pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};
 pub use toast::{ToastHost, ToastKind, ToastVoice, Toasts};

@@ -9,6 +9,7 @@
 // A menu lists what the shell hands it.
 // ============================================================================
 
+use crate::Show;
 use ambre_commands::{Command, Reach};
 use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;

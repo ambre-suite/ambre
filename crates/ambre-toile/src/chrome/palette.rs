@@ -27,6 +27,7 @@
 // Tool map, the swatch set) lives in the always-compiled, host-tested `ui::palette`.
 // ============================================================================
 
+use ambre_chrome::Show;
 use ambre_core::{Commands, StaticKey};
 use leptos::html;
 use leptos::prelude::*;
@@ -228,7 +229,7 @@ fn menu_button(
 
 /// The path a creation command of the board runs: a tool arms `active`, and
 /// an insert runs `on_command`. The creation bar and the Insert sheet of a
-/// phone share it (`CHROME-468`).
+/// phone share it (`CHROME-473`).
 pub fn creation_run(
     active: RwSignal<Tool>,
     on_command: Option<Callback<StaticKey<Commands>>>,

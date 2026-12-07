@@ -19,6 +19,7 @@
 
 use std::collections::HashSet;
 
+use crate::Show;
 use ambre_commands::{KeyBinding, shared};
 use ambre_core::Flag as _;
 use ambre_core::{Css, PanelSections, Px, StaticKey};
@@ -102,7 +103,7 @@ impl Fold {
 }
 
 /// Whether a phone sheet shows: the sheet of a context panel held back
-/// (`CHROME-459`), or the Insert sheet (`CHROME-468`). A wider window reads
+/// (`CHROME-459`), or the Insert sheet (`CHROME-473`). A wider window reads
 /// neither value: the stylesheet reads it under the phone width alone, so
 /// the desktop keeps its fold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -418,7 +419,7 @@ pub fn ContextPanel(
         }
     };
 
-    // A held sheet rises over a scrim, which closes it (`CHROME-471`).
+    // A held sheet rises over a scrim, which closes it (`CHROME-476`).
     let sheet_scrim = sheet.map(crate::phone::scrim);
     view! {
         {sheet_scrim}

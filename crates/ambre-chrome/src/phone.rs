@@ -27,7 +27,7 @@ pub struct QuickEntry {
     pub icon: Option<icondata::Icon>,
 }
 
-/// The grab bar on top of a phone sheet (`CHROME-471`).
+/// The grab bar on top of a phone sheet (`CHROME-476`).
 fn grab(on_press: Option<Callback<()>>) -> impl IntoView {
     view! {
         <div
@@ -42,7 +42,7 @@ fn grab(on_press: Option<Callback<()>>) -> impl IntoView {
     }
 }
 
-/// The scrim under a phone sheet. A press closes the sheet (`CHROME-471`).
+/// The scrim under a phone sheet. A press closes the sheet (`CHROME-476`).
 pub(crate) fn scrim(sheet: RwSignal<PhoneSheet>) -> impl IntoView {
     view! {
         <div
@@ -59,7 +59,7 @@ pub(crate) fn panel_grab() -> impl IntoView {
 }
 
 /// The insert button, the pinch chip and the Insert sheet of a phone
-/// (`CHROME-466` to `CHROME-468`). The button and the chip show while
+/// (`CHROME-471` to `CHROME-473`). The button and the chip show while
 /// `focus` holds nothing and no sheet shows. The sheet holds one tile per
 /// command `table` homes in the creation bar, in its order. A tile runs its
 /// command through `run` and closes the sheet.
@@ -141,7 +141,7 @@ pub fn PhoneInsert(
 }
 
 /// The words of the pinch chip: the zoom, then the gesture that sets it
-/// (`CHROME-467`).
+/// (`CHROME-472`).
 #[component]
 pub fn PinchZoom<S: ScalesTo<View>>(zoom: RwSignal<Scale<S, View>>) -> impl IntoView {
     move || {
@@ -154,7 +154,7 @@ pub fn PinchZoom<S: ScalesTo<View>>(zoom: RwSignal<Scale<S, View>>) -> impl Into
     }
 }
 
-/// The quick sheet of a selection on a phone (`CHROME-469`, `CHROME-470`).
+/// The quick sheet of a selection on a phone (`CHROME-474`, `CHROME-475`).
 /// It shows while `focus` holds a selection and the sheet of the panel is
 /// closed. Its head names the selection as the panel does. Show all, the
 /// grab bar and an entry that reaches a property open the sheet of the panel,

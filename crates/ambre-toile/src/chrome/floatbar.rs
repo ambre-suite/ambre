@@ -199,7 +199,7 @@ fn quick_entry(reach: Reach) -> Option<ambre_chrome::QuickEntry> {
 }
 
 /// The entries of the quick sheet of a phone: the context bar of the
-/// selection, in its order (`CHROME-469`). Lock and unlock show as the
+/// selection, in its order (`CHROME-474`). Lock and unlock show as the
 /// selection holds them.
 pub fn quick_entries(
     bar: RwSignal<Option<FloatBar>>,

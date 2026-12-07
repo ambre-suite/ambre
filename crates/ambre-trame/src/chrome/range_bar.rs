@@ -91,7 +91,7 @@ pub fn RangeBar(
 }
 
 /// The entries of the quick sheet of a phone: the entries of the range bar,
-/// with merge or unmerge as the active cell reads (`CHROME-469`). A property
+/// with merge or unmerge as the active cell reads (`CHROME-474`). A property
 /// has no glyph in its table, so the entry takes the glyph the bar draws.
 pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>> {
     Signal::derive(move || {
