@@ -334,8 +334,8 @@ async fn the_grid_row_names_the_unit_the_board_holds_now() {
     panel.remove();
 }
 
-/// `CHROME-434`: the grid row is a list whose button previews the grid this
-/// user shows, and each row of the list previews its own grid.
+/// `CHROME-434`, `CHROME-464`: the grid row is a list. Its button previews
+/// the grid this user shows, and each row previews its own grid.
 #[wasm_bindgen_test]
 async fn the_grid_list_previews_the_grid_on_its_button() {
     use ambre_toile::ui::grid::{BoardLook, GridShown};
@@ -709,7 +709,7 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
     // A fit row names its chord at its end (`CHROME-250`, `CHROME-387`).
     .chain([
         "Fit to windowCtrl+Alt+0".to_owned(),
-        "Zoom to selection".to_owned(),
+        "Zoom to selectionShift+2".to_owned(),
     ])
     .collect();
     assert_eq!(rows, ladder);
@@ -1331,6 +1331,7 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
         dropped: RwSignal::new(None),
         toasts: Toasts::new(),
         dialogs: ToileDialogs::new(),
+        scope: RwSignal::new(Default::default()),
     };
     assert!(handler.on_command(INSERT_PICTURE).is_empty());
     assert_eq!(menu_cmd.get_untracked(), None, "the view runs nothing");
@@ -1668,8 +1669,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[data-reach^=\"command:\"] > [role=\"tooltip\"]")
             .unwrap()
             .length(),
-        6,
-        "the text, duplicate, bring to front, lock, unlock and delete each name themselves"
+        5,
+        "duplicate, bring to front, lock, unlock and delete each name themselves: a bar of two elements shows no text entry (CHROME-451)"
     );
     toolbar.remove();
 }
@@ -2671,21 +2672,23 @@ fn mount_toile_panel_full(
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     let model = RwSignal::new(model);
     let scope = RwSignal::new(scope);
-    let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
-        model,
-        scope,
-        on_command,
-        restyle: RwSignal::new(None),
-        place,
-        board,
-        deck,
-        stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
-            ambre_core::Count::new(3),
-            None,
-        ))),
-    });
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    // The panel is built inside the mount, where leptos has started the
+    // executor its effects spawn on, so the test runs alone as well.
     mount_in_container(move || {
+        let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
+            model,
+            scope,
+            on_command,
+            restyle: RwSignal::new(None),
+            place,
+            board,
+            deck,
+            stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
+                ambre_core::Count::new(3),
+                None,
+            ))),
+        });
         view! {
             <ContextPanel
                 prefs=prefs
@@ -3027,6 +3030,11 @@ async fn a_lone_shape_reads_the_four_sections_and_folds_the_last_two() {
         4,
         "the bar holds the four"
     );
+    assert!(
+        bar.class_list()
+            .contains(ambre_chrome::JOINED_CLASS.as_str()),
+        "CHROME-462: the four orders are one joined group"
+    );
     assert_eq!(at(menu::LOCK), Some(4));
     assert_eq!(at(menu::DELETE), Some(5));
     assert!(
@@ -3091,6 +3099,11 @@ async fn two_shapes_align_and_drop_the_position_and_the_text_row() {
             .unwrap();
         let shown = ambre_chrome::reach_markers(&bar);
         assert_eq!(shown.len(), ids.len(), "{shown:?}");
+        assert!(
+            bar.class_list()
+                .contains(ambre_chrome::JOINED_CLASS.as_str()),
+            "CHROME-462: each bar of the alignments is one joined group"
+        );
         for (marker, id) in shown.iter().zip(ids.iter()) {
             assert!(
                 Reach::Command(*id).matches_marker(marker),
@@ -3240,16 +3253,25 @@ async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         let menu = item
             .icon()
             .expect("a menu row the panel shares draws an icon");
+        // The panel draws the glyph inside its own groups, so the paths of
+        // the glyph are compared, not the markup around them.
+        let paths = |svg: &str| -> Vec<String> {
+            svg.split("d=\"")
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+                .map(str::to_owned)
+                .collect()
+        };
         assert_eq!(
-            in_panel,
-            menu.data,
+            paths(&in_panel),
+            paths(menu.data),
             "{:?}: the panel and the menu",
             item.command()
         );
         if let Some(in_bar) = glyph(&toolbar, &marker) {
             assert_eq!(
-                in_bar,
-                menu.data,
+                paths(&in_bar),
+                paths(menu.data),
                 "{:?}: the bar and the menu",
                 item.command()
             );
@@ -3675,6 +3697,7 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
         dropped: RwSignal::new(None),
         toasts: Toasts::new(),
         dialogs: ambre_toile::chrome::ToileDialogs::new(),
+        scope: RwSignal::new(Default::default()),
     };
     let route = handler.on_key(ambre_toile::ui::menu_bar::IMPORT_FILE, KeyTarget::Canvas);
     let picked = js_sys::eval(

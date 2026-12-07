@@ -14,6 +14,10 @@
 //   ActionGroup:  a flow under a caption that names its object once
 //                 (`CHROME-404`), as the Row and Column groups of Trame.
 //
+//   JoinedGroup:  icon buttons drawn as one segmented control. They touch,
+//                 and two neighbours share one border (`CHROME-462`,
+//                 `CHROME-463`).
+//
 // The button is an `IconButton`. The face, the tooltip and the states take one
 // code path, so a text action cannot drift from an icon (`CHROME-405`). The
 // tooltip names the command and its chord; the face never shows the chord
@@ -69,6 +73,9 @@ pub const ACTION_CLASS: StaticKey<CssClasses> = StaticKey::new("ambre-action");
 /// The class of the flow that holds the action buttons of a section.
 pub const ACTION_FLOW_CLASS: StaticKey<CssClasses> = StaticKey::new("ambre-actions");
 
+/// The class of a [`JoinedGroup`], which the stylesheet and the tests read.
+pub const JOINED_CLASS: StaticKey<CssClasses> = StaticKey::new("ambre-joined");
+
 /// The words the face of an action shows: the label the caller names, or the
 /// title of the command. The tooltip always names the command itself.
 fn face_words(
@@ -91,6 +98,9 @@ fn face_words(
 ///
 /// A command with no icon in the map shows its label alone, whatever `face`
 /// asks. A button with its words is usable, and an empty box is not.
+///
+/// `pressed` makes the button a toggle. It shows the state of its command on
+/// the selection, as a mark of a text bar does.
 #[component]
 pub fn ActionButton(
     command: &'static Command,
@@ -99,6 +109,7 @@ pub fn ActionButton(
     #[prop(optional)] face: ActionFace,
     #[prop(optional_no_strip)] label: Option<TitleWords>,
     #[prop(optional, into)] availability: Option<Signal<Availability>>,
+    #[prop(optional_no_strip)] pressed: Option<Signal<crate::Pressed>>,
 ) -> impl IntoView {
     let id = command.id;
     let tip = crate::CommandTip::of(command);
@@ -115,6 +126,7 @@ pub fn ActionButton(
             icon=glyph
             tip=Signal::stored(tip)
             availability=availability
+            pressed=pressed
             on_press=Callback::new(move |()| on_command.run(id))
             class=classes.as_str()
         >
@@ -142,6 +154,21 @@ pub fn ActionGroup(caption: TitleWords, children: Children) -> impl IntoView {
         <div class="ambre-action-group">
             <span class="ambre-action-caption">{caption}</span>
             <div class=ACTION_FLOW_CLASS.as_str()>{children()}</div>
+        </div>
+    }
+    .into_any()
+}
+
+/// Icon buttons drawn as one segmented control (`CHROME-462`, `CHROME-463`): the buttons
+/// touch, two neighbours share one border, and the outer corners alone are
+/// round. `label` names the group for a screen reader, as the mockup's
+/// `Order` and `Number format` groups do. Each child keeps its own tooltip,
+/// states and command.
+#[component]
+pub fn JoinedGroup(#[prop(into)] label: String, children: Children) -> impl IntoView {
+    view! {
+        <div class=JOINED_CLASS.as_str() role="group" aria-label=label>
+            {children()}
         </div>
     }
     .into_any()

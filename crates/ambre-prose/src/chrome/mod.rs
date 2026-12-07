@@ -22,10 +22,12 @@ mod handler;
 mod menu;
 mod notify;
 mod panel;
+mod text_bar;
 pub use handler::ProseHandler;
 pub use menu::{MenuSelection, context_entries};
 pub use notify::notify_event;
 pub use panel::prose_panel;
+pub use text_bar::ProseTextBar;
 
 use ambre_chrome::{FormatBar, FormatControl, Pressed};
 
@@ -139,6 +141,10 @@ pub struct ProseSignals {
     /// Whether Page setup... shows the page in the panel. A typed character
     /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
     pub page_setup: RwSignal<crate::view::panel::PageSetup>,
+    /// Whether the phone sheet of the context panel shows. A selection or a
+    /// caret leaves it closed; `Aa`, the properties of the document and
+    /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
+    pub sheet: RwSignal<ambre_chrome::PhoneSheet>,
 }
 
 /// What the local history holds, as the Logic thread last reported it. A
@@ -188,6 +194,7 @@ impl ProseSignals {
             selection_words: RwSignal::new(None),
             caret: RwSignal::new(None),
             page_setup: RwSignal::new(crate::view::panel::PageSetup::Closed),
+            sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
         }
     }
 
@@ -556,13 +563,24 @@ pub fn ProseFormatBar(
             crate::commands::LINK,
             Pressed::from_bool(linked),
         ));
+        // On a phone the stylesheet hides the controls of the bar, which
+        // the text bar carries, and keeps an open field (`PROSE-UI-339`).
+        let field = move || {
+            if signals.prompt.with(Option::is_some) {
+                "open"
+            } else {
+                "closed"
+            }
+        };
         Some(view! {
+            <div class="ambre-prose-format-bar" data-field=field>
             <FormatBar anchor=anchor controls=controls cover=cover>
                 <span class="ambre-format-sep" aria-hidden="true"></span>
                 {bar_kind_list(signals)}
                 {bar_comment(signals)}
                 {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
             </FormatBar>
+            </div>
         })
     }
 }
@@ -693,17 +711,31 @@ fn bar_prompt(
     }
 }
 
-/// The fit row of the zoom menu of the page: Fit to window, always offered
-/// (`PROSE-UI-298`).
+/// The rows of the zoom menu of the page. Fit to window is always offered
+/// (`PROSE-UI-298`). The zoom to the selection follows while text is
+/// selected (`CHROME-278`).
 #[must_use]
-pub fn zoom_foot() -> Vec<ambre_chrome::ZoomFoot> {
-    ambre_commands::find(crate::commands::COMMANDS, crate::commands::FIT_WINDOW)
-        .map(|command| ambre_chrome::ZoomFoot {
+pub fn zoom_foot(signals: ProseSignals) -> Vec<ambre_chrome::ZoomFoot> {
+    [
+        (
+            crate::commands::FIT_WINDOW,
+            Signal::stored(ambre_core::Availability::Enabled),
+        ),
+        (
+            crate::commands::ZOOM_TO_SELECTION,
+            Signal::derive(move || {
+                ambre_core::Availability::from_bool(signals.selection.with(Option::is_some))
+            }),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(id, availability)| {
+        ambre_commands::find(crate::commands::COMMANDS, id).map(|command| ambre_chrome::ZoomFoot {
             command,
-            availability: Signal::stored(ambre_core::Availability::Enabled),
+            availability,
         })
-        .into_iter()
-        .collect()
+    })
+    .collect()
 }
 
 /// The current mode of the creation bar of the page: the keyboard writes text
@@ -726,6 +758,10 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "format-superscript" => icondata::MdiFormatSuperscript,
         "format-subscript" => icondata::MdiFormatSubscript,
         "format-clear" => icondata::MdiFormatClear,
+        "format-align-left" => icondata::LuAlignLeft,
+        "format-align-center" => icondata::LuAlignCenter,
+        "format-align-right" => icondata::LuAlignRight,
+        "format-align-justify" => icondata::LuAlignJustify,
         "file-document-edit-outline" => icondata::MdiFileDocumentEditOutline,
         "format-text" => icondata::MdiFormatText,
         "image-outline" => icondata::MdiImageOutline,

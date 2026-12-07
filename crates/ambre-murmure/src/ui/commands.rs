@@ -1148,6 +1148,7 @@ impl AskedAll {
             }) => MurmureCommand::Reply {
                 root,
                 draft,
+                attachments,
                 also_in_channel,
                 now,
                 confirmed: crate::message::Confirmation::Confirmed,
@@ -1614,11 +1615,12 @@ mod tests {
                 command: MurmureCommand::Reply {
                     root: r,
                     draft: d,
+                    attachments: a,
                     also_in_channel: ReplyEcho::AlsoInChannel,
                     now,
                     confirmed: crate::message::Confirmation::Confirmed,
                 },
-            } if channel_id == channel && r == root && d == draft && now.get() == 8
+            } if channel_id == channel && r == root && d == draft && a.is_empty() && now.get() == 8
         ));
         assert_eq!(
             asked_all_title(ambre_core::Count::<ambre_core::Members>::new(12)),

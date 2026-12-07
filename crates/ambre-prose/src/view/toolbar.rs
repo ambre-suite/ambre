@@ -191,6 +191,23 @@ impl ProseUiState {
             // sits in, as the slash menu's item does (`CHROME-254`).
             return Some(item.resolve(self.cursor.as_ref()?.block_id));
         }
+        if let Some(align) = crate::commands::paragraph_align(id) {
+            // An alignment needs no range: the caret aligns its own
+            // paragraph, as in Google Docs (`CHROME-455`).
+            let (anchor, focus) = self.selection().or_else(|| {
+                let cursor = self.cursor.as_ref()?;
+                let spot = (cursor.block_id, cursor.offset);
+                Some((spot, spot))
+            })?;
+            return Some(ProseCommand::SetSelectionParagraph {
+                anchor,
+                focus,
+                style: crate::message::ParagraphStyle {
+                    align: Some(align),
+                    ..crate::message::ParagraphStyle::default()
+                },
+            });
+        }
         let (anchor, focus) = self.selection()?;
         if id == crate::commands::CLEAR_FORMATTING {
             return Some(ProseCommand::ClearSelectionMarks { anchor, focus });

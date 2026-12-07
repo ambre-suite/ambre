@@ -120,12 +120,41 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-327` | `POST` | A click in the margin around the page, outside the text, MUST leave nothing in focus. | this spec section 3, the panel of the caret; `PROSE-UI-320` | `ambre_prose::input_tests::a_press_on_the_ground_around_the_page_leaves_nothing_in_focus` -- no caret after a press beside the sheet; `ambre_prose::view::column::tests::a_point_on_the_ground_around_the_sheets_is_on_no_sheet` | none | verified |
 | `PROSE-UI-328` | `FRAME` | A click in the margin around the page MUST NOT write to the document. | this spec section 3, the panel of the caret | `ambre_prose::input_tests::a_press_on_the_ground_around_the_page_leaves_nothing_in_focus` -- no command sent, the blocks kept | none | verified |
 
+### 1.8 The phone text bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-333` | `OBS` | On a phone, a selection or a caret in the page MUST NOT show the context panel. | this spec section 3, the phone text bar; `CHROME-459` | `ambre_app::shell::prose_phone::a_prose_phone_holds_the_panel_back_until_asked` -- wasm tier, frames of 370 and 800 px under the shell stylesheet: a held sheet hides the panel on the phone alone | none | verified |
+| `PROSE-UI-334` | `OBS` | While text is selected or the caret is in the page, the text bar MUST show Bold, Italic, Underline, Link and Bulleted list, then `Aa`, then the key that hides the keyboard, in that order. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::the_phone_text_bar_follows_the_mockup` -- wasm tier, the order of the seven buttons over a selection and over a caret, and no bar with neither | none | verified |
+| `PROSE-UI-335` | `OBS` | Bold, Italic, Underline and Link of the text bar MUST each report the state of the whole selection. | this spec section 3, the phone text bar; `PROSE-UI-054` | `ambre_prose::tests::chrome_ui::the_phone_text_bar_follows_the_mockup` -- wasm tier, on, mixed and off read from the marks of the selection | none | verified |
+| `PROSE-UI-336` | `OBS` | While the context panel shows as a sheet, the text bar MUST NOT show. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::aa_opens_the_sheet_and_hides_the_keyboard` -- wasm tier, the bar leaves with the open sheet and comes back once it closes | none | verified |
+| `PROSE-UI-337` | `OBS` | The text bar MUST rest on the top edge of the on-screen keyboard, as the visual viewport reports it. | this spec section 3, the phone text bar | `ambre_chrome::keyboard::tests::the_inset_is_the_strip_the_visual_viewport_leaves_at_the_bottom` -- the inset with no keyboard, under a keyboard and under a scrolled visual viewport | none | verified |
+| `PROSE-UI-338` | `OBS` | A window wider than a phone MUST show no text bar. | this spec section 3, the phone text bar; `ambre-spec-adaptive-layout.md section 2` | `ambre_app::shell::prose_phone::the_prose_text_bar_shows_on_a_phone_alone` -- wasm tier, frames of 370 and 800 px under the shell stylesheet | none | verified |
+| `PROSE-UI-339` | `OBS` | On a phone, the format bar over a selection MUST show no control. | this spec section 3, the phone text bar; `PROSE-UI-262` | `ambre_app::shell::prose_phone::a_phone_format_bar_shows_its_field_alone` -- wasm tier, frames of 370 and 800 px under the shell stylesheet: no bar on the phone until a field opens, and no control in it | none | verified |
+| `PROSE-UI-347` | `OBS` | On a phone, the format bar MUST show the field of the link or of the comment once one opens. | this spec section 3, the phone text bar; `PROSE-UI-339` | `ambre_app::shell::prose_phone::a_phone_format_bar_shows_its_field_alone` -- wasm tier, the open field of the link shows in a frame of 370 px | none | verified |
+
+### 1.9 Format from the text bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-340` | `POST` | A mark or the link of the text bar MUST hand the view the command id its chord hands it. | this spec section 3, the phone text bar; `PROSE-UI-056` | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, each press hands back its id | none | verified |
+| `PROSE-UI-341` | `POST` | The bulleted list of the text bar MUST write a bulleted list over the selection or the paragraph of the caret. | this spec section 3, the phone text bar; `PROSE-UI-260` | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, the press hands the view one write of the bulleted list | none | verified |
+| `PROSE-UI-342` | `FRAME` | A press on a control of the text bar MUST NOT take the keyboard focus from the text. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, each button holds the default of its `mousedown` | none | verified |
+
+### 1.10 Open the sheet or hide the keyboard from the text bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-343` | `POST` | `Aa` MUST open the context panel as a sheet, and hide the keyboard. | this spec section 3, the phone text bar; `CHROME-212` | `ambre_prose::tests::chrome_ui::aa_opens_the_sheet_and_hides_the_keyboard` -- wasm tier, the sheet opens and the focused text field loses the focus | none | verified |
+| `PROSE-UI-344` | `POST` | The key that hides the keyboard MUST take the focus off the text of the page. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::the_keyboard_key_hides_the_keyboard_and_writes_nothing` -- wasm tier, the focused text field loses the focus | none | verified |
+| `PROSE-UI-345` | `FRAME` | `Aa` and the key that hides the keyboard MUST NOT write to the document, or change the selection. | derived | `ambre_prose::tests::chrome_ui::the_keyboard_key_hides_the_keyboard_and_writes_nothing` -- wasm tier, no command, no write and the same selection after each press | none | verified |
+
 * **Budget.** none of its own. The bar is repositioned inside the frame that paints the page, the
   row of `ambre-spec-budgets.md section 2`. A static element over the canvas costs a compositor
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 68 `verified`. Every row runs on the host against the view state and the Logic
+* **Verification.** 82 `verified`. Every row runs on the host against the view state and the Logic
   thread, with no browser. The wasm tier adds the bar and the panel elements: their controls, their
   order and the value each hands to the view. The glyphs take the size, the font, the colour and the
   highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
@@ -280,6 +309,20 @@ section shows the alignment, the lists and the indent steps as icons (`PROSE-UI-
 paragraph style is one list in text (`PROSE-UI-331`). Each action is a text action of the button
 system of the shell, its chord in the tooltip (`PROSE-UI-314`).
 
+
+**The phone text bar.** On a phone, the keyboard and the panel share the bottom of the screen, as
+the phone of `research/mockups/shared-chrome.html` draws it. A selection or a caret raises no
+panel (`PROSE-UI-333`). A bar rests on the keyboard instead: Bold, Italic, Underline, Link and
+Bulleted list, then `Aa` and the key that hides the keyboard (`PROSE-UI-334`). `Aa` opens the
+panel as a sheet in place of the keyboard (`PROSE-UI-343`). The floating format bar keeps the
+field of the link and of the comment alone (`PROSE-UI-339`, `PROSE-UI-347`).
+
+The bar reads the visual viewport of the browser. The layout viewport keeps its height under the
+keyboard of a phone, and the visual viewport shrinks above it. The strip between the two is the
+height the bar rises by (`PROSE-UI-337`). The stylesheet shows the bar under the phone width alone,
+so a desktop keeps its layout (`PROSE-UI-338`). `ProseTextBar` in
+`crates/ambre-prose/src/chrome/text_bar.rs` is the element.
+
 ---
 
 ## 4. SURFACE
@@ -291,7 +334,8 @@ system of the shell, its chord in the tooltip (`PROSE-UI-314`).
 | the selection is emptied, or a click lands outside it | the bar disappears |
 | a control | applies or removes the formatting on the whole selection |
 | the overflow control | reveals the controls the bar has no room for |
-| a narrow window | the bar becomes a bottom sheet (`ambre-spec-adaptive-layout.md`) |
+| a phone, a selection or a caret | the format bar shows no control, and the text bar rests on the keyboard (`PROSE-UI-334`, `PROSE-UI-339`) |
+| `Aa` of the text bar | the context panel opens as a sheet, and the keyboard hides (`PROSE-UI-343`) |
 
 The element, its keyboard order and its dismissal are the shared chrome toolkit's, and are not
 respecified here (`ambre-spec-chrome.md`).

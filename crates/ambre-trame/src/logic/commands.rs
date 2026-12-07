@@ -295,6 +295,7 @@ impl TrameState {
             // cell / active sheet (`trame-shared-filter`), like the sorts above.
             TrameCommand::RequestActiveColumnValues => self.active_column_values(),
             TrameCommand::RequestSortRange => self.sort_range_query(),
+            TrameCommand::RequestUsedRange => self.used_range_query(),
             TrameCommand::RequestColumnContent { col } => self.column_content(col),
             TrameCommand::RequestSelectionStats => self.selection_stats(),
             // Authoritative copy: serialize the tracked selection from the

@@ -60,6 +60,7 @@ mod handler;
 mod header;
 #[cfg(test)]
 mod hover_scan;
+pub mod keyboard;
 mod kit;
 mod language;
 mod menu;
@@ -73,6 +74,7 @@ mod toast;
 
 pub use actions::{
     ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
+    JOINED_CLASS, JoinedGroup,
 };
 pub use ambre_commands::CallVerb;
 pub use app_shell::{
@@ -85,7 +87,8 @@ pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
 pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
 pub use context_panel::{
-    ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, show_panel,
+    ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
+    show_panel,
 };
 pub use controls::{
     ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout, SegmentBar,

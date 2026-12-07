@@ -138,7 +138,7 @@ describe! {
     ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), &[], VIEW, StatusBar;
     ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, &[], VIEW, StatusBar;
     ZOOM_FIT: menu_bar::ZOOM_FIT, "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;
-    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), &[], VIEW, StatusBar;
+    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), ZOOM_TO_SELECTION_CHORDS, VIEW, StatusBar;
     POINTER_AUTO: menu_bar::POINTER_AUTO, "Pointer: automatic", "Pointeur\u{a0}: automatique", None, &[], ACCOUNT, AvatarMenu;
     POINTER_MOUSE: menu_bar::POINTER_MOUSE, "Pointer: mouse (wheel zooms)", "Pointeur\u{a0}: souris (la molette zoome)", None, &[], ACCOUNT, AvatarMenu;
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
@@ -277,9 +277,26 @@ const FIT_CHORDS: &[KeyBinding] = &[
     KeyBinding::shift(Key::Char(KeyChar::new('1'))),
 ];
 
+/// The zoom to the selection answers `Shift+2`, which no text of the board
+/// takes outside an open editor. The page and the grid leave the chord to
+/// the character it types (`CHROME-279`).
+const ZOOM_TO_SELECTION_CHORDS: &[KeyBinding] = &[KeyBinding::shift(Key::Char(KeyChar::new('2')))];
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `CHROME-279`: the zoom to the selection answers `Shift+2`, and its
+    /// zoom row shows the chord.
+    #[test]
+    fn zoom_to_selection_answers_shift_2() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let shift_2 = KeyBinding::shift(Key::Char(KeyChar::new('2')));
+        assert_eq!(keymap.resolve(shift_2), Some(menu_bar::ZOOM_TO_SELECTION));
+        let row = ambre_commands::find(COMMANDS, menu_bar::ZOOM_TO_SELECTION)
+            .map(ambre_commands::Command::chord);
+        assert_eq!(row, Some(Some(shift_2)));
+    }
 
     /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, `Ctrl+Shift+0` and
     /// `Shift+1`, and the palette shows the first. `Ctrl+0` stays the reset

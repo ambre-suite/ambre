@@ -45,9 +45,7 @@ pub fn RangeBar(
     let command = move |id: StaticKey<Commands>, pressed: Option<Signal<Pressed>>| {
         ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
             let label = c.title.pick(&ambre_chrome::language()).into_string();
-            let icon = registry::icon(id)
-                .and_then(super::icons::resolve)
-                .unwrap_or(icondata::LuSquare);
+            let icon = super::icons::of(c).unwrap_or(icondata::LuSquare);
             view! {
                 <IconButton
                     icon=icon

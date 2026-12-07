@@ -1236,6 +1236,49 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
     );
 }
 
+/// `CHROME-455`, `CHROME-456`: an alignment chord takes the key from the
+/// browser over the page and in a chrome field alike. So `Ctrl+Shift+R`
+/// reloads nothing and `Ctrl+Shift+J` opens no console. Over the page it
+/// hands the view its id; a chrome field aligns nothing.
+#[wasm_bindgen_test]
+fn the_alignment_chords_take_the_key_from_the_browser() {
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
+    use ambre_prose::commands::ALIGNMENTS;
+    let signals = ProseSignals::new();
+    let handler = chrome::ProseHandler {
+        format: signals.format,
+        at_caret: signals.at_caret,
+        intent: signals.intent,
+        page_setup: signals.page_setup,
+        now: || Instant::<Authored>::new(0),
+        zone: ambre_prose::message::TimeZone::default,
+    };
+    for (id, _) in ALIGNMENTS {
+        assert!(
+            matches!(handler.on_key(id, KeyTarget::TextField), KeyRoute::Run(actions) if actions.is_empty()),
+            "{id:?} in a chrome field"
+        );
+        assert_eq!(
+            signals.format.get_untracked(),
+            None,
+            "{id:?} in a chrome field"
+        );
+        assert!(
+            matches!(handler.on_key(id, KeyTarget::Canvas), KeyRoute::Run(actions) if actions.is_empty()),
+            "{id:?} over the page"
+        );
+        assert_eq!(signals.format.get_untracked(), Some(id));
+        signals.format.set(None);
+        assert!(handler.on_command(id).is_empty());
+        assert_eq!(
+            signals.format.get_untracked(),
+            Some(id),
+            "{id:?} from the palette"
+        );
+        signals.format.set(None);
+    }
+}
+
 /// `PROSE-UI-329`, `PROSE-UI-275`: the status bar shows the mode chip in
 /// both modes. It reads `Editing`, then `Suggesting` pressed in a live
 /// region, so a folded panel never hides the mode.

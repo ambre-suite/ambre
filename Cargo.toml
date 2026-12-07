@@ -288,6 +288,9 @@ web-sys = { version = "0.3.85", features = [
     "WheelEvent",
     "Window",
     "UrlSearchParams",
+    # The on-screen keyboard of a phone, which the Prose text bar rests on
+    # (`PROSE-UI-337`).
+    "VisualViewport",
     # The provider sign-in: the return address is replaced once read, and the
     # state of the sign-in a tab started is kept for that tab alone.
     "History",

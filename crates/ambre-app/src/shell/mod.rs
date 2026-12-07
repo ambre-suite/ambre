@@ -22,6 +22,8 @@ mod murmure_regions;
 #[cfg(test)]
 mod narrow;
 mod panel;
+#[cfg(test)]
+mod prose_phone;
 pub(crate) mod prose_status;
 mod settings_dialog;
 mod share;
@@ -274,6 +276,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 dropped: toile_dropped_file,
                 toasts,
                 dialogs: toile_dialogs,
+                scope: toile_ctx_scope,
             })
         } else if booted == ambre_bus::DocType::Prose {
             AppHandler::Prose(ambre_prose::chrome::ProseHandler {
@@ -309,6 +312,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 style: style_state,
                 anchor: anchor_pos,
                 view_cmd: trame_view_cmd,
+                sheets,
             })
         };
         let commands = CommandPath {

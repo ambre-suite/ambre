@@ -773,9 +773,9 @@ pub(crate) fn install_board_file_drop(
 }
 
 /// Attach the file drop to a channel's canvas: each file dropped on it is
-/// read, and its region uploads it for the draft
-/// (`ambre-spec-murmure-attachments.md`). A thread
-/// takes no file, so its canvas takes no drop.
+/// read, and the channel's region uploads it for the draft
+/// (`ambre-spec-murmure-attachments.md`). A thread takes its files through
+/// the attach of its composer alone, so its canvas takes no drop.
 pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRelay) {
     Effect::new(move |_| {
         let Some(canvas) = leptos::prelude::document()
@@ -797,7 +797,7 @@ pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRel
                 return;
             };
             for file in (0..files.length()).filter_map(|i| files.get(i)) {
-                hand_file(relay, file);
+                hand_file(relay, ambre_murmure::Region::Channel, file);
             }
         });
         let _ = canvas.add_event_listener_with_callback("drop", cb.as_ref().unchecked_ref());
@@ -805,20 +805,25 @@ pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRel
     });
 }
 
-/// Read `file`, and hand it to the channel's region, which uploads it for the
-/// draft. A drop and the attach control of the composer share it (the Murmure
-/// composer spec, the frame).
-pub(crate) fn hand_file(relay: ambre_murmure::chrome::MurmureRelay, file: web_sys::File) {
+/// Read `file`, and hand it to `region`, which uploads it for the draft its
+/// composer shows. A drop and the attach control of each composer share it
+/// (the Murmure composer spec, the frame and the box of a thread).
+pub(crate) fn hand_file(
+    relay: ambre_murmure::chrome::MurmureRelay,
+    region: ambre_murmure::Region,
+    file: web_sys::File,
+) {
     wasm_bindgen_futures::spawn_local(async move {
         let Ok(buf) = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await else {
             tracing::warn!("Murmure: a picked file could not be read");
             return;
         };
-        relay.drop_file(ambre_murmure::ui::uploads::PickedFile {
+        let picked = ambre_murmure::ui::uploads::PickedFile {
             name: file.name(),
             media_type: ambre_bus::MediaType::new(file.type_()),
             data: js_sys::Uint8Array::new(&buf).to_vec().into(),
-        });
+        };
+        relay.drop_file(region, picked);
     });
 }
 

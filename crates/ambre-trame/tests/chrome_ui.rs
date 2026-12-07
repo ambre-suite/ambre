@@ -413,6 +413,75 @@ fn the_zoom_chip_closes_the_status_bar() {
     container.remove();
 }
 
+/// `CHROME-278`: the zoom menu of the grid ends on Fit to window, its chord
+/// named. It adds the zoom to the selection while a range is selected, and
+/// a row runs its command.
+#[wasm_bindgen_test]
+async fn the_zoom_menu_of_the_grid_offers_fit_to_window() {
+    let ran = RwSignal::new(None);
+    let stats = RwSignal::new(None);
+    let container = mount_in_container(move || {
+        let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
+        let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
+        let locale = RwSignal::new(None);
+        view! {
+            <StatusBar
+                stats=stats
+                look=look
+                zoom=zoom
+                locale=locale
+                on_command=Callback::new(move |id| ran.set(Some(id)))
+            />
+        }
+    });
+    let chip: web_sys::HtmlElement = container
+        .query_selector(".statusbar-zoom-btn")
+        .unwrap()
+        .expect("the chip")
+        .dyn_into()
+        .unwrap();
+    let fits = |selector: &str| -> Vec<String> {
+        let menu = container.query_selector(".statusbar-zoom-menu").unwrap();
+        let Some(menu) = menu else {
+            return Vec::new();
+        };
+        let rows = menu.query_selector_all(selector).unwrap();
+        (0..rows.length())
+            .filter_map(|i| rows.item(i))
+            .filter_map(|n| n.text_content())
+            .collect()
+    };
+    chip.click();
+    settle().await;
+    assert_eq!(fits(".statusbar-zoom-fit"), ["Fit to windowCtrl+Alt+0"]);
+    let fit: web_sys::HtmlElement = container
+        .query_selector(".statusbar-zoom-fit")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    fit.click();
+    assert_eq!(ran.get_untracked(), Some(ambre_trame::chrome::FIT_WINDOW));
+    settle().await;
+    stats.set(Some(SelStats {
+        count: ambre_core::Count::<ambre_trame::message::Cells>::new(4),
+        numbers: None,
+    }));
+    if container
+        .query_selector(".statusbar-zoom-menu")
+        .unwrap()
+        .is_none()
+    {
+        chip.click();
+    }
+    settle().await;
+    assert_eq!(
+        fits(".statusbar-zoom-fit"),
+        ["Fit to windowCtrl+Alt+0", "Zoom to selection"]
+    );
+    container.remove();
+}
+
 /// The sheet tabs sit in the status bar, before its zoom (`CHROME-162`). A
 /// tab in the band still activates its sheet, and the add button still adds
 /// one.
@@ -1961,6 +2030,7 @@ fn the_function_of_the_creation_bar_asks_the_grid_for_a_formula() {
         style: ambre_trame::chrome::StyleState::new(),
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
     };
     assert!(
         handler
@@ -1979,6 +2049,60 @@ fn the_function_of_the_creation_bar_asks_the_grid_for_a_formula() {
     );
 }
 
+/// `CHROME-457`, `CHROME-458`: the chords of the mockup run what their
+/// entries run. Add a sheet sends the sheet of the `+` of the strip. Filter
+/// the column opens its popover. Merge cells and Sort reach the sheet. A
+/// text field keeps `Alt+S`.
+#[wasm_bindgen_test]
+fn the_chords_of_the_mockup_run_their_entries() {
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget, ShellAction};
+    use ambre_trame::message::TrameCommand;
+    let handler = ambre_trame::chrome::TrameHandler {
+        find: RwSignal::new(None),
+        filter_popover: RwSignal::new(None),
+        filter_values: RwSignal::new(Vec::new()),
+        style: ambre_trame::chrome::StyleState::new(),
+        anchor: RwSignal::new(None),
+        view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
+    };
+    let sent = |route: KeyRoute<TrameCommand>| match route {
+        KeyRoute::Run(actions) => match actions.as_slice() {
+            [ShellAction::Send(command)] => Some(format!("{command:?}")),
+            _ => None,
+        },
+        KeyRoute::Yield => None,
+    };
+    let add = sent(handler.on_key(registry::ADD_SHEET, KeyTarget::Canvas)).expect("a command");
+    assert_eq!(
+        add,
+        format!("{:?}", registry::add_sheet_command(&[])),
+        "the + of the strip and the chord send one sheet"
+    );
+    assert!(sent(handler.on_key(registry::FILTER_COLUMN, KeyTarget::Canvas)).is_some());
+    assert!(
+        handler.filter_popover.get_untracked().is_some(),
+        "the popover opens"
+    );
+    for (id, command) in [
+        (registry::MERGE, TrameCommand::MergeSelection),
+        (registry::SORT_RANGE_ASC, TrameCommand::SortSelectionAsc),
+        (registry::SORT_RANGE_DESC, TrameCommand::SortSelectionDesc),
+    ] {
+        assert_eq!(
+            sent(handler.on_key(id, KeyTarget::Canvas)),
+            Some(format!("{command:?}")),
+            "{id:?}"
+        );
+    }
+    for id in [registry::SORT_RANGE_ASC, registry::SORT_RANGE_DESC] {
+        assert!(
+            matches!(handler.on_key(id, KeyTarget::TextField), KeyRoute::Yield),
+            "{id:?} in a text field"
+        );
+    }
+}
+
 /// `CHROME-298`, `CHROME-299`, `CHROME-304`: Import... and its chord open one
 /// picker for every format Trame reads. The bytes of the file name the
 /// reader, whatever the name of the file.
@@ -1993,6 +2117,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
         style: ambre_trame::chrome::StyleState::new(),
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
     };
     let picked = |actions: Vec<ShellAction<TrameCommand>>| {
         let pick = match actions.as_slice() {
@@ -2268,7 +2393,8 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             .and_then(|f| f.text_content())
             .unwrap_or_default()
     };
-    let format = field("Format");
+    // The list of every format sits under the four format icons.
+    let format = field("All formats");
     assert!(format.contains("Currency \u{b7} \u{20ac}"), "{format}");
     let font = field("Font");
     assert!(font.contains("Noto Sans"), "{font}");
@@ -2345,6 +2471,7 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         style: ambre_trame::chrome::StyleState::new(),
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
+        sheets: RwSignal::new(Vec::new()),
     };
     for row in ambre_trame::ui::commands::FILE_MENU.exports {
         let asks = matches!(
@@ -2353,4 +2480,442 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         );
         assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
     }
+}
+
+/// Mount the sheet's context panel over `selection`, with `style` as the
+/// style of the active cell.
+fn mount_sheet_panel(
+    selection: RwSignal<ambre_trame::ui::panel::PanelSelection>,
+    style: StyleState,
+) -> web_sys::Element {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style,
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_rename: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    })
+}
+
+/// Whether `button` shows an icon and no words outside its tooltip.
+fn shows_its_icon_alone(button: &web_sys::Element) -> bool {
+    let children = button.children();
+    let words = (0..children.length())
+        .filter_map(|i| children.item(i))
+        .filter(|c| !c.class_list().contains("ambre-tip"))
+        .filter_map(|c| c.text_content())
+        .any(|t| !t.trim().is_empty());
+    button.query_selector("svg").unwrap().is_some() && !words
+}
+
+/// `CHROME-399`, `CHROME-441`, `CHROME-443`, `CHROME-463`. In the cell
+/// and number sections, a choice among visual values is a list. Its button
+/// previews the current value, then an arrow. An icon that is a convention
+/// stands alone in a group that names it. A choice among named concepts is
+/// a list in text. The four number icons are two joined groups.
+#[wasm_bindgen_test]
+async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
+    use ambre_core::WordBreak;
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+    });
+    let style = StyleState::new();
+    let container = mount_sheet_panel(selection, style);
+    leptos::task::tick().await;
+    let one = |sel: &str| -> web_sys::Element {
+        container
+            .query_selector(sel)
+            .unwrap()
+            .unwrap_or_else(|| panic!("{sel}"))
+    };
+    let property = |id| ambre_chrome::commands::Reach::Property(id).marker();
+
+    // `CHROME-399`: the wrap is a list. Its button previews the current
+    // choice, then an arrow; each row draws its icon, then its name.
+    let wrap_row = one(&format!("[data-reach=\"{}\"]", property(panel::WRAP)));
+    let trigger: web_sys::HtmlElement = wrap_row
+        .query_selector("button[aria-label=\"Text wrapping\"]")
+        .unwrap()
+        .expect("the button of the wrap list")
+        .dyn_into()
+        .unwrap();
+    assert!(
+        trigger
+            .query_selector(".ambre-preview-arrow")
+            .unwrap()
+            .is_some()
+    );
+    assert_eq!(
+        trigger.get_attribute("aria-expanded").as_deref(),
+        Some("false")
+    );
+    let preview = || {
+        trigger
+            .query_selector("svg")
+            .unwrap()
+            .expect("the preview")
+            .inner_html()
+    };
+    trigger.click();
+    leptos::task::tick().await;
+    let rows = wrap_row
+        .query_selector_all("[role=\"menu\"] [role=\"menuitemradio\"]")
+        .unwrap();
+    let row = |k: u32| -> web_sys::Element { rows.item(k).unwrap().dyn_into().unwrap() };
+    assert_eq!(rows.length(), 2, "overflow, then wrap");
+    let names: Vec<String> = (0..2)
+        .map(|k| row(k).text_content().unwrap_or_default())
+        .collect();
+    assert_eq!(names, ["Overflow", "Wrap"]);
+    let glyph = |k: u32| row(k).query_selector("svg").unwrap().unwrap().inner_html();
+    assert_eq!(preview(), glyph(0), "the button previews overflow");
+    assert_eq!(
+        row(0).get_attribute("aria-checked").as_deref(),
+        Some("true")
+    );
+    let wrap_glyph = glyph(1);
+    trigger.click();
+    leptos::task::tick().await;
+    style.wrap.set(WordBreak::Anywhere);
+    leptos::task::tick().await;
+    assert_eq!(preview(), wrap_glyph, "the button previews wrap");
+
+    // `CHROME-399`: the grid of borders and the style of the pen are lists
+    // whose button shows a preview, then an arrow. The colour previews the
+    // colour of the pen.
+    let borders = one(&format!("[data-reach=\"{}\"]", property(panel::BORDERS)));
+    for name in ["Borders", "Border style"] {
+        let button = borders
+            .query_selector(&format!("button[aria-label=\"{name}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{name}"));
+        assert!(
+            button
+                .query_selector(".ambre-preview-arrow")
+                .unwrap()
+                .is_some(),
+            "{name} ends on an arrow"
+        );
+    }
+    assert!(borders.query_selector(".line-preview").unwrap().is_some());
+    assert!(borders.query_selector(".swatch-strip").unwrap().is_some());
+
+    // `CHROME-463`, `CHROME-441`: the number format reads two joined groups,
+    // the formats then the decimals. Each icon stands alone: the group and
+    // its label give the context.
+    let format_row = one(&format!(
+        ".ambre-ctx-section[data-section=\"{}\"] .ambre-joined-row",
+        panel::NUMBER.as_str()
+    ));
+    let groups = format_row.query_selector_all(".ambre-joined").unwrap();
+    assert_eq!(groups.length(), 2);
+    for (k, (label, size)) in [("Number format", 2), ("Decimals", 2)]
+        .into_iter()
+        .enumerate()
+    {
+        let group: web_sys::Element = groups
+            .item(u32::try_from(k).unwrap())
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        assert_eq!(group.get_attribute("role").as_deref(), Some("group"));
+        assert_eq!(group.get_attribute("aria-label").as_deref(), Some(label));
+        let buttons = group.query_selector_all(":scope > button").unwrap();
+        assert_eq!(buttons.length(), size, "{label}");
+        for b in 0..buttons.length() {
+            let button: web_sys::Element = buttons.item(b).unwrap().dyn_into().unwrap();
+            assert!(shows_its_icon_alone(&button), "{label}: an icon alone");
+        }
+    }
+    // `CHROME-441`: the alignments of each axis are icons alone under their
+    // label.
+    for name in ["Horizontal alignment", "Vertical alignment"] {
+        let bar = one(&format!("[role=\"radiogroup\"][aria-label=\"{name}\"]"));
+        let buttons = bar.query_selector_all("button").unwrap();
+        assert!(buttons.length() >= 3, "{name}");
+        for b in 0..buttons.length() {
+            let button: web_sys::Element = buttons.item(b).unwrap().dyn_into().unwrap();
+            assert!(shows_its_icon_alone(&button), "{name}: an icon alone");
+        }
+    }
+
+    // `CHROME-443`: the formats, the freeze, the paper and the margins are
+    // named concepts with no icon. Each is a list in text: its button reads a
+    // word, and its rows draw no icon.
+    for name in [
+        "Number format",
+        "Frozen rows",
+        "Frozen columns",
+        "Paper",
+        "Margins",
+    ] {
+        let list = container.query_selector_all(".ambre-select").unwrap();
+        let list = (0..list.length())
+            .filter_map(|i| list.item(i))
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .find(|s| {
+                s.query_selector(&format!(".ambre-select-trigger[aria-label=\"{name}\"]"))
+                    .unwrap()
+                    .is_some()
+            })
+            .unwrap_or_else(|| panic!("{name} is a list"));
+        let options = list.query_selector_all("[role=\"option\"]").unwrap();
+        assert!(options.length() >= 2, "{name}");
+        for o in 0..options.length() {
+            let option: web_sys::Element = options.item(o).unwrap().dyn_into().unwrap();
+            assert!(
+                option.query_selector("svg").unwrap().is_none(),
+                "{name}: text"
+            );
+            assert!(
+                !option.text_content().unwrap_or_default().trim().is_empty(),
+                "{name}: a word"
+            );
+        }
+    }
+    container.remove();
+}
+
+/// `CHROME-445`, `CHROME-447`. The inserts of a row or a column differ by a
+/// direction alone, and the sorts by a direction or an object. Each one is a
+/// text action that leads with its icon. Each delete is a lone action whose
+/// trash is universal: it shows its icon alone.
+#[wasm_bindgen_test]
+async fn the_sheet_actions_lead_with_their_icon_and_the_trash_stands_alone() {
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+    });
+    let container = mount_sheet_panel(selection, StyleState::new());
+    leptos::task::tick().await;
+    let action = |id: ambre_core::StaticKey<ambre_core::Commands>| -> web_sys::Element {
+        let marker = ambre_chrome::commands::Reach::Command(id).marker();
+        container
+            .query_selector(&format!("button.ambre-action[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{id:?} is an action"))
+    };
+    let leads_with_its_icon = |button: &web_sys::Element| {
+        button.class_list().contains("ambre-action-text")
+            && button
+                .first_element_child()
+                .is_some_and(|f| f.tag_name().eq_ignore_ascii_case("svg"))
+            && button
+                .query_selector(".ambre-action-label")
+                .unwrap()
+                .and_then(|l| l.text_content())
+                .is_some_and(|t| !t.trim().is_empty())
+    };
+    let texts = panel::AXIS_GROUPS
+        .iter()
+        .flat_map(|g| g.inserts.iter().map(|&(id, _)| id))
+        .chain(panel::RANGE_SORT_COMMANDS.iter().copied());
+    for id in texts {
+        assert!(
+            leads_with_its_icon(&action(id)),
+            "{id:?} leads with its icon"
+        );
+    }
+    for group in panel::AXIS_GROUPS {
+        let trash = action(group.delete);
+        assert!(
+            trash.class_list().contains("ambre-action-icon"),
+            "{:?}",
+            group.delete
+        );
+        assert!(
+            shows_its_icon_alone(&trash),
+            "{:?}: the trash alone",
+            group.delete
+        );
+    }
+    selection.set(panel::PanelSelection {
+        reference: ambre_core::Validated::new("C3"),
+        cells: ambre_core::Count::new(1),
+    });
+    leptos::task::tick().await;
+    for &id in &panel::CELL_SORT_COMMANDS {
+        assert!(
+            leads_with_its_icon(&action(id)),
+            "{id:?} leads with its icon"
+        );
+    }
+    container.remove();
+}
+
+/// `CHROME-449`: each command the panel shares with the range bar and the
+/// context menu draws one glyph in the three.
+#[wasm_bindgen_test]
+async fn a_sheet_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+    });
+    let root = mount_sheet_panel(selection, StyleState::new());
+    let anchor = RwSignal::new(Some(panel::RangeBarAnchor {
+        at: ambre_core::Point::new(
+            ambre_core::Px::<ambre_core::View>::new(100.0),
+            ambre_core::Px::<ambre_core::View>::new(80.0),
+        ),
+    }));
+    let bar = mount_in_container(move || {
+        view! {
+            <chrome::RangeBar
+                anchor=anchor
+                style=StyleState::new()
+                theme=RwSignal::new(ambre_canvas::Theme::Light)
+                on_command=Callback::new(|_| {})
+                on_style=Callback::new(|_| {})
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let glyph = |host: &web_sys::Element, marker: &str| {
+        host.query_selector(&format!("[data-reach=\"{marker}\"] svg"))
+            .unwrap()
+            .map(|svg| svg.inner_html())
+    };
+    let mut shared = 0;
+    for entry in chrome::context_entries() {
+        let ambre_chrome::MenuEntry::Item(item) = entry else {
+            continue;
+        };
+        let marker = ambre_chrome::commands::Reach::Command(item.command()).marker();
+        let Some(in_panel) = glyph(&root, &marker) else {
+            continue;
+        };
+        let menu = item
+            .icon()
+            .expect("a menu row the panel shares draws an icon");
+        assert_eq!(
+            in_panel,
+            menu.data,
+            "{:?}: the panel and the menu",
+            item.command()
+        );
+        if let Some(in_bar) = glyph(&bar, &marker) {
+            assert_eq!(
+                in_bar,
+                menu.data,
+                "{:?}: the bar and the menu",
+                item.command()
+            );
+        }
+        shared += 1;
+    }
+    assert!(
+        shared >= 6,
+        "the inserts, the deletes, the sorts and the merge: {shared}"
+    );
+    root.remove();
+    bar.remove();
+}
+
+/// `CHROME-403`: each row of action buttons of the panel fits one line at
+/// the narrowest width of the panel, in each language Ambre ships. The Row
+/// and the Column groups are the rows the longest words reach.
+#[wasm_bindgen_test]
+async fn each_row_of_actions_fits_one_line_in_every_locale() {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_trame::ui::panel;
+    /// The shell and token sheets, as the page loads them.
+    const STYLES: &str = include_str!("../../ambre-app/styles.css");
+    const TOKENS: &str = include_str!("../../ambre-canvas/src/theme.css");
+    for locale in ambre_chrome::commands::Locale::ALL {
+        ambre_chrome::set_language(locale);
+        let frame: web_sys::HtmlIFrameElement = document()
+            .create_element("iframe")
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        frame
+            .set_attribute("style", "width:1280px;height:900px;border:0")
+            .unwrap();
+        document().body().unwrap().append_child(&frame).unwrap();
+        let inner = frame.content_document().unwrap();
+        for css in [TOKENS, STYLES] {
+            let sheet = inner.create_element("style").unwrap();
+            sheet.set_text_content(Some(css));
+            inner.head().unwrap().append_child(&sheet).unwrap();
+        }
+        let selection = RwSignal::new(panel::PanelSelection {
+            reference: ambre_core::Validated::new("B2:D5"),
+            cells: ambre_core::Count::new(12),
+        });
+        let handle = mount_to(inner.body().unwrap(), move || {
+            let content = chrome::trame_panel(chrome::TramePanelSignals {
+                style: StyleState::new(),
+                theme: RwSignal::new(ambre_canvas::Theme::Light),
+                on_command: Callback::new(|_| {}),
+                on_style: Callback::new(|_| {}),
+                selection,
+                sheet: RwSignal::new(None),
+                sheets: RwSignal::new(Vec::new()),
+                active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+                on_rename: Callback::new(|_| {}),
+            });
+            let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::MIN, Fold::Open);
+            view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+        });
+        leptos::task::tick().await;
+        // Open each folded section, so its rows take their place.
+        let heads = inner
+            .query_selector_all(".ambre-ctx-section[data-folded=\"true\"] .ambre-ctx-section-head")
+            .unwrap();
+        for i in 0..heads.length() {
+            let head: web_sys::HtmlElement = heads.item(i).unwrap().dyn_into().unwrap();
+            head.click();
+        }
+        leptos::task::tick().await;
+        let _ = frame.offset_width();
+        // A group of the panel is a row of action buttons under its caption.
+        let rows = inner
+            .query_selector_all(".ambre-ctx-section-body .ambre-action-group > .ambre-actions")
+            .unwrap();
+        assert!(
+            rows.length() >= 2,
+            "{locale:?}: the Row and the Column groups"
+        );
+        for r in 0..rows.length() {
+            let row: web_sys::Element = rows.item(r).unwrap().dyn_into().unwrap();
+            let buttons = row.query_selector_all(":scope > button").unwrap();
+            let tops: Vec<f64> = (0..buttons.length())
+                .filter_map(|b| buttons.item(b))
+                .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+                .map(|b| b.get_bounding_client_rect().top())
+                .collect();
+            assert_eq!(tops.len(), 3, "{locale:?}: two inserts and a trash");
+            assert!(
+                tops.windows(2).all(|w| (w[0] - w[1]).abs() < 1.0),
+                "{locale:?}: a group fits one line: {tops:?}"
+            );
+        }
+        let groups = inner
+            .query_selector_all(&format!(
+                ".ambre-ctx-section[data-section=\"{}\"] .ambre-action-group",
+                panel::ROWS_COLS.as_str()
+            ))
+            .unwrap();
+        assert_eq!(
+            groups.length(),
+            2,
+            "{locale:?}: the Row and the Column groups"
+        );
+        drop(handle);
+        frame.remove();
+    }
+    ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
 }

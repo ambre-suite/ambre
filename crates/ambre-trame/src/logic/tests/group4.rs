@@ -228,6 +228,35 @@ fn sort_keeps_active_cell_and_selection_in_place() {
     );
 }
 
+/// `CHROME-278`: the query of Fit to window answers the used range of the
+/// active sheet from the first cell, and `None` on an empty sheet. It
+/// writes nothing.
+#[test]
+fn used_range_query_answers_the_used_range_and_writes_nothing() {
+    let mut state = TrameState::new();
+    let evts = state.handle_command(TrameCommand::RequestUsedRange);
+    assert!(evts.update.is_none(), "a query writes nothing");
+    assert!(matches!(
+        &evts.display[..],
+        [TrameEvent::UsedRange { range: None }]
+    ));
+    state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(4),
+        col: Pos::<Col>::new(2),
+        text: "x".to_string(),
+    });
+    let evts = state.handle_command(TrameCommand::RequestUsedRange);
+    assert!(evts.update.is_none(), "a query writes nothing");
+    let [TrameEvent::UsedRange { range: Some(range) }] = &evts.display[..] else {
+        panic!("one used range: {:?}", evts.display);
+    };
+    assert_eq!(range.top_left, CellPos::ORIGIN);
+    assert_eq!(
+        range.bottom_right,
+        CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(2))
+    );
+}
+
 /// The sort dialog opens over the range the sort orders (`TRAME-UI-101`). A
 /// whole-row band reaches Logic with no column extent, and the reply spans the
 /// used width, which is the rectangle `SortSelectionMulti` then orders.

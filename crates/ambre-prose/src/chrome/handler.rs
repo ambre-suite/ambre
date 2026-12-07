@@ -22,7 +22,7 @@ use crate::commands::{
     COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
     EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
     IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    SAVE_FILE, UNDO, formats_selection, mark_key,
+    SAVE_FILE, UNDO, formats_selection, mark_key, paragraph_align,
 };
 use crate::view::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
 
@@ -87,10 +87,11 @@ impl CommandHandler for ProseHandler {
         // too, and the view resolves it at the caret (`CHROME-254`). The
         // comment of the bar lands there as well, and the view opens its
         // field over a selection alone (`CHROME-180`, `PROSE-UI-282`).
-        // Fit to window from the palette lands where its zoom row leaves it
-        // (`PROSE-UI-298`, `CHROME-387`).
+        // Fit to window and the zoom to the selection from the palette land
+        // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
             || id == FIT_WINDOW
+            || id == crate::commands::ZOOM_TO_SELECTION
             || crate::view::slash::inserted(id).is_some()
             || crate::view::toolbar::BarPrompt::of(id).is_some()
         {
@@ -230,6 +231,17 @@ impl CommandHandler for ProseHandler {
         // the palette (`PROSE-UI-276`).
         if let Some(intent) = review_intent(id, self.at_caret.get_untracked()) {
             self.intent.set(Some(intent));
+            return KeyRoute::Run(Vec::new());
+        }
+        // An alignment chord takes the key from the browser wherever the
+        // focus sits in the document, a chrome field included. The browser
+        // reloads the page on `Ctrl+Shift+R` and opens a console on
+        // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
+        // nothing (`CHROME-455`, `CHROME-456`).
+        if paragraph_align(id).is_some() {
+            if target == ambre_chrome::KeyTarget::Canvas {
+                self.format.set(Some(id));
+            }
             return KeyRoute::Run(Vec::new());
         }
         // A chrome text field keeps its own formatting chords.

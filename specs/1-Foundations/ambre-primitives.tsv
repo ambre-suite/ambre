@@ -4878,6 +4878,8 @@ ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::in_f
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::show_from() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::zoom_about() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::zoom_to_selection() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::fit_to_window() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::frame_cells() | ret | bool	generic	predicate or did-it-change return
 ambre-xlsx | src/model.rs | crate::model | FrozenPane::is_none() | ret | bool	generic	predicate or did-it-change return
 ambre-xlsx | src/ods/write.rs | crate::ods::write | settings_xml() | ret | Option<String>	free-text	a whole markup document: the view settings part, absent when no table freezes a pane
 ambre-xlsx | src/write.rs | crate::write | sheet_view_xml(out) | param | &mut String	generic	the worksheet part being written, its sheet view appended
@@ -4963,6 +4965,7 @@ ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(title)
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-side and in the store, which the stylesheet and from_stored read back
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::from_stored(word) | param | Option<&str>	newtype-inner	the enum's own word read back from the local store
 ambre-chrome | src/context_panel.rs | crate::context_panel | Fold::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-fold and in the store, which the stylesheet and from_stored read back
+ambre-chrome | src/context_panel.rs | crate::context_panel | PhoneSheet::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-sheet, which the stylesheet reads back
 ambre-chrome | src/context_panel.rs | crate::context_panel | Fold::from_stored(word) | param | Option<&str>	newtype-inner	the enum's own word read back from the local store
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.title | field | Signal<String>	free-text	the header a person reads, naming the selection
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelSection.label | field | &'static str	free-text	text, label or user content
@@ -4984,6 +4987,7 @@ ambre-chrome | src/controls.rs | crate::controls | IconButton(label) | param | O
 ambre-chrome | src/controls.rs | crate::controls | IconButton(class) | param | Option<&'static str>	free-text	the class an application gives the button for its own stylesheet and its tests
 ambre-chrome | src/controls.rs | crate::controls | SLIDER_STEPS | const | f32	foreign-api	the max of the range input, which the one foreign call that renders the input reads
 ambre-chrome | src/controls.rs | crate::controls | SegmentBar(label) | param | String	free-text	the accessible name of a radio group, display text
+ambre-chrome | src/actions.rs | crate::actions | JoinedGroup(label) | param | String	free-text	the accessible name of a group of icon buttons, display text
 ambre-chrome | src/controls.rs | crate::controls | Select(label) | param | String	free-text	the accessible name of a list, display text
 ambre-chrome | src/controls.rs | crate::controls | Select(placeholder) | param | Signal<String>	free-text	the words a list shows for a mixed selection, or for a value no choice names
 ambre-chrome | src/font.rs | crate::font | FontPicker(default_label) | param | Option<&'static str>	free-text	the words the entry that names no family shows, display text
