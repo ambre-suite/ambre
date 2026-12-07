@@ -725,7 +725,10 @@ mod tests {
         let range = of_shape(SelectionShape::Range);
         // Each case: the scope of the menu, the controls of the panel of its
         // shape, and the entries that menu alone reaches.
-        let cases: [(CtxScope, &[StaticKey<Commands>], &[StaticKey<Commands>]); 5] = [
+        /// The commands of a list: the controls of a panel, or the entries
+        /// one menu alone reaches.
+        type Ids<'a> = &'a [StaticKey<Commands>];
+        let cases: [(CtxScope, Ids, Ids); 5] = [
             (CtxScope::Cell, &cell, &LONE_CELL_MENU_ONLY),
             (CtxScope::Cell, &range, &[]),
             (CtxScope::Column, &range, &HEADER_MENU_ONLY),
