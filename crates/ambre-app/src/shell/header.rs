@@ -243,7 +243,7 @@ impl FileChord {
 /// entries do, while the menu is closed (`CHROME-372`). The listener sits on
 /// the window, so the content pipe and the keymap of the application read
 /// the key first. A key either of them consumed stays theirs: `F2` on a
-/// Trame grid edits the cell (`CHROME-459`). Print without a paged row runs
+/// Trame grid edits the cell (`CHROME-461`). Print without a paged row runs
 /// nothing, as its entry does (`CHROME-305`), and leaves the key alone.
 pub(crate) fn listen_to_file_chords(
     menu: &'static FileMenu,

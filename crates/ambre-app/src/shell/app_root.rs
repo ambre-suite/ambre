@@ -2286,7 +2286,7 @@ mod tests {
 
     /// `Ctrl+P`, `F2` and `Ctrl+/` run Print, Rename and Keyboard shortcuts
     /// while the Ambre menu is closed, as the entries do (`CHROME-372`). A
-    /// key the content consumed first stays the content's (`CHROME-459`).
+    /// key the content consumed first stays the content's (`CHROME-461`).
     #[wasm_bindgen_test]
     async fn the_chords_of_the_ambre_menu_run_their_entries() {
         use wasm_bindgen::JsCast as _;
