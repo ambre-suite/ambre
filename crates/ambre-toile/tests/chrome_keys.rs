@@ -23,6 +23,7 @@ fn handler() -> ToileHandler {
         dropped: RwSignal::new(None),
         toasts: Toasts::new(),
         dialogs: ToileDialogs::new(),
+        scope: RwSignal::new(Default::default()),
     }
 }
 
@@ -61,9 +62,10 @@ fn the_zoom_to_selection_chord_runs_on_the_board_and_yields_to_a_text_field() {
 }
 
 /// `CHROME-303`: each row of Export whose label ends on an ellipsis asks its
-/// options in the shell's dialog first, and no other row does. The frame
-/// choice of the PNG export takes the path of the frame's own entry
-/// (`TOILE-IO-200`).
+/// options in the shell's dialog first, and no other row does. With no lone
+/// frame selected, the PNG export offers the board alone (`TOILE-IO-201`).
+/// Over one lone frame, its frame choice takes the path of the frame's own
+/// entry (`TOILE-IO-200`).
 #[wasm_bindgen_test]
 fn each_export_row_with_an_ellipsis_asks_its_options_first() {
     use ambre_chrome::ShellAction;
@@ -75,6 +77,27 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         let asks = matches!(actions.as_slice(), [ShellAction::AskOptions(_)]);
         assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
     }
+    // With no lone frame selected, the dialog offers the board alone, and
+    // Export sends the board export (`TOILE-IO-201`).
+    let actions = h.on_command(ambre_toile::ui::menu_bar::EXPORT_PNG);
+    assert!(matches!(actions.as_slice(), [ShellAction::AskOptions(_)]));
+    let Some(ShellAction::AskOptions(png)) = actions.first() else {
+        return;
+    };
+    let labels: Vec<&str> = png
+        .questions
+        .iter()
+        .flat_map(|q| q.choices.iter().map(|w| w.en))
+        .collect();
+    assert_eq!(labels, ["The whole board"]);
+    assert!(png.default_command().is_some(), "Export sends the board");
+    assert_eq!(h.menu_cmd.get_untracked(), None);
+    // Over one lone frame, the frame choice sends nothing and hands the view
+    // the id of the frame's own entry (`TOILE-IO-200`).
+    h.scope.set(ambre_toile::ui::menu::CtxScope {
+        frame: Some(ambre_core::Id::from_text("f".to_owned())),
+        ..Default::default()
+    });
     let actions = h.on_command(ambre_toile::ui::menu_bar::EXPORT_PNG);
     assert!(matches!(actions.as_slice(), [ShellAction::AskOptions(_)]));
     for action in actions {

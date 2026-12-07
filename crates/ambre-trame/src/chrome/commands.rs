@@ -257,7 +257,7 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
     };
     let cmd = ambre_chrome::commands::find(COMMANDS, id)?;
     let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language());
-    Some(match cmd.icon.and_then(icons::resolve) {
+    Some(match icons::of(cmd) {
         Some(icon) => entry.icon(icon),
         None => entry,
     })

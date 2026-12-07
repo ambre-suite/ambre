@@ -74,6 +74,7 @@ mod toast;
 
 pub use actions::{
     ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
+    JOINED_CLASS, JoinedGroup,
 };
 pub use ambre_commands::CallVerb;
 pub use app_shell::{

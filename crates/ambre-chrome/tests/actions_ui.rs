@@ -11,7 +11,7 @@
 )]
 
 use ambre_chrome::commands::{Command, Home, KeyBinding, KeyChar, TitleWords};
-use ambre_chrome::{ActionButton, ActionFace, ActionFlow, ActionGroup, IconButton};
+use ambre_chrome::{ActionButton, ActionFace, ActionFlow, ActionGroup, IconButton, JoinedGroup};
 use ambre_core::{Categories, Commands, StaticKey};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
@@ -377,5 +377,107 @@ async fn on_a_phone_an_action_button_is_at_least_44_px_high() {
         assert_ne!(style.get_property_value("display").unwrap(), "none");
     }
     frame.remove();
+    root.remove();
+}
+
+/// `CHROME-462`, `CHROME-463`: a joined group draws its icon buttons as one segmented
+/// control. The buttons sit on one line with no gap, two neighbours share one
+/// border, and only the outer corners are round.
+#[wasm_bindgen_test]
+async fn a_joined_group_draws_its_icons_as_one_control() {
+    let root = mount_in_container(move || {
+        view! {
+            <JoinedGroup label="Order">
+                <ActionButton command=&LINK icon_of=icon_of face=ActionFace::Icon on_command=Callback::new(|_| {}) />
+                <ActionButton command=&ROW_ABOVE icon_of=icon_of face=ActionFace::Icon on_command=Callback::new(|_| {}) />
+                <ActionButton command=&DELETE_ROW icon_of=icon_of face=ActionFace::Icon on_command=Callback::new(|_| {}) />
+            </JoinedGroup>
+        }
+    });
+    leptos::task::tick().await;
+    let group = q(&root, ".ambre-joined");
+    assert_eq!(group.get_attribute("role").as_deref(), Some("group"));
+    assert_eq!(group.get_attribute("aria-label").as_deref(), Some("Order"));
+    let buttons = all(&group, ":scope > button");
+    assert_eq!(buttons.len(), 3);
+    let rects: Vec<web_sys::DomRect> = buttons
+        .iter()
+        .map(|b| b.get_bounding_client_rect())
+        .collect();
+    for pair in rects.windows(2) {
+        assert_eq!(pair[0].top(), pair[1].top(), "one line");
+        assert_eq!(
+            pair[1].left(),
+            pair[0].right() - 1.0,
+            "two neighbours share one border"
+        );
+    }
+    let radius =
+        |b: &web_sys::Element, corner: &str| computed(b, &format!("border-{corner}-radius"));
+    let (first, middle, last) = (&buttons[0], &buttons[1], &buttons[2]);
+    assert_ne!(
+        radius(first, "top-left"),
+        "0px",
+        "the outer corner is round"
+    );
+    assert_eq!(radius(first, "top-right"), "0px");
+    for corner in ["top-left", "top-right", "bottom-left", "bottom-right"] {
+        assert_eq!(radius(middle, corner), "0px", "{corner}");
+    }
+    assert_eq!(radius(last, "top-left"), "0px");
+    assert_ne!(
+        radius(last, "bottom-right"),
+        "0px",
+        "the outer corner is round"
+    );
+    for button in &buttons {
+        assert_eq!(
+            button.get_attribute("aria-pressed"),
+            None,
+            "an action stays unpressed"
+        );
+        assert!(
+            button
+                .query_selector(".ambre-action-label")
+                .unwrap()
+                .is_none()
+        );
+    }
+    root.remove();
+}
+
+/// `CHROME-403`: a row of action buttons under its caption fits one line in
+/// German, the longest locale the mockup checks. The words are those of the
+/// mockup's Row group, in a box narrower than the narrowest panel.
+#[wasm_bindgen_test]
+async fn a_row_of_actions_fits_one_line_in_german() {
+    let root = mount_in_container(move || {
+        view! {
+            <div style="width:200px">
+                <ActionGroup caption=TitleWords { en: "Zeile", fr: "Zeile" }>
+                    <ActionButton
+                        command=&ROW_ABOVE
+                        icon_of=icon_of
+                        label=Some(TitleWords { en: "Oberhalb", fr: "Oberhalb" })
+                        on_command=Callback::new(|_| {})
+                    />
+                    <ActionButton
+                        command=&ROW_ABOVE
+                        icon_of=icon_of
+                        label=Some(TitleWords { en: "Unterhalb", fr: "Unterhalb" })
+                        on_command=Callback::new(|_| {})
+                    />
+                    <ActionButton command=&DELETE_ROW icon_of=icon_of face=ActionFace::Icon on_command=Callback::new(|_| {}) />
+                </ActionGroup>
+            </div>
+        }
+    });
+    leptos::task::tick().await;
+    let tops: Vec<f64> = all(&root, ".ambre-action")
+        .iter()
+        .map(|b| b.get_bounding_client_rect().top())
+        .collect();
+    assert_eq!(tops.len(), 3);
+    assert!(tops.windows(2).all(|w| w[0] == w[1]), "one line: {tops:?}");
     root.remove();
 }

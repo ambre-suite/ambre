@@ -88,6 +88,9 @@ pub struct ToileHandler {
     pub toasts: Toasts,
     /// The three choosers.
     pub dialogs: ToileDialogs,
+    /// The scope of the selection the view publishes. The PNG export reads
+    /// whether it is one lone frame (`TOILE-IO-201`).
+    pub scope: RwSignal<crate::ui::menu::CtxScope>,
 }
 
 impl CommandHandler for ToileHandler {
@@ -134,11 +137,14 @@ impl CommandHandler for ToileHandler {
             }
             crate::ui::menu_bar::EXPORT_PNG => {
                 // The view resolves the frame against its selection, as the
-                // frame's own entry does (`TOILE-IO-200`).
+                // frame's own entry does (`TOILE-IO-200`). With no lone frame
+                // selected, the dialog offers the board alone (`TOILE-IO-201`).
                 let menu_cmd = self.menu_cmd;
-                let frame: Box<dyn Fn() -> Option<ToileCommand>> = Box::new(move || {
-                    menu_cmd.set(Some(crate::ui::menu::EXPORT_FRAME_PNG));
-                    None
+                let frame = self.scope.with_untracked(|s| s.frame.is_some()).then(|| {
+                    Box::new(move || {
+                        menu_cmd.set(Some(crate::ui::menu::EXPORT_FRAME_PNG));
+                        None
+                    }) as Box<dyn Fn() -> Option<ToileCommand>>
                 });
                 return vec![ShellAction::AskOptions(crate::ui::menu_bar::png_options(
                     frame,

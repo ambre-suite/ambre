@@ -334,8 +334,8 @@ async fn the_grid_row_names_the_unit_the_board_holds_now() {
     panel.remove();
 }
 
-/// `CHROME-434`: the grid row is a list whose button previews the grid this
-/// user shows, and each row of the list previews its own grid.
+/// `CHROME-434`, `CHROME-464`: the grid row is a list. Its button previews
+/// the grid this user shows, and each row previews its own grid.
 #[wasm_bindgen_test]
 async fn the_grid_list_previews_the_grid_on_its_button() {
     use ambre_toile::ui::grid::{BoardLook, GridShown};
@@ -1331,6 +1331,7 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
         dropped: RwSignal::new(None),
         toasts: Toasts::new(),
         dialogs: ToileDialogs::new(),
+        scope: RwSignal::new(Default::default()),
     };
     assert!(handler.on_command(INSERT_PICTURE).is_empty());
     assert_eq!(menu_cmd.get_untracked(), None, "the view runs nothing");
@@ -3029,6 +3030,11 @@ async fn a_lone_shape_reads_the_four_sections_and_folds_the_last_two() {
         4,
         "the bar holds the four"
     );
+    assert!(
+        bar.class_list()
+            .contains(ambre_chrome::JOINED_CLASS.as_str()),
+        "CHROME-462: the four orders are one joined group"
+    );
     assert_eq!(at(menu::LOCK), Some(4));
     assert_eq!(at(menu::DELETE), Some(5));
     assert!(
@@ -3093,6 +3099,11 @@ async fn two_shapes_align_and_drop_the_position_and_the_text_row() {
             .unwrap();
         let shown = ambre_chrome::reach_markers(&bar);
         assert_eq!(shown.len(), ids.len(), "{shown:?}");
+        assert!(
+            bar.class_list()
+                .contains(ambre_chrome::JOINED_CLASS.as_str()),
+            "CHROME-462: each bar of the alignments is one joined group"
+        );
         for (marker, id) in shown.iter().zip(ids.iter()) {
             assert!(
                 Reach::Command(*id).matches_marker(marker),
@@ -3686,6 +3697,7 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
         dropped: RwSignal::new(None),
         toasts: Toasts::new(),
         dialogs: ambre_toile::chrome::ToileDialogs::new(),
+        scope: RwSignal::new(Default::default()),
     };
     let route = handler.on_key(ambre_toile::ui::menu_bar::IMPORT_FILE, KeyTarget::Canvas);
     let picked = js_sys::eval(
