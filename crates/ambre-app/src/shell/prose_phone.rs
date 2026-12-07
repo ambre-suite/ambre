@@ -10,17 +10,17 @@ use leptos::wasm_bindgen::JsCast;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// The shell stylesheet, as the page loads it.
-const STYLES: &str = include_str!("../../styles.css");
+pub(super) const STYLES: &str = include_str!("../../styles.css");
 
 /// The design tokens, as the page loads them.
-const TOKENS: &str = include_str!("../../../ambre-canvas/src/theme.css");
+pub(super) const TOKENS: &str = include_str!("../../../ambre-canvas/src/theme.css");
 
 /// The frame's height.
 const HEIGHT: f64 = 300.0;
 
 /// A frame of `width` pixels under the shell stylesheet, its body at the
 /// height of the page.
-fn styled_frame(width: u32) -> (web_sys::HtmlIFrameElement, web_sys::Document) {
+pub(super) fn styled_frame(width: u32) -> (web_sys::HtmlIFrameElement, web_sys::Document) {
     let frame: web_sys::HtmlIFrameElement = document()
         .create_element("iframe")
         .unwrap()
@@ -43,7 +43,7 @@ fn styled_frame(width: u32) -> (web_sys::HtmlIFrameElement, web_sys::Document) {
 
 /// The computed `display` of the first element `selector` names in the
 /// frame, or `None` with no such element.
-fn display_of(
+pub(super) fn display_of(
     frame: &web_sys::HtmlIFrameElement,
     inner: &web_sys::Document,
     selector: &str,
@@ -58,7 +58,11 @@ fn display_of(
 }
 
 /// Whether the first element `selector` names in the frame takes a box.
-fn laid_out(frame: &web_sys::HtmlIFrameElement, inner: &web_sys::Document, selector: &str) -> bool {
+pub(super) fn laid_out(
+    frame: &web_sys::HtmlIFrameElement,
+    inner: &web_sys::Document,
+    selector: &str,
+) -> bool {
     display_of(frame, inner, selector).is_some_and(|d| d != "none")
 }
 

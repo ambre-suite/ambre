@@ -101,9 +101,10 @@ impl Fold {
     }
 }
 
-/// Whether the phone sheet of an application that holds its panel back
-/// shows (`CHROME-459`). A wider window reads neither value: the stylesheet
-/// reads it under the phone width alone, so the desktop keeps its fold.
+/// Whether a phone sheet shows: the sheet of a context panel held back
+/// (`CHROME-459`), or the Insert sheet (`CHROME-468`). A wider window reads
+/// neither value: the stylesheet reads it under the phone width alone, so
+/// the desktop keeps its fold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PhoneSheet {
     /// No request opened the sheet, or its close button hid it.
@@ -417,7 +418,10 @@ pub fn ContextPanel(
         }
     };
 
+    // A held sheet rises over a scrim, which closes it (`CHROME-471`).
+    let sheet_scrim = sheet.map(crate::phone::scrim);
     view! {
+        {sheet_scrim}
         <aside
             class="ambre-ctx-panel"
             node_ref=panel_ref
@@ -468,6 +472,7 @@ pub fn ContextPanel(
                 )}
             </nav>
             <div class="ambre-ctx-body">
+                {sheet.map(|_| crate::phone::panel_grab())}
                 <header class="ambre-ctx-head">
                     <div class="ambre-ctx-heading">
                         <h2 class="ambre-ctx-title">{move || title.get()}</h2>

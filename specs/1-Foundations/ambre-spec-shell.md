@@ -46,6 +46,13 @@ other six documents of the DOM side.
 | `CHROME-212` | `OBS` | On a phone, the context panel MUST take the place of the keyboard while it is open. | this spec section 2, the placement table; `CHROME-167` | not built | unheld -- the panel opens over the content, and nothing closes the system keyboard while it shows; no wasm page raises a keyboard to measure, so the rule waits for the browser tier on a phone profile; lands with the `The context panel, bar and menu` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-459` | `OBS` | On a phone, a request to show the context panel MUST open the sheet of an application that holds its panel back. | this spec section 2, the placement table; `CHROME-167` | `ambre_app::shell::prose_phone::a_prose_phone_holds_the_panel_back_until_asked` -- wasm tier, a frame of 370 px: the panel shows once a request opens the sheet | none | verified |
 | `CHROME-460` | `OBS` | On a phone, a sheet an application holds back MUST show a close button in place of the collapse button, and a press MUST hide the sheet and keep the fold. | this spec section 2, the placement table; `CHROME-459` | `ambre_app::shell::prose_phone::a_prose_phone_holds_the_panel_back_until_asked` -- wasm tier, the close button shows on the phone alone, and its press hides the panel and keeps it open on a wider window | none | verified |
+| `CHROME-465` | `OBS` | On a phone, Prose, Trame and Toile MUST hold their context panel back, so that a page with nothing selected shows no panel. | this spec section 2, the phone sheets; `CHROME-459` | `ambre_app::shell::phone_sheets::a_phone_page_holds_its_panel_and_shows_the_insert_button` -- wasm tier, frames of 370 and 800 px under the shell stylesheet, the surfaces the page mounts for each application: the panel shows at 800 px alone, and at 370 px once a request opens its sheet | none | verified |
+| `CHROME-466` | `OBS` | On a phone, the shell MUST NOT lay out the creation bar. While nothing is in focus and no sheet shows, it MUST show an insert button, 52 px square on the accent, 16 px from the right edge of the content. | this spec section 2, the phone sheets; `CHROME-153` | `ambre_app::shell::phone_sheets::a_phone_page_holds_its_panel_and_shows_the_insert_button` -- wasm tier, at 370 px the creation bar takes no box and the button measures 52 by 52 px, 16 px from the right, and at 800 px the bar shows and the button does not; `ambre_app::shell::phone_sheets::a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel` -- a selection hides the button | none | verified |
+| `CHROME-467` | `OBS` | On a phone, in Prose and Toile, the pinch chip MUST show beside the insert button: the zoom then `pinch to zoom`, after the mode chip in Prose. Trame MUST NOT show it. | this spec section 2, the phone sheets; `CHROME-466` | `ambre_app::shell::phone_sheets::a_phone_page_holds_its_panel_and_shows_the_insert_button` -- wasm tier, at 370 px the chip of Prose and Toile reads `100% \u{b7} pinch to zoom`, and Trame lays out no chip | none | verified |
+| `CHROME-468` | `OBS` | A press of the insert button MUST open the Insert sheet: one tile per command of the creation bar, in its order, four to a row, each with its glyph and its name. A press of a tile MUST run its command and close the sheet. | this spec section 2, the phone sheets; `CHROME-152` | `ambre_app::shell::phone_sheets::the_insert_button_opens_a_sheet_of_labelled_tiles` -- wasm tier, at 370 px in Trame and Toile: the tiles name the creation commands of the table in order, the first four share a row, a tile runs its command or arms its tool on the board, and closes the sheet | none | verified |
+| `CHROME-469` | `OBS` | On a phone, in Trame and Toile, a selection MUST raise the quick sheet while the sheet of the panel is closed: a grab bar, the title and the count of the selection, Show all, and one button per entry of the context bar, each with its glyph and its name. | this spec section 2, the phone sheets; `CHROME-208` | `ambre_app::shell::phone_sheets::a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel` -- wasm tier, at 370 px the head, Show all and the entries of the context bar of each application in order, and at 800 px the quick sheet takes no box | none | verified |
+| `CHROME-470` | `OBS` | A press of a command entry of the quick sheet MUST run its command. A press of Show all, of the grab bar or of a property entry MUST open the sheet of the panel in place of the quick sheet. | this spec section 2, the phone sheets; `CHROME-469` | `ambre_app::shell::phone_sheets::a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel` -- wasm tier, a command entry runs its command, and each of the three openers shows the panel and hides the quick sheet, and the close brings the quick sheet back | none | verified |
+| `CHROME-471` | `OBS` | On a phone, the sheet of the panel and the Insert sheet MUST show a grab bar and a close button, over a scrim that leaves the header uncovered. A press of the scrim MUST close the sheet. | this spec section 2, the phone sheets; `CHROME-377` | `ambre_app::shell::phone_sheets::a_phone_page_holds_its_panel_and_shows_the_insert_button` -- wasm tier, the sheet of the panel: the grab bar, the close button, the scrim starts at the foot of the header and its press closes the sheet; `ambre_app::shell::phone_sheets::the_insert_button_opens_a_sheet_of_labelled_tiles` -- the same parts on the Insert sheet, and its close button and its scrim close it | none | verified |
 | `CHROME-168` | `OBS` | On a phone, the context bar MUST NOT cover the menu the system raises over a selection. | this spec section 2, the placement table | not built | unheld -- a phone shows the Prose format bar and the board's bar where a desktop does, over the selection, and no page measures the menu the system raises; lands with the `The context panel, bar and menu` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-169` | `OBS` | On a phone, the Ambre menu MUST offer the command palette. | this spec section 2, the placement table; `CHROME-008` | `ambre_app::shell::app_root::tests::a_phone_folds_the_search_field_and_offers_the_palette_in_the_menu` -- wasm tier, frames of 400 and 599 px under the shell stylesheet show the entry; `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- the entry runs the palette command | none | verified |
 | `CHROME-296` | `OBS` | In Prose, Trame and Toile, the Ambre menu MUST list Ambre home, New document, Import..., Export, Print, Version history, Rename, Keyboard shortcuts and Help, in that order, each with its icon. | this spec section 2, the Ambre menu; `CHROME-155` | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, the entries of a Prose page in order, an icon in each | none | verified |
@@ -331,7 +338,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 272 `verified`, 7 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 279 `verified`, 7 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -710,15 +717,33 @@ edits the content of the active cell, and holds no command.
 
 | Region | Desktop | Phone |
 |---|---|---|
-| status bar | a band under the content, the zoom at its end; it ends where the panel starts (`CHROME-384`) | a short band; a pinch zooms |
+| status bar | a band under the content, the zoom at its end; it ends where the panel starts (`CHROME-384`) | a short band; a pinch zooms, and a chip names the zoom in Prose and Toile (`CHROME-467`) |
 | sheet tabs of Trame | in the status bar, before the zoom (`CHROME-162`) | a strip above the status bar |
-| context panel | a column on the side the user chose, the right by default, collapsible to a rail (`CHROME-193`). It runs from the header to the foot of the page, beside the formula bar and the status bar (`CHROME-384`) | a sheet from the bottom edge, in place of the keyboard (`CHROME-167`, `CHROME-212`). An application may hold it back until a request opens it, and a close button hides it (`CHROME-459`, `CHROME-460`) |
-| context bar | floating over the selection | a bar above the keyboard, clear of the system menu (`CHROME-168`); in Prose, the text bar (`PROSE-UI-334`) |
-| creation bar | floating, centred at the bottom of the content | one add button that opens the modes |
+| context panel | a column on the side the user chose, the right by default, collapsible to a rail (`CHROME-193`). It runs from the header to the foot of the page, beside the formula bar and the status bar (`CHROME-384`) | a sheet from the bottom edge, in place of the keyboard (`CHROME-167`, `CHROME-212`). Each application holds it back until a request opens it, and a close button hides it (`CHROME-459`, `CHROME-460`, `CHROME-465`) |
+| context bar | floating over the selection | a bar above the keyboard, clear of the system menu (`CHROME-168`); in Prose, the text bar (`PROSE-UI-334`); in Trame and Toile, the quick sheet (`CHROME-469`) |
+| creation bar | floating, centred at the bottom of the content | an insert button that opens the modes in a sheet (`CHROME-466`, `CHROME-468`) |
 | Ambre menu | the mark and its chevron, top left of the header | the mark, whose menu also offers the command palette (`CHROME-169`) |
 | avatar menu | the avatar, top right of the header | the avatar |
 | command palette | `Ctrl+K`, or the search field in the centre of the header (`CHROME-239`) | an entry of the Ambre menu (`CHROME-169`); the header of a document drops the search field (`CHROME-269`), and a header with no document shows its icon alone (`CHROME-240`) |
 | header | the mark, the name, the sync state, the search field, the collaborators, Share, the avatar; no properties button (`CHROME-385`) | the mark, the name, the properties of the document while nothing is selected (`CHROME-268`, `CHROME-378`), the avatar; no search field, sync state, Share or collaborators (`CHROME-269`, `CHROME-380`) |
+
+**The phone sheets.** On a phone the three applications hold their panel back (`CHROME-465`). A
+page with nothing selected shows its content, an insert button and a pinch chip (`CHROME-466`,
+`CHROME-467`). Trame names its zoom in the strip of its tabs, so it shows no chip.
+
+The insert button opens the Insert sheet, whose labelled tiles are the commands of the creation
+bar (`CHROME-468`). The properties button opens the sheet of the document (`CHROME-268`). In Trame
+and Toile a selection raises the quick sheet: the entries of the context bar, and Show all
+(`CHROME-469`).
+
+Show all opens the sheet of the panel (`CHROME-470`). An entry that edits a property opens the panel
+too, where the property has its control. Each sheet rises over a scrim, with a grab bar and a close
+button (`CHROME-471`). The quick sheet takes no scrim, and shows Show all in place of the close
+button. Prose shows its text bar over a caret or a selection (`PROSE-UI-334`), and raises no quick
+sheet.
+
+The sheet of the panel keeps half the window (`CHROME-167`), where the mockup draws 58 and 62
+percent of the content.
 
 **An icon names itself.** A bar of icons alone teaches nothing, so each icon shows a tooltip. It
 holds the name of its command, its chord as the shortcut chip, and one line of description where
@@ -802,8 +827,6 @@ draws it.
   A workbook of many sheets may not fit beside the
   counters and the zoom. If the trial fails, the tabs keep a strip of their own, and `CHROME-162`
   changes. No rule bounds the number of tabs the band shows.
-* **A phone shows the whole creation bar.** The placement table gives a phone one add button
-  that opens the modes. No row holds it yet, and a phone lays out the bar a desktop does.
 * **Each application lays out its own context menu.** Trame's is in
   `ambre-spec-trame-context-menu.md`, the board's in `ambre-spec-toile-menus.md`, and the page's in
   Prose. Each lists the clipboard first, then commands its panel shows (`CHROME-214` to

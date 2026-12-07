@@ -23,6 +23,8 @@ mod murmure_regions;
 mod narrow;
 mod panel;
 #[cfg(test)]
+mod phone_sheets;
+#[cfg(test)]
 mod prose_phone;
 pub(crate) mod prose_status;
 mod settings_dialog;

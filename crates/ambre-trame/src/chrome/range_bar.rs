@@ -89,3 +89,43 @@ pub fn RangeBar(
         Some(view! { <FormatBar anchor=at>{controls}</FormatBar> })
     }
 }
+
+/// The entries of the quick sheet of a phone: the entries of the range bar,
+/// with merge or unmerge as the active cell reads (`CHROME-469`). A property
+/// has no glyph in its table, so the entry takes the glyph the bar draws.
+pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>> {
+    Signal::derive(move || {
+        let hidden = match style.merged.get() {
+            crate::message::Merge::Single => registry::UNMERGE,
+            crate::message::Merge::Merged => registry::MERGE,
+        };
+        crate::ui::panel::BAR
+            .iter()
+            .filter(|&&reach| reach != Reach::Command(hidden))
+            .filter_map(|&reach| match reach {
+                Reach::Command(id) => {
+                    ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
+                        ambre_chrome::QuickEntry {
+                            reach,
+                            title: c.title,
+                            icon: super::icons::of(c),
+                        }
+                    })
+                }
+                Reach::Property(id) => {
+                    ambre_chrome::commands::find_property(crate::ui::panel::PROPERTIES, id).map(
+                        |p| ambre_chrome::QuickEntry {
+                            reach,
+                            title: p.title,
+                            icon: Some(if id == crate::ui::panel::FILL {
+                                icondata::BiColorFillSolid
+                            } else {
+                                icondata::LuPercent
+                            }),
+                        },
+                    )
+                }
+            })
+            .collect()
+    })
+}

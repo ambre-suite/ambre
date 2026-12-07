@@ -1,0 +1,221 @@
+// ambre-chrome/src/phone.rs
+// ============================================================================
+// The phone surfaces of Prose, Trame and Toile (`ambre-spec-shell.md`
+// section 2, the phone sheets). With nothing in focus, the content shows
+// with an insert button and a pinch chip, and the insert button opens the
+// Insert sheet. A selection raises the quick sheet, whose Show all opens the
+// sheet of the context panel.
+//
+// Each surface is laid out at every width. The stylesheet shows it under the
+// phone width alone, so a desktop keeps the creation bar and the context bar.
+// ============================================================================
+
+use ambre_commands::{Command, Reach, TitleWords};
+use ambre_core::{Commands, Scale, ScalesTo, StaticKey, View};
+use leptos::prelude::*;
+
+use crate::{PanelContent, PhoneSheet, Selection};
+
+/// One button of the quick sheet: what it reaches, its name and its glyph.
+#[derive(Clone, Copy)]
+pub struct QuickEntry {
+    /// The command the button runs, or the property the panel edits.
+    pub reach: Reach,
+    /// The name the button shows under its glyph.
+    pub title: TitleWords,
+    /// The glyph, which the application resolves from its own map.
+    pub icon: Option<icondata::Icon>,
+}
+
+/// The grab bar on top of a phone sheet (`CHROME-471`).
+fn grab(on_press: Option<Callback<()>>) -> impl IntoView {
+    view! {
+        <div
+            class="ambre-sheet-grab"
+            aria-hidden="true"
+            on:click=move |_| {
+                if let Some(press) = on_press {
+                    press.run(());
+                }
+            }
+        ></div>
+    }
+}
+
+/// The scrim under a phone sheet. A press closes the sheet (`CHROME-471`).
+pub(crate) fn scrim(sheet: RwSignal<PhoneSheet>) -> impl IntoView {
+    view! {
+        <div
+            class="ambre-sheet-scrim"
+            data-sheet=move || sheet.get().as_str()
+            on:click=move |_| sheet.set(PhoneSheet::Closed)
+        ></div>
+    }
+}
+
+/// The grab bar of the sheet of the context panel, which a phone alone shows.
+pub(crate) fn panel_grab() -> impl IntoView {
+    grab(None)
+}
+
+/// The insert button, the pinch chip and the Insert sheet of a phone
+/// (`CHROME-466` to `CHROME-468`). The button and the chip show while
+/// `focus` holds nothing and no sheet shows. The sheet holds one tile per
+/// command `table` homes in the creation bar, in its order. A tile runs its
+/// command through `run` and closes the sheet.
+#[component]
+pub fn PhoneInsert(
+    /// What the page holds in focus: a selection, or a caret in Prose.
+    focus: Signal<Selection>,
+    /// The sheet of the context panel, before which the button gives way.
+    panel: RwSignal<PhoneSheet>,
+    /// The whole table of the booted application.
+    table: &'static [Command],
+    /// The glyph of a command.
+    resolve: fn(&Command) -> Option<icondata::Icon>,
+    /// The path a tile runs its command through.
+    run: Callback<StaticKey<Commands>>,
+    /// The content of the pinch chip. A page handed none shows no chip, as
+    /// Trame shows its zoom in the strip of its sheet tabs.
+    #[prop(optional_no_strip)]
+    pinch: Option<ViewFn>,
+) -> impl IntoView {
+    let sheet = RwSignal::new(PhoneSheet::Closed);
+    let hidden = move || {
+        (focus.get() == Selection::Held
+            || panel.get() == PhoneSheet::Open
+            || sheet.get() == PhoneSheet::Open)
+            .then_some("none")
+    };
+    let tiles = crate::creation_entries(table)
+        .into_iter()
+        .map(|command| {
+            let id = command.id;
+            view! {
+                <button
+                    class="ambre-insert-tile"
+                    data-reach=Reach::Command(id).marker()
+                    on:click=move |_| {
+                        sheet.set(PhoneSheet::Closed);
+                        run.run(id);
+                    }
+                >
+                    {resolve(command).map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
+                    <span>{command.title.pick(&crate::language()).into_string()}</span>
+                </button>
+            }
+        })
+        .collect_view();
+    let title = ambre_commands::tr!("Insert", "Ins\u{e9}rer");
+    view! {
+        <crate::IconButton
+            icon=icondata::LuPlus
+            label=title
+            class="ambre-fab"
+            look=crate::IconLook::Ghost
+            on_press=Callback::new(move |()| sheet.set(PhoneSheet::Open))
+            {..}
+            style:display=hidden
+        />
+        {pinch.map(|pinch| view! { <span class="ambre-pinch" style:display=hidden>{pinch.run()}</span> })}
+        {scrim(sheet)}
+        <section
+            class="ambre-phone-sheet ambre-insert-sheet"
+            aria-label=title
+            data-sheet=move || sheet.get().as_str()
+        >
+            {grab(None)}
+            <header class="ambre-phone-sheet-head">
+                <h2 class="ambre-phone-sheet-title">{title}</h2>
+                <crate::IconButton
+                    icon=icondata::LuX
+                    label=ambre_commands::tr!("Close", "Fermer")
+                    class="ambre-phone-sheet-close"
+                    look=crate::IconLook::Ghost
+                    on_press=Callback::new(move |()| sheet.set(PhoneSheet::Closed))
+                />
+            </header>
+            <div class="ambre-insert-grid">{tiles}</div>
+        </section>
+    }
+}
+
+/// The words of the pinch chip: the zoom, then the gesture that sets it
+/// (`CHROME-467`).
+#[component]
+pub fn PinchZoom<S: ScalesTo<View>>(zoom: RwSignal<Scale<S, View>>) -> impl IntoView {
+    move || {
+        let whole = format!("{:.0}", zoom.get().get() * 100.0);
+        ambre_commands::trf!(
+            "{}% \u{b7} pinch to zoom",
+            "{}\u{a0}% \u{b7} pincer pour zoomer",
+            whole
+        )
+    }
+}
+
+/// The quick sheet of a selection on a phone (`CHROME-469`, `CHROME-470`).
+/// It shows while `focus` holds a selection and the sheet of the panel is
+/// closed. Its head names the selection as the panel does. Show all, the
+/// grab bar and an entry that reaches a property open the sheet of the panel,
+/// where the property has its control. An entry that reaches a command runs
+/// it through `on_command`.
+#[component]
+pub fn QuickSheet(
+    /// Whether the page holds a selection.
+    focus: Signal<Selection>,
+    /// The sheet of the context panel.
+    panel: RwSignal<PhoneSheet>,
+    /// The title and the count of the selection, as the panel names it.
+    content: PanelContent,
+    /// The entries of the context bar, in its order.
+    #[prop(into)]
+    entries: Signal<Vec<QuickEntry>>,
+    /// The one command path of the shell.
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    let show_all = Callback::new(move |()| panel.set(PhoneSheet::Open));
+    let hidden = move || {
+        (focus.get() == Selection::Empty || panel.get() == PhoneSheet::Open).then_some("none")
+    };
+    view! {
+        <section
+            class="ambre-phone-sheet ambre-quick-sheet"
+            aria-label=ambre_commands::tr!("Selection", "S\u{e9}lection")
+            style:display=hidden
+        >
+            {grab(Some(show_all))}
+            <header class="ambre-phone-sheet-head">
+                <h2 class="ambre-phone-sheet-title">
+                    {move || content.title.get()}
+                    <span class="ambre-phone-sheet-count">{move || content.subtitle.get()}</span>
+                </h2>
+                <crate::IconButton
+                    icon=icondata::LuChevronDown
+                    label=ambre_commands::tr!("Show all", "Tout afficher")
+                    class="ambre-quick-all"
+                    look=crate::IconLook::Ghost
+                    on_press=show_all
+                />
+            </header>
+            <div class="ambre-quick-row">
+                <For
+                    each=move || entries.get()
+                    key=|entry| entry.reach
+                    children=move |entry| {
+                        let press = move |_| match entry.reach {
+                            Reach::Command(id) => on_command.run(id),
+                            Reach::Property(_) => show_all.run(()),
+                        };
+                        view! {
+                            <button class="ambre-quick-entry" data-reach=entry.reach.marker() on:click=press>
+                                {entry.icon.map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
+                                <span>{entry.title.pick(&crate::language()).into_string()}</span>
+                            </button>
+                        }
+                    }
+                />
+            </div>
+        </section>
+    }
+}
