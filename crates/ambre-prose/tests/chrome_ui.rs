@@ -624,3 +624,195 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
     );
     root.remove();
 }
+
+/// The buttons of the phone text bar under `root`, in their order.
+fn text_bar_buttons(root: &web_sys::Element) -> Vec<web_sys::HtmlElement> {
+    all(root, ".ambre-prose-text-bar > button")
+}
+
+/// The name each button of the phone text bar reads, in its order.
+fn text_bar_names(root: &web_sys::Element) -> Vec<String> {
+    text_bar_buttons(root)
+        .iter()
+        .map(|b| b.get_attribute("aria-label").unwrap_or_default())
+        .collect()
+}
+
+/// The title of a command of the page, in English.
+fn title_of(id: ambre_core::StaticKey<ambre_core::Commands>) -> String {
+    ambre_commands::find(ambre_prose::commands::COMMANDS, id)
+        .map(|c| c.title.pick(&ambre_commands::Locale::En).into_string())
+        .unwrap()
+}
+
+/// A text field that holds the focus, as the text pipe of the page does
+/// while the person types.
+fn focused_pipe() -> web_sys::HtmlElement {
+    let pipe: web_sys::HtmlElement = document()
+        .create_element("textarea")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    document().body().unwrap().append_child(&pipe).unwrap();
+    pipe.focus().unwrap();
+    pipe
+}
+
+/// Whether `el` holds the focus of the page.
+fn holds_focus(el: &web_sys::HtmlElement) -> bool {
+    document()
+        .active_element()
+        .is_some_and(|a| a.is_same_node(Some(el)))
+}
+
+/// A selection the view gives the bars, with the marks it reads.
+fn a_selection(active: Option<ActiveMarks>) -> ToolbarState {
+    ToolbarState {
+        anchor: Some(at(200.0, 100.0)),
+        active,
+    }
+}
+
+/// `PROSE-UI-334`: the text bar shows Bold, Italic, Underline, Link and
+/// Bulleted list, then `Aa` and the key that hides the keyboard. It shows
+/// over a selection and over a caret, and not with neither. `PROSE-UI-335`:
+/// the marks and the link report the state of the whole selection.
+#[wasm_bindgen_test]
+async fn the_phone_text_bar_follows_the_mockup() {
+    use ambre_prose::commands::{BOLD, ITALIC, LINK, UNDERLINE};
+    let signals = ProseSignals::new();
+    let root = mount_in_container(move || view! { <chrome::ProseTextBar signals=signals /> });
+    leptos::task::tick().await;
+    assert!(
+        text_bar_buttons(&root).is_empty(),
+        "no selection and no caret"
+    );
+
+    let names = [
+        title_of(BOLD),
+        title_of(ITALIC),
+        title_of(UNDERLINE),
+        title_of(LINK),
+        "Bulleted list".to_owned(),
+        "Formatting".to_owned(),
+        "Hide the keyboard".to_owned(),
+    ];
+    signals.caret.set(Some(Pos::new(0)));
+    leptos::task::tick().await;
+    assert_eq!(text_bar_names(&root), names, "over a caret");
+    signals.caret.set(None);
+    signals.toolbar.set(a_selection(None));
+    leptos::task::tick().await;
+    assert_eq!(text_bar_names(&root), names, "over a selection");
+
+    let state = |root: &web_sys::Element| -> Vec<String> {
+        text_bar_buttons(root)
+            .iter()
+            .take(4)
+            .map(|b| b.get_attribute("aria-pressed").unwrap_or_default())
+            .collect()
+    };
+    assert_eq!(state(&root), ["false"; 4], "no answer yet: nothing on");
+    signals.toolbar.set(a_selection(Some(ActiveMarks {
+        bold: TriState::On,
+        italic: TriState::Mixed,
+        link: Some(ambre_core::LinkUrl::new("https://ambre.example".to_owned())),
+        ..ActiveMarks::default()
+    })));
+    leptos::task::tick().await;
+    assert_eq!(state(&root), ["true", "mixed", "false", "true"]);
+
+    signals.toolbar.set(ToolbarState::default());
+    leptos::task::tick().await;
+    assert!(text_bar_buttons(&root).is_empty(), "the selection went");
+    root.remove();
+}
+
+/// `PROSE-UI-340`: a mark or the link of the text bar hands back the id its
+/// chord hands. `PROSE-UI-341`: the list hands one write of a bulleted list.
+/// `PROSE-UI-342`: no press takes the focus from the text.
+#[wasm_bindgen_test]
+async fn a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard() {
+    use ambre_prose::commands::{BAR_MARKS, LINK};
+    use ambre_prose::view::panel::TextValue;
+    let signals = ProseSignals::new();
+    signals.toolbar.set(a_selection(None));
+    let root = mount_in_container(move || view! { <chrome::ProseTextBar signals=signals /> });
+    leptos::task::tick().await;
+    let buttons = text_bar_buttons(&root);
+    assert_eq!(buttons.len(), 7);
+    for button in &buttons {
+        assert!(mousedown_is_held(button), "a press takes the focus");
+    }
+    let ids: Vec<_> = BAR_MARKS.iter().map(|(id, _)| *id).chain([LINK]).collect();
+    for (button, id) in buttons.iter().zip(ids) {
+        signals.format.set(None);
+        button.click();
+        assert_eq!(signals.format.get_untracked(), Some(id));
+    }
+    signals.format.set(None);
+    buttons[4].click();
+    assert_eq!(signals.format.get_untracked(), None, "the list is no mark");
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::Kind(ambre_prose::message::ParagraphKind::List(
+            ambre_prose::events::ListStyle::Bullet
+        )))
+    );
+    root.remove();
+}
+
+/// `PROSE-UI-343`: `Aa` opens the context panel as a sheet and hides the
+/// keyboard. `PROSE-UI-336`: the bar leaves while the sheet shows, and comes
+/// back once it closes.
+#[wasm_bindgen_test]
+async fn aa_opens_the_sheet_and_hides_the_keyboard() {
+    use ambre_chrome::PhoneSheet;
+    let signals = ProseSignals::new();
+    signals.toolbar.set(a_selection(None));
+    let root = mount_in_container(move || view! { <chrome::ProseTextBar signals=signals /> });
+    leptos::task::tick().await;
+    let pipe = focused_pipe();
+    assert!(holds_focus(&pipe));
+    text_bar_buttons(&root)[5].click();
+    leptos::task::tick().await;
+    assert_eq!(signals.sheet.get_untracked(), PhoneSheet::Open);
+    assert!(!holds_focus(&pipe), "the keyboard hides");
+    assert!(
+        text_bar_buttons(&root).is_empty(),
+        "the sheet takes the place of the bar"
+    );
+    signals.sheet.set(PhoneSheet::Closed);
+    leptos::task::tick().await;
+    assert_eq!(text_bar_buttons(&root).len(), 7, "the bar comes back");
+    pipe.remove();
+    root.remove();
+}
+
+/// `PROSE-UI-344`: the key that hides the keyboard takes the focus off the
+/// text. `PROSE-UI-345`: neither it nor `Aa` writes or moves the selection.
+#[wasm_bindgen_test]
+async fn the_keyboard_key_hides_the_keyboard_and_writes_nothing() {
+    let signals = ProseSignals::new();
+    let selection = a_selection(None);
+    signals.toolbar.set(selection.clone());
+    let root = mount_in_container(move || view! { <chrome::ProseTextBar signals=signals /> });
+    leptos::task::tick().await;
+    let pipe = focused_pipe();
+    text_bar_buttons(&root)[6].click();
+    leptos::task::tick().await;
+    assert!(!holds_focus(&pipe), "the keyboard hides");
+    assert_eq!(text_bar_buttons(&root).len(), 7, "the bar stays");
+    text_bar_buttons(&root)[5].click();
+    leptos::task::tick().await;
+    assert_eq!(signals.format.get_untracked(), None, "no command");
+    assert_eq!(signals.text_write.get_untracked(), None, "no write");
+    assert_eq!(signals.intent.get_untracked(), None, "no intent");
+    assert_eq!(
+        signals.toolbar.get_untracked(),
+        selection,
+        "the same selection"
+    );
+    pipe.remove();
+    root.remove();
+}

@@ -4961,6 +4961,7 @@ ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(title)
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-side and in the store, which the stylesheet and from_stored read back
 ambre-chrome | src/context_panel.rs | crate::context_panel | DockSide::from_stored(word) | param | Option<&str>	newtype-inner	the enum's own word read back from the local store
 ambre-chrome | src/context_panel.rs | crate::context_panel | Fold::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-fold and in the store, which the stylesheet and from_stored read back
+ambre-chrome | src/context_panel.rs | crate::context_panel | PhoneSheet::as_str() | ret | &'static str	newtype-inner	the enum's own word on data-sheet, which the stylesheet reads back
 ambre-chrome | src/context_panel.rs | crate::context_panel | Fold::from_stored(word) | param | Option<&str>	newtype-inner	the enum's own word read back from the local store
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.title | field | Signal<String>	free-text	the header a person reads, naming the selection
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelSection.label | field | &'static str	free-text	text, label or user content

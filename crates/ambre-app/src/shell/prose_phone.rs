@@ -1,0 +1,268 @@
+// ambre-app/src/shell/prose_phone.rs
+// Browser-tier tests of the Prose page on a phone, under the shell
+// stylesheet. They hold the sheet of the context panel, the text bar, the
+// format bar and the ruler. A width query reads the viewport of the frame it runs
+// in, so each test mounts into an iframe of the width it reads.
+
+use leptos::mount::mount_to;
+use leptos::prelude::*;
+use leptos::wasm_bindgen::JsCast;
+use wasm_bindgen_test::wasm_bindgen_test;
+
+/// The shell stylesheet, as the page loads it.
+const STYLES: &str = include_str!("../../styles.css");
+
+/// The design tokens, as the page loads them.
+const TOKENS: &str = include_str!("../../../ambre-canvas/src/theme.css");
+
+/// The frame's height.
+const HEIGHT: f64 = 300.0;
+
+/// A frame of `width` pixels under the shell stylesheet, its body at the
+/// height of the page.
+fn styled_frame(width: u32) -> (web_sys::HtmlIFrameElement, web_sys::Document) {
+    let frame: web_sys::HtmlIFrameElement = document()
+        .create_element("iframe")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    let style = format!("width:{width}px;height:{HEIGHT}px;border:0");
+    frame.set_attribute("style", &style).unwrap();
+    document().body().unwrap().append_child(&frame).unwrap();
+    let inner = frame.content_document().unwrap();
+    let sheet = inner.create_element("style").unwrap();
+    sheet.set_text_content(Some(&format!("{TOKENS}\n{STYLES}")));
+    inner.head().unwrap().append_child(&sheet).unwrap();
+    inner
+        .body()
+        .unwrap()
+        .set_attribute("style", "margin:0;height:100%")
+        .unwrap();
+    (frame, inner)
+}
+
+/// The computed `display` of the first element `selector` names in the
+/// frame, or `None` with no such element.
+fn display_of(
+    frame: &web_sys::HtmlIFrameElement,
+    inner: &web_sys::Document,
+    selector: &str,
+) -> Option<String> {
+    let el = inner.query_selector(selector).unwrap()?;
+    frame
+        .content_window()
+        .unwrap()
+        .get_computed_style(&el)
+        .unwrap()
+        .and_then(|st| st.get_property_value("display").ok())
+}
+
+/// Whether the first element `selector` names in the frame takes a box.
+fn laid_out(frame: &web_sys::HtmlIFrameElement, inner: &web_sys::Document, selector: &str) -> bool {
+    display_of(frame, inner, selector).is_some_and(|d| d != "none")
+}
+
+/// `PROSE-UI-333`, `CHROME-459`, `CHROME-460`: a page that holds its phone
+/// sheet back shows no panel on a phone until a request opens the sheet.
+/// The sheet shows a close button in place of the collapse button, and its
+/// press hides the sheet and keeps the fold. A wider window keeps the panel
+/// as its fold says, whatever the sheet.
+#[wasm_bindgen_test]
+async fn a_prose_phone_holds_the_panel_back_until_asked() {
+    use ambre_chrome::{
+        AppShell, ContextPanel, ContextRegion, Fold, Header, PanelPrefs, PanelSection, PanelWidth,
+        PhoneSheet, Toolbar,
+    };
+    for width in [370, 800] {
+        let (frame, inner) = styled_frame(width);
+        let prefs = PanelPrefs::new(
+            ambre_chrome::DockSide::default(),
+            PanelWidth::DEFAULT,
+            Fold::Open,
+        );
+        let fold = prefs.fold;
+        let sheet = RwSignal::new(PhoneSheet::Closed);
+        let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+        let sections = vec![PanelSection::new(
+            ambre_core::StaticKey::new("t.page"),
+            "Page",
+            icondata::MdiViewDashboardOutline,
+            || view! { <p>"A4"</p> }.into_any(),
+        )];
+        let handle = mount_to(inner.body().unwrap(), move || {
+            view! {
+                <AppShell rows=ambre_chrome::ShellRows {
+                    toolbar: ambre_chrome::RowShown::Absent,
+                    formula_bar: ambre_chrome::RowShown::Absent,
+                    tabs: ambre_chrome::RowShown::Absent,
+                }>
+                    <Header slot>"Ambre"</Header>
+                    <Toolbar slot>""</Toolbar>
+                    <ContextRegion slot>
+                        <ContextPanel
+                            prefs=prefs
+                            title="Document"
+                            sections=sections.clone()
+                            cover=cover
+                            sheet=Some(sheet)
+                        />
+                    </ContextRegion>
+                </AppShell>
+            }
+        });
+        leptos::task::tick().await;
+        if width == 800 {
+            assert!(
+                laid_out(&frame, &inner, ".ambre-ctx-panel"),
+                "a desktop keeps its panel"
+            );
+            assert!(laid_out(&frame, &inner, ".ambre-ctx-collapse"));
+            assert!(
+                !laid_out(&frame, &inner, ".ambre-ctx-sheet-close"),
+                "no close on a desktop"
+            );
+        } else {
+            assert!(
+                !laid_out(&frame, &inner, ".ambre-ctx-panel"),
+                "a held sheet hides the panel"
+            );
+            ambre_chrome::show_panel();
+            leptos::task::tick().await;
+            assert_eq!(sheet.get_untracked(), PhoneSheet::Open);
+            assert!(
+                laid_out(&frame, &inner, ".ambre-ctx-panel"),
+                "a request opens the sheet"
+            );
+            assert!(laid_out(&frame, &inner, ".ambre-ctx-sheet-close"));
+            assert!(!laid_out(&frame, &inner, ".ambre-ctx-collapse"));
+            let close: web_sys::HtmlElement = inner
+                .query_selector(".ambre-ctx-sheet-close")
+                .unwrap()
+                .unwrap()
+                .dyn_into()
+                .unwrap();
+            close.click();
+            leptos::task::tick().await;
+            assert_eq!(sheet.get_untracked(), PhoneSheet::Closed);
+            assert!(
+                !laid_out(&frame, &inner, ".ambre-ctx-panel"),
+                "the close hides it"
+            );
+            assert_eq!(fold.get_untracked(), Fold::Open, "the close keeps the fold");
+        }
+        drop(handle);
+        frame.remove();
+    }
+}
+
+/// `PROSE-UI-338`: the text bar shows under the phone width alone, so a
+/// desktop keeps its layout.
+#[wasm_bindgen_test]
+async fn the_prose_text_bar_shows_on_a_phone_alone() {
+    for (width, shown) in [(370, true), (800, false)] {
+        let (frame, inner) = styled_frame(width);
+        let signals = ambre_prose::chrome::ProseSignals::new();
+        signals.caret.set(Some(ambre_core::index::Pos::new(0)));
+        let handle = mount_to(inner.body().unwrap(), move || {
+            view! { <ambre_prose::chrome::ProseTextBar signals=signals /> }
+        });
+        leptos::task::tick().await;
+        assert!(
+            inner
+                .query_selector(".ambre-prose-text-bar")
+                .unwrap()
+                .is_some(),
+            "a caret raises the bar"
+        );
+        assert_eq!(
+            laid_out(&frame, &inner, ".ambre-prose-text-bar"),
+            shown,
+            "a frame of {width} px"
+        );
+        drop(handle);
+        frame.remove();
+    }
+}
+
+/// `PROSE-UI-339`, `PROSE-UI-347`: on a phone the format bar over a selection shows no
+/// control, and shows the field of the link once it opens. A desktop shows
+/// the bar with its controls.
+#[wasm_bindgen_test]
+async fn a_phone_format_bar_shows_its_field_alone() {
+    use ambre_prose::view::toolbar::{BarPrompt, ToolbarState};
+    for width in [370, 800] {
+        let (frame, inner) = styled_frame(width);
+        let signals = ambre_prose::chrome::ProseSignals::new();
+        signals.toolbar.set(ToolbarState {
+            anchor: Some(ambre_core::Point::new(
+                ambre_core::Px::<ambre_core::View>::new(200.0),
+                ambre_core::Px::<ambre_core::View>::new(120.0),
+            )),
+            active: None,
+        });
+        let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+        let handle = mount_to(inner.body().unwrap(), move || {
+            view! { <ambre_prose::chrome::ProseFormatBar signals=signals cover=cover /> }
+        });
+        leptos::task::tick().await;
+        let phone = width == 370;
+        assert_eq!(
+            laid_out(&frame, &inner, ".ambre-format-bar"),
+            !phone,
+            "a frame of {width} px"
+        );
+        signals.prompt.set(Some(BarPrompt::Link));
+        leptos::task::tick().await;
+        assert!(
+            laid_out(&frame, &inner, ".ambre-format-bar"),
+            "an open field shows"
+        );
+        assert!(laid_out(&frame, &inner, ".ambre-format-prompt"));
+        assert_eq!(
+            laid_out(&frame, &inner, ".ambre-format-bar > .ambre-icon-button"),
+            !phone,
+            "the controls in a frame of {width} px"
+        );
+        drop(handle);
+        frame.remove();
+    }
+}
+
+/// `PROSE-UI-346`: a phone shows no ruler, even one its user shows. A wider
+/// window shows it.
+#[wasm_bindgen_test]
+async fn a_phone_page_shows_no_ruler() {
+    use ambre_core::{PrintLength, Pt, Px, View};
+    use ambre_prose::view::ruler::{RulerHandles, RulerShown, RulerState};
+    for (width, shown) in [(370, false), (800, true)] {
+        let (frame, inner) = styled_frame(width);
+        let signals = ambre_prose::chrome::ProseSignals::new();
+        signals.ruler_shown.set(RulerShown::Shown);
+        signals.ruler.set(RulerState {
+            visible: RulerHandles::Visible,
+            page_left: Px::<View>::new(20.0),
+            content_width: Px::<View>::new(300.0),
+            point_width: Px::<View>::new(4.0 / 3.0),
+            indent_first: PrintLength::<Pt>::new(0.0),
+            indent_left: PrintLength::<Pt>::new(0.0),
+            indent_right: PrintLength::<Pt>::new(0.0),
+        });
+        let handle = mount_to(inner.body().unwrap(), move || {
+            view! { <ambre_prose::chrome::ProseRuler signals=signals /> }
+        });
+        leptos::task::tick().await;
+        assert!(
+            inner
+                .query_selector(".ambre-prose-ruler")
+                .unwrap()
+                .is_some()
+        );
+        assert_eq!(
+            laid_out(&frame, &inner, ".ambre-prose-ruler"),
+            shown,
+            "a frame of {width} px"
+        );
+        drop(handle);
+        frame.remove();
+    }
+}

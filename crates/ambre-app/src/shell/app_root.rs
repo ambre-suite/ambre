@@ -693,7 +693,12 @@ fn DocProperties(
                     label=Signal::stored(ambre_chrome::commands::tr!("Document properties", "Propri\u{e9}t\u{e9}s du document").to_owned())
                     class="ambre-doc-props"
                     look=ambre_chrome::IconLook::Ghost
-                    on_press=Callback::new(move |()| fold.set(ambre_chrome::Fold::Open))
+                    on_press=Callback::new(move |()| {
+                        fold.set(ambre_chrome::Fold::Open);
+                        // A page that holds its phone sheet back opens it
+                        // on this request (`CHROME-459`).
+                        ambre_chrome::show_panel();
+                    })
                 />
             }
         })
@@ -1448,6 +1453,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             subtitle=panel_content.subtitle
                             sections=panel_content.sections
                             cover=shell_cover
+                            sheet=boot_is_prose.then_some(prose_signals.sheet)
                         />
                     </Show>
                 })}
@@ -1816,6 +1822,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
+            <ambre_prose::chrome::ProseTextBar signals=prose_signals />
         })}
 
         // The deck panel (`toile-presentation`): the surface that adds a frame
