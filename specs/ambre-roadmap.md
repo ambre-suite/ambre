@@ -182,7 +182,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A font the panel names reaches the text | MVP | a font label other than Sans, Serif or Monospace, such as Georgia, resolves to Sans, because no face ships for it. The panel shows the label and the text does not change. Each named family maps to one face that ships under a free licence and has the same metrics (Gelasio for Georgia, Carlito for Calibri, Caladea for Cambria, Liberation for Arial, Times and Courier), so an imported line breaks where it broke. A face loads from the static assets of Ambre when a document names it, in a lazy module outside Main, and never from a third-party host, which would learn the fonts of a document (`ZK` boundary). The text lays out again when the face arrives, the PDF export embeds the face, and the panel names the family and its face. Done when rows state the map, the load and the layout after the load, and each reads `verified` |
 
 ### Murmure
 

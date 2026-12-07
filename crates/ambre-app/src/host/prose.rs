@@ -721,6 +721,13 @@ impl ProseView {
     ) {
     }
 
+    /// The lazy faces the layout in force measured without (`PROSE-110`,
+    /// `CANVAS-102`). Each is a family in a style, or a script, that the
+    /// document names and no face of the Logic thread covered.
+    pub fn missing_faces(&self) -> ambre_core::Flags<ambre_draw::LazyScripts> {
+        self.state.shaped.layout.missing_scripts
+    }
+
     /// The canvas now lays out at `size` logical pixels (`CANVAS-044`).
     pub fn resize(&mut self, size: Size<Px<CanvasCss>>) {
         self.size = view_size(size);

@@ -218,6 +218,32 @@ pub(crate) fn push_shape(
     true
 }
 
+/// The family and the style of each run of a cached text. The text comes
+/// first, then each span, which keeps what it does not set from the text.
+fn lazy_runs(key: &CacheKey) -> impl Iterator<Item = (BundledFamily, ambre_draw::MetricStyle)> {
+    let body = (key.face, ambre_draw::MetricStyle::of(key.weight, key.slant));
+    let spans = key.spans.iter().map(|span| {
+        let family = span
+            .family
+            .as_ref()
+            .map_or(key.face, |family| registered_face(Some(family)));
+        let weight = span.weight.map_or(key.weight, |weight| {
+            if weight.is_bold() {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            }
+        });
+        let slant = if span.italic == Slant::Italic {
+            Slant::Italic
+        } else {
+            key.slant
+        };
+        (family, ambre_draw::MetricStyle::of(weight, slant))
+    });
+    std::iter::once(body).chain(spans)
+}
+
 // -----------------------------------------------------------------------------
 // TextCache
 // -----------------------------------------------------------------------------
@@ -400,6 +426,16 @@ impl TextCache {
         }
     }
 
+    /// Start the fetch of each lazy face of `missing`, once: the faces a
+    /// layout of another thread measured without (`CANVAS-102`). A Prose page
+    /// is shaped on the Logic thread, so its families never reach this
+    /// cache's own shaping. A cache over held faces fetches nothing.
+    pub fn require_missing(&mut self, missing: ambre_core::Flags<ambre_draw::LazyScripts>) {
+        for face in ambre_draw::LazyScripts::iter(missing) {
+            self.require_lazy(face);
+        }
+    }
+
     /// Number of lazy scripts a fetch has been started for, over every string
     /// shaped so far (test/diagnostic hook).
     #[cfg(any(test, not(target_arch = "wasm32")))]
@@ -535,6 +571,13 @@ impl TextCache {
                 // miss -- a cache hit means we already scanned this text.
                 if let LazyFaces::Fetch(loader) = &mut self.lazy_fonts {
                     loader.observe(&e.key().text);
+                    // A run in a lazy family asks for its face in its style,
+                    // as a codepoint asks for its script (`CANVAS-102`).
+                    for (family, style) in lazy_runs(e.key()) {
+                        if let Some(face) = family.lazy_face(style) {
+                            loader.require(face);
+                        }
+                    }
                 }
                 let layout = Self::build_layout(
                     &mut self.layout_cx,
@@ -852,6 +895,75 @@ mod tests {
         cache.loader().deliver(b"face".to_vec());
         assert_eq!(cache.poll_lazy_fonts(&mut cx).len(), 1);
         assert_eq!(cache.cache_size().get(), 0, "the stale layouts are dropped");
+    }
+
+    /// A text in Georgia arms the fetch of Gelasio once (`CANVAS-102`). A
+    /// Latin text in a base family arms none.
+    #[test]
+    fn a_named_metric_family_arms_its_face_once() {
+        let mut cx = font_cx();
+        let mut cache = TextCache::new();
+        shape(&mut cache, &mut cx, "Plain Latin");
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            0,
+            "a base family asks for nothing"
+        );
+        let georgia = ambre_core::FontFamily::from_label("Georgia");
+        for text in ["Dear members", "Yours faithfully"] {
+            let mut look = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+            look.family = Some(&georgia);
+            let _ = cache.get_or_build(&mut cx, text, look);
+        }
+        assert_eq!(cache.lazy_fonts_requested().get(), 1, "one face, one fetch");
+        let span = SpanShape {
+            range: Span::from_usize_range(0..4),
+            family: Some(ambre_core::FontFamily::from_label("Calibri")),
+            ..SpanShape::default()
+        };
+        let _ = cache.get_or_build_spans(
+            &mut cx,
+            "Body text",
+            Px::<View>::new(14.0),
+            Px::<View>::new(400.0),
+            &[span],
+        );
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            2,
+            "a span names its own face"
+        );
+        let mut bold = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+        bold.family = Some(&georgia);
+        bold.weight = super::Weight::Bold;
+        let _ = cache.get_or_build(&mut cx, "Dear members", bold);
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            3,
+            "a bold run asks for the bold file"
+        );
+    }
+
+    /// The faces a layout of another thread missed arm their fetch once
+    /// each, however often the frame asks (`CANVAS-102`).
+    #[test]
+    fn the_faces_a_layout_missed_arm_their_fetch_once() {
+        use ambre_draw::LazyFont;
+        let mut cache = TextCache::new();
+        use ambre_draw::MetricStyle;
+        let gelasio = LazyFont::Metric(ambre_core::MetricFace::Gelasio, MetricStyle::Regular);
+        let tinos = LazyFont::Metric(ambre_core::MetricFace::Tinos, MetricStyle::Italic);
+        let missing = gelasio.as_set().with(tinos.as_set());
+        cache.require_missing(missing);
+        cache.require_missing(missing);
+        assert_eq!(cache.lazy_fonts_requested().get(), 2);
+        let mut held = TextCache::over_held_faces();
+        held.require_missing(missing);
+        assert_eq!(
+            held.lazy_fonts_requested().get(),
+            0,
+            "a held cache fetches nothing"
+        );
     }
 
     /// A cache over held faces arms no fetch, however often it meets a script
