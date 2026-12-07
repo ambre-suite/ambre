@@ -4874,6 +4874,8 @@ ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::in_f
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::show_from() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::zoom_about() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::zoom_to_selection() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::fit_to_window() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::frame_cells() | ret | bool	generic	predicate or did-it-change return
 ambre-xlsx | src/model.rs | crate::model | FrozenPane::is_none() | ret | bool	generic	predicate or did-it-change return
 ambre-xlsx | src/ods/write.rs | crate::ods::write | settings_xml() | ret | Option<String>	free-text	a whole markup document: the view settings part, absent when no table freezes a pane
 ambre-xlsx | src/write.rs | crate::write | sheet_view_xml(out) | param | &mut String	generic	the worksheet part being written, its sheet view appended

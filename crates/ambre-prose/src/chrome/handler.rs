@@ -87,10 +87,11 @@ impl CommandHandler for ProseHandler {
         // too, and the view resolves it at the caret (`CHROME-254`). The
         // comment of the bar lands there as well, and the view opens its
         // field over a selection alone (`CHROME-180`, `PROSE-UI-282`).
-        // Fit to window from the palette lands where its zoom row leaves it
-        // (`PROSE-UI-298`, `CHROME-387`).
+        // Fit to window and the zoom to the selection from the palette land
+        // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
             || id == FIT_WINDOW
+            || id == crate::commands::ZOOM_TO_SELECTION
             || crate::view::slash::inserted(id).is_some()
             || crate::view::toolbar::BarPrompt::of(id).is_some()
         {

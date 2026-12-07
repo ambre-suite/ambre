@@ -709,7 +709,7 @@ async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note()
     // A fit row names its chord at its end (`CHROME-250`, `CHROME-387`).
     .chain([
         "Fit to windowCtrl+Alt+0".to_owned(),
-        "Zoom to selection".to_owned(),
+        "Zoom to selectionShift+2".to_owned(),
     ])
     .collect();
     assert_eq!(rows, ladder);

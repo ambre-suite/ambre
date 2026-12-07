@@ -686,7 +686,7 @@ function zoomMenu(){
   const [lo,hi]=RANGE[S.app];const z=S.zoom[S.app];
   return `<div class="pop" style="right:0;bottom:calc(100% + 6px);min-width:250px;max-height:430px;overflow:auto">`+
     LADDER.filter(v=>v>=lo&&v<=hi).reverse().map(v=>`<button class="it${v===z?" cur":""}" data-zoom="${v}">${v}%</button>`).join("")+
-    `<hr><button class="it" data-act="fit">Fit to window<span class="kbd">Ctrl+Alt+0</span>${S.app==="toile"?`<span class="kbd" style="margin-left:6px">Shift+1</span>`:""}</button>${S.sel?`<button class="it" data-act="fitsel">Zoom to selection<span class="kbd">Shift+2</span></button>`:""}
+    `<hr><button class="it" data-act="fit">Fit to window<span class="kbd">Ctrl+Alt+0</span>${S.app==="toile"?`<span class="kbd" style="margin-left:6px">Shift+1</span>`:""}</button>${S.sel?`<button class="it" data-act="fitsel">Zoom to selection${S.app==="toile"?`<span class="kbd">Shift+2</span>`:""}</button>`:""}
     <div class="note">The same ladder of steps everywhere; ${S.app[0].toUpperCase()+S.app.slice(1)} shows only ${lo}% to ${hi}%.</div></div>`;
 }
 function fileMenu(pos){

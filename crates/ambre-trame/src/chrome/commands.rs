@@ -24,11 +24,11 @@ use crate::ui::commands as registry;
 
 pub use crate::ui::commands::{
     ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, DELETE_COLS, DELETE_ROWS, EXPORT_CSV,
-    FILE_MENU, FILTER_COLUMN, FIND, IMPORT, IMPORT_CSV, IMPORT_ODS, IMPORT_XLSX, INSERT_COL_LEFT,
-    INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE, INSERT_ROW_BELOW, ITALIC, MERGE, PALETTE,
-    PASTE, REDO, REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC,
-    SORT_RANGE_MULTI, SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE, ZOOM_TO_SELECTION,
-    command_to_app,
+    FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, IMPORT, IMPORT_CSV, IMPORT_ODS, IMPORT_XLSX,
+    INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE, INSERT_ROW_BELOW, ITALIC,
+    MERGE, PALETTE, PASTE, REDO, REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC,
+    SORT_RANGE_DESC, SORT_RANGE_MULTI, SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE,
+    ZOOM_TO_SELECTION, command_to_app,
 };
 pub use crate::ui::grid::{CtxScope, MenuScope};
 
@@ -76,6 +76,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::UndecodableRecords
             | TrameEvent::SortComplete
             | TrameEvent::SortRange { .. }
+            | TrameEvent::UsedRange { .. }
             | TrameEvent::ColumnContent { .. }
             | TrameEvent::FilterApplied { .. }
             | TrameEvent::ColumnValues { .. }
@@ -229,6 +230,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::EditTargetMoved { .. }
         | TrameEvent::ColumnValues { .. }
         | TrameEvent::SortRange { .. }
+        | TrameEvent::UsedRange { .. }
         | TrameEvent::ColumnContent { .. }
         | TrameEvent::SelectionStats { .. }
         | TrameEvent::FindResult { .. }

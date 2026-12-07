@@ -364,6 +364,34 @@ fn a_zoom_to_the_selection_shows_it_whole_and_keeps_it() {
     }
 }
 
+/// `CHROME-278`, `ZOOM-010`: Fit to window shows the used range whole from
+/// the first cell, inside the grid's range. A selection elsewhere stays as
+/// it was, and the view starts at the first cell whatever it showed before.
+#[test]
+fn fit_to_window_shows_the_used_range_from_the_first_cell() {
+    for last in [(4, 2), (60, 9), (12, 40)] {
+        let mut grid = laptop();
+        grid.select(at(500, 30));
+        grid.top_row = Pos::<Row>::new(480);
+        grid.left_col = Pos::<Col>::new(25);
+        let selection = grid.selection.clone();
+        let used = CellRect::spanning(at(2, 1), at(last.0, last.1));
+        grid.fit_to_window(used, Clearance::default());
+        assert_eq!(grid.selection, selection, "the selection stays");
+        let range = TrameUiState::ZOOM_RANGE;
+        assert!(grid.zoom >= range.floor() && grid.zoom <= range.ceiling());
+        assert_eq!((grid.top_row.get(), grid.left_col.get()), (0, 0));
+        let corner = at(last.0, last.1);
+        let shown = grid.cell_pixel_rect(corner).expect("on screen");
+        let whole = shown.x1 <= 1200.0 + 1e-6 && shown.y1 <= grid.grid_bottom().get() + 1e-6;
+        assert!(
+            whole || grid.zoom == range.floor(),
+            "{corner:?} shows whole: {shown:?} at {:?}",
+            grid.zoom
+        );
+    }
+}
+
 /// `ZOOM-011`: a zoom to the selection lands it whole inside the part of
 /// the canvas that the floating surfaces leave clear. The phone sheet takes
 /// the bottom strip, and the call bubble may take any edge.

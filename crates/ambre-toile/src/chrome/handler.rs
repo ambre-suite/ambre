@@ -29,7 +29,7 @@ use crate::ui::palette::tool_for_command;
 use super::{
     EMBED_DOC, EMBED_WEB, FIND, IMPORT_FILE, INSERT_PICTURE, LINK_SET, PALETTE, SAVE_SEALED_FILE,
 };
-use crate::ui::menu_bar::ZOOM_FIT;
+use crate::ui::menu_bar::{ZOOM_FIT, ZOOM_TO_SELECTION};
 
 /// The open state and the typed text of Toile's three choosers: a web embed,
 /// a document embed and a link (`TOILE-087`, `TOILE-086`, `toile-links`).
@@ -169,8 +169,11 @@ impl CommandHandler for ToileHandler {
             IMPORT_FILE => return KeyRoute::Run(self.on_command(id)),
             // `Shift+1` typed into a text field is a character. Elsewhere the
             // chord takes the path of the zoom row (`CHROME-387`).
-            ZOOM_FIT if target == ambre_chrome::KeyTarget::TextField => return KeyRoute::Yield,
-            ZOOM_FIT => return KeyRoute::Run(self.on_command(id)),
+            // `Shift+2` of the zoom to the selection likewise (`CHROME-279`).
+            ZOOM_FIT | ZOOM_TO_SELECTION if target == ambre_chrome::KeyTarget::TextField => {
+                return KeyRoute::Yield;
+            }
+            ZOOM_FIT | ZOOM_TO_SELECTION => return KeyRoute::Run(self.on_command(id)),
             // F5 starts the presentation, as the entry of the Ambre menu does,
             // and keeps the browser from reloading the page (`TOILE-UI-437`).
             PRESENT => return KeyRoute::Run(self.on_command(id)),

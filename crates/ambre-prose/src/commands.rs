@@ -53,6 +53,12 @@ pub const REDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.
 /// `!` on a page.
 pub const FIT_WINDOW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.view.fit_window");
 
+/// Zoom so the selected lines fill the canvas: a row of the zoom menu while
+/// text is selected, view state alone (`CHROME-278`). It declares no chord:
+/// `Shift 2` types a character on a page (`CHROME-279`).
+pub const ZOOM_TO_SELECTION: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.view.zoom_to_selection");
+
 /// Showing the document to this user alone: the zoom, the page breaks.
 const VIEW: StaticKey<Categories> = StaticKey::<Categories>::new("view");
 
@@ -393,6 +399,11 @@ const REDO_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
 const FIT_WINDOW_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Fit to window",
     fr: "Ajuster \u{e0} la fen\u{ea}tre",
+};
+
+const ZOOM_TO_SELECTION_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Zoom to selection",
+    fr: "Zoomer sur la s\u{e9}lection",
 };
 
 const PALETTE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -983,6 +994,15 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: ZOOM_TO_SELECTION,
+        title: ZOOM_TO_SELECTION_TITLE,
+        icon: None,
+        keybindings: &[],
+        category: VIEW,
+        home: Home::StatusBar,
+        description: None,
+    },
+    Command {
         id: PALETTE,
         title: PALETTE_TITLE,
         icon: None,
@@ -1093,6 +1113,17 @@ mod tests {
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-279`: the zoom to the selection declares no chord, and
+    /// `Shift+2` stays a character of the page.
+    #[test]
+    fn shift_2_stays_a_character_of_the_page() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let shift_2 = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new('2')));
+        assert_eq!(keymap.resolve(shift_2), None);
+        let row = ambre_commands::find(COMMANDS, ZOOM_TO_SELECTION).map(Command::chord);
+        assert_eq!(row, Some(None));
     }
 
     /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0`,
