@@ -67,6 +67,7 @@ mod menu;
 mod options_dialog;
 mod palette;
 mod passphrase;
+mod phone;
 mod shortcut;
 mod show;
 mod status;
@@ -124,6 +125,7 @@ pub use palette::{
 pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
+pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
 pub use shortcut::{Kbd, KeyCap, spaced_chord};
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};

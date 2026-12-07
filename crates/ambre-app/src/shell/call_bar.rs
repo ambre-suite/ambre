@@ -1135,8 +1135,13 @@ pub(super) fn CallFloat(
     let devices_open = RwSignal::from(crate::call_stage::devices());
     let mini_box = NodeRef::<leptos::html::Div>::new();
     // The page box of the mini video, after the layout of the frame.
+    // A frame requested before the bubble left runs after its signals are gone, and measures nothing.
     let measure = move || {
-        let open = shown.get_untracked() && mini.get_untracked() == Mini::Open;
+        let (Some(shown), Some(mini)) = (shown.try_get_untracked(), mini.try_get_untracked())
+        else {
+            return;
+        };
+        let open = shown && mini == Mini::Open;
         let placed = open
             .then(|| mini_box.get_untracked())
             .flatten()
@@ -1169,11 +1174,12 @@ pub(super) fn CallFloat(
     let width = RwSignal::new(crate::call_stage::width());
     let read_width = move || {
         let window = node
-            .get_untracked()
+            .try_get_untracked()
+            .flatten()
             .and_then(|el| el.owner_document())
             .and_then(|d| d.default_view());
         if window.is_some() {
-            width.set(crate::call_stage::width_in(window));
+            width.try_set(crate::call_stage::width_in(window));
         }
     };
     Effect::new(move |_| {

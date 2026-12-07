@@ -481,6 +481,16 @@ mod tests {
         host: Rc<RefCell<Recorder>>,
     }
 
+    // The listeners of the pipe stay on the document, as a boot wires them
+    // once. A rig that ends disarms its recorder, so a later test's key keeps
+    // its default.
+    impl Drop for Rig {
+        fn drop(&mut self) {
+            self.host.borrow_mut().consume = false;
+            self.cell.remove();
+        }
+    }
+
     impl Rig {
         fn new() -> Self {
             let document = web_sys::window()

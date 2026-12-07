@@ -4,23 +4,22 @@
 // format bar and the ruler. A width query reads the viewport of the frame it runs
 // in, so each test mounts into an iframe of the width it reads.
 
-use leptos::mount::mount_to;
 use leptos::prelude::*;
 use leptos::wasm_bindgen::JsCast;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// The shell stylesheet, as the page loads it.
-const STYLES: &str = include_str!("../../styles.css");
+pub(super) const STYLES: &str = include_str!("../../styles.css");
 
 /// The design tokens, as the page loads them.
-const TOKENS: &str = include_str!("../../../ambre-canvas/src/theme.css");
+pub(super) const TOKENS: &str = include_str!("../../../ambre-canvas/src/theme.css");
 
 /// The frame's height.
-const HEIGHT: f64 = 300.0;
+pub(super) const HEIGHT: f64 = 300.0;
 
 /// A frame of `width` pixels under the shell stylesheet, its body at the
 /// height of the page.
-fn styled_frame(width: u32) -> (web_sys::HtmlIFrameElement, web_sys::Document) {
+pub(super) fn styled_frame(width: u32) -> (web_sys::HtmlIFrameElement, web_sys::Document) {
     let frame: web_sys::HtmlIFrameElement = document()
         .create_element("iframe")
         .unwrap()
@@ -43,7 +42,7 @@ fn styled_frame(width: u32) -> (web_sys::HtmlIFrameElement, web_sys::Document) {
 
 /// The computed `display` of the first element `selector` names in the
 /// frame, or `None` with no such element.
-fn display_of(
+pub(super) fn display_of(
     frame: &web_sys::HtmlIFrameElement,
     inner: &web_sys::Document,
     selector: &str,
@@ -58,7 +57,11 @@ fn display_of(
 }
 
 /// Whether the first element `selector` names in the frame takes a box.
-fn laid_out(frame: &web_sys::HtmlIFrameElement, inner: &web_sys::Document, selector: &str) -> bool {
+pub(super) fn laid_out(
+    frame: &web_sys::HtmlIFrameElement,
+    inner: &web_sys::Document,
+    selector: &str,
+) -> bool {
     display_of(frame, inner, selector).is_some_and(|d| d != "none")
 }
 
@@ -89,7 +92,7 @@ async fn a_prose_phone_holds_the_panel_back_until_asked() {
             icondata::MdiViewDashboardOutline,
             || view! { <p>"A4"</p> }.into_any(),
         )];
-        let handle = mount_to(inner.body().unwrap(), move || {
+        let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
             view! {
                 <AppShell rows=ambre_chrome::ShellRows {
                     toolbar: ambre_chrome::RowShown::Absent,
@@ -128,7 +131,7 @@ async fn a_prose_phone_holds_the_panel_back_until_asked() {
             );
             ambre_chrome::show_panel();
             leptos::task::tick().await;
-            assert_eq!(sheet.get_untracked(), PhoneSheet::Open);
+            assert_eq!(sheet.get_untracked(), PhoneSheet::Document);
             assert!(
                 laid_out(&frame, &inner, ".ambre-ctx-panel"),
                 "a request opens the sheet"
@@ -163,7 +166,7 @@ async fn the_prose_text_bar_shows_on_a_phone_alone() {
         let (frame, inner) = styled_frame(width);
         let signals = ambre_prose::chrome::ProseSignals::new();
         signals.caret.set(Some(ambre_core::index::Pos::new(0)));
-        let handle = mount_to(inner.body().unwrap(), move || {
+        let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
             view! { <ambre_prose::chrome::ProseTextBar signals=signals /> }
         });
         leptos::task::tick().await;
@@ -201,7 +204,7 @@ async fn a_phone_format_bar_shows_its_field_alone() {
             active: None,
         });
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
-        let handle = mount_to(inner.body().unwrap(), move || {
+        let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
             view! { <ambre_prose::chrome::ProseFormatBar signals=signals cover=cover /> }
         });
         leptos::task::tick().await;
@@ -247,7 +250,7 @@ async fn a_phone_page_shows_no_ruler() {
             indent_left: PrintLength::<Pt>::new(0.0),
             indent_right: PrintLength::<Pt>::new(0.0),
         });
-        let handle = mount_to(inner.body().unwrap(), move || {
+        let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
             view! { <ambre_prose::chrome::ProseRuler signals=signals /> }
         });
         leptos::task::tick().await;

@@ -13,6 +13,11 @@
    properties. Only layout constants specific to the shell live here. */
 :root {
     --header-h: 48px;
+    /* The heights of the held sheet of the context panel on a phone, as
+       shares of the content under the header that the mockup draws: 58 % for
+       the document, 62 % for the selection (`CHROME-167`). */
+    --sheet-document-h: calc((100dvh - var(--header-h)) * 0.58);
+    --sheet-selection-h: calc((100dvh - var(--header-h)) * 0.62);
     /* The one family of the chrome. The page loads no web face for the chrome,
        so the stack names the platform's interface face alone. */
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1086,7 +1091,7 @@ body {
     /* Centre horizontally on the anchor, sit above the selection's top edge with
        a 36px gap. `left`/`top` are the selection's top-edge midpoint. */
     transform: translate(-50%, calc(-100% - 36px));
-    display: flex;
+    display: none;
     flex-direction: row;
     align-items: center;
     gap: var(--space-1);
@@ -1095,6 +1100,22 @@ body {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-mid);
+}
+
+/* A phone shows no floating context bar: the quick sheet carries its
+   entries (`CHROME-477`). The narrow layout is the base. */
+.ambre-range-bar {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-selbar {
+        display: flex;
+    }
+
+    .ambre-range-bar {
+        display: contents;
+    }
 }
 
 /* The opacity slider inside the ARGB colour popover (Toile fill / stroke). */
@@ -4427,6 +4448,18 @@ body {
         justify-content: center;
         padding: var(--space-2) var(--space-3);
     }
+    /* A held sheet takes the height the mockup draws for its state
+       (`CHROME-167`). */
+    .ambre-body > .ambre-ctx-panel[data-sheet="document"] {
+        height: var(--sheet-document-h);
+        max-height: none;
+    }
+
+    .ambre-body > .ambre-ctx-panel[data-sheet="selection"] {
+        height: var(--sheet-selection-h);
+        max-height: none;
+    }
+
     /* The close button of a held sheet takes the place of the collapse
        button (`CHROME-460`). */
     .ambre-ctx-panel[data-sheet] .ambre-ctx-sheet-close {
@@ -4450,6 +4483,188 @@ body {
 
     .ambre-ctx-panel[data-sheet] .ambre-ctx-collapse {
         display: inline-grid;
+    }
+}
+
+/* The phone surfaces (`ambre-spec-shell.md` section 2, the phone sheets):
+   the insert button, the pinch chip, the Insert sheet, the quick sheet, and
+   the grab bar and the scrim of each sheet. A wider window shows none of
+   them and keeps the creation bar. The sizes are the mockup's. */
+.ambre-icon-button.ambre-fab,
+.ambre-pinch,
+.ambre-phone-sheet,
+.ambre-sheet-scrim,
+.ambre-sheet-grab {
+    display: none;
+}
+
+/* A phone lays out no creation bar: the insert button opens the modes in
+   its place (`CHROME-471`). The narrow layout is the base, and a wider
+   window shows the bar. */
+.ambre-content > .ambre-creation-bar {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-content > .ambre-creation-bar {
+        display: flex;
+    }
+}
+
+@media (max-width: 599px) {
+    /* Three classes and an attribute outrank the ghost look of the toolkit. */
+    .ambre-icon-button.ambre-fab[data-look] {
+        display: grid;
+        position: absolute;
+        right: var(--space-8);
+        bottom: 18px;
+        z-index: 30;
+        width: 52px;
+        height: 52px;
+        border: 0;
+        border-radius: var(--radius-lg);
+        background: var(--accent);
+        color: var(--on-accent);
+        box-shadow: var(--shadow-mid);
+    }
+
+    .ambre-icon-button.ambre-fab > svg {
+        width: var(--space-11);
+        height: var(--space-11);
+    }
+
+    /* The pinch chip (`CHROME-472`). */
+    .ambre-pinch {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        position: absolute;
+        left: var(--space-6);
+        bottom: var(--space-11);
+        z-index: 30;
+        padding: var(--space-2) var(--space-5);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        color: var(--text-faint);
+        font-size: var(--font-small);
+        white-space: nowrap;
+    }
+
+    /* The scrim leaves the header bare, as the mockup's does (`CHROME-476`). */
+    .ambre-sheet-scrim[data-open="true"] {
+        display: block;
+        position: fixed;
+        inset: var(--header-h) 0 0;
+        z-index: 39;
+        background: var(--scrim-soft);
+    }
+
+    .ambre-sheet-grab {
+        display: block;
+        flex: none;
+        width: var(--space-20);
+        height: 5px;
+        margin: var(--space-4) auto var(--space-2);
+        border-radius: var(--radius-full);
+        background: var(--border-strong);
+    }
+
+    .ambre-insert-sheet[data-open="true"],
+    .ambre-quick-sheet {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 41;
+        background: var(--surface);
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        box-shadow: var(--shadow-high);
+    }
+
+    .ambre-quick-sheet {
+        z-index: 40;
+    }
+
+    .ambre-phone-sheet-head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+        padding: var(--space-1) var(--space-7) var(--space-4);
+    }
+
+    .ambre-phone-sheet-title {
+        flex: 1 1 auto;
+        margin: 0;
+        font-size: var(--font-body);
+        font-weight: 700;
+    }
+
+    .ambre-phone-sheet-count {
+        margin-left: var(--space-2);
+        font-size: var(--font-small);
+        font-weight: 500;
+        color: var(--text-faint);
+    }
+
+    /* The tiles of the Insert sheet, four to a row (`CHROME-473`). */
+    .ambre-insert-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-5);
+        padding: var(--space-3) var(--space-7) var(--space-10);
+    }
+
+    .ambre-insert-tile,
+    .ambre-quick-entry {
+        appearance: none;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-2);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+    }
+
+    .ambre-insert-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-6) var(--space-2);
+        font-size: var(--font-small);
+    }
+
+    .ambre-insert-tile > svg {
+        width: var(--space-11);
+        height: var(--space-11);
+    }
+
+    /* The entries of the quick sheet, one row that scrolls (`CHROME-474`). */
+    .ambre-quick-row {
+        display: flex;
+        gap: var(--space-3);
+        padding: 0 var(--space-7) var(--space-6);
+        overflow-x: auto;
+    }
+
+    .ambre-quick-entry {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-3);
+        box-sizing: border-box;
+        height: 38px;
+        min-width: 42px;
+        padding: 0 var(--space-5);
+        font-size: var(--font-ui);
+    }
+
+    .ambre-quick-entry > svg {
+        width: var(--icon);
+        height: var(--icon);
     }
 }
 

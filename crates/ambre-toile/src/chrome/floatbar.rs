@@ -173,3 +173,52 @@ pub fn SelectionToolbar(
         }}
     }
 }
+
+/// The entry of the quick sheet that reaches `reach`. A colour has no glyph
+/// in the property table, so the entry takes the glyph of its picker in the
+/// context bar.
+fn quick_entry(reach: Reach) -> Option<ambre_chrome::QuickEntry> {
+    match reach {
+        Reach::Command(id) => {
+            ambre_commands::find(registry::COMMANDS, id).map(|described| ambre_chrome::QuickEntry {
+                reach,
+                title: described.title,
+                icon: super::icon_of(described),
+            })
+        }
+        Reach::Property(id) => Some(ambre_chrome::QuickEntry {
+            reach,
+            title: panel::property(id).title,
+            icon: Some(if id == panel::STROKE {
+                icondata::MdiPencilOutline
+            } else {
+                icondata::MdiFormatColorFill
+            }),
+        }),
+    }
+}
+
+/// The entries of the quick sheet of a phone: the context bar of the
+/// selection, in its order (`CHROME-474`). Lock and unlock show as the
+/// selection holds them.
+pub fn quick_entries(
+    bar: RwSignal<Option<FloatBar>>,
+    model: RwSignal<Option<StyleModel>>,
+) -> Signal<Vec<ambre_chrome::QuickEntry>> {
+    Signal::derive(move || {
+        let Some(locks) = bar.with(|b| b.as_ref().map(|b| b.locks)) else {
+            return Vec::new();
+        };
+        model
+            .with(|m| panel::PanelKind::of(m.as_ref()))
+            .bar()
+            .iter()
+            .filter(|reach| match reach {
+                Reach::Command(id) if *id == menu::LOCK => locks.any_unlocked(),
+                Reach::Command(id) if *id == menu::UNLOCK => locks.any_locked(),
+                _ => true,
+            })
+            .filter_map(|&reach| quick_entry(reach))
+            .collect()
+    })
+}

@@ -25,11 +25,15 @@ mod narrow;
 mod no_referrer;
 mod panel;
 #[cfg(test)]
+mod phone_sheets;
+#[cfg(test)]
 mod prose_phone;
 pub(crate) mod prose_status;
 mod settings_dialog;
 mod share;
 mod sync_badge;
+#[cfg(test)]
+mod test_mount;
 use app_root::AppRoot;
 pub(crate) use commands::{AppHandler, CommandPath};
 pub(crate) use share::InviteLink;

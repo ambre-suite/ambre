@@ -227,6 +227,23 @@ fn menu_button(
     }
 }
 
+/// The path a creation command of the board runs: a tool arms `active`, and
+/// an insert runs `on_command`. The creation bar and the Insert sheet of a
+/// phone share it (`CHROME-473`).
+pub fn creation_run(
+    active: RwSignal<Tool>,
+    on_command: Option<Callback<StaticKey<Commands>>>,
+) -> Callback<StaticKey<Commands>> {
+    Callback::new(move |id: StaticKey<Commands>| match tool_for_command(id) {
+        Some(tool) => active.set(tool),
+        None => {
+            if let Some(on_command) = on_command {
+                on_command.run(id);
+            }
+        }
+    })
+}
+
 /// The board's creation bar. `active` is the shared active-tool signal, the
 /// same signal the keyboard chords write and the canvas view reads. A tool
 /// writes it on a press, and reads it for its pressed state. An insert runs
@@ -238,14 +255,7 @@ pub fn ToolPalette(
     cover: RwSignal<ambre_client_core::cover::Cover>,
     #[prop(optional)] on_command: Option<Callback<StaticKey<Commands>>>,
 ) -> impl IntoView {
-    let run = Callback::new(move |id: StaticKey<Commands>| match tool_for_command(id) {
-        Some(tool) => active.set(tool),
-        None => {
-            if let Some(on_command) = on_command {
-                on_command.run(id);
-            }
-        }
-    });
+    let run = creation_run(active, on_command);
     let armed = Signal::derive(move || command_for_tool(active.get()));
     let sticky = ambre_chrome::CreationSlot {
         command: TOOL_STICKY,

@@ -54,7 +54,7 @@ pub use find::{FindPanel, FindPanelState, FindRequest};
 // in `ui::comments` (like `ui::find`); the launcher names them through
 // `toile_chrome`.
 pub use crate::ui::comments::{CommentDraft, CommentIntent, CommentSignals, ThreadFilter};
-pub use floatbar::SelectionToolbar;
+pub use floatbar::{SelectionToolbar, quick_entries};
 pub use menu::context_entries_for;
 mod icons;
 
@@ -66,7 +66,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
     command.icon.and_then(icons::resolve)
 }
 
-pub use palette::ToolPalette;
+pub use palette::{ToolPalette, creation_run};
 pub use presenter::PresenterPanel;
 pub use status::StatusBar;
 

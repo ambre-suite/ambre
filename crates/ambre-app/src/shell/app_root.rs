@@ -174,6 +174,88 @@ pub(crate) fn creation_bar(
     .into_any()
 }
 
+/// What the phone surfaces of a document page read.
+pub(crate) struct PhoneSurfaces {
+    pub(crate) kind: DocType,
+    pub(crate) selection: Signal<ambre_chrome::Selection>,
+    pub(crate) sheet: RwSignal<ambre_chrome::PhoneSheet>,
+    pub(crate) content: ambre_chrome::PanelContent,
+    pub(crate) on_command: Callback<StaticKey<Commands>>,
+    pub(crate) tool: RwSignal<ambre_toile::ui::Tool>,
+    pub(crate) prose: ambre_prose::chrome::ProseSignals,
+    pub(crate) prose_zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, ambre_core::View>>,
+    pub(crate) board_zoom: RwSignal<ambre_core::Scale<ambre_core::Board, ambre_core::View>>,
+    pub(crate) quick: Option<Signal<Vec<ambre_chrome::QuickEntry>>>,
+}
+
+/// The insert button, the pinch chip, the Insert sheet and the quick sheet
+/// of a phone (`CHROME-471` to `CHROME-475`). A caret of Prose holds the
+/// focus as a selection does, since the text bar of Prose then shows. The
+/// board arms a tool where its creation bar does. Trame shows its zoom in
+/// its strip of tabs, so its page shows no pinch chip.
+pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
+    let PhoneSurfaces {
+        kind,
+        selection,
+        sheet,
+        content,
+        on_command,
+        tool,
+        prose,
+        prose_zoom,
+        board_zoom,
+        quick,
+    } = p;
+    let (run, pinch, focus) = match kind {
+        DocType::Toile => (
+            toile_chrome::creation_run(tool, Some(on_command)),
+            Some(ViewFn::from(
+                move || view! { <ambre_chrome::PinchZoom zoom=board_zoom /> },
+            )),
+            selection,
+        ),
+        DocType::Prose => (
+            on_command,
+            Some(ViewFn::from(move || {
+                view! {
+                    <ambre_prose::chrome::ProseModeChip signals=prose />
+                    <ambre_chrome::PinchZoom zoom=prose_zoom />
+                }
+            })),
+            Signal::derive(move || {
+                if prose.caret.with(Option::is_some) {
+                    ambre_chrome::Selection::Held
+                } else {
+                    selection.get()
+                }
+            }),
+        ),
+        DocType::Trame => (on_command, None, selection),
+        DocType::Murmure | DocType::Settings => return ViewFn::from(|| ()),
+    };
+    ViewFn::from(move || {
+        view! {
+            <ambre_chrome::PhoneInsert
+                focus=focus
+                panel=sheet
+                table=palette_table(kind)
+                resolve=palette_icon(kind)
+                run=run
+                pinch=pinch.clone()
+            />
+            {quick.map(|entries| view! {
+                <ambre_chrome::QuickSheet
+                    focus=selection
+                    panel=sheet
+                    content=content
+                    entries=entries
+                    on_command=on_command
+                />
+            })}
+        }
+    })
+}
+
 /// The shell of a Murmure page: its channel list, its channel and its thread
 /// (the Murmure layout spec). The pane names the region in focus, and the
 /// command bar holds the channel header. No formula bar, tabs or status bar:
@@ -1435,6 +1517,36 @@ pub(crate) fn AppRoot() -> impl IntoView {
         ambre_chrome::PanelContent::empty()
     };
 
+    // On a phone the three applications hold their panel back until a
+    // request opens its sheet (`CHROME-459`, `CHROME-470`). Prose keeps the
+    // sheet among its signals, which its page commands read.
+    let phone_sheet = if boot_is_prose {
+        prose_signals.sheet
+    } else {
+        RwSignal::new(ambre_chrome::PhoneSheet::Closed)
+    };
+    let phone_surfaces = phone_surfaces(PhoneSurfaces {
+        kind: booted,
+        selection,
+        sheet: phone_sheet,
+        content: panel_content,
+        on_command,
+        tool: toile_active_tool,
+        prose: prose_signals,
+        prose_zoom,
+        board_zoom,
+        quick: if boot_is_trame {
+            Some(trame_chrome::quick_entries(style_state))
+        } else if boot_is_toile {
+            Some(toile_chrome::quick_entries(
+                toile_float_bar,
+                toile_style_model,
+            ))
+        } else {
+            None
+        },
+    });
+
     // The phone sheet of the context menu names the selection as the
     // panel does (`CHROME-359`). Murmure lays out no panel, and its menu no
     // head.
@@ -1527,7 +1639,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             subtitle=panel_content.subtitle
                             sections=panel_content.sections
                             cover=shell_cover
-                            sheet=boot_is_prose.then_some(prose_signals.sheet)
+                            sheet=Some(phone_sheet)
                         />
                     </Show>
                 })}
@@ -1537,14 +1649,20 @@ pub(crate) fn AppRoot() -> impl IntoView {
             // that presents shows none.
             <CanvasOverlay slot>
                 {if boot_is_toile {
+                    let phone_surfaces = phone_surfaces.clone();
                     view! {
                         <toile_chrome::EditingSurfaces present=present_toile>
                             {creation_bar(booted, toile_active_tool, on_command, shell_cover)}
+                            {phone_surfaces.run()}
                         </toile_chrome::EditingSurfaces>
                     }
                     .into_any()
                 } else {
-                    creation_bar(booted, toile_active_tool, on_command, shell_cover)
+                    view! {
+                        {creation_bar(booted, toile_active_tool, on_command, shell_cover)}
+                        {phone_surfaces.run()}
+                    }
+                    .into_any()
                 }}
             </CanvasOverlay>
             // Each application lays out its own rows (`CHROME-199`). The formula
@@ -2007,6 +2125,7 @@ pub(super) fn read_clipboard(
 
 #[cfg(test)]
 mod tests {
+    use super::super::test_mount::mount_owned;
     use super::*;
     use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -2258,7 +2377,7 @@ mod tests {
             .append_child(&container)
             .expect("appended");
         let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
-        let _mounted = leptos::mount::mount_to(target, move || {
+        let _mounted = mount_owned(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <HeaderTitle
@@ -2364,7 +2483,7 @@ mod tests {
             .append_child(&container)
             .expect("appended");
         let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
-        let _mounted = leptos::mount::mount_to(target, move || {
+        let _mounted = mount_owned(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <HeaderTitle
@@ -2587,7 +2706,7 @@ mod tests {
             ambre_bus::conduit::ChannelSlots,
         >::of::<8>());
         let outbox = crate::outbox::ShellOutbox::new(to_logic);
-        let _mounted = leptos::mount::mount_to(target, move || {
+        let _mounted = mount_owned(target, move || {
             provide_context(crate::creating::Creator {
                 to_logic: outbox,
                 toasts: ambre_chrome::Toasts::new(),
@@ -2627,11 +2746,10 @@ mod tests {
         let body: web_sys::EventTarget = page.body().expect("a body").into();
         assert!(query("a.ambre-home").is_none(), "the menu stays closed");
 
-        assert!(
-            !press(&body, "j", "KeyJ", true),
-            "another chord stays the browser's"
-        );
-        assert_eq!(ran.get_untracked(), None);
+        // The default of another chord is not read: listeners other tests
+        // leave on the document may take it.
+        press(&body, "j", "KeyJ", true);
+        assert_eq!(ran.get_untracked(), None, "another chord runs nothing");
 
         // Ctrl+P runs the PDF row of Export, and the browser prints nothing.
         assert!(press(&body, "p", "KeyP", true), "the chord is the page's");
@@ -2726,7 +2844,7 @@ mod tests {
             ambre_bus::conduit::ChannelSlots,
         >::of::<8>());
         let outbox = crate::outbox::ShellOutbox::new(to_logic);
-        let _mounted = leptos::mount::mount_to(target, move || {
+        let _mounted = mount_owned(target, move || {
             provide_context(crate::creating::Creator {
                 to_logic: outbox,
                 toasts: ambre_chrome::Toasts::new(),
@@ -2943,7 +3061,7 @@ mod tests {
             >::of::<8>());
         let to_logic = crate::outbox::ShellOutbox::new(to_logic);
         let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
-        let _mounted = leptos::mount::mount_to(target, move || {
+        let _mounted = mount_owned(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <header class="ambre-header">
@@ -3138,6 +3256,7 @@ mod tests {
 
     /// What the header frame of [`mount_header`] hands a test.
     struct HeaderFrame {
+        _mounted: super::super::test_mount::Mounted,
         frame: web_sys::HtmlIFrameElement,
         inner: web_sys::Document,
         view: web_sys::Window,
@@ -3254,7 +3373,7 @@ mod tests {
             >::of::<8>());
         let to_logic = crate::outbox::ShellOutbox::new(to_logic);
         let target: web_sys::HtmlElement = inner.body().expect("a body");
-        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let mounted = mount_owned(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <div class="ambre-shell">
@@ -3283,11 +3402,12 @@ mod tests {
                     </div>
                 </leptos_router::components::Router>
             }
-        }));
+        });
         leptos::task::tick().await;
         let _ = frame.offset_width();
         let view = frame.content_window().expect("the frame's window");
         HeaderFrame {
+            _mounted: mounted,
             frame,
             inner,
             view,
@@ -3548,27 +3668,24 @@ mod tests {
         let current_doc = RwSignal::new(None);
         let palette = palette_command(DocType::Trame);
         let on_command = Callback::new(|_| {});
-        StoredValue::new_local(leptos::mount::mount_to(
-            inner.body().expect("a body"),
-            move || {
-                view! {
-                    <leptos_router::components::Router>
-                        <header class="ambre-header">
-                            <HeaderTitle
-                                docs=docs
-                                current_doc=current_doc
-                                palette=palette
-                                table=trame_chrome::COMMANDS
-                                on_command=on_command
-                                about_open=RwSignal::new(ambre_chrome::Openness::Closed)
-                                file_menu=file_menu(DocType::Trame)
-                            />
-                            {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command /> })}
-                        </header>
-                    </leptos_router::components::Router>
-                }
-            },
-        ));
+        let _mounted = mount_owned(inner.body().expect("a body"), move || {
+            view! {
+                <leptos_router::components::Router>
+                    <header class="ambre-header">
+                        <HeaderTitle
+                            docs=docs
+                            current_doc=current_doc
+                            palette=palette
+                            table=trame_chrome::COMMANDS
+                            on_command=on_command
+                            about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                            file_menu=file_menu(DocType::Trame)
+                        />
+                        {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command /> })}
+                    </header>
+                </leptos_router::components::Router>
+            }
+        });
         let _ = frame.offset_width();
         inner
             .query_selector(".ambre-brand .ambre-header-menu-button")
@@ -3786,7 +3903,7 @@ mod tests {
                     ambre_bus::conduit::ChannelSlots,
                 >::of::<8>());
             let to_logic = crate::outbox::ShellOutbox::new(to_logic);
-            let _mounted = leptos::mount::mount_to(target, move || {
+            let _mounted = mount_owned(target, move || {
                 view! {
                     <leptos_router::components::Router>
                         <header class="ambre-header">

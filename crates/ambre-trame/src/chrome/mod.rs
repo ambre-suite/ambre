@@ -63,7 +63,7 @@ pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
 pub use panel::{TramePanelSignals, trame_panel};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
-pub use range_bar::RangeBar;
+pub use range_bar::{RangeBar, quick_entries};
 pub use relay::{TrameIntent, TrameRelay};
 pub use sheet_tabs::{ReorderSheet, SheetTabs};
 pub use sort_dialog::{SortApply, SortDialog, SortDialogState};
