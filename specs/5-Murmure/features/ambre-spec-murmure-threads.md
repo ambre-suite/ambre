@@ -29,6 +29,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-107` | `POST` | The first reply to a message whose `thread` field is absent MUST set it to the thread document. | this spec section 3 | `ambre_murmure::logic::thread_tests::the_link_sets_the_root_thread_field_and_nothing_else` -- the link writes the field, and a second link writes nothing | none | verified |
 | `MURMURE-109` | `POST` | A reply also sent to the channel MUST write a copy in the active segment that names its thread. | this spec section 3 | `ambre_murmure::logic::thread_tests::a_reply_also_sent_to_the_channel_writes_a_copy_naming_its_thread` -- the copy reads the reply's text and its thread; `ambre_logic::channels::tests::a_first_reply_waits_for_the_thread_it_creates` -- the copy leaves under the active segment; `ambre_murmure::logic::thread_tests::a_reply_to_its_thread_alone_needs_no_active_session` -- before the active segment's PeerID lands, a thread-only reply leaves and a copy waits | none | verified |
+| `MURMURE-858` | `POST` | A reply also sent to the channel MUST carry its files in its copy. | this spec section 3; `MURMURE-109`; `features/ambre-spec-murmure-attachments.md`, `MURMURE-857` | `ambre_murmure::logic::attachment_tests::a_reply_and_its_copy_carry_their_files_by_their_address` -- the copy names its thread and holds the reply's files; `ambre_logic::channels::tests::a_reply_carries_its_file_and_its_delete_erases_it` -- the copy the Logic thread writes carries the file; `ambre_murmure::ui::view::tests::a_file_handed_to_the_thread_uploads_and_its_reply_carries_it` -- a reply with the box checked asks the copy with its file | none | verified |
 | `MURMURE-588` | `POST` | A reply one member sends in a thread MUST reach the thread of every other member who opens it. | this spec section 3; `MURMURE-106` | `ambre_belt::murmure::tests::a_thread_reply_reaches_the_other_member` -- in the browser tier, the other member's thread reads the reply with its author; `ambre_logic::channels::tests::a_root_names_its_own_thread_once_the_thread_went_up` -- the root names the thread only after the thread and its reply leave | none | verified |
 | `MURMURE-110` | `FRAME` | Replying MUST NOT change the root message beyond its `thread` field and the link receipt beside it (`MURMURE-732`). | this spec section 3 | `ambre_murmure::logic::thread_tests::the_link_sets_the_root_thread_field_and_nothing_else` -- the delta of the link holds one operation, on that field | none | verified |
 | `MURMURE-484` | `POST` | The first reply to a message of a locked segment MUST record its thread in the amendments of that segment. | this spec section 3; `MURMURE-013` | `ambre_murmure::logic::amending_tests::a_thread_of_a_locked_root_is_recorded_in_its_amendments` -- the reply waits for the amendments, which record the thread; `::another_member_finds_the_thread_of_a_locked_root` -- a second member reads the record and opens the thread; `::a_thread_record_outside_the_rule_is_refused` -- the check refuses a foreign key, a second thread, a bad value and a removal; `::a_fold_carries_the_thread_of_a_locked_root` -- the fold writes the root's field; `ambre_logic::channels::tests::a_reply_to_a_locked_root_waits_for_its_amendments` -- the link leaves under the amendments | none | verified |
@@ -82,7 +83,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** a thread is a document of its channel, sealed like the others (`ZK-001`). The relay
   learns that a document is a thread of the channel, the identifier of its root, and when it
   changes (`ZK-015`, `SRV-162`).
-* **Verification.** 34 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
+* **Verification.** 35 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
   link, the count, the changes on a reply, a locked root and the mentions. The Logic tests hold the
   waits, the race, the watch and the read cursor. The Sync tests hold the signal, the light thread
   and the number a read reaches. The view's host tests hold the read a thread shown sends.
@@ -133,7 +134,8 @@ A seek with no root says so once; replying again seeks anew (`MURMURE-548`).
 
 **A copy follows its reply.** Its identifier is the reply's, the last bit turned. An edit of the
 reply reaches the copy (`MURMURE-538`), and so does a delete (`MURMURE-539`), as an amendment once
-its segment is locked. A copy lies after its root, so a held root leaves it held.
+its segment is locked. A copy lies after its root, so a held root leaves it held. A copy
+carries the files of its reply (`MURMURE-858`).
 
 **A locked root.** No delta may set its `thread` field. The first reply waits for the amendments
 of its segment, and the link records the thread there, under the root's identifier

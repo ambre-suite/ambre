@@ -1364,6 +1364,7 @@ impl<D> Runtime<D> {
             MurmureCommand::Reply {
                 root,
                 draft,
+                attachments,
                 also_in_channel,
                 confirmed: crate::message::Confirmation::Unconfirmed,
                 ..
@@ -1372,7 +1373,7 @@ impl<D> Runtime<D> {
                     root: *root,
                     also_in_channel: *also_in_channel,
                 };
-                (draft, Vec::new(), Some(reply))
+                (draft, attachments.clone(), Some(reply))
             }
             _ => return None,
         };
@@ -1892,12 +1893,10 @@ impl<D> Runtime<D> {
                     tracing::warn!("Logic: delete on {channel_id} before the session; dropped");
                     return;
                 };
-                // The files the message alone carried, read before the
-                // delete takes them off it (`ambre-spec-murmure-attachments.md`).
-                let files = match at {
-                    MessageAt::Segment(segment) => channel.erasable(segment, message, user),
-                    MessageAt::Thread(_) => Vec::new(),
-                };
+                // The files the message or the reply alone carried, read
+                // before the delete takes them off it (`MURMURE-240`,
+                // `MURMURE-859`).
+                let files = channel.erasable(at, message, user);
                 let meta = channel.meta_id().document_id();
                 let deleted = channel.delete(at, message, user);
                 if deleted.is_ok() {
@@ -1932,6 +1931,7 @@ impl<D> Runtime<D> {
             MurmureCommand::Reply {
                 root,
                 draft,
+                attachments,
                 also_in_channel,
                 now,
                 ..
@@ -1947,7 +1947,14 @@ impl<D> Runtime<D> {
                     tracing::warn!("Logic: reply on {channel_id} before the session; dropped");
                     return;
                 };
-                match channel.reply(root, &draft, author, now, also_in_channel) {
+                match channel.reply_attached(
+                    root,
+                    &draft,
+                    &attachments,
+                    author,
+                    now,
+                    also_in_channel,
+                ) {
                     Ok(replied) => self.send_reply(channel_id, replied, now),
                     Err(error) => {
                         tracing::warn!("Logic: reply on channel {channel_id} refused: {error}");

@@ -56,15 +56,33 @@ A deleted message takes its files with it, so the erasure a delete promises cove
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-240` | `POST` | Deleting a message MUST ask the relay to erase every attachment no other live message of its author carries. | this spec section 3; `SRV-139` | `ambre_murmure::logic::attachment_tests::a_delete_names_the_files_no_other_own_message_carries` -- each file once, none another own message keeps; `ambre_logic::channels::tests::a_delete_erases_its_file_and_retries_on_the_next_connection` -- the delete sends the erase; `ambre_murmure::logic::attachment_tests::a_message_of_another_author_names_no_file_to_erase` -- another author's message names no file | none | verified |
+| `MURMURE-859` | `POST` | Deleting a reply MUST ask the relay to erase every attachment no other live message or reply of its author carries. | this spec section 3, a file on a reply; `MURMURE-240`; `MURMURE-539` | `ambre_murmure::logic::attachment_tests::a_delete_of_a_reply_names_the_files_no_other_own_message_carries` -- a reply and its copy keep a file until the last of the two goes, a reply keeps the file of a message, and another author's ask names nothing; `ambre_logic::channels::tests::a_reply_carries_its_file_and_its_delete_erases_it` -- the delete of a reply sent to the channel too asks one erase, under the channel's meta | none | verified |
 | `MURMURE-577` | `POST` | Deleting a message MUST ask the relay to erase the image of its preview. | this spec section 3; `SRV-139` | not built | unbuilt -- lands with the `Link previews` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `MURMURE-241` | `FAIL` | Given an erase the relay did not complete, the client MUST keep it queued and retry until it completes or the user logs out. | this spec section 3; `MURMURE-638` | `ambre_logic::channels::tests::a_delete_erases_its_file_and_retries_on_the_next_connection` -- a failed erase is asked again on the next connection | none | verified |
 | `MURMURE-242` | `FRAME` | Deleting a message MUST NOT erase a file another member uploaded. | this spec section 3; `SRV-140` | `ambre_server::routes::tests::handler_tests::an_erase_removes_a_blob_once_its_last_uploader_asks` -- the relay drops only the asker's claim, database tier; `ambre_murmure::logic::attachment_tests::a_delete_names_the_files_no_other_own_message_carries` -- another author's message names nothing | none | verified |
 
+### 1.6 Attach a file to a reply
+
+A reply takes the files of its draft through the path of a message: the same upload and the same
+key.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-857` | `POST` | A reply MUST carry the files of its draft, each uploaded through the shared media flow under the channel's key before the reply is sent. | this spec section 3, a file on a reply; `MURMURE-128`, `MURMURE-132`, `MURMURE-134` | `ambre_murmure::ui::view::tests::a_file_handed_to_the_thread_uploads_and_its_reply_carries_it` -- the thread's region asks the upload in its channel, the reply waits for it, then carries the file; `ambre_murmure::logic::attachment_tests::a_reply_and_its_copy_carry_their_files_by_their_address` -- the reply holds each address, the delta no byte of a file, and a file with no name writes nothing; `ambre_logic::channels::tests::a_reply_carries_its_file_and_its_delete_erases_it` -- the reply the Logic thread writes in its thread carries the file | none | verified |
+| `MURMURE-861` | `FRAME` | Attaching a file to a reply MUST NOT put a byte of it into the thread or into the copy. | this spec section 3, a file on a reply; `MURMURE-134` | `ambre_murmure::logic::attachment_tests::a_reply_and_its_copy_carry_their_files_by_their_address` -- the reply and its copy hold the address, the name, the type and the size alone, and the delta names the address | none | verified |
+
+### 1.7 Show the files of a reply
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-860` | `OBS` | A reply MUST show its files in its thread as a message shows them: each image previewed, each file as a chip. | this spec section 3, a file on a reply; `MURMURE-806` | `ambre_murmure::ui::view::tests::a_reply_shows_its_files_as_a_message_does` -- the thread's region asks the preview of a reply's image once, and paints it; `ambre_murmure::ui::paint::tests::the_files_paint_as_chips_a_click_names` -- a reply and a message paint through one row, which draws a chip per file | none | verified |
+
 * **Budget.** the frame budget of `ambre-spec-budgets.md section 2` bounds the animation, and the
   memory rows of `ambre-spec-budgets.md section 6` bound the decoded frames.
-* **Boundary.** every attachment is sealed (`ZK-001`). Its address is keyed by the document key,
-  as every media address is (`SYNC-050`).
-* **Verification.** 18 `verified`, 1 `unimplemented`: the image of a link preview.
+* **Boundary.** every attachment is sealed (`ZK-001`), a reply's under the key of its channel as
+  a message's is. Its address is keyed by the document key, as every media address is
+  (`SYNC-050`).
+* **Verification.** 22 `verified`, 1 `unimplemented`: the image of a link preview.
 
 ---
 
@@ -88,6 +106,31 @@ section 3`: a media reference, a name, a media type and a size.
 A file is stored under the channel's meta document, so it is sealed under the channel's key.
 
 **A file joins the draft once its upload is answered.** A failed upload adds nothing.
+
+**A file on a reply.** The composer of a thread takes files through its attach, for its own draft
+(`MURMURE-856`). Each file uploads under the channel's meta document, as a message's does, so the
+relay learns no more than it learns of a message (`MURMURE-857`). The reply holds the files by
+their addresses, and a copy to the channel holds the same ones (`MURMURE-858`, `MURMURE-861`).
+
+A reply draws its files through the row of a message (`MURMURE-860`). Its delete erases each file
+that no other live message or reply of its author carries (`MURMURE-859`). So a reply and its copy
+keep a file until both go.
+
+```rust
+pub enum MurmureCommand {
+    Reply {
+        root: Id<Message>,
+        draft: MessageDraft,
+        attachments: Vec<Attachment>, // uploaded under the channel's `meta` (`MURMURE-857`)
+        also_in_channel: ReplyEcho,
+        now: Instant<Authored>,
+        confirmed: Confirmation,
+    },
+    /* the other variants */
+}
+```
+
+The command crosses from the view to the Logic thread by move, so no encoding changes (`BUS-001`).
 
 **A click on a file** saves it. Only a raster image opens in a tab, since a tab runs in the
 client's origin (section 5).
@@ -145,7 +188,7 @@ carries stays until that copy goes too.
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **The erase queue lives in memory.** A reload before the retry leaves the blob.
-* **No paste, and no drop on a thread.**
+* **No paste, and no drop on a thread's canvas.** A thread takes a file through its attach alone.
 * **A send during an upload does not leave**, and the draft stays. The user presses Enter again once the file
   lands.
 * **A failed upload gives two toasts**, the generic one and the one naming the file.

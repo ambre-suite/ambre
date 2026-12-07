@@ -515,9 +515,10 @@ pub struct MurmureRelay {
     /// The emoji the picker picked for a composer, until its region takes
     /// it (`MURMURE-139`).
     picked_emoji: RwSignal<Option<(Region, ambre_bus::Emoji)>>,
-    /// The files dropped on the channel's canvas, until its region takes
-    /// them to upload (`MURMURE-132`).
-    dropped_files: RwSignal<Vec<PickedFile>>,
+    /// The files dropped on the channel's canvas or picked by an attach, each
+    /// for the region whose composer takes it. Each waits until that region
+    /// takes it to upload (`MURMURE-132`, `MURMURE-856`).
+    dropped_files: RwSignal<Vec<(Region, PickedFile)>>,
     /// The groups of the sidebar the user folded (`MURMURE-720`).
     pub folds: RwSignal<Folds>,
     /// The live calls the page knows, by channel, which the sidebar marks (`MURMURE-689`).
@@ -730,15 +731,24 @@ impl MurmureRelay {
         }
     }
 
-    /// The page read `file`, dropped on the channel's canvas.
-    pub fn drop_file(&self, file: PickedFile) {
-        self.dropped_files.update(|files| files.push(file));
+    /// The page read `file`, dropped on the channel's canvas or picked by the
+    /// attach of the composer of `region`.
+    pub fn drop_file(&self, region: Region, file: PickedFile) {
+        self.dropped_files
+            .update(|files| files.push((region, file)));
     }
 
-    /// The files dropped since the last call, taken once.
-    pub fn take_files(&self) -> Vec<PickedFile> {
+    /// The files handed to `region` since the last call, taken once. The
+    /// files of the other region wait for it (`MURMURE-856`).
+    pub fn take_files(&self, region: Region) -> Vec<PickedFile> {
         self.dropped_files
-            .try_update_untracked(std::mem::take)
+            .try_update_untracked(|files| {
+                let (taken, kept) = std::mem::take(files)
+                    .into_iter()
+                    .partition::<Vec<_>, _>(|(of, _)| *of == region);
+                *files = kept;
+                taken.into_iter().map(|(_, file)| file).collect()
+            })
             .unwrap_or_default()
     }
 

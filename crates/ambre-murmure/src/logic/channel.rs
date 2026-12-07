@@ -1542,20 +1542,25 @@ impl ChannelState {
         self.changed_at(at, delta)
     }
 
-    /// The files a delete of `message` should erase (`MURMURE-240`). Each it
+    /// The files a delete of `message` at `at` should erase (`MURMURE-240`).
+    /// A reply names its files as a message does (`MURMURE-859`). Each file it
     /// carries is named once, less any another live message of `author` in a
-    /// held segment still carries. One file attached twice then stays
-    /// until its last message goes.
+    /// held segment or a held thread still carries. One file attached twice,
+    /// or a reply and its copy, then stays until its last message goes.
     ///
     /// Read before the delete, which empties the list. A file another member
     /// uploaded too keeps their claim on the relay (`MURMURE-242`).
     pub fn erasable(
         &self,
-        segment: Id<Segment>,
+        at: impl Into<MessageAt>,
         message: Id<Message>,
         author: Id<User>,
     ) -> Vec<Validated<ContentHash>> {
-        let Some(target) = self.messages(segment).ok().and_then(|messages| {
+        let held = match at.into() {
+            MessageAt::Segment(segment) => self.messages(segment).ok(),
+            MessageAt::Thread(root) => self.replies_of(root),
+        };
+        let Some(target) = held.and_then(|messages| {
             messages.into_iter().find(|view| {
                 view.id == message && view.author == author && view.deleted == Deletion::Live
             })
@@ -1567,6 +1572,7 @@ impl ChannelState {
             .into_iter()
             .filter_map(|id| self.messages(id).ok())
             .flatten()
+            .chain(self.held_replies())
             .filter(|view| {
                 view.author == author && view.deleted == Deletion::Live && view.id != message
             })

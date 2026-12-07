@@ -2598,7 +2598,8 @@ body {
 }
 
 /* The canvas of the thread, with the controls of its composer over its
-   foot: emoji, mention and send at the right end, past the box. */
+   foot: attach, emoji, mention and send at the right end, past the box
+   (MURMURE-802). */
 .murmure-thread-body {
     position: relative;
     flex: 1;

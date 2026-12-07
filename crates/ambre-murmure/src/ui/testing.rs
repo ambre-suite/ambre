@@ -66,7 +66,7 @@ pub fn channel_of(
         drafts: DraftShelf::default(),
         ask_emoji: Rc::new(|_| {}),
         take_emoji: Rc::new(|_| None),
-        take_files: Rc::new(Vec::new),
+        take_files: Rc::new(|_| Vec::new()),
         take_bar: Rc::new(|_| None),
         channel_name: Rc::new(|_| None),
         save_file: Rc::new(|_, _| {}),

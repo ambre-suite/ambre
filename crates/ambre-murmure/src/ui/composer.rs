@@ -127,12 +127,9 @@ impl Default for FrameMargins {
 const FRAME_ABOVE: Px<View> = SPACE_3;
 
 /// The width of the attach, emoji and mention controls, with their gaps:
-/// the line of who types starts past them.
+/// the line of who types starts past them. A thread's row lays the same three
+/// before its send, so the words of its box end before them (`MURMURE-802`).
 const BAR_CONTROLS: Px<View> = Px::<View>::new(SPACE_14.get() * 3.0 + SPACE_1.get() * 2.0);
-
-/// The width of the emoji and mention controls of a thread, with their gap.
-/// A reply carries no file, so its row lays no attach (`MURMURE-802`).
-const THREAD_CONTROLS: Px<View> = Px::<View>::new(SPACE_14.get() * 2.0 + SPACE_1.get());
 
 /// The width of the send control, which ends the row.
 const SEND_WIDTH: Px<View> = Px::<View>::new(30.0);
@@ -595,6 +592,7 @@ impl Sent {
                     DraftOf::Thread(_, root) => MurmureCommand::Reply {
                         root,
                         draft,
+                        attachments,
                         also_in_channel,
                         now,
                         confirmed: crate::message::Confirmation::Unconfirmed,
@@ -1920,9 +1918,9 @@ impl Composer {
                 &Brush::Solid(palette.header_border),
                 &ambre_draw::Stroke::new(1.5),
             );
-            // The words end before emoji, mention and send.
+            // The words end before attach, emoji, mention and send.
             let label_x = x + BOX_SIZE + SPACE_3;
-            let end = width - margins.side - TEXT_RIGHT - SEND_WIDTH - THREAD_CONTROLS - SPACE_4;
+            let end = width - margins.side - TEXT_RIGHT - SEND_WIDTH - BAR_CONTROLS - SPACE_4;
             let room = (end - label_x).max(Px::<View>::new(1.0));
             // The chord follows the words on a desktop alone (`CHROME-057`,
             // `MURMURE-544`). Where one line holds both only once the words
