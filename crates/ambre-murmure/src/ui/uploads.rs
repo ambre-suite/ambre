@@ -173,8 +173,8 @@ impl std::fmt::Debug for Uploads {
 }
 
 impl Uploads {
-    /// Hold the upload request `id` for a file of the draft `of`. A reply in
-    /// a thread carries no file, so a thread draft refuses it.
+    /// Hold the upload request `id` for a file of the draft `of`, of a
+    /// channel or of a thread (`MURMURE-856`). A blank name refuses it.
     pub fn begin(
         &mut self,
         id: Seq<Request>,
@@ -183,7 +183,7 @@ impl Uploads {
         media_type: MediaType,
         size: Count<Octets>,
     ) -> bool {
-        if matches!(of, DraftOf::Thread(..)) || name.trim().is_empty() {
+        if name.trim().is_empty() {
             return false;
         }
         self.pending.insert(
@@ -430,11 +430,11 @@ mod tests {
     }
 
     #[test]
-    fn a_thread_draft_or_a_blank_name_takes_no_file() {
+    fn a_thread_draft_takes_a_file_and_a_blank_name_takes_none() {
         let mut uploads = Uploads::default();
         let thread = DraftOf::Thread(Id::<Channel>::mint(), Id::<Message>::mint());
-        assert!(!begin(&mut uploads, 1, thread, "a.png"));
+        assert!(begin(&mut uploads, 1, thread, "a.png"));
         assert!(!begin(&mut uploads, 2, channel(), "  "));
-        assert!(uploads.pending.is_empty());
+        assert_eq!(uploads.pending.len(), 1);
     }
 }
