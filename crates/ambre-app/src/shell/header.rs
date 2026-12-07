@@ -73,7 +73,7 @@ pub(crate) fn HomedRows(
 }
 
 /// The chords the mockup shows beside Print, Rename and Keyboard shortcuts.
-/// No keymap answers them yet (`CHROME-372`).
+/// [`listen_to_file_chords`] runs each one as its entry does (`CHROME-372`).
 const PRINT_CHORD: KeyBinding = KeyBinding::primary(KeyChar::P);
 const RENAME_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F2));
 const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
@@ -213,6 +213,63 @@ fn edit_the_name() {
         let _ = field.focus();
         field.select();
     }
+}
+
+/// The entry of the Ambre menu that a chord of the page runs (`CHROME-372`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FileChord {
+    /// `Ctrl+P`: the paged export (`CHROME-369`).
+    Print,
+    /// `F2`: the name in place (`CHROME-370`).
+    Rename,
+    /// `Ctrl+/`: the list of the shortcuts (`CHROME-371`).
+    Shortcuts,
+}
+
+impl FileChord {
+    /// The entry that `chord` runs, or `None` for a chord of no entry.
+    pub(crate) fn of(chord: KeyBinding) -> Option<Self> {
+        [
+            (PRINT_CHORD, Self::Print),
+            (RENAME_CHORD, Self::Rename),
+            (SHORTCUTS_CHORD, Self::Shortcuts),
+        ]
+        .into_iter()
+        .find_map(|(bound, entry)| (bound == chord).then_some(entry))
+    }
+}
+
+/// Runs Print, Rename and Keyboard shortcuts from their chords, as their
+/// entries do, while the menu is closed (`CHROME-372`). The listener sits on
+/// the window, so the content pipe and the keymap of the application read
+/// the key first. A key either of them consumed stays theirs: `F2` on a
+/// Trame grid edits the cell (`CHROME-459`). Print without a paged row runs
+/// nothing, as its entry does (`CHROME-305`), and leaves the key alone.
+pub(crate) fn listen_to_file_chords(
+    menu: &'static FileMenu,
+    on_command: Callback<StaticKey<Commands>>,
+    shortcuts_open: RwSignal<ambre_chrome::Openness>,
+) {
+    let keys = window_event_listener(leptos::ev::keydown, move |ev| {
+        if ev.default_prevented() {
+            return;
+        }
+        let Some(entry) = ambre_chrome::keybinding_from_event(&ev).and_then(FileChord::of) else {
+            return;
+        };
+        match entry {
+            FileChord::Print => {
+                let Some(id) = menu.print() else {
+                    return;
+                };
+                on_command.run(id);
+            }
+            FileChord::Rename => edit_the_name(),
+            FileChord::Shortcuts => shortcuts_open.set(ambre_chrome::Openness::Open),
+        }
+        ev.prevent_default();
+    });
+    on_cleanup(move || keys.remove());
 }
 
 /// The opening of one submenu of the Ambre menu. Two submenus never show at
