@@ -1668,8 +1668,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[data-reach^=\"command:\"] > [role=\"tooltip\"]")
             .unwrap()
             .length(),
-        6,
-        "the text, duplicate, bring to front, lock, unlock and delete each name themselves"
+        5,
+        "duplicate, bring to front, lock, unlock and delete each name themselves: a bar of two elements shows no text entry (CHROME-451)"
     );
     toolbar.remove();
 }
@@ -2671,21 +2671,23 @@ fn mount_toile_panel_full(
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     let model = RwSignal::new(model);
     let scope = RwSignal::new(scope);
-    let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
-        model,
-        scope,
-        on_command,
-        restyle: RwSignal::new(None),
-        place,
-        board,
-        deck,
-        stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
-            ambre_core::Count::new(3),
-            None,
-        ))),
-    });
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    // The panel is built inside the mount, where leptos has started the
+    // executor its effects spawn on, so the test runs alone as well.
     mount_in_container(move || {
+        let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
+            model,
+            scope,
+            on_command,
+            restyle: RwSignal::new(None),
+            place,
+            board,
+            deck,
+            stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
+                ambre_core::Count::new(3),
+                None,
+            ))),
+        });
         view! {
             <ContextPanel
                 prefs=prefs
@@ -3240,16 +3242,25 @@ async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         let menu = item
             .icon()
             .expect("a menu row the panel shares draws an icon");
+        // The panel draws the glyph inside its own groups, so the paths of
+        // the glyph are compared, not the markup around them.
+        let paths = |svg: &str| -> Vec<String> {
+            svg.split("d=\"")
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+                .map(str::to_owned)
+                .collect()
+        };
         assert_eq!(
-            in_panel,
-            menu.data,
+            paths(&in_panel),
+            paths(menu.data),
             "{:?}: the panel and the menu",
             item.command()
         );
         if let Some(in_bar) = glyph(&toolbar, &marker) {
             assert_eq!(
-                in_bar,
-                menu.data,
+                paths(&in_bar),
+                paths(menu.data),
                 "{:?}: the bar and the menu",
                 item.command()
             );
