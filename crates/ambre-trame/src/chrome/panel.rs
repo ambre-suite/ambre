@@ -14,6 +14,7 @@
 // ============================================================================
 
 use crate::message::{DecimalsStep, StylePatch};
+use ambre_chrome::Show;
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{

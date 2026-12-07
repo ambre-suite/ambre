@@ -36,6 +36,7 @@ use crate::{
 };
 use ambre_bus::MentionState;
 use ambre_bus::{Authored, ChannelPlace, Instant, RestCommand, RestEvent};
+use ambre_chrome::Show;
 use ambre_chrome::{
     CommandHandler, FormatBar, FormatControl, KeyRoute, MenuEntry, PaletteEntry, PaletteKey,
     Pressed, ShellAction, ShellRegion, Toasts,

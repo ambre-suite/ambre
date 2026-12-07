@@ -2,6 +2,7 @@
 // Formatting popovers (borders, font, number format, alignment, colour).
 
 use super::*;
+use ambre_chrome::Show;
 use ambre_core::Rgb;
 
 /// The icon and the tooltip of each preset of the grid of borders. The grid

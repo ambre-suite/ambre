@@ -8,6 +8,7 @@
 // Murmure.
 // ============================================================================
 
+use ambre_chrome::Show;
 use ambre_chrome::{ControlSize, IconButton, IconLook};
 use ambre_murmure::Region;
 use ambre_murmure::chrome::MurmureRelay;

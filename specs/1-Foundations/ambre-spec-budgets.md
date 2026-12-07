@@ -496,6 +496,33 @@
 | **`-Z merge-functions=trampolines`** | It grew the code of Main by 41 713 bytes: each folded copy keeps a thunk of its own. `ARCH-033` refuses a `-Z` flag in a rustflags list too |
 | **`-Z merge-functions=aliases`** | It wrote the same bytes: the build already merges functions this way |
 | **An `into_any` at each section of the panels** | `twiggy` shows the kit already builds one instance per value type, about 0.5 KB each. The estimate of 30 KB to 50 KB stays short of the 100 KB of the Story |
+| **A shared box for each reactive closure of `view!`, alone** | The vendored macro wrapped each closure child in one boxed type. Main lost 5 645 bytes of code: each closure returns a view type of its own, so the boxes share no render code |
+
+* **The cuts of the Win back room in Main Story (`ambre-roadmap.md`).** Each figure is
+  `just size` on the session container. The base is the branch base `adc4bd8`, where Main
+  read 20 639 bytes over its ceiling of 11 250 000.
+
+| Build | Main raw | Main brotli | Sync raw | Cut |
+|---|---|---|---|---|
+| `adc4bd8` | 11 270 639 | 3 029 193 | 1 350 471 | -- |
+| the shared `Show` | 11 144 567 | 3 020 563 | 1 350 471 | -126 072 raw |
+
+* **The shared `Show`.** The `Show` of leptos is generic over its condition and its content.
+  So each of its 54 call sites compiled its own build, mount and drop code, about 2.5 KB each.
+  The `Show` of `ambre-chrome` takes the condition as a `Callback` and the content as
+  `ChildrenFn`. Main then holds one copy of its render code. Each file that shows a view under a
+  condition imports it by name, with the props of the leptos one.
+* **Where the bytes of the shared `Show` came from.** The table below is `twiggy top` on builds
+  that keep the name section, before the bindings. The code lost 137 204 bytes in all.
+
+| Crate | Change | Why |
+|---|---|---|
+| `leptos` | -140 862 | The render closure of each `Show`, and the typed children of each call site |
+| `tachys`, `reactive_graph`, `core` | -116 343 | The render, mount and drop code of each `Show` type, and its memo |
+| `.rodata` | -4 096 | The type names and the vtables of the views that left |
+| `alloc` | +70 200 | The shared box of the content of each call site |
+| `tachys`, erased views | +50 999 | The erased view of the content of each call site |
+| the rest | +2 898 | The application crates |
 
 * **A budget or the Main ceiling rises only through a story of its own (`ARCH-095`).** The ceiling
   of Main rose twice in a row, to 2.73 MB and then 2.74 MB, each time inside the merge of a feature
