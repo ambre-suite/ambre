@@ -1040,6 +1040,10 @@ ambre-core | src/font.rs | crate::font | FontFamily::Other.0 | field | String	ne
 ambre-core | src/font.rs | crate::font | FontFamily::from_label(label) | param | &str	generic	the codec of an enum that carries data: a font family name as the store or the picker writes it; any name reads, an unknown one as Other
 ambre-core | src/font.rs | crate::font | FontFamily::label() | ret | &str	generic	the codec of an enum that carries data: the font family name the store writes and the renderer resolves to a face
 ambre-core | src/font.rs | crate::font | FontFamily::picker_label() | ret | Option<&'static str>	free-text	label shown in the font picker
+ambre-core | src/font.rs | crate::font | FontFamily::shown_label() | ret | String	free-text	label shown in the font control: the family, then the face that draws it
+ambre-core | src/font.rs | crate::font | MetricFace::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
+ambre-core | src/font.rs | crate::font | MetricFace::families() | ret | &'static[&'static str]	generic	the codec of a fieldless enum: the family names a document writes for the face
+ambre-core | src/font.rs | crate::font | MetricFace::for_label(label) | param | &str	generic	the codec of a fieldless enum: a family name as a document writes it, read without ASCII case
 ambre-core | src/font.rs | crate::font | <FontPoints as Refuses>::Raw | assoc | f32	generic	the refused value the error echoes
 ambre-core | src/id.rs | crate::id | <E as Entity>::Repr | assoc | Uuid	newtype-inner	the value an Id of a UUID entity holds, given once for every UuidEntity marker
 ambre-core | src/id.rs | crate::id | <Connector as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
@@ -1257,11 +1261,11 @@ ambre-draw | src/kinetic.rs | crate::kinetic | WHEEL_BLEND | const | f32	math	a 
 ambre-draw | src/lib.rs | crate | ImageKey.0 | field | u64	newtype-inner	ImageKey inner
 ambre-draw | src/lib.rs | crate | ImageKey::get() | ret | u64	newtype-inner	the ImageKey newtype unwrapped, for a caller outside its module
 ambre-draw | src/lib.rs | crate | ImageKey::new(value) | param | u64	newtype-inner	the constructor of the ImageKey newtype
-ambre-draw | src/text.rs | crate::text | BundledFamily::face_name() | ret | &'static str	newtype-inner	the enum's own family name, the one the shaper's font database matches a face by
-ambre-draw | src/text.rs | crate::text | LazyFont::face_name() | ret | &'static str	newtype-inner	the enum's own family name, the one the shaper's font database matches a face by
+ambre-draw | src/text.rs | crate::text | BundledFamily::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
+ambre-draw | src/text.rs | crate::text | LazyFont::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
 ambre-draw | src/text.rs | crate::text | LazyFont::for_char(c) | param | char	generic	generic parser/reader/formatter over text
-ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u8	generic	the four bits that name a lazy script, the mask every set of them lies in
-ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u8	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
+ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u16	generic	the eleven bits that name a lazy face, the mask every set of them lies in
+ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u16	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
 ambre-draw | src/text.rs | crate::text | LazyScripts::of_text(text) | param | &str	generic	generic parser/reader/formatter over text
 ambre-draw | src/shaping.rs | crate::shaping | TextBuilder.text | field | &'a str	free-text	the text a layout is built from, the user's words with no rule, which parley's build takes as a str
 ambre-draw | src/shaping.rs | crate::shaping | emoji_sequences(text) | param | &str	free-text	the text a layout is built from, the user's words with no rule, scanned for emoji sequences
@@ -3147,8 +3151,8 @@ ambre-commands | src/keybinding.rs | crate::keybinding | FunctionKey::from_dom_n
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar.0 | field | char	newtype-inner	the inside of the character of a key, lowercased for an ASCII letter
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar::get() | ret | char	newtype-inner	the one way out of the character of a key, to a label or a menu initial
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar::new(c) | param | char	newtype-inner	the constructor of the character of a key; it lowercases an ASCII letter
-ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::ALL | const | u8	generic	the three bits that name a modifier, the mask every modifier set lies in
-ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::Repr | assoc | u8	newtype-inner	the integer a modifier set holds its three bits in, the inside of Flags
+ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::ALL | const | u16	generic	the three bits that name a modifier, the mask every modifier set lies in
+ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::Repr | assoc | u16	newtype-inner	the integer a modifier set holds its three bits in, the inside of Flags
 ambre-trame | src/message/text.rs | crate::message::text | <CellText<F> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-trame | src/message/text.rs | crate::message::text | CellText.text | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::as_str() | ret | &str	newtype-inner	CellText newtype, its text
