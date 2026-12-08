@@ -366,6 +366,20 @@ pub fn ContextPanel(
     });
     on_cleanup(move || shows.remove());
 
+    // On a phone the open sheet takes the place of the keyboard
+    // (`CHROME-212`). Every path that opens it passes here, so no opener
+    // has to close the keyboard on its own.
+    if let Some(sheet) = sheet {
+        Effect::new(move |_| {
+            if sheet.get() == PhoneSheet::Closed {
+                return;
+            }
+            if let Some(panel) = panel_ref.get_untracked() {
+                crate::phone::hide_keyboard_beside(&panel);
+            }
+        });
+    }
+
     // A drag of the inner edge sets the width (`CHROME-197`).
     let dragging = StoredValue::new(None::<i32>);
     let on_edge_down = move |ev: web_sys::PointerEvent| {

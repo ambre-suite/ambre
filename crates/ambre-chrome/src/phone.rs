@@ -63,6 +63,38 @@ pub(crate) fn panel_scrim(sheet: RwSignal<PhoneSheet>) -> impl IntoView {
     )
 }
 
+/// The media query under which the shell stylesheet lays out the phone
+/// surfaces.
+const PHONE_QUERY: &str = "(max-width: 599px)";
+
+/// Take the focus off the element that holds it outside `panel`, when the
+/// window of `panel` is a phone. An editable element that holds the focus
+/// keeps the system keyboard up, so the blur hides the keyboard and the sheet
+/// takes its place (`CHROME-212`). A wider window keeps its focus: its panel
+/// docks beside the content and covers no keyboard.
+pub(crate) fn hide_keyboard_beside(panel: &web_sys::Element) {
+    use wasm_bindgen::JsCast;
+    let Some(document) = panel.owner_document() else {
+        return;
+    };
+    let phone = document
+        .default_view()
+        .and_then(|w| w.match_media(PHONE_QUERY).ok().flatten())
+        .is_some_and(|query| query.matches());
+    if !phone {
+        return;
+    }
+    let Some(focused) = document.active_element() else {
+        return;
+    };
+    if panel.contains(Some(&focused)) {
+        return;
+    }
+    if let Ok(focused) = focused.dyn_into::<web_sys::HtmlElement>() {
+        let _ = focused.blur();
+    }
+}
+
 /// The grab bar of the sheet of the context panel, which a phone alone shows.
 pub(crate) fn panel_grab() -> impl IntoView {
     grab(None)
