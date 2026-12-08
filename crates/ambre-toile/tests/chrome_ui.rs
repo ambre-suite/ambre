@@ -1043,8 +1043,8 @@ fn select_and_hand_draw_the_outlined_glyphs() {
     let glyph = |id| {
         ambre_chrome::commands::find(ambre_toile::ui::commands::COMMANDS, id).and_then(icon_of)
     };
-    assert_eq!(glyph(TOOL_SELECT), Some(icondata::MdiCursorDefaultOutline));
-    assert_eq!(glyph(TOOL_HAND), Some(icondata::MdiHandBackRightOutline));
+    assert_eq!(glyph(TOOL_SELECT), Some(icondata::LuMousePointer2));
+    assert_eq!(glyph(TOOL_HAND), Some(icondata::LuHand));
 }
 
 /// `CHROME-152`: the board's creation bar holds every command its table

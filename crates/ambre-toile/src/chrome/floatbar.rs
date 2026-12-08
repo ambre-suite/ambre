@@ -137,7 +137,7 @@ pub fn SelectionToolbar(
                             <span data-reach=Reach::Property(panel::FILL).marker()>
                                 <ColorPopover
                                     title=property_title(panel::FILL)
-                                    icon=icondata::MdiFormatColorFill
+                                    icon=icondata::LuPaintBucket
                                     current=fill
                                     default=Signal::derive(|| Rgba::from_bits(0xffff_ffff))
                                     reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
@@ -148,7 +148,7 @@ pub fn SelectionToolbar(
                             <span data-reach=Reach::Property(panel::STROKE).marker()>
                                 <ColorPopover
                                     title=property_title(panel::STROKE)
-                                    icon=icondata::MdiPencilOutline
+                                    icon=icondata::LuPenLine
                                     current=stroke
                                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
                                     reset_label=ambre_commands::tr!("No stroke", "Aucun contour")
@@ -190,9 +190,9 @@ fn quick_entry(reach: Reach) -> Option<ambre_chrome::QuickEntry> {
             reach,
             title: panel::property(id).title,
             icon: Some(if id == panel::STROKE {
-                icondata::MdiPencilOutline
+                icondata::LuPenLine
             } else {
-                icondata::MdiFormatColorFill
+                icondata::LuPaintBucket
             }),
         }),
     }

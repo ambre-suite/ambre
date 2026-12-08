@@ -124,7 +124,7 @@ pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>>
                             reach,
                             title: p.title,
                             icon: Some(if id == crate::ui::panel::FILL {
-                                icondata::BiColorFillSolid
+                                icondata::LuPaintBucket
                             } else {
                                 icondata::LuPercent
                             }),

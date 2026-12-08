@@ -165,7 +165,7 @@ pub(super) fn fill(
         <span class="ambre-kit-control" data-reach=reach(panel::FILL)>
             <ColorPopover
                 title=label(panel::FILL)
-                icon=icondata::BiColorFillSolid
+                icon=icondata::LuPaintBucket
                 current=style.bg
                 default=Signal::derive(move || theme_bg_default(theme.get()))
                 reset_label=ambre_commands::tr!("No fill (transparent)", "Aucun remplissage (transparent)")
@@ -528,7 +528,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 {toggle(registry::ITALIC, Signal::derive(move || Pressed::from_bool(style.italic.get().as_bool())))}
                 <span class="ambre-kit-control" data-reach=reach(panel::UNDERLINE)>
                     <IconButton
-                        icon=icondata::BsTypeUnderline
+                        icon=icondata::LuUnderline
                         label=title(panel::UNDERLINE)
                         pressed=Some(Signal::derive(move || Pressed::from_bool(style.underline.get().as_bool())))
                         on_press=Callback::new(move |()| on_style.run(StylePatch {
@@ -539,7 +539,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 </span>
                 <span class="ambre-kit-control" data-reach=reach(panel::STRIKETHROUGH)>
                     <IconButton
-                        icon=icondata::BsTypeStrikethrough
+                        icon=icondata::LuStrikethrough
                         label=title(panel::STRIKETHROUGH)
                         pressed=Some(Signal::derive(move || Pressed::from_bool(style.strikethrough.get().as_bool())))
                         on_press=Callback::new(move |()| on_style.run(StylePatch {
@@ -551,7 +551,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 <span class="ambre-kit-control" data-reach=reach(panel::TEXT_COLOUR)>
                     <ColorPopover
                         title=label(panel::TEXT_COLOUR)
-                        icon=icondata::BiFontColorRegular
+                        icon=icondata::LuBaseline
                         current=style.fg
                         default=Signal::derive(move || theme_fg_default(theme.get()))
                         reset_label=ambre_commands::tr!("Automatic", "Automatique")
@@ -567,7 +567,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 {property(panel::FILL).map(|fill_property| view! {
                 <ColourField
                     property=fill_property
-                    icon=icondata::BiColorFillSolid
+                    icon=icondata::LuPaintBucket
                     value=Signal::derive(move || Reading::Uniform(style.bg.get()))
                     default=Signal::derive(move || theme_bg_default(theme.get()))
                     reset_label=ambre_commands::tr!("No fill (transparent)", "Aucun remplissage (transparent)")
@@ -663,31 +663,31 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     k if k == panel::SHEET => PanelSection::new(
                         k,
                         ambre_commands::tr!("Sheet", "Feuille"),
-                        icondata::MdiTableLarge,
+                        icondata::LuTable,
                         sheet_section,
                     ),
                     k if k == panel::NUMBER => PanelSection::new(
                         k,
                         ambre_commands::tr!("Number", "Nombre"),
-                        icondata::MdiFormatPaint,
+                        icondata::LuPercent,
                         number_section,
                     ),
                     k if k == panel::CELL => PanelSection::new(
                         k,
                         ambre_commands::tr!("Cell", "Cellule"),
-                        icondata::MdiFormatPaint,
+                        icondata::LuPaintBucket,
                         cell_section,
                     ),
                     k if k == panel::ROWS_COLS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Rows and columns", "Lignes et colonnes"),
-                        icondata::MdiTableRowPlusAfter,
+                        icondata::LuBetweenHorizontalEnd,
                         rows_cols,
                     ),
                     k if k == panel::SORT_FILTER => PanelSection::new(
                         k,
                         ambre_commands::tr!("Sort and filter", "Trier et filtrer"),
-                        icondata::MdiFilterOutline,
+                        icondata::LuFunnel,
                         sort_filter,
                     ),
                     k if k == panel::PRINT => PanelSection::new(

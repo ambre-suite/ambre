@@ -204,7 +204,7 @@ pub fn FindReplace(
                     <div class="ambre-find-title">
                         <span class="ambre-find-heading">"Find & Replace"</span>
                         <button class="ambre-find-close" aria-label="Close" on:click=move |_| close()>
-                            <Icon icon=icondata::AiCloseOutlined />
+                            <Icon icon=icondata::LuX />
                         </button>
                     </div>
                     <div class="ambre-find-row">
@@ -220,8 +220,8 @@ pub fn FindReplace(
                             on:click=move |_| toggle_mode()
                         >
                             <Icon icon=move || match replace_row {
-                                ambre_chrome::Openness::Open => icondata::AiDownOutlined,
-                                ambre_chrome::Openness::Closed => icondata::AiRightOutlined,
+                                ambre_chrome::Openness::Open => icondata::LuChevronDown,
+                                ambre_chrome::Openness::Closed => icondata::LuChevronRight,
                             } />
                         </button>
                         <input
@@ -251,7 +251,7 @@ pub fn FindReplace(
                             {move || result.get().map(FindPosition::label).unwrap_or_default()}
                         </span>
                         <button class="ambre-find-next" aria-label="Find next" on:click=move |_| run_find()>
-                            <Icon icon=icondata::AiArrowDownOutlined />
+                            <Icon icon=icondata::LuArrowDown />
                         </button>
                     </div>
 

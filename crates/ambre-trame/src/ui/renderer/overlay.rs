@@ -69,10 +69,10 @@ pub(crate) fn draw_insert_badge<S: DrawSurface>(
 }
 
 /// The Material Design `MdiFilter` funnel path (`viewBox 0 0 24 24`), the exact
-/// `d` of `icondata::MdiFilter` used by the DOM chrome (`chrome/commands.rs`).
+/// `d` of `icondata::MdiFilter`. The canvas fills this silhouette; the DOM chrome
+/// strokes the Lucide funnel of the mockup.
 /// Embedded as a const because `icondata` is a wasm-only dependency, whereas the
-/// renderer also compiles on the host for tests. This keeps the canvas glyph and
-/// the DOM icon a single, identical silhouette.
+/// renderer also compiles on the host for tests.
 const MDI_FILTER_PATH: &str = "M14,12V19.88C14.04,20.18 13.94,20.5 13.71,20.71C13.32,21.1 12.69,21.1 12.3,20.71L10.29,18.7C10.06,18.47 9.96,18.16 10,17.87V12H9.97L4.21,4.62C3.87,4.19 3.95,3.56 4.38,3.22C4.57,3.08 4.78,3 5,3V3H19V3C19.22,3 19.43,3.08 19.62,3.22C20.05,3.56 20.13,4.19 19.79,4.62L14.03,12H14Z";
 
 /// The `MdiFilter` outline, flattened to polylines and normalized into the unit box
@@ -157,7 +157,7 @@ pub(crate) fn fill_unit_polygon<S: DrawSurface>(
 }
 
 /// Paint the `MdiFilter` funnel glyph (filled) inside the box `(bx, by, w, h)`:
-/// the "filter active" cue (`trame-shared-filter`). A faithful reproduction of the DOM
+/// the "filter active" cue (`trame-shared-filter`). A faithful reproduction of
 /// `icondata::MdiFilter`, fitted aspect-preserving into a centred square so the
 /// proportions hold regardless of the box aspect.
 pub(crate) fn draw_funnel<S: DrawSurface>(s: &mut S, bounds: Rect, c: Color) {

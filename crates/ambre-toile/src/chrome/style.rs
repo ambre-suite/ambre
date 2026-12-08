@@ -282,7 +282,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                             on:mousedown=|ev| ev.prevent_default()
                             on:click=move |_| deck.intent.set(Some(DeckIntent::Select(id.clone())))
                         >
-                            <leptos_icons::Icon icon=icondata::MdiSquareRoundedOutline />
+                            <leptos_icons::Icon icon=icondata::LuSquare />
                             <span>{name}</span>
                             <span class="ambre-kit-count">{items}</span>
                         </button>
@@ -394,7 +394,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             <Field label=ambre_commands::tr!("Colour", "Couleur")>
                 <ColourField
                     property=prop(panel::TEXT_COLOUR)
-                    icon=icondata::MdiFormatColorText
+                    icon=icondata::LuBaseline
                     value=colour(|s| s.text_color, |m| m.text_color)
                     default=Signal::derive(|| Rgba::from_bits(0x1a1a_1aff))
                     reset_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
@@ -402,13 +402,13 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 />
             </Field>
             <Field label=ambre_commands::tr!("Style", "Style")>
-                {toggle(panel::BOLD, icondata::BsTypeBold, |s| s.font.weight.is_bold(), |m| m.bold,
+                {toggle(panel::BOLD, icondata::LuBold, |s| s.font.weight.is_bold(), |m| m.bold,
                     |on| StyleEdit::Bold(ambre_core::Weight::from_bool(on)))}
-                {toggle(panel::ITALIC, icondata::BsTypeItalic, |s| s.font.italic.as_bool(), |m| m.italic,
+                {toggle(panel::ITALIC, icondata::LuItalic, |s| s.font.italic.as_bool(), |m| m.italic,
                     |on| StyleEdit::Italic(ambre_core::Slant::from_bool(on)))}
-                {toggle(panel::UNDERLINE, icondata::BsTypeUnderline, |s| s.font.underline.as_bool(), |m| m.underline,
+                {toggle(panel::UNDERLINE, icondata::LuUnderline, |s| s.font.underline.as_bool(), |m| m.underline,
                     |on| StyleEdit::Underline(ambre_core::Underline::from_bool(on)))}
-                {toggle(panel::STRIKETHROUGH, icondata::BsTypeStrikethrough, |s| s.font.strikethrough.as_bool(), |m| m.strikethrough,
+                {toggle(panel::STRIKETHROUGH, icondata::LuStrikethrough, |s| s.font.strikethrough.as_bool(), |m| m.strikethrough,
                     |on| StyleEdit::Strikethrough(ambre_core::Strikethrough::from_bool(on)))}
             </Field>
             // The Text entry of the context bar has its home here, for one
@@ -485,19 +485,19 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     k if k == panel::BOARD => PanelSection::new(
                         k,
                         ambre_commands::tr!("Board", "Tableau"),
-                        icondata::MdiViewDashboardOutline,
+                        icondata::LuLayoutDashboard,
                         board,
                     ),
                     k if k == panel::FRAMES => PanelSection::new(
                         k,
                         ambre_commands::tr!("Frames", "Cadres"),
-                        icondata::MdiImageFrame,
+                        icondata::LuFrame,
                         frames,
                     ),
                     k if k == panel::POSITION => PanelSection::new(
                         k,
                         ambre_commands::tr!("Position", "Position"),
-                        icondata::MdiArrowAll,
+                        icondata::LuMove,
                         position,
                     )
                     // A seldom edited group starts folded (`CHROME-429`).
@@ -505,32 +505,32 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     k if k == panel::SHAPE => PanelSection::new(
                         k,
                         ambre_commands::tr!("Appearance", "Apparence"),
-                        icondata::MdiShapeOutline,
+                        icondata::LuShapes,
                         shape,
                     ),
                     k if k == panel::TEXT => PanelSection::new(
                         k,
                         ambre_commands::tr!("Text", "Texte"),
-                        icondata::MdiFormatText,
+                        icondata::LuType,
                         text,
                     ),
                     k if k == panel::ARRANGE => PanelSection::new(
                         k,
                         ambre_commands::tr!("Arrange", "Disposer"),
-                        icondata::MdiArrangeBringToFront,
+                        icondata::LuBringToFront,
                         arrange,
                     )
                     .folded_first(),
                     k if k == panel::ALIGN => PanelSection::new(
                         k,
                         ambre_commands::tr!("Align", "Aligner"),
-                        icondata::MdiAlignHorizontalLeft,
+                        icondata::LuAlignStartVertical,
                         align,
                     ),
                     k if k == panel::CONNECTOR => PanelSection::new(
                         k,
                         ambre_commands::tr!("Connector", "Connecteur"),
-                        icondata::MdiVectorLine,
+                        icondata::LuSpline,
                         connector,
                     ),
                     _ => return None,
@@ -665,9 +665,9 @@ fn grid_select(
 
 /// The preview of a grid of dots, on the button of the grid list and on its
 /// row (`CHROME-434`).
-const GRID_DOTS: icondata::Icon = icondata::MdiDotsGrid;
+const GRID_DOTS: icondata::Icon = icondata::LuGrip;
 /// The preview of no grid: the bare ground.
-const GRID_NONE: icondata::Icon = icondata::MdiSquareOutline;
+const GRID_NONE: icondata::Icon = icondata::LuSquare;
 
 /// The snap of the board, as On or Off; a pick writes it (`CHROME-334`,
 /// `TOILE-UI-429`).
@@ -764,7 +764,7 @@ fn stroke_fields(
                 </span>
                 <ColourField
                     property=prop(panel::STROKE)
-                    icon=icondata::MdiBorderColor
+                    icon=icondata::LuPenLine
                     value=stroke
                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
                     reset_label=ambre_commands::tr!("No stroke", "Aucun contour")

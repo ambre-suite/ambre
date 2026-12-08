@@ -155,7 +155,7 @@ fn zoom_chip(
                 on:click=move |_| show.update(|v| *v = v.toggled())
             >
                 <span>{move || percent(zoom.get())}</span>
-                <leptos_icons::Icon icon=icondata::MdiChevronDown />
+                <leptos_icons::Icon icon=icondata::LuChevronDown />
             </button>
             <Show when=move || show.get() == crate::Openness::Open fallback=|| ()>
                 <ul

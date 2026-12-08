@@ -216,7 +216,7 @@ pub(crate) fn BorderColour(style: StyleState) -> impl IntoView {
     view! {
         <ColorPopover
             title=ambre_commands::tr!("Border colour", "Couleur de bordure")
-            icon=icondata::MdiBorderColor
+            icon=icondata::LuPaintBucket
             current=style.border_color
             default=Signal::derive(|| Rgb::from_bits(0x60_6060))
             reset_label=ambre_commands::tr!("Automatic", "Automatique")
@@ -329,7 +329,7 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
                                             when=move || style.border_line.get() == bs
                                             fallback=|| ()
                                         >
-                                            <Icon icon=icondata::BsCheck />
+                                            <Icon icon=icondata::LuCheck />
                                         </Show>
                                     </span>
                                     <span class=format!("line-preview {}", bs.css_word())></span>
@@ -490,17 +490,17 @@ pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &
 pub(crate) const H_ALIGNS: &[(HAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
     (
         HAlign::Left,
-        icondata::BiAlignLeftRegular,
+        icondata::LuAlignLeft,
         ambre_commands::words!("Align left", "Aligner \u{e0} gauche"),
     ),
     (
         HAlign::Center,
-        icondata::BiAlignMiddleRegular,
+        icondata::LuAlignCenter,
         ambre_commands::words!("Align center", "Centrer"),
     ),
     (
         HAlign::Right,
-        icondata::BiAlignRightRegular,
+        icondata::LuAlignRight,
         ambre_commands::words!("Align right", "Aligner \u{e0} droite"),
     ),
 ];
@@ -510,17 +510,17 @@ pub(crate) const H_ALIGNS: &[(HAlign, icondata::Icon, ambre_commands::TitleWords
 pub(crate) const V_ALIGNS: &[(VAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
     (
         VAlign::Top,
-        icondata::AiVerticalAlignTopOutlined,
+        icondata::LuArrowUpToLine,
         ambre_commands::words!("Align top", "Aligner en haut"),
     ),
     (
         VAlign::Middle,
-        icondata::AiVerticalAlignMiddleOutlined,
+        icondata::LuFoldVertical,
         ambre_commands::words!("Align middle", "Centrer verticalement"),
     ),
     (
         VAlign::Bottom,
-        icondata::AiVerticalAlignBottomOutlined,
+        icondata::LuArrowDownToLine,
         ambre_commands::words!("Align bottom", "Aligner en bas"),
     ),
 ];
