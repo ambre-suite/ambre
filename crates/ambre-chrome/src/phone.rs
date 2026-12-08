@@ -90,9 +90,10 @@ pub(crate) fn hide_keyboard_beside(panel: &web_sys::Element) {
     if panel.contains(Some(&focused)) {
         return;
     }
-    if let Ok(focused) = focused.dyn_into::<web_sys::HtmlElement>() {
-        let _ = focused.blur();
-    }
+    // The cast is unchecked: an element of another realm (a frame) fails an
+    // `instanceof` check, and every focusable element, HTML or SVG, has
+    // `blur`.
+    let _ = focused.unchecked_ref::<web_sys::HtmlElement>().blur();
 }
 
 /// The grab bar of the sheet of the context panel, which a phone alone shows.

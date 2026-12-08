@@ -2627,7 +2627,7 @@ fn a_panel_style_patch_keeps_the_selection_and_the_zoom() {
             ..StylePatch::default()
         },
         StylePatch {
-            decimals_step: Some(crate::message::DecimalsStep::MORE),
+            bold: Some(ambre_core::Weight::Bold),
             ..StylePatch::default()
         },
     ];

@@ -621,8 +621,9 @@ fn focused_field(p: &Page) -> web_sys::HtmlElement {
         .inner
         .create_element("textarea")
         .unwrap()
-        .dyn_into()
-        .unwrap();
+        // The frame is another realm: an `instanceof` check against this
+        // window's `HTMLElement` fails, so the cast is unchecked.
+        .unchecked_into();
     p.inner.body().unwrap().append_child(&field).unwrap();
     field.focus().unwrap();
     assert!(holds_focus(p, &field), "the field takes the focus");
