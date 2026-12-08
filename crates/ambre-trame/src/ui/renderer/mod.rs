@@ -1097,7 +1097,8 @@ mod tests {
                 .get(),
             2,
         );
-        // No 2px active-cell border in a multi-cell selection.
+        // One 2px outline per rectangle (`TRAME-UI-212`), and no active-cell
+        // border beside them in a multi-cell selection.
         assert_eq!(
             surface
                 .count(|op| matches!(
@@ -1105,7 +1106,7 @@ mod tests {
                         if *color == palette.selection && *width == ambre_core::Px::<ambre_core::Surface>::new(2.0)
                 ))
                 .get(),
-            0,
+            2,
         );
     }
 

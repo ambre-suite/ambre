@@ -210,7 +210,8 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
 }
 
 /// The list of the border colour, after the grid of borders (`CHROME-417`).
-/// Its button previews the colour of the pen, which the next preset applies.
+/// Its button shows a dot of the colour of the pen, which the next preset
+/// applies, then an arrow, as the mockup draws it.
 #[component]
 pub(crate) fn BorderColour(style: StyleState) -> impl IntoView {
     view! {
@@ -221,6 +222,7 @@ pub(crate) fn BorderColour(style: StyleState) -> impl IntoView {
             default=Signal::derive(|| Rgb::from_bits(0x60_6060))
             reset_label=ambre_commands::tr!("Automatic", "Automatique")
             on_pick=Callback::new(move |c| style.border_color.set(c))
+            face=ambre_chrome::ColourFace::Dot
         />
     }
 }

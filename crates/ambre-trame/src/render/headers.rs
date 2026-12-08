@@ -96,7 +96,10 @@ pub fn draw_col_headers_on<S: DrawSurface>(
     if text_pass == TextPass::Shapes {
         return;
     }
+    // The head of the active column reads in the accent, as the mockup's
+    // `hd-on` (`TRAME-UI-213`).
     let brush = Brush::Solid(palette.header_text);
+    let active = Brush::Solid(palette.selection);
     let mut col_x = layout.header_width.get();
     for col in layout.shown_cols() {
         if col_x >= w {
@@ -121,7 +124,12 @@ pub fn draw_col_headers_on<S: DrawSurface>(
         if needs_clip {
             surface.push_clip(Rect::new(col_x, top, col_x + cw, top + hh));
         }
-        draw_layout_runs(surface, lyt, &label, Point::new(col_x, top + y_off), &brush);
+        let pen = if Some(col) == active_col {
+            &active
+        } else {
+            &brush
+        };
+        draw_layout_runs(surface, lyt, &label, Point::new(col_x, top + y_off), pen);
         if needs_clip {
             surface.pop_clip();
         }
@@ -238,6 +246,7 @@ pub fn draw_row_headers_on<S: DrawSurface>(
         return;
     }
     let brush = Brush::Solid(palette.header_text);
+    let active = Brush::Solid(palette.selection);
     let max_width = (hw - 8.0) as f32;
     // Clip every row label to the strip. The last visible row is usually
     // partial. Its vertically centred number would otherwise spill below the
@@ -272,7 +281,12 @@ pub fn draw_row_headers_on<S: DrawSurface>(
         if needs_clip {
             surface.push_clip(Rect::new(0.0, row_y, hw, row_y + rh));
         }
-        draw_layout_runs(surface, lyt, &label, Point::new(4.0, row_y + y_off), &brush);
+        let pen = if Some(row) == active_row {
+            &active
+        } else {
+            &brush
+        };
+        draw_layout_runs(surface, lyt, &label, Point::new(4.0, row_y + y_off), pen);
         if needs_clip {
             surface.pop_clip();
         }

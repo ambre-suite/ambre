@@ -482,6 +482,13 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         for name in p.texts(".ambre-quick-entry span") {
             assert!(!name.is_empty(), "{kind:?}: each entry is named");
         }
+        // The entries of Trame read the short names of the mockup's chips.
+        if kind == DocType::Trame {
+            assert_eq!(
+                p.texts(".ambre-quick-entry span"),
+                ["Bold", "Fill", "Format", "Merge cells", "Sort A to Z"]
+            );
+        }
         assert_eq!(
             p.inner
                 .query_selector_all(".ambre-quick-entry svg")

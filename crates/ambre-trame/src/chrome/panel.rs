@@ -495,7 +495,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             })
         };
         let h_place = Signal::derive(move || {
-            let at = style.h_align.get();
+            let at = panel::shown_h_align(style.h_align.get(), style.numeric.get());
             H_ALIGNS
                 .iter()
                 .position(|(a, _, _)| *a == at)
@@ -509,18 +509,22 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 .map(Pos::<ChoiceRow>::from_usize)
         });
         view! {
+            // The family and the size in one field, as the mockup draws
+            // `Noto Sans 11` (`CHROME-481`).
             <Field label=title(panel::FONT)>
-                <span class="ambre-kit-control" data-reach=reach(panel::FONT)>
-                    <FontPopover style=style on_style=on_style />
-                </span>
-                <span class="ambre-kit-control" data-reach=reach(panel::SIZE)>
-                    <FontSizeSelect
-                        current=Signal::derive(move || style.size.get())
-                        on_pick=Callback::new(move |size: Option<FontSize>| {
-                            on_style.run(StylePatch { size: Some(size), ..Default::default() });
-                        })
-                        auto_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
-                    />
+                <span class="ambre-font-field">
+                    <span class="ambre-kit-control" data-reach=reach(panel::FONT)>
+                        <FontPopover style=style on_style=on_style />
+                    </span>
+                    <span class="ambre-kit-control" data-reach=reach(panel::SIZE)>
+                        <FontSizeSelect
+                            current=Signal::derive(move || style.size.get())
+                            on_pick=Callback::new(move |size: Option<FontSize>| {
+                                on_style.run(StylePatch { size: Some(size), ..Default::default() });
+                            })
+                            auto_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
+                        />
+                    </span>
                 </span>
             </Field>
             <Field label=ambre_commands::tr!("Style", "Style")>

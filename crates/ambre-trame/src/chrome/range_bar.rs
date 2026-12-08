@@ -118,16 +118,25 @@ pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>>
                         }
                     })
                 }
+                // A property takes the short name and the glyph the bar
+                // draws, as the mockup's chips read `Fill` and `Format`.
                 Reach::Property(id) => {
                     ambre_chrome::commands::find_property(crate::ui::panel::PROPERTIES, id).map(
-                        |p| ambre_chrome::QuickEntry {
-                            reach,
-                            title: p.title,
-                            icon: Some(if id == crate::ui::panel::FILL {
-                                icondata::LuPaintBucket
-                            } else {
-                                icondata::LuPercent
-                            }),
+                        |_| {
+                            let fill = id == crate::ui::panel::FILL;
+                            ambre_chrome::QuickEntry {
+                                reach,
+                                title: if fill {
+                                    ambre_commands::words!("Fill", "Remplissage")
+                                } else {
+                                    ambre_commands::words!("Format", "Format")
+                                },
+                                icon: Some(if fill {
+                                    icondata::LuPaintBucket
+                                } else {
+                                    icondata::LuPercent
+                                }),
+                            }
                         },
                     )
                 }

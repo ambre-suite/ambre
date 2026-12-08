@@ -194,6 +194,18 @@ fn repaint<C: PickedColour>(current: Option<C>, picked: Pick) -> C {
     C::from_rgba(repaint_rgba(current.map(C::as_rgba), picked))
 }
 
+/// The face of the button of a [`ColorPopover`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ColourFace {
+    /// The icon of the colour, as the style chips of a section draw it. The
+    /// strip of the current colour under it shows outside the panel alone.
+    #[default]
+    Icon,
+    /// A dot of the current colour, then an arrow: a list among visual
+    /// values (`CHROME-399`), as the border colour and the stroke draw it.
+    Dot,
+}
+
 /// A composed colour control. `on_pick` receives `Some(colour)` for a chosen
 /// colour or `None` for the reset entry. A packing with an alpha also gets an
 /// opacity slider (see the module header).
@@ -208,10 +220,11 @@ pub fn ColorPopover<C: PickedColour>(
     default: Signal<C>,
     reset_label: &'static str,
     on_pick: Callback<Option<C>>,
+    #[prop(optional)] face: ColourFace,
 ) -> impl IntoView {
     color_popover(
         title,
-        icon,
+        (icon, face),
         Signal::derive(move || current.get().map(C::as_rgba)),
         Signal::derive(move || default.get().as_rgba()),
         C::ALPHA,
@@ -225,7 +238,7 @@ pub fn ColorPopover<C: PickedColour>(
 /// packing.
 fn color_popover(
     title: String,
-    icon: icondata::Icon,
+    (icon, face): (icondata::Icon, ColourFace),
     current: Signal<Option<Rgba>>,
     default: Signal<Rgba>,
     alpha_edit: AlphaEdit,
@@ -262,15 +275,25 @@ fn color_popover(
                 icon=icon
                 label=title
                 expanded=Some(Signal::from(open))
+                class=match face {
+                    ColourFace::Icon => "ambre-colour-icon",
+                    ColourFace::Dot => "ambre-preview-list ambre-colour-dot",
+                }
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
             >
-                // Thin strip tinted to the current colour (themed default when unset).
+                // Thin strip tinted to the current colour (themed default when
+                // unset). The dot face draws it as a square swatch.
                 <span
                     class="swatch-strip"
                     style:background-color=move || {
                         current.get().unwrap_or(default.get()).to_string()
                     }
                 ></span>
+                {(face == ColourFace::Dot).then(|| view! {
+                    <span class="ambre-preview-arrow" aria-hidden="true">
+                        <leptos_icons::Icon icon=icondata::LuChevronDown />
+                    </span>
+                })}
             </crate::IconButton>
             <Show when=move || open.get() == crate::Openness::Open fallback=|| ()>
                 <div class="ambre-color-popover">
