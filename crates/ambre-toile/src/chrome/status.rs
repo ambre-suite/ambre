@@ -45,7 +45,7 @@ pub fn StatusBar(
     let grid = on_command.map(|on_command| {
         view_toggle(
             crate::ui::menu_bar::GRID,
-            icondata::MdiGrid,
+            icondata::LuGrid3x3,
             ambre_commands::words!("Grid", "Grille"),
             Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(
@@ -58,7 +58,7 @@ pub fn StatusBar(
     let snap = on_command.map(|on_command| {
         view_toggle(
             crate::ui::menu_bar::SNAP,
-            icondata::MdiRuler,
+            icondata::LuRuler,
             ambre_commands::words!("Snap", "Aimanter"),
             Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(

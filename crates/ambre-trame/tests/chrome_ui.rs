@@ -1399,7 +1399,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
         "the arrow opens the three variants in the order of the mockup"
     );
     let names: Vec<String> = (0..items.length())
-        .map(|k| item(k).text_content().unwrap_or_default())
+        .map(|k| item(k).text_content().unwrap_or_default().trim().to_owned())
         .collect();
     assert_eq!(names, ["Merge horizontally", "Merge vertically", "Unmerge"]);
     for k in 0..items.length() {

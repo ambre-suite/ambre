@@ -136,7 +136,7 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         .unwrap()
         .expect("the status bar shows the grid toggle");
     assert_eq!(
-        grid.text_content().as_deref(),
+        grid.text_content().as_deref().map(str::trim),
         Some("Grid"),
         "the toggle is labelled"
     );
@@ -276,7 +276,7 @@ async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
         .query_selector(".statusbar-toggle[title=\"Snap to the grid\"]")
         .unwrap()
         .expect("the status bar shows the snap toggle");
-    assert_eq!(snap.text_content().as_deref(), Some("Snap"));
+    assert_eq!(snap.text_content().as_deref().map(str::trim), Some("Snap"));
     assert!(snap.query_selector("svg").unwrap().is_some());
     let before = snap
         .previous_element_sibling()
@@ -1043,8 +1043,8 @@ fn select_and_hand_draw_the_outlined_glyphs() {
     let glyph = |id| {
         ambre_chrome::commands::find(ambre_toile::ui::commands::COMMANDS, id).and_then(icon_of)
     };
-    assert_eq!(glyph(TOOL_SELECT), Some(icondata::MdiCursorDefaultOutline));
-    assert_eq!(glyph(TOOL_HAND), Some(icondata::MdiHandBackRightOutline));
+    assert_eq!(glyph(TOOL_SELECT), Some(icondata::LuMousePointer2));
+    assert_eq!(glyph(TOOL_HAND), Some(icondata::LuHand));
 }
 
 /// `CHROME-152`: the board's creation bar holds every command its table
@@ -1195,7 +1195,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
         .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
         .map(|el| {
             (
-                el.text_content().unwrap_or_default(),
+                el.text_content().unwrap_or_default().trim().to_owned(),
                 el.get_attribute("aria-keyshortcuts"),
             )
         })
@@ -1247,6 +1247,7 @@ async fn draw_and_insert_fold_their_members_into_a_menu() {
     let names: Vec<String> = (0..inserts.length())
         .filter_map(|i| inserts.item(i))
         .filter_map(|n| n.text_content())
+        .map(|t| t.trim().to_owned())
         .collect();
     assert_eq!(
         names,
@@ -1566,6 +1567,7 @@ fn the_button_bars_announce_the_registry_labels() {
             ))
             .unwrap();
         let text = row.and_then(|row| row.text_content()).unwrap_or_default();
+        let text = text.trim();
         assert!(
             text.starts_with(&expected),
             "{id:?}: the row reads {text:?}, not {expected:?}"

@@ -13,43 +13,43 @@ use ambre_core::Rgb;
 fn border_button(preset: BorderPreset) -> (icondata::Icon, ambre_commands::TitleWords) {
     match preset {
         BorderPreset::All => (
-            icondata::BsBorderAll,
+            crate::chrome::icons::BORDER_ALL,
             ambre_commands::words!("All borders", "Toutes les bordures"),
         ),
         BorderPreset::Inner => (
-            icondata::BsBorderInner,
+            crate::chrome::icons::BORDER_INNER,
             ambre_commands::words!("Inner borders", "Bordures int\u{e9}rieures"),
         ),
         BorderPreset::InnerHorizontal => (
-            icondata::BsBorderMiddle,
+            crate::chrome::icons::BORDER_INNER_HORIZONTAL,
             ambre_commands::words!("Inner horizontal", "Int\u{e9}rieures horizontales"),
         ),
         BorderPreset::InnerVertical => (
-            icondata::BsBorderCenter,
+            crate::chrome::icons::BORDER_INNER_VERTICAL,
             ambre_commands::words!("Inner vertical", "Int\u{e9}rieures verticales"),
         ),
         BorderPreset::Outline => (
-            icondata::BsBorderOuter,
+            crate::chrome::icons::BORDER_OUTER,
             ambre_commands::words!("Outer borders", "Bordures ext\u{e9}rieures"),
         ),
         BorderPreset::Top => (
-            icondata::BsBorderTop,
+            crate::chrome::icons::BORDER_TOP,
             ambre_commands::words!("Top border", "Bordure sup\u{e9}rieure"),
         ),
         BorderPreset::Bottom => (
-            icondata::BsBorderBottom,
+            crate::chrome::icons::BORDER_BOTTOM,
             ambre_commands::words!("Bottom border", "Bordure inf\u{e9}rieure"),
         ),
         BorderPreset::Left => (
-            icondata::BsBorderLeft,
+            crate::chrome::icons::BORDER_LEFT,
             ambre_commands::words!("Left border", "Bordure gauche"),
         ),
         BorderPreset::Right => (
-            icondata::BsBorderRight,
+            crate::chrome::icons::BORDER_RIGHT,
             ambre_commands::words!("Right border", "Bordure droite"),
         ),
         BorderPreset::None => (
-            icondata::BsBorder,
+            crate::chrome::icons::BORDER_NONE,
             ambre_commands::words!("Clear borders", "Effacer les bordures"),
         ),
     }
@@ -164,7 +164,7 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
             // The icon button names the trigger in a tooltip, and keeps the
             // grid's focus on mousedown, so the active cell survives the press.
             <ambre_chrome::IconButton
-                icon=icondata::BsBorderAll
+                icon=crate::chrome::icons::BORDER_ALL
                 label=ambre_commands::tr!("Borders", "Bordures")
                 expanded=Some(Signal::from(open))
                 class=PREVIEW_LIST_CLASS.as_str()
@@ -216,7 +216,7 @@ pub(crate) fn BorderColour(style: StyleState) -> impl IntoView {
     view! {
         <ColorPopover
             title=ambre_commands::tr!("Border colour", "Couleur de bordure")
-            icon=icondata::MdiBorderColor
+            icon=icondata::LuPaintBucket
             current=style.border_color
             default=Signal::derive(|| Rgb::from_bits(0x60_6060))
             reset_label=ambre_commands::tr!("Automatic", "Automatique")
@@ -329,7 +329,7 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
                                             when=move || style.border_line.get() == bs
                                             fallback=|| ()
                                         >
-                                            <Icon icon=icondata::BsCheck />
+                                            <Icon icon=icondata::LuCheck />
                                         </Show>
                                     </span>
                                     <span class=format!("line-preview {}", bs.css_word())></span>
@@ -348,15 +348,15 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
 fn wrap_face(wrap: ambre_core::Wrapping) -> (icondata::Icon, ambre_commands::TitleWords) {
     match wrap {
         ambre_core::Wrapping::Overflow => (
-            icondata::MdiFormatTextWrappingOverflow,
+            crate::chrome::icons::WRAP_OVERFLOW,
             ambre_commands::words!("Overflow", "D\u{e9}border"),
         ),
         ambre_core::Wrapping::Wrap => (
-            icondata::MdiFormatTextWrappingWrap,
+            crate::chrome::icons::WRAP_WRAP,
             ambre_commands::words!("Wrap", "Renvoyer \u{e0} la ligne"),
         ),
         ambre_core::Wrapping::Clip => (
-            icondata::MdiFormatTextWrappingClip,
+            crate::chrome::icons::WRAP_CLIP,
             ambre_commands::words!("Clip", "Rogner"),
         ),
     }
@@ -490,17 +490,17 @@ pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &
 pub(crate) const H_ALIGNS: &[(HAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
     (
         HAlign::Left,
-        icondata::BiAlignLeftRegular,
+        icondata::LuAlignLeft,
         ambre_commands::words!("Align left", "Aligner \u{e0} gauche"),
     ),
     (
         HAlign::Center,
-        icondata::BiAlignMiddleRegular,
+        icondata::LuAlignCenter,
         ambre_commands::words!("Align center", "Centrer"),
     ),
     (
         HAlign::Right,
-        icondata::BiAlignRightRegular,
+        icondata::LuAlignRight,
         ambre_commands::words!("Align right", "Aligner \u{e0} droite"),
     ),
 ];
@@ -510,17 +510,17 @@ pub(crate) const H_ALIGNS: &[(HAlign, icondata::Icon, ambre_commands::TitleWords
 pub(crate) const V_ALIGNS: &[(VAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
     (
         VAlign::Top,
-        icondata::AiVerticalAlignTopOutlined,
+        icondata::LuAlignVerticalJustifyStart,
         ambre_commands::words!("Align top", "Aligner en haut"),
     ),
     (
         VAlign::Middle,
-        icondata::AiVerticalAlignMiddleOutlined,
+        icondata::LuAlignVerticalJustifyCenter,
         ambre_commands::words!("Align middle", "Centrer verticalement"),
     ),
     (
         VAlign::Bottom,
-        icondata::AiVerticalAlignBottomOutlined,
+        icondata::LuAlignVerticalJustifyEnd,
         ambre_commands::words!("Align bottom", "Aligner en bas"),
     ),
 ];

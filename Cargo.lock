@@ -228,6 +228,7 @@ dependencies = [
  "ambre-commands",
  "ambre-core",
  "icondata",
+ "icondata_core",
  "js-sys",
  "leptos",
  "leptos_icons",

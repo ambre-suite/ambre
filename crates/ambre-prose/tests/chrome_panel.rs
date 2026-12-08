@@ -1125,7 +1125,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
     );
     leptos::task::tick().await;
-    // The paths of a glyph: the DOM wraps them in groups and closes each tag
+    // The paths of a glyph. The DOM wraps them in groups and closes each tag
     // in its own way, so the markup differs while the drawing is the same.
     let paths = |markup: &str| -> Vec<String> {
         markup

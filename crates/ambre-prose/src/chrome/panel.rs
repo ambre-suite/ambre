@@ -285,7 +285,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     )}
                     <ColourField
                         property=prop(panel::HIGHLIGHT)
-                        icon=icondata::MdiFormatColorHighlight
+                        icon=icondata::LuHighlighter
                         value=Signal::derive(move || values.with(|v| v.highlight))
                         default=Signal::stored(Rgba::from_bits(0xffff_00ff))
                         reset_label=ambre_commands::tr!("No highlight", "Aucun surlignage")
@@ -556,43 +556,43 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     k if k == panel::PAGE || k == panel::PAGE_AT_CARET => PanelSection::new(
                         k,
                         ambre_commands::tr!("Page", "Page"),
-                        icondata::MdiFileDocumentOutline,
+                        icondata::LuFileText,
                         page_section,
                     ),
                     k if k == panel::TEXT => PanelSection::new(
                         k,
                         ambre_commands::tr!("Text", "Texte"),
-                        icondata::MdiFormatText,
+                        icondata::LuType,
                         text_section,
                     ),
                     k if k == panel::PARAGRAPH => PanelSection::new(
                         k,
                         ambre_commands::tr!("Paragraph", "Paragraphe"),
-                        icondata::MdiFormatAlignLeft,
+                        icondata::LuAlignLeft,
                         paragraph_section,
                     ),
                     k if k == panel::PARAGRAPH_STYLE => PanelSection::new(
                         k,
                         ambre_commands::tr!("Paragraph style", "Style de paragraphe"),
-                        icondata::MdiFormatHeaderPound,
+                        icondata::LuHeading,
                         kind_section,
                     ),
                     k if k == panel::ACTIONS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Actions", "Actions"),
-                        icondata::MdiLink,
+                        icondata::LuLink,
                         actions_section,
                     ),
                     k if k == panel::DEFAULT_STYLES => PanelSection::new(
                         k,
                         ambre_commands::tr!("Default styles", "Styles par d\u{e9}faut"),
-                        icondata::MdiFormatFont,
+                        icondata::LuALargeSmall,
                         defaults_section,
                     ),
                     k if k == panel::SUGGESTION => PanelSection::new(
                         k,
                         ambre_commands::tr!("Suggestion", "Suggestion"),
-                        icondata::MdiFileDocumentEditOutline,
+                        icondata::LuFilePen,
                         suggestion_section,
                     ),
                     _ => return None,

@@ -18,64 +18,89 @@ use ambre_core::{Icons, StaticKey};
 /// its label is still usable, an absent entry is not.
 pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
     let icon = match id.as_str() {
-        "content-cut" => icondata::MdiContentCut,
+        "content-cut" => icondata::LuScissors,
         // The Ambre menu draws the stroke of the header set (`TOILE-UI-436`).
         "presentation" => icondata::LuPresentation,
-        "content-copy" => icondata::MdiContentCopy,
-        "content-paste" => icondata::MdiContentPaste,
-        "content-duplicate" => icondata::MdiContentDuplicate,
-        "delete" => icondata::MdiDelete,
-        "group" => icondata::MdiGroup,
-        "ungroup" => icondata::MdiUngroup,
-        "arrange-bring-to-front" => icondata::MdiArrangeBringToFront,
-        "arrange-bring-forward" => icondata::MdiArrangeBringForward,
-        "arrange-send-backward" => icondata::MdiArrangeSendBackward,
-        "arrange-send-to-back" => icondata::MdiArrangeSendToBack,
-        "lock" => icondata::MdiLock,
-        "lock-open-variant" => icondata::MdiLockOpenVariant,
-        "align-horizontal-left" => icondata::MdiAlignHorizontalLeft,
-        "align-horizontal-center" => icondata::MdiAlignHorizontalCenter,
-        "align-horizontal-right" => icondata::MdiAlignHorizontalRight,
-        "align-vertical-top" => icondata::MdiAlignVerticalTop,
-        "align-vertical-center" => icondata::MdiAlignVerticalCenter,
-        "align-vertical-bottom" => icondata::MdiAlignVerticalBottom,
-        "align-horizontal-distribute" => icondata::MdiAlignHorizontalDistribute,
-        "align-vertical-distribute" => icondata::MdiAlignVerticalDistribute,
-        "image-frame" => icondata::MdiImageFrame,
-        "selection-drag" => icondata::MdiSelectionDrag,
-        "select-all" => icondata::MdiSelectAll,
-        "thumb-up" => icondata::MdiThumbUp,
-        "heart" => icondata::MdiHeart,
-        "check" => icondata::MdiCheck,
-        "party-popper" => icondata::MdiPartyPopper,
-        "close" => icondata::MdiClose,
-        "plus" => icondata::MdiPlus,
-        "minus" => icondata::MdiMinus,
-        "fit-to-screen-outline" => icondata::MdiFitToScreenOutline,
-        "selection-search" => icondata::MdiSelectionSearch,
-        "dots-grid" => icondata::MdiDotsGrid,
-        "ruler" => icondata::MdiRuler,
-        "cursor-default-outline" => icondata::MdiCursorDefaultOutline,
-        "vector-polyline" => icondata::MdiVectorPolyline,
-        "square-outline" => icondata::MdiSquareOutline,
-        "circle-outline" => icondata::MdiCircleOutline,
-        "arrow-top-right" => icondata::MdiArrowTopRight,
-        "pencil-outline" => icondata::MdiPencilOutline,
-        "image-outline" => icondata::MdiImageOutline,
-        "note-outline" => icondata::MdiNoteOutline,
-        "format-text" => icondata::MdiFormatText,
-        "comment-outline" => icondata::MdiCommentOutline,
-        "cursor-pointer" => icondata::MdiCursorPointer,
-        "comment-multiple-outline" => icondata::MdiCommentMultipleOutline,
-        "hand-back-right-outline" => icondata::MdiHandBackRightOutline,
-        "web" => icondata::MdiWeb,
-        "file-document-outline" => icondata::MdiFileDocumentOutline,
-        "view-carousel-outline" => icondata::MdiViewCarouselOutline,
-        "file-import-outline" => icondata::MdiFileImportOutline,
-        "file-export-outline" => icondata::MdiFileExportOutline,
-        "file-pdf-box" => icondata::MdiFilePdfBox,
-        "file-image-outline" => icondata::MdiFileImageOutline,
+        "content-copy" => icondata::LuCopy,
+        "content-paste" => icondata::LuClipboard,
+        "content-duplicate" => icondata::LuCopyPlus,
+        "delete" => icondata::LuTrash,
+        "group" => icondata::LuGroup,
+        "ungroup" => icondata::LuUngroup,
+        "arrange-bring-to-front" => icondata::LuBringToFront,
+        "arrange-bring-forward" => BRING_FORWARD,
+        "arrange-send-backward" => SEND_BACKWARD,
+        "arrange-send-to-back" => icondata::LuSendToBack,
+        "lock" => icondata::LuLock,
+        "lock-open-variant" => icondata::LuLockOpen,
+        "align-horizontal-left" => icondata::LuAlignStartVertical,
+        "align-horizontal-center" => icondata::LuAlignCenterVertical,
+        "align-horizontal-right" => icondata::LuAlignEndVertical,
+        "align-vertical-top" => icondata::LuAlignStartHorizontal,
+        "align-vertical-center" => icondata::LuAlignCenterHorizontal,
+        "align-vertical-bottom" => icondata::LuAlignEndHorizontal,
+        "align-horizontal-distribute" => icondata::LuAlignHorizontalSpaceAround,
+        "align-vertical-distribute" => icondata::LuAlignVerticalSpaceAround,
+        "image-frame" => icondata::LuFrame,
+        "selection-drag" => icondata::LuSquareDashedMousePointer,
+        "select-all" => icondata::LuSquareDashed,
+        "thumb-up" => icondata::LuThumbsUp,
+        "heart" => icondata::LuHeart,
+        "check" => icondata::LuCheck,
+        "party-popper" => icondata::LuPartyPopper,
+        "close" => icondata::LuX,
+        "plus" => icondata::LuPlus,
+        "minus" => ZOOM_OUT,
+        "fit-to-screen-outline" => icondata::LuMaximize,
+        "selection-search" => icondata::LuSearch,
+        "dots-grid" => icondata::LuGrid3x3,
+        "ruler" => icondata::LuRuler,
+        "cursor-default-outline" => icondata::LuMousePointer2,
+        "vector-polyline" => PEN,
+        "square-outline" => icondata::LuSquare,
+        "circle-outline" => icondata::LuCircle,
+        "arrow-top-right" => icondata::LuArrowUpRight,
+        "pencil-outline" => icondata::LuPenLine,
+        "image-outline" => icondata::LuImage,
+        "note-outline" => icondata::LuStickyNote,
+        "format-text" => icondata::LuType,
+        "comment-outline" => icondata::LuMessageSquare,
+        "cursor-pointer" => icondata::LuMousePointer,
+        "comment-multiple-outline" => icondata::LuMessagesSquare,
+        "hand-back-right-outline" => icondata::LuHand,
+        "web" => icondata::LuGlobe,
+        "file-document-outline" => icondata::LuFileText,
+        "view-carousel-outline" => icondata::LuGalleryHorizontal,
+        "file-import-outline" => icondata::LuUpload,
+        "file-export-outline" => icondata::LuDownload,
+        "file-pdf-box" => icondata::LuPrinter,
+        "file-image-outline" => icondata::LuImage,
         _ => return None,
     };
     Some(icon)
 }
+
+// The glyphs of the mockup that Lucide does not carry, copied from the paths
+// of `research/mockups/shared-chrome.html`. A path the mockup fills stays
+// filled.
+
+ambre_chrome::stroke_glyph!(
+    /// Bring forward: `fwd` of the mockup.
+    pub(crate) BRING_FORWARD,
+    r#"<path d="M9 9H3v12h12v-6" /><path d="M9 3h12v12H9z" fill="currentColor" />"#
+);
+ambre_chrome::stroke_glyph!(
+    /// Send backward: `bwd` of the mockup.
+    pub(crate) SEND_BACKWARD,
+    r#"<path d="M9 3h12v12H9z" /><path d="M3 9h6v6h6v6H3z" fill="currentColor" />"#
+);
+ambre_chrome::stroke_glyph!(
+    /// The pen, and the Draw menu that holds it: `penv` of the mockup.
+    pub(crate) PEN,
+    r#"<path d="M4 18l5-10 6 6 5-10 M4 18h.01 M9 8h.01 M15 14h.01 M20 4h.01" />"#
+);
+ambre_chrome::stroke_glyph!(
+    /// Zoom out: `sep` of the mockup.
+    pub(crate) ZOOM_OUT,
+    r#"<path d="M3 12h18 M8 7h8 M8 17h8" />"#
+);

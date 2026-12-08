@@ -131,7 +131,7 @@ pub fn SortDialog(
                     <div class="ambre-sort-title">
                         <span class="ambre-sort-heading">"Sort range"</span>
                         <button class="ambre-sort-close" aria-label="Close" on:click=move |_| close()>
-                            <Icon icon=icondata::AiCloseOutlined />
+                            <Icon icon=icondata::LuX />
                         </button>
                     </div>
 
@@ -191,7 +191,7 @@ pub fn SortDialog(
                                             if ls.len() > 1 { ls.remove(i); }
                                         })
                                     >
-                                        <Icon icon=icondata::AiDeleteOutlined />
+                                        <Icon icon=icondata::LuTrash />
                                     </button>
                                 </div>
                             }
@@ -211,7 +211,7 @@ pub fn SortDialog(
                                 ls.push(SortKey { col: next, order: SortOrder::Ascending });
                             })
                         >
-                            <Icon icon=icondata::AiPlusOutlined />
+                            <Icon icon=icondata::LuPlus />
                             <span>{ambre_commands::tr!("Add sort level", "Ajouter un niveau de tri")}</span>
                         </button>
                         <span class="ambre-sort-spacer"></span>

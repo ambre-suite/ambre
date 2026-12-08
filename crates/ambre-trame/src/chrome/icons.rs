@@ -18,35 +18,34 @@ use ambre_core::{Icons, StaticKey};
 /// its label is still usable, an absent entry is not.
 pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
     let icon = match id.as_str() {
-        "table-row-plus-before" => icondata::MdiTableRowPlusBefore,
-        "table-row-plus-after" => icondata::MdiTableRowPlusAfter,
-        "table-column-plus-before" => icondata::MdiTableColumnPlusBefore,
-        "table-column-plus-after" => icondata::MdiTableColumnPlusAfter,
+        "table-row-plus-before" => icondata::LuBetweenHorizontalStart,
+        "table-row-plus-after" => icondata::LuBetweenHorizontalEnd,
+        "table-column-plus-before" => icondata::LuBetweenVerticalStart,
+        "table-column-plus-after" => icondata::LuBetweenVerticalEnd,
         // The trash of a lone delete, universal enough to stand alone
         // (`CHROME-402`).
-        "delete" => icondata::MdiTrashCanOutline,
-        "table-merge-cells" => icondata::MdiTableMergeCells,
-        "table-split-cell" => icondata::MdiTableSplitCell,
+        "delete" => icondata::LuTrash,
+        "table-merge-cells" => icondata::LuFoldHorizontal,
+        "table-split-cell" => icondata::LuUnfoldHorizontal,
         // The arrows of a merge down, as the mockup's vertical merge draws
         // them (`CHROME-419`).
-        "arrow-collapse-vertical" => icondata::MdiArrowCollapseVertical,
-        "sort-ascending" => icondata::MdiSortAscending,
-        "sort-descending" => icondata::MdiSortDescending,
-        "sort" => icondata::MdiSort,
-        "sort-variant" => icondata::MdiSortVariant,
-        "filter" => icondata::MdiFilter,
-        "filter-off" => icondata::MdiFilterOff,
-        "content-cut" => icondata::MdiContentCut,
-        "content-copy" => icondata::MdiContentCopy,
-        "content-paste" => icondata::MdiContentPaste,
-        // Toolbar-only glyphs, from families the grid menu does not use.
-        "format-bold" => icondata::BsTypeBold,
-        "format-italic" => icondata::BsTypeItalic,
-        "undo" => icondata::BiUndoRegular,
-        "redo" => icondata::BiRedoRegular,
-        "search" => icondata::AiSearchOutlined,
-        "import" => icondata::BiImportRegular,
-        "export" => icondata::BiExportRegular,
+        "arrow-collapse-vertical" => icondata::LuFoldVertical,
+        "sort-ascending" => icondata::LuArrowDownWideNarrow,
+        "sort-descending" => icondata::LuArrowDownNarrowWide,
+        "sort" => icondata::LuArrowDownNarrowWide,
+        "sort-variant" => icondata::LuArrowDownUp,
+        "filter" => icondata::LuFunnel,
+        "filter-off" => icondata::LuFunnelX,
+        "content-cut" => icondata::LuScissors,
+        "content-copy" => icondata::LuCopy,
+        "content-paste" => icondata::LuClipboard,
+        "format-bold" => icondata::LuBold,
+        "format-italic" => icondata::LuItalic,
+        "undo" => icondata::LuUndo2,
+        "redo" => icondata::LuRedo2,
+        "search" => icondata::LuSearch,
+        "import" => icondata::LuUpload,
+        "export" => icondata::LuDownload,
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
         // The `+` of the tab strip, which Add a sheet shares.
@@ -62,3 +61,49 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
 pub fn of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
     command.icon.and_then(resolve)
 }
+
+// The glyphs of the mockup that Lucide does not carry, copied from the paths
+// of `research/mockups/shared-chrome.html`. A border glyph draws the faint
+// dotted grid of the cells under its solid edges, as the mockup does.
+
+/// The dotted grid under each border glyph: `BGRID` of the mockup.
+macro_rules! border_glyph {
+    ($name:ident, $edges:literal) => {
+        ambre_chrome::stroke_glyph!(
+            pub(crate) $name,
+            concat!(
+                r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke-width="1.3" stroke-dasharray="1.2 2.4" opacity=".5" />"#,
+                $edges
+            )
+        );
+    };
+}
+
+border_glyph!(
+    BORDER_ALL,
+    r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" />"#
+);
+border_glyph!(BORDER_INNER, r#"<path d="M4 12h16 M12 4v16" />"#);
+// The mockup draws no inner horizontal and no inner vertical preset: these two
+// take the one line of `bd_in` each.
+border_glyph!(BORDER_INNER_HORIZONTAL, r#"<path d="M4 12h16" />"#);
+border_glyph!(BORDER_INNER_VERTICAL, r#"<path d="M12 4v16" />"#);
+border_glyph!(BORDER_OUTER, r#"<path d="M4 4h16v16H4z" />"#);
+border_glyph!(BORDER_TOP, r#"<path d="M4 4h16" />"#);
+border_glyph!(BORDER_BOTTOM, r#"<path d="M4 20h16" />"#);
+border_glyph!(BORDER_LEFT, r#"<path d="M4 4v16" />"#);
+border_glyph!(BORDER_RIGHT, r#"<path d="M20 4v16" />"#);
+border_glyph!(BORDER_NONE, "");
+
+ambre_chrome::stroke_glyph!(
+    pub(crate) WRAP_OVERFLOW,
+    r#"<path d="M4 4v16 M15 4v16 M7 12h13 M18 9.5l2.5 2.5-2.5 2.5" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) WRAP_WRAP,
+    r#"<path d="M4 4v16 M20 4v16 M7 9h10 M7 15h6" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) WRAP_CLIP,
+    r#"<path d="M4 4v16 M15 4v16 M7 12h8" />"#
+);

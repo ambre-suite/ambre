@@ -742,7 +742,7 @@ pub(crate) fn HeaderTitle(
                             aria-haspopup="dialog"
                             on:click=move |_| about_open.set(ambre_chrome::Openness::Open)
                         >
-                            <Icon icon=icondata::AiQuestionCircleOutlined />
+                            <Icon icon=icondata::LuCircleHelp />
                             <span>{ambre_chrome::commands::tr!("About Ambre", "\u{c0} propos d'Ambre")}</span>
                         </button>
                 }

@@ -83,7 +83,7 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
         <span class="ambre-color" node_ref=root_ref>
             {tip.map(|tip| view! {
                 <ambre_chrome::IconButton
-                    icon=icondata::MdiNoteOutline
+                    icon=icondata::LuStickyNote
                     label=tip.title().as_str().to_owned()
                     chord=tip.chord()
                     description=tip.description().cloned()
@@ -164,8 +164,8 @@ fn menu_button(
     });
     let label = ambre_commands::shown(&menu.words()).to_owned();
     let icon = match menu {
-        CreationMenu::Draw => icondata::MdiDraw,
-        CreationMenu::Insert => icondata::MdiPlusBoxOutline,
+        CreationMenu::Draw => super::icons::PEN,
+        CreationMenu::Insert => icondata::LuPlus,
     };
     // Draw is a mode: it reads pressed while one of its tools is armed.
     // Insert arms nothing, so it sets no `aria-pressed`.
