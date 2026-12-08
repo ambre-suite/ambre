@@ -3915,3 +3915,33 @@ fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
         assert_eq!(rig.logic.paragraph_style_of(&third).align, None, "{id:?}");
     }
 }
+
+/// `CHROME-213`: a page write of the context panel reflows the pages. Sent
+/// from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_page_write_keeps_the_selection_and_the_zoom() {
+    use crate::doc::PageFormat;
+    use ambre_core::{Mm, PrintLength, Scale};
+    let mut rig = Rig::new(&["first paragraph", "second paragraph"]);
+    let first = rig.blocks()[0];
+    rig.select(first, 2, 9);
+    let _ = rig.ui.zoom_to(Scale::positive(1.5));
+    let zoom = rig.ui.viewport.zoom;
+    let selection = rig.ui.cursor;
+    let width = rig.ui.shaped.layout.page_width;
+    let landscape = PageFormat {
+        width: PageFormat::default().height,
+        height: PageFormat::default().width,
+        margin_top: PrintLength::<Mm>::new(30.0),
+        ..PageFormat::default()
+    };
+    rig.take_sent(vec![ProseCommand::SetPageFormat { format: landscape }]);
+    rig.deliver();
+    rig.lay();
+    assert_ne!(
+        rig.ui.shaped.layout.page_width, width,
+        "the write reached the layout"
+    );
+    assert_eq!(rig.ui.cursor, selection, "the selection stays");
+    assert_eq!(rig.ui.viewport.zoom, zoom, "the zoom stays");
+}

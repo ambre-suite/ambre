@@ -2612,6 +2612,41 @@ fn each_command_keeps_the_rules_of_its_home() {
     }
 }
 
+/// `CHROME-213`: each style patch a control of the context panel sends
+/// writes. Sent from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_panel_style_patch_keeps_the_selection_and_the_zoom() {
+    use crate::message::{HAlign, StylePatch};
+    let patches = [
+        StylePatch {
+            bg: Some(Some(ambre_core::Rgb::from_bits(0x00ff_0000))),
+            ..StylePatch::default()
+        },
+        StylePatch {
+            h_align: Some(HAlign::Center),
+            ..StylePatch::default()
+        },
+        StylePatch {
+            decimals_step: Some(crate::message::DecimalsStep::MORE),
+            ..StylePatch::default()
+        },
+    ];
+    for patch in patches {
+        let mut wired = Wired::filled();
+        let zoom = wired.rig.view.zoom();
+        let selection = wired.rig.view.state.selection.clone();
+        let wrote = wired.send(TrameCommand::SetCellStyle {
+            patch: patch.clone(),
+        });
+        assert!(wrote, "{patch:?} wrote nothing");
+        assert_eq!(wired.rig.view.zoom(), zoom, "{patch:?} moved the zoom");
+        assert_eq!(
+            wired.rig.view.state.selection, selection,
+            "{patch:?} moved the selection"
+        );
+    }
+}
+
 /// `CHROME-173`, `CHROME-174`: the clipboard entries write through a paste.
 /// A paste, and a paste behind a cut, each leave the zoom where it was and
 /// go back whole on one undo.
