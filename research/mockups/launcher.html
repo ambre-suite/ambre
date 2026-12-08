@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambre Launcher</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;600&display=swap">
+<style>
+/* Layout: control strip, the note of the state, one live mock of the home (desktop or phone), then the rules it shows.
+   The tokens are those of shared-chrome.html, verbatim, so the two pages read as one product. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
+  --ok:#2f8f5b; --danger:#c23a2b;
+  --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-content:"Noto Sans", system-ui, sans-serif;
+  --font-page:"Noto Serif", Georgia, serif;
+  --font-mono:ui-monospace, monospace;
+  /* one hue per kind; the accent stays for the primary action and for a warning, so no kind takes it */
+  --k-prose:var(--role-file); --k-trame:var(--role-modes); --k-toile:var(--role-me); --k-murmure:var(--role-view);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --ok:#4fbf83; --danger:#ef6a5a;
+  --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --ok:#4fbf83; --danger:#ef6a5a;
+  --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:18px}
+header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.banner{margin:10px 0 6px;padding:10px 14px;background:var(--accent-soft);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;color:var(--ink);font-size:13px;max-width:100ch}
+.banner code,.card code{font-family:var(--font-mono);font-size:12px}
+.banner p{margin:0}.banner p+p{margin-top:6px}
+
+/* control strip: the one of shared-chrome.html */
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 12px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.ctl-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-right:6px}
+.ctl{display:flex;align-items:center}
+.stage{overflow-x:auto;border-radius:12px}
+.stage.phone{display:flex;justify-content:center;padding:8px 0}
+
+/* ---------- shared pieces of the shell, as shared-chrome.html draws them ---------- */
+.logo{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;font-weight:700;position:relative}
+.logo:hover,.logo[aria-expanded="true"]{background:var(--sunken)}
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface);white-space:nowrap}
+.av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;border:2px solid var(--surface);background:#c9a227}
+.me{position:relative;border-radius:50%}
+.anchor{position:relative;display:inline-flex}
+.sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;white-space:nowrap}
+.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.sync.off::before{background:var(--faint)}
+.sync.soon{color:var(--ink)}.sync.soon::before{background:var(--accent)}
+.sync.bad{color:var(--ink)}.sync.bad::before{background:var(--danger)}
+.pop{position:absolute;z-index:30;min-width:240px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+.pop .it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left;font-size:13px;white-space:nowrap}
+.pop .it:hover,.pop .it.hl{background:var(--sunken)}
+.pop .it .kbd,.pop .it .sub{margin-left:auto;color:var(--faint);font-size:12px}
+.pop .it svg.i{color:var(--muted)}
+.pop .it.cur{color:var(--accent);font-weight:600}.pop .it.cur svg.i{color:var(--accent)}
+.pop .it.danger{color:var(--danger)}.pop .it.danger svg.i{color:var(--danger)}
+.pop .it:disabled{color:var(--faint);cursor:default;background:none}.pop .it:disabled svg.i{opacity:.55}
+.pop hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.pop .who{padding:8px 10px 6px}.pop .who b{display:block}.pop .who small{color:var(--muted)}
+.pop .note{font-size:12px;color:var(--muted);padding:4px 10px 6px;max-width:250px;white-space:normal}
+.pop .space{padding:2px 10px 8px;font-size:12.5px;color:var(--muted)}
+.pop .space b{color:var(--ink);font-weight:600}.pop .space.bad b{color:var(--danger)}
+.sub-pop{left:calc(100% + 4px);top:-6px}
+.icobtn{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
+.icobtn:hover{background:var(--sunken);color:var(--ink)}
+
+/* the kind tile: the monogram of the kind, on a tint of its hue */
+.tile{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font:700 11.5px/1 var(--font-ui);letter-spacing:.02em;flex:none;
+  color:var(--kc);background:color-mix(in srgb,var(--kc) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--kc) 30%,var(--surface))}
+.tile.big{width:40px;height:40px;border-radius:10px;font-size:15px}
+.k-prose{--kc:var(--k-prose)}.k-trame{--kc:var(--k-trame)}.k-toile{--kc:var(--k-toile)}.k-murmure{--kc:var(--k-murmure)}
+
+/* ---------- desktop mock ---------- */
+.mock{min-width:960px;height:660px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);
+  display:grid;grid-template-rows:48px minmax(0,1fr);position:relative;box-shadow:var(--shadow)}
+.topbar{display:grid;grid-template-columns:232px minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 10px 0 8px;border-bottom:1px solid var(--line);position:relative;background:var(--surface)}
+.search{justify-self:center;display:flex;align-items:center;gap:8px;width:440px;max-width:100%;padding:0 10px;height:32px;border:1px solid var(--line);border-radius:8px;color:var(--faint);background:var(--sunken)}
+.search:focus-within{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--sel)}
+.search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;outline:none}
+.search input::placeholder{color:var(--muted)}
+.search .kbd{flex:none}
+.search .clear{width:20px;height:20px;display:grid;place-items:center;border-radius:6px;color:var(--muted)}
+.right{display:flex;align-items:center;gap:12px}
+.body{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0}
+
+/* navigation */
+.side{border-right:1px solid var(--line);background:var(--sunken);display:flex;flex-direction:column;min-height:0;padding:10px 8px}
+.side h2{margin:14px 10px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;display:flex;align-items:center}
+.side h2 a{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;color:var(--muted);text-decoration:none}
+.side h2 a:hover{color:var(--ink)}
+.nav{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:8px;text-align:left;color:var(--ink);text-decoration:none;font-size:13.5px}
+.nav:hover{background:var(--surface)}
+.nav[aria-current="page"]{background:var(--surface);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.nav svg.i{color:var(--muted)}
+.nav .n{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nav .sp{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font:700 10px/1 var(--font-ui);color:#fff;flex:none}
+.side .empty{padding:2px 10px 6px;font-size:12.5px;color:var(--muted)}
+.side .grow{flex:1}
+.foot{border-top:1px solid var(--line);margin:8px 2px 0;padding:10px 8px 2px;font-size:12.5px;color:var(--muted);display:grid;gap:6px}
+.foot b{color:var(--ink);font-weight:600}
+.foot.bad b{color:var(--danger)}
+.meter{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--muted);border-radius:99px}
+.foot.bad .meter i{background:var(--danger)}
+
+/* the main column */
+.main{overflow:auto;min-height:0;padding:18px 26px 28px;position:relative}
+.mhead{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.mhead h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.mhead .count{color:var(--muted);font-size:13px}
+.create{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.cbtn{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:500;white-space:nowrap}
+.cbtn:hover{background:var(--sunken);border-color:var(--line-strong)}
+.cbtn .tile{width:28px;height:28px}
+.cbtn.ghost{color:var(--muted);padding-left:12px}
+.cbtn.busy{color:var(--muted)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;background:var(--surface);font-size:13px;margin-bottom:14px}
+.notice.bad{border-left-color:var(--danger)}
+.notice.off{border-left-color:var(--faint)}
+.notice svg.i{margin-top:2px;color:var(--muted)}
+.notice b{font-weight:600}
+.status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* the list: one flat list, the heading on the first row of its band */
+.cols,.row{display:grid;align-items:center;gap:12px;grid-template-columns:28px minmax(0,1fr) var(--c-mid,120px) 110px var(--c-exp,0px) 32px}
+.cols{padding:0 8px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}
+.list{list-style:none;margin:0;padding:0}
+.band{margin:16px 8px 4px;font-size:12px;font-weight:600;color:var(--muted)}
+.list li:first-child .band{margin-top:6px}
+.row{position:relative;height:44px;padding:0 8px;border-radius:8px;color:var(--ink)}
+.row:hover,.row.hl{background:var(--sunken)}
+/* the name is the link, stretched over the row; the More button sits above it, a sibling, never inside it */
+.row a.nm,.prow a.nm{color:inherit;text-decoration:none}
+.row a.nm::after,.prow a.nm::after{content:"";position:absolute;inset:0;border-radius:8px}
+.row a.nm:focus-visible,.prow a.nm:focus-visible{outline:none}
+.row:has(a.nm:focus-visible),.prow:has(a.nm:focus-visible){outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.row .more,.prow .more{position:relative;z-index:1}
+.row .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm.ph{color:var(--muted);font-style:italic;font-weight:400}
+.row .nm mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 1px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+.row .meta{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.row .meta svg.i{width:14px;height:14px}
+.row .more{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
+.row .more:hover,.row .more[aria-expanded="true"]{background:var(--surface);color:var(--ink)}
+.row.away{opacity:.62}
+.row.away .meta.net{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+.chip.soon{color:var(--ink);font-weight:500}.chip.soon::before{background:var(--accent)}
+.chip.kept{color:var(--muted)}
+.role{font-size:12px;padding:1px 7px;border:1px solid var(--line-strong);border-radius:99px;color:var(--muted)}
+.skel{height:44px;display:grid;grid-template-columns:28px minmax(0,1fr) 120px 110px;gap:12px;align-items:center;padding:0 8px}
+.skel i{display:block;height:10px;border-radius:5px;background:var(--line);animation:pulse 1.4s ease-in-out infinite}
+.skel i.t{height:28px;border-radius:7px}
+@keyframes pulse{50%{opacity:.45}}
+.nores{max-width:460px;margin:48px auto;text-align:center;display:grid;gap:10px;justify-items:center}
+.nores h2{margin:0;font-size:16px}
+.nores p{margin:0;color:var(--muted);font-size:13.5px}
+.nores svg.i{width:28px;height:28px;color:var(--faint)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);font-weight:500}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+
+/* first launch */
+.welcome{max-width:720px;margin:26px auto 0;display:grid;gap:18px}
+.welcome h1{margin:0;font-size:22px}
+.welcome .lede{margin:-10px 0 0;color:var(--muted)}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kind{display:grid;gap:8px;align-content:start;text-align:left;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.kind:hover{border-color:var(--line-strong);background:var(--sunken)}
+.kind b{font-size:15px}
+.kind span{color:var(--muted);font-size:13px}
+.alt{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;color:var(--muted)}
+.alt button{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-strong)}
+.zk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+.zk svg.i{margin-top:1px}
+
+/* ---------- phone mock: the frame of shared-chrome.html ---------- */
+.phone-frame{width:390px;height:780px;border-radius:44px;border:10px solid #1a1814;background:var(--surface);position:relative;overflow:hidden;box-shadow:var(--shadow);flex:none;display:flex;flex-direction:column}
+.os{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12.5px;font-weight:600;flex:none}
+.os .notch{width:110px;height:26px;border-radius:14px;background:#1a1814}
+.ptop{height:48px;display:flex;align-items:center;gap:6px;padding:0 8px;border-bottom:1px solid var(--line);position:relative;flex:none}
+.ptop .ttl{flex:1;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptop .icobtn{width:44px;height:44px}
+.ptop .search{width:auto;flex:1;height:36px}
+.pbody{flex:1;overflow:auto;position:relative;padding:4px 12px 90px}
+.pbody .band{margin:14px 4px 2px}
+.prow{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) 44px;gap:10px;align-items:center;min-height:60px;padding:6px 0 6px 4px;border-bottom:1px solid var(--line);color:var(--ink)}
+.list li:last-child .prow{border-bottom:0}
+.prow .tile{width:32px;height:32px}
+.prow .nm{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .nm.ph{color:var(--muted);font-style:italic;font-weight:400}
+.prow .nm mark{background:var(--accent-soft);color:inherit;border-radius:3px}
+.prow .ml{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
+.prow .more{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--muted)}
+.prow.away{opacity:.62}
+.pbody .notice{margin:8px 0 6px}
+.pfoot{margin:14px 4px 0;font-size:12.5px;color:var(--muted);display:grid;gap:6px}
+.pfoot b{color:var(--ink);font-weight:600}
+.fab{position:absolute;right:16px;bottom:74px;width:56px;height:56px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:var(--shadow);z-index:6}
+.fab svg.i{width:24px;height:24px}
+.tabbar{flex:none;height:60px;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--surface);padding-bottom:4px}
+.tabbar button{display:grid;place-items:center;align-content:center;gap:2px;font-size:11.5px;color:var(--muted);font-weight:500}
+.tabbar button svg.i{width:22px;height:22px}
+.tabbar button[aria-current="page"]{color:var(--accent);font-weight:600}
+.pscrim{position:absolute;inset:0;background:#1f1b1633;z-index:7}
+.sheetp{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #0002;z-index:8;display:flex;flex-direction:column;padding-bottom:12px}
+.sheetp .grab{width:40px;height:5px;border-radius:8px;background:var(--line-strong);margin:8px auto 4px;flex:none}
+.sheetp .sh-head{display:flex;align-items:center;gap:8px;padding:2px 14px 8px}
+.sheetp .sh-head b{flex:1;font-size:15px}
+.mlist{padding:0 8px}
+.mlist .it{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 10px;border-radius:10px;text-align:left;font-size:14.5px}
+.mlist .it:active{background:var(--sunken)}
+.mlist .it small{display:block;color:var(--muted);font-size:12.5px}
+.mlist .it.danger{color:var(--danger)}
+.mlist .it:disabled{color:var(--faint)}
+.mlist hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.mlist .note{font-size:12.5px;color:var(--muted);padding:4px 10px 0}
+.phone-frame .pop{min-width:250px}
+.phone-frame .welcome{margin:10px 0 0;gap:14px}
+.phone-frame .kinds{grid-template-columns:1fr;gap:8px}
+.phone-frame .kind{grid-template-columns:40px 1fr;align-items:center;column-gap:12px;padding:12px}
+.phone-frame .kind .tile{grid-row:span 2}
+.phone-frame .skel{grid-template-columns:32px minmax(0,1fr);height:60px;padding:0 4px}
+.phone-frame .skel i.t{height:32px}
+
+/* ---------- rules ---------- */
+.rules{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){.rules{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h2{font-size:15px;margin:0 0 10px}
+.tbl{overflow-x:auto}
+.card table{border-collapse:collapse;width:100%;font-size:13px}
+.card th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.card td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.card tr:last-child td{border-bottom:0}
+.card ul{margin:0;padding-left:18px}.card li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Ambre launcher</h1>
+    <div class="banner" role="note"><b>Non-normative.</b> The launcher spec (<code>specs/1-Foundations/ambre-spec-launcher.md</code>) and the shell spec (<code>specs/1-Foundations/ambre-spec-shell.md</code>) are normative; where this page and a spec disagree, the spec wins. The study <a href="../ambre-launcher-study.md"><code>research/ambre-launcher-study.md</code></a> gives the reason for each decision.</div>
+    <p>The home screen of Ambre, once the session holds. Pick a state, a screen, a theme and the limits of the instance; the note under the strip gives the reason for what the state shows. The address takes the same four choices, for a screenshot: <code>?state=list&amp;dev=phone&amp;theme=dark&amp;lim=room</code>.</p>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Mockup settings">
+    <div class="ctl"><span class="ctl-label">State</span>
+      <div class="seg" id="seg-state">
+        <button data-v="first">First launch</button>
+        <button data-v="list">Recent</button>
+        <button data-v="rowmenu">Row menu</button>
+        <button data-v="search">Search</button>
+        <button data-v="nores">No result</button>
+        <button data-v="shared">Shared with me</button>
+        <button data-v="create">New document</button>
+        <button data-v="murmure">Murmure</button>
+        <button data-v="offline">Offline</button>
+        <button data-v="loading">Loading</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label">Screen</span>
+      <div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
+    <div class="ctl"><span class="ctl-label">Theme</span>
+      <div class="seg" id="seg-theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="ctl"><span class="ctl-label">Limits</span>
+      <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button></div></div>
+  </div>
+
+  <div class="banner" role="note" id="note"></div>
+  <div class="stage" id="stage"></div>
+
+  <section class="rules">
+    <div class="card">
+      <h2>Where each part goes</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Part</th><th>What it holds</th><th>Why there</th></tr></thead>
+        <tbody>
+          <tr><td>Header</td><td>the Ambre menu, the search field, the avatar menu; the offline state while the link is down</td><td>the header of every application, in the same order: the home is one more page of the shell, not a page of its own style</td></tr>
+          <tr><td>Ambre menu</td><td>Ambre home, New document, Open a file..., Keyboard shortcuts, Help</td><td>the file menu, with the entries that need no open document</td></tr>
+          <tr><td>Avatar menu</td><td>the account, the space used, Settings, the theme, Change passphrase..., Sign out</td><td>who I am: the passphrase and the sign-out leave the header, where they were labelled buttons</td></tr>
+          <tr><td>Navigation</td><td>Documents, Shared with me, the spaces of Murmure; at its foot, the limits of the instance</td><td>the places a user goes, in order of frequency; the limits sit where a user frees space</td></tr>
+          <tr><td>Creation row</td><td>one button per kind, then Open a file...</td><td>creating is the second task of the home: one click, no dialog, no name prompt</td></tr>
+          <tr><td>List</td><td>one row per document: kind, name, members or role, last write, expiry; the bands of age</td><td>reopening is the first task: the most recent first, dense enough for a team, readable at a glance</td></tr>
+          <tr><td>Row menu</td><td>Open, Open in a new tab, Rename, Delete...</td><td>a row is a link; what changes the document asks a menu, never a hover</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>What the relay learns from this page</h2>
+      <ul>
+        <li>The identifier, the kind, the owner, the role, the member count, the time of the last write and the expiry of each document: routing metadata it already holds.</li>
+        <li>Never a name: the Sync worker decrypts each one on the device, and the page receives it in the clear.</li>
+        <li>Never a query: the search filters the names the page holds, on the device.</li>
+        <li>Never a preview: a row shows no thumbnail, because a preview is content.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- icons: one stroke set, as shared-chrome.html ---------- */
+const P={
+  chev:"M6 9l6 6 6-6", chevr:"M9 6l6 6-6 6", search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3", x:"M18 6 6 18 M6 6l12 12",
+  plus:"M12 5v14 M5 12h14", more:"M5 12h.01 M12 12h.01 M19 12h.01", home:"M3 11l9-7 9 7 M5 10v10h14V10",
+  docs:"M7 3h7l5 5v13H7z M14 3v5h5", shared:"M16 11a3 3 0 1 0 .01 0 M8 12a3 3 0 1 0 .01 0 M2.5 20c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5 M13.5 17c.7-1.6 2-2.5 3.5-2.5 2.3 0 4 1.5 4.5 4",
+  chat:"M4 5h16v11H9l-5 4z", file:"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M12 18v-6 M9 15l3-3 3 3",
+  moon:"M20 14.5A8 8 0 0 1 9.5 4 7 7 0 1 0 20 14.5z", sliders:"M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M20 18h0 M16 4v4 M10 10v4 M18 16v4",
+  key:"M14 10a4 4 0 1 0-.01 0 M11.5 12.5 4 20 M7 17l2 2", logout:"M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h10",
+  open:"M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6", pencil:"M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4", trash:"M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13",
+  users:"M9 11a3 3 0 1 0 .01 0 M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5 M16 6a3 3 0 0 1 0 6 M18 14.5c1.6.6 2.6 2 3 4",
+  cloudoff:"M3 3l18 18 M7.5 8.6A5 5 0 0 0 7 18h10.5 M11 6.2A5.5 5.5 0 0 1 17.6 11 3.5 3.5 0 0 1 20 16.6",
+  lock:"M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3", clock:"M12 4a8 8 0 1 0 .01 0 M12 8v4l3 2", help:"M12 4a8 8 0 1 0 .01 0 M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01",
+  kbdi:"M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8", back:"M15 6l-6 6 6 6", link:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"
+};
+const ic=(k,cls="i")=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+
+/* ---------- data ---------- */
+const KIND={prose:{mono:"Pr",label:"Document",app:"Prose",what:"Write a text, alone or together, with comments and suggestions."},
+  trame:{mono:"Tr",label:"Spreadsheet",app:"Trame",what:"Calculate in a sheet, with formulas, filters and charts."},
+  toile:{mono:"To",label:"Whiteboard",app:"Toile",what:"Draw on an infinite board, then present it as slides."}};
+const KINDS=["prose","trame","toile"];
+const BANDS=["Past day","Past week","Past month","Older"];
+/* t: the relative time of the card today; b: the band; m: members; keep: the expiry date on an instance with a retention;
+   soon: days left in the state Expires soon; local: this device holds a copy (the state Offline) */
+const DOCS=[
+  {n:"Budget 2027",k:"trame",t:"12 min ago",b:0,m:4,role:"owner",local:true,keep:"7 Jan",soon:3},
+  {n:"Letter to members",k:"prose",t:"1 h ago",b:0,m:3,role:"editor",local:true,keep:"2 Jan"},
+  {n:"Customer journey workshop",k:"toile",t:"3 h ago",b:0,m:6,role:"owner",local:true,keep:"27 Dec"},
+  {n:"Q1 hiring plan",k:"prose",t:"1 d ago",b:1,m:1,role:"owner",local:true,keep:"5 Jan"},
+  {n:null,k:"trame",t:"2 d ago",b:1,m:1,role:"owner",local:true,keep:"5 Jan"},
+  {n:"Release checklist",k:"prose",t:"4 d ago",b:1,m:2,role:"viewer",local:false,keep:"20 Dec"},
+  {n:"Sprint retrospective",k:"toile",t:"9 d ago",b:2,m:5,role:"editor",local:false,keep:"18 Dec"},
+  {n:"Q4 budget review",k:"prose",t:"14 d ago",b:2,m:3,role:"editor",local:true,keep:"21 Dec"},
+  {n:"Onboarding guide",k:"prose",t:"21 d ago",b:2,m:12,role:"owner",local:false,keep:"17 Dec",soon:5},
+  {n:"Annual report 2025",k:"prose",t:"2 mo ago",b:3,m:1,role:"owner",local:false},
+  {n:"Office floor plan",k:"toile",t:"5 mo ago",b:3,m:2,role:"viewer",local:false}
+];
+const SPACES=[{n:"North Studio",c:"#2f6fd6",i:"NS"},{n:"Board of members",c:"#8a4fd1",i:"BM"},{n:"Book club",c:"#138a86",i:"BC"}];
+const LIM={cap:"200 MB",used:{room:"38 MB",soon:"38 MB",full:"200 MB"},left:{room:"162 MB",soon:"162 MB",full:"0 MB"},pct:{room:19,soon:19,full:100},days:30};
+
+/* ---------- state, from the address first ---------- */
+const S={state:"list",dev:"desktop",theme:"auto",lim:"none",menu:null,q:"",rowMenu:null};
+const ALLOWED={state:["first","list","rowmenu","search","nores","shared","create","murmure","offline","loading"],dev:["desktop","phone"],theme:["auto","light","dark"],lim:["none","room","soon","full"]};
+try{const u=new URLSearchParams(location.search);for(const k of Object.keys(ALLOWED)){const v=u.get(k);if(v&&ALLOWED[k].includes(v))S[k]=v;}}catch(e){}
+function enter(){
+  S.menu=S.state==="create"&&S.dev==="desktop"?"ambre-new":null;
+  S.q=S.state==="search"?"bud":S.state==="nores"?"roadmap":"";
+  S.rowMenu=S.state==="rowmenu"?0:null;
+}
+enter();
+
+/* ---------- what the list holds in a state ---------- */
+const retention=()=>S.lim!=="none";
+const cap=()=>S.lim!=="none";
+function rows(){
+  if(S.state==="first"||S.state==="loading")return [];
+  let d=DOCS.slice();
+  /* a retention of 30 days keeps no document whose last write is older: the Older band never shows */
+  if(retention())d=d.filter(x=>x.b<3);
+  const q=S.q.trim().toLowerCase();
+  /* a query searches every document, whichever view showed: the view leaves while it is typed */
+  if(S.state==="shared"&&!q)d=d.filter(x=>x.role!=="owner");
+  if(q)d=d.filter(x=>x.n&&x.n.toLowerCase().includes(q));
+  return d;
+}
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+function nameHTML(x){
+  if(!x.n)return {cls:"nm ph",html:"Untitled"};
+  const q=S.q.trim();
+  if(!q)return {cls:"nm",html:esc(x.n)};
+  const i=x.n.toLowerCase().indexOf(q.toLowerCase());
+  return {cls:"nm",html:esc(x.n.slice(0,i))+"<mark>"+esc(x.n.slice(i,i+q.length))+"</mark>"+esc(x.n.slice(i+q.length))};
+}
+function expiryHTML(x){
+  if(!retention()||!x.keep)return "";
+  if(S.lim==="soon"&&x.soon)return `<span class="chip soon" title="Deleted on ${x.soon===3?"11 Dec":"13 Dec"}: this instance deletes a document ${LIM.days} days after its creation. Export it to keep a copy.">Deleted in ${x.soon} days</span>`;
+  return `<span class="chip kept" title="This instance deletes a document ${LIM.days} days after its creation.">Kept until ${x.keep}</span>`;
+}
+const roleWord=r=>r==="editor"?"Editor":r==="viewer"?"Viewer":"Owner";
+function membersHTML(x){
+  if(S.state==="shared")return `<span class="role">${roleWord(x.role)}</span>`;
+  return x.m>1?`${ic("users")}${x.m}`:`<span style="color:var(--faint)">Only you</span>`;
+}
+function ariaRow(x){
+  const parts=[x.n||"Untitled",KIND[x.k].label,"edited "+x.t];
+  if(S.state==="shared")parts.push(roleWord(x.role));else if(x.m>1)parts.push("shared with "+(x.m-1));
+  if(retention()&&x.keep)parts.push(S.lim==="soon"&&x.soon?"deleted in "+x.soon+" days":"kept until "+x.keep);
+  if(S.state==="offline"&&!x.local)parts.push("needs the network");
+  return esc(parts.join(", "));
+}
+
+/* ---------- menus ---------- */
+function ambreMenu(phone){
+  const sub=S.menu==="ambre-new"&&!phone?`<div class="pop sub-pop" role="menu" aria-label="New document">
+      ${KINDS.map((k,j)=>`<button class="it${j===1?" hl":""}" role="menuitem"><span class="tile k-${k}" style="width:22px;height:22px;font-size:10px">${KIND[k].mono}</span>${KIND[k].label}<span class="sub">${KIND[k].app}</span></button>`).join("")}</div>`:"";
+  return `<div class="pop" role="menu" aria-label="Ambre menu" style="top:calc(100% + 6px);left:0">
+    <button class="it cur" role="menuitem" aria-current="page">${ic("home")}Ambre home</button>
+    <span class="anchor" style="display:block"><button class="it${S.menu==="ambre-new"?" hl":""}" role="menuitem" aria-haspopup="menu" aria-expanded="${S.menu==="ambre-new"}" data-act="newsub">${ic("plus")}New document<span class="sub">${phone?"":ic("chevr")}</span></button>${sub}</span>
+    <button class="it" role="menuitem">${ic("file")}Open a file...</button>
+    <hr>
+    <button class="it" role="menuitem">${ic("kbdi")}Keyboard shortcuts<span class="kbd">Ctrl+/</span></button>
+    <button class="it" role="menuitem">${ic("help")}Help</button></div>`;
+}
+function spaceLine(){
+  if(!cap())return "";
+  const full=S.lim==="full";
+  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own to free space.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
+}
+function accountMenu(){
+  const th=document.documentElement.dataset.theme||"system";
+  return `<div class="pop" role="menu" aria-label="Account" style="top:calc(100% + 6px);right:0"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>${spaceLine()}
+    <button class="it" role="menuitem">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
+    <button class="it" role="menuitem" data-act="theme">${ic("moon")}Theme<span class="sub">${th}</span></button>
+    <button class="it" role="menuitem">${ic("key")}Change passphrase...</button>
+    <hr><button class="it" role="menuitem">${ic("logout")}Sign out</button></div>`;
+}
+function rowMenuItems(x,phone){
+  const off=S.state==="offline";
+  const canRename=x.role!=="viewer", canDelete=x.role==="owner";
+  const it=(icon,label,extra="",cls="")=>phone?`<button class="it ${cls}"${extra}>${ic(icon)}${label}</button>`:`<button class="it ${cls}" role="menuitem"${extra}>${ic(icon)}${label}</button>`;
+  return it("open","Open")+(phone?"":it("link","Open in a new tab"))+
+    (canRename?it("pencil","Rename",off?" disabled":""):"")+
+    (canDelete?`<hr>`+it("trash","Delete...",off?" disabled":"","danger"):"")+
+    (off?`<div class="note">Offline: a rename and a delete wait for the network.</div>`:"")+
+    (!canDelete?`<div class="note">${x.role==="viewer"?"You can view this document: only its owner deletes it, and an editor renames it.":"Only the owner of a document deletes it."}</div>`:"");
+}
+
+/* ---------- desktop ---------- */
+function header(phone){
+  const off=S.state==="offline";
+  if(phone){
+    if(S.q||S.state==="search"||S.state==="nores")return `<div class="ptop">
+      <button class="icobtn" aria-label="Close the search" data-act="clearq">${ic("back")}</button>
+      <label class="search" role="search">${ic("search")}<input id="q" aria-label="Search documents" placeholder="Search documents" value="${esc(S.q)}" autocomplete="off"></label></div>`;
+    const ttl=S.state==="shared"?"Shared with me":S.state==="murmure"?"Murmure":"Documents";
+    return `<div class="ptop">
+      <span class="anchor"><button class="logo" data-menu="ambre" aria-haspopup="menu" aria-expanded="${S.menu==="ambre"}" aria-label="Ambre menu"><span class="mark"></span>${ic("chev")}</button>${S.menu==="ambre"?ambreMenu(true):""}</span>
+      <span class="ttl">${ttl}</span>
+      ${off?`<span class="sync off">Offline</span>`:""}
+      ${S.state==="murmure"?"":`<button class="icobtn" aria-label="Search documents" data-act="phonesearch">${ic("search")}</button>`}
+      <span class="anchor"><button class="me" data-menu="account" aria-haspopup="menu" aria-expanded="${S.menu==="account"}" aria-label="Account"><span class="av">AM</span></button>${S.menu==="account"?accountMenu():""}</span></div>`;
+  }
+  return `<div class="topbar">
+    <span class="anchor" style="justify-self:start"><button class="logo" data-menu="ambre" aria-haspopup="menu" aria-expanded="${S.menu==="ambre"||S.menu==="ambre-new"}"><span class="mark"></span>Ambre ${ic("chev")}</button>${S.menu==="ambre"||S.menu==="ambre-new"?ambreMenu(false):""}</span>
+    <label class="search" role="search">${ic("search")}<input id="q" aria-label="Search documents" placeholder="Search documents" value="${esc(S.q)}" autocomplete="off">
+      ${S.q?`<button class="clear" data-act="clearq" aria-label="Clear the search">${ic("x")}</button>`:`<span class="kbd">Ctrl+K</span>`}</label>
+    <div class="right">${off?`<span class="sync off" title="The link to the relay is down. The list is the one this device last received.">Offline</span>`:""}
+      <span class="anchor"><button class="me" data-menu="account" aria-haspopup="menu" aria-expanded="${S.menu==="account"}" aria-label="Account"><span class="av">AM</span></button>${S.menu==="account"?accountMenu():""}</span></div>
+  </div>`;
+}
+function limitsFoot(){
+  if(S.lim==="none")return "";
+  const full=S.lim==="full";
+  return `<div class="foot${full?" bad":""}" aria-label="Limits of this instance">
+    <div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div>
+    <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="200" aria-valuenow="${full?200:38}" aria-label="Storage used"><i style="width:${LIM.pct[S.lim]}%"></i></div>
+    <div>${full?"Delete a document you own to free space.":`${LIM.left[S.lim]} left.`}</div>
+    <div>This instance deletes a document ${LIM.days} days after its creation.</div></div>`;
+}
+function sidebar(){
+  const cur=S.state==="shared"?"shared":S.state==="search"||S.state==="nores"?"":"docs";
+  const all=S.state==="first"?0:DOCS.filter(x=>!retention()||x.b<3).length;
+  const sh=S.state==="first"?0:DOCS.filter(x=>x.role!=="owner"&&(!retention()||x.b<3)).length;
+  const sp=S.state==="first"?`<div class="empty">No space yet.</div>`:SPACES.map((s,j)=>`<a class="nav" href="#" ${S.state==="murmure"&&j===0?'style="outline:2px solid var(--accent);outline-offset:-2px"':""}><span class="sp" style="background:${s.c}">${s.i}</span>${s.n}</a>`).join("");
+  return `<nav class="side" aria-label="Places">
+    <a class="nav" href="#" ${cur==="docs"?'aria-current="page"':""} data-go="list">${ic("docs")}Documents<span class="n">${S.state==="loading"?"":all}</span></a>
+    <a class="nav" href="#" ${cur==="shared"?'aria-current="page"':""} data-go="shared">${ic("shared")}Shared with me<span class="n">${S.state==="loading"?"":sh}</span></a>
+    <h2>Murmure <a href="#">Open</a></h2>
+    ${sp}
+    <a class="nav" href="#" style="color:var(--muted)">${ic("plus")}Create or join a space</a>
+    <span class="grow"></span>
+    ${limitsFoot()}
+  </nav>`;
+}
+function createRow(){
+  return `<div class="create" role="group" aria-label="New">
+    ${KINDS.map(k=>`<button class="cbtn${S.state==="create"&&k==="trame"?" busy":""}">${S.state==="create"&&k==="trame"?`<span class="spin" aria-hidden="true"></span>Opening a new spreadsheet...`:`<span class="tile k-${k}" aria-hidden="true">${KIND[k].mono}</span>New ${KIND[k].label.toLowerCase()}`}</button>`).join("")}
+    <button class="cbtn ghost">${ic("file")}Open a file...</button></div>`;
+}
+function notices(phone){
+  let h="";
+  if(S.state==="offline")h+=`<div class="notice off" role="status">${ic("cloudoff")}<div><b>Offline.</b> The list is the one this device last received. A document this device holds opens; the others need the network. A new document opens now and reaches the relay with the link.</div></div>`;
+  if(S.lim==="soon"&&S.state!=="first"&&S.state!=="loading")h+=`<div class="notice" role="status">${ic("clock")}<div><b>Deleted within 7 days:</b> Budget 2027 (3 days), Onboarding guide (5 days). Export a document from its Ambre menu to keep a copy.</div></div>`;
+  if(S.lim==="full")h+=`<div class="notice bad" role="status">${ic("cloudoff")}<div><b>Storage full:</b> your account uses ${LIM.cap} of ${LIM.cap}. A change stays on this device until you free space${phone?"":": delete a document you own"}.</div></div>`;
+  return h;
+}
+function listHTML(phone){
+  const d=rows();
+  if(S.state==="loading"){
+    const sk=phone?`<div class="skel"><i class="t"></i><i style="width:${60}%"></i></div>`:`<div class="skel"><i class="t"></i><i style="width:55%"></i><i></i><i></i></div>`;
+    return `<p class="status" role="status">Loading your documents...</p>`+Array.from({length:7},()=>sk).join("");
+  }
+  if(!d.length&&S.q){
+    return `<div class="nores" role="status">${ic("search")}<h2>No document name contains "${esc(S.q)}".</h2>
+      <p>The search reads the names alone. The contents stay encrypted on each device, so no server can search them.</p>
+      <button class="btn" data-act="clearq">Clear the search <span class="kbd">Esc</span></button></div>`;
+  }
+  const mid=S.state==="shared"?"Role":"Members";
+  let out=phone?"":`<div class="cols" style="${retention()?"--c-exp:140px":""}" aria-hidden="true"><span></span><span>Name</span><span>${mid}</span><span>Edited</span><span>${retention()?"Expires":""}</span><span></span></div>`;
+  out+=S.q?`<p class="status" role="status">${d.length} document${d.length>1?"s":""}</p>`:"";
+  out+=`<ul class="list" style="${retention()?"--c-exp:140px":""}">`;
+  let band=-1;
+  d.forEach((x,j)=>{
+    if(x.b!==band){band=x.b;out+=`<li role="presentation"><h2 class="band">${BANDS[band]}</h2></li>`;}
+    const nm=nameHTML(x), away=S.state==="offline"&&!x.local;
+    const menuOpen=S.rowMenu===j;
+    if(phone){
+      const ml=[KIND[x.k].label,x.t];
+      if(S.state==="shared")ml.push(roleWord(x.role));else if(x.m>1)ml.push(x.m+" members");
+      out+=`<li class="prow${away?" away":""}"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span>
+        <span style="min-width:0"><a class="${nm.cls}" style="display:block" href="#" aria-label="${ariaRow(x)}">${nm.html}</a><span class="ml">${away?`${ic("cloudoff")}Needs the network`:ml.join(" &middot; ")}${expiryHTML(x)}</span></span>
+        <button class="more" tabindex="-1" aria-label="More for ${esc(x.n||"Untitled")}" aria-haspopup="dialog" data-row="${j}">${ic("more")}</button></li>`;
+    }else{
+      out+=`<li class="row${away?" away":""}${menuOpen?" hl":""}"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span>
+        <a class="${nm.cls}" href="#" aria-label="${ariaRow(x)}">${nm.html}</a>
+        <span class="meta">${membersHTML(x)}</span>
+        <span class="meta${away?" net":""}">${away?`${ic("cloudoff")}Needs the network`:x.t}</span>
+        <span class="meta">${expiryHTML(x)}</span>
+        <button class="more" tabindex="-1" aria-label="More for ${esc(x.n||"Untitled")}" aria-haspopup="menu" aria-expanded="${menuOpen}" data-row="${j}">${ic("more")}</button>
+        ${menuOpen?`<div class="pop" role="menu" aria-label="${esc(x.n||"Untitled")}" style="top:calc(100% - 4px);right:4px">${rowMenuItems(x,false)}</div>`:""}</li>`;
+    }
+  });
+  out+=`</ul>`;
+  if(phone&&cap())out+=`<div class="pfoot"><div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div><div>This instance deletes a document ${LIM.days} days after its creation.</div></div>`;
+  return out;
+}
+function welcome(phone){
+  return `<div class="welcome">
+    <div><h1>Create your first document</h1></div>
+    <p class="lede">Every document you create or someone shares with you shows here, the most recent first.</p>
+    <div class="kinds">${KINDS.map(k=>`<button class="kind"><span class="tile big k-${k}" aria-hidden="true">${KIND[k].mono}</span><b>New ${KIND[k].label.toLowerCase()}</b><span>${KIND[k].what}</span></button>`).join("")}</div>
+    <div class="alt"><button>Open an .ambre file from this device</button><button>Join a space with an invite link</button></div>
+    <div class="zk">${ic("lock")}<span>Names and contents are encrypted on this device before they leave it. The server stores them and can read none of them.</span></div>
+  </div>`;
+}
+function mainHTML(){
+  if(S.state==="first")return welcome(false);
+  const ttl=S.q?`Results for "${esc(S.q)}"`:S.state==="shared"?"Shared with me":"Documents";
+  const n=rows().length;
+  return `<div class="mhead"><h1>${ttl}</h1>${S.state==="loading"?"":`<span class="count">${n} document${n===1?"":"s"}</span>`}</div>
+    ${S.q||S.state==="shared"?"":createRow()}
+    ${notices(false)}
+    ${listHTML(false)}`;
+}
+function desktop(){
+  return `<div class="mock" id="mock">${header(false)}<div class="body">${sidebar()}<main class="main" id="main" aria-label="${S.state==="shared"?"Shared with me":"Documents"}">${mainHTML()}</main></div></div>`;
+}
+
+/* ---------- phone ---------- */
+function phoneBody(){
+  if(S.state==="first")return welcome(true);
+  if(S.state==="murmure")return `<div class="mlist" style="padding:6px 0">${SPACES.map(s=>`<button class="it"><span style="background:${s.c};width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 11px/1 var(--font-ui)">${s.i}</span><span style="flex:1">${s.n}</span>${ic("chevr")}</button>`).join("")}<hr><button class="it" style="color:var(--muted)">${ic("plus")}Create or join a space</button></div>`;
+  return notices(true)+listHTML(true);
+}
+function phoneSheet(){
+  if(S.state==="create")return `<div class="pscrim" data-act="closesheet"></div><div class="sheetp" role="dialog" aria-label="New"><div class="grab"></div>
+    <div class="sh-head"><b>New</b><button class="icobtn" aria-label="Close" data-act="closesheet">${ic("x")}</button></div>
+    <div class="mlist">${KINDS.map(k=>`<button class="it"><span class="tile k-${k}" style="width:36px;height:36px" aria-hidden="true">${KIND[k].mono}</span><span>New ${KIND[k].label.toLowerCase()}<small>${KIND[k].app}</small></span></button>`).join("")}
+      <hr><button class="it">${ic("file")}Open a file...</button></div></div>`;
+  if(S.rowMenu!==null){const x=rows()[S.rowMenu];if(!x)return "";
+    return `<div class="pscrim" data-act="closesheet"></div><div class="sheetp" role="dialog" aria-label="${esc(x.n||"Untitled")}"><div class="grab"></div>
+    <div class="sh-head"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span><b>${esc(x.n||"Untitled")}</b><button class="icobtn" aria-label="Close" data-act="closesheet">${ic("x")}</button></div>
+    <div class="mlist">${rowMenuItems(x,true)}</div></div>`;}
+  return "";
+}
+function phone(){
+  const tab=S.state==="shared"?"shared":S.state==="murmure"?"murmure":"docs";
+  const showFab=S.state!=="murmure"&&S.state!=="create"&&S.rowMenu===null&&!S.q;
+  return `<div class="phone-frame" id="mock">
+    <div class="os"><span>9:41</span><span class="notch"></span><span>5G</span></div>
+    ${header(true)}
+    <div class="pbody" id="main">${phoneBody()}</div>
+    ${showFab?`<button class="fab" aria-label="New" data-go="create">${ic("plus")}</button>`:""}
+    <nav class="tabbar" aria-label="Places">
+      <button ${tab==="docs"?'aria-current="page"':""} data-go="list">${ic("docs")}Documents</button>
+      <button ${tab==="shared"?'aria-current="page"':""} data-go="shared">${ic("shared")}Shared</button>
+      <button ${tab==="murmure"?'aria-current="page"':""} data-go="murmure">${ic("chat")}Murmure</button></nav>
+    ${phoneSheet()}
+  </div>`;
+}
+
+/* ---------- the note of each state: the reason for what it shows ---------- */
+const NOTES={
+  first:"<b>First launch.</b> No document yet, so the list gives way to the three kinds, each with one line that says what it makes. A press creates the document and opens it, unnamed, with no name prompt. The two other ways in follow: a file of this device and an invite link to a space. One line says what the server can read, because a user meets the guarantee of Ambre here first. No illustration and no tour: the page shows the actions themselves.",
+  list:"<b>Recent.</b> Reopening a document is the first task, so the list fills the page, most recent first, in bands of age. Creating is the second: one button per kind sits above the list, one click from a new document. A row is 44 px: the kind tile, the name, the members, the last write, and on a retention the expiry. A row is a link, so Ctrl+click and a middle click open it in a new tab, as the browser does for any link. The column heads only name the columns: the list keeps one order. The kind takes text and a hue, never the accent, which stays for the primary action and the warnings.",
+  rowmenu:"<b>Row menu.</b> A rename and a delete change the document, so they sit in a menu: the More button of the row, a right click, a long press on a phone, or Shift+F10 on the focused row open it. The More button shows without a hover, at a low contrast, so a touch screen and a keyboard reach it (<code>CHROME-183</code>). A row takes one Tab stop: the More button takes none. Delete shows to the owner alone, and Rename to the owner and an editor. Delete still asks a confirmation that names the document (<code>CHROME-041</code>).",
+  search:"<b>Search.</b> The search field of the header filters the list in place as the user types, over every document, and keeps the order and the bands. The part of each name that matches is marked. A status line, read to a screen reader, gives the count. The query never leaves the page: the relay holds no name, so it could match nothing. Ctrl+K moves the focus to the field, the chord of the palette in an application, and Esc empties it.",
+  nores:"<b>No result.</b> The message names the query and says why a word of the content finds nothing: the search reads the names alone, because the contents stay encrypted on each device. It differs from the invitation of an empty list (<code>CHROME-124</code>). One button empties the query.",
+  shared:"<b>Shared with me.</b> The documents someone else owns, which a team looks for after an invitation. The relay already lists the role of the user in each document, so the view costs no request. The middle column gives the role, Editor or Viewer, instead of the member count: it says what the user may do. The creation row leaves this view, because a new document is never shared yet.",
+  create:"<b>New document.</b> Three ways in, one rule: the creation row of the list, New document in the Ambre menu, and on a phone the + button, which opens a sheet. A pick opens the document at once, unnamed: the Logic thread mints it, and the button says it opens until the page changes. No dialog and no template gallery: a prompt on every creation costs more than a rename once the document has content.",
+  murmure:"<b>Murmure.</b> The spaces of the user head the second part of the navigation, under Murmure. A press opens Murmure on that space; Open opens the last space. A team switches between its documents and its channels many times a day, so Murmure is one press from the home, not a link in a menu. The space names are decrypted on the device, as the document names are. On a phone, Murmure is the third tab.",
+  offline:"<b>Offline.</b> The link is down while the home is open. The header shows the offline state, as an application does. The list stays: it is the one this device last received. A row whose document this device holds opens as usual; the others say they need the network and open nothing. A new document opens at once, because the Logic thread mints it and the relay learns of it at the first send. A rename and a delete wait for the network, and the row menu says so.",
+  loading:"<b>Loading.</b> The session holds and the listing has not arrived. The header, the navigation and the creation row are already usable: a user who came to create waits for nothing. Seven placeholder rows keep the layout still, so the list does not jump when it arrives. The placeholders do not pulse when the system asks for reduced motion, and a screen reader hears one status line."
+};
+const LIM_NOTES={
+  room:"<b>Cap and retention.</b> Each row gives its expiry in its last column, <i>Kept until 7 Jan</i>, in the words of the header of an application (<code>CHROME-488</code>). The foot of the navigation states the space used and the retention, because the home is where a user frees space and keeps documents. The avatar menu keeps the same line under the name (<code>CHROME-484</code>). On a retention of 30 days, no document is older than 30 days, so the band Older never shows.",
+  soon:"<b>Expires soon.</b> Inside the 7 days of the warning window, the expiry turns to the accent and counts the days, as the header chip does. One line above the list names each document with its days left and the way to keep a copy, because the row of an old document may sit below the fold. No dialog and no toast.",
+  full:"<b>Cap reached.</b> The foot of the navigation shows the space in the danger colour and the way out: delete a document you own. One line above the list says that a change stays on the device until space is freed. Creating stays possible: the new document waits on the device, as any change refused by the cap does."
+};
+
+/* ---------- render ---------- */
+const stage=document.getElementById("stage");
+function render(){
+  document.querySelectorAll(".seg").forEach(seg=>{const key=seg.id.replace("seg-","");
+    seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S[key])));});
+  document.documentElement.toggleAttribute("data-theme",S.theme!=="auto");
+  if(S.theme!=="auto")document.documentElement.dataset.theme=S.theme;
+  stage.className="stage"+(S.dev==="phone"?" phone":"");
+  stage.innerHTML=S.dev==="phone"?phone():desktop();
+  const lim=S.lim!=="none"&&S.state!=="murmure"?`<p>${LIM_NOTES[S.lim]}</p>`:"";
+  document.getElementById("note").innerHTML=`<p>${NOTES[S.state]}</p>${lim}`;
+}
+function seg(id,key){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[key]=b.dataset.v;if(key==="state"||key==="dev")enter();render();});}
+seg("seg-state","state");seg("seg-dev","dev");seg("seg-theme","theme");seg("seg-lim","lim");
+
+stage.addEventListener("click",e=>{
+  const t=e.target;
+  const m=t.closest("[data-menu]");
+  if(m){e.preventDefault();const v=m.dataset.menu;S.menu=S.menu===v||(v==="ambre"&&S.menu==="ambre-new")?null:v;S.rowMenu=null;render();return;}
+  const a=t.closest("[data-act]");
+  if(a){e.preventDefault();const act=a.dataset.act;
+    if(act==="newsub")S.menu=S.menu==="ambre-new"?"ambre":"ambre-new";
+    else if(act==="theme"){const r=document.documentElement;const cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");S.theme=cur==="dark"?"light":"dark";S.menu=null;}
+    else if(act==="clearq"){S.q="";if(S.state==="search"||S.state==="nores")S.state="list";}
+    else if(act==="closesheet"){S.rowMenu=null;if(S.state==="create"||S.state==="rowmenu")S.state="list";}
+    else if(act==="phonesearch"){S.state="search";S.q="";render();document.getElementById("q")?.focus();return;}
+    render();return;}
+  const r=t.closest("[data-row]");
+  if(r){e.preventDefault();const j=+r.dataset.row;S.rowMenu=S.rowMenu===j?null:j;S.menu=null;render();return;}
+  const g=t.closest("[data-go]");
+  if(g){e.preventDefault();S.state=g.dataset.go;enter();render();return;}
+  if(t.closest(".row,.prow,.nav,.it,.kind,.cbtn"))e.preventDefault();
+  if(!t.closest(".pop")&&(S.menu||S.rowMenu!==null)){S.menu=null;S.rowMenu=null;render();}
+});
+/* typing filters in place: the page re-renders and puts the caret back */
+stage.addEventListener("input",e=>{if(e.target.id!=="q")return;S.q=e.target.value;
+  if(S.state!=="search"&&S.state!=="nores")S.state=S.q?"search":S.state;
+  if(!S.q&&(S.state==="search"||S.state==="nores"))S.state="list";
+  render();const q=document.getElementById("q");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}});
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){const q=document.getElementById("q");if(q){e.preventDefault();q.focus();}}
+  if(e.key==="Escape"){if(e.target.id==="q"&&S.q){S.q="";S.state="list";render();document.getElementById("q")?.focus();}
+    else if(S.menu||S.rowMenu!==null){S.menu=null;S.rowMenu=null;render();}}
+  if(e.shiftKey&&e.key==="F10"){const row=e.target.closest?.(".row,.prow");if(row){e.preventDefault();const b=row.querySelector("[data-row]");S.rowMenu=+b.dataset.row;render();}}
+});
+render();
+</script>
