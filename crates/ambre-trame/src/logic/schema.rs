@@ -313,7 +313,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a [`MIGRATIONS`] row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(7);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(8);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -398,7 +398,26 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(7),
         apply: frozen_v7,
     },
+    SchemaMigration {
+        from: Version::new(7),
+        to: Version::new(8),
+        apply: clip_v8,
+    },
 ];
+
+/// Version 7 to 8: a cell style may hold a clip, the third wrapping
+/// (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. A version-7 style stores
+/// overflow or wrap in the byte the wrapping keeps for them, so every cell
+/// draws as it did (`TRAME-324`). A peer of version 7 cannot decode a clipped
+/// style: the raised version keeps such a peer from opening the workbook
+/// (`TRAME-325`).
+fn clip_v8(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 6 to 7: each sheet may store its frozen pane in `frozen_{sheet}`
 /// (`ambre-spec-trame-schema.md section 7`).
@@ -734,6 +753,111 @@ mod tests {
         let mut reader = TrameState::new();
         reader.import_snapshot(&bytes).expect("version 5 reads it");
         assert_eq!(reader.index.row_len(), Len::<Row>::new(2));
+    }
+
+    /// The cell A1 as the grid receives it.
+    fn first_cell(state: &mut TrameState) -> crate::DisplayCell {
+        let out = state.handle_command(crate::message::TrameCommand::ScrollViewport {
+            version: ambre_core::Seq::nth(1),
+            row_start: Pos::<Row>::new(0),
+            row_end: Pos::<Row>::new(0),
+            col_start: Pos::<Col>::new(0),
+            col_end: Pos::<Col>::new(0),
+        });
+        out.display
+            .into_iter()
+            .find_map(|e| match e {
+                crate::TrameEvent::ViewportData { cells, .. } => cells.into_iter().next(),
+                _ => None,
+            })
+            .expect("A1 is materialized")
+    }
+
+    /// `TRAME-325`: a build of version 7, its registry of six steps, cannot
+    /// decode a clipped style. It refuses the workbook whole, and the build of
+    /// version 8 reads the same bytes with the clip.
+    #[test]
+    fn a_version_7_build_refuses_a_workbook_that_clips() {
+        use crate::message::{StylePatch, TrameCommand, Wrapping};
+        let mut st = TrameState::new();
+        st.handle_command(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(0),
+            col: Pos::<Col>::new(0),
+            text: "a label".to_owned(),
+        });
+        st.handle_command(TrameCommand::SetCellStyle {
+            patch: StylePatch {
+                wrap: Some(Wrapping::Clip),
+                ..StylePatch::default()
+            },
+        });
+        let bytes = st.export_snapshot();
+        let version_7 = Version::<Schema>::new(7);
+        assert_eq!(
+            gate_through(&MIGRATIONS[..6], version_7, &bytes).expect_err("refused"),
+            SchemaError::DocumentTooNew {
+                document: SCHEMA_VERSION,
+                binary: version_7,
+            }
+        );
+        let mut reader = TrameState::new();
+        reader.import_snapshot(&bytes).expect("version 8 reads it");
+        assert_eq!(first_cell(&mut reader).wrap, Wrapping::Clip);
+    }
+
+    /// `TRAME-324`: a workbook of version 7 stores a wrapped style in the byte
+    /// of the two-way word break. It opens under version 8 with the cell
+    /// still wrapped, and the migration writes nothing to the style map.
+    #[test]
+    fn a_version_7_workbook_reads_its_wraps_unchanged() {
+        use crate::message::{CellStyle, Wrapping};
+        let doc = LoroDoc::new();
+        doc.set_peer_id(1).expect("a fixed peer");
+        let _ = doc
+            .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+            .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 7_i64);
+        let row = "0000000000000001_00000000";
+        let col = "0000000000000001_00000001";
+        doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+            .push(row)
+            .expect("a row");
+        doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+            .push(col)
+            .expect("a column");
+        doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+            .insert(&format!("{row}:{col}"), "a label")
+            .expect("a cell");
+        // A wrapped style as a version-7 build stores it: the wrap keeps the
+        // byte of the word break flag (`TRAME-317`).
+        let bytes = postcard::to_allocvec(&super::super::styles::StyleRecord {
+            bold: ambre_core::Weight::Regular,
+            italic: ambre_core::Slant::Upright,
+            style: CellStyle {
+                wrap: Wrapping::Wrap,
+                ..CellStyle::default()
+            },
+        })
+        .expect("encodes");
+        let styles =
+            doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &default_sheet()).as_str());
+        styles
+            .insert(&format!("{row}:{col}"), bytes.clone())
+            .expect("a style");
+        doc.commit();
+        let mut reader = TrameState::new();
+        reader
+            .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+                doc.export(ExportMode::Snapshot).expect("a snapshot"),
+            ))
+            .expect("version 8 migrates a version-7 workbook");
+        assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+        assert_eq!(first_cell(&mut reader).wrap, Wrapping::Wrap);
+        let stored = reader
+            .doc
+            .get_map(SheetContainer::of(SheetRoot::CellStyle, &default_sheet()).as_str())
+            .get(&format!("{row}:{col}"))
+            .and_then(|v| v.into_value().ok());
+        assert_eq!(stored, Some(LoroValue::Binary(bytes.into())));
     }
 
     /// `TRAME-312`: a build of version 6, its registry of five steps, would

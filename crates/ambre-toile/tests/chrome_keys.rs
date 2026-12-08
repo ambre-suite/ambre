@@ -77,6 +77,8 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         let asks = matches!(actions.as_slice(), [ShellAction::AskOptions(_)]);
         assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
     }
+    // A row that asks nothing, as the showcase does, sends its command.
+    h.menu_cmd.set(None);
     // With no lone frame selected, the dialog offers the board alone, and
     // Export sends the board export (`TOILE-IO-201`).
     let actions = h.on_command(ambre_toile::ui::menu_bar::EXPORT_PNG);
