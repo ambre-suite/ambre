@@ -12,8 +12,8 @@
 use ambre_chrome::commands::{Reach, Reading};
 use ambre_chrome::{
     ActionButton, ActionFace, ActionFlow, Choice, ColourField, CommandButton, Field, FontField,
-    FontSizeSelect, Labelled, LengthField, PanelContent, PanelSection, Pressed, Segmented,
-    SelectField,
+    FontSizeSelect, JoinedGroup, Labelled, LengthField, PanelContent, PanelSection, Pressed,
+    Segmented, SelectField,
 };
 use ambre_core::{Mm, PrintLength, Pt, Rgba};
 use leptos::prelude::*;
@@ -258,17 +258,22 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             </Field>
             <Field label=ambre_commands::tr!("Size", "Taille")>
                 <div class="ambre-prose-pair">
+                    // The size names its unit, as the mockup's `14.5 pt`
+                    // (`PROSE-UI-348`).
                     <span data-reach=Reach::Property(panel::SIZE).marker()>
                         <FontSizeSelect
                             current=size
                             on_pick=Callback::new(move |s| text_write(TextValue::Size(s)))
                             auto_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
+                            unit="pt"
                         />
                     </span>
                     // Superscript and subscript end the size row, as two
-                    // icons (`PROSE-UI-315`).
+                    // icons of one joined group (`PROSE-UI-315`).
                     <div class="ambre-prose-chips" data-reach=Reach::Property(panel::SCRIPT).marker()>
-                        {command_buttons(scripts, Labelled::Icon)}
+                        <JoinedGroup label=ambre_commands::tr!("Script", "Exposant")>
+                            {command_buttons(scripts, Labelled::Icon)}
+                        </JoinedGroup>
                     </div>
                 </div>
             </Field>
@@ -382,8 +387,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .map(|(style, label)| list(style, label))
             .collect_view();
         view! {
+            // One joined group, the chosen side on the soft accent
+            // (`CHROME-483`).
             <Field label=ambre_commands::tr!("Alignment", "Alignement")>
-                <div class="ambre-prose-chips">
+                <div class="ambre-prose-align">
                     <Segmented
                         property=prop(panel::ALIGN)
                         choices=vec![
@@ -401,11 +408,15 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     />
                 </div>
             </Field>
+            // The lists, then the indent steps, as two joined groups on one
+            // line (`PROSE-UI-349`).
             <Field label=ambre_commands::tr!("Lists", "Listes")>
-                <div class="ambre-prose-chips">{lists}</div>
-                <div class="ambre-prose-chips">
-                    {step(panel::INDENT_OUT, icondata::LuIndentDecrease, IndentStep::Out)}
-                    {step(panel::INDENT_IN, icondata::LuIndentIncrease, IndentStep::In)}
+                <div class="ambre-joined-row">
+                    <JoinedGroup label=ambre_commands::tr!("Lists", "Listes")>{lists}</JoinedGroup>
+                    <JoinedGroup label=ambre_commands::tr!("Indent steps", "Pas de retrait")>
+                        {step(panel::INDENT_OUT, icondata::LuIndentDecrease, IndentStep::Out)}
+                        {step(panel::INDENT_IN, icondata::LuIndentIncrease, IndentStep::In)}
+                    </JoinedGroup>
                 </div>
             </Field>
             <Field label=ambre_commands::tr!("Line spacing", "Interligne")>

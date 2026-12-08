@@ -843,3 +843,26 @@ fn a_section_joins_the_font_the_segments_and_the_split_button() {
         ]
     );
 }
+
+/// `CHROME-492`: a list alone in a section spans both columns, and a font
+/// list fills its control column.
+#[wasm_bindgen_test]
+fn a_lone_list_and_a_font_list_take_the_width_of_the_section() {
+    let section = r#"<div class="ambre-ctx-section-body">
+        <span class="ambre-select alone"></span>
+        <div class="ambre-kit-field"><span class="ambre-kit-label">Font</span>
+            <div class="ambre-kit-control"><span class="ambre-kit-font font"></span></div></div>
+        </div>"#;
+    assert_eq!(
+        computed_in(
+            1280,
+            section,
+            &[
+                (".alone", "grid-column-start"),
+                (".alone", "grid-column-end"),
+                (".font", "flex-grow")
+            ],
+        ),
+        ["1", "-1", "1"]
+    );
+}

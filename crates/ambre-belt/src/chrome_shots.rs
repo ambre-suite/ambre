@@ -448,8 +448,12 @@ pub(crate) mod tests {
                     chord(page, &[SHIFT, CONTROL], RIGHT).await;
                 }
             }
+            // A press on the ground beside the page leaves nothing in focus,
+            // as the mockup's margin click does. The page fits the window,
+            // so the ground is the left edge of the canvas.
             ("prose", false) => {
                 click_canvas(page, (300.0, 200.0)).await;
+                click_canvas(page, (3.0, 200.0)).await;
             }
             ("trame", _) => {
                 // The grid scrolls back to its origin first. A pass on a
@@ -1535,11 +1539,16 @@ pub(crate) mod tests {
                 .await;
                 (!ok).then_some("no-context-menu")
             }
-            // The phone sheets of the mockup have no control of their own in
-            // the app: the panel sheet shows the document or the selection.
-            "doc-sheet" => Some("panel-sheet"),
-            "insert-sheet" => Some("creation-bar"),
-            "format-sheet" => Some("panel-sheet-over-selection"),
+            // The properties of the document open the sheet of the document
+            // (`CHROME-268`). The insert button opens the Insert sheet
+            // (`CHROME-473`). The formatting button of Prose, or Show all of
+            // the quick sheet, opens the sheet of the selection (`CHROME-475`).
+            "doc-sheet" => (!click_el(page, ".ambre-doc-props").await).then_some("no-doc-props"),
+            "insert-sheet" => (!click_el(page, ".ambre-fab").await).then_some("no-insert-button"),
+            "format-sheet" => {
+                let opener = ".ambre-quick-all, .ambre-prose-text-bar [aria-label=\"Formatting\"]";
+                (!click_el(page, opener).await).then_some("no-format-opener")
+            }
             other => panic!("no state {other} in the mockup"),
         }
     }
@@ -1560,7 +1569,9 @@ pub(crate) mod tests {
         page.browser
             .script(
                 "document.querySelectorAll('.ambre-header-menu-backdrop, .ambre-ctx-backdrop') \
-                   .forEach(b => b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));",
+                   .forEach(b => b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); \
+                 document.querySelectorAll('.ambre-ctx-sheet-close, .ambre-sheet-scrim[data-open=\"true\"]') \
+                   .forEach(b => { if (b.checkVisibility()) b.click(); });",
                 json!([]),
             )
             .await;

@@ -3530,7 +3530,7 @@ body {
     align-items: center;
     gap: var(--space-4) var(--space-4);
     padding: 0 var(--space-7) var(--space-6);
-    font-size: var(--font-small);
+    font-size: var(--font-ui);
 }
 
 .ambre-ctx-section[data-folded="true"] > .ambre-ctx-section-body {
@@ -4367,8 +4367,40 @@ body {
     display: none;
 }
 
+/* A mini field names its unit right after the number, as "0.5 cm". */
 .ambre-prose-mini .ambre-stepper > input {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 1ch;
+    padding-left: var(--space-4);
+    field-sizing: content;
+    font-size: var(--font-ui);
     text-align: left;
+}
+
+.ambre-prose-mini .ambre-stepper-unit {
+    flex: 1;
+    padding-left: 0.3em;
+    color: var(--text);
+    font-size: var(--font-ui);
+}
+
+/* A list that stands alone in a section, as the paragraph style, takes the
+   width of the section, and a font list fills its control column, as the
+   mockup's fields do (`CHROME-492`). */
+.ambre-ctx-section-body > .ambre-select,
+.ambre-ctx-section-body > .ambre-kit-select {
+    grid-column: 1 / -1;
+}
+
+.ambre-ctx-section-body .ambre-kit-control > .ambre-kit-font,
+.ambre-ctx-section-body .ambre-kit-control > .ambre-kit-font > .ambre-font {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ambre-ctx-section-body .ambre-kit-control > .ambre-kit-font .ambre-select {
+    width: 100%;
 }
 
 /* The note under the margins names the unit, so a margin shows none. */

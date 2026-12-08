@@ -1550,7 +1550,8 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
         .unwrap_or_default()
     };
     assert_eq!(shown(panel::FONT), "Noto Serif");
-    assert_eq!(shown(panel::SIZE), "11");
+    // The size names its unit (`PROSE-UI-348`).
+    assert_eq!(shown(panel::SIZE), "11 pt");
     assert_eq!(shown(panel::LINE_SPACING), "1.5");
     // The highlight sits in the row of the swatches, after them.
     let highlight = root
@@ -1804,4 +1805,34 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         caret.last(),
         Some(MenuEntry::Note(MenuNote::ClipboardOnly))
     ));
+}
+
+/// `PROSE-UI-349`: the lists and the indent steps are two joined groups on
+/// one line, and the superscript and the subscript one joined group.
+#[wasm_bindgen_test]
+async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
+    use ambre_prose::view::panel;
+    let signals = ProseSignals::new();
+    selection_with(signals, ambre_prose::message::SelectionValues::default());
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let groups = |selector: &str| {
+        root.query_selector(selector)
+            .unwrap()
+            .expect("the control")
+            .query_selector_all(".ambre-joined")
+            .unwrap()
+            .length()
+    };
+    let lists = ambre_chrome::commands::Reach::Property(panel::KIND).marker();
+    let row = root
+        .query_selector(&format!(".ambre-joined-row [data-reach=\"{lists}\"]"))
+        .unwrap()
+        .expect("a list in a joined row")
+        .closest(".ambre-joined-row")
+        .unwrap()
+        .expect("the joined row");
+    assert_eq!(row.query_selector_all(".ambre-joined").unwrap().length(), 2);
+    let script = ambre_chrome::commands::Reach::Property(panel::SCRIPT).marker();
+    assert_eq!(groups(&format!("[data-reach=\"{script}\"]")), 1);
 }
