@@ -223,9 +223,10 @@ tells a member which of the two it applies, so the client shows them before a re
 |---|---|---|---|---|---|---|
 | `SRV-377` | `POST` | The relay MUST answer the limits of the instance to an authenticated caller: the cap and the bytes the cap counts for that caller when the instance sets a cap, and the retention when it sets one. | this spec section 3, the limits of an instance; `ambre-spec-zero-knowledge.md`, `ZK-061` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `SRV-378` | `FRAME` | On an instance that sets neither a cap nor a retention, the answer of the limits MUST carry no limit. | this spec section 3, the limits of an instance; `SRV-377` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `SRV-379` | `POST` | On an instance that sets a retention, a listing of a user's documents MUST send the expiry time of each document as a whole number of Unix milliseconds, read on the relay's clock, and no expiry time on an instance that sets none. | this spec section 3, the limits of an instance; `SRV-243` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `SRV-379` | `POST` | On an instance that sets a retention, a listing of a user's documents MUST send the expiry time of each Prose, Trame and Toile document as a whole number of Unix milliseconds, read on the relay's clock. It MUST send none for another kind, or on an instance that sets no retention. | this spec section 3, the limits of an instance; `SRV-243` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `SRV-380` | `FAIL` | Given a write that the cap refuses, the relay MUST name the refusal by the code of the cap, from the closed set of `SRV-182`, on a REST answer and on the socket alike. | this spec section 3, the limits of an instance; `SRV-182` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `SRV-381` | `FAIL` | Given a document the retention deleted, the relay MUST answer as for a document it never held, to a former member and to a stranger alike. | this spec section 3, the limits of an instance; `SRV-005` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `SRV-382` | `FRAME` | The retention MUST NOT delete a document that is not a Prose, a Trame or a Toile document: a settings document, a profile, a space, a `meta` and a Murmure channel never expire. | this spec section 3, the limits of an instance; `SRV-379` | not built | unbuilt -- lands with the `An operator sets how long the instance keeps a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 * **Budget.** the per-operation targets of `ambre-spec-budgets.md section 3`, and the roughly
   50 KB per open document of `ambre-spec-budgets.md section 6`. No bench measures the relay: each
@@ -234,7 +235,7 @@ tells a member which of the two it applies, so the client shows them before a re
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 148 `verified`, 1 `human-review`, 12 `unimplemented`. A request test drives what
+* **Verification.** 148 `verified`, 1 `human-review`, 13 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -359,9 +360,12 @@ removal.
 
 **The limits of an instance.** An operator may cap the bytes each account stores and set how long
 the instance keeps a document. Both are options of the install, off unless set. The relay answers
-the two to any member who asks (`SRV-377`), and nothing when neither is set (`SRV-378`). A listing
-sends the expiry time beside the update time, on the same clock (`SRV-379`). So the client dates a
-document without computing a deletion the relay schedules.
+the two to any member who asks (`SRV-377`), and nothing when neither is set (`SRV-378`).
+
+The retention applies to Prose, Trame and Toile documents alone (`SRV-382`). A settings document,
+a profile, a space, a `meta` and a channel hold the account and the conversations, so none of them
+expires. A listing sends the expiry time beside the update time, on the same clock (`SRV-379`). So
+the client dates a document without computing a deletion the relay schedules.
 
 A write over the cap fails under a code of its own (`SRV-380`). The client knows its role in the
 document. So one code serves both cases: the cap of the user, and the cap of another owner. A
