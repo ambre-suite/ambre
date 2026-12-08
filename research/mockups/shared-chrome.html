@@ -12,7 +12,7 @@
   --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
   --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
   --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
-  --ok:#2f8f5b;
+  --ok:#2f8f5b; --danger:#c23a2b;
   --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
   --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
   --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -24,7 +24,7 @@
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
-  --ok:#4fbf83;
+  --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
 }}
@@ -32,7 +32,7 @@
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
-  --ok:#4fbf83;
+  --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
 }
@@ -80,6 +80,18 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .docname:hover{background:var(--sunken)}
 .sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
 .sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+/* instance limits: the same chip as the sync state, one dot colour per state (MURMURE mockup: offline, syncing) */
+.sync.kept::before{background:var(--faint)}
+.sync.soon{color:var(--ink)}.sync.soon::before{background:var(--accent)}
+.sync.bad{color:var(--ink)}.sync.bad::before{background:var(--danger)}
+.pop .space{padding:2px 10px 8px;font-size:12.5px;color:var(--muted)}
+.pop .space b{color:var(--ink);font-weight:600}
+.pop .space.bad b{color:var(--danger)}
+.gonecard{max-width:440px;margin:56px auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:18px 20px;display:grid;gap:10px}
+.gonecard h3{margin:0;font-size:16px}
+.gonecard p{margin:0;color:var(--muted);font-size:13.5px}
+.gonecard .share{justify-self:start}
+.limtoast{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;box-shadow:var(--shadow);max-width:80%}
 .cmdk{margin:0 auto;display:flex;align-items:center;gap:8px;width:300px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--faint);background:var(--sunken);position:relative}
 .cmdk kbd,.kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface)}
 .cmdk kbd{margin-left:auto}
@@ -383,9 +395,12 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="caret">Caret, no selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
+    <div class="ctl"><span class="ctl-label">Limits</span>
+      <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button><button data-v="expired">Expired document</button><button data-v="unknown">Unknown link</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
+  <div class="banner" role="note" id="lim-note" hidden></div>
   <div class="stage" id="stage"></div>
 
   <section class="rules">
@@ -482,7 +497,7 @@ const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:false},
-  phoneSheet:null,kb:true,folds:{},docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
+  phoneSheet:null,kb:true,folds:{},lim:"none",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
@@ -715,8 +730,46 @@ const EXPORTS={prose:[["PDF (.pdf)…","print"],["Microsoft Word (.docx)","down"
 /* the three formats of the first drawing lead, a rule, then each other format of the application */
 function exportItems(){return EXPORTS[S.app].map(e=>e==="|"?`<hr>`:`<button class="it">${ic(e[1])}${e[0]}</button>`).join("");}
 function exportMenu(){return `<div class="pop" role="menu" aria-label="Export" style="left:calc(100% + 10px);top:-6px;min-width:300px">${exportItems()}</div>`;}
+/* ---------- instance limits ----------
+   The relay says which limits it applies: a cap of bytes per account, a retention of documents, or neither.
+   Each state below draws only what the relay answered; an instance with no limit draws nothing (state "none"). */
+const LIM={cap:"200 MB",used:{room:"38 MB",soon:"38 MB",full:"200 MB"},left:{room:"162 MB",soon:"162 MB",full:"0 MB"},days:30,
+  until:{room:"8 Jan 2027",soon:"11 Dec 2026"},expired:"3 Dec 2026"};
+const limOpen=()=>S.lim==="expired"||S.lim==="unknown";
+/* the expiry of the open document: a second chip beside the sync state, read-only */
+function limChip(){
+  if(S.lim==="room"||S.lim==="full")return `<span class="sync kept" title="This instance deletes a document ${LIM.days} days after its creation.">Kept until ${LIM.until.room.replace(" 2027","")}</span>`;
+  if(S.lim==="soon")return `<span class="sync soon" title="Deleted on ${LIM.until.soon}: this instance deletes a document ${LIM.days} days after its creation. Export it to keep a copy.">Deleted in 3 days</span>`;
+  return "";
+}
+/* the sync chip: a write the cap refused is a change the relay did not take */
+const syncChip=()=>S.lim==="full"?`<span class="sync bad" title="The relay refused the last change: your account has no space left. The change stays on this device.">Not saved: storage full</span>`:`<span class="sync">Synced</span>`;
+/* the space left: the account, so the avatar menu */
+function limSpace(){
+  if(S.lim==="none"||limOpen())return "";
+  const full=S.lim==="full";
+  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own to free space.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
+}
+/* the refusal, once, when it happens; the chip above keeps the state */
+const limToast=()=>S.lim==="full"?`<div class="limtoast" role="status">Storage full: your account uses ${LIM.cap} of ${LIM.cap}. Your change stays on this device until space is freed.</div>`:"";
+/* the open of a document the relay no longer holds */
+function goneCard(){
+  const known=S.lim==="expired";
+  return `<div class="gonecard" role="alert">
+    <h3>${known?"This document was deleted":"This document cannot be opened"}</h3>
+    <p>${known?`This instance deletes a document ${LIM.days} days after its creation. <b>${S.docName[S.app]}</b> expired on ${LIM.expired}.`
+      :`It does not exist, you have no access to it, or it expired: this instance deletes a document ${LIM.days} days after its creation.`}</p>
+    <button class="share" data-act="home">${ic("home")}Ambre home</button></div>`;
+}
+const LIM_NOTES={
+  room:"<b>Cap and retention.</b> The space left is a fact of the account, not of the document: it sits in the avatar menu, the home of who I am, under the name. The expiry of the open document is a fact the relay holds about the document, as the sync state is: it takes a second chip beside <i>Synced</i>, read-only, with the rule in its tooltip. The status bar answers how I see the document and holds controls, and a phone lays out none: it is not the place. On a phone, the date heads the document sheet. The home list shows the same date under the name of each card.",
+  soon:"<b>Expires soon.</b> In the last 7 days, the chip of the expiry turns to the accent and counts the days. The tooltip names the date and the way out: Export, in the Ambre menu. On a phone the chip shows in the header, as the one case it takes room there. No dialog, no toast: the warning stays where the user looks at the document.",
+  full:"<b>Cap reached.</b> The relay refused a write over the cap. A toast says it once, in the words of the refusal; the sync chip keeps the state, <i>Not saved: storage full</i>, while the change waits on this device. The avatar menu shows the space used in the danger colour and the way out. When the cap is the owner's and not the user's, the toast says that the owner of the document has no space left.",
+  expired:"<b>Expired document.</b> A link to a document that this device listed with its expiry date, opened after that date. The relay answers as for any document it does not hold; the client names the expiry because it kept the date. The card replaces the loading screen, with the way home.",
+  unknown:"<b>Unknown link.</b> A link this device never listed, on an instance with a retention. The relay answers as for any document it does not hold, so as not to tell a stranger that an identifier existed (<code>SRV-005</code>). The client cannot tell an expiry from a missing access, and names the three causes, the retention among them."
+};
 function accountMenu(pos){
-  return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>
+  return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>${limSpace()}
     <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
     <button class="it" data-act="theme">${ic("moon")}Theme<span class="sub">${document.documentElement.dataset.theme==="dark"?"dark":document.documentElement.dataset.theme==="light"?"light":"system"}</span></button>
     <hr><button class="it">${ic("logout")}Sign out</button></div>`;
@@ -796,8 +849,8 @@ function desktop(){
   return `${scale}<div class="mock${S.roles?" roles":""}" id="mock">
     <div class="topbar">
       <span class="anchor"><button class="logo" data-menu="file" aria-haspopup="menu" aria-expanded="${S.menu==="file"}" ${roleAttr("file","Ambre menu")}><span class="mark"></span>Ambre ${ic("chev")}</button>${S.menu==="file"?fileMenu("top:calc(100% + 6px);left:0"):""}</span>
-      <span class="docname" contenteditable="true" spellcheck="false" data-doc>${S.docName[S.app]}</span>
-      <span class="sync">Synced</span>
+      <span class="docname" contenteditable="true" spellcheck="false" data-doc>${limOpen()?"":S.docName[S.app]}</span>
+      ${limOpen()?"":syncChip()+limChip()}
       <button class="cmdk" data-act="palette" ${roleAttr("cat","Command palette")}>${ic("search")}Search for a command<kbd>Ctrl+K</kbd></button>
       <div class="right">
         <div class="peers" title="Also in the document: Bruno, Chloé"><span class="av" style="background:#2f6fd6">BR</span><span class="av" style="background:#2f8f5b">CH</span></div>
@@ -807,15 +860,15 @@ function desktop(){
     </div>
     ${S.app==="trame"?`<div class="formula" ${roleAttr("doc","Formula bar")}><span class="name">${S.sel?"B2:D5":"B2"}</span><span class="fx">fx</span><span>2400</span></div>`:""}
     <div class="content" style="grid-row:3">
-      ${canvas(false)}
-      ${floatBar(APP[S.app].tools.map(t=>t),"tools","modes","Creation bar")}
+      ${limOpen()?goneCard():canvas(false)+floatBar(APP[S.app].tools.map(t=>t),"tools","modes","Creation bar")}
+      ${limToast()}
     </div>
-    <div class="status" ${roleAttr("view","Status bar")}>
+    <div class="status" ${roleAttr("view","Status bar")}>${limOpen()?"</div>":`
       ${A.stats()}${A.mode?A.mode():""}<span class="spacer"></span>
       ${A.views.map(([k,i,t])=>`<button class="vt" data-view="${k}" aria-pressed="${!!S.view[k]}">${ic(i)}<span>${t}</span></button>`).join("")}
       <span class="anchor"><button class="zoom" data-menu="zoom" aria-haspopup="menu" aria-expanded="${S.menu==="zoom"}" title="Zoom (Ctrl+wheel, Ctrl+= / Ctrl+- / Ctrl+0)">${z}%${ic("chev")}</button>${S.menu==="zoom"?zoomMenu():""}</span>
-    </div>
-    ${panel}
+    </div>`}
+    ${limOpen()?"":panel}
     ${S.ctx?ctxMenu():""}
     ${S.palette?paletteHTML():""}
   </div>`;
@@ -833,7 +886,7 @@ function phone(){
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
       <div class="sh-head"><b>${A.docTitle}</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="sh-body">${A.docPanel()}</div></div>`;
+      <div class="sh-body">${S.lim==="room"||S.lim==="full"||S.lim==="soon"?`<div class="space" style="padding:0 0 10px;font-size:12.5px;color:var(--muted)">${S.lim==="soon"?"Deleted on "+LIM.until.soon:"Kept until "+LIM.until.room}: this instance deletes a document ${LIM.days} days after its creation.</div>`:""}${A.docPanel()}</div></div>`;
   }else if(S.phoneSheet==="ctx"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto;max-height:92%" role="menu" aria-label="Context menu" ${roleAttr("ctx","Context menu")}><div class="grab"></div>
       <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -865,11 +918,12 @@ function phone(){
     <div class="os"><span>9:41</span><span class="notch"></span><span>5G ▮▮▮</span></div>
     <div class="ptop">
       <span class="anchor"><button class="logo" data-menu="file" aria-expanded="${S.menu==="file"}" ${tipAttrs("ambre")} ${roleAttr("file","Ambre menu")}><span class="mark"></span>${ic("chev")}</button>${S.menu==="file"?fileMenu("top:calc(100% + 6px);left:0"):""}</span>
-      <span class="docname">${S.docName[S.app]}</span>
-      ${S.sel||proseEditing?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
+      <span class="docname">${limOpen()?"":S.docName[S.app]}</span>
+      ${S.lim==="soon"?`<span class="sync soon">3 days</span>`:S.lim==="full"?`<span class="sync bad">Not saved</span>`:""}
+      ${S.sel||proseEditing||limOpen()?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
       <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
     </div>
-    <div class="pcontent">${canvas(true)}${lpHint}${proseNote}
+    <div class="pcontent">${limOpen()?goneCard():canvas(true)}${limToast()}${lpHint}${proseNote}
       ${showFab?`${iconBtn("fab","fab",'data-act="sheet-tools" '+roleAttr("modes","Creation bar"))}${S.app==="trame"?"":`<span class="pinch" ${roleAttr("view","Status bar")}>${A.mode?A.mode()+" ":""}${S.zoom[S.app]}% · pinch to zoom</span>`}`:""}
       ${overlay}
     </div>
@@ -916,6 +970,8 @@ function render(){
   const mv=S.sub==="export"||S.phoneSheet==="export"?"file-export":S.menu==="file"?"file":"none";
   document.querySelectorAll("#seg-menu button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===mv)));
   document.getElementById("sw-roles").setAttribute("aria-pressed",String(S.roles));
+  document.querySelectorAll("#seg-lim button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.lim)));
+  const ln=document.getElementById("lim-note");ln.hidden=S.lim==="none";ln.innerHTML=LIM_NOTES[S.lim]||"";
   stage.className="stage"+(S.dev==="phone"?" phone":"");
   stage.innerHTML=S.dev==="phone"?phone():desktop();
   placeCtx();
@@ -955,6 +1011,10 @@ function runCtx(label,clip){
   S.ctx=null;S.phoneSheet=null;render();
   flash(clip?`“${label}”: the clipboard, the one home the context menu owns.`:`“${label}” run from the context menu. Its home: the context panel.`);
 }
+/* Limits: the states that show the space left open the avatar menu on them */
+document.getElementById("seg-lim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  S.lim=b.dataset.v;S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.pop=null;S.pageView=false;
+  S.menu=S.lim==="room"||S.lim==="full"?"account":null;render();});
 seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.caret=v==="caret";S.kb=true;});
 document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
   S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.menu=null;
