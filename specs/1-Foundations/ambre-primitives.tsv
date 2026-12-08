@@ -2821,7 +2821,9 @@ ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::snap
 ambre-trame | src/ui/renderer/edit.rs | crate::ui::renderer::edit | draw_edit(caret_visible) | param | bool	generic	fact passed in (state predicate), not a mode selector
 ambre-trame | src/ui/renderer/mod.rs | crate::ui::renderer | CellSpan::contains() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/renderer/mod.rs | crate::ui::renderer | DIRTY_VEIL_ALPHA | const | f32	foreign-api	the alpha of the dirty-cell veil, which peniko's Color::with_alpha alone reads
-ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | MDI_FILTER_PATH | const | &str	foreign-api	the SVG path data of the MDI filter icon, which kurbo::BezPath::from_svg alone reads
+ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE_BOX | const | f64	math	the side of the Lucide view box, which scales the funnel path to the button
+ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LUCIDE_STROKE | const | f64	math	the stroke width Lucide draws in its box, scaled to the button with the path
+ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | LU_FUNNEL_PATH | const | &str	foreign-api	the SVG path data of the Lucide funnel icon, which kurbo::BezPath::from_svg alone reads
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_zoom() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | waits_for_commit() | ret | bool	generic	predicate result
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::step_zoom() | ret | bool	generic	predicate or did-it-change return
