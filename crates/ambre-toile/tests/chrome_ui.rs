@@ -282,12 +282,20 @@ async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
         .previous_element_sibling()
         .expect("a toggle before the snap");
     assert_eq!(before.get_attribute("title").as_deref(), Some("Show grid"));
-    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
+    // `CHROME-490`: a board that asks no snap reads the toggle off.
+    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
     leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&snap)
         .unwrap()
         .click();
     assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::SNAP));
     board.set(BoardLook {
+        snap: ambre_toile::message::GridSnap::Snapped,
+        ..BoardLook::default()
+    });
+    leptos::task::tick().await;
+    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
+    board.set(BoardLook {
+        snap: ambre_toile::message::GridSnap::Snapped,
         user_snap: UserSnap::Off,
         ..BoardLook::default()
     });
@@ -3361,6 +3369,37 @@ async fn the_shape_sections_follow_the_mockup() {
         "{text:?}"
     );
     assert_eq!(labels(panel::TEXT), ["Font", "Colour", "Style"]);
+    // `CHROME-487`: the row that opens the text reads `Edit the text`.
+    let edit = Reach::Command(menu::EDIT_TEXT).marker();
+    assert_eq!(
+        root.query_selector(&format!("{} [data-reach=\"{edit}\"]", section(panel::TEXT)))
+            .unwrap()
+            .expect("the row that opens the text")
+            .text_content()
+            .unwrap_or_default()
+            .trim(),
+        "Edit the text"
+    );
+    // `CHROME-488`: the opacity is a number field in percent.
+    let opacity = Reach::Property(panel::OPACITY).marker();
+    let opacity = root
+        .query_selector(&format!("[data-reach=\"{opacity}\"]"))
+        .unwrap()
+        .expect("the opacity");
+    assert!(
+        opacity
+            .query_selector("input[type=\"text\"]")
+            .unwrap()
+            .is_some()
+    );
+    assert_eq!(
+        opacity
+            .query_selector(".ambre-stepper-unit")
+            .unwrap()
+            .and_then(|u| u.text_content())
+            .as_deref(),
+        Some("%")
+    );
     // `CHROME-337`: the arrangement reaches Duplicate, Delete, Bring to
     // front, Send to back and Lock. A lone shape shows no Group.
     let arrange = markers_in(&root, &section(panel::ARRANGE));

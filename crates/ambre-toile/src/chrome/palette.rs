@@ -208,7 +208,13 @@ fn menu_button(
                 size=ambre_chrome::ControlSize::Large
                 look=ambre_chrome::IconLook::Ghost
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
-            />
+            >
+                // The arrow of a split button: the entry opens a menu,
+                // as the mockup draws Insert and Draw (`CHROME-489`).
+                <span class="ambre-creation-arrow" aria-hidden="true">
+                    <leptos_icons::Icon icon=icondata::LuChevronDown />
+                </span>
+            </ambre_chrome::IconButton>
             <div
                 class="ambre-creation-menu-list"
                 role="menu"

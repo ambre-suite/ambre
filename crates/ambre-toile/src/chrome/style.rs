@@ -29,12 +29,10 @@ use ambre_chrome::commands::Reading;
 use ambre_chrome::{
     ActionButton, ActionFace, ActionFlow, ChoiceRow, ChoiceView, ColourField, Debouncer, Field,
     FontField, FontSizeSelect, JoinedGroup, LengthField, PanelContent, PanelSection, Pressed,
-    PropertyToggle, Select, Slider,
+    PropertyToggle, Select,
 };
 use ambre_core::Flag as _;
-use ambre_core::{
-    Board, Bounded, Commands, FontSize, Px, Radians, Rgba, StaticKey, StoredBoard, UnitFraction,
-};
+use ambre_core::{Board, Bounded, Commands, FontSize, Px, Radians, Rgba, StaticKey, StoredBoard};
 use leptos::prelude::*;
 
 use super::icon_of;
@@ -372,9 +370,10 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             }
         };
         view! {
-            // The family and the size share the one row of the mockup.
+            // The family and the size share the one field of the mockup
+            // (`CHROME-481`).
             <Field label=ambre_commands::shown(&prop(panel::FONT).title)>
-                <div class="toile-pair">
+                <div class="ambre-font-field">
                     <FontField
                         property=prop(panel::FONT)
                         value=font
@@ -399,6 +398,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     default=Signal::derive(|| Rgba::from_bits(0x1a1a_1aff))
                     reset_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
                     on_write=Callback::new(move |c| commit(StyleEdit::TextColor(c)))
+                    layout=ambre_chrome::ColourLayout::Current
                 />
             </Field>
             <Field label=ambre_commands::tr!("Style", "Style")>
@@ -413,7 +413,20 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             </Field>
             // The Text entry of the context bar has its home here, for one
             // element alone (`CHROME-208`, `CHROME-340`, `CHROME-433`).
-            {move || kind.get().opens_text().then(|| view! { <ActionFlow>{labelled(menu::EDIT_TEXT)}</ActionFlow> })}
+            // The panel names it `Edit the text`, the bar `Text`, as the
+            // mockup does (`CHROME-487`).
+            {move || kind.get().opens_text().then(|| view! {
+                <ActionFlow>
+                    {ambre_chrome::commands::find(registry::COMMANDS, menu::EDIT_TEXT).map(|c| view! {
+                        <ActionButton
+                            command=c
+                            icon_of=icon_of
+                            on_command=on_command
+                            label=Some(ambre_commands::words!("Edit the text", "Modifier le texte"))
+                        />
+                    })}
+                </ActionFlow>
+            })}
         }
         .into_any()
     };
@@ -769,6 +782,7 @@ fn stroke_fields(
                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
                     reset_label=ambre_commands::tr!("No stroke", "Aucun contour")
                     on_write=Callback::new(move |c| commit(StyleEdit::Stroke(c)))
+                    face=ambre_chrome::ColourFace::Dot
                 />
             </div>
         </Field>
@@ -792,15 +806,15 @@ fn opacity_field(
         )
     });
     view! {
+        // A number field in percent, as the mockup's `100 %` (`CHROME-488`).
         <Field label=ambre_commands::shown(&prop(panel::OPACITY).title)>
-            <Slider
-                label=ambre_commands::shown(&prop(panel::OPACITY).title)
-                value=Signal::derive(move || opacity.get().uniform().map(Bounded::<ambre_core::Opacity>::fraction))
-                on_write=Callback::new(move |p: Bounded<UnitFraction>| {
-                    commit(StyleEdit::Opacity(Bounded::<ambre_core::Opacity>::of_fraction(p)));
-                })
-                reach=ambre_chrome::commands::Reach::Property(panel::OPACITY)
-            />
+            <span class="toile-plain">
+                <LengthField
+                    property=prop(panel::OPACITY)
+                    value=opacity
+                    on_write=Callback::new(move |o: Bounded<ambre_core::Opacity>| commit(StyleEdit::Opacity(o)))
+                />
+            </span>
         </Field>
     }
 }

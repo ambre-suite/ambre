@@ -761,6 +761,28 @@ body {
     background: var(--surface-2);
 }
 
+/* An entry that opens a menu shows its arrow after its icon, as the
+   mockup's `+` with its arrow (`CHROME-489`). */
+.ambre-creation-bar .ambre-creation-menu .ambre-icon-button[data-size] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto;
+    min-width: 36px;
+    padding: 0 var(--space-4);
+}
+
+.ambre-creation-arrow {
+    display: inline-grid;
+    margin-left: calc(-1 * var(--space-1));
+    color: var(--text-dim);
+}
+
+.ambre-creation-arrow > svg {
+    width: 12px;
+    height: 12px;
+}
+
 /* The current mode sits on the accent itself, not its soft tint
    (`CHROME-286`). */
 .ambre-creation-bar .ambre-icon-button[aria-pressed="true"] {
@@ -6032,8 +6054,10 @@ body {
         padding: 0 var(--space-5);
     }
 
+    /* A long name shrinks to the room left and ends on an ellipsis. */
     .ambre-header .ambre-doc-name {
         flex: 1 1 auto;
+        min-width: 0;
     }
 
     .ambre-commandbar {
@@ -6983,7 +7007,8 @@ body {
 /* A colour chip of a section or of a context bar shows its icon alone, as
    the mockup draws it: no strip of the current colour under it. */
 .ambre-ctx-section-body .ambre-colour-icon .swatch-strip,
-.ambre-format-bar .ambre-colour-icon .swatch-strip {
+.ambre-format-bar .ambre-colour-icon .swatch-strip,
+.ambre-selbar .ambre-colour-icon .swatch-strip {
     display: none;
 }
 
@@ -8414,7 +8439,13 @@ body {
 
 .toile-plain .ambre-stepper-unit {
     flex: 1;
-    padding-left: var(--space-2);
+    padding-left: 0.3em;
+    color: var(--text);
+    font-size: var(--font-ui);
+}
+
+.toile-plain .ambre-stepper > input {
+    font-size: var(--font-ui);
 }
 
 .toile-mini .ambre-stepper-step,

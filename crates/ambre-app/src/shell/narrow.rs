@@ -328,6 +328,8 @@ struct CreationButton {
     /// Whether the button opens a list: the note swatches, or a menu of the
     /// board (`CHROME-389`, `CHROME-390`).
     opener: bool,
+    /// Whether the entry opens a menu of the bar, and draws its arrow.
+    split: bool,
     ground: String,
 }
 
@@ -436,6 +438,7 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
             height: rect.height(),
             pressed: el.get_attribute("aria-pressed"),
             opener: el.has_attribute("aria-expanded"),
+            split: el.closest(".ambre-creation-menu").ok().flatten().is_some(),
             ground: style(&el).get_property_value("background-color").unwrap(),
         });
     }
@@ -486,14 +489,26 @@ async fn the_creation_bar_takes_the_shape_of_the_mockup() {
             edges.bar.height()
         );
         assert_eq!(edges.radius, "12px", "{kind:?}");
+        // An entry that opens a menu is wider by its arrow (`CHROME-489`).
         for (i, b) in edges.buttons.iter().enumerate() {
+            let wide = if b.split {
+                b.width > 40.0 && b.width < 60.0
+            } else {
+                (b.width - 36.0).abs() < 0.5
+            };
             assert!(
-                (b.width - 36.0).abs() < 0.5 && (b.height - 36.0).abs() < 0.5,
+                wide && (b.height - 36.0).abs() < 0.5,
                 "{kind:?}: button {i} is {} x {}",
                 b.width,
                 b.height
             );
         }
+        let splits = edges.buttons.iter().filter(|b| b.split).count();
+        assert_eq!(
+            splits,
+            if kind == DocType::Toile { 2 } else { 0 },
+            "{kind:?}"
+        );
         let pressed: Vec<Option<&str>> =
             edges.buttons.iter().map(|b| b.pressed.as_deref()).collect();
         match kind {

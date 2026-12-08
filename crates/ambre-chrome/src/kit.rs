@@ -209,18 +209,35 @@ pub fn ColourField<C: PickedColour>(
     /// application whose mockup draws its own row hands it here.
     #[prop(default = &crate::color::INLINE)]
     palette: &'static [crate::color::InlineColour],
+    /// The face of the button of the picker.
+    #[prop(optional)]
+    face: crate::ColourFace,
 ) -> impl IntoView {
     // The picker edits a signal of its own; a reading seeds it.
     let current = RwSignal::new(value.get_untracked().uniform().flatten());
     Effect::new(move |_| current.set(value.get().uniform().flatten()));
-    let inline = (layout == ColourLayout::Swatches).then(|| {
-        swatch_row(
+    let inline = match layout {
+        ColourLayout::Popover => None,
+        ColourLayout::Swatches => Some(swatch_row(
             palette,
             reset_label,
             Signal::derive(move || current.get().map(C::as_rgba)),
             Callback::new(move |c: Option<ambre_core::Rgba>| on_write.run(c.map(C::from_rgba))),
-        )
-    });
+        )),
+        // A square of the colour the selection reads, before the picker.
+        ColourLayout::Current => Some(
+            view! {
+                <span
+                    class="ambre-swatch ambre-swatch-current"
+                    aria-hidden="true"
+                    style:background-color=move || {
+                        current.get().unwrap_or(default.get()).as_rgba().to_string()
+                    }
+                ></span>
+            }
+            .into_any(),
+        ),
+    };
     view! {
         <span class="ambre-kit-colour" data-reach=Reach::Property(property.id).marker()>
             {inline}
@@ -231,6 +248,7 @@ pub fn ColourField<C: PickedColour>(
                 default=default
                 reset_label=reset_label
                 on_pick=on_write
+                face=face
             />
             {move || mixed_hint(value.get().is_mixed())}
         </span>
@@ -247,6 +265,9 @@ pub enum ColourLayout {
     /// The common colours as inline swatches, then the picker as the
     /// custom-colour button (`CHROME-252`).
     Swatches,
+    /// A square of the current colour, then the picker, as the mockup's
+    /// text colour draws it.
+    Current,
 }
 
 /// The inline swatches of a colour field: no colour first, then each colour
@@ -439,6 +460,26 @@ impl FieldLength for Px<Board> {
 
     fn of_field(value: f64) -> Self {
         Self::new(value)
+    }
+}
+
+/// An opacity, which the field shows and reads in percent, as the mockup
+/// writes `100 %`. A typed value past either end reads as that end.
+impl FieldLength for ambre_core::Bounded<ambre_core::Opacity> {
+    const UNIT: &'static LengthUnit = &LengthUnit {
+        suffix: "%",
+        step: 5.0,
+        floor: Some(0.0),
+        scale: 100.0,
+    };
+
+    fn to_field(self) -> f64 {
+        f64::from(self.get())
+    }
+
+    fn of_field(value: f64) -> Self {
+        // An opacity is stored in `f32`; the field computes in `f64`.
+        Self::clamped(value as f32)
     }
 }
 

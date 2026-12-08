@@ -60,10 +60,14 @@ pub fn StatusBar(
             crate::ui::menu_bar::SNAP,
             icondata::LuRuler,
             ambre_commands::words!("Snap", "Aimanter"),
+            // Pressed while the snap applies: the board asks it, and this
+            // user lets it. The toggle then never reads on beside a board
+            // whose snap the panel shows off (`CHROME-490`).
             Signal::derive(move || {
-                ambre_chrome::Pressed::from_bool(
-                    board.with(|b| b.user_snap == crate::ui::grid::UserSnap::On),
-                )
+                ambre_chrome::Pressed::from_bool(board.with(|b| {
+                    b.user_snap == crate::ui::grid::UserSnap::On
+                        && b.snap == crate::message::GridSnap::Snapped
+                }))
             }),
             on_command,
         )
