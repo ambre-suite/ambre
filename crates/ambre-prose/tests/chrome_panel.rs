@@ -415,9 +415,11 @@ async fn the_history_follows_the_reported_state() {
 /// Mount the page's context panel over `signals`, and return the container.
 fn mount_prose_panel(signals: ProseSignals) -> web_sys::Element {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
-    let content = chrome::prose_panel(signals);
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    // The panel builds its effects under the mount, whose start sets up the
+    // executor they run on.
     mount_in_container(move || {
+        let content = chrome::prose_panel(signals);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     })
 }
@@ -1085,9 +1087,11 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
 /// Mount the panel with its subtitle line.
 fn mount_prose_panel_with_subtitle(signals: ProseSignals) -> web_sys::Element {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
-    let content = chrome::prose_panel(signals);
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    // The panel builds its effects under the mount, whose start sets up the
+    // executor they run on.
     mount_in_container(move || {
+        let content = chrome::prose_panel(signals);
         view! { <ContextPanel prefs=prefs title=content.title subtitle=content.subtitle sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     })
 }
@@ -1121,10 +1125,19 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
     );
     leptos::task::tick().await;
+    // The paths of a glyph: the DOM wraps them in groups and closes each tag
+    // in its own way, so the markup differs while the drawing is the same.
+    let paths = |markup: &str| -> Vec<String> {
+        markup
+            .split("d=\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next().map(str::to_owned))
+            .collect()
+    };
     let glyph = |root: &web_sys::Element, marker: &str| {
         root.query_selector(&format!("[data-reach=\"{marker}\"] svg"))
             .unwrap()
-            .map(|svg| svg.inner_html())
+            .map(|svg| paths(&svg.inner_html()))
     };
     let mut shared = 0;
     for entry in context_entries(MenuSelection::Text) {
@@ -1140,14 +1153,14 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
             .expect("a menu row the panel shares draws an icon");
         assert_eq!(
             in_panel,
-            menu.data,
+            paths(menu.data),
             "{:?}: the panel and the menu",
             item.command()
         );
         if let Some(in_bar) = glyph(&bar, &marker) {
             assert_eq!(
                 in_bar,
-                menu.data,
+                paths(menu.data),
                 "{:?}: the bar and the menu",
                 item.command()
             );
