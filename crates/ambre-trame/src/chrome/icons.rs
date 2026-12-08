@@ -44,8 +44,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
         "search" => icondata::LuSearch,
-        "import" => icondata::LuUpload,
-        "export" => icondata::LuDownload,
+        "import" => icondata::LuArrowUpFromLine,
+        "export" => icondata::LuArrowDownToLine,
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
         // The `+` of the tab strip, which Add a sheet shares.

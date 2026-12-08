@@ -3457,7 +3457,7 @@ mod tests {
             surface_2
         );
         let cap = h.el(".ambre-command-search .ambre-kbd");
-        assert_eq!(cap.text_content().as_deref(), Some("Ctrl K"));
+        assert_eq!(cap.text_content().as_deref(), Some("Ctrl+K"));
         assert_eq!(
             h.css(".ambre-command-search .ambre-kbd", "border-bottom-width"),
             "2px"
@@ -3521,6 +3521,13 @@ mod tests {
         h.fold.set(ambre_chrome::Fold::Open);
         leptos::task::tick().await;
         assert!(!h.shown(".ambre-doc-props"), "none beside the open panel");
+        // The dark theme asks the browser for its dark scheme, so a native
+        // scroll bar draws dark (`CHROME-479`).
+        let root = h.inner.document_element().expect("a root");
+        assert_eq!(h.css("html", "color-scheme"), "normal");
+        root.set_attribute("data-theme", "dark").expect("a theme");
+        assert_eq!(h.css("html", "color-scheme"), "dark");
+        root.remove_attribute("data-theme").expect("no theme");
         h.frame.remove();
     }
 

@@ -46,15 +46,16 @@
     --composer-under: 18px;
 }
 
-/* Native form controls: tint the checked fill with the accent, and render the
-   box itself with the dark scheme under the dark theme so unchecked checkboxes
-   are not glaringly white. Global (every app chrome that uses checkboxes). */
+/* Native form controls: tint the checked fill with the accent. Global (every
+   app chrome that uses checkboxes). */
 input[type="checkbox"],
 input[type="radio"] {
     accent-color: var(--accent);
 }
-:root[data-theme="dark"] input[type="checkbox"],
-:root[data-theme="dark"] input[type="radio"] {
+/* The dark theme asks the browser for its dark scheme, so every native
+   control and scroll bar takes the dark ground the mockup sets on its dark
+   root (`CHROME-479`). */
+:root[data-theme="dark"] {
     color-scheme: dark;
 }
 
@@ -338,6 +339,12 @@ body {
 
     .ambre-submenu {
         top: calc(-1 * var(--space-3));
+    }
+
+    /* Each format of Export holds on one line, as the mockup draws it. */
+    .ambre-export-menu {
+        width: max-content;
+        max-width: 420px;
     }
 }
 
@@ -3555,7 +3562,7 @@ body {
     gap: var(--space-4);
     min-height: var(--control);
     padding: 0 var(--space-4);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -3821,7 +3828,7 @@ body {
     min-width: 0;
     height: var(--control);
     padding: 0 var(--space-2);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -3852,7 +3859,7 @@ body {
     width: var(--control);
     height: var(--control);
     padding: 0;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -3979,7 +3986,7 @@ body {
     min-width: 0;
     height: var(--control);
     padding: 0 var(--space-3) 0 var(--space-4);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -4071,7 +4078,7 @@ body {
     display: inline-flex;
     gap: var(--space-1);
     padding: var(--space-1);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
 }
@@ -4222,7 +4229,7 @@ body {
     display: inline-flex;
     align-items: center;
     height: var(--control);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
 }
@@ -4386,7 +4393,7 @@ body {
     min-width: var(--control);
     height: var(--control);
     padding: 0 var(--space-2);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -4407,6 +4414,17 @@ body {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--accent);
+}
+
+/* A list among visual values keeps its preview and its arrow side by side
+   (`CHROME-399`): the picker rule above stacks the bar of a colour under its
+   icon, and never the arrow of a list. */
+.ambre-ctx-section-body .ambre-kit-control > span > button.ambre-preview-list,
+.ambre-ctx-section-body .ambre-color > button.ambre-preview-list,
+.ambre-ctx-section-body .ambre-kit-control > button.ambre-preview-list {
+    flex-direction: row;
+    gap: var(--space-1);
+    padding: 0 3px 0 5px;
 }
 
 .ambre-ctx-section-body .ambre-color > button:hover,
@@ -5156,7 +5174,14 @@ body {
     border-radius: calc(var(--radius) + 1px);
 }
 
-.statusbar-zoom-item:hover {
+/* The keys light the step they reach with the ground of a hover, as a
+   header menu does, and never with the ring of the browser (`CHROME-373`). */
+.statusbar-zoom-item {
+    outline: none;
+}
+
+.statusbar-zoom-item:hover,
+.statusbar-zoom-item:focus-visible {
     background: var(--surface-2);
 }
 
@@ -7246,7 +7271,8 @@ body {
     gap: var(--space-5);
     padding: var(--space-4) var(--space-5);
     border-radius: var(--radius-md);
-    font-size: var(--font-ui);
+    font-size: var(--font-body);
+    line-height: 1.45;
     color: var(--text);
     cursor: pointer;
     user-select: none;
@@ -7280,6 +7306,19 @@ body {
 
 .ambre-palette-kbd {
     margin-left: auto;
+}
+
+/* The chord of a row is an outlined key cap, as the header menus draw it
+   (`CHROME-375`). */
+.ambre-palette-kbd .ambre-kbd {
+    display: inline-block;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-dim);
+    white-space: nowrap;
 }
 
 /* The home region of a command (CHROME-157), a tag in the colour of the

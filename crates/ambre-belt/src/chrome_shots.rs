@@ -341,6 +341,38 @@ pub(crate) mod tests {
             .await;
     }
 
+    /// Clicks the element `sel` names with the pointer, at its centre, once
+    /// it shows. A script `click()` leaves the page with no pointer press.
+    /// The browser then lights the focus of the menu as a keyboard focus
+    /// (`CHROME-373`). Answers whether the element showed.
+    async fn click_el(page: &Page, sel: &str) -> bool {
+        let sel = Value::String(sel.to_owned());
+        let deadline = Instant::now() + STEP;
+        loop {
+            let at = page
+                .browser
+                .script(
+                    &format!(
+                        "const b = document.querySelector({sel}); \
+                         if (!b || !b.checkVisibility()) return null; \
+                         const r = b.getBoundingClientRect(); \
+                         return [r.left + r.width / 2, r.top + r.height / 2];"
+                    ),
+                    json!([]),
+                )
+                .await;
+            if let (Some(x), Some(y)) = (at[0].as_f64(), at[1].as_f64()) {
+                page.browser.perform(json!([drag((x, y), (x, y), 0)])).await;
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                return true;
+            }
+            if Instant::now() >= deadline {
+                return false;
+            }
+            tokio::time::sleep(Duration::from_millis(150)).await;
+        }
+    }
+
     /// Clicks the canvas at `at`, in canvas pixels.
     async fn click_canvas(page: &Page, at: (f64, f64)) {
         let (ox, oy) = page.canvas_origin().await;
@@ -1470,31 +1502,26 @@ pub(crate) mod tests {
                 (!ok).then_some("panel-open")
             }
             "file" => {
-                until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
+                click_el(page, ".ambre-brand .ambre-header-menu-button").await;
                 None
             }
             // Export opens its submenu beside the Ambre menu, and a sheet on
             // a phone (`CHROME-300`, `CHROME-302`).
             "file-export" => {
-                until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
-                until(page, &click(".ambre-menu-export"), STEP).await;
+                click_el(page, ".ambre-brand .ambre-header-menu-button").await;
+                click_el(page, ".ambre-menu-export").await;
                 None
             }
             "account" => {
-                until(
-                    page,
-                    &click(".ambre-account-menu .ambre-header-menu-button"),
-                    STEP,
-                )
-                .await;
+                click_el(page, ".ambre-account-menu .ambre-header-menu-button").await;
                 None
             }
             "zoom" => {
-                let ok = until(page, &click(".statusbar-zoom-btn"), STEP).await;
+                let ok = click_el(page, ".statusbar-zoom-btn").await;
                 (!ok).then_some("no-zoom-menu")
             }
             "palette" => {
-                until(page, &click(".ambre-command-search"), STEP).await;
+                click_el(page, ".ambre-command-search").await;
                 None
             }
             "context" => {

@@ -128,7 +128,7 @@ pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
 pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
-pub use shortcut::{Kbd, KeyCap, spaced_chord};
+pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};

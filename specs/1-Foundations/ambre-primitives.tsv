@@ -860,7 +860,6 @@ ambre-chrome | src/palette.rs | crate::palette | matches(query) | param | &str	f
 ambre-chrome | src/palette.rs | crate::palette | rows(query) | param | &str	free-text	text, label or user content
 ambre-chrome | src/passphrase.rs | crate::passphrase | PassphraseRefusal::message() | ret | &'static str	free-text	PassphraseRefusal message text
 ambre-chrome | src/passphrase.rs | crate::passphrase | prompt_line() | ret | &'static str	free-text	the line a person reads under the passphrase fields
-ambre-chrome | src/shortcut.rs | crate::shortcut | spaced_chord() | ret | String	free-text	the words of a chord a key cap shows, a display label
 ambre-chrome | src/status.rs | crate::status | StatusLabel(label) | param | String	free-text	text, label or user content
 ambre-chrome | src/status.rs | crate::status | ZoomChip(title) | param | Option<String>	free-text	text, label or user content
 ambre-chrome | src/status.rs | crate::status | zoom_chip(factors) | param | Vec<f64>	math	the zoom factors of the menu stops, scalar multipliers, their space dropped so one view serves every space
