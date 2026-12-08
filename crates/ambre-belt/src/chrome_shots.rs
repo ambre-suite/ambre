@@ -344,7 +344,17 @@ pub(crate) mod tests {
     /// Clicks the canvas at `at`, in canvas pixels.
     async fn click_canvas(page: &Page, at: (f64, f64)) {
         let (ox, oy) = page.canvas_origin().await;
-        let p = (ox + at.0, oy + at.1);
+        // A phone window is narrower than the point a desktop pass aims at:
+        // the click stays inside the window, or WebDriver refuses the move.
+        let view = page
+            .browser
+            .script("return [innerWidth, innerHeight];", json!([]))
+            .await;
+        let edge = |i: usize| view[i].as_f64().unwrap_or(f64::MAX) - 2.0;
+        let p = (
+            (ox + at.0).clamp(1.0, edge(0)),
+            (oy + at.1).clamp(1.0, edge(1)),
+        );
         page.browser.perform(json!([drag(p, p, 0)])).await;
     }
 
