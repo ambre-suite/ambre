@@ -3,7 +3,7 @@
 //! formats, borders, and the resolved [`CellStyle`] / sparse [`StylePatch`].
 
 use ambre_core::{Bounded, Bounds, FontFamily, FontSize, Refusal, Rgb};
-pub use ambre_core::{Slant, Strikethrough, Underline, Weight, WordBreak};
+pub use ambre_core::{Slant, Strikethrough, Underline, Weight, Wrapping};
 use serde::{Deserialize, Serialize};
 
 // -----------------------------------------------------------------------------
@@ -304,7 +304,8 @@ pub struct CellStyle {
     pub strikethrough: Strikethrough,
     pub h_align: HAlign,
     pub v_align: VAlign,
-    pub wrap: WordBreak,
+    /// Whether a line wider than the cell overflows, wraps or is clipped.
+    pub wrap: Wrapping,
     /// Text colour, packed `0xRRGGBB`. `None` = theme default (adapts to the
     /// light/dark theme).
     pub fg: Option<Rgb>,
@@ -367,7 +368,7 @@ pub struct StylePatch {
     pub strikethrough: Option<Strikethrough>,
     pub h_align: Option<HAlign>,
     pub v_align: Option<VAlign>,
-    pub wrap: Option<WordBreak>,
+    pub wrap: Option<Wrapping>,
     pub fg: Option<Option<Rgb>>,
     pub bg: Option<Option<Rgb>>,
     pub font: Option<Option<FontFamily>>,

@@ -888,10 +888,11 @@ async fn the_font_list_is_the_shared_select_and_shows_each_family_in_its_own_fac
     leptos::task::tick().await;
     assert_eq!(picked.get_untracked(), Some(None));
 
-    // A family the list does not offer shows its own name, no entry selected.
+    // A family the list does not offer shows its own name, then the face that
+    // draws it (`CANVAS-104`), no entry selected.
     current.set(Some(FontFamily::Other("Calibri".to_owned())));
     leptos::task::tick().await;
-    assert_eq!(value.text_content().unwrap().trim(), "Calibri");
+    assert_eq!(value.text_content().unwrap().trim(), "Calibri (Carlito)");
     assert!(
         options
             .iter()

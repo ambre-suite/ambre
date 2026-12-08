@@ -463,11 +463,17 @@ pub const BORDER_GRID: [crate::message::BorderPreset; 8] = {
 };
 
 /// The choices of the wrap list of the cell section, in order: overflow,
-/// then wrap (`CHROME-399`). Clip joins them with its story (`CHROME-418`).
-pub const WRAPS: [ambre_core::WordBreak; 2] = [
-    ambre_core::WordBreak::Whole,
-    ambre_core::WordBreak::Anywhere,
+/// wrap, then clip (`CHROME-399`, `CHROME-418`).
+pub const WRAPS: [ambre_core::Wrapping; 3] = [
+    ambre_core::Wrapping::Overflow,
+    ambre_core::Wrapping::Wrap,
+    ambre_core::Wrapping::Clip,
 ];
+
+/// The variants the arrow of the merge button opens, in order: merge
+/// horizontally, merge vertically, then unmerge (`CHROME-419`).
+pub const MERGE_VARIANTS: [StaticKey<Commands>; 3] =
+    [cmd::MERGE_ACROSS, cmd::MERGE_DOWN, cmd::UNMERGE];
 
 /// The number formats the format row of the number section sets with one
 /// icon each, in order: currency, then percent (`CHROME-414`). The two steps
@@ -635,14 +641,43 @@ mod tests {
         );
     }
 
-    /// `CHROME-399`: the wrap list offers overflow, then wrap, and each
-    /// style a cell holds is one of its choices.
+    /// `CHROME-399`, `CHROME-418`: the wrap list offers overflow, wrap,
+    /// then clip, and each wrapping a cell holds is one of its choices.
     #[test]
-    fn the_wrap_list_offers_overflow_then_wrap() {
-        use ambre_core::WordBreak;
-        assert_eq!(WRAPS, [WordBreak::Whole, WordBreak::Anywhere]);
-        for held in [WordBreak::Whole, WordBreak::Anywhere] {
+    fn the_wrap_list_offers_overflow_wrap_then_clip() {
+        use ambre_core::Wrapping;
+        assert_eq!(WRAPS, [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip]);
+        for held in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
             assert!(WRAPS.contains(&held), "{held:?}");
+        }
+    }
+
+    /// `CHROME-419`: the arrow of the merge opens merge horizontally, merge
+    /// vertically and unmerge, each a command the panel homes that reaches
+    /// the Logic thread.
+    #[test]
+    fn the_merge_arrow_offers_across_down_then_unmerge() {
+        use crate::message::{MergeLines, TrameCommand};
+        use crate::ui::commands::command_to_app;
+        assert_eq!(
+            MERGE_VARIANTS,
+            [cmd::MERGE_ACROSS, cmd::MERGE_DOWN, cmd::UNMERGE]
+        );
+        assert!(matches!(
+            command_to_app(cmd::MERGE_ACROSS),
+            Some(TrameCommand::MergeSelectionLines {
+                lines: MergeLines::Rows
+            })
+        ));
+        assert!(matches!(
+            command_to_app(cmd::MERGE_DOWN),
+            Some(TrameCommand::MergeSelectionLines {
+                lines: MergeLines::Cols
+            })
+        ));
+        for id in MERGE_VARIANTS {
+            let command = ambre_commands::find(cmd::COMMANDS, id).expect("declared");
+            assert_eq!(command.home, ambre_commands::Home::ContextPanel, "{id:?}");
         }
     }
 

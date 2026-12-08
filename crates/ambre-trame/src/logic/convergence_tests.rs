@@ -95,6 +95,17 @@ enum Op {
         row: u32,
         col: u32,
     },
+    /// Select a rectangle, then merge each of its rows, or each of its
+    /// columns (`TRAME-318`). The selection is the local view of one peer.
+    MergeLines {
+        row: u32,
+        col: u32,
+        row_end: u32,
+        col_end: u32,
+        lines: crate::message::MergeLines,
+    },
+    /// Take back the last local commit of the peer.
+    Undo,
     Fill,
     /// Apply a shared filter on column 0 (a plain CRDT mutation). Concurrent
     /// filters on the two peers resolve by Loro LWW. That folds the explicit
@@ -128,9 +139,37 @@ enum Op {
 }
 
 impl Op {
+    /// The `TrameCommand`s the Logic dispatcher would receive, in order. A
+    /// merge by line selects its rectangle first, as the grid does.
+    fn into_commands(self) -> Vec<TrameCommand> {
+        match self {
+            Op::MergeLines {
+                row,
+                col,
+                row_end,
+                col_end,
+                lines,
+            } => vec![
+                TrameCommand::SetActiveCell {
+                    row: Pos::<Row>::new(row),
+                    col: Pos::<Col>::new(col),
+                    corner_row: Pos::<Row>::new(row_end),
+                    corner_col: Pos::<Col>::new(col_end),
+                    extra: vec![],
+                    kind: crate::SelectionKind::Cells,
+                },
+                TrameCommand::MergeSelectionLines { lines },
+            ],
+            other => vec![other.into_command()],
+        }
+    }
+
     /// Translate to the `TrameCommand` the Logic dispatcher would receive.
     fn into_command(self) -> TrameCommand {
         match self {
+            // Two commands: `into_commands` sends them.
+            Op::MergeLines { lines, .. } => TrameCommand::MergeSelectionLines { lines },
+            Op::Undo => TrameCommand::Undo,
             Op::SetText { row, col, text } => TrameCommand::SetCellText {
                 row: Pos::<Row>::new(row),
                 col: Pos::<Col>::new(col),
@@ -300,6 +339,7 @@ fn op_strategy() -> impl Strategy<Value = Op> {
             col_end: col + 1,
         }),
         1 => (0..ROWS, 0..COLS).prop_map(|(row, col)| Op::Unmerge { row, col }),
+        1 => merge_lines_strategy(),
         1 => Just(Op::Fill),
         // A few filter operators over the value window so concurrent filters on
         // the two peers race for the LWW-elected hidden set.
@@ -332,6 +372,48 @@ fn op_strategy() -> impl Strategy<Value = Op> {
             .prop_map(|reference| Op::DefineName { reference }),
         1 => Just(Op::DeleteName),
     ]
+}
+
+/// A merge by line over a rectangle of the window, one to three cells on
+/// each side.
+fn merge_lines_strategy() -> impl Strategy<Value = Op> {
+    (
+        0..ROWS - 1,
+        0..COLS - 1,
+        1..3u32,
+        1..3u32,
+        prop_oneof![
+            Just(crate::message::MergeLines::Rows),
+            Just(crate::message::MergeLines::Cols)
+        ],
+    )
+        .prop_map(|(row, col, rows, cols, lines)| Op::MergeLines {
+            row,
+            col,
+            row_end: (row + rows).min(ROWS - 1),
+            col_end: (col + cols).min(COLS - 1),
+            lines,
+        })
+}
+
+/// A program dense in merges: merges by line, whole merges, unmerges, edits
+/// under them and undos. Two peers then overlap their blocks, and write
+/// under each other's blocks, in most cases (`TRAME-321`).
+fn merge_program_strategy() -> impl Strategy<Value = Vec<(bool, Op)>> {
+    let op = prop_oneof![
+        3 => merge_lines_strategy(),
+        1 => (0..ROWS - 1, 0..COLS - 1).prop_map(|(row, col)| Op::Merge {
+            row,
+            col,
+            row_end: row + 1,
+            col_end: col + 1,
+        }),
+        1 => (0..ROWS, 0..COLS).prop_map(|(row, col)| Op::Unmerge { row, col }),
+        3 => (0..ROWS, 0..COLS, text_strategy())
+            .prop_map(|(row, col, text)| Op::SetText { row, col, text }),
+        1 => Just(Op::Undo),
+    ];
+    proptest::collection::vec((any::<bool>(), op), 0..12)
 }
 
 /// A program: a sequence of `(peer, op)` steps. `peer == false` -> A, `true` -> B.
@@ -415,7 +497,9 @@ proptest! {
         // Route each generated op to its peer.
         for (peer, op) in program {
             let target = if peer { &mut b } else { &mut a };
-            target.handle_command(op.into_command());
+            for command in op.into_commands() {
+                target.handle_command(command);
+            }
         }
 
         // Full bidirectional exchange: snapshots taken *before* either import,
@@ -451,6 +535,47 @@ proptest! {
     }
 }
 
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 256, ..ProptestConfig::default() })]
+
+    /// `TRAME-321`: merges by line on two peers, beside whole merges, edits
+    /// under the blocks and undos, converge once each peer holds the other's
+    /// history. An edit under a block is masked on both peers. Two
+    /// overlapping blocks resolve to one survivor. A reload renders the grid
+    /// each live peer renders.
+    #[test]
+    fn merges_by_line_converge_with_edits_and_overlapping_merges(program in merge_program_strategy()) {
+        let mut a = TrameState::new();
+        for (r, text) in ["10", "5"].iter().enumerate() {
+            a.handle_command(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(r as u32),
+                col: Pos::<Col>::new(0),
+                text: (*text).to_owned(),
+            });
+        }
+        let base = a.export_snapshot();
+        let mut b = TrameState::new();
+        b.import_snapshot(&base)
+            .expect("a snapshot this build wrote reads back at the current schema");
+        for (peer, op) in program {
+            let target = if peer { &mut b } else { &mut a };
+            for command in op.into_commands() {
+                target.handle_command(command);
+            }
+        }
+        let sa = a.export_snapshot();
+        let sb = b.export_snapshot();
+        a.import_snapshot(&sb).expect("the snapshot imports");
+        b.import_snapshot(&sa).expect("the snapshot imports");
+        let grid_a = read_window(&mut a);
+        prop_assert_eq!(&grid_a, &read_window(&mut b), "peers diverged after full history exchange");
+        let mut c = TrameState::new();
+        c.import_snapshot(&a.export_snapshot())
+            .expect("a snapshot this build wrote reads back at the current schema");
+        prop_assert_eq!(read_window(&mut c), grid_a, "reload diverged from live peer");
+    }
+}
+
 // ============================================================================
 // Concurrent whole-cell style edits (`trame-schema`, `TRAME-016`).
 //
@@ -475,7 +600,7 @@ type StyleView = (
     ambre_core::Strikethrough,
     HAlign,
     VAlign,
-    ambre_core::WordBreak,
+    ambre_core::Wrapping,
     Option<Rgb>,
     Option<Rgb>,
     Option<ambre_core::FontFamily>,
@@ -541,7 +666,7 @@ fn base_style() -> StylePatch {
     StylePatch {
         bold: Some(ambre_core::Weight::Bold),
         underline: Some(ambre_core::Underline::Underlined),
-        wrap: Some(ambre_core::WordBreak::Anywhere),
+        wrap: Some(ambre_core::Wrapping::Wrap),
         h_align: Some(HAlign::Right),
         v_align: Some(VAlign::Bottom),
         fg: Some(Some(Rgb::from_bits(0x00FF_0000))),
@@ -565,7 +690,7 @@ fn clear_style() -> StylePatch {
         italic: Some(ambre_core::Slant::Upright),
         underline: Some(ambre_core::Underline::Plain),
         strikethrough: Some(ambre_core::Strikethrough::Plain),
-        wrap: Some(ambre_core::WordBreak::Whole),
+        wrap: Some(ambre_core::Wrapping::Overflow),
         h_align: Some(HAlign::default()),
         v_align: Some(VAlign::default()),
         fg: Some(None),
@@ -590,7 +715,7 @@ fn other_style() -> StylePatch {
         italic: Some(ambre_core::Slant::Italic),
         underline: Some(ambre_core::Underline::Plain),
         strikethrough: Some(ambre_core::Strikethrough::Struck),
-        wrap: Some(ambre_core::WordBreak::Whole),
+        wrap: Some(ambre_core::Wrapping::Overflow),
         h_align: Some(HAlign::Left),
         v_align: Some(VAlign::Top),
         fg: Some(Some(Rgb::from_bits(0x0000_00FF))),

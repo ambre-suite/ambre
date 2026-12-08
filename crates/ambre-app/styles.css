@@ -4529,8 +4529,8 @@ body {
     }
 
     .ambre-icon-button.ambre-fab > svg {
-        width: var(--space-11);
-        height: var(--space-11);
+        width: var(--icon-xl);
+        height: var(--icon-xl);
     }
 
     /* The pinch chip (`CHROME-472`). */

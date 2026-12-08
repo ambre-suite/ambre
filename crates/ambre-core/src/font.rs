@@ -215,6 +215,34 @@ crate::define_flag! {
     }
 }
 
+/// How a line of text wider than its box is laid out: overflow, wrap or
+/// clip.
+///
+/// The serde form is the variant index. [`Overflow`](Self::Overflow) encodes
+/// as a [`WordBreak`] flag set to `false`, and [`Wrap`](Self::Wrap) as one
+/// set to `true`. A record that holds a word break decodes as its wrapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum Wrapping {
+    /// One line, which runs past the box where nothing stops it.
+    #[default]
+    Overflow,
+    /// Lines broken inside the box, within a word where a word is too long.
+    Wrap,
+    /// One line, cut at the edge of the box.
+    Clip,
+}
+
+impl Wrapping {
+    /// Where the layout may break a line: inside a word for a wrap, between
+    /// words alone otherwise.
+    pub const fn word_break(self) -> WordBreak {
+        match self {
+            Self::Wrap => WordBreak::Anywhere,
+            Self::Overflow | Self::Clip => WordBreak::Whole,
+        }
+    }
+}
+
 /// A serde adapter for an `Option<FontSize>` stored as whole points, a
 /// `u16`, for a record whose layout predates [`FontSize`].
 ///
@@ -415,7 +443,7 @@ impl From<FontFamily> for String {
 
 #[cfg(test)]
 mod tests {
-    use super::{FontFamily, FontSize, FontWeight, MetricFace, Weight};
+    use super::{FontFamily, FontSize, FontWeight, MetricFace, Weight, WordBreak, Wrapping};
 
     #[test]
     fn each_named_family_maps_to_its_metric_face() {
@@ -571,5 +599,29 @@ mod tests {
             let bytes = postcard::to_allocvec(&family).unwrap();
             assert_eq!(postcard::from_bytes::<FontFamily>(&bytes).unwrap(), family);
         }
+    }
+
+    /// A wrapping encodes overflow and wrap as the bytes of a word break,
+    /// and a word break decodes as the matching wrapping.
+    #[test]
+    fn a_word_break_record_reads_as_its_wrapping() {
+        for (flag, wrapping) in [
+            (WordBreak::Whole, Wrapping::Overflow),
+            (WordBreak::Anywhere, Wrapping::Wrap),
+        ] {
+            let bytes = postcard::to_allocvec(&flag).expect("encodes");
+            assert_eq!(postcard::to_allocvec(&wrapping).expect("encodes"), bytes);
+            assert_eq!(
+                postcard::from_bytes::<Wrapping>(&bytes).expect("decodes"),
+                wrapping
+            );
+            assert_eq!(wrapping.word_break(), flag);
+        }
+        let clip = postcard::to_allocvec(&Wrapping::Clip).expect("encodes");
+        assert_eq!(
+            postcard::from_bytes::<Wrapping>(&clip).expect("decodes"),
+            Wrapping::Clip
+        );
+        assert_eq!(Wrapping::Clip.word_break(), WordBreak::Whole);
     }
 }

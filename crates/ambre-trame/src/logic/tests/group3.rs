@@ -1370,3 +1370,166 @@ fn a_new_sheet_leaves_a_cross_sheet_formula_on_its_sheet() {
         "Sheet2!A1 still reads Sheet1, not the new sheet"
     );
 }
+
+/// Select the rectangle from `(row, col)` to `(corner_row, corner_col)`.
+fn select(state: &mut TrameState, (row, col): (u32, u32), (corner_row, corner_col): (u32, u32)) {
+    state.handle_command(TrameCommand::SetActiveCell {
+        row: Pos::<Row>::new(row),
+        col: Pos::<Col>::new(col),
+        corner_row: Pos::<Row>::new(corner_row),
+        corner_col: Pos::<Col>::new(corner_col),
+        extra: vec![],
+        kind: crate::SelectionKind::Cells,
+    });
+}
+
+/// `TRAME-318`, `TRAME-319`, `TRAME-322`: a merge across makes a block of each row of the
+/// range, in one delta. One undo takes every block back.
+#[test]
+fn merge_across_joins_each_row_as_one_undo_item() {
+    use crate::message::MergeLines;
+    let mut state = TrameState::new();
+    select(&mut state, (0, 0), (2, 2));
+    let out = state.handle_command(TrameCommand::MergeSelectionLines {
+        lines: MergeLines::Rows,
+    });
+    assert!(out.update.is_some(), "the blocks reach a peer as one delta");
+    for row in 0..3 {
+        assert_eq!(
+            read_display(&mut state, row, 0).merge_span,
+            Some(span(1, 3)),
+            "row {row} is one block"
+        );
+    }
+    state.handle_command(TrameCommand::Undo);
+    for row in 0..3 {
+        assert_eq!(
+            read_display(&mut state, row, 0).merge_span,
+            None,
+            "one undo takes back row {row}"
+        );
+    }
+}
+
+/// `TRAME-318`: a merge down joins each column of the range into a block of
+/// its own.
+#[test]
+fn merge_down_joins_each_column() {
+    use crate::message::MergeLines;
+    let mut state = TrameState::new();
+    select(&mut state, (1, 0), (2, 2));
+    state.handle_command(TrameCommand::MergeSelectionLines {
+        lines: MergeLines::Cols,
+    });
+    for col in 0..3 {
+        assert_eq!(
+            read_display(&mut state, 1, col).merge_span,
+            Some(span(2, 1)),
+            "column {col} is one block"
+        );
+    }
+    assert_eq!(read_display(&mut state, 0, 0).merge_span, None);
+}
+
+/// `TRAME-320`: a covered cell that holds a value refuses the whole gesture
+/// and tells the user. A range one cell across merges nothing horizontally.
+#[test]
+fn merge_lines_refuse_a_full_covered_cell_and_a_single_line() {
+    use crate::message::MergeLines;
+    let mut state = TrameState::new();
+    state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(1),
+        col: Pos::<Col>::new(1),
+        text: "busy".to_owned(),
+    });
+    select(&mut state, (0, 0), (1, 1));
+    let out = state.handle_command(TrameCommand::MergeSelectionLines {
+        lines: MergeLines::Rows,
+    });
+    assert!(matches!(
+        out.display.as_slice(),
+        [TrameEvent::MergeRejected { .. }]
+    ));
+    assert!(out.update.is_none(), "no block reaches the document");
+    assert_eq!(read_display(&mut state, 0, 0).merge_span, None);
+    select(&mut state, (3, 0), (5, 0));
+    let out = state.handle_command(TrameCommand::MergeSelectionLines {
+        lines: MergeLines::Rows,
+    });
+    assert!(out.update.is_none(), "a row of one cell is no merge");
+    assert_eq!(read_display(&mut state, 3, 0).merge_span, None);
+}
+
+/// `TRAME-321`: a peer merges down while the other writes under one of the
+/// blocks. The value is masked on both peers, never lost, and reappears on
+/// the unmerge.
+#[test]
+fn a_merge_down_beside_a_concurrent_edit_masks_the_edit() {
+    use crate::message::MergeLines;
+    let mut base = TrameState::new();
+    base.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(1),
+        col: Pos::<Col>::new(1),
+        text: "seed".to_owned(),
+    });
+    base.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(1),
+        col: Pos::<Col>::new(1),
+        text: String::new(),
+    });
+    let snap = base.export_snapshot();
+    let mut a = TrameState::new();
+    a.import_snapshot(&snap).expect("the snapshot imports");
+    let mut b = TrameState::new();
+    b.import_snapshot(&snap).expect("the snapshot imports");
+    select(&mut a, (0, 0), (1, 1));
+    a.handle_command(TrameCommand::MergeSelectionLines {
+        lines: MergeLines::Cols,
+    });
+    b.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(1),
+        col: Pos::<Col>::new(1),
+        text: "concurrent".to_owned(),
+    });
+    let sa = a.export_snapshot();
+    let sb = b.export_snapshot();
+    a.import_snapshot(&sb).expect("the snapshot imports");
+    b.import_snapshot(&sa).expect("the snapshot imports");
+    for peer in [&mut a, &mut b] {
+        assert_eq!(read_display(peer, 0, 1).merge_span, Some(span(2, 1)));
+        assert_eq!(read_display(peer, 1, 1).text, "", "masked under the block");
+    }
+    b.handle_command(TrameCommand::UnmergeCells {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(1),
+    });
+    assert_eq!(read_display(&mut b, 1, 1).text, "concurrent");
+}
+
+/// `TRAME-323`: a merge down keeps the text of each block master and of
+/// each cell around the range.
+#[test]
+fn merge_lines_keep_every_text() {
+    use crate::message::MergeLines;
+    let mut state = TrameState::new();
+    let cells = [(0, 1, "m1"), (0, 2, "m2"), (0, 0, "left"), (3, 1, "below")];
+    for (row, col, text) in cells {
+        state.handle_command(TrameCommand::SetCellText {
+            row: Pos::<Row>::new(row),
+            col: Pos::<Col>::new(col),
+            text: text.to_owned(),
+        });
+    }
+    select(&mut state, (0, 1), (2, 2));
+    state.handle_command(TrameCommand::MergeSelectionLines {
+        lines: MergeLines::Cols,
+    });
+    assert_eq!(read_display(&mut state, 0, 1).merge_span, Some(span(3, 1)));
+    for (row, col, text) in cells {
+        assert_eq!(
+            read_display(&mut state, row, col).text,
+            text,
+            "({row}, {col})"
+        );
+    }
+}

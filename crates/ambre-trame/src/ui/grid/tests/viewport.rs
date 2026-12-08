@@ -381,9 +381,13 @@ fn fit_to_window_shows_the_used_range_from_the_first_cell() {
         let range = TrameUiState::ZOOM_RANGE;
         assert!(grid.zoom >= range.floor() && grid.zoom <= range.ceiling());
         assert_eq!((grid.top_row.get(), grid.left_col.get()), (0, 0));
+        // At the floor, a range too large for the screen runs past it, and
+        // its last cell can lie off screen.
         let corner = at(last.0, last.1);
-        let shown = grid.cell_pixel_rect(corner).expect("on screen");
-        let whole = shown.x1 <= 1200.0 + 1e-6 && shown.y1 <= grid.grid_bottom().get() + 1e-6;
+        let shown = grid.cell_pixel_rect(corner);
+        let whole = shown.is_some_and(|shown| {
+            shown.x1 <= 1200.0 + 1e-6 && shown.y1 <= grid.grid_bottom().get() + 1e-6
+        });
         assert!(
             whole || grid.zoom == range.floor(),
             "{corner:?} shows whole: {shown:?} at {:?}",

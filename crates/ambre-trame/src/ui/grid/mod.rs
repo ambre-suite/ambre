@@ -95,7 +95,7 @@ pub struct CellData {
     /// What the computed value is (`DisplayCell::numeric`).
     pub numeric: crate::message::CellValueKind,
     pub v_align: crate::message::VAlign,
-    pub wrap: ambre_core::WordBreak,
+    pub wrap: ambre_core::Wrapping,
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
     pub font: Option<ambre_core::FontFamily>,

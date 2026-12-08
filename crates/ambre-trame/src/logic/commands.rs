@@ -237,6 +237,9 @@ impl TrameState {
             TrameCommand::DeleteSelectedRows => self.delete_selected_axis::<Row>(),
             TrameCommand::DeleteSelectedCols => self.delete_selected_axis::<Col>(),
             TrameCommand::MergeSelection => self.merge_cells(self.live_selection_rect()),
+            TrameCommand::MergeSelectionLines { lines } => {
+                self.merge_lines(self.live_selection_rect(), lines)
+            }
             TrameCommand::UnmergeActive => self.unmerge_selection(),
             // Single-column shared sort over the tracked selection
             // (`trame-sort`). Reference column = the range's first column

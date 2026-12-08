@@ -345,15 +345,19 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
 
 /// The icon and the name of each choice of the wrap list
 /// (`ui::panel::WRAPS`).
-fn wrap_face(wrap: ambre_core::WordBreak) -> (icondata::Icon, ambre_commands::TitleWords) {
+fn wrap_face(wrap: ambre_core::Wrapping) -> (icondata::Icon, ambre_commands::TitleWords) {
     match wrap {
-        ambre_core::WordBreak::Whole => (
+        ambre_core::Wrapping::Overflow => (
             icondata::MdiFormatTextWrappingOverflow,
             ambre_commands::words!("Overflow", "D\u{e9}border"),
         ),
-        ambre_core::WordBreak::Anywhere => (
+        ambre_core::Wrapping::Wrap => (
             icondata::MdiFormatTextWrappingWrap,
             ambre_commands::words!("Wrap", "Renvoyer \u{e0} la ligne"),
+        ),
+        ambre_core::Wrapping::Clip => (
+            icondata::MdiFormatTextWrappingClip,
+            ambre_commands::words!("Clip", "Rogner"),
         ),
     }
 }

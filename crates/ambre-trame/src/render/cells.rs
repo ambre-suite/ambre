@@ -157,7 +157,10 @@ where
         // shape left-aligned and position the run horizontally ourselves. Parley's
         // own alignment needs a finite advance, and an unbounded (non-wrap) layout
         // would push centred/right text off-screen.
-        let wraps = content.wrap == ambre_canvas::WordBreak::Anywhere;
+        let wraps = content.wrap == ambre_core::Wrapping::Wrap;
+        // A clipped line never spills and never takes an ellipsis: it is cut
+        // at the cell's own box (`TRAME-UI-211`).
+        let clips = content.wrap == ambre_core::Wrapping::Clip;
         let max_w = if wraps { cell_max_width } else { f32::MAX };
         // True zoom: the glyph size scales with the grid (the per-axis metrics
         // already do via `col_w`/`row_h`).
@@ -166,7 +169,7 @@ where
             weight: content.bold,
             slant: content.italic,
             family: content.font,
-            word_break: content.wrap,
+            word_break: content.wrap.word_break(),
             ..ambre_canvas::Look::body(font_size, Px::<View>::new(max_w))
         };
         let layout_text: &Layout<ParleyBrush> =
@@ -189,7 +192,7 @@ where
         };
         let align = cell_alignment(content.h_align, content.numeric);
         let single_line = text_h <= row_h.get();
-        let overflow = !wraps && single_line && text_w > avail;
+        let overflow = !wraps && !clips && single_line && text_w > avail;
         // The text drawn: the cell's own, or its head and an ellipsis when
         // the spill leaves it short of room (`TRAME-UI-204`).
         let mut shown: Option<String> = None;
@@ -248,14 +251,14 @@ where
                 }
             }
         } else {
-            // Fits, or wrapped / multi-line: position within the cell content box
-            // and clip only the cases that can overshoot it vertically.
+            // Fits, clipped, or wrapped / multi-line: position within the cell
+            // content box, and clip the cases that can overshoot it.
             let x = match align {
                 Alignment::Center => ((avail - text_w) / 2.0).max(0.0),
                 Alignment::End | Alignment::Right => (avail - text_w).max(0.0),
                 _ => 0.0,
             };
-            (x, rect, wraps || !single_line)
+            (x, rect, wraps || clips || !single_line)
         };
         if needs_clip {
             surface.push_clip(clip_rect);

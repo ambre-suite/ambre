@@ -774,8 +774,8 @@ pub struct DisplayCell {
     pub numeric: CellValueKind,
     /// Vertical text alignment.
     pub v_align: super::VAlign,
-    /// Wrap long text onto multiple lines inside the cell.
-    pub wrap: super::WordBreak,
+    /// Whether a line wider than the cell overflows, wraps or is clipped.
+    pub wrap: super::Wrapping,
     /// Text colour, packed `0xRRGGBB` (`None` = theme default).
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).
@@ -1033,6 +1033,9 @@ const fn excel_words(c: ambre_xlsx::report::XlsxConstruct) -> ambre_commands::Ti
         }
         ambre_xlsx::report::XlsxConstruct::ErrorValue => {
             ambre_commands::words!("error value", "valeur d'erreur")
+        }
+        ambre_xlsx::report::XlsxConstruct::Clip => {
+            ambre_commands::words!("clipped text", "texte rogn\u{e9}")
         }
     }
 }

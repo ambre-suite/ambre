@@ -262,7 +262,7 @@ pub struct DisplayCell {
     pub h_align: HAlign,
     pub numeric: CellValueKind,          // Text | Number: what `Auto` resolves on
     pub v_align: VAlign,
-    pub wrap: WordBreak,
+    pub wrap: Wrapping,                  // Overflow | Wrap | Clip
     pub fg: Option<Rgb>,                 // None = the theme's colour
     pub bg: Option<Rgb>,                 // None = transparent
     pub font: Option<FontFamily>,

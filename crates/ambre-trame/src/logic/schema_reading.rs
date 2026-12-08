@@ -182,7 +182,8 @@ fn style_reading(bold: bool, italic: bool, style: &CellStyle) -> String {
         (italic, "italic"),
         (underline.as_bool(), "underlined"),
         (strikethrough.as_bool(), "struck"),
-        (wrap.as_bool(), "wrapped"),
+        (*wrap == ambre_core::Wrapping::Wrap, "wrapped"),
+        (*wrap == ambre_core::Wrapping::Clip, "clipped"),
     ] {
         if set {
             parts.push(name.to_owned());

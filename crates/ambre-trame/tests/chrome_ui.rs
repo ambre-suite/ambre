@@ -88,7 +88,7 @@ fn style_applied_mirrors_into_style_state() {
     let state = StyleState::new();
     let style = CellStyle {
         underline: ambre_core::Underline::Underlined,
-        wrap: ambre_core::WordBreak::Anywhere,
+        wrap: ambre_core::Wrapping::Clip,
         h_align: HAlign::Right,
         v_align: VAlign::Bottom,
         format: CellFormat::Percent,
@@ -117,7 +117,7 @@ fn style_applied_mirrors_into_style_state() {
         "merge pressed-state drives the merge toggle"
     );
     assert_eq!(state.underline.get(), ambre_core::Underline::Underlined);
-    assert_eq!(state.wrap.get(), ambre_core::WordBreak::Anywhere);
+    assert_eq!(state.wrap.get(), ambre_core::Wrapping::Clip);
     assert_eq!(
         state.numeric.get(),
         ambre_trame::message::CellValueKind::Number,
@@ -1360,7 +1360,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     // `CHROME-413`: no actions section.
     assert!(!order().iter().any(|k| k == "trame.actions"));
     // `CHROME-324`, `CHROME-419`: the merge is a split button of its icon,
-    // whose arrow opens the unmerge.
+    // whose arrow opens merge horizontally, merge vertically and unmerge.
     let merge_marker = ambre_chrome::commands::Reach::Command(MERGE).marker();
     let split = container
         .query_selector(&format!(".ambre-split[data-reach=\"{merge_marker}\"]"))
@@ -1375,14 +1375,39 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
         .unwrap();
     arrow.click();
     leptos::task::tick().await;
-    let unmerge = ambre_chrome::commands::Reach::Command(chrome::UNMERGE).marker();
-    assert!(
-        split
-            .query_selector(&format!("[role=\"menu\"] [data-reach=\"{unmerge}\"]"))
-            .unwrap()
-            .is_some(),
-        "the arrow opens the unmerge"
+    let items = split
+        .query_selector_all("[role=\"menu\"] [role=\"menuitem\"]")
+        .unwrap();
+    let item = |k: u32| -> web_sys::Element { items.item(k).unwrap().dyn_into().unwrap() };
+    let reaches: Vec<Option<String>> = (0..items.length())
+        .map(|k| item(k).get_attribute("data-reach"))
+        .collect();
+    let marker = |id| {
+        Some(
+            ambre_chrome::commands::Reach::Command(id)
+                .marker()
+                .to_string(),
+        )
+    };
+    assert_eq!(
+        reaches,
+        [
+            marker(chrome::MERGE_ACROSS),
+            marker(chrome::MERGE_DOWN),
+            marker(chrome::UNMERGE)
+        ],
+        "the arrow opens the three variants in the order of the mockup"
     );
+    let names: Vec<String> = (0..items.length())
+        .map(|k| item(k).text_content().unwrap_or_default())
+        .collect();
+    assert_eq!(names, ["Merge horizontally", "Merge vertically", "Unmerge"]);
+    for k in 0..items.length() {
+        assert!(
+            item(k).query_selector("svg").unwrap().is_some(),
+            "each variant draws its icon"
+        );
+    }
     arrow.click();
     leptos::task::tick().await;
     // `CHROME-328`, `CHROME-414`: the format row holds the currency, the
@@ -2518,6 +2543,39 @@ fn shows_its_icon_alone(button: &web_sys::Element) -> bool {
     button.query_selector("svg").unwrap().is_some() && !words
 }
 
+/// `CHROME-478`: over a lone cell both halves of the merge button are off,
+/// and over a range both are on.
+#[wasm_bindgen_test]
+async fn the_merge_arrow_is_off_on_a_lone_cell() {
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2"),
+        cells: ambre_core::Count::new(1),
+    });
+    let container = mount_sheet_panel(selection, StyleState::new());
+    leptos::task::tick().await;
+    let merge_marker = ambre_chrome::commands::Reach::Command(MERGE).marker();
+    let halves = || {
+        let split = container
+            .query_selector(&format!(".ambre-split[data-reach=\"{merge_marker}\"]"))
+            .unwrap()
+            .expect("the split button of the merge");
+        let buttons = split.query_selector_all(":scope > button").unwrap();
+        (0..buttons.length())
+            .filter_map(|i| buttons.item(i))
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .map(|b| b.has_attribute("disabled"))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(halves(), [true, true], "a lone cell has nothing to merge");
+    selection.set(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+    });
+    leptos::task::tick().await;
+    assert_eq!(halves(), [false, false], "a range merges");
+}
+
 /// `CHROME-399`, `CHROME-441`, `CHROME-443`, `CHROME-463`. In the cell
 /// and number sections, a choice among visual values is a list. Its button
 /// previews the current value, then an arrow. An icon that is a convention
@@ -2525,7 +2583,7 @@ fn shows_its_icon_alone(button: &web_sys::Element) -> bool {
 /// a list in text. The four number icons are two joined groups.
 #[wasm_bindgen_test]
 async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
-    use ambre_core::WordBreak;
+    use ambre_core::Wrapping;
     use ambre_trame::ui::panel;
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
@@ -2542,8 +2600,9 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
     };
     let property = |id| ambre_chrome::commands::Reach::Property(id).marker();
 
-    // `CHROME-399`: the wrap is a list. Its button previews the current
-    // choice, then an arrow; each row draws its icon, then its name.
+    // `CHROME-399`, `CHROME-418`: the wrap is a list of overflow, wrap and
+    // clip. Its button previews the current choice, then an arrow; each row
+    // draws its icon, then its name.
     let wrap_row = one(&format!("[data-reach=\"{}\"]", property(panel::WRAP)));
     let trigger: web_sys::HtmlElement = wrap_row
         .query_selector("button[aria-label=\"Text wrapping\"]")
@@ -2574,11 +2633,11 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
         .query_selector_all("[role=\"menu\"] [role=\"menuitemradio\"]")
         .unwrap();
     let row = |k: u32| -> web_sys::Element { rows.item(k).unwrap().dyn_into().unwrap() };
-    assert_eq!(rows.length(), 2, "overflow, then wrap");
-    let names: Vec<String> = (0..2)
+    assert_eq!(rows.length(), 3, "overflow, wrap, then clip");
+    let names: Vec<String> = (0..3)
         .map(|k| row(k).text_content().unwrap_or_default())
         .collect();
-    assert_eq!(names, ["Overflow", "Wrap"]);
+    assert_eq!(names, ["Overflow", "Wrap", "Clip"]);
     let glyph = |k: u32| row(k).query_selector("svg").unwrap().unwrap().inner_html();
     assert_eq!(preview(), glyph(0), "the button previews overflow");
     assert_eq!(
@@ -2586,11 +2645,16 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
         Some("true")
     );
     let wrap_glyph = glyph(1);
+    let clip_glyph = glyph(2);
+    assert_ne!(wrap_glyph, clip_glyph, "each choice draws its own preview");
     trigger.click();
     leptos::task::tick().await;
-    style.wrap.set(WordBreak::Anywhere);
+    style.wrap.set(Wrapping::Wrap);
     leptos::task::tick().await;
     assert_eq!(preview(), wrap_glyph, "the button previews wrap");
+    style.wrap.set(Wrapping::Clip);
+    leptos::task::tick().await;
+    assert_eq!(preview(), clip_glyph, "the button previews clip");
 
     // `CHROME-399`: the grid of borders and the style of the pen are lists
     // whose button shows a preview, then an arrow. The colour previews the

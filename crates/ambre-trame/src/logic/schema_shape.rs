@@ -219,7 +219,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
             strikethrough: ambre_core::Strikethrough::Struck,
             h_align: HAlign::Right,
             v_align: VAlign::Bottom,
-            wrap: ambre_core::WordBreak::Anywhere,
+            wrap: ambre_core::Wrapping::Clip,
             fg: Some(Rgb::from_bits(0x01_02_03)),
             bg: Some(Rgb::from_bits(0x04_05_06)),
             font: Some(ambre_core::FontFamily::Other("f".to_owned())),
@@ -607,6 +607,21 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 6_i64);
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
+                .expect("a cell");
+            doc.commit();
+            doc
+        }
+        // Version 7: a workbook with one cell and no clip. The step to 8
+        // rewrites none of it.
+        7 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 7_i64);
             doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
                 .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
                 .expect("a cell");

@@ -27,6 +27,9 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "delete" => icondata::MdiTrashCanOutline,
         "table-merge-cells" => icondata::MdiTableMergeCells,
         "table-split-cell" => icondata::MdiTableSplitCell,
+        // The arrows of a merge down, as the mockup's vertical merge draws
+        // them (`CHROME-419`).
+        "arrow-collapse-vertical" => icondata::MdiArrowCollapseVertical,
         "sort-ascending" => icondata::MdiSortAscending,
         "sort-descending" => icondata::MdiSortDescending,
         "sort" => icondata::MdiSort,

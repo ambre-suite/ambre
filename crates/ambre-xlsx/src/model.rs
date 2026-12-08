@@ -10,7 +10,7 @@
 use ambre_core::index::{Len, Pos};
 use ambre_core::{
     Bounded, Bounds, Doc, FontFamily, FontSize, Px, Refusal, Rgb, Rule, Slant, Strikethrough,
-    Underline, Validated, Weight, WordBreak,
+    Underline, Validated, Weight, Wrapping,
 };
 use serde::{Deserialize, Serialize};
 
@@ -290,7 +290,7 @@ pub struct CellStyle {
     pub h_align: HAlign,
     pub v_align: VAlign,
     /// `Anywhere` wraps the text inside the cell; `Whole` lets it overflow.
-    pub wrap: WordBreak,
+    pub wrap: Wrapping,
     /// The text colour. `None` is the theme's text colour.
     pub fg: Option<Rgb>,
     /// The fill colour. `None` is no fill.
