@@ -75,6 +75,11 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 /* CHROME-397: a Murmure header shows the sync state only while offline or syncing */
 .sync.offline::before{background:var(--faint)}
 .sync.syncing::before{background:var(--accent);animation:pulse 1.2s infinite}
+/* a send the storage cap refused: the chip of the shared chrome, over the composer that keeps the draft */
+.sync.bad{color:var(--ink)}.sync.bad::before{background:var(--danger)}
+.capline{margin:0 16px -2px;padding:0 2px}
+.phone-frame .capline{margin:0 10px -2px}
+.composer .draft{color:var(--ink)}
 .av-btn{border-radius:50%}
 .av-btn:hover .avatar{box-shadow:0 0 0 2px var(--line-strong)}
 
@@ -599,6 +604,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
       <div class="seg" id="seg-link"><button data-v="synced">Synced</button><button data-v="offline">Offline</button><button data-v="syncing">Syncing</button></div></div>
     <div class="ctl"><span class="ctl-label">New space</span>
       <div class="seg" id="seg-sj"><button data-v="off">Off</button><button data-v="empty">Empty</button><button data-v="filled">Filled</button><button data-v="invalid">Link invalid</button><button data-v="expired">Link no longer valid</button><button data-v="created">Created</button></div></div>
+    <div class="ctl"><span class="ctl-label">Storage</span>
+      <div class="seg" id="seg-cap"><button data-v="off">Room left</button><button data-v="mine">Your storage full</button><button data-v="owner">Owner's storage full</button></div></div>
   </div>
 
   <div class="note" id="note"></div>
@@ -641,7 +648,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 <script>
 const S={pview:"channel",folded:new Set(["eng"]),count:"4",page:0,state:"channel",device:"desktop",theme:"auto",spaceOpen:false,pinned:null,bubbleMini:false,bubblePos:null,micOff:true,tick:14*60+32,
   sj:"off",cur:0,f:{name:"",ini:"",iniSet:false,color:"#138a86",link:""},err:null,
-  link:"synced",sideFolded:false,newch:null,invite:false,dev:null,avMenu:false,settings:false};
+  link:"synced",cap:"off",sideFolded:false,newch:null,invite:false,dev:null,avMenu:false,settings:false};
 /* the spaces of the switcher; North Studio is the only one the mockup fills with channels */
 const SPACES=[{n:"North Studio",i:"NS",c:"#b4530b"},{n:"Open Collective",i:"OC",c:"#2f6fd6",dot:true},{n:"Family",i:"FA",c:"#3f8a2f"}];
 const PALETTE=["#b4530b","#a8432f","#c23a78","#8a4fd1","#2f6fd6","#1f7a9a","#138a86","#3f8a2f","#8f6a00","#5b6472"];
@@ -842,8 +849,13 @@ function messages(){
   <div class="msg">${av("ine")}<div><span class="who">Inès Roux</span><span class="when">14:21</span>
     <div class="txt"><span class="mention">@Michael</span> are you joining us? We are going through the budget sheet in Trame.</div></div></div>`;
 }
+/* a send the cap refused: the line names whose storage is full; the draft and its file stay in the composer */
+const CAP_LINE={mine:"Not sent: your storage is full. Delete a document you own to free space.",
+  owner:"Not sent: the storage of the owner of this channel is full. Ask them to free space."};
+function capLine(thread){return S.cap==="off"||thread?"":`<div class="capline"><span class="sync bad" role="status">${CAP_LINE[S.cap]}</span></div>`;}
 function composer(where="#design",thread=false){
-  return `<div class="composer"><div class="ph">${thread?"Reply…":"Message "+where}</div>
+  const held=S.cap!=="off"&&!thread;
+  return `${capLine(thread)}<div class="composer"><div class="${held?"draft":"ph"}">${held?"Here is the export of the board, v6 attached. &#128206; board-v6.pdf":thread?"Reply…":"Message "+where}</div>
     <div class="bar">
       ${thread?`<span class="also"><i></i>Also send to #design<span class="kbd">Alt+Enter</span></span>`:""}
       <button class="ib" ${tip("attach")}>${ic("plus")}</button>
@@ -1152,6 +1164,9 @@ function render(){
   if(S.state==="fill"&&S.pinned)note="<b>Scene by pin.</b> The pinned participant takes the place of the screen. Same layout, no setting. Click the pin again to go back to the grid.";
   if(S.device==="phone"&&S.pview==="list"&&S.spaceOpen&&S.sj==="off")note="<b>Space switcher, phone.</b> The channel list takes the space as its title. A tap opens this bottom sheet: the spaces, then “Create or join a space”, which stacks a full page.";
   if(S.sj!=="off")note=(S.device==="phone"?SJ_PNOTES:SJ_NOTES)[S.sj];
+  if(S.cap!=="off")note=S.cap==="mine"
+    ?"<b>Your storage full.</b> The relay refused a message or a file over the cap of your account. The red chip of the shared chrome sits right over the composer, which keeps the draft and its file, so nothing is lost and Send tries again. The line names whose storage is full and the way out. No toast: the composer is where the user looks."
+    :"<b>Owner's storage full.</b> The cap counts the bytes of the owner of a document, so a member can be refused on the storage of the owner of the channel. The line says so, and the way out is theirs. The draft stays, as in the other case.";
   document.getElementById("note").innerHTML=note;
   st.innerHTML=S.device==="phone"?phone():(S.state==="present"?presentDesktop():away()?proseDesktop():murmureDesktop());
   if(away()&&S.device==="desktop")wireBubble();
