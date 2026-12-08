@@ -91,20 +91,6 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .gonecard h3{margin:0;font-size:16px}
 .gonecard p{margin:0;color:var(--muted);font-size:13.5px}
 .gonecard .share{justify-self:start}
-/* the home screen: one list of every document, in bands of age (CHROME-035, CHROME-119); drawn here only for the expiry date */
-.mock.home{display:flex;flex-direction:column}
-.mock.home .topbar{flex:none;height:48px}
-.homebody{flex:1;overflow:auto;background:var(--sunken);padding:18px 24px}
-.phone-frame .homebody{padding:12px 10px}
-.homelist{max-width:720px;margin:0 auto;display:grid;gap:4px}
-.homelist h4{margin:12px 4px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600}
-.drow{display:flex;align-items:center;gap:12px;padding:9px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
-.drow .kind{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
-.drow .dn{display:grid;min-width:0;flex:1}
-.drow .dn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.drow .dn small{color:var(--muted);font-size:12px}
-.drow .shared{font-size:12px;color:var(--muted)}
-.drow .sync{font-size:12px;white-space:nowrap}
 .limtoast{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;box-shadow:var(--shadow);max-width:80%}
 .cmdk{margin:0 auto;display:flex;align-items:center;gap:8px;width:300px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;color:var(--faint);background:var(--sunken);position:relative}
 .cmdk kbd,.kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface)}
@@ -409,8 +395,6 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="caret">Caret, no selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
-    <div class="ctl"><span class="ctl-label">Page</span>
-      <div class="seg" id="seg-page"><button data-v="doc">Document</button><button data-v="home">Home</button></div></div>
     <div class="ctl"><span class="ctl-label">Limits</span>
       <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button><button data-v="expired">Expired document</button><button data-v="unknown">Unknown link</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
@@ -513,7 +497,7 @@ const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:true,breaks:true,grid:true,heads:true,snap:false},
-  phoneSheet:null,kb:true,folds:{},lim:"none",page:"doc",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
+  phoneSheet:null,kb:true,folds:{},lim:"none",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
@@ -778,29 +762,12 @@ function goneCard(){
     <button class="share" data-act="home">${ic("home")}Ambre home</button></div>`;
 }
 const LIM_NOTES={
-  room:"<b>Cap and retention.</b> The space left is a fact of the account, not of the document: it sits in the avatar menu, the home of who I am, under the name. The expiry of the open document is a fact the relay holds about the document, as the sync state is: it takes a second chip beside <i>Synced</i>, read-only, with the rule in its tooltip. The status bar answers how I see the document and holds controls, and a phone lays out none: it is not the place. On a phone, the date heads the document sheet. Page Home: each row of the home list shows the same chip at its end.",
-  soon:"<b>Expires soon.</b> In the last 7 days, the chip of the expiry turns to the accent and counts the days. The tooltip names the date and the way out: Export, in the Ambre menu. On a phone the chip shows in the header, as the one case it takes room there. No dialog, no toast: the warning stays where the user looks at the document. Page Home: the row of the document takes the same chip.",
+  room:"<b>Cap and retention.</b> The space left is a fact of the account, not of the document: it sits in the avatar menu, the home of who I am, under the name. The expiry of the open document is a fact the relay holds about the document, as the sync state is: it takes a second chip beside <i>Synced</i>, read-only, with the rule in its tooltip. The status bar answers how I see the document and holds controls, and a phone lays out none: it is not the place. On a phone, the date heads the document sheet. The home list shows the date on each card; the redesign of the launcher draws it, in a mockup of its own.",
+  soon:"<b>Expires soon.</b> In the last 7 days, the chip of the expiry turns to the accent and counts the days. The tooltip names the date and the way out: Export, in the Ambre menu. On a phone the chip shows in the header, as the one case it takes room there. No dialog, no toast: the warning stays where the user looks at the document.",
   full:"<b>Cap reached.</b> The relay refused a write over the cap. A toast says it once, in the words of the refusal; the sync chip keeps the state, <i>Not saved: storage full</i>, while the change waits on this device. The avatar menu shows the space used in the danger colour and the way out. When the cap is the owner's and not the user's, the toast says that the owner of the document has no space left.",
   expired:"<b>Expired document.</b> A link to a document that this device listed with its expiry date, opened after that date. The relay answers as for any document it does not hold; the client names the expiry because it kept the date. The card replaces the loading screen, with the way home.",
   unknown:"<b>Unknown link.</b> A link this device never listed, on an instance with a retention. The relay answers as for any document it does not hold, so as not to tell a stranger that an identifier existed (<code>SRV-005</code>). The client cannot tell an expiry from a missing access, and names the three causes, the retention among them."
 };
-/* the home list: each row shows its expiry date on an instance with a retention, and nothing more */
-const HOME=[["Past day",[["P","var(--role-doc)","Letter to members","Edited 2 hours ago",false,"8 Jan"]]],
-  ["Past week",[["T","var(--role-modes)","Budget 2027","Edited yesterday",true,"6 Jan"],["W","var(--role-file)","Customer journey workshop","Edited 4 days ago",true,"2 Jan"]]],
-  ["Older",[["P","var(--role-doc)","Board review notes","Edited 5 weeks ago",false,"11 Dec",true]]]];
-function homeRow([k,c,name,when,shared,until,last]){
-  const chip=S.lim==="none"?"":last&&S.lim==="soon"?`<span class="sync soon" title="Deleted on ${until} 2026: this instance deletes a document ${LIM.days} days after its creation.">Deleted in 3 days</span>`
-    :`<span class="sync kept">Kept until ${until}</span>`;
-  return `<div class="drow"><span class="kind" style="background:${c}">${k}</span><span class="dn"><b>${name}</b><small>${when}</small></span>${shared?`<span class="shared">Shared</span>`:""}${chip}</div>`;
-}
-function homeView(phone){
-  const list=`<div class="homebody"><div class="homelist">${HOME.map(([band,rows])=>`<h4>${band}</h4>`+rows.map(homeRow).join("")).join("")}</div></div>`;
-  const me=`<span class="anchor"><button class="me" data-menu="account" aria-haspopup="menu" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>`;
-  if(phone)return `<div class="phone-frame" id="mock"><div class="os"><span>9:41</span><span class="notch"></span><span>5G</span></div>
-    <div class="ptop"><span class="logo"><span class="mark"></span></span><span class="docname">Ambre</span>${me}</div>${list}</div>`;
-  return `<div class="mock home" id="mock"><div class="topbar"><span class="logo"><span class="mark"></span>Ambre</span>
-    <button class="cmdk">${ic("search")}Search documents</button><div class="right">${me}</div></div>${list}</div>`;
-}
 function accountMenu(pos){
   return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>${limSpace()}
     <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
@@ -1006,8 +973,7 @@ function render(){
   document.querySelectorAll("#seg-lim button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.lim)));
   const ln=document.getElementById("lim-note");ln.hidden=S.lim==="none";ln.innerHTML=LIM_NOTES[S.lim]||"";
   stage.className="stage"+(S.dev==="phone"?" phone":"");
-  document.querySelectorAll("#seg-page button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.page)));
-  stage.innerHTML=S.page==="home"?homeView(S.dev==="phone"):S.dev==="phone"?phone():desktop();
+  stage.innerHTML=S.dev==="phone"?phone():desktop();
   placeCtx();
   if(S.focusPage){S.focusPage=false;const f=stage.querySelector("[data-pagefirst]");if(f)f.focus();}
   if(S.palette){const q=document.getElementById("palq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
@@ -1049,7 +1015,6 @@ function runCtx(label,clip){
 document.getElementById("seg-lim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   S.lim=b.dataset.v;S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.pop=null;S.pageView=false;
   S.menu=S.lim==="room"||S.lim==="full"?"account":null;render();});
-seg("seg-page",v=>S.page=v);
 seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.caret=v==="caret";S.kb=true;});
 document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
   S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.menu=null;
