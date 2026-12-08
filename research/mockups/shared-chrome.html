@@ -440,7 +440,7 @@ const P={
  sigma:"M18 7V4H6l6 8-6 8h12v-3",filter:"M22 3H2l8 9.5V19l4 2v-8.5z",merge:"M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2",mergev:"M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2",unmerge:"M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2",
  sort:"M3 6h12 M3 12h8 M3 18h4 M18 4v16 M15 17l3 3 3-3",search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",
  share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
- plus:"M12 5v14 M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",
+ plus:"M12 5v14 M5 12h14",minus:"M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",
  pagebreak:"M5 3v6h14V3 M5 21v-6h14v6 M3 12h2 M8 12h2 M14 12h2 M19 12h2",grid:"M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16",
  home:"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",up:"M12 15V3 M7 8l5-5 5 5 M5 21h14",down:"M12 3v12 M7 10l5 5 5-5 M5 21h14",
  print:"M6 9V3h12v6 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v7H6z",
@@ -454,7 +454,7 @@ const P={
  cut:"M6 3a3 3 0 1 0 .01 0 M6 15a3 3 0 1 0 .01 0 M20 4 8.1 15.9 M14.5 14.5 20 20 M8.1 8.1 12 12",paste:"M9 3h6v3H9z M9 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-3",
  dup:"M8 8h12v12H8z M4 16V4h12 M14 11v6 M11 14h6",erase:"M4 7V4h16v3 M5 20h6 M13 4 8 20 M15 15l5 5 M20 15l-5 5",group:"M3 7V5c0-1.1.9-2 2-2h2 M17 3h2c1.1 0 2 .9 2 2v2 M21 17v2c0 1.1-.9 2-2 2h-2 M7 21H5c-1.1 0-2-.9-2-2v-2 M8 7h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z M11 12h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z",ungroup:"M6 4h6a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z M12 14h6a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z",funnelx:"M12.531 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14v6a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341l.427-.473 M16.5 3.5l5 5 M21.5 3.5l-5 5",lockopen:"M5 11h14v10H5z M8 11V7a4 4 0 0 1 7.9-1",
  rowup:"M3 13h18v7H3z M12 3v7 M9 6.5h6",rowdn:"M3 4h18v7H3z M12 14v7 M9 17.5h6",colins:"M13 3h7v18h-7z M3 12h7 M6.5 9v6",colinr:"M4 3h7v18H4z M14 12h7 M17.5 9v6",rowdel:"M3 9h18v6H3z M9 4l6 0 M9 20h6",coldel:"M9 3h6v18H9z",sortd:"M3 6h4 M3 12h8 M3 18h12 M18 4v16 M15 17l3 3 3-3",pct:"M19 5 5 19 M6.5 6.5h.01 M17.5 17.5h.01",rename:"M12 20h9 M4 16l10-10 4 4-10 10H4z",
- play:"M7 4l13 8-13 8z",penv:"M4 18l5-10 6 6 5-10 M4 18h.01 M9 8h.01 M15 14h.01 M20 4h.01",laser:"M5 3l5 14 2-6 6-2z M14 14l6 6",
+ play:"M7 4l13 8-13 8z",penv:"M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18 m2.3 2.3 7.286 7.286 M9 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0",laser:"M5 3l5 14 2-6 6-2z M14 14l6 6",
  web:"M12 3a9 9 0 1 0 .01 0 M3 12h18 M12 3c3 3.5 3 14.5 0 18 M12 3c-3 3.5-3 14.5 0 18",doc:"M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6",
  strike:"M4 12h16 M16.5 7A4 3.5 0 0 0 12 4.5c-2.5 0-4.5 1.3-4.5 3.2 M7.5 16.5A4.5 3.5 0 0 0 12 19.5c2.5 0 4.5-1.4 4.5-3.3",code:"M8 7l-5 5 5 5 M16 7l5 5-5 5",
  olist:"M10 6h11 M10 12h11 M10 18h11 M4 4h1v5 M3.5 14h2.5l-2.5 4h2.5",check:"M3 6l1.5 1.5L7 4.5 M3 12l1.5 1.5L7 10.5 M3 18l1.5 1.5L7 16.5 M11 6h10 M11 12h10 M11 18h10",
@@ -475,7 +475,7 @@ const P={
 /* a path after "||" is filled; a border icon (bd_) draws the faint dotted grid of the cells under its solid lines */
 const BGRID="M4 4h16v16H4z M4 12h16 M12 4v16";
 const ic=(n)=>{const [d,f]=(P[n]||"").split("||");
-  if(n.startsWith("bd_"))return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${BGRID}" stroke-width="1.3" stroke-dasharray="1.2 2.4" opacity=".5"/>${d?`<path d="${d}"/>`:""}</svg>`;
+  if(n.startsWith("bd_"))return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${BGRID}" stroke-width="1.3" stroke-dasharray="1.2 2.4"${n==="bd_none"?"":' opacity=".5"'}/>${d?`<path d="${d}"/>`:""}</svg>`;
   return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/>${f?`<path d="${f}" fill="currentColor"/>`:""}</svg>`;};
 
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
@@ -493,7 +493,7 @@ function def(home,role,rows){rows.forEach(([id,icon,name,chord,desc])=>CMD[id]={
 def("Context menu","ctx",[["cut","cut","Cut","Ctrl+X"],["copy","copy","Copy","Ctrl+C"],["paste","paste","Paste","Ctrl+V"]]);
 def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…"],["print","print","Print","Ctrl+P"],
  ["history","history","Version history"],["pagesetup","sliders","Page setup…","","Opens the context panel on the page: format, orientation, margins"],["present","play","Start presentation","F5","Shows the frames of the board one by one"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
-def("Status bar","view",[["mode","pen","Editing or Suggesting","Ctrl+Alt+Shift+Z","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","sep","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
+def("Status bar","view",[["mode","pen","Editing or Suggesting","Ctrl+Alt+Shift+Z","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","minus","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
  ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
  ["addsheet","plus","Add a sheet","Shift+F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
 def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","Italic","Ctrl+I"],["underline","underline","Underline","Ctrl+U"],

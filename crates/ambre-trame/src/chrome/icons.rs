@@ -93,7 +93,12 @@ border_glyph!(BORDER_TOP, r#"<path d="M4 4h16" />"#);
 border_glyph!(BORDER_BOTTOM, r#"<path d="M4 20h16" />"#);
 border_glyph!(BORDER_LEFT, r#"<path d="M4 4v16" />"#);
 border_glyph!(BORDER_RIGHT, r#"<path d="M20 4v16" />"#);
-border_glyph!(BORDER_NONE, "");
+// No border draws the grid alone at full opacity: at half opacity it reads
+// as an empty button.
+ambre_chrome::stroke_glyph!(
+    pub(crate) BORDER_NONE,
+    r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke-width="1.3" stroke-dasharray="1.2 2.4" />"#
+);
 
 ambre_chrome::stroke_glyph!(
     pub(crate) WRAP_OVERFLOW,

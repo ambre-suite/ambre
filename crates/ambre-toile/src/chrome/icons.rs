@@ -50,13 +50,13 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "party-popper" => icondata::LuPartyPopper,
         "close" => icondata::LuX,
         "plus" => icondata::LuPlus,
-        "minus" => ZOOM_OUT,
+        "minus" => icondata::LuMinus,
         "fit-to-screen-outline" => icondata::LuMaximize,
         "selection-search" => icondata::LuSearch,
         "dots-grid" => icondata::LuGrid3x3,
         "ruler" => icondata::LuRuler,
         "cursor-default-outline" => icondata::LuMousePointer2,
-        "vector-polyline" => PEN,
+        "vector-polyline" => icondata::LuPenTool,
         "square-outline" => icondata::LuSquare,
         "circle-outline" => icondata::LuCircle,
         "arrow-top-right" => icondata::LuArrowUpRight,
@@ -93,14 +93,4 @@ ambre_chrome::stroke_glyph!(
     /// Send backward: `bwd` of the mockup.
     pub(crate) SEND_BACKWARD,
     r#"<path d="M9 3h12v12H9z" /><path d="M3 9h6v6h6v6H3z" fill="currentColor" />"#
-);
-ambre_chrome::stroke_glyph!(
-    /// The pen, and the Draw menu that holds it: `penv` of the mockup.
-    pub(crate) PEN,
-    r#"<path d="M4 18l5-10 6 6 5-10 M4 18h.01 M9 8h.01 M15 14h.01 M20 4h.01" />"#
-);
-ambre_chrome::stroke_glyph!(
-    /// Zoom out: `sep` of the mockup.
-    pub(crate) ZOOM_OUT,
-    r#"<path d="M3 12h18 M8 7h8 M8 17h8" />"#
 );

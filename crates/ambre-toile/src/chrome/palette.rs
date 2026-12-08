@@ -164,7 +164,7 @@ fn menu_button(
     });
     let label = ambre_commands::shown(&menu.words()).to_owned();
     let icon = match menu {
-        CreationMenu::Draw => super::icons::PEN,
+        CreationMenu::Draw => icondata::LuPenTool,
         CreationMenu::Insert => icondata::LuPlus,
     };
     // Draw is a mode: it reads pressed while one of its tools is armed.
