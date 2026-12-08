@@ -3431,6 +3431,30 @@ impl Wired {
     }
 }
 
+/// `CHROME-213`: a restyle of the context panel writes to a real Logic
+/// state. Sent from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
+    use crate::ui::floatbar::StyleEdit;
+    let mut wired = Wired::selecting(3);
+    let zoom = wired.rig.view.cam.zoom;
+    let selection = wired.rig.view.selection.clone();
+    let mut style = crate::ui::style::style_scope_for(
+        &wired.rig.view.selection,
+        &wired.rig.view.selection_data,
+    )
+    .map(|model| model.base)
+    .unwrap_or_default();
+    StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))).apply_to(&mut style);
+    wired.rig.view.apply_restyle(style);
+    assert!(wired.pump(), "the restyle wrote nothing");
+    assert_eq!(wired.rig.view.cam.zoom, zoom, "the restyle moved the zoom");
+    assert_eq!(
+        wired.rig.view.selection, selection,
+        "the restyle moved the selection"
+    );
+}
+
 /// `TOILE-UI-426`, `TOILE-UI-428`: on a snapping board an arrow moves the
 /// selection to the next grid line. Shift keeps the fine step of one unit.
 /// A user who hides the grid nudges free.

@@ -324,7 +324,7 @@ other six documents of the DOM side.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `CHROME-211` | `POST` | A write from a property control MUST change that property alone, on each element of the selection. | this spec section 2, the property model; `CHROME-173` | `ambre_chrome::context_panel_ui::each_kit_control_carries_what_it_reaches_and_shows_a_mixed_value` -- a stepper writes its length alone; Toile `ambre_toile::ui::floatbar::tests::a_panel_edit_keeps_every_field_it_did_not_edit`; Prose `ambre_prose::tests::chrome_panel::a_page_control_hands_the_whole_format_to_the_view` -- one field of the format changed; Trame `ambre_trame::logic::tests::group13::a_border_preset_reaches_only_its_edges`; `ambre_trame::logic::tests::group13::an_empty_style_patch_writes_nothing` -- a patch writes the fields it names alone | none | verified |
-| `CHROME-213` | `FRAME` | A write from a property control MUST NOT change what is selected, nor the zoom. | this spec section 2, the property model; `CHROME-174` | not built | unheld -- the board holds it (`TOILE-UI-176`, `TOILE-UI-181`), but no test runs a page write of Prose or a style patch of Trame from a zoom off one hundred per cent; lands with the `The context panel, bar and menu` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-213` | `FRAME` | A write from a property control MUST NOT change what is selected, nor the zoom. | this spec section 2, the property model; `CHROME-174` | Prose `ambre_prose::input_tests::a_page_write_keeps_the_selection_and_the_zoom` -- a page write sent at 150 % reaches the layout, and the selection and the zoom stay; Trame `ambre_trame::ui::view::view_tests::a_panel_style_patch_keeps_the_selection_and_the_zoom` -- a fill, an alignment and a decimals step, each sent at 150 % against a real Logic state, write and keep both; Toile `ambre_toile::ui::view::view_tests::a_panel_restyle_keeps_the_selection_and_the_zoom` -- a restyle of three members at 150 % against a real Logic state; `ambre_toile::ui::view::view_tests::two_bar_edits_compose_and_keep_the_selection` | none | verified |
 | `CHROME-248` | `POST` | In Toile, a write of a field of the position section MUST send one command that changes that field alone, so one undo takes it back. | this spec section 2, the property model; `CHROME-173` | `ambre_toile::ui::panel::tests::each_place_field_sends_one_command_that_changes_it_alone` | none | verified |
 
 ### 1.6 Pick a choice from a list
@@ -340,7 +340,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 283 `verified`, 5 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 284 `verified`, 4 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
