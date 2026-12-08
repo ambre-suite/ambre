@@ -56,6 +56,8 @@ mod font;
 mod format;
 #[cfg(feature = "gallery")]
 mod gallery;
+#[doc(hidden)]
+pub mod glyph;
 mod handler;
 mod header;
 #[cfg(test)]

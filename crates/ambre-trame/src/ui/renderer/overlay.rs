@@ -68,105 +68,85 @@ pub(crate) fn draw_insert_badge<S: DrawSurface>(
     s.fill_rect(Rect::new(cx - t, cy - arm, cx + t, cy + arm), glyph);
 }
 
-/// The Material Design `MdiFilter` funnel path (`viewBox 0 0 24 24`), the exact
-/// `d` of `icondata::MdiFilter`. The canvas fills this silhouette; the DOM chrome
-/// strokes the Lucide funnel of the mockup.
+/// The Lucide `funnel` path (`viewBox 0 0 24 24`), the exact `d` of
+/// `icondata::LuFunnel`, the glyph the DOM chrome draws for a filter. The grid
+/// strokes the same outline, so the grid and the chrome share one glyph.
 /// Embedded as a const because `icondata` is a wasm-only dependency, whereas the
 /// renderer also compiles on the host for tests.
-const MDI_FILTER_PATH: &str = "M14,12V19.88C14.04,20.18 13.94,20.5 13.71,20.71C13.32,21.1 12.69,21.1 12.3,20.71L10.29,18.7C10.06,18.47 9.96,18.16 10,17.87V12H9.97L4.21,4.62C3.87,4.19 3.95,3.56 4.38,3.22C4.57,3.08 4.78,3 5,3V3H19V3C19.22,3 19.43,3.08 19.62,3.22C20.05,3.56 20.13,4.19 19.79,4.62L14.03,12H14Z";
+const LU_FUNNEL_PATH: &str = "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z";
 
-/// The `MdiFilter` outline, flattened to polylines and normalized into the unit box
-/// `[0,1]^2` (aspect-preserving, centred), computed once. Each inner `Vec` is one closed
-/// contour as points of the unit box. The GPU surface has no `fill_path`, so the
-/// glyph is reproduced by scanline-filling these contours (`trame-shared-filter`).
-pub(crate) fn mdi_filter_polygon() -> &'static Vec<Vec<kurbo::Point>> {
+/// The side of the Lucide box, and the width Lucide strokes in it.
+const LUCIDE_BOX: f64 = 24.0;
+const LUCIDE_STROKE: f64 = 2.0;
+
+/// The `LuFunnel` outline, flattened to polylines in the unit box `[0,1]^2`
+/// (the 24 px box of Lucide scaled to 1), computed once. Each inner `Vec` is
+/// one contour; a closed contour repeats its first point at its end. The GPU
+/// surface has no `stroke_path`, so the glyph is stroked segment by segment
+/// (`trame-shared-filter`).
+pub(crate) fn lu_funnel_polyline() -> &'static Vec<Vec<kurbo::Point>> {
     static POLY: std::sync::OnceLock<Vec<Vec<kurbo::Point>>> = std::sync::OnceLock::new();
     POLY.get_or_init(|| {
         // The path is a constant a host test parses; a failure paints no glyph.
-        let Ok(path) = kurbo::BezPath::from_svg(MDI_FILTER_PATH) else {
+        let Ok(path) = kurbo::BezPath::from_svg(LU_FUNNEL_PATH) else {
             return Vec::new();
         };
-        // Flatten curves to line segments, grouping into contours at each MoveTo.
+        let unit = |p: kurbo::Point| kurbo::Point::new(p.x / LUCIDE_BOX, p.y / LUCIDE_BOX);
         let mut contours: Vec<Vec<kurbo::Point>> = Vec::new();
         kurbo::flatten(path.iter(), 0.05, |el| match el {
-            kurbo::PathEl::MoveTo(p) => contours.push(vec![p]),
+            kurbo::PathEl::MoveTo(p) => contours.push(vec![unit(p)]),
             kurbo::PathEl::LineTo(p) => {
                 if let Some(c) = contours.last_mut() {
-                    c.push(p);
+                    c.push(unit(p));
                 }
             }
-            // The scanline fill closes each contour implicitly; nothing to do.
+            kurbo::PathEl::ClosePath => {
+                if let Some(c) = contours.last_mut()
+                    && let Some(&first) = c.first()
+                {
+                    c.push(first);
+                }
+            }
+            // `flatten` emits lines only; curves never reach this arm.
             _ => {}
         });
-        // Normalize by the path bounding box, scaling both axes by the larger
-        // dimension so the funnel keeps its proportions, then centre in [0,1].
-        let bb = kurbo::Shape::bounding_box(&path);
-        let scale = bb.width().max(bb.height()).max(f64::EPSILON);
-        let (cx, cy) = (bb.center().x, bb.center().y);
-        for contour in &mut contours {
-            for p in contour.iter_mut() {
-                p.x = 0.5 + (p.x - cx) / scale;
-                p.y = 0.5 + (p.y - cy) / scale;
-            }
-        }
         contours
     })
 }
 
-/// Scanline-fill the unit-box `contours` into the box `bounds` with solid
-/// `color`, using 1px-tall horizontal `fill_rect` spans (even-odd rule). The GPU
-/// surface only fills axis-aligned quads, so an arbitrary silhouette is painted
-/// row by row. `MdiFilter` is a single hole-less contour, so even-odd == nonzero.
-pub(crate) fn fill_unit_polygon<S: DrawSurface>(
+/// Stroke the unit-box `contours` into the square `bounds` with `color`, at
+/// the width Lucide strokes, one `stroke_line` per segment.
+fn stroke_unit_polyline<S: DrawSurface>(
     s: &mut S,
     contours: &[Vec<kurbo::Point>],
     bounds: Rect,
     color: Color,
 ) {
-    let (bx, by, w, h) = (bounds.x0, bounds.y0, bounds.width(), bounds.height());
-    if w <= 0.0 || h <= 0.0 {
+    let (bx, by, side) = (bounds.x0, bounds.y0, bounds.width());
+    if side <= 0.0 {
         return;
     }
-    let mut xs: Vec<f64> = Vec::new();
-    let mut y = by + 0.5;
-    while y < by + h {
-        let uy = (y - by) / h; // scanline in unit space
-        xs.clear();
-        for contour in contours {
-            // Each point pairs with the next; the cycle wraps = implicit close.
-            let next = contour.iter().cycle().skip(1);
-            for (a, b) in contour.iter().zip(next) {
-                let (x0, y0, x1, y1) = (a.x, a.y, b.x, b.y);
-                // Half-open crossing test avoids double-counting shared vertices.
-                if (y0 <= uy && y1 > uy) || (y1 <= uy && y0 > uy) {
-                    let t = (uy - y0) / (y1 - y0);
-                    xs.push(x0 + t * (x1 - x0));
-                }
-            }
+    // Never thinner than one device pixel, so a small badge still reads.
+    let width =
+        ambre_core::Px::<ambre_core::Surface>::new((side * LUCIDE_STROKE / LUCIDE_BOX).max(1.0));
+    let at = |p: &kurbo::Point| (bx + p.x * side, by + p.y * side);
+    for contour in contours {
+        for (a, b) in contour.iter().zip(contour.iter().skip(1)) {
+            s.stroke_line(ambre_draw::Line::new(at(a), at(b)), color, width);
         }
-        ambre_core::order::sort_partial(&mut xs);
-        for [a, b] in xs.as_chunks::<2>().0 {
-            let xa = bx + a.clamp(0.0, 1.0) * w;
-            let xb = bx + b.clamp(0.0, 1.0) * w;
-            if xb > xa {
-                s.fill_rect(Rect::new(xa, y - 0.5, xb, y + 0.5), color);
-            }
-        }
-        y += 1.0;
     }
 }
 
-/// Paint the `MdiFilter` funnel glyph (filled) inside the box `(bx, by, w, h)`:
-/// the "filter active" cue (`trame-shared-filter`). A faithful reproduction of
-/// `icondata::MdiFilter`, fitted aspect-preserving into a centred square so the
-/// proportions hold regardless of the box aspect.
+/// Paint the Lucide funnel glyph (stroked) inside the box `bounds`: the
+/// "filter active" cue (`trame-shared-filter`). The glyph fits a centred square
+/// so its proportions hold whatever the aspect of the box.
 pub(crate) fn draw_funnel<S: DrawSurface>(s: &mut S, bounds: Rect, c: Color) {
     let (bx, by, w, h) = (bounds.x0, bounds.y0, bounds.width(), bounds.height());
     let side = w.min(h);
     let ox = bx + (w - side) / 2.0;
     let oy = by + (h - side) / 2.0;
     let square = Rect::new(ox, oy, ox + side, oy + side);
-    fill_unit_polygon(s, mdi_filter_polygon(), square, c);
+    stroke_unit_polyline(s, lu_funnel_polyline(), square, c);
 }
 
 /// Stroke a downward chevron inside the box `bounds`: the "filter available,

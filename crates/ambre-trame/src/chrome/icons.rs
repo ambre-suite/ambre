@@ -35,7 +35,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "sort" => icondata::LuArrowDownNarrowWide,
         "sort-variant" => icondata::LuArrowDownUp,
         "filter" => icondata::LuFunnel,
-        "filter-off" => icondata::LuFunnel,
+        "filter-off" => icondata::LuFunnelX,
         "content-cut" => icondata::LuScissors,
         "content-copy" => icondata::LuCopy,
         "content-paste" => icondata::LuClipboard,
@@ -61,3 +61,49 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
 pub fn of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
     command.icon.and_then(resolve)
 }
+
+// The glyphs of the mockup that Lucide does not carry, copied from the paths
+// of `research/mockups/shared-chrome.html`. A border glyph draws the faint
+// dotted grid of the cells under its solid edges, as the mockup does.
+
+/// The dotted grid under each border glyph: `BGRID` of the mockup.
+macro_rules! border_glyph {
+    ($name:ident, $edges:literal) => {
+        ambre_chrome::stroke_glyph!(
+            pub(crate) $name,
+            concat!(
+                r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke-width="1.3" stroke-dasharray="1.2 2.4" opacity=".5" />"#,
+                $edges
+            )
+        );
+    };
+}
+
+border_glyph!(
+    BORDER_ALL,
+    r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" />"#
+);
+border_glyph!(BORDER_INNER, r#"<path d="M4 12h16 M12 4v16" />"#);
+// The mockup draws no inner horizontal and no inner vertical preset: these two
+// take the one line of `bd_in` each.
+border_glyph!(BORDER_INNER_HORIZONTAL, r#"<path d="M4 12h16" />"#);
+border_glyph!(BORDER_INNER_VERTICAL, r#"<path d="M12 4v16" />"#);
+border_glyph!(BORDER_OUTER, r#"<path d="M4 4h16v16H4z" />"#);
+border_glyph!(BORDER_TOP, r#"<path d="M4 4h16" />"#);
+border_glyph!(BORDER_BOTTOM, r#"<path d="M4 20h16" />"#);
+border_glyph!(BORDER_LEFT, r#"<path d="M4 4v16" />"#);
+border_glyph!(BORDER_RIGHT, r#"<path d="M20 4v16" />"#);
+border_glyph!(BORDER_NONE, "");
+
+ambre_chrome::stroke_glyph!(
+    pub(crate) WRAP_OVERFLOW,
+    r#"<path d="M4 4v16 M15 4v16 M7 12h13 M18 9.5l2.5 2.5-2.5 2.5" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) WRAP_WRAP,
+    r#"<path d="M4 4v16 M20 4v16 M7 9h10 M7 15h6" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) WRAP_CLIP,
+    r#"<path d="M4 4v16 M15 4v16 M7 12h8" />"#
+);

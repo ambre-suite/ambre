@@ -25,16 +25,14 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "content-paste" => icondata::LuClipboard,
         "content-duplicate" => icondata::LuCopyPlus,
         "delete" => icondata::LuTrash,
-        "group" => icondata::LuLayoutGrid,
-        "ungroup" => icondata::LuLayoutGrid,
+        "group" => icondata::LuGroup,
+        "ungroup" => icondata::LuUngroup,
         "arrange-bring-to-front" => icondata::LuBringToFront,
-        // Lucide draws no one-step move in the stack: these two keep the
-        // Material Design glyph.
-        "arrange-bring-forward" => icondata::MdiArrangeBringForward,
-        "arrange-send-backward" => icondata::MdiArrangeSendBackward,
+        "arrange-bring-forward" => BRING_FORWARD,
+        "arrange-send-backward" => SEND_BACKWARD,
         "arrange-send-to-back" => icondata::LuSendToBack,
         "lock" => icondata::LuLock,
-        "lock-open-variant" => icondata::LuLock,
+        "lock-open-variant" => icondata::LuLockOpen,
         "align-horizontal-left" => icondata::LuAlignStartVertical,
         "align-horizontal-center" => icondata::LuAlignCenterVertical,
         "align-horizontal-right" => icondata::LuAlignEndVertical,
@@ -52,15 +50,13 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "party-popper" => icondata::LuPartyPopper,
         "close" => icondata::LuX,
         "plus" => icondata::LuPlus,
-        "minus" => icondata::LuMinus,
+        "minus" => ZOOM_OUT,
         "fit-to-screen-outline" => icondata::LuMaximize,
         "selection-search" => icondata::LuSearch,
         "dots-grid" => icondata::LuGrid3x3,
         "ruler" => icondata::LuRuler,
         "cursor-default-outline" => icondata::LuMousePointer2,
-        // The pen of the mockup is a polyline with its nodes, a glyph Lucide
-        // does not draw.
-        "vector-polyline" => icondata::MdiVectorPolyline,
+        "vector-polyline" => PEN,
         "square-outline" => icondata::LuSquare,
         "circle-outline" => icondata::LuCircle,
         "arrow-top-right" => icondata::LuArrowUpRight,
@@ -83,3 +79,28 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
     };
     Some(icon)
 }
+
+// The glyphs of the mockup that Lucide does not carry, copied from the paths
+// of `research/mockups/shared-chrome.html`. A path the mockup fills stays
+// filled.
+
+ambre_chrome::stroke_glyph!(
+    /// Bring forward: `fwd` of the mockup.
+    pub(crate) BRING_FORWARD,
+    r#"<path d="M9 9H3v12h12v-6" /><path d="M9 3h12v12H9z" fill="currentColor" />"#
+);
+ambre_chrome::stroke_glyph!(
+    /// Send backward: `bwd` of the mockup.
+    pub(crate) SEND_BACKWARD,
+    r#"<path d="M9 3h12v12H9z" /><path d="M3 9h6v6h6v6H3z" fill="currentColor" />"#
+);
+ambre_chrome::stroke_glyph!(
+    /// The pen, and the Draw menu that holds it: `penv` of the mockup.
+    pub(crate) PEN,
+    r#"<path d="M4 18l5-10 6 6 5-10 M4 18h.01 M9 8h.01 M15 14h.01 M20 4h.01" />"#
+);
+ambre_chrome::stroke_glyph!(
+    /// Zoom out: `sep` of the mockup.
+    pub(crate) ZOOM_OUT,
+    r#"<path d="M3 12h18 M8 7h8 M8 17h8" />"#
+);

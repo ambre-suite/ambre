@@ -41,10 +41,10 @@ mod overlay;
 pub use cells::draw_cells;
 pub use edit::draw_edit;
 pub use overlay::draw_overlay;
-// Exposed to the test module (which calls it as `super::mdi_filter_polygon`).
+// Exposed to the test module (which calls it as `super::lu_funnel_polyline`).
 use ambre_core::{FracMs, TimeSpan};
 #[cfg(test)]
-use overlay::mdi_filter_polygon;
+use overlay::lu_funnel_polyline;
 
 /// Build the shared [`GridLayout`] for the current screen viewport. Carries the
 /// per-axis width/height maps (`trame-resize`) so resized axes reflow; the
@@ -1014,10 +1014,10 @@ mod tests {
 
     #[test]
     fn autofilter_button_shows_funnel_on_filtered_column() {
-        // With a filter active on column 0, that button paints the MdiFilter
-        // funnel glyph as selection-coloured scanline FillRects (the GPU surface
-        // has no fill_path). The secondary letter-header badge fills it too. An
-        // unfiltered fixture draws no selection-coloured fills here.
+        // With a filter active on column 0, that button strokes the Lucide
+        // funnel as selection-coloured line segments (the GPU surface has no
+        // stroke_path). The secondary letter-header badge strokes it too. An
+        // unfiltered fixture draws no selection-coloured strokes here.
         let mut state = fixture(&[(0, 0, "a"), (0, 1, "b")]);
         state.filtered_col = Some(Pos::<Col>::new(0));
         let palette = Theme::Light.palette();
@@ -1036,11 +1036,11 @@ mod tests {
             &mut stats,
         );
 
-        // Several selection-coloured fill spans make up the funnel silhouette.
+        // Several selection-coloured segments make up the funnel outline.
         assert!(
             surface
                 .count(|op| matches!(
-                    op, DrawOp::FillRect { color, .. } if *color == palette.selection
+                    op, DrawOp::StrokeLine { color, .. } if *color == palette.selection
                 ))
                 .get()
                 > 2
@@ -1049,10 +1049,10 @@ mod tests {
     }
 
     #[test]
-    fn mdi_filter_polygon_parses_into_unit_box() {
-        // The embedded MdiFilter path flattens to at least one non-empty contour,
-        // normalized inside the unit box so the scanline fill maps cleanly.
-        let contours = super::mdi_filter_polygon();
+    fn lu_funnel_polyline_parses_into_unit_box() {
+        // The embedded LuFunnel path flattens to at least one non-empty contour,
+        // normalized inside the unit box so the stroke maps cleanly.
+        let contours = super::lu_funnel_polyline();
         assert!(contours.iter().any(|c| c.len() >= 3));
         for c in contours {
             for &kurbo::Point { x, y } in c {
