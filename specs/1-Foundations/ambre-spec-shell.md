@@ -82,6 +82,8 @@ other six documents of the DOM side.
 | `CHROME-379` | `OBS` | Version history MUST run its command from the Ambre menu. | this spec section 2, the Ambre menu; `CHROME-305` | not built | unbuilt -- lands with the `The Ambre menu opens the version history` Story (`ambre-roadmap.md` POST-V1). No application keeps a history a user can return to, so the entry shows as unavailable (`CHROME-305`) | unimplemented |
 | `CHROME-309` | `OBS` | The avatar menu MUST list the name of the account, Settings with its chord, Theme with its value and Sign out, in that order, and no other entry. | this spec section 2, the avatar menu; `CHROME-156` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the three entries follow the name in order, and a board shows no row of a table | none | verified |
 | `CHROME-310` | `OBS` | The avatar menu MUST show the address of the account under its name. | this spec section 2, the avatar menu | `ambre_app::shell::app_root::tests::the_desktop_header_takes_the_measures_of_the_mockup` -- wasm tier, the address the member list of the open document holds for the user shows right after the name | none | verified |
+| `CHROME-484` | `OBS` | On an instance that applies a cap, the avatar menu MUST show the space used and the cap between the address and Settings, as a line that runs nothing. | this spec section 2, the avatar menu; `ambre-spec-server.md`, `SRV-377`; `CHROME-309` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-485` | `OBS` | On an instance that applies no limit, the header, the avatar menu and the home screen MUST show no cap, no space and no expiry date. | this spec section 2, the header; `ambre-spec-server.md`, `SRV-378` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-311` | `OBS` | A press on Theme MUST switch the theme between light and dark, and the entry MUST show the theme it holds. | this spec section 2, the avatar menu; `SETTINGS-023` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, `light`, a press, then `dark` | none | verified |
 | `CHROME-312` | `OBS` | A press on Sign out in the avatar menu MUST ask the threads to end the session once. | this spec section 2, the avatar menu; `CHROME-107` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, one logout request reaches the Logic thread | none | verified |
 | `CHROME-313` | `OBS` | A press on Settings MUST open the settings dialog, which holds the language picker. | this spec section 2, the avatar menu; `SETTINGS-042` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the press opens the dialog; `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the dialog holds the picker | none | verified |
@@ -161,6 +163,11 @@ other six documents of the DOM side.
 | `CHROME-245` | `OBS` | The sync state MUST sit right after the name of the document in the header. | this spec section 2, the header; `CHROME-203` | `ambre_app::shell::app_root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the header reads the Ambre menu, the name, the sync state, the search field, then its end | none | verified |
 | `CHROME-257` | `OBS` | The sync state MUST mirror the link of the routed document, and on a Murmure page the link of each document it opened, which it shows as `CHROME-397` states. | this spec section 2, the header; `CHROME-245`; `CHROME-397` | `ambre_app::switchboard::tests::a_murmure_header_follows_the_link_of_any_opened_document` -- a Murmure page with no routed document follows each link change of a space and a channel; `ambre_app::switchboard::tests::the_header_follows_the_routed_document_alone` -- a document page ignores another document | none | verified |
 | `CHROME-397` | `OBS` | On a Murmure page, the header MUST show the sync state only while the link is down or the page syncs again. | this spec section 2, the header; `CHROME-257` | `ambre_app::shell::sync_badge::tests::a_murmure_badge_shows_offline_and_syncing_alone` -- wasm tier: a synced page shows no badge, `Offline` and `Syncing` show, and a page synced again hides it | none | verified |
+| `CHROME-479` | `OBS` | On an instance that applies a retention, the header MUST show the date the relay deletes the open document, right after the sync state. | this spec section 2, the header; `ambre-spec-server.md`, `SRV-379`; `CHROME-245` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-480` | `OBS` | Inside the warning window of `ambre-spec-budgets.md section 8` before that date, the header MUST count the days left in the accent colour. | this spec section 2, the header; `CHROME-479` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-481` | `OBS` | On a phone, the date the relay deletes the open document MUST head the document sheet, and the header MUST show it inside the warning window alone. | this spec section 2, the header; `CHROME-479`; `CHROME-480` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-482` | `OBS` | Given a write the relay refused on the cap, the sync state MUST read that the change is not saved for want of space, until a write of that document succeeds. | this spec section 2, the header; `ambre-spec-server.md`, `SRV-380`; `CHROME-257` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-483` | `OBS` | Given a write the relay refused on the cap, a toast MUST say so once, and name whose space is full: the user's, or that of an owner of the document. | this spec section 2, the header; `ambre-spec-server.md`, `SRV-380` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-258` | `OBS` | On a desktop, the open context panel MUST take 284 CSS pixels at a first boot, its border included. | this spec section 2, one frame; `CHROME-197` | `ambre_chrome::context_panel_ui::the_frame_takes_the_widths_of_the_mockup` -- wasm tier under the shell stylesheet, the box of the open frame | none | verified |
 | `CHROME-259` | `OBS` | On a desktop, the collapsed context panel MUST take 46 CSS pixels, its border included. | this spec section 2, one frame; `CHROME-191` | `ambre_chrome::context_panel_ui::the_frame_takes_the_widths_of_the_mockup` -- wasm tier under the shell stylesheet, the box of the folded frame | none | verified |
 | `CHROME-260` | `OBS` | The head of a section of the context panel MUST show its label in capitals, then a fold chevron that turns while the section is folded. | this spec section 2, one frame; `CHROME-190` | `ambre_chrome::context_panel_ui::a_section_head_shows_its_label_in_capitals_and_a_fold_chevron` -- wasm tier under the shell stylesheet, an 11 px uppercase label then a chevron in each head, turned by a fold | none | verified |
@@ -340,7 +347,7 @@ The user opens a list of the panel and picks a choice, with the pointer or the k
   chrome operation. A cover a surface publishes is read by a fit, which is a zoom cost.
 * **Boundary.** none: a region holds commands, and a command reaches the Logic thread as every
   command does. Nothing here opens a socket or holds a key.
-* **Verification.** 283 `verified`, 5 `unimplemented`, and the type holds the home of each command.
+* **Verification.** 283 `verified`, 12 `unimplemented`, and the type holds the home of each command.
   Host tests run each table through the one sink of every region, on a real Logic state. Wasm tests
   hold the palette and the sheet tabs. A scan of the shell stylesheet holds the hover reveals. The
   rest waits on the regions, which no application lays out.
@@ -451,6 +458,15 @@ header, in this order:
 4. the avatars of the collaborators, the share button and the avatar menu (`CHROME-243`,
    `CHROME-264`).
 
+An instance with a retention adds a second chip after the sync state: the date the relay deletes
+the document (`CHROME-479`). The date is a fact the relay holds about the document, as the sync
+state is, and it writes nothing. In the last days it counts down in the accent colour
+(`CHROME-480`). A phone has no room for it in the header until then (`CHROME-481`).
+
+A write the cap refused leaves the change on the device, so the sync state says it is not saved
+(`CHROME-482`). A toast says it once, with whose space is full (`CHROME-483`). An instance with no
+limit shows none of it (`CHROME-485`).
+
 The header is 48 px tall (`CHROME-261`). The collaborators are the users whose presence is live on
 the document; the user is not among them. Their initials read in the order of their names, so the
 stack does not move when a session opens again (`CHROME-374`).
@@ -518,6 +534,10 @@ The address of the account sits under the name (`CHROME-310`). The page reads it
 list of the open document, which names the user with the address the relay holds. The mockup reads
 `Alice Martin` over the initials `AL`. The account has one display name, and its initials follow
 from it (`PROFILE-002`).
+
+On an instance with a cap, a line under the address shows the space used and the cap
+(`CHROME-484`). The cap counts the bytes of an account, not of a document, so the line sits with
+the person and not in the status bar. The line runs nothing, so the menu keeps its four entries.
 
 **What is contextual repeats the panel.** The context panel is the home of every command of the
 selection. Two surfaces show part of it again, at the pointer, and are the exceptions to one place.

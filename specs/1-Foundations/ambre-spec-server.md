@@ -214,6 +214,19 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-193` | `FAIL` | A rotation MUST be refused whole when its link names a previous key other than the current key of the document. | this spec section 3; `SYNC-116` | `ambre_server::routes::tests::handler_tests::the_relay_keeps_every_link_in_rotation_order` -- database tier, a link from a key a landed rotation replaced is refused with no copy changed | none | verified |
 | `SRV-136` | `POST` | A removal from a space MUST remove the member from every channel of that space, and mark each private one as owing a rotation. | this spec section 3; `5-Murmure/features/ambre-spec-murmure-spaces.md` | `ambre_server::routes::channels::tests::leaving_a_space_leaves_every_channel_of_it`; `::a_removal_from_a_space_leaves_every_channel_of_it` -- the shared private channel owes a rotation, the sole-member one is deleted and the public one owes none, database tier | none | verified |
 
+### 1.9 A client reads the limits of its instance
+
+An instance may cap the bytes of each account and keep each document for a fixed time. The relay
+tells a member which of the two it applies, so the client shows them before a refusal does.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `SRV-377` | `POST` | The relay MUST answer the limits of the instance to an authenticated caller: the cap and the bytes the cap counts for that caller when the instance sets a cap, and the retention when it sets one. | this spec section 3, the limits of an instance; `ambre-spec-zero-knowledge.md`, `ZK-061` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `SRV-378` | `FRAME` | On an instance that sets neither a cap nor a retention, the answer of the limits MUST carry no limit. | this spec section 3, the limits of an instance; `SRV-377` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `SRV-379` | `POST` | On an instance that sets a retention, a listing of a user's documents MUST send the expiry time of each document as a whole number of Unix milliseconds, read on the relay's clock, and no expiry time on an instance that sets none. | this spec section 3, the limits of an instance; `SRV-243` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `SRV-380` | `FAIL` | Given a write that the cap refuses, the relay MUST name the refusal by the code of the cap, from the closed set of `SRV-182`, on a REST answer and on the socket alike. | this spec section 3, the limits of an instance; `SRV-182` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `SRV-381` | `FAIL` | Given a document the retention deleted, the relay MUST answer as for a document it never held, to a former member and to a stranger alike. | this spec section 3, the limits of an instance; `SRV-005` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+
 * **Budget.** the per-operation targets of `ambre-spec-budgets.md section 3`, and the roughly
   50 KB per open document of `ambre-spec-budgets.md section 6`. No bench measures the relay: each
   of its rows there reads **none exists**.
@@ -221,7 +234,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 148 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 148 `verified`, 1 `human-review`, 12 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -343,6 +356,18 @@ refuses a cap of any other document, in the entry or in a continuation (`SRV-358
 a cap as proof that its document stood in the channel, so no erasure covers it
 (`ambre-spec-membership.md`, `SYNC-329`). An unchecked cap would let one member block every later
 removal.
+
+**The limits of an instance.** An operator may cap the bytes each account stores and set how long
+the instance keeps a document. Both are options of the install, off unless set. The relay answers
+the two to any member who asks (`SRV-377`), and nothing when neither is set (`SRV-378`). A listing
+sends the expiry time beside the update time, on the same clock (`SRV-379`). So the client dates a
+document without computing a deletion the relay schedules.
+
+A write over the cap fails under a code of its own (`SRV-380`). The client knows its role in the
+document. So one code serves both cases: the cap of the user, and the cap of another owner. A
+document the retention deleted answers as one the relay never held (`SRV-381`). An answer that
+named an expiry would tell a stranger that the identifier existed, which `SRV-005` refuses. The
+client names an expiry only from a date it listed before.
 
 **What a Murmure channel adds to the register.** Every document of a channel is an ordinary
 document row. The register adds only what the relay needs to route, seal and expire them, which is

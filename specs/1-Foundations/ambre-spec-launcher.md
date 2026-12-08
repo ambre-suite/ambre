@@ -38,6 +38,7 @@ other six documents of the DOM side.
 | `CHROME-143` | `OBS` | The passphrase form of the account settings MUST show each refusal the Sync worker answers, in the words of that refusal. | this spec section 2; `ambre-spec-sync.md`, `SYNC-252`, `SYNC-295`; `CHROME-130` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, a wrong, a weak and a stale refusal each read on the form; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- each refusal reaches the form | none | verified |
 | `CHROME-146` | `OBS` | Given an account whose address a provider sign-in reclaimed, the launcher MUST name the reclaim. | this spec section 2; `ambre-spec-session.md`, `SRV-029`, `SRV-321` | `ambre_app::landing::tests::the_launcher_names_a_reclaimed_address_and_what_it_means` -- wasm tier, the mounted launcher of a session shows no notice, then an alert that names the reclaim; `ambre_app::switchboard::tests::a_reclaimed_address_reaches_the_launcher` -- the reclaim reaches the launcher alone; `ambre_sync::auth::set_up_keys_tests::a_reclaimed_address_follows_the_session_it_belongs_to` -- the account answer reads its flag, and the worker tells the reclaim after the session, never for an address the account holds | none | verified |
 | `CHROME-147` | `OBS` | Given a launcher that names a reclaim of the address, the notice MUST say that shares to the address now reach the verified account. | this spec section 2; `CHROME-146` | `ambre_app::landing::tests::the_launcher_names_a_reclaimed_address_and_what_it_means` -- wasm tier, the alert says where a share goes | none | verified |
+| `CHROME-488` | `OBS` | On an instance that applies a retention, a card MUST show the date its document expires. | this spec section 2, a card; `ambre-spec-server.md`, `SRV-379` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-135` | `INV` | The development panel MUST link to the recovery form only while a session holds: signed out, a recovery fails as not signed in. In a session on a development relay, the panel MUST show that link, and no sign-in field. | this spec section 2; `CHROME-128`; `CHROME-133` | `ambre_app::landing::tests::the_recovery_link_shows_only_in_a_session` -- wasm tier, the panel signed out shows the setup link and no recovery link, and in a session the recovery link and no sign-in field; `ambre_belt::account::tests::the_setup_shows_the_words_once_and_the_recovery_reads_them` -- browser tier, the panel after a reload shows no recovery link, and the recovery runs from the unlock face; `ambre_belt::account::tests::a_setup_ends_in_the_session_once_the_words_are_confirmed` -- browser tier, the session the setup ends in shows the recovery link | none | verified |
 | `CHROME-123` | `OBS` | The search field MUST carry an accessible name inside a search landmark, and the count a query lists MUST be announced to a screen reader. | this spec section 2; `ambre-spec-accessibility.md` | `ambre_app::landing::tests::the_search_field_is_named_announces_its_count_and_clears_on_escape` -- wasm tier, the name, the landmark and the status line read back: it says nothing before a search, then two documents, one, and that nothing matches | none | verified |
 | `CHROME-124` | `OBS` | A query that answers nothing MUST say so, never the invitation an empty list shows. | this spec section 2 | `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the one message shown is the search's own | none | verified |
@@ -64,6 +65,8 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-116` | `POST` | Opening a page MUST let its canvas render, a Murmure page included, though it binds no document. | this spec section 2; `CHROME-042` | `ambre_app::route::tests::a_murmure_page_renders_and_home_freezes` -- wasm tier, a Murmure page and a document page render, and home alone freezes; `ambre_belt::murmure::tests::a_message_one_member_sends_reaches_the_other` -- browser tier, the composer of a Murmure page is drawn and takes the keys | none | verified |
 | `CHROME-104` | `POST` | An open that failed MUST end its loading screen and tell the user the document could not open. | this spec section 2; `ambre-spec-message-bus.md`, `BUS-030` | `ambre_app::switchboard::tests::a_failed_open_ends_the_loading_screen` -- the active document's failed open lowers the screen and raises a notice, and another document's leaves it | none | verified |
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
+| `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-487` | `FAIL` | Given an open that failed on a document this device never listed, on an instance that applies a retention, the notice MUST name the retention among the causes. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.4 Create a document
 
@@ -133,10 +136,10 @@ first, in bands of age, and narrows it by a query that never leaves the page.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 55 `verified`. What holds is what a pure function or one mounted control
-  carries, and what a scan of the source refuses. Creation is held by the gate that keeps the named
-  command off the page. A composed name is held by its type, which converts to no `String`
-  (`CHROME-080`).
+* **Verification.** 55 `verified`, 3 `unimplemented`. What holds is what a pure function or one
+  mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
+  keeps the named command off the page. A composed name is held by its type, which converts to no
+  `String` (`CHROME-080`).
 ---
 
 ## 2. MODEL
@@ -233,7 +236,7 @@ application fills, and the next application would forget one. The fresh boot emp
 at the cost of one boot per sign-out. It also ends the Sync worker, so no byte of a key outlives
 the session in that worker's memory.
 
-**A card.** One row per document, and four things on it.
+**A card.** One row per document, and four things on it, five on an instance with a retention.
 
 | Field | Source | Note |
 |---|---|---|
@@ -241,6 +244,7 @@ the session in that worker's memory.
 | the name | the decrypted title | absent means never named, never opened, or no key yet -- all three render the placeholder (`CHROME-036`) |
 | the modification time | the server's own timestamp | relative wording, and routing metadata rather than content |
 | the shared badge | more than one member | a member count is routing metadata too |
+| the expiry date | the expiry time the relay lists, on an instance with a retention (`CHROME-488`) | absent on an instance with none; routing metadata, as the modification time |
 
 Each card carries an inline rename and a delete. The delete is irreversible: there is no
 server-side recovery of a ciphertext whose keys are gone. It passes through a modal that names the
@@ -286,6 +290,12 @@ The cards and the kind picker share that predicate, so creating and opening cann
 open (`CHROME-104`). One cause changes the notice: a key no member signed. The relay chose that key,
 so the notice is an error that names a security fault, and never the warning of a wait
 (`CHROME-127`).
+
+An instance with a retention adds a second cause. The relay answers a deleted document as one it
+never held (`ambre-spec-server.md`, `SRV-381`). A device that listed the document kept its expiry
+time, so a date now past names the expiry and the date (`CHROME-486`). A device that never listed
+it cannot tell an expiry from a missing access. The notice then names the retention among the
+causes (`CHROME-487`).
 
 **Creating one.** The picker is derived from the list of kinds whose engine can actually be
 instantiated. It never names a kind, and gains the next one for free (`CHROME-038`). Picking a
