@@ -24,7 +24,7 @@ other six documents of the DOM side.
 | `CHROME-038` | `INV` | The kind picker MUST offer exactly the kinds whose engine can be instantiated, naming no kind of its own. | this spec section 2 | `ambre_app::landing::tests::picker_lists_creatable_types_and_reports_pick` -- the picker mounted in a real document carries one entry per creatable kind in order under its generic label, and the pick is reported | none | verified |
 | `CHROME-044` | `INV` | The home screen MUST perform no cryptography: a name MUST reach it already decrypted. | `ambre-spec-zero-knowledge.md` (`ZK-001`); `UI-THREAD-004` | cargo-deny -- `deny.toml` lets only `ambre-sync` and `ambre-logic` declare `ambre-crypto`, and only the crypto wrappers declare a cipher, so the page's crate cannot name one | none | verified |
 | `CHROME-080` | `INV` | A composed name MUST NOT be stored. | this spec section 2; `ambre-spec-zero-knowledge.md` | type-level -- every composition returns a `ComposedName`, with no `Debug`, no `Display`, no `AsRef<str>` and no `Into<String>`, in a crate that takes no `serde`. Its four `compile_fail` doctests show a conversion refused, and its text reaches the tab title and a view alone; `ambre_chrome::composed::tests::only_a_missing_or_blank_name_is_the_placeholder`; ci-gate -- `scripts/crate_boundaries.py` refuses the placeholder spelled outside `composed.rs`, so no composition can be rebuilt as a `String` | none | verified |
-| `CHROME-036` | `OBS` | A card MUST show the document's decrypted name. | this spec section 2; `ambre-spec-zero-knowledge.md` | `ambre_app::landing::tests::a_card_shows_the_name_or_the_placeholder` -- a named card mounted and read back | none | verified |
+| `CHROME-036` | `OBS` | A row of the list MUST show the document's decrypted name. | this spec section 2; `ambre-spec-zero-knowledge.md` | `ambre_app::landing::tests::a_card_shows_the_name_or_the_placeholder` -- a named card mounted and read back | none | verified |
 | `CHROME-079` | `OBS` | An unnamed document MUST show a placeholder -- never an identifier, a hash, or the kind's own word. | this spec section 2; `ambre-spec-zero-knowledge.md` | `ambre_app::landing::tests::a_card_shows_the_name_or_the_placeholder` -- an unnamed card reads the placeholder, which is no creatable kind's word | none | verified |
 | `CHROME-043` | `OBS` | A context that carries no kind icon MUST compose the name with the generic kind label, at the point of use. | this spec section 2 | `ambre_chrome::composed::tests::a_tab_title_composes_the_name_with_the_kind_label` -- the one function the tab title is set from | none | verified |
 | `CHROME-045` | `OBS` | The sign-in panel MUST show neither route until the server has answered which one applies. | this spec section 2 | `ambre_app::landing::tests::the_sign_in_waits_for_the_answer` -- the panel mounted with no answer shows neither route, then the answer shows its own | none | verified |
@@ -38,10 +38,34 @@ other six documents of the DOM side.
 | `CHROME-143` | `OBS` | The passphrase form of the account settings MUST show each refusal the Sync worker answers, in the words of that refusal. | this spec section 2; `ambre-spec-sync.md`, `SYNC-252`, `SYNC-295`; `CHROME-130` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, a wrong, a weak and a stale refusal each read on the form; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- each refusal reaches the form | none | verified |
 | `CHROME-146` | `OBS` | Given an account whose address a provider sign-in reclaimed, the launcher MUST name the reclaim. | this spec section 2; `ambre-spec-session.md`, `SRV-029`, `SRV-321` | `ambre_app::landing::tests::the_launcher_names_a_reclaimed_address_and_what_it_means` -- wasm tier, the mounted launcher of a session shows no notice, then an alert that names the reclaim; `ambre_app::switchboard::tests::a_reclaimed_address_reaches_the_launcher` -- the reclaim reaches the launcher alone; `ambre_sync::auth::set_up_keys_tests::a_reclaimed_address_follows_the_session_it_belongs_to` -- the account answer reads its flag, and the worker tells the reclaim after the session, never for an address the account holds | none | verified |
 | `CHROME-147` | `OBS` | Given a launcher that names a reclaim of the address, the notice MUST say that shares to the address now reach the verified account. | this spec section 2; `CHROME-146` | `ambre_app::landing::tests::the_launcher_names_a_reclaimed_address_and_what_it_means` -- wasm tier, the alert says where a share goes | none | verified |
-| `CHROME-488` | `OBS` | On an instance that applies a retention, a card MUST show the date its document expires. | this spec section 2, a card; `ambre-spec-server.md`, `SRV-379` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP). No mockup draws the home list yet: the row waits for the mockup of the launcher redesign, which places the date on the card | unimplemented |
+| `CHROME-488` | `OBS` | On an instance that applies a retention, a row MUST show the date its document expires, and inside the warning window the days left in the accent colour. | this spec section 2, a row; `ambre-spec-server.md`, `SRV-379`; `ambre-spec-shell.md`, `CHROME-479`, `CHROME-480` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-135` | `INV` | The development panel MUST link to the recovery form only while a session holds: signed out, a recovery fails as not signed in. In a session on a development relay, the panel MUST show that link, and no sign-in field. | this spec section 2; `CHROME-128`; `CHROME-133` | `ambre_app::landing::tests::the_recovery_link_shows_only_in_a_session` -- wasm tier, the panel signed out shows the setup link and no recovery link, and in a session the recovery link and no sign-in field; `ambre_belt::account::tests::the_setup_shows_the_words_once_and_the_recovery_reads_them` -- browser tier, the panel after a reload shows no recovery link, and the recovery runs from the unlock face; `ambre_belt::account::tests::a_setup_ends_in_the_session_once_the_words_are_confirmed` -- browser tier, the session the setup ends in shows the recovery link | none | verified |
 | `CHROME-123` | `OBS` | The search field MUST carry an accessible name inside a search landmark, and the count a query lists MUST be announced to a screen reader. | this spec section 2; `ambre-spec-accessibility.md` | `ambre_app::landing::tests::the_search_field_is_named_announces_its_count_and_clears_on_escape` -- wasm tier, the name, the landmark and the status line read back: it says nothing before a search, then two documents, one, and that nothing matches | none | verified |
 | `CHROME-124` | `OBS` | A query that answers nothing MUST say so, never the invitation an empty list shows. | this spec section 2 | `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the one message shown is the search's own | none | verified |
+| `CHROME-489` | `OBS` | Once a session holds, the header of the home MUST show the Ambre menu, the search field and the avatar menu, in that order, and no labelled button. | this spec section 2, the header; `ambre-spec-shell.md` section 2 | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-490` | `OBS` | The avatar menu of the home MUST offer the passphrase change and the sign-out. | this spec section 2, the header; `ambre-spec-shell.md`, `CHROME-309`; `CHROME-107`; `CHROME-145` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-491` | `OBS` | The Ambre menu of the home MUST list Ambre home, New document, Open a file..., Keyboard shortcuts and Help, in that order. | this spec section 2, the header; `ambre-spec-shell.md`, `CHROME-296` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-493` | `OBS` | Above the list, the home MUST offer one control per creatable kind under its generic label, then a control that opens a file. | this spec section 2, the creation row; `CHROME-038` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-494` | `OBS` | The navigation of the home MUST offer two views of the list: every document, and the documents shared with the user. | this spec section 2, the navigation | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-496` | `OBS` | In the view of the documents shared with the user, a row MUST show the role of the user: editor or viewer. | this spec section 2, the navigation; `ambre-spec-server.md`, `SRV-243` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-507` | `OBS` | The navigation MUST list the spaces of the user under Murmure, and a press on a space MUST open Murmure on that space. | this spec section 2, the navigation; `5-Murmure/features/ambre-spec-murmure-spaces.md`, `MURMURE-031` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-497` | `OBS` | The name of a row MUST be a link to the path of its document. | this spec section 2, a row; `CHROME-040` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-498` | `OBS` | The accessible name of a row MUST read its name, its generic kind label and its last write, then the members, the role and the expiry it shows. | this spec section 2, a row; `ambre-spec-accessibility.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-520` | `OBS` | A kind tile MUST NOT take the accent colour. | this spec section 2, a row; `ambre-spec-design-tokens.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-519` | `OBS` | The text of a row and of a band heading MUST hold a contrast of 4.5:1 against its background, in both themes. | this spec section 2, a row; `ambre-spec-accessibility.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-499` | `OBS` | The menu of a row MUST open from its More control, a right click, a long press and Shift+F10 on the focused row. | this spec section 2, a row; `ambre-spec-shell.md`, `CHROME-183` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-500` | `OBS` | A row MUST take one stop of the Tab key: its More control MUST take none. | this spec section 2, a row; `ambre-spec-accessibility.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-501` | `OBS` | The menu of a row MUST offer Delete to the owner alone, and Rename to the owner and an editor alone. | this spec section 2, a row; `CHROME-041` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-518` | `INV` | The list MUST hold a row for each document it lists, off-screen rows included. | this spec section 2, a long list; `ambre-spec-accessibility.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-502` | `OBS` | A home with no document MUST show each creatable kind with a line that says what it makes, the open of a file, and what the relay cannot read. | this spec section 2, the first launch; `ambre-spec-zero-knowledge.md`, `ZK-001` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-503` | `OBS` | Until the first listing of the session arrives, the list MUST show placeholder rows, and the creation controls MUST stay usable. | this spec section 2, loading and offline | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-511` | `OBS` | While the link is down, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `ambre-spec-shell.md`, `CHROME-257` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-508` | `OBS` | On a phone, the home MUST lay out a tab bar on the bottom edge: the documents, the shared documents and Murmure. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-509` | `OBS` | On a phone, a creation button over the tab bar MUST open a sheet of the creatable kinds and of the open of a file. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md`, `CHROME-032` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-510` | `OBS` | On a phone, a row MUST take two lines: the name, then the kind label, the last write, the members and the expiry. | this spec section 2, the phone | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-514` | `OBS` | On an instance that applies a cap, the foot of the navigation MUST show the space used and the cap, in the danger colour once the cap is reached. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377`; `ambre-spec-shell.md`, `CHROME-484` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-515` | `OBS` | On an instance that applies a retention, the foot of the navigation MUST state how long the instance keeps a document. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-516` | `OBS` | Given a document inside the warning window, one line above the list MUST name each such document with its days left. | this spec section 2, the limits; `ambre-spec-budgets.md` section 8; `CHROME-488` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Resolve a path
 
@@ -67,6 +91,7 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
 | `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-487` | `FAIL` | Given an open that failed on a document this device never listed, on an instance that applies a retention, the notice MUST name the retention among the causes. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-512` | `FAIL` | Given a link down, a row whose document this device holds no copy of MUST say it needs the network, and a press on it MUST open nothing. | this spec section 2, loading and offline; `ambre-spec-residency.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.4 Create a document
 
@@ -128,15 +153,29 @@ first, in bands of age, and narrows it by a query that never leaves the page.
 | `CHROME-121` | `POST` | An unnamed document MUST answer the blank query alone: the placeholder it shows is no name. | this spec section 2; `CHROME-079` | `ambre_app::doc_list::tests::an_unnamed_document_answers_only_the_blank_query` -- an absent and an empty name, against the placeholder's own word | none | verified |
 | `CHROME-122` | `FRAME` | Ordering, grouping and searching the list MUST NOT send anything off the UI thread, and MUST NOT open or decrypt a document. | this spec section 2; `ambre-spec-zero-knowledge.md` (`ZK-001`); `CHROME-044` | type-level -- `doc_list::arrange` is a pure function of the listed rows, the query and the clock, and holds no outbox, no handle and no key, so a search has nothing in scope to send or to open; `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the list's outbox hears nothing while queries are typed | none | verified |
 | `CHROME-125` | `POST` | Escape in the search field MUST empty the query and list every document again. | this spec section 2 | `ambre_app::landing::tests::the_search_field_is_named_announces_its_count_and_clears_on_escape` -- wasm tier, the key empties the field, the three cards return and the status goes quiet | none | verified |
+| `CHROME-492` | `POST` | On the home, Ctrl+K MUST move the focus to the search field. | this spec section 2, the header; `ambre-spec-shell.md`, `CHROME-239` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-506` | `POST` | A query MUST list from every document, whichever view of the list shows. | this spec section 2, the order, the bands and the search; `CHROME-120` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-505` | `POST` | A query MUST mark, in each name it lists, the part that matches it. | this spec section 2, the order, the bands and the search; `CHROME-120` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-504` | `POST` | A query that answers nothing MUST say that the search reads the names alone. | this spec section 2, the order, the bands and the search; `CHROME-124`; `ambre-spec-zero-knowledge.md`, `ZK-001` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-495` | `POST` | The view of the documents shared with the user MUST list exactly the documents whose listing names a role other than owner. | this spec section 2, the navigation; `ambre-spec-server.md`, `SRV-243` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-517` | `POST` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | this spec section 2, a long list; `CHROME-122` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
-* **Budget.** none of its own: the list is a handful of rows of DOM and `ambre-spec-budgets.md`
-  budgets no chrome operation. The frame the home screen does not draw is a saving, charged to
+### 1.9 Rename or delete a row while the link is down
+
+The relay is out of reach. The list stays, and what would change the relay waits.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `CHROME-513` | `FAIL` | Given a link down, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-041` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+
+* **Budget.** one row: a keystroke in the search field, in `ambre-spec-budgets.md` section 1
+  (`CHROME-517`). The frame the home screen does not draw is a saving, charged to
   `ambre-spec-frame.md`.
 * **Boundary.** the routing metadata the list shows is plaintext by design, and the name beside it
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 55 `verified`, 3 `unimplemented`. What holds is what a pure function or one
+* **Verification.** 55 `verified`, 35 `unimplemented`. What holds is what a pure function or one
   mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
   keeps the named command off the page. A composed name is held by its type, which converts to no
   `String` (`CHROME-080`).
@@ -157,7 +196,7 @@ surface, and which face it shows is decided by the state of the session.
 | unknown, otherwise | a single button that hands the browser to the identity provider (`CHROME-095`) |
 | signed in with the provider, keys stored | the account the provider named (`CHROME-144`), a passphrase field that opens its keys (`CHROME-097`), a link to the recovery form (`CHROME-133`) and a sign-out (`CHROME-142`) |
 | signed in with the provider, keys owed | the account the provider named (`CHROME-144`), the setup: a passphrase, then the recovery words once (`CHROME-098`, `CHROME-099`), and a sign-out (`CHROME-142`) |
-| known | the header, the kind picker and the document list. A notice over them names a reclaim of the address (`CHROME-146`) |
+| known | the header, the navigation, the creation row and the list (`CHROME-489`, `CHROME-493`, `CHROME-494`). A notice over them names a reclaim of the address (`CHROME-146`) |
 
 **Why a provider sign-in is not yet a session.** The provider vouches for who the person is, and
 the relay answers a token pair for that. Neither can open a key. A development sign-in derives its
@@ -193,8 +232,8 @@ name the reason, and a screen reader announces them where a sighted user reads t
 
 Each face names the account the provider signed in, by the name and the address the provider gave
 (`CHROME-144`). The relay already holds both, so the setup asks for neither. A person who signed in
-with the wrong account sees it, and each face offers a sign-out (`CHROME-142`). The header, which
-holds the other sign-out, shows only once a session holds.
+with the wrong account sees it, and each face offers a sign-out (`CHROME-142`).
+The avatar menu, which holds the other sign-out, shows only once a session holds (`CHROME-490`).
 
 **The way back in.** The unlock face links to the recovery form, which covers the gate
 (`CHROME-133`). A refusal of the form reads on the form, because the gate under it is hidden
@@ -202,7 +241,7 @@ holds the other sign-out, shows only once a session holds.
 that seed (`ambre-spec-sync.md`, `SYNC-293`). The form closes and the list shows, with no second
 unlock (`CHROME-133`).
 
-**Changing the passphrase.** The header of a session links to the passphrase form of the account
+**Changing the passphrase.** The avatar menu of a session links to the passphrase form of the account
 settings, which covers the launcher. The form takes the current passphrase, then the new one twice.
 It sends both to the Sync worker, which re-seals the seed (`CHROME-145`, `SYNC-251`). The answer
 closes the form.
@@ -225,9 +264,9 @@ The development route matters for a reason that is not convenience. It signs in 
 threads, so the Sync worker keeps the keys it already holds instead of losing them to a page
 reload.
 
-**Signing out.** The control sits beside the user's name in the header, and sends one sign-out to
-the live threads. The Logic thread drops every document. The Sync worker clears its keys, then asks
-the relay to revoke the refresh token (`SYNC-177`). Its confirmation deletes the drafts
+**Signing out.** The control sits in the avatar menu, under the name of the user, and sends one
+sign-out to the live threads. The Logic thread drops every document. The Sync worker clears its
+keys, then asks the relay to revoke the refresh token (`SYNC-177`). Its confirmation deletes the drafts
 (`MURMURE-216`). Once that write has landed, the page forgets who it signed in and boots `/` afresh
 (`CHROME-108`).
 
@@ -236,19 +275,85 @@ application fills, and the next application would forget one. The fresh boot emp
 at the cost of one boot per sign-out. It also ends the Sync worker, so no byte of a key outlives
 the session in that worker's memory.
 
-**A card.** One row per document, and four things on it, five on an instance with a retention.
+**The home, part by part.** `research/mockups/launcher.html` draws each part, in each state, on a
+desktop and a phone. `research/ambre-launcher-study.md` gives the evidence and the comparison
+with other products. The table gives the reason for each part.
+
+| Part | What it holds | Reason |
+|---|---|---|
+| the header | the Ambre menu, the search field, the avatar menu, in that order; no labelled button (`CHROME-489`) | the header of every application (`ambre-spec-shell.md` section 2). The home is one more page of the shell |
+| the avatar menu | the account, the space used, Settings, the theme, the passphrase change, the sign-out (`CHROME-490`) | it answers "who I am". Four labelled buttons gave the header no hierarchy |
+| the Ambre menu | Ambre home, New document, Open a file..., Keyboard shortcuts, Help (`CHROME-491`) | the file menu, without the entries that need an open document |
+| the search field | the query of the list; `Ctrl+K` moves the focus to it (`CHROME-492`) | the chord of the palette in an application: one gesture to find something |
+| the navigation | Documents, Shared with me, then the spaces of Murmure; the limits at its foot (`CHROME-494`, `CHROME-507`) | the places a user goes, by frequency. A column costs no height in the list |
+| the creation row | one control per creatable kind, then the open of a file (`CHROME-493`) | creating is the second task of the home: one click, no dialog, no name prompt |
+| the list | one row per document, in the bands of age | reopening is the first task, so the list takes the rest of the page |
+
+**Shared with me.** The view lists the documents whose listing names a role other than owner
+(`CHROME-495`). The listing already carries the role, so the view costs no request. Its rows give the
+role, editor or viewer, where the other view gives the member count (`CHROME-496`). The role says
+what the user may do. The view holds no creation row, because a new document is shared with nobody.
+
+**Murmure.** The spaces of the user head the second part of the navigation (`CHROME-507`). A team
+moves between its documents and its channels many times a day, so a space is one press away. The
+name of a space is sealed as a document name is, and the device decrypts it.
+
+**A row.** One row per document, 44 CSS pixels tall on a desktop. A grid of cards needs a preview,
+which is content (section 4).
 
 | Field | Source | Note |
 |---|---|---|
-| the kind tile | the document's kind | one monogram per kind, coloured. It stands in for an icon the icon pipeline does not build yet |
-| the name | the decrypted title | absent means never named, never opened, or no key yet -- all three render the placeholder (`CHROME-036`) |
+| the kind tile | the document's kind | one monogram per kind, on a tint of its own hue. No kind takes the accent, which marks the primary action and a warning (`CHROME-520`) |
+| the name | the decrypted title | a link to the document (`CHROME-497`). Absent means never named, never opened, or no key yet -- all three render the placeholder (`CHROME-036`) |
+| the members, or the role | the member count; in Shared with me, the role | routing metadata the relay holds (`CHROME-496`) |
 | the modification time | the server's own timestamp | relative wording, and routing metadata rather than content |
-| the shared badge | more than one member | a member count is routing metadata too |
-| the expiry date | the expiry time the relay lists, on an instance with a retention (`CHROME-488`) | absent on an instance with none; routing metadata, as the modification time |
+| the expiry date | the expiry time the relay lists, on an instance with a retention (`CHROME-488`) | *Kept until 7 Jan*, or *Deleted in 3 days* in the accent inside the warning window: the words of the header (`CHROME-479`, `CHROME-480`) |
+| the More control | the row | it opens the row menu, and shows without a hover (`CHROME-499`) |
 
-Each card carries an inline rename and a delete. The delete is irreversible: there is no
+The name is a link, so a middle click, `Ctrl+click` and a copied address work as the browser makes
+them work. The accessible name of the link reads the whole row (`CHROME-498`). A row takes one stop
+of the Tab key, and `Shift+F10` opens its menu, as on the content (`CHROME-500`). The text of a row
+uses the muted ink: the faint ink gives about 3:1, under the 4.5:1 small text needs (`CHROME-519`).
+
+The row menu holds Open, Open in a new tab, Rename and Delete. Delete shows to the owner alone, and
+Rename to the owner and an editor (`CHROME-501`). The relay refuses the others, so the control would
+lead only to a refusal. A rename edits the name in place. The delete is irreversible: there is no
 server-side recovery of a ciphertext whose keys are gone. It passes through a modal that names the
 document first (`CHROME-041`).
+
+**The first launch.** A home with no document shows each creatable kind with a line that says what
+it makes (`CHROME-502`). The open of a file and the join of a space follow. One line says that the
+relay stores the names and the contents and can read none of them. A user meets the guarantee of
+Ambre on this page first. No illustration and no tour: the page shows the actions themselves.
+
+**Loading and offline.** Until the first listing arrives, placeholder rows hold the layout still,
+and the creation row works (`CHROME-503`). A user who came to create waits for nothing. While the
+link is down, the header shows the offline state, as an application does (`CHROME-511`). The list
+stays as this device last received it.
+
+A row whose document this device holds no copy of says it needs the network, and opens nothing
+(`CHROME-512`). A rename and a delete wait for the network (`CHROME-513`). A new document still
+opens: the Logic thread mints it, and the relay learns of it at the first send.
+
+**The limits.** On an instance with a cap, the foot of the navigation shows the space used and the
+cap (`CHROME-514`). Once the cap is reached, the line turns to the danger colour and names the way
+out: delete a document you own. The home is where a user frees space, and the avatar menu keeps the
+same line (`CHROME-484`). On an instance with a retention, the foot states how long the instance
+keeps a document (`CHROME-515`).
+
+One line above the list names each document inside the warning window, with its days left
+(`CHROME-516`). The row of an old document may sit below the fold, and the line catches it. On an
+instance with no limit, the home shows none of it (`ambre-spec-shell.md`, `CHROME-485`).
+
+**The phone.** A phone has no room for the navigation column, and the thumb reaches the bottom edge
+first. A tab bar on that edge holds the documents, the shared documents and Murmure (`CHROME-508`). A
+creation button over it opens a sheet of the kinds and of the open of a file (`CHROME-509`). A row
+takes two lines: the name, then the rest (`CHROME-510`). The row menu is a sheet (`CHROME-032`).
+
+**A long list.** A member may list 2 000 documents after a year. The list keeps every row in the
+page (`CHROME-518`), so the find of the browser and a screen reader read all of it. Each band skips
+the layout of its rows off screen, through `content-visibility`. A keystroke in the search field
+holds the budget of `ambre-spec-budgets.md` section 1 (`CHROME-517`).
 
 **The order, the bands and the search.** The list arranges the rows the Sync thread listed, and
 nothing else. Each row already carries its decrypted name and the relay's time of its last write.
@@ -283,8 +388,8 @@ life of that page. It can be handed another document, but not another kind of do
    worker and its session;
 4. different kind -- the browser navigates, and the page boots the right view.
 
-The cards and the kind picker share that predicate, so creating and opening cannot disagree
-(`CHROME-039`).
+The rows, the creation row and the Ambre menu share that predicate, so creating and opening cannot
+disagree (`CHROME-039`).
 
 **An open that fails.** The loading screen comes down, and a notice says the document could not
 open (`CHROME-104`). One cause changes the notice: a key no member signed. The relay chose that key,
@@ -297,7 +402,7 @@ time, so a date now past names the expiry and the date (`CHROME-486`). A device 
 it cannot tell an expiry from a missing access. The notice then names the retention among the
 causes (`CHROME-487`).
 
-**Creating one.** The picker is derived from the list of kinds whose engine can actually be
+**Creating one.** The creation row is derived from the list of kinds whose engine can actually be
 instantiated. It never names a kind, and gains the next one for free (`CHROME-038`). Picking a
 kind asks the Logic thread for a document. That thread mints the identifier and writes the first
 state, and the launcher opens the document once the local store holds it (`BUS-047`). There is no
@@ -309,8 +414,8 @@ its header names the application, and only then is a path built and navigated to
 holds the gesture and owns none of its rules. The header read, the migration, the refusals and the
 hand-off through the local snapshot store all belong to `ambre-spec-docfile.md section 4`.
 
-One thing is shared rather than restated: the predicate that says which kinds have an engine. The picker
-offers those kinds and the file path refuses the others. A file cannot open a document the screen
+One thing is shared rather than restated: the predicate that says which kinds have an engine. The
+creation row offers those kinds and the file path refuses the others. A file cannot open a document the screen
 would not have let the user create (`CHROME-038`).
 
 **Naming, and why the default is nothing.**
@@ -325,8 +430,8 @@ would not have let the user create (`CHROME-038`).
 The generic label is the kind described plainly: a spreadsheet, a whiteboard, a document. It is
 deliberately not the product name for that kind, which is what the tile carries.
 
-**Code:** `crates/ambre-app/src/landing.rs` holds the overlay, the cards, the search field, the picker
-and the sign-in panel. `crates/ambre-app/src/doc_list.rs` holds the order, the bands and the
+**Code:** `crates/ambre-app/src/landing.rs` holds the overlay, the rows, the search field, the
+creation row and the sign-in panel. `crates/ambre-app/src/doc_list.rs` holds the order, the bands and the
 search, as one pure function.
 
 `crates/ambre-app/src/keys_gate.rs` holds the unlock and the setup faces.
@@ -356,19 +461,28 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a setup passphrase the worker refuses as weak | the line under the fields says why, and a screen reader announces it (`CHROME-131`) |
 | the sign-out control | the session ends, and the sign-in panel shows over nothing of it (`CHROME-107`, `CHROME-108`) |
 | the sign-out of a keys gate face | the session ends, and the sign-in panel shows (`CHROME-142`) |
-| the passphrase control of the header | the passphrase form; once the change lands, the form closes with a notice, and a refusal reads on the form (`CHROME-145`) |
-| the list is empty | a placeholder invites creating one, rather than a bare empty list |
+| the passphrase entry of the avatar menu | the passphrase form; once the change lands, the form closes with a notice, and a refusal reads on the form (`CHROME-145`) |
+| the list is empty | each kind, with the line that says what it makes, the open of a file and the line on encryption (`CHROME-502`) |
+| the listing has not arrived | placeholder rows; the creation row already works (`CHROME-503`) |
 | the list is shown | the documents, most recently written first, under the heading of their band (`CHROME-118`, `CHROME-119`) |
 | a query is typed in the search field | the list keeps the documents whose name contains it, in their order and bands, and the count is announced (`CHROME-120`, `CHROME-123`) |
-| a query answers nothing | a message says that no name contains it (`CHROME-124`) |
+| a query answers nothing | a message says that no name contains it, and that the search reads the names alone (`CHROME-124`, `CHROME-504`) |
+| `Ctrl+K` on the home | the focus moves to the search field (`CHROME-492`) |
 | Escape in the search field | the query empties, and every document is listed again (`CHROME-125`) |
-| a card is clicked | the document opens, in place or after a reload depending on its kind |
-| the kind picker is opened | one entry per creatable kind, each under its generic label |
+| a row is clicked | the document opens, in place or after a reload depending on its kind |
+| a row is clicked with `Ctrl`, or with the middle button | the browser opens the document in a new tab (`CHROME-497`) |
+| Shared with me in the navigation | the documents another member owns, with the role of the user (`CHROME-495`, `CHROME-496`) |
+| a space under Murmure | Murmure opens on that space (`CHROME-507`) |
+| the creation row is shown | one control per creatable kind, each under its generic label, then the open of a file (`CHROME-493`) |
+| New document in the Ambre menu | one entry per creatable kind, each under its generic label (`CHROME-491`) |
 | a kind is picked | a document of that kind opens immediately, unnamed |
 | the open-a-file control is used | a picker accepts an `.ambre` file, and the document it carries opens -- in the application the file's own header names, not in the one the picker was clicked from. The rule and its refusals belong to `ambre-spec-docfile.md section 4`; what this screen owns is holding the gesture, because at the moment of picking no document is open and no engine is booted |
-| a card is renamed inline | the new name is sent, encrypted by the Sync thread, and the card updates |
-| a card's delete is chosen | a modal names the document and asks; confirming removes the card at once |
-| a document is open and renamed from its header | the same path as the card's rename |
+| the More control of a row, a right click, a long press, `Shift+F10` | the row menu: Open, Open in a new tab, Rename, Delete, as the role allows (`CHROME-499`, `CHROME-501`) |
+| a row is renamed | the name turns into a field in place; the new name is sent, encrypted by the Sync thread, and the row updates |
+| a row's delete is chosen | a modal names the document and asks; confirming removes the row at once |
+| the link goes down | the header shows the offline state; a row with no copy on this device needs the network; Rename and Delete wait (`CHROME-511` to `CHROME-513`) |
+| a document is open and renamed from its header | the same path as the row's rename |
+| the home on a phone | a tab bar on the bottom edge, a creation button over it, rows of two lines (`CHROME-508` to `CHROME-510`) |
 | the tab is looked at | the document's name and its generic kind label, or the product name on the home screen |
 
 ---
@@ -385,18 +499,27 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | No counters in a default name | numbering new documents per kind | there is no server authority over names, and each device decrypts its own list, so two offline devices both create the same numbered name. Deletions then leave holes the counter never reclaims. |
 | A cross-kind open reloads the page | swapping the view at run time | it means every view is always linked and always mountable. The booted view is a closed choice made at page load, and swapping a document inside it cannot change which view is mounted: a reload is honest and costs a session the worker rebuilds, while a push that leaves the wrong view mounted is a blank document. |
 | The content surface is covered, never unmounted | unmounting the canvas while the home screen is shown | it destroys the GPU surface, the offscreen pair and the atlases, and rebuilding them is the slowest thing the client does. Covering it and pausing the loop costs a paused frame. |
-| The card shows an icon, a name and a date | encrypted thumbnails on the cards | a preview of an end-to-end encrypted document is a whole pipeline: an offscreen render on save, an invalidation policy across peers, an extra encrypted object per document, and a decrypt of every image when the list loads. The gain over a tile and a name is cosmetic. |
-| The list shows no content statistics | counts of cells, words or pages on the cards | a modification time, a role and a member count are routing metadata the server already holds in plaintext and hands over for free. A word count or a cell count is content, so it must be computed on the client and stored encrypted -- a second coherent object to maintain, for a number. |
+| The row shows an icon, a name and a date | encrypted thumbnails on the rows | a preview of an end-to-end encrypted document is a whole pipeline: an offscreen render on save, an invalidation policy across peers, an extra encrypted object per document, and a decrypt of every image when the list loads. The gain over a tile and a name is cosmetic. |
+| The list shows no content statistics | counts of cells, words or pages on the rows | a modification time, a role and a member count are routing metadata the server already holds in plaintext and hands over for free. A word count or a cell count is content, so it must be computed on the client and stored encrypted -- a second coherent object to maintain, for a number. |
 | The worker exchanges the provider's code | the page posting the code and handing the tokens on | the answer to that exchange carries both tokens. Posted from the page, they would sit on the UI thread, which `SYNC-060` forbids. The page reads the code from its address and passes it on |
 | The tab keeps the state it was handed | trusting the relay's check of the state | the relay knows it issued the state, not to whom. A third party starts a sign-in of their own and sends the link back to the person, who is then signed in as the third party. |
 | The kind tile is a monogram | waiting for the icon pipeline before shipping the list | the icon pipeline does not exist, and a monogram is a tile of text that needs nothing. It is a stand-in and it is legible about being one. |
 | The list orders by the last write | an order the user picks: by name, by kind, by creation | one order and no control is the smaller screen. A second order is a control, a stored choice and a second test of every band, for a list a search already narrows. |
 | The list groups by the age of the last write | groups by kind | the tile already carries the kind. A group per kind splits the recency order: the last document written sits under every document of another kind. |
-| The list groups by the age of the last write | groups by calendar day: today, yesterday | a calendar day needs the reader's time zone at every render, and a band that disagrees with the card's relative time reads as a bug. Elapsed time needs neither. |
+| The list groups by the age of the last write | groups by calendar day: today, yesterday | a calendar day needs the reader's time zone at every render, and a band that disagrees with the row's relative time reads as a bug. Elapsed time needs neither. |
 | The list groups by the age of the last write | folders or tags | a folder name is content, so it is sealed and stored like a document name: a second encrypted object kept coherent across peers, for a list a query already narrows. |
 | The search runs on the client | a search on the relay, over an index | the relay holds no name, by `ZK-001`. A blind index of names leaks the equality and the frequency of words, which is content. The client already holds every decrypted name of the list. |
 | The search matches a substring, in any case | a fuzzy or subsequence match | the command palette rejected it first: three typed letters must list the rows that contain them, and one assertion falsifies that. |
 | The search reads the name alone | the search also reads the content of each document | it opens and decrypts every document at each listing. The screen today decrypts one short name per row. |
+| The home takes the header of an application | a header of its own, with labelled buttons for the account | a user learns two shells, and four buttons of equal weight hide the primary action. The avatar menu already answers who the user is (`ambre-spec-shell.md` section 2) |
+| The list is rows | a grid of cards | a card without a preview repeats a row in three times the height, and a preview is content (the row on thumbnails above). A team scans a list faster |
+| One creation control per kind above the list | one New button that opens a menu of the kinds | two clicks for the second task of the page. Three kinds fit one row, and the row gains the next kind as the menu would |
+| The search filters the list in place | a popup of results, as the command palette | the list is already on screen. A popup hides it, and shows the same rows a second time |
+| A rename and a delete sit in a row menu | text buttons on the row, revealed by a hover | a touch screen has no hover, and two buttons per row crowd a dense list (`ambre-spec-shell.md`, `CHROME-183`) |
+| The navigation holds Shared with me | a filter by owner above the list | a filter is a control on every visit; a view is one press, and the navigation also carries Murmure |
+| Every row stays in the page | a virtual list that renders the rows on screen alone | the find of the browser misses the rows off screen, and a screen reader announces a wrong count. `content-visibility` keeps most of the gain |
+| A phone takes a tab bar on its bottom edge | the navigation column in a drawer from the side | a drawer hides the places behind a gesture. The thumb reaches the bottom edge first, as in Apple Pages and Google Drive |
+| No kind takes the accent | the accent for the first kind | the accent marks the primary action and a warning. A kind on the accent reads as either |
 
 ---
 
@@ -409,12 +532,18 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
   changes. A list left open for a day keeps a write of the day before in the past day.
 * **Nothing rules on a failed sign-in.** A refused development name, an identity provider that
   returns an error and an expired session have no stated behaviour on this screen.
-* **The delete is optimistic and unrolled.** The card is removed as soon as the confirmation is
+* **The delete is optimistic and unrolled.** The row is removed as soon as the confirmation is
   taken, and a delete the server refuses leaves the list wrong until the next listing.
 * **A relative time never refreshes.** It is computed when the row renders, so a list left open
   keeps saying five minutes ago.
 * **The kinds that cannot be created are still routable.** A path naming a kind with no engine
   parses to a document route, and what the page then does is unstated.
+* **A shared row does not name its owner.** The listing carries the identifier of the owner, not a
+  name. Naming the owner costs one more answer per owner.
+* **A member cannot leave a document from its row.** The row menu offers Delete to the owner alone,
+  and nothing to remove a shared document from the list.
+* **A space shows no unread marker.** A marker needs the read cursors of every channel of the space
+  at each listing.
 * **No suggested title exists.** Deriving one from the first content -- a heading, a first cell -- is
   per kind and belongs to each application rather than here.
 
