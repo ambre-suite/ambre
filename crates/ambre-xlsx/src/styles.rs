@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use ambre_core::{
-    Bounded, FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Validated, Weight,
-    Wrapping,
+    Bounded, FontFamily, FontSize, Grouping, Rgb, Slant, Strikethrough, Underline, Validated,
+    Weight, Wrapping,
 };
 
 use crate::model::{
@@ -258,14 +258,17 @@ pub(crate) fn number_format_of(code: &str) -> NumberFormat {
         "h:mm:ss" | "hh:mm:ss" => return NumberFormat::Time,
         _ => {}
     }
-    if let Some(d) = decimals_after("0", "%") {
-        return NumberFormat::Percent(d);
+    // The `#,##0` family groups the whole part.
+    for (whole, grouping) in [("0", Grouping::Ungrouped), ("#,##0", Grouping::Grouped)] {
+        if let Some(d) = decimals_after(whole, "%") {
+            return NumberFormat::Percent(d, grouping);
+        }
+        if let Some(d) = decimals_after(whole, "") {
+            return NumberFormat::Number(d, grouping);
+        }
     }
     if let Some(d) = decimals_after("0", "E+00") {
         return NumberFormat::Scientific(d);
-    }
-    if let Some(d) = decimals_after("0", "") {
-        return NumberFormat::Number(d);
     }
     Validated::<FormatCode>::parse(code.to_owned())
         .map_or(NumberFormat::General, NumberFormat::Custom)
@@ -281,16 +284,22 @@ pub(crate) fn code_of(format: &NumberFormat) -> (String, Outcome) {
             format!(".{}", "0".repeat(usize::from(d.get())))
         }
     };
+    // The whole part: grouped by the reader's mark, which the code spells
+    // as a comma whatever the locale.
+    let whole = |g: Grouping| match g {
+        Grouping::Ungrouped => "0",
+        Grouping::Grouped => "#,##0",
+    };
     match format {
         NumberFormat::General => ("General".to_owned(), Outcome::Carried),
-        NumberFormat::Number(d) => (format!("0{}", zeros(*d)), Outcome::Carried),
+        NumberFormat::Number(d, g) => (format!("{}{}", whole(*g), zeros(*d)), Outcome::Carried),
         // Trame draws the currency of the reader's locale; the file names
         // the generic currency sign, which Excel draws in its own locale.
-        NumberFormat::Currency(d) => (
-            format!("#,##0{} [$\u{a4}]", zeros(*d)),
+        NumberFormat::Currency(d, g) => (
+            format!("{}{} [$\u{a4}]", whole(*g), zeros(*d)),
             Outcome::Approximated,
         ),
-        NumberFormat::Percent(d) => (format!("0{}%", zeros(*d)), Outcome::Carried),
+        NumberFormat::Percent(d, g) => (format!("{}{}%", whole(*g), zeros(*d)), Outcome::Carried),
         NumberFormat::Scientific(d) => (format!("0{}E+00", zeros(*d)), Outcome::Carried),
         NumberFormat::Fraction => ("# ?/?".to_owned(), Outcome::Carried),
         NumberFormat::Date => ("yyyy-mm-dd".to_owned(), Outcome::Carried),
@@ -858,20 +867,22 @@ mod tests {
     #[test]
     fn a_family_code_reads_as_its_family_and_any_other_as_a_pattern() {
         let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
-        assert_eq!(number_format_of("0.00"), NumberFormat::Number(d(2)));
-        assert_eq!(number_format_of("0%"), NumberFormat::Percent(d(0)));
+        let (plain, grouped) = (Grouping::Ungrouped, Grouping::Grouped);
+        assert_eq!(number_format_of("0.00"), NumberFormat::Number(d(2), plain));
+        assert_eq!(number_format_of("0%"), NumberFormat::Percent(d(0), plain));
         assert_eq!(
             number_format_of("0.000E+00"),
             NumberFormat::Scientific(d(3))
         );
         assert_eq!(number_format_of("@"), NumberFormat::Text);
         assert!(matches!(
-            number_format_of("#,##0.00"),
+            number_format_of("#,##0.00 \"kg\""),
             NumberFormat::Custom(_)
         ));
         for format in [
-            NumberFormat::Number(d(3)),
-            NumberFormat::Percent(d(1)),
+            NumberFormat::Number(d(3), plain),
+            NumberFormat::Percent(d(1), plain),
+            NumberFormat::Number(d(2), grouped),
             NumberFormat::Scientific(d(2)),
             NumberFormat::Date,
             NumberFormat::Time,
@@ -881,6 +892,28 @@ mod tests {
         ] {
             assert_eq!(number_format_of(&code_of(&format).0), format);
         }
+    }
+
+    /// The `#,##0` family reads as a grouped family, and a
+    /// grouped family writes back the code it was read from.
+    #[test]
+    fn the_grouped_family_round_trips_its_code() {
+        let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
+        let grouped = Grouping::Grouped;
+        for (code, format) in [
+            ("#,##0", NumberFormat::Number(d(0), grouped)),
+            ("#,##0.00", NumberFormat::Number(d(2), grouped)),
+            ("#,##0%", NumberFormat::Percent(d(0), grouped)),
+            ("#,##0.0%", NumberFormat::Percent(d(1), grouped)),
+        ] {
+            assert_eq!(number_format_of(code), format, "{code}");
+            assert_eq!(code_of(&format).0, code);
+        }
+        // The built-in ids 3 and 4 are the same codes.
+        assert_eq!(builtin_code(3), Some("#,##0"));
+        assert_eq!(builtin_code(4), Some("#,##0.00"));
+        let plain_currency = NumberFormat::Currency(d(2), Grouping::Ungrouped);
+        assert_eq!(code_of(&plain_currency).0, "0.00 [$\u{a4}]");
     }
 
     #[test]

@@ -337,12 +337,13 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // percent and the two steps of the decimals (`CHROME-414`). One list in
     // text of every format follows them (`CHROME-415`).
     let number_section = move || {
+        // A number in General takes a step or a grouping too: the step turns
+        // it to Number with the places it shows (`TRAME-104`, `TRAME-332`).
         let decimals = Signal::derive(move || {
-            if style.format.get().has_decimals() {
-                Availability::Enabled
-            } else {
-                Availability::Disabled
-            }
+            panel::decimals_offered(&style.format.get(), style.numeric.get())
+        });
+        let grouping = Signal::derive(move || {
+            panel::grouping_offered(&style.format.get(), style.numeric.get())
         });
         let set_format = move |format: crate::message::CellFormat| {
             Callback::new(move |()| {
@@ -350,6 +351,27 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     format: Some(format.clone()),
                     ..Default::default()
                 });
+            })
+        };
+        // The grouping toggle, beside the steps: pressed while the active
+        // cell groups, its glyph and name from the registry (`TRAME-333`, `TRAME-336`).
+        let grouping_toggle = move |availability: Signal<Availability>| {
+            ambre_chrome::commands::find(registry::COMMANDS, registry::GROUPING).map(|c| {
+                let pressed = Signal::derive(move || {
+                    Pressed::from_bool(
+                        style.grouping.get() == Some(crate::message::Grouping::Grouped),
+                    )
+                });
+                view! {
+                    <IconButton
+                        icon=super::icons::of(c).unwrap_or(icondata::LuSquare)
+                        label=c.title.pick(&ambre_chrome::language()).into_string()
+                        pressed=Some(pressed)
+                        availability=availability
+                        reach=Some(Reach::Command(registry::GROUPING))
+                        on_press=Callback::new(move |()| on_command.run(registry::GROUPING))
+                    />
+                }
             })
         };
         let [currency, percent] = panel::FORMAT_ICONS;
@@ -390,6 +412,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                             on_press=Callback::new(move |()| on_style.run(StylePatch { decimals_step: Some(DecimalsStep::MORE), ..Default::default() }))
                         />
                     </JoinedGroup>
+                    {grouping_toggle(grouping)}
                 </div>
             </Field>
             <Field label=ambre_commands::tr!("All formats", "Tous les formats")>{number_format(style, on_style, None)}</Field>

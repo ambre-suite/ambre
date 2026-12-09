@@ -39,12 +39,20 @@ fn border() -> impl Strategy<Value = Option<CellBorder>> {
     )
 }
 
+/// Either grouping of a whole part: `0` or `#,##0`.
+fn grouping() -> impl Strategy<Value = ambre_core::Grouping> {
+    prop_oneof![
+        Just(ambre_core::Grouping::Ungrouped),
+        Just(ambre_core::Grouping::Grouped),
+    ]
+}
+
 fn number_format() -> impl Strategy<Value = NumberFormat> {
     let d = (0u8..=15).prop_map(|n| Bounded::new(n).unwrap_or(Bounded::MIN));
     prop_oneof![
         Just(NumberFormat::General),
-        d.clone().prop_map(NumberFormat::Number),
-        d.clone().prop_map(NumberFormat::Percent),
+        (d.clone(), grouping()).prop_map(|(d, g)| NumberFormat::Number(d, g)),
+        (d.clone(), grouping()).prop_map(|(d, g)| NumberFormat::Percent(d, g)),
         d.prop_map(NumberFormat::Scientific),
         Just(NumberFormat::Fraction),
         Just(NumberFormat::Date),
@@ -496,7 +504,10 @@ fn single_sectioned(workbook: &Workbook) -> Workbook {
         if let NumberFormat::Custom(code) = &style.format
             && code.as_str().contains(';')
         {
-            style.format = NumberFormat::Number(Bounded::new(1).unwrap_or(Bounded::MIN));
+            style.format = NumberFormat::Number(
+                Bounded::new(1).unwrap_or(Bounded::MIN),
+                ambre_core::Grouping::Ungrouped,
+            );
         }
     }
     out

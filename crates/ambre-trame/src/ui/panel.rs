@@ -15,6 +15,7 @@
 // ============================================================================
 
 use ambre_commands::{Property, Reach};
+use ambre_core::Flag as _;
 use ambre_core::{Commands, PanelSections, Properties, StaticKey};
 
 use super::commands as cmd;
@@ -257,6 +258,10 @@ pub const ORIENTATION_COMMANDS: [StaticKey<Commands>; 2] =
 pub const MARGIN_COMMANDS: [StaticKey<Commands>; 3] =
     [cmd::MARGINS_NORMAL, cmd::MARGINS_NARROW, cmd::MARGINS_WIDE];
 
+/// The commands the number section reaches: the grouping toggle, beside the
+/// two decimal steps (`TRAME-333`).
+pub const NUMBER_COMMANDS: [StaticKey<Commands>; 1] = [cmd::GROUPING];
+
 /// The commands the sheet and print sections reach, one choice each.
 pub const SHEET_COMMANDS: [StaticKey<Commands>; 12] = [
     cmd::UNFREEZE,
@@ -482,6 +487,62 @@ pub const FORMAT_ICONS: [crate::message::CellFormat; 2] = [
     crate::message::CellFormat::Currency,
     crate::message::CellFormat::Percent,
 ];
+
+/// Whether the two decimal steps are offered. A family that renders
+/// decimals offers them. A number in General takes them too, and a step
+/// turns it to Number (`TRAME-104`, `TRAME-332`).
+#[must_use]
+pub fn decimals_offered(
+    format: &crate::message::CellFormat,
+    kind: crate::message::CellValueKind,
+) -> ambre_core::Availability {
+    offered(
+        ambre_core::Availability::from_bool(format.has_decimals()),
+        format,
+        kind,
+    )
+}
+
+/// Whether the grouping toggle is offered: on a family that groups, or on a
+/// number in General, which the toggle turns to Number (`TRAME-333`).
+#[must_use]
+pub fn grouping_offered(
+    format: &crate::message::CellFormat,
+    kind: crate::message::CellValueKind,
+) -> ambre_core::Availability {
+    offered(
+        ambre_core::Availability::from_bool(format.has_grouping()),
+        format,
+        kind,
+    )
+}
+
+/// A control is offered as its family offers it, and always on a number
+/// in General.
+fn offered(
+    family: ambre_core::Availability,
+    format: &crate::message::CellFormat,
+    kind: crate::message::CellValueKind,
+) -> ambre_core::Availability {
+    use crate::message::{CellFormat, CellValueKind};
+    if *format == CellFormat::General && kind == CellValueKind::Number {
+        ambre_core::Availability::Enabled
+    } else {
+        family
+    }
+}
+
+/// The grouping a press of the toggle sets: the opposite of the one the
+/// active cell shows. A number in General shows none, and groups
+/// (`TRAME-331`).
+#[must_use]
+pub fn grouping_press(shown: Option<crate::message::Grouping>) -> crate::message::Grouping {
+    use crate::message::Grouping;
+    match shown {
+        Some(Grouping::Grouped) => Grouping::Ungrouped,
+        Some(Grouping::Ungrouped) | None => Grouping::Grouped,
+    }
+}
 
 /// The entries of the range bar over a selection of two cells or more, in
 /// order: those of the mockup's range bar (`CHROME-246`). Each one is a
@@ -726,6 +787,56 @@ mod tests {
         ));
     }
 
+    /// `TRAME-104`, `TRAME-333`: a family that renders decimals takes the
+    /// steps, and a family that groups takes the grouping. A number in
+    /// General takes both, and a word in General takes neither.
+    #[test]
+    fn the_steps_and_the_grouping_take_a_number_in_general() {
+        use crate::message::{CellFormat, CellValueKind, Grouping};
+        use ambre_core::Availability::{Disabled, Enabled};
+        let families = [
+            (CellFormat::General, [Disabled, Disabled]),
+            (CellFormat::Number, [Enabled, Enabled]),
+            (CellFormat::Currency, [Enabled, Enabled]),
+            (CellFormat::Percent, [Enabled, Enabled]),
+            (CellFormat::Scientific, [Enabled, Disabled]),
+            (CellFormat::Fraction, [Disabled, Disabled]),
+            (CellFormat::Date, [Disabled, Disabled]),
+            (CellFormat::Time, [Disabled, Disabled]),
+            (CellFormat::Text, [Disabled, Disabled]),
+            (CellFormat::Custom("0".to_owned()), [Disabled, Disabled]),
+        ];
+        for (format, [steps, grouping]) in families {
+            for kind in [CellValueKind::Text, CellValueKind::Number] {
+                let general_number = format == CellFormat::General && kind == CellValueKind::Number;
+                let or_general = |a| if general_number { Enabled } else { a };
+                assert_eq!(
+                    decimals_offered(&format, kind),
+                    or_general(steps),
+                    "{format:?}"
+                );
+                assert_eq!(
+                    grouping_offered(&format, kind),
+                    or_general(grouping),
+                    "{format:?}"
+                );
+            }
+        }
+        // A press flips the grouping shown; a number in General groups.
+        assert_eq!(grouping_press(None), Grouping::Grouped);
+        assert_eq!(grouping_press(Some(Grouping::Ungrouped)), Grouping::Grouped);
+        assert_eq!(grouping_press(Some(Grouping::Grouped)), Grouping::Ungrouped);
+        // The toggle is a command of the table, homed in the panel, with
+        // its icon: the palette lists it from there.
+        let grouping = ambre_commands::find(cmd::COMMANDS, cmd::GROUPING).expect("declared");
+        assert_eq!(grouping.home, ambre_commands::Home::ContextPanel);
+        assert!(grouping.icon.is_some());
+        assert!(
+            cmd::command_to_app(cmd::GROUPING).is_none(),
+            "the handler toggles it"
+        );
+    }
+
     /// `CHROME-437`, `CHROME-316`, `CHROME-315`, `CHROME-317`, `CHROME-318`:
     /// over a lone cell, the head reads the cell, then the sheet in quotes.
     /// Over a range, it reads `Cells`, and its reference and its count under
@@ -759,6 +870,7 @@ mod tests {
     fn every_command_the_panel_shows_is_homed_in_the_panel() {
         let shown = SHEET_COMMANDS
             .iter()
+            .chain(NUMBER_COMMANDS.iter())
             .chain(ROW_COL_COMMANDS.iter())
             .chain(SORT_FILTER_COMMANDS.iter())
             .map(|&id| Reach::Command(id))

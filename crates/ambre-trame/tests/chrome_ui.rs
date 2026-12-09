@@ -1470,7 +1470,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     arrow.click();
     leptos::task::tick().await;
     // `CHROME-328`, `CHROME-414`: the format row holds the currency, the
-    // percent and the two steps of the decimals, four icons.
+    // percent, the two steps of the decimals and the grouping, five icons.
     let format_row = container
         .query_selector(&format!(
             ".ambre-ctx-section[data-section=\"{}\"] .ambre-kit-field",
@@ -1490,7 +1490,8 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Currency format",
             "Percent format",
             "Fewer decimals",
-            "More decimals"
+            "More decimals",
+            "Group thousands"
         ]
     );
     let reach_of = |id| ambre_chrome::commands::Reach::Property(id).marker();
@@ -2600,6 +2601,75 @@ fn shows_its_icon_alone(button: &web_sys::Element) -> bool {
         .filter_map(|c| c.text_content())
         .any(|t| !t.trim().is_empty());
     button.query_selector("svg").unwrap().is_some() && !words
+}
+
+/// `TRAME-333`, `TRAME-336`, `TRAME-104`: the grouping toggle sits beside the decimal
+/// steps, its icon alone. On a word in General the steps and the toggle are
+/// off; on a number in General they are on. The toggle reads pressed while
+/// the active cell groups.
+#[wasm_bindgen_test]
+async fn the_grouping_toggle_takes_a_number_in_general() {
+    use ambre_trame::message::{CellFormat, CellValueKind, Grouping};
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2"),
+        cells: ambre_core::Count::new(1),
+    });
+    let style = StyleState::new();
+    let container = mount_sheet_panel(selection, style);
+    leptos::task::tick().await;
+    let button = |reach: ambre_chrome::commands::Reach, label: &str| -> web_sys::Element {
+        let row = container
+            .query_selector(&format!(
+                ".ambre-ctx-section[data-section=\"{}\"] .ambre-joined-row",
+                panel::NUMBER.as_str()
+            ))
+            .unwrap()
+            .expect("the format row");
+        row.query_selector(&format!(
+            "button[data-reach=\"{}\"][aria-label=\"{label}\"]",
+            reach.marker()
+        ))
+        .unwrap()
+        .unwrap_or_else(|| panic!("{label}"))
+    };
+    let toggle = || {
+        button(
+            ambre_chrome::commands::Reach::Command(chrome::GROUPING),
+            "Group thousands",
+        )
+    };
+    let more = || {
+        button(
+            ambre_chrome::commands::Reach::Property(panel::DECIMALS),
+            "More decimals",
+        )
+    };
+    assert!(shows_its_icon_alone(&toggle()));
+    // A word in General: nothing to step or to group.
+    assert!(toggle().has_attribute("disabled"));
+    assert!(more().has_attribute("disabled"));
+    // A number in General: a step or the toggle turns it to Number.
+    style.numeric.set(CellValueKind::Number);
+    leptos::task::tick().await;
+    assert!(!toggle().has_attribute("disabled"));
+    assert!(!more().has_attribute("disabled"));
+    assert_eq!(
+        toggle().get_attribute("aria-pressed").as_deref(),
+        Some("false")
+    );
+    style.format.set(CellFormat::Number);
+    style.grouping.set(Some(Grouping::Grouped));
+    leptos::task::tick().await;
+    assert_eq!(
+        toggle().get_attribute("aria-pressed").as_deref(),
+        Some("true")
+    );
+    // A date never groups.
+    style.format.set(CellFormat::Date);
+    style.grouping.set(None);
+    leptos::task::tick().await;
+    assert!(toggle().has_attribute("disabled"));
 }
 
 /// `CHROME-478`: over a lone cell both halves of the merge button are off,
