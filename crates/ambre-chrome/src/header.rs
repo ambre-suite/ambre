@@ -59,7 +59,7 @@ pub fn CommandSearch(
         >
             <leptos_icons::Icon icon=icondata::LuSearch />
             <span class="ambre-command-search-label">{label}</span>
-            {command.chord().map(|binding| view! { <crate::KeyCap binding=binding /> })}
+            {command.chord().map(|binding| view! { <crate::Kbd binding=binding /> })}
         </button>
     }
 }

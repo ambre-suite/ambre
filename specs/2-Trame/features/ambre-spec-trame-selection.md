@@ -24,7 +24,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-129` | `INV` | A range operation MUST act on every rectangle the user selected, not on the live one alone. | this spec section 4 | `ambre_trame::logic::tests::group4::disjoint_selection_styles_every_rectangle` -- a `SetActiveCell` reporting A1 and C3, then a `SetCellStyle`, bolds both blocks | none | verified |
 | `TRAME-UI-035` | `INV` | A selection MUST NOT be written to the document. | `ambre-spec-ui.md section 2` | structural -- `Selection` lives in `ui/grid/`, which `TRAME-UI-001` forbids any document access. The Logic thread keeps its own copy, and there the argument is an enumeration: the field is private and its ten readers each resolve a geometry | none | verified |
 | `TRAME-UI-130` | `INV` | A selection MUST NOT reach a peer. | `ambre-spec-ui.md section 2` | `ambre_trame::logic::tests::group4::a_selection_reaches_no_peer` | none | verified |
-| `TRAME-UI-034` | `OBS` | A lone selected cell MUST show the active border. | this spec section 4 | `ambre_trame::ui::renderer::tests::draw_overlay_draws_headers_and_active_border` -- one 2px stroke in the selection colour; `::multi_cell_selection_fills_and_outlines_each_range` -- the other side, that a multi-cell selection draws none | none | verified |
+| `TRAME-UI-034` | `OBS` | A lone selected cell MUST show the active border. | this spec section 4 | `ambre_trame::ui::renderer::tests::draw_overlay_draws_headers_and_active_border` -- one 2px stroke in the selection colour; `::multi_cell_selection_fills_and_outlines_each_range` -- the other side, that a multi-cell selection draws no border beyond the outline of each rectangle | none | verified |
+| `TRAME-UI-212` | `OBS` | A multi-cell selection MUST outline each of its rectangles in a 2 px stroke of the selection colour. | this spec section 4; `TRAME-UI-034` | `ambre_trame::ui::renderer::tests::multi_cell_selection_fills_and_outlines_each_range` -- two rectangles, two strokes of 2 px | none | verified |
+| `TRAME-UI-213` | `OBS` | The head of the column of the active cell MUST read in the selection colour, and every other head in the colour of the headers. | this spec section 4; `TRAME-UI-045` | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- one run of glyphs in the selection colour | none | verified |
 | `TRAME-UI-131` | `OBS` | A lone selected cell MUST show no range fill behind it. | this spec section 4 | `ambre_trame::ui::renderer::tests::a_lone_selected_cell_shows_no_range_fill` | none | verified |
 | `TRAME-UI-019` | `INV` | A remote cursor MUST NOT force a viewport re-derive. | this spec section 3; `PRESENCE-018` | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6). The half about leaving no trace in the document is `PRESENCE-001` | unimplemented |
 
@@ -50,7 +52,7 @@ status values are normative in `ambre-spec-template.md`.
   ephemeral, which `ZK-005` seals with the `DocumentKey`. The relay is left `document_id`,
   `pub_key` and `counter` alone. The local selection stops at the Logic thread, which holds it in
   memory to resolve the parameterless intents (`TRAME-UI-032`).
-* **Verification.** 12 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
+* **Verification.** 14 `verified`, 1 `unimplemented`. What holds is the intent path, plus three
   rules declared elsewhere and cited here. A merged block selects whole, a hidden row is stepped
   over, and hit-testing inverts the drawn geometry. A disjoint selection and a whole-axis band both
   reach the Logic thread whole, and no selection leaves the peer. What is loose is the `CellAnchor`

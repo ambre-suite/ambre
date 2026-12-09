@@ -63,24 +63,28 @@ pub(crate) fn panel_scrim(sheet: RwSignal<PhoneSheet>) -> impl IntoView {
     )
 }
 
-/// The media query under which the shell stylesheet lays out the phone
-/// surfaces.
-const PHONE_QUERY: &str = "(max-width: 599px)";
-
 /// Take the focus off the element that holds it outside `panel`, when the
 /// window of `panel` is a phone. An editable element that holds the focus
 /// keeps the system keyboard up, so the blur hides the keyboard and the sheet
 /// takes its place (`CHROME-212`). A wider window keeps its focus: its panel
 /// docks beside the content and covers no keyboard.
+///
+/// The phone is read off the grab bar of the panel, which the shell
+/// stylesheet shows below the phone width alone. The threshold stays written
+/// once, in the stylesheet (`CHROME-056`).
 pub(crate) fn hide_keyboard_beside(panel: &web_sys::Element) {
     use wasm_bindgen::JsCast;
     let Some(document) = panel.owner_document() else {
         return;
     };
-    let phone = document
-        .default_view()
-        .and_then(|w| w.match_media(PHONE_QUERY).ok().flatten())
-        .is_some_and(|query| query.matches());
+    let phone = panel
+        .query_selector(".ambre-sheet-grab")
+        .ok()
+        .flatten()
+        .zip(document.default_view())
+        .and_then(|(bar, view)| view.get_computed_style(&bar).ok().flatten())
+        .and_then(|style| style.get_property_value("display").ok())
+        .is_some_and(|display| display != "none");
     if !phone {
         return;
     }
