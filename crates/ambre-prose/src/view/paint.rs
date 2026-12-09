@@ -294,6 +294,11 @@ impl ProseUiState {
     /// (`PROSE-UI-118`).
     pub fn paint<S: DrawSurface>(&mut self, surface: &mut S, palette: &PagePalette) {
         self.caret_drawn = None;
+        // A canvas that waits for its flow draws nothing of the pages it
+        // will not show (`PROSE-UI-354`).
+        if self.shaped.layout.flow.is_none() && self.wanted_flow().is_some() {
+            return;
+        }
         let Some(pages) = self.column.built_pages(&self.viewport) else {
             return;
         };
@@ -308,9 +313,14 @@ impl ProseUiState {
 
         surface.push_transform(camera);
         let margins = margin_box(&self.shaped.layout);
+        let flow = self.shaped.layout.flow.is_some();
         for page in &frame.pages {
-            paint_sheet(surface, palette, page.top, width, height);
-            paint_margins(surface, palette, page.top, margins);
+            if flow {
+                paint_flow_slice(surface, palette, page.top, width, height);
+            } else {
+                paint_sheet(surface, palette, page.top, width, height);
+                paint_margins(surface, palette, page.top, margins);
+            }
         }
         // The cell fills go under the selections, so an opaque fill never
         // hides them (`PROSE-UI-283`).
@@ -905,6 +915,33 @@ fn paint_sheet<S: DrawSurface>(
         spread += 1.0;
     }
     surface.fill_rect(sheet, palette.sheet);
+    surface.pop_transform();
+}
+
+/// One slice of the sheet of a flow, at `top` down the column
+/// (`PROSE-UI-354`). The slices touch, so the sheet reads as one: the shadow
+/// falls on its two sides alone, and no margin is outlined.
+fn paint_flow_slice<S: DrawSurface>(
+    surface: &mut S,
+    palette: &PagePalette,
+    top: Px<Surface>,
+    width: Px<Surface>,
+    height: Px<Surface>,
+) {
+    surface.push_transform(Affine::translate((0.0, top.get())));
+    let ring = shadow_ring(palette);
+    let mut spread = 1.0;
+    while spread <= SHADOW_SPREAD.get() {
+        surface.fill_rect(
+            Rect::new(-spread, 0.0, width.get() + spread, height.get()),
+            ring,
+        );
+        spread += 1.0;
+    }
+    surface.fill_rect(
+        Rect::new(0.0, 0.0, width.get(), height.get()),
+        palette.sheet,
+    );
     surface.pop_transform();
 }
 

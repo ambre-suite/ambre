@@ -149,7 +149,13 @@ impl PageColumn {
     pub fn with_breaks(layout: &PageLayout, breaks: PageBreaks) -> Self {
         let page_height = layout.page_height.max(Px::<Doc>::ZERO);
         let count = layout.page_count.get() as f32;
-        let gutter = breaks.gutter();
+        // A flow is one sheet: its slices touch, whatever the toggle
+        // (`PROSE-UI-355`).
+        let gutter = if layout.flow.is_some() {
+            Px::<Doc>::ZERO
+        } else {
+            breaks.gutter()
+        };
         let total_height = if layout.page_count.is_zero() {
             Px::<Doc>::ZERO
         } else {
