@@ -258,7 +258,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             </Field>
             <Field label=ambre_commands::tr!("Size", "Taille")>
                 <div class="ambre-prose-pair">
-                    // The size names its unit, as the mockup's `14.5 pt`
+                    // The size names its unit, as the mockup's `11 pt`
                     // (`PROSE-UI-348`).
                     <span data-reach=Reach::Property(panel::SIZE).marker()>
                         <FontSizeSelect

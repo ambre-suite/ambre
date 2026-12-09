@@ -25,6 +25,10 @@ use super::lists::{parent_of, previous_sibling};
 /// 12 CSS pixels of the chrome mockup (`PROSE-UI-285`).
 const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 
+/// The first-line indent of each body paragraph of a new document: 0.5 cm,
+/// as the Paragraph section of the chrome mockup reads it (`PROSE-UI-352`).
+const NEW_FIRST_INDENT: PrintLength<Pt> = PrintLength::<ambre_core::Mm>::new(5.0).in_unit::<Pt>();
+
 /// The four margins of a new document: 2.5 cm, as the Document panel of the
 /// chrome mockup reads them (`PROSE-UI-304`).
 const NEW_MARGIN: PrintLength<ambre_core::Mm> = PrintLength::<ambre_core::Mm>::new(25.0);
@@ -427,8 +431,9 @@ impl ProseState {
 
     /// Write the defaults of a new document. The body takes the page serif
     /// and the headings the sans. Each body paragraph of the root takes its
-    /// space after (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-304`). A split carries that space to
-    /// each new paragraph (`PROSE-038`). The write is the document's opening,
+    /// space after (`PROSE-UI-285`) and its first-line indent (`PROSE-UI-352`),
+    /// and each margin 2.5 cm (`PROSE-UI-304`). A split carries both to each
+    /// new paragraph (`PROSE-038`). The write is the document's opening,
     /// so an undo never retracts it (`CommitOrigin::Load`). It is an ordinary
     /// edit, never the scaffold, so no schema version moves.
     pub(super) fn seed_new_document(&mut self) -> ProseOutcome {
@@ -460,6 +465,9 @@ impl ProseState {
             }
             let written = doc::node_of(&tree, &id).map(|node| {
                 node.insert(doc::NodeKey::SpaceAfter, f64::from(NEW_SPACE_AFTER.get()))
+                    .and_then(|()| {
+                        node.insert(doc::NodeKey::IndentFirst, f64::from(NEW_FIRST_INDENT.get()))
+                    })
             });
             if let Some(Err(e)) = written {
                 return Self::err_write(e);
@@ -920,6 +928,38 @@ pub(crate) mod tests {
             "an undo never retracts the opening of the document"
         );
         assert_eq!(state.paragraph_style_of(&root).space_after, nine);
+    }
+
+    /// A new document indents the first line of each body paragraph by
+    /// 0.5 cm, a split carries the indent, and no undo retracts it
+    /// (`PROSE-UI-352`).
+    #[test]
+    fn a_new_document_indents_the_first_line_of_its_body() {
+        let mut state =
+            ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+        state.handle_command(ProseCommand::SeedNewDocument);
+        let half_cm = Some(super::NEW_FIRST_INDENT);
+        assert!(
+            (super::NEW_FIRST_INDENT.get() - 14.173_229).abs() < 1e-3,
+            "0.5 cm in points"
+        );
+        let root = state.root_blocks()[0];
+        assert_eq!(state.paragraph_style_of(&root).indent_first, half_cm);
+        state.handle_command(ProseCommand::InsertText {
+            block_id: root,
+            pos: Pos::<DocChar>::ZERO,
+            text: "hello world".to_owned(),
+        });
+        state.handle_command(ProseCommand::SplitBlock {
+            block_id: root,
+            pos: Pos::<DocChar>::new(5),
+        });
+        let second = state.root_blocks()[1];
+        assert_eq!(state.paragraph_style_of(&second).indent_first, half_cm);
+        for _ in 0..4 {
+            state.handle_command(ProseCommand::Undo);
+        }
+        assert_eq!(state.paragraph_style_of(&root).indent_first, half_cm);
     }
 
     /// The body font is written, read, resolved for each run, and one undo
