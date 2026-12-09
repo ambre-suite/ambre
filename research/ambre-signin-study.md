@@ -7,7 +7,7 @@ of section 6. It takes the tokens, the phone frame and the control strip of
 `research/mockups/launcher.html`.
 
 > A working note, and not a specification. The rows follow in
-> `specs/1-Foundations/ambre-spec-launcher.md`, `CHROME-561` to `CHROME-579`, as `unimplemented`
+> `specs/1-Foundations/ambre-spec-launcher.md`, `CHROME-541` to `CHROME-559`, as `unimplemented`
 > rows bound to the `The sign-in and passphrase screens follow their mockup` Story
 > (`ambre-roadmap.md` MVP). Where this note and the spec disagree, the spec wins.
 
@@ -50,7 +50,7 @@ Each state is one value of `?state=` in the mockup. `?prov=` picks the way in: `
 
 | `state` | When it shows | What it shows |
 |---|---|---|
-| `boot` | the way in and the kept session are not known yet | the mark and a spinner, no button (`CHROME-045`, `CHROME-579`) |
+| `boot` | the way in and the kept session are not known yet | the mark and a spinner, no button (`CHROME-045`, `CHROME-559`) |
 | `signin` | no session | the provider button, the creation line, the guarantee line |
 | `leaving` | the provider button was pressed | the button names the wait |
 | `returning` | the page booted on a provider return | Signing you in, while the worker exchanges the code |
@@ -91,16 +91,16 @@ syncs to other devices, and a download lands in a folder that a backup sweeps.
 
 | Point | Decision |
 |---|---|
-| field names | a visible label above each field (`CHROME-566`). A placeholder vanishes as the person types |
+| field names | a visible label above each field (`CHROME-546`). A placeholder vanishes as the person types |
 | the alert line | one line per face, `role=alert`, named by each field as its description (`CHROME-131`) |
-| focus after a refusal | the field the refusal names, emptied, or kept for the recovery words (`CHROME-575`) |
-| the Show control | a button with `aria-pressed`, named Show or Hide the passphrase (`CHROME-567`) |
-| Caps Lock | one line under the focused field (`CHROME-568`); it reads the key, never the text |
-| the wait | the button names it; one status line says why, read once (`CHROME-574`) |
-| the words | an ordered list, so a screen reader reads each number with its word (`CHROME-569`) |
+| focus after a refusal | the field the refusal names, emptied, or kept for the recovery words (`CHROME-555`) |
+| the Show control | a button with `aria-pressed`, named Show or Hide the passphrase (`CHROME-547`) |
+| Caps Lock | one line under the focused field (`CHROME-548`); it reads the key, never the text |
+| the wait | the button names it; one status line says why, read once (`CHROME-554`) |
+| the words | an ordered list, so a screen reader reads each number with its word (`CHROME-549`) |
 | the modal | focus trapped; Escape and the backdrop do not close it (`CHROME-137`) |
 | touch | each field and each button 44 px tall on a desktop, 48 px on a phone |
-| contrast | each text 4.5:1 in both themes; the hint takes the muted ink, never the faint one (`CHROME-572`) |
+| contrast | each text 4.5:1 in both themes; the hint takes the muted ink, never the faint one (`CHROME-552`) |
 | motion | the spinners stop under reduced motion |
 
 ## 6. DECISIONS
@@ -112,7 +112,7 @@ syncs to other devices, and a download lands in a folder that a backup sweeps.
 | D3 | One line on the panel states the guarantee: the server reads no document and never receives the passphrase | a person meets the promise of Ambre here first (`ZK-001`, `ZK-012`) |
 | D4 | The setup names its step: 1 of 2, then the recovery words | the words then come as a planned step, not a surprise |
 | D5 | A visible label and a Show control on each passphrase field | a long passphrase of four words is typed blind otherwise; the text stays in the field |
-| D6 | No strength meter as the person types; a hint, then the verdict of the worker | the estimator lives in the worker, and a meter would read the field at each keystroke (`CHROME-573`) |
+| D6 | No strength meter as the person types; a hint, then the verdict of the worker | the estimator lives in the worker, and a meter would read the field at each keystroke (`CHROME-553`) |
 | D7 | The unlock wait names itself and says why it is slow | the derivation takes up to 2 s on a phone by design; an unexplained wait reads as a fault |
 | D8 | Caps Lock is named under the focused field | the first cause of a wrong passphrase, and the line reads the key alone |
 | D9 | The recovery words are numbered, offered to no clipboard, download or print, and Done waits for a tick | the order is part of the secret; a copy outlives the screen; a single press closed the words unread |
