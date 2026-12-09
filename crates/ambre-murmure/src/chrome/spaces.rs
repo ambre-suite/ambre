@@ -48,7 +48,7 @@ struct MenuPlace {
 }
 
 /// The name a head shows: its own, or the words of a space with none.
-pub(super) fn head_name(head: &SpaceHead) -> String {
+pub fn head_name(head: &SpaceHead) -> String {
     head.name.as_ref().map_or_else(
         || ambre_commands::shown(&UNNAMED_SPACE).to_owned(),
         |name| name.as_str().to_owned(),

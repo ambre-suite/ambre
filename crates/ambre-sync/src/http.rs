@@ -1872,6 +1872,10 @@ pub(crate) struct DocumentListResponse {
 pub(crate) struct DocumentEntry {
     #[serde(with = "ambre_core::serde_id::text")]
     pub id: Id<Document>,
+    /// The owner of the document. A relay that predates the field answers
+    /// none, and the launcher then names no owner.
+    #[serde(default, with = "ambre_core::serde_id::text::option")]
+    pub owner_id: Option<Id<User>>,
     #[serde(with = "ambre_core::serde_enums::doc_type")]
     pub doc_type: ambre_core::DocType,
     #[serde(default)]

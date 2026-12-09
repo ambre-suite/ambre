@@ -56,13 +56,11 @@ impl Page {
         let kind = Value::String(kind.to_owned());
         self.browser
             .wait_for(
-                "the New document picker",
+                "the creation control of the kind",
                 &format!(
-                    "const o = [...document.querySelectorAll('.ambre-new-doc-option')] \
-                       .find(e => e.querySelector('.ambre-doc-icon-' + {kind})); \
+                    "const o = [...document.querySelectorAll('.ambre-home-create-btn, .ambre-home-kind')] \
+                       .find(e => e.dataset.kind === {kind}); \
                      if (o) {{ o.click(); return true; }} \
-                     const b = document.querySelector('.ambre-new-doc'); \
-                     if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
                      return false;"
                 ),
                 BOOT,
@@ -279,7 +277,7 @@ impl Page {
         self.browser
             .wait_for(
                 "the document list",
-                "return !!document.querySelector('.ambre-doc-list');",
+                "return !!document.querySelector('.ambre-home');",
                 STEP,
             )
             .await;

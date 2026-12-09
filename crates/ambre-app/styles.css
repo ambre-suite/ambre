@@ -6306,10 +6306,6 @@ body {
 
 /* Content blocks are centred in a readable column. The `<dialog>` is excluded:
    it lives in the browser top layer and must keep its native modal centring. */
-.ambre-landing-header,
-.ambre-doc-search,
-.ambre-doc-list,
-.ambre-doc-empty,
 .ambre-signin {
     width: 100%;
     max-width: 760px;
@@ -6319,274 +6315,1130 @@ body {
     padding-right: var(--space-8);
 }
 
-.ambre-landing-header {
+/* -- The home: research/mockups/launcher.html (ambre-spec-launcher.md). ---- */
+/* One tree for every width. The phone is the default; a wider window lays the
+   navigation out beside the list and only adds (`CHROME-031`). The hue of a
+   kind is the hue of its role in the mockup: the tokens of the regions of the
+   palette carry the same values, and no kind takes the accent (`CHROME-537`). */
+.ambre-home {
+    --kind-prose: var(--home-ambre-menu);
+    --kind-trame: var(--home-creation-bar);
+    --kind-toile: var(--home-avatar-menu);
+    --kind-murmure: var(--home-status-bar);
+    position: relative;
+    display: grid;
+    grid-template-rows: var(--header-h) minmax(0, 1fr) auto;
+    height: 100dvh;
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--font-body);
+    line-height: 1.45;
+}
+
+.ambre-home button {
+    font: inherit;
+    color: inherit;
+}
+
+.ambre-home-top {
+    position: relative;
+    z-index: 2;
     display: flex;
     align-items: center;
-    gap: var(--space-6);
-    padding-top: var(--space-20);
-    padding-bottom: var(--space-4);
-    margin-bottom: var(--space-8);
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
 }
 
-.ambre-landing-header .title {
-    font-size: var(--font-heading);
+.ambre-home-top .ambre-brand-name {
+    display: none;
+}
+
+.ambre-home-title {
+    display: none;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-weight: 700;
-    letter-spacing: 0.5px;
-    color: var(--accent);
+    font-size: var(--font-large);
 }
 
-/* Right-aligned identity + primary action, pushed away from the wordmark. */
-.ambre-landing-actions {
+.ambre-home-end {
     display: flex;
     align-items: center;
     gap: var(--space-6);
     margin-left: auto;
 }
 
-.ambre-new-doc {
-    padding: var(--space-4) var(--space-8);
-    border: 0;
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--bg);
-    font-size: var(--font-body);
-    cursor: pointer;
-}
-
-.ambre-new-doc:hover {
-    filter: brightness(1.1);
-}
-
-/* The secondary action beside New document: the same size, outlined instead
-   of filled, so the primary action stays the one that stands out. The padding
-   gives back the width of the border, so both buttons share one height. */
-.ambre-open-file {
-    padding: calc(var(--space-4) - 1px) calc(var(--space-8) - 1px);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--accent);
-    font-size: var(--font-body);
-    cursor: pointer;
-}
-
-.ambre-open-file:hover {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-/* New-document type picker (ambre-spec-launcher.md, CHROME-038): the trigger
-   anchors a dropdown menu listing one entry per creatable DocType. */
-.ambre-new-doc-picker {
-    position: relative;
-}
-
-.ambre-new-doc-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + var(--space-4));
-    z-index: 10;
-    min-width: 200px;
-    list-style: none;
-    margin: 0;
-    padding: var(--space-4);
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-    background: var(--surface);
-    box-shadow: var(--shadow-mid);
-}
-
-.ambre-new-doc-option {
-    display: flex;
+.ambre-home-search {
+    display: none;
     align-items: center;
-    gap: var(--space-6);
-    padding: var(--space-4) var(--space-6);
-    border-radius: var(--radius);
+    gap: var(--space-4);
+    height: 36px;
+    padding: 0 var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    color: var(--text-faint);
+}
+
+.ambre-home[data-searching="true"] .ambre-home-search {
+    display: flex;
+    flex: 1;
+}
+
+.ambre-home-search:focus-within {
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ambre-home-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    outline: none;
+}
+
+.ambre-home-search input::placeholder {
+    color: var(--text-dim);
+}
+
+.ambre-home-search input::-webkit-search-cancel-button {
+    appearance: none;
+}
+
+.ambre-home-search > .ambre-kbd {
+    display: none;
+}
+
+.ambre-home-search-clear,
+.ambre-home-search-back,
+.ambre-home-search-open,
+.ambre-home-more {
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-dim);
     cursor: pointer;
 }
 
-.ambre-new-doc-option:hover {
-    background: var(--surface-hover);
+.ambre-home-search-clear {
+    width: 20px;
+    height: 20px;
 }
 
-.ambre-new-doc-option-label {
-    font-size: var(--font-body);
+.ambre-home-search-back {
+    display: none;
+    width: 32px;
+    height: 32px;
+}
+
+.ambre-home-search-open {
+    display: none;
+    width: 44px;
+    height: 44px;
+}
+
+.ambre-home-search-clear:hover,
+.ambre-home-search-open:hover,
+.ambre-home-more:hover,
+.ambre-home-more[aria-expanded="true"] {
+    background: var(--surface-2);
     color: var(--text);
 }
 
-.ambre-doc-list {
-    /* Keep the horizontal centring + side padding from the shared block above;
-       only reset the vertical box (list defaults) here, never the shorthand. */
-    list-style: none;
-    margin-top: 0;
-    margin-bottom: 0;
-    padding-top: 0;
-    padding-bottom: 0;
+.ambre-home-offline .label {
+    display: inline;
 }
 
-.ambre-doc-item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-6);
-    padding: var(--space-6) var(--space-8);
-    border-radius: var(--radius);
-    border: 1px solid var(--border);
-    background: var(--surface);
-    margin-bottom: var(--space-4);
+.ambre-home-body {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
 }
 
-.ambre-doc-item:hover {
-    background: var(--surface-hover);
-}
-
-/* Type-icon tile: a coloured monogram badge (one per DocType). */
-.ambre-doc-icon {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius);
-    background: var(--surface-2);
-    color: var(--accent);
-    font-size: var(--font-small);
-    font-weight: 700;
-    letter-spacing: 0.5px;
-}
-
-.ambre-doc-icon-prose   { color: var(--info); }
-.ambre-doc-icon-trame   { color: var(--accent); }
-.ambre-doc-icon-toile   { color: var(--success); }
-.ambre-doc-icon-murmure { color: var(--warning); }
-
-.ambre-doc-main {
-    flex: 1 1 auto;
-    min-width: 0;
-    display: flex;
+/* The navigation: a column beside the list from the tablet up; the tab bar
+   of the bottom edge on a phone (`CHROME-511`, `CHROME-525`). */
+.ambre-home-side {
+    display: none;
     flex-direction: column;
-    gap: var(--space-1);
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-5) var(--space-4);
+    border-right: 1px solid var(--border);
+    background: var(--surface-2);
+}
+
+.ambre-home-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    width: 100%;
+    padding: var(--space-3) var(--space-5);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text);
+    font-size: var(--font-ui);
+    text-align: left;
+    text-decoration: none;
     cursor: pointer;
 }
 
-.ambre-doc-name {
-    font-size: var(--font-body);
+.ambre-home-nav:hover {
+    background: var(--surface);
+}
+
+.ambre-home-nav[aria-current="page"] {
+    background: var(--surface);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.ambre-home-nav > svg {
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+    color: var(--text-dim);
+}
+
+.ambre-home-nav-quiet {
+    color: var(--text-dim);
+}
+
+.ambre-home-count {
+    margin-left: auto;
+    font-size: var(--font-small);
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.ambre-home-side-head {
+    display: flex;
+    align-items: center;
+    margin: var(--space-7) var(--space-5) var(--space-3);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.ambre-home-side-head a {
+    margin-left: auto;
+    font-size: var(--font-small);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: none;
+    color: var(--text-dim);
+}
+
+.ambre-home-side-head a:hover {
+    color: var(--text);
+}
+
+.ambre-home-side-empty {
+    margin: 0;
+    padding: var(--space-1) var(--space-5) var(--space-3);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-home-space .murmure-space-mark {
+    width: 20px;
+    height: 20px;
+}
+
+/* A space with something new: the name in bold and one dot, never a count
+   and never a colour alone (`CHROME-541`, `CHROME-542`). */
+.ambre-home-unread {
+    font-weight: 650;
+}
+
+.ambre-home-udot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--text);
+}
+
+.ambre-home-grow {
+    flex: 1;
+}
+
+.ambre-home-main {
+    position: relative;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-2) var(--space-6) 90px;
+}
+
+.ambre-home-mhead {
+    display: none;
+    align-items: baseline;
+    gap: var(--space-5);
+    margin-bottom: var(--space-6);
+}
+
+.ambre-home-mhead h1 {
+    margin: 0;
+    font-size: var(--font-heading);
+    font-weight: 700;
+}
+
+.ambre-home-mcount {
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+/* The creation row: one control per kind, then the open of a file
+   (`CHROME-510`). A phone creates from its button over the tab bar. */
+.ambre-home-create {
+    display: none;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-bottom: var(--space-8);
+}
+
+.ambre-home-create-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    height: 44px;
+    padding: 0 var(--space-7) 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ambre-home-create-btn:hover {
+    background: var(--surface-2);
+    border-color: var(--border-strong);
+}
+
+.ambre-home-create-file,
+.ambre-home-busy {
+    color: var(--text-dim);
+}
+
+.ambre-home-create-file {
+    padding-left: var(--space-6);
+}
+
+.ambre-home-create-btn > svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.ambre-home-spin {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    animation: ambre-home-spin 0.8s linear infinite;
+}
+
+@keyframes ambre-home-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.ambre-home-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-5);
+    margin: var(--space-4) 0 var(--space-3);
+    padding: var(--space-4) var(--space-6);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--text-faint);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    font-size: var(--font-ui);
+}
+
+.ambre-home-notice > svg {
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+}
+
+/* The status line is read to a screen reader, and shown to no one. */
+.ambre-home-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
+    clip-path: inset(50%);
     white-space: nowrap;
 }
 
-.ambre-doc-name-untitled {
-    color: var(--text-dim);
-    font-style: italic;
+/* The list: one flat list, the heading on the first row of its band. */
+.ambre-home-cols {
+    display: none;
 }
 
-.ambre-doc-rename-input {
+.ambre-home-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ambre-home-band {
+    margin: var(--space-7) var(--space-2) var(--space-1);
+    font-size: var(--font-small);
+    font-weight: 600;
+    color: var(--text-dim);
+}
+
+/* A row: two lines on a phone, the name then the rest (`CHROME-527`). The
+   name is the link, stretched over the row; the More control sits above it.
+   An off-screen row skips its layout, and stays in the page (`CHROME-535`). */
+.ambre-home-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) 44px;
+    grid-template-areas: "tile name more" "tile line2 more";
+    column-gap: var(--space-5);
+    align-items: center;
+    min-height: 60px;
+    padding: var(--space-3) 0 var(--space-3) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+}
+
+.ambre-home-row:not(.ambre-home-hl) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 60px;
+}
+
+.ambre-home-row > .ambre-home-tile {
+    grid-area: tile;
+    width: 32px;
+    height: 32px;
+}
+
+.ambre-home-name,
+.ambre-home-rename-field {
+    grid-area: name;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+}
+
+.ambre-home-name::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-md);
+}
+
+.ambre-home-name:focus-visible {
+    outline: none;
+}
+
+.ambre-home-row:has(.ambre-home-name:focus-visible) {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: -2px;
+    border-radius: var(--radius-md);
+}
+
+.ambre-home-name mark {
+    padding: 0 1px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    color: inherit;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.ambre-home-untitled {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--text-dim);
+}
+
+.ambre-home-rename-field {
+    position: relative;
+    z-index: 1;
     padding: var(--space-1) var(--space-3);
     border: 1px solid var(--accent);
     border-radius: var(--radius);
     background: var(--bg);
-    color: var(--text);
-    font-size: var(--font-body);
-    max-width: 100%;
+    font: inherit;
 }
 
-.ambre-doc-meta {
+.ambre-home-line2 {
+    grid-area: line2;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-1) var(--space-4);
+    min-width: 0;
     font-size: var(--font-small);
     color: var(--text-dim);
 }
 
-.ambre-doc-shared {
-    padding: 1px var(--space-3);
-    border-radius: var(--radius-full);
-    background: var(--surface-2);
-    color: var(--text-dim);
-    font-size: var(--font-xs);
+.ambre-home-line2 > * + *::before {
+    content: "\00b7";
+    margin-right: var(--space-4);
 }
 
-.ambre-doc-actions {
-    flex: 0 0 auto;
-    display: flex;
-    gap: var(--space-2);
-    opacity: 0;
-    transition: opacity 0.12s ease;
-}
-
-.ambre-doc-item:hover .ambre-doc-actions,
-.ambre-doc-item:focus-within .ambre-doc-actions {
-    opacity: 1;
-}
-
-/* A touch screen has no hover: its actions always show (`CHROME-183`). */
-@media (hover: none) {
-    .ambre-doc-item .ambre-doc-actions {
-        opacity: 1;
-    }
-}
-
-.ambre-doc-action {
-    padding: var(--space-2) var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--text-dim);
-    font-size: var(--font-small);
-    cursor: pointer;
-}
-
-.ambre-doc-action:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-}
-
-.ambre-doc-action-danger:hover {
-    border-color: var(--error);
-    color: var(--error);
-}
-
-.ambre-doc-search {
-    margin-bottom: var(--space-4);
-}
-
-.ambre-doc-search-input {
-    width: 100%;
-    padding: var(--space-3) var(--space-4);
-    font-size: var(--font-body);
-    color: var(--text);
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-}
-
-/* The band headings: small and dim, so the cards stay the content. */
-.ambre-doc-group-heading {
-    margin-top: var(--space-6);
-    margin-bottom: var(--space-2);
-    font-size: var(--font-small);
-    font-weight: 600;
-    color: var(--text-dim);
-    text-transform: uppercase;
-}
-
-/* The status line of the list: hidden while it has nothing to say. */
-.ambre-doc-empty:empty {
+.ambre-home-line2 > :empty {
     display: none;
 }
 
-.ambre-doc-empty {
-    padding-top: var(--space-6);
-    padding-bottom: var(--space-6);
-    color: var(--text-dim);
-    font-style: italic;
+.ambre-home-edited {
+    order: -1;
 }
 
-.ambre-landing-user {
-    margin-left: auto;
-    margin-right: var(--space-6);
-    font-size: var(--font-body);
+.ambre-home-kindlabel {
+    order: -2;
+}
+
+.ambre-home-kindlabel,
+.ambre-home-phone,
+.ambre-home-rowmenu .ambre-home-sheet-head {
+    display: none;
+}
+
+.ambre-home-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ambre-home-meta > svg,
+.ambre-home-alone {
+    display: none;
+}
+
+.ambre-home-alone {
     color: var(--text-dim);
+}
+
+.ambre-home-role {
+    padding: 1px var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-full);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-home-more {
+    grid-area: more;
+    position: relative;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+}
+
+.ambre-home-more > svg,
+.ambre-home-search-open > svg,
+.ambre-home-search-back > svg {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+}
+
+/* The menu of a row: a sheet on the bottom edge of a phone, a popover under
+   the More control from the tablet up (`CHROME-516`, `CHROME-032`). */
+.ambre-home-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--scrim-soft);
+}
+
+.ambre-home-rowmenu,
+.ambre-home-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--surface);
+    box-shadow: var(--shadow-high);
+    font-size: var(--font-body);
+}
+
+.ambre-home-rowmenu .ambre-menu-item {
+    min-height: 52px;
+}
+
+.ambre-home-rowmenu .ambre-menu-item:disabled {
+    color: var(--text-faint);
+    cursor: default;
+    background: transparent;
+}
+
+.ambre-home-delete {
+    color: var(--error);
+}
+
+.ambre-home-open-tab {
+    display: none;
+}
+
+.ambre-home-menu-note {
+    max-width: 250px;
+    margin: 0;
+    padding: var(--space-2) var(--space-5) var(--space-3);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+    white-space: normal;
+}
+
+.ambre-home-sheet-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-6) var(--space-4);
+}
+
+.ambre-home-sheet-head b {
+    flex: 1;
+    font-size: var(--font-subheading);
+}
+
+.ambre-home-sheet-head button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-dim);
+}
+
+.ambre-home-sheet-kind,
+.ambre-home-sheet-file {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    width: 100%;
+    min-height: 52px;
+    padding: var(--space-4) var(--space-5);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    text-align: left;
+}
+
+.ambre-home-sheet-kind small {
+    display: block;
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-home-sheet-kind .ambre-home-tile {
+    width: 36px;
+    height: 36px;
+}
+
+.ambre-home-sheet hr {
+    margin: var(--space-2) var(--space-3);
+    border: 0;
+    border-top: 1px solid var(--border);
+}
+
+/* The tile of a kind: its monogram on a tint of its hue (`CHROME-537`). */
+.ambre-home-tile {
+    --kind: var(--text-dim);
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid color-mix(in srgb, var(--kind) 30%, var(--surface));
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--kind) 14%, var(--surface));
+    color: var(--kind);
+    font-size: var(--font-xs);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.ambre-home-tile[data-kind="prose"] {
+    --kind: var(--kind-prose);
+}
+
+.ambre-home-tile[data-kind="trame"] {
+    --kind: var(--kind-trame);
+}
+
+.ambre-home-tile[data-kind="toile"] {
+    --kind: var(--kind-toile);
+}
+
+.ambre-home-tile[data-kind="murmure"] {
+    --kind: var(--kind-murmure);
+}
+
+/* Until the first listing, placeholder rows keep the layout still
+   (`CHROME-520`). They do not pulse under reduced motion. */
+.ambre-home-skel {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: center;
+    height: 60px;
+    padding: 0 var(--space-2);
+}
+
+.ambre-home-skel i {
+    display: block;
+    height: 10px;
+    border-radius: var(--radius);
+    background: var(--border);
+    animation: ambre-home-pulse 1.4s ease-in-out infinite;
+}
+
+.ambre-home-skel i.t {
+    height: 32px;
+}
+
+.ambre-home-skel i:nth-child(n + 3) {
+    display: none;
+}
+
+@keyframes ambre-home-pulse {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ambre-home-skel i,
+    .ambre-home-spin {
+        animation: none;
+    }
+}
+
+.ambre-home-nores {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-5);
+    max-width: 460px;
+    margin: var(--space-24) auto;
+    text-align: center;
+}
+
+.ambre-home-nores h2 {
+    margin: 0;
+    font-size: var(--font-large);
+}
+
+.ambre-home-nores p {
+    margin: 0;
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+.ambre-home-nores > svg {
+    width: 28px;
+    height: 28px;
+    color: var(--text-faint);
+}
+
+.ambre-home-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-6);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* The first launch (`CHROME-519`). */
+.ambre-home-welcome {
+    display: grid;
+    gap: var(--space-7);
+    max-width: 720px;
+    margin: var(--space-5) auto 0;
+}
+
+.ambre-home-welcome h1 {
+    margin: 0;
+    font-size: var(--font-heading);
+}
+
+.ambre-home-lede {
+    margin: calc(-1 * var(--space-5)) 0 0;
+    color: var(--text-dim);
+}
+
+.ambre-home-kinds {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+}
+
+.ambre-home-kind {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-6);
+    row-gap: var(--space-4);
+    padding: var(--space-6);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ambre-home-kind:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+}
+
+.ambre-home-kind .ambre-home-tile {
+    grid-row: span 2;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-md);
+    font-size: var(--font-subheading);
+}
+
+.ambre-home-kind b {
+    font-size: var(--font-subheading);
+}
+
+.ambre-home-kind span {
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+.ambre-home-alt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-10);
+    font-size: var(--font-ui);
+}
+
+.ambre-home-alt > * {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+    cursor: pointer;
+}
+
+.ambre-home-zk {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-5);
+    margin: 0;
+    padding-top: var(--space-7);
+    border-top: 1px solid var(--border);
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+.ambre-home-zk > svg {
+    flex: none;
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.ambre-home-spaces .ambre-home-nav {
+    min-height: 52px;
+    font-size: var(--font-body);
+}
+
+.ambre-home-spaces .murmure-space-mark {
+    width: 32px;
+    height: 32px;
+}
+
+.ambre-home-fab {
+    position: absolute;
+    right: var(--space-8);
+    bottom: 74px;
+    z-index: 6;
+    display: none;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-mid);
+    cursor: pointer;
+}
+
+.ambre-home-fab > svg {
+    width: 24px;
+    height: 24px;
+}
+
+.ambre-home-tabbar {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    height: 60px;
+    padding-bottom: var(--space-2);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.ambre-home-tabbar button {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: var(--space-1);
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.ambre-home-tabbar button > svg {
+    width: var(--icon-xl);
+    height: var(--icon-xl);
+}
+
+.ambre-home-tabbar button[aria-current="page"] {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* A phone: the title of the place, a search icon, the button over the tab
+   bar and the tab bar itself (`CHROME-525`, `CHROME-526`). */
+@media (max-width: 599px) {
+    .ambre-home-title {
+        display: block;
+    }
+
+    .ambre-home-search-open,
+    .ambre-home[data-searching="true"] .ambre-home-search-back,
+    .ambre-home-fab,
+    .ambre-home-tabbar {
+        display: grid;
+    }
+
+    .ambre-home-rowmenu .ambre-home-sheet-head {
+        display: flex;
+    }
+
+    .ambre-home-phone,
+    .ambre-home-kindlabel {
+        display: inline;
+    }
+}
+
+/* From the tablet up: the navigation beside the list, the search in the
+   header, one row of 44 px per document (`CHROME-506`, `CHROME-511`). */
+@media (min-width: 600px) {
+    .ambre-home-top {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr) auto;
+        gap: var(--space-5);
+        padding: 0 var(--space-5) 0 var(--space-4);
+    }
+
+    .ambre-home-top .ambre-brand-name {
+        display: inline;
+    }
+
+    .ambre-home-search {
+        display: flex;
+        justify-self: center;
+        width: 440px;
+        max-width: 100%;
+        height: 32px;
+    }
+
+    .ambre-home-search > .ambre-kbd,
+    .ambre-home-meta > svg {
+        display: inline-block;
+    }
+
+    .ambre-home-alone {
+        display: inline;
+    }
+
+    .ambre-home-body {
+        grid-template-columns: 232px minmax(0, 1fr);
+    }
+
+    .ambre-home-side,
+    .ambre-home-create,
+    .ambre-home-mhead {
+        display: flex;
+    }
+
+    .ambre-home-main {
+        padding: var(--space-8) var(--space-13) var(--space-14);
+    }
+
+    .ambre-home-cols,
+    .ambre-home-row {
+        grid-template-columns: 28px minmax(0, 1fr) 170px 96px 32px;
+        grid-template-areas: "tile name sharing edited more";
+        column-gap: var(--space-6);
+    }
+
+    .ambre-home-cols {
+        display: grid;
+        padding: 0 var(--space-4) var(--space-3);
+        border-bottom: 1px solid var(--border);
+        font-size: var(--font-xs);
+        font-weight: 600;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--text-dim);
+    }
+
+    .ambre-home-band {
+        margin: var(--space-8) var(--space-4) var(--space-2);
+    }
+
+    .ambre-home-row {
+        min-height: 0;
+        height: 44px;
+        padding: 0 var(--space-4);
+        border-bottom: 0;
+        border-radius: var(--radius-md);
+        contain-intrinsic-size: auto 44px;
+    }
+
+    .ambre-home-row:hover,
+    .ambre-home-hl {
+        background: var(--surface-2);
+    }
+
+    .ambre-home-row > .ambre-home-tile {
+        width: 28px;
+        height: 28px;
+    }
+
+    .ambre-home-line2 {
+        display: contents;
+        font-size: var(--font-ui);
+    }
+
+    .ambre-home-line2 > * + *::before {
+        content: none;
+    }
+
+    .ambre-home-sharing {
+        grid-area: sharing;
+    }
+
+    .ambre-home-edited {
+        grid-area: edited;
+    }
+
+    .ambre-home-more {
+        width: 32px;
+        height: 32px;
+    }
+
+    .ambre-home-more > svg {
+        width: var(--icon);
+        height: var(--icon);
+    }
+
+    .ambre-home-scrim {
+        background: transparent;
+    }
+
+    .ambre-home-rowmenu {
+        position: absolute;
+        top: calc(100% - var(--space-2));
+        right: var(--space-2);
+        left: auto;
+        bottom: auto;
+        min-width: 240px;
+        padding: var(--space-3);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-mid);
+        font-size: var(--font-ui);
+    }
+
+    .ambre-home-rowmenu .ambre-menu-item {
+        min-height: 0;
+    }
+
+    .ambre-home-open-tab {
+        display: flex;
+    }
+
+    .ambre-home-skel {
+        grid-template-columns: 28px minmax(0, 1fr) 120px 110px;
+        height: 44px;
+        padding: 0 var(--space-4);
+    }
+
+    .ambre-home-skel i.t {
+        height: 28px;
+    }
+
+    .ambre-home-skel i:nth-child(n + 3) {
+        display: block;
+    }
+
+    .ambre-home-welcome {
+        gap: var(--space-10);
+        margin-top: var(--space-13);
+    }
+
+    .ambre-home-kinds {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-6);
+    }
+
+    .ambre-home-kind {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        padding: var(--space-8);
+    }
+
+    .ambre-home-kind .ambre-home-tile {
+        grid-row: auto;
+    }
 }
 
 /* A quiet action beside the identity it ends. */

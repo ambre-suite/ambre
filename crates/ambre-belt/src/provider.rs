@@ -581,9 +581,9 @@ mod tests {
             .await;
         assert_eq!(copy, json!("copied"));
 
-        crate::account::follow(&page, ".ambre-sign-out").await;
+        crate::account::sign_out_from_home(&page).await;
         let signed_out = "return !!document.querySelector('.ambre-signin') \
-             && !document.querySelector('.ambre-landing-user');";
+             && !document.querySelector('.ambre-home');";
         page.browser
             .wait_for("the sign-in screen", signed_out, crate::page::BOOT)
             .await;
