@@ -1823,13 +1823,29 @@ mod tests {
             },
             PresentMode::Editing,
         );
-        // The selection box is stroked at the preview bounds, not the committed rect.
+        // The outline wraps the preview bounds, not the committed rect: it
+        // sits the outline gap outside them, and the corner squares sit on
+        // their corners.
         let expected = world_rect_to_screen(preview_bounds, &cam);
-        let has_box = surface
+        let reach = f64::from(OUTLINE_GAP.get()) + f64::from(OUTLINE_WIDTH.get());
+        let outline = surface
             .ops()
             .iter()
-            .any(|o| matches!(o, DrawOp::StrokeRect { rect, .. } if *rect == expected));
-        assert!(has_box, "selection box must follow the live preview bounds");
+            .find_map(|o| match o {
+                DrawOp::StrokePath { bounds, .. } => Some(*bounds),
+                _ => None,
+            })
+            .expect("the outline");
+        assert!(
+            outline.contains_rect(expected)
+                && expected.inflate(reach, reach).contains_rect(outline),
+            "the outline must follow the live preview bounds: {outline:?}"
+        );
+        let se = Point::new(expected.x1, expected.y1);
+        let has_corner = surface.ops().iter().any(
+            |o| matches!(o, DrawOp::StrokeRect { rect, .. } if (rect.center() - se).hypot() < 1e-6),
+        );
+        assert!(has_corner, "a corner square must sit on the preview corner");
     }
 
     /// A selected arrow is traced and gets exactly two handles, one per end, and

@@ -2071,9 +2071,11 @@ fn a_restyle_over_a_selection_is_one_undo_item() {
     let a = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
     let b = create_rect(&mut st, Point::new(20.0, 0.0), Size::new(10.0, 10.0));
     let before = (st.style_of(&a), st.style_of(&b));
+    // Built on the birth style of a rectangle: a restyle keeps the corner,
+    // which no surface shows.
     let style = ElementStyle {
         fill: Some(Rgba::from_bits(0x1122_33ff)),
-        ..ElementStyle::default()
+        ..ElementStyle::for_kind(ElementKind::Shape(ShapeKind::Rect))
     };
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![a.clone(), b.clone()],

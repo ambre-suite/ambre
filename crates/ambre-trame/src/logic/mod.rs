@@ -164,6 +164,10 @@ pub struct TrameState {
     /// persisted per-sheet style containers (the CRDT source of truth); reseeded
     /// on import. Bold/italic stay in their own sets above.
     styles: HashMap<CellPos, CellStyle>,
+    /// The style of a cell that stores none: the default of this build, with
+    /// the vertical alignment the workbook keeps (`TRAME-328`). Reseeded with
+    /// [`Self::styles`].
+    style_base: CellStyle,
     /// The whole workbook CRDT: multi-sheet schema (`trame-schema`). Cells are
     /// keyed by
     /// stable `(row_lid, col_lid)` pairs -- see [`crate::model`].
@@ -489,6 +493,7 @@ impl TrameState {
             bold: HashSet::default(),
             italic: HashSet::default(),
             styles: HashMap::default(),
+            style_base: CellStyle::default(),
             doc,
             index: SheetIndex::default(),
             last_exported_vv: VersionVector::default(),

@@ -553,6 +553,16 @@ pub(super) fn board_of_every_key() -> ToileState {
         ids: vec![rect.clone()],
         style: ElementStyle::default(),
     });
+    // A rectangle is born with rounded corners (`TOILE-UI-439`), and a
+    // restyle keeps them. The board stores the square default it held when
+    // this reading was frozen, so the bytes of every version stay the same.
+    if let Some(em) = st.element_map(&rect) {
+        let _ = em.insert(
+            super::names::ElementKey::Style,
+            LoroValue::Binary(ElementStyle::default().to_bytes().into()),
+        );
+        st.doc.commit();
+    }
     st.handle_command(ToileCommand::SetLink {
         id: rect.clone(),
         link: Some(LinkTarget::Url("https://example.invalid".into())),

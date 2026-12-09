@@ -139,7 +139,11 @@ impl TrameState {
     /// the `Date` format, and a cell with a format of its own keeps it. The
     /// caller commits.
     pub(super) fn format_typed_date(&mut self, at: CellPos) {
-        let mut style = self.styles.get(&at).cloned().unwrap_or_default();
+        let mut style = self
+            .styles
+            .get(&at)
+            .cloned()
+            .unwrap_or_else(|| self.style_base.clone());
         if style.format != CellFormat::General {
             return;
         }

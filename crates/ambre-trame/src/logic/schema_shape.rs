@@ -425,6 +425,13 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale::parse("fr").expect("a well-formed tag"),
     });
+    // No command writes the defaults: the step to version 9 does
+    // (`TRAME-328`). The scenario writes the middle as the step writes it.
+    let _ = state
+        .doc
+        .get_map(super::schema::Root::Defaults.as_str())
+        .insert(super::schema::DefaultsKey::VAlign.as_str(), 1_i64);
+    state.doc.commit();
     // A block delete hides its two rows under one register (`TRAME-302`).
     state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(7),
@@ -622,6 +629,21 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 7_i64);
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
+                .expect("a cell");
+            doc.commit();
+            doc
+        }
+        // Version 8: a workbook with one cell and no defaults map. The step
+        // to 9 writes the middle alignment its cells drew (`TRAME-328`).
+        8 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 8_i64);
             doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
                 .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
                 .expect("a cell");

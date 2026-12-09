@@ -939,9 +939,16 @@ fn a_cell_written_to_pdf_reads_back_as_its_characters() {
     ];
     let mut font_cx = ambre_draw::testing::shipped_font_context();
     let mut cache = TextCache::new();
+    // The rows take the grid's own height. The 20 px rows of the shared
+    // layout set the lines of the body size too close. A text reader then
+    // joins them into one line.
+    let grid = GridLayout {
+        row_height: crate::ROW_HEIGHT,
+        ..layout()
+    };
     draw_cells_on(
         &mut recorder,
-        &layout(),
+        &grid,
         Theme::Light.palette(),
         TextPen {
             font_cx: &mut font_cx,

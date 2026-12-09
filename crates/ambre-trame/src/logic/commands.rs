@@ -583,7 +583,11 @@ impl TrameState {
                 .get(&at)
                 .map(|&end| CellRect::spanning(at, end).extent());
             let is_covered = self.covered.contains(&at);
-            let style = self.styles.get(&at).cloned().unwrap_or_default();
+            let style = self
+                .styles
+                .get(&at)
+                .cloned()
+                .unwrap_or_else(|| self.style_base.clone());
             let text = if is_covered {
                 String::new()
             } else {

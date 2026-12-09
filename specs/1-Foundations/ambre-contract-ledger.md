@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5840 rows: 5391 shipped, of which 19 loose. 449 unbuilt.**
+**5841 rows: 5392 shipped, of which 19 loose. 449 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2119 | 618 | 1020 | 922 | 693 | 5372 |
+| `verified` | 2119 | 619 | 1020 | 922 | 693 | 5373 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 16 |  |  |  |  | 16 |
 | `unimplemented` | 197 | 42 | 20 | 20 | 170 | 449 |
@@ -85,7 +85,7 @@
 | `ambre-spec-user-settings.md` | 63 | 63 | 63 |  |  |
 | `ambre-spec-zero-knowledge.md` | 61 | 59 | 58 | 1 | 2 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
-| `ambre-spec-trame-schema.md` | 19 | 19 | 19 |  |  |
+| `ambre-spec-trame-schema.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |
 | `ambre-spec-trame-cell-editing.md` | 47 | 35 | 35 |  | 12 |
 | `ambre-spec-trame-cell-merges.md` | 45 | 45 | 45 |  |  |
@@ -359,7 +359,7 @@
 | `ambre-spec-trame-pdf-export.md` | TRAME-IO-021..023,031,072..079,083..087,099..100 |
 | `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197 |
 | `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308 |
-| `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325 |
+| `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328 |
 | `ambre-spec-trame-selection.md` | TRAME-UI-019,030..035,129..132,182,210,212..213 |
 | `ambre-spec-trame-shared-filter.md` | TRAME-256..257; TRAME-FEAT-002..009,014..016,025..027,029..046; TRAME-UI-008,154,173 |
 | `ambre-spec-trame-sheets.md` | TRAME-022,070..079,159..165,232,234..236,241; TRAME-UI-207 |

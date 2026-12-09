@@ -393,7 +393,11 @@ impl TrameState {
         let cell = ClipboardCell {
             bold: Weight::from_bool(self.bold.contains(&from)),
             italic: Slant::from_bool(self.italic.contains(&from)),
-            style: self.styles.get(&from).cloned().unwrap_or_default(),
+            style: self
+                .styles
+                .get(&from)
+                .cloned()
+                .unwrap_or_else(|| self.style_base.clone()),
             ..Default::default()
         };
         self.apply_pasted_style(to, &cell);

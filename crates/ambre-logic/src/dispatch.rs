@@ -2540,10 +2540,36 @@ mod tests {
             Some(DocState::Toile(toile)) => toile.debug_viewport().grid_unit.get(),
             other => panic!("expected an open Toile doc, got {other:?}"),
         };
-        let (mut state, _ui, sync) = harness();
+        // The created board leaves memory once its first state is stored
+        // (the message bus spec): the unit is read from that state, reopened.
+        let (mut state, _ui, sync, store) = harness_with_store();
         let created = create(&mut state, &sync, DocType::Toile);
         state.grant_identity(created);
-        assert_eq!(unit(&state, created), 20.0);
+        let mut snapshot = None;
+        let mut deltas = Vec::new();
+        for (document_id, write) in store.try_iter() {
+            if document_id != created {
+                continue;
+            }
+            match write {
+                PersistWrite::Snapshot(bytes) => {
+                    snapshot = Some(bytes);
+                    deltas.clear();
+                }
+                PersistWrite::Delta(bytes) => deltas.push(bytes),
+                _ => {}
+            }
+        }
+        let (mut reopened, _ui, _sync) = harness();
+        reopened.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: created,
+            doc_type: DocType::Toile,
+            snapshot,
+            deltas,
+            sessions: Vec::new(),
+        });
+        reopened.grant_identity(created);
+        assert_eq!(unit(&reopened, created), 20.0);
         let opened = Id::<Document>::mint();
         state.handle_logic_command(LogicCommand::OpenDocument {
             document_id: opened,

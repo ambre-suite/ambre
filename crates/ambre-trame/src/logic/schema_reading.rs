@@ -297,7 +297,11 @@ fn reading(reader: &TrameState, stored: &Stored) -> Option<String> {
                 .remove(&Id::<Sheet>::from_text(key.to_owned()))?;
             Some(format!("sheet {:?} hidden", name.as_str()))
         }
-        Root::Meta => None,
+        Root::Defaults if key == super::schema::DefaultsKey::VAlign.as_str() => Some(format!(
+            "a cell with no stored alignment aligned {:?}",
+            reader.style_base.v_align
+        )),
+        Root::Meta | Root::Defaults => None,
     }
 }
 

@@ -274,7 +274,9 @@ impl FixtureGen for ToileFixture {
     fn generator_version(&self) -> Version<Generator> {
         // 2: a colour is stored `0xRRGGBBAA`. An artifact frozen before
         // stores `0xAARRGGBB`, and no migration rewrites it.
-        Version::<Generator>::new(2)
+        // 3: a rectangle is born with rounded corners (`TOILE-UI-439`). An
+        // artifact frozen before stores square ones, which it keeps.
+        Version::<Generator>::new(3)
     }
 
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {
