@@ -279,7 +279,10 @@ impl FixtureGen for ToileFixture {
         // 4: a rectangle, an ellipse and a triangle are born with an empty
         // label (`TOILE-309`). An artifact frozen before gains one through the
         // step to schema version 3.
-        Version::<Generator>::new(4)
+        //
+        // 5: a rectangle, an ellipse and a triangle are born with an automatic
+        // font size, so a label draws at the mockup's size (`TOILE-312`).
+        Version::<Generator>::new(5)
     }
 
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {

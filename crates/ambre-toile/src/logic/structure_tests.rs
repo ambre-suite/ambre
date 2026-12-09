@@ -192,6 +192,10 @@ fn each_kind_is_born_with_its_own_style() {
         st.style_of(&shape),
         ElementStyle {
             corner: crate::message::SHAPE_CORNER,
+            font: crate::message::FontSpec {
+                size: crate::message::FontSizeChoice::AUTO,
+                ..Default::default()
+            },
             ..ElementStyle::default()
         }
     );

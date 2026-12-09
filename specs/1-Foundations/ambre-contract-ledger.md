@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5893 rows: 5416 shipped, of which 19 loose. 477 unbuilt.**
+**5895 rows: 5418 shipped, of which 19 loose. 477 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2120 | 629 | 1023 | 932 | 693 | 5397 |
+| `verified` | 2120 | 629 | 1025 | 932 | 693 | 5399 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 16 |  |  |  |  | 16 |
 | `unimplemented` | 224 | 42 | 20 | 21 | 170 | 477 |
@@ -117,7 +117,7 @@
 | `ambre-spec-toile-clipboard.md` | 19 | 18 | 18 |  | 1 |
 | `ambre-spec-toile-comments.md` | 33 | 33 | 33 |  |  |
 | `ambre-spec-toile-connectors.md` | 52 | 51 | 51 |  | 1 |
-| `ambre-spec-toile-elements.md` | 41 | 41 | 41 |  |  |
+| `ambre-spec-toile-elements.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-toile-embeds.md` | 54 | 54 | 54 |  |  |
 | `ambre-spec-toile-engine.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-toile-find.md` | 15 | 15 | 15 |  |  |
@@ -313,7 +313,7 @@
 | `ambre-spec-toile-clipboard.md` | TOILE-013,067..071,130..140,260,281 |
 | `ambre-spec-toile-comments.md` | TOILE-024..026,205; TOILE-FEAT-011..017,068..074,096..097,105,107; TOILE-UI-022..024,082,306..310,411..412 |
 | `ambre-spec-toile-connectors.md` | TOILE-006..007,042..047,164..176,232..233,238,263,282..285; TOILE-UI-211..215,344..348,350..354,359,363,371..374,400,433 |
-| `ambre-spec-toile-elements.md` | TOILE-012,022,031..037,186..204,234..235,239,242..243,271,274,277..280,309..310 |
+| `ambre-spec-toile-elements.md` | TOILE-012,022,031..037,186..204,234..235,239,242..243,271,274,277..280,309..312 |
 | `ambre-spec-toile-embeds.md` | TOILE-021,083..088,224..226,267,299..305; TOILE-UI-015..017,090..098,320..341,413..414 |
 | `ambre-spec-toile-engine.md` | TOILE-001..002,004..005,017,023,089..093,206..215,217..223,236,240,244..245,265,270,286,289,293; TOILE-UI-099..101,312..314 |
 | `ambre-spec-toile-find.md` | TOILE-079..080,082,142..145; TOILE-UI-111..118 |

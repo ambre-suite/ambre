@@ -149,11 +149,11 @@ pub struct InlineEditor {
 same two helpers, so the text does not change style at the seam:
 
 * the ink is the explicit text colour when the element carries one. Otherwise it is a fixed readable
-  ink for a note or a shape, whose fill is the card and not the text. For a text element it is the
-  theme colour;
+  ink for a note, whose fill is the card and not the text. A shape takes the ink of its fill
+  (`TOILE-311`). For a text element it is the theme colour;
 * the size is the element's own when the style names one. For a note, an automatic size tracks the
-  card, clamped at both ends. A text element or a shape has no card to track, so its automatic size
-  is the default 12 points;
+  card, clamped at both ends. A text element has no card, so its automatic size is the default 12
+  points. A shape's is 14 pixels (`TOILE-312`);
 * a shape's label is centred across its box. Both passes drop it to the middle of the box by the
   height of its lines, so it stays where it was under edit (`TOILE-UI-443`).
 

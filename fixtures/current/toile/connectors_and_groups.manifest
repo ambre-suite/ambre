@@ -1,11 +1,11 @@
 {
   "generator": "toile/connectors_and_groups",
-  "generator_version": 4,
+  "generator_version": 5,
   "seed": 1669982087086082,
   "doc_type": "Toile",
   "ambre_version": 1,
   "schema_version": 3,
-  "digest": "662d4eba9f9b7911d87226f56ed86ba9245979e66e3e443391353480712d8443",
+  "digest": "727fb08455ea0c17dfa1d2b3d75b4b5f352e638ad9bb8359fa1500324d015f37",
   "shape": {
     "peers": 1,
     "body": {

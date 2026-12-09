@@ -25,6 +25,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-274` | `INV` | Each stored coordinate and size MUST be read, and written, held on its own inside the world bound, and one that is not finite MUST read as zero, as a rotation that is not finite does. | this spec section 3; `TOILE-186` | `ambre_toile::logic::state::caches::peer_geometry_tests::a_peer_nan_coordinate_panics_no_index` -- a NaN, an infinity and a huge size on one element of eight, through a delta and a reopen: no panic, each box finite, eight leaves indexed, and a move after it; `::a_drag_past_the_world_bound_holds_at_the_bound` -- a drag past the bound stores the bound, the stored corner equals the corner read, and a nudge back loses nothing | none | verified |
 | `TOILE-309` | `INV` | A rectangle, an ellipse and a triangle MUST each carry a text label, empty from its birth; a line and a path MUST carry none. | this spec section 3; `ambre-spec-toile-schema.md section 3` | `ambre_toile::logic::convergence_tests::two_authors_typing_a_shape_label_both_keep_their_words` -- each of the three is born with an empty label, and a path carries none and refuses a body write; `ambre_toile::logic::convergence_tests::set_text_rejects_a_non_text_element` -- a line refuses it; `ambre_toile::logic::schema::tests::two_peers_migrating_a_version_2_board_keep_both_label_edits` -- a board of version 2 opens with a label on its rectangle and none on its line | none | verified |
 | `TOILE-310` | `OBS` | The board MUST draw the label of a shape centred in its box, across and down, wrapped at its width. | this spec section 3; `TOILE-309` | `ambre_toile::ui::view::view_tests::a_label_under_edit_stays_centred_in_its_shape` -- the committed run starts right of the left edge and sits halfway down the box | none | verified |
+| `TOILE-311` | `OBS` | A label with no ink of its own MUST draw in the ink the mockup draws on its fill. A fill off the panel MUST take a dark shade of its hue that reads at 4.5 to 1, or the note's ink. | this spec section 3; `TOILE-310`; `PROFILE-010` | `ambre_toile::ui::view::view_tests::a_label_draws_in_the_ink_and_size_of_the_mockup` -- the apricot fill paints `#5b3412` and the editor pins it, a coral fill takes a dark red that reads at 4.5 to 1, and a dark fill the light ink | none | verified |
+| `TOILE-312` | `OBS` | A label of automatic size MUST draw at 14 pixels at zoom 1, and a shape MUST be born with an automatic size. | this spec section 3; `TOILE-310` | `ambre_toile::ui::view::view_tests::a_label_draws_in_the_ink_and_size_of_the_mockup` -- the drawn size and the size under edit; `ambre_toile::logic::structure_tests::each_kind_is_born_with_its_own_style` -- the rectangle is born with an automatic size | none | verified |
 | `TOILE-187` | `CONC` | Two peers that applied different operations to one board MUST hold the same elements, the same box per element and the same paint order. | this spec section 2 | proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge` draws two operation sequences and compares the elements, the boxes and the paint order | none | verified |
 
 ### 1.2 Place an element on the board
@@ -98,7 +100,7 @@ status values are normative in `ambre-spec-template.md`.
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 41 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 43 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.
@@ -179,8 +181,12 @@ geometry is tested on the UI thread (`features/ambre-spec-toile-selection.md`).
 
 **A shape's label.** A rectangle, an ellipse and a triangle carry a label, a body like a note's
 (`TOILE-309`). The board draws it centred across and down the box, wrapped at its width
-(`TOILE-310`). Its ink contrasts with the fill, as a note's ink does with its card. Its size is the
-element's own, or the default 12 points. A line and a path have no area to hold one.
+(`TOILE-310`).
+
+On a fill of the panel, a label's ink is the one the mockup draws there. On any other fill,
+the ink is a dark shade of the fill's hue, held to 4.5 to 1 (`TOILE-311`). A label's size is the
+element's own, or 14 pixels when automatic (`TOILE-312`). A line and a path have no area to hold
+one.
 
 **A stored box is read, never trusted.** A peer can store any number in a coordinate, a size or a
 rotation. The R-tree panics on a NaN corner, and a NaN box never settles a group fixpoint. So the

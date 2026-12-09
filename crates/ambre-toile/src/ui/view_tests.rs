@@ -1808,6 +1808,61 @@ fn a_label_under_edit_stays_centred_in_its_shape() {
     }
 }
 
+/// `TOILE-311`, `TOILE-312`: a label draws in the mockup's ink for its fill.
+/// An automatic size draws at 14 pixels, and the editor keeps both. A fill
+/// off the panel takes a dark shade of its hue, and a dark fill the light
+/// ink.
+#[test]
+fn a_label_draws_in_the_ink_and_size_of_the_mockup() {
+    use crate::ui::walk::{TextHost, resolved_text_ink, sticky_or_style_font_size};
+    let apricot = Rgba::from_bits(0xFBE7_D2FF);
+    let mut rect = labelled("r", A, "Discovery");
+    rect.style = ElementStyle {
+        fill: Some(apricot),
+        ..ElementStyle::for_kind(ElementKind::Shape(ShapeKind::Rect))
+    };
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(rect.clone())]);
+    let inks: Vec<[u8; 4]> = rig
+        .paint()
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            ambre_draw::testing::DrawOp::Glyphs { color, .. } => {
+                color.map(|c| c.to_rgba8().to_u8_array())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(inks, vec![[0x5B, 0x34, 0x12, 0xFF]], "the mockup's ink");
+    let size = sticky_or_style_font_size(TextHost::Shape, &rect.style, A);
+    assert_eq!(size, Px::<ambre_core::Doc>::new(14.0), "the mockup's size");
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    let pinned = rig
+        .view
+        .editor
+        .as_ref()
+        .map(|ed| ed.style().clone())
+        .expect("an editor");
+    assert_eq!(pinned.base_size, size, "the size under edit");
+    assert_eq!(
+        pinned.color.to_rgba8().to_u8_array(),
+        [0x5B, 0x34, 0x12, 0xFF]
+    );
+    // A fill off the panel: a dark shade of its hue, which reads.
+    let coral = Rgba::from_bits(0xF4A0_90FF);
+    let shade = resolved_text_ink(TextHost::Shape, None, Some(coral)).expect("an ink");
+    let [r, g, b, _] = shade.channels();
+    assert!(r > g && r > b && r < 0x80, "a dark red shade, read {shade}");
+    assert!(crate::ui::walk::contrast(shade, coral) >= 4.5);
+    // A dark fill: the light ink a note takes.
+    assert_eq!(
+        resolved_text_ink(TextHost::Shape, None, Some(Rgba::from_bits(0x2020_20FF))),
+        Some(crate::ui::walk::STICKY_INK_ON_DARK)
+    );
+}
+
 /// `TOILE-UI-192`: the caret shows for one half of the cycle and hides for
 /// the other.
 #[test]

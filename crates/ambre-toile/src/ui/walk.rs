@@ -202,6 +202,83 @@ fn sticky_ink(card: Option<Rgba>) -> Rgba {
     }
 }
 
+/// The automatic size of a shape's label, in world units: the 14 pixels the
+/// mockup draws at zoom 1 (`TOILE-311`).
+pub(crate) const SHAPE_LABEL_SIZE: Px<Doc> = Px::<Doc>::new(14.0);
+
+/// The ink the mockup draws on each fill of the panel, as fill then ink
+/// (`TOILE-311`, `research/mockups/shared-chrome.html`). Lemon takes the ink
+/// of the note the mockup draws on that card.
+const SHAPE_INKS: [(Rgba, Rgba); 4] = [
+    (Rgba::from_bits(0xFBE7_D2FF), Rgba::from_bits(0x5B34_12FF)),
+    (Rgba::from_bits(0xDBE9_F7FF), Rgba::from_bits(0x1D3C_63FF)),
+    (Rgba::from_bits(0xFFF3_A8FF), Rgba::from_bits(0x4A40_20FF)),
+    (Rgba::from_bits(0xDFF0_E3FF), Rgba::from_bits(0x1F4A_2BFF)),
+];
+
+/// The least contrast a label ink keeps on its fill: the WCAG 2 AA ratio for
+/// body text.
+const LABEL_MIN_CONTRAST: f64 = 4.5;
+
+/// The ink of a shape's label on `fill` (`TOILE-311`). A fill of the panel
+/// takes the ink the mockup draws on it. Any other fill takes a dark shade of
+/// its own hue, as the mockup's inks are. A shade that reads under the AA
+/// ratio, as on a dark fill, gives way to the ink a note takes. A shape with
+/// no fill takes the dark ink.
+fn shape_ink(fill: Option<Rgba>) -> Rgba {
+    let Some(fill) = fill else {
+        return STICKY_INK;
+    };
+    let opaque = Rgba::from_bits(fill.bits() | 0xFF);
+    if let Some((_, ink)) = SHAPE_INKS.iter().find(|(f, _)| *f == opaque) {
+        return *ink;
+    }
+    let shade = hue_shade(opaque);
+    if contrast(shade, opaque) >= LABEL_MIN_CONTRAST {
+        shade
+    } else {
+        sticky_ink(Some(opaque))
+    }
+}
+
+/// A dark shade of the hue of `colour`: its hue, its saturation held to
+/// 0.6, at a lightness of 0.22. The mockup's three inks sit within a few
+/// units of this rule on their fills.
+fn hue_shade(colour: Rgba) -> Rgba {
+    let [r, g, b, _] = colour.channels().map(|c| f64::from(c) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let light = (max + min) / 2.0;
+    let chroma = max - min;
+    let sat = if chroma == 0.0 {
+        0.0
+    } else {
+        chroma / (1.0 - (2.0 * light - 1.0).abs())
+    };
+    let hue = if chroma == 0.0 {
+        0.0
+    } else if max == r {
+        ((g - b) / chroma).rem_euclid(6.0)
+    } else if max == g {
+        (b - r) / chroma + 2.0
+    } else {
+        (r - g) / chroma + 4.0
+    };
+    let (l, s) = (0.22, sat.min(0.6));
+    let c = (1.0 - (2.0 * l - 1.0_f64).abs()) * s;
+    let x = c * (1.0 - (hue.rem_euclid(2.0) - 1.0).abs());
+    let (r1, g1, b1) = match hue as u8 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let m = l - c / 2.0;
+    let byte = |v: f64| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    Rgba::from_channels(byte(r1), byte(g1), byte(b1), 0xFF)
+}
+
 /// Sticky drop-shadow colour (RGBA): a soft translucent black offset to the
 /// bottom-right so the note reads as a physical card (feedback).
 pub(crate) const STICKY_SHADOW: Rgba = Rgba::from_bits(0x0000_0033);
@@ -224,8 +301,8 @@ pub enum TextHost {
     Text,
     /// A sticky note: its `fill` is the card, and the body auto-sizes.
     Sticky,
-    /// A shape with an area: its `fill` is the shape, and its label sits
-    /// centred in its box, both ways (`TOILE-309`).
+    /// A shape with an area: its `fill` is the shape. Its label sits centred
+    /// in its box (`TOILE-310`), in the ink of its fill (`TOILE-311`).
     Shape,
 }
 
@@ -281,7 +358,8 @@ pub(crate) fn sticky_or_style_font_size(
 ) -> Px<Doc> {
     match (host, style.font.size.as_fixed()) {
         (TextHost::Sticky, None) => sticky_font_size(bounds),
-        (TextHost::Text | TextHost::Shape, _) | (TextHost::Sticky, Some(_)) => {
+        (TextHost::Shape, None) => SHAPE_LABEL_SIZE,
+        (TextHost::Text, _) | (TextHost::Sticky | TextHost::Shape, Some(_)) => {
             style.font.size.or_default().to_px()
         }
     }
@@ -300,7 +378,8 @@ pub(crate) fn resolved_text_ink(
 ) -> Option<Rgba> {
     match (text_color, host) {
         (Some(tc), _) => Some(tc),
-        (None, TextHost::Sticky | TextHost::Shape) => Some(sticky_ink(fill)),
+        (None, TextHost::Sticky) => Some(sticky_ink(fill)),
+        (None, TextHost::Shape) => Some(shape_ink(fill)),
         (None, TextHost::Text) => fill,
     }
 }

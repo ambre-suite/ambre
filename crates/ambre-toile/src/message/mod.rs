@@ -401,7 +401,8 @@ ambre_core::define_layout_version! {
 impl ElementStyle {
     /// The style seeded at element birth (`toile-styles`, "Per-kind
     /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky` and
-    /// the rectangle, which is born with [`SHAPE_CORNER`]. A
+    /// the three shapes that carry a label. Those are born with an automatic
+    /// font size, and the rectangle with [`SHAPE_CORNER`] too. A
     /// sticky gets the sticky yellow, no border, `corner = 0` (a plain card) and
     /// an automatic font size. A fresh, still-empty note is therefore
     /// visible at once, and its text tracks the card size. The Sticky tool
@@ -419,8 +420,20 @@ impl ElementStyle {
                 },
                 ..Self::default()
             },
+            // A shape's label draws at its own automatic size (`TOILE-311`).
             ElementKind::Shape(ShapeKind::Rect) => Self {
                 corner: SHAPE_CORNER,
+                font: FontSpec {
+                    size: FontSizeChoice::AUTO,
+                    ..FontSpec::default()
+                },
+                ..Self::default()
+            },
+            ElementKind::Shape(ShapeKind::Ellipse | ShapeKind::Triangle) => Self {
+                font: FontSpec {
+                    size: FontSizeChoice::AUTO,
+                    ..FontSpec::default()
+                },
                 ..Self::default()
             },
             _ => Self::default(),
