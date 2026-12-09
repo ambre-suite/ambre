@@ -93,36 +93,34 @@ fn waiting_frame(face: impl IntoView + 'static) -> impl IntoView {
 /// The language picker at the foot of a panel (`CHROME-570`). A first visit
 /// shows the language of the browser (`SETTINGS-033`).
 fn language_foot() -> impl IntoView {
-    let choices: Vec<ambre_chrome::ChoiceView> = Locale::ALL
-        .into_iter()
-        .map(|locale| ambre_chrome::ChoiceView::text(ambre_chrome::endonym(locale).into_string()))
-        .collect();
-    let shown = Signal::derive(|| {
-        let shown = ambre_chrome::language();
-        Locale::ALL
-            .iter()
-            .position(|locale| *locale == shown)
-            .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
-    });
-    let pick = Callback::new(|p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
-        if let Some(locale) = p
-            .to_index()
-            .and_then(|index| Locale::ALL.get(index).copied())
+    // A native select, as the mockup draws it: the label names it, and the
+    // browser carries its value and its keyboard.
+    let pick = |ev: leptos::ev::Event| {
+        let picked = event_target_value(&ev);
+        if let Some(locale) = Locale::ALL
+            .into_iter()
+            .find(|locale| ambre_chrome::stored_tag(*locale).as_str() == Some(picked.as_str()))
         {
             pick_language(locale);
         }
+    };
+    let options = Locale::ALL.map(|locale| {
+        let tag = ambre_chrome::stored_tag(locale);
+        view! {
+            <option
+                value=tag.as_str().unwrap_or_default().to_owned()
+                selected=move || ambre_chrome::language() == locale
+            >
+                {ambre_chrome::endonym(locale).into_string()}
+            </option>
+        }
     });
     view! {
-        <div class="ambre-lang">
+        <label class="ambre-lang">
             <Icon icon=icondata::LuGlobe />
-            <span aria-hidden="true">{move || { let _ = ambre_chrome::language(); tr!("Language", "Langue") }}</span>
-            <ambre_chrome::Select
-                label=tr!("Language", "Langue")
-                choices=choices
-                selected=shown
-                on_pick=pick
-            />
-        </div>
+            <span>{move || { let _ = ambre_chrome::language(); tr!("Language", "Langue") }}</span>
+            <select on:change=pick>{options}</select>
+        </label>
     }
 }
 
@@ -1009,6 +1007,14 @@ pub(crate) mod tests {
                 foot.text_content().unwrap_or_default().contains("Language"),
                 "{part}"
             );
+            // A native select inside its label, on the language shown.
+            let select: web_sys::HtmlSelectElement = foot
+                .query_selector("select")
+                .unwrap()
+                .unwrap_or_else(|| panic!("{part}: no select"))
+                .unchecked_into();
+            assert_eq!(select.length(), 2, "{part}");
+            assert_eq!(select.value(), "en", "{part}");
         }
         container.remove();
     }
