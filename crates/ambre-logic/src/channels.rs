@@ -5685,6 +5685,61 @@ mod tests {
         assert!(drain(&sync).is_empty(), "channel {channel_id} watched");
     }
 
+    /// Holds the mark rule of the Murmure unread spec: a reply in a thread
+    /// lights no mark of its channel, so no space dot either. The thread
+    /// keeps its own activity and cursor.
+    #[test]
+    fn a_thread_reply_lights_no_channel_mark() {
+        let (mut state, ui, _sync) = harness();
+        let channel_id = Id::<Channel>::mint();
+        let (segment, thread) = (Id::<Document>::mint(), Id::<Document>::mint());
+        let entry = |document_id, kind, active| DocumentActivity {
+            channel_id,
+            document_id,
+            kind,
+            active,
+            read: Seq::<Relay>::new(2),
+            last: None,
+        };
+
+        state.handle_logic_event(LogicEvent::ChannelActivity {
+            documents: vec![
+                entry(
+                    thread,
+                    ChannelDocumentKind::Thread,
+                    ambre_bus::Activity::Active,
+                ),
+                entry(
+                    segment,
+                    ChannelDocumentKind::Segment,
+                    ambre_bus::Activity::Quiet,
+                ),
+            ],
+        });
+
+        let shown: Vec<UiEvent> = drain(&ui);
+        let [UiEvent::ChannelActivity { channels }] = shown.as_slice() else {
+            panic!("one activity event, got {shown:?}");
+        };
+        assert_eq!(
+            *channels,
+            [ChannelActivity {
+                channel_id,
+                active: ambre_bus::Activity::Quiet,
+                unread: None,
+                mentions: None,
+            }]
+        );
+        assert_eq!(
+            state.rt().read_cursors().get(&thread),
+            Some(&ambre_murmure::logic::runtime::ReadCursor {
+                read: Seq::<Relay>::new(2),
+                active: ambre_bus::Activity::Active,
+            }),
+            "the thread keeps its own activity"
+        );
+    }
+
     /// Holds the mention rule of the Murmure threads spec: a mention in a
     /// watched thread counts on its channel, open or closed. A reply counts
     /// no unread message, and the channel is marked by the mention alone.

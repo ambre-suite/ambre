@@ -175,9 +175,10 @@ watches it from its read cursor, and reads the sealed summaries alone (`MURMURE-
 `MURMURE-112`). A channel never opened in the session watches none of its threads.
 
 **What a reply counts.** A mention in a reply counts on the channel of its thread, and can notify
-(`MURMURE-261`). A reply counts in no unread count of the channel, as in Slack. Its unread
-replies belong to the Threads view. The thread pane marks its thread read once its last reply
-shows, as the channel does for its latest message (`MURMURE-497`).
+(`MURMURE-261`). A reply counts in no unread count of the channel, as in Slack. It lights no mark
+of the channel or of its space (`MURMURE-864`). Its unread replies belong to the Threads view. The
+thread pane marks its thread read once its last reply shows, as the channel does for its latest
+message (`MURMURE-497`).
 
 **Followed threads.** The `followed` map of the user settings names each thread the user follows
 (`MURMURE-291`). A followed thread is not subscribed: its activity signals and their summaries

@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5908 rows: 5430 shipped, of which 19 loose. 478 unbuilt.**
+**5909 rows: 5431 shipped, of which 19 loose. 478 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2130 | 629 | 1027 | 932 | 693 | 5411 |
+| `verified` | 2130 | 629 | 1027 | 932 | 694 | 5412 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 16 |  |  |  |  | 16 |
 | `unimplemented` | 225 | 42 | 20 | 21 | 170 | 478 |
@@ -193,7 +193,7 @@
 | `ambre-spec-murmure-spaces.md` | 56 | 51 | 51 |  | 5 |
 | `ambre-spec-murmure-threads.md` | 41 | 35 | 35 |  | 6 |
 | `ambre-spec-murmure-typing-presence.md` | 16 | 14 | 14 |  | 2 |
-| `ambre-spec-murmure-unread.md` | 18 | 18 | 18 |  |  |
+| `ambre-spec-murmure-unread.md` | 19 | 19 | 19 |  |  |
 
 ## WHICH DOCUMENT DECLARES AN ID
 
@@ -260,7 +260,7 @@
 | `ambre-spec-murmure-spaces.md` | MURMURE-031..045,234..237,247..250,254,258,301..304,317,466,479..480,487,583..585,635,671..673,764..769,771..774,776,841..842,847..848 |
 | `ambre-spec-murmure-threads.md` | MURMURE-105..112,260..261,290..295,415,484..485,497,532..533,538..539,545..548,588,732..735,737..741,806..807,858 |
 | `ambre-spec-murmure-typing-presence.md` | MURMURE-121..127,296..297,515..518,521,536..537 |
-| `ambre-spec-murmure-unread.md` | MURMURE-113..120,154..156,460,470..471,477,495,499,587 |
+| `ambre-spec-murmure-unread.md` | MURMURE-113..120,154..156,460,470..471,477,495,499,587,864 |
 | `ambre-spec-newtypes.md` | NEWTYPE-001 |
 | `ambre-spec-object-store.md` | SRV-002,004,052..059,078..079,121,138..141,158,265,271,292,313..315,334 |
 | `ambre-spec-op-authorship.md` | AUTHOR-001..038 |
