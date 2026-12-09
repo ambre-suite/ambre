@@ -746,7 +746,7 @@ fn cell_menu_has_clipboard_and_merge() {
         if let MenuEntry::Item(item) = entry {
             assert!(item.icon().is_some(), "{:?} has an icon", item.command());
             let declared = ambre_chrome::commands::find(chrome::COMMANDS, item.command())
-                .and_then(|c| c.keybindings.first().copied());
+                .and_then(|c| c.chip());
             assert_eq!(item.shortcut(), declared, "{:?}", item.command());
         }
     }

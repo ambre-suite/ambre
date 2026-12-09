@@ -41,6 +41,7 @@ static ACTION: ambre_commands::Command = ambre_commands::Command {
         fr: "Insert row above",
     },
     icon: None,
+    trigger: ambre_commands::Trigger::Chords,
     keybindings: &[],
     category: ambre_core::StaticKey::<ambre_core::Categories>::new("gallery"),
     home: ambre_commands::Home::ContextPanel,
