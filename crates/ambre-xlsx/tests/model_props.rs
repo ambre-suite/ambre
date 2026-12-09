@@ -58,8 +58,10 @@ fn number_format() -> impl Strategy<Value = NumberFormat> {
         Just(NumberFormat::Date),
         Just(NumberFormat::Time),
         Just(NumberFormat::Text),
+        // A grouped pattern no family names: `#,##0.00` is now the
+        // grouped Number, drawn above.
         prop::sample::select(vec![
-            "#,##0.00",
+            "#,##0.0\" kg\"",
             "0.0\" kg\"",
             "[Red]0;-0",
             "d-mmm-yy hh:mm"

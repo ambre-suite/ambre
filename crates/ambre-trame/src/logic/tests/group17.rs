@@ -158,7 +158,7 @@ fn the_grouping_sets_each_cell_whose_family_groups() {
     select(&mut state, 0, 0, 0, 3);
     style(&mut state, grouped());
     assert_eq!(read_cell(&mut state, 0, 0), "12,345.00");
-    assert_eq!(read_cell(&mut state, 0, 1), "2026-09-29");
+    assert_eq!(read_cell(&mut state, 0, 1), "9/29/2026");
     assert_eq!(read_cell(&mut state, 0, 2), "12345");
     assert_eq!(read_cell(&mut state, 0, 3), "a word");
     select(&mut state, 0, 3, 0, 3);

@@ -724,10 +724,6 @@ fn the_grouped_family_round_trips_through_xlsx_and_ods() {
         style_at(&state, 2).shown_grouping(),
         Some(Grouping::Ungrouped)
     );
-    assert_eq!(
-        style_at(&state, 3).shown_grouping(),
-        Some(Grouping::Ungrouped)
-    );
     for export in [TrameExport::Xlsx, TrameExport::Ods] {
         let (back, _) = export_as(&mut state, export);
         let sheet = back

@@ -976,8 +976,8 @@ mod tests {
     }
 
     /// Cut, copy and paste live in the context menu (`CHROME-178`). Every
-    /// formatting command of the sheet reaches the cells section
-    /// (`CHROME-166`): bold and italic are commands, the rest properties. The
+    /// formatting command of the sheet reaches the panel (`CHROME-166`).
+    /// Bold, italic and the grouping are commands, the rest properties. The
     /// range bar holds no clipboard entry (`CHROME-151`).
     #[test]
     fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command() {
@@ -991,7 +991,7 @@ mod tests {
             .filter(|c| c.category.as_str() == "format")
             .map(|c| c.id)
             .collect();
-        assert_eq!(format, vec![cmd::BOLD, cmd::ITALIC]);
+        assert_eq!(format, vec![cmd::BOLD, cmd::ITALIC, cmd::GROUPING]);
         assert_eq!(
             ambre_commands::bar_defects(&BAR, cmd::COMMANDS, PROPERTIES),
             vec![]
