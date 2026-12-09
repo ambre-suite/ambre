@@ -3211,9 +3211,13 @@ impl ToileView {
         // entering.
         if self.machine.tool() == Tool::Select {
             let nodes = &self.display.nodes;
+            // A body inside a group the scope has not entered is not yet the
+            // target: the double-click enters the group first (`TOILE-UI-444`).
             let edit = super::tool::double_click_edit(nodes, screen, &self.cam, |hit| {
                 self.find_element(hit)
                     .is_some_and(|e| e.kind.carries_body())
+                    && resolve_group_target(hit.clone(), &self.display, self.group_scope.as_ref())
+                        == *hit
             });
             match edit {
                 Some(super::tool::DoubleClickEdit::FrameTitle(frame)) => {

@@ -109,6 +109,12 @@ impl ToileState {
     /// elements it touched and whether it reordered. A change the events cannot
     /// place falls back to the full rebuild.
     pub(super) fn refresh_caches(&mut self) {
+        let _ = self.refresh_caches_naming();
+    }
+
+    /// [`refresh_caches`](Self::refresh_caches), answering the elements the
+    /// write touched, or `None` when it rebuilt the board whole.
+    pub(super) fn refresh_caches_naming(&mut self) -> Option<HashSet<Id<Element>>> {
         let touched = std::mem::take(
             &mut self
                 .touched
@@ -118,7 +124,7 @@ impl ToileState {
         );
         if touched.reach == Reach::Whole {
             self.rebuild_caches();
-            return;
+            return None;
         }
         for id in &touched.elements {
             self.refresh_element(id);
@@ -127,6 +133,7 @@ impl ToileState {
             self.rematerialize_layers();
         }
         self.refresh_groups(&touched.elements);
+        Some(touched.elements)
     }
 
     /// Re-read one element: its bounds, its leaf and what its `children` list

@@ -564,6 +564,7 @@ ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Triangle.0 | fi
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::body() | ret | Option<&str>	free-text	user text: the body or the label the geometry carries
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::body_mut() | ret | Option<&mut String>	free-text	user text: the body or the label the geometry carries, to overwrite in place
 ambre-toile | src/message/mod.rs | crate::message | ElementKind::carries_body() | ret | bool	generic	named flag, setter of a flag, or predicate
+ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | seed_bodies_of() | ret | bool	generic	named flag, setter of a flag, or predicate: whether the seed wrote anything, so the caller commits
 ambre-toile | src/message/mod.rs | crate::message | ElementKind::type_tag() | ret | &'static str	generic	the codec of an enum that carries data: the type tag the store holds and the reader matches back, where every shape maps to one tag
 ambre-toile | src/message/mod.rs | crate::message | ElementStyle::to_bytes() | ret | Vec<u8>	generic	byte codec
 ambre-toile | src/message/mod.rs | crate::message | ElementStyle::try_from_bytes(bytes) | param | &[u8]	generic	byte codec

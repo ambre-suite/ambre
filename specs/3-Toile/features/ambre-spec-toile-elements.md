@@ -27,6 +27,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-310` | `OBS` | The board MUST draw the label of a shape centred in its box, across and down, wrapped at its width. | this spec section 3; `TOILE-309` | `ambre_toile::ui::view::view_tests::a_label_under_edit_stays_centred_in_its_shape` -- the committed run starts right of the left edge and sits halfway down the box | none | verified |
 | `TOILE-311` | `OBS` | A label with no ink of its own MUST draw in the ink the mockup draws on its fill. A fill off the panel MUST take a dark shade of its hue that reads at 4.5 to 1, or the note's ink. | this spec section 3; `TOILE-310`; `PROFILE-010` | `ambre_toile::ui::view::view_tests::a_label_draws_in_the_ink_and_size_of_the_mockup` -- the apricot fill paints `#5b3412` and the editor pins it, a coral fill takes a dark red that reads at 4.5 to 1, and a dark fill the light ink | none | verified |
 | `TOILE-312` | `OBS` | A label of automatic size MUST draw at 14 pixels at zoom 1, and a shape MUST be born with an automatic size. | this spec section 3; `TOILE-310` | `ambre_toile::ui::view::view_tests::a_label_draws_in_the_ink_and_size_of_the_mockup` -- the drawn size and the size under edit; `ambre_toile::logic::structure_tests::each_kind_is_born_with_its_own_style` -- the rectangle is born with an automatic size | none | verified |
+| `TOILE-313` | `INV` | A shape that a paste or an undo brings back MUST carry a label, empty when the copy held none. | this spec section 3; `TOILE-309`; `TOILE-029` | `ambre_toile::logic::state::elements::inner_tests::a_shape_keeps_its_label_through_a_cut_undo_and_a_paste` -- a cut and its undo, then a write to the label, and a paste of a shape whose map held no body; `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- one undo takes each command back whole, a cut included | none | verified |
 | `TOILE-187` | `CONC` | Two peers that applied different operations to one board MUST hold the same elements, the same box per element and the same paint order. | this spec section 2 | proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge` draws two operation sequences and compares the elements, the boxes and the paint order | none | verified |
 
 ### 1.2 Place an element on the board
@@ -100,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 43 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 44 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.
@@ -185,8 +186,9 @@ geometry is tested on the UI thread (`features/ambre-spec-toile-selection.md`).
 
 On a fill of the panel, a label's ink is the one the mockup draws there. On any other fill,
 the ink is a dark shade of the fill's hue, held to 4.5 to 1 (`TOILE-311`). A label's size is the
-element's own, or 14 pixels when automatic (`TOILE-312`). A line and a path have no area to hold
-one.
+element's own, or 14 pixels when automatic (`TOILE-312`). A paste and an undo that bring a
+shape back seed its label as a birth does, since this peer minted the map (`TOILE-313`). A line
+and a path have no area to hold one.
 
 **A stored box is read, never trusted.** A peer can store any number in a coordinate, a size or a
 rotation. The R-tree panics on a NaN corner, and a NaN box never settles a group fixpoint. So the

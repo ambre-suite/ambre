@@ -2394,6 +2394,10 @@ fn a_double_click_enters_one_nesting_level() {
     rig.double_click(50.0, 50.0);
     assert_eq!(rig.view.group_scope, Some(eid("inner")));
     assert_eq!(rig.view.selection, [eid("a")]);
+    // `TOILE-UI-444`: the shape's label opens once the scope holds it.
+    assert!(rig.view.editor.is_none(), "no label opened on the way in");
+    rig.double_click(50.0, 50.0);
+    assert_eq!(editing(&rig), Some(eid("a")));
 }
 
 /// `TOILE-UI-240`: a double-click on an element in no group leaves the scope

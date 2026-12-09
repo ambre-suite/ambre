@@ -56,6 +56,7 @@ editor and not restated here.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-061` | `POST` | A double-click on an element that carries a body MUST open its editor with the body kept. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- a double-click through the view opens the editor seeded with the sticky's body; `ambre_toile::ui::view::view_tests::a_shape_opens_its_label_like_a_note` -- the same over a rectangle's label | none | verified |
+| `TOILE-UI-444` | `POST` | A double-click on a body inside a group the scope has not entered MUST enter the group, not open the body. | this spec section 4; `features/ambre-spec-toile-selection.md` (`TOILE-UI-032`) | `ambre_toile::ui::view::view_tests::a_double_click_enters_one_nesting_level` -- two double-clicks enter two groups and open no label, and a third opens the shape's label | none | verified |
 | `TOILE-UI-197` | `POST` | A double-click MUST leave the caret at the end of the kept body, not select it. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- two keystrokes after the open extend the body rather than replace it | none | verified |
 | `TOILE-UI-198` | `POST` | A click on an element that is already the whole selection MUST open its editor, so a second click edits what the first selected. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_second_click_on_the_sole_selection_opens_its_editor` -- the first click selects only, the second opens | none | verified |
 | `TOILE-UI-199` | `FAIL` | Given a press that moved before its release, the click MUST NOT open an editor: a drag is a move, not an entry. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_drag_over_the_selected_note_opens_no_editor` | none | verified |
@@ -94,7 +95,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 44 `verified`, 1 `unimplemented`. View tests drive every entry and every
+* **Verification.** 45 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. What is owed is formatting on a range
   (`TOILE-UI-065`).
