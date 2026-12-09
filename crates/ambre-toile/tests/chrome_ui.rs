@@ -863,7 +863,8 @@ fn context_menu_empty_canvas_shows_the_clipboard_alone() {
     root.remove();
 }
 
-/// `TOILE-UI-047`: a single unlocked element shows no Group row and no Unlock row.
+/// `TOILE-UI-047`, `TOILE-UI-441`: a single unlocked element shows Group
+/// disabled, as the mockup does, and no Unlock row.
 #[wasm_bindgen_test]
 fn context_menu_copy_row_fires_copy_command() {
     let owner = Owner::new();
@@ -880,10 +881,12 @@ fn context_menu_copy_row_fires_copy_command() {
     let labels = ctx_item_labels(&root);
     assert!(labels.contains(&"Copy".to_owned()), "labels: {labels:?}");
     assert!(labels.contains(&"Delete".to_owned()), "labels: {labels:?}");
-    // A single-element, unlocked, group-less selection offers neither grouping
-    // side nor Unlock (the omission-when-inapplicable rule of).
-    assert!(!labels.contains(&"Group".to_owned()), "labels: {labels:?}");
+    // A single-element, unlocked selection shows Group disabled and no
+    // Unlock: a press on Group runs nothing.
+    assert!(labels.contains(&"Group".to_owned()), "labels: {labels:?}");
     assert!(!labels.contains(&"Unlock".to_owned()), "labels: {labels:?}");
+    assert!(click_ctx_item(&root, "Group"));
+    assert_eq!(fired.get_untracked(), None, "a disabled Group runs nothing");
 
     assert!(click_ctx_item(&root, "Copy"));
     assert_eq!(fired.get_untracked(), Some(menu::COPY));
