@@ -119,17 +119,15 @@ impl DocumentWalk for BoardWalk<'_> {
                 DisplayNode::Connector(c) => paint_connector(surface, c),
             }
         }
-        // 2. Sticky and text bodies. A sticky draws its body in an ink chosen
-        // for its card (its `fill` is the card colour); a text element draws
+        // 2. Sticky and text bodies, and shape labels. A sticky or a shape
+        // draws its text in an ink chosen for its fill; a text element draws
         // in its `fill`.
         for node in nodes {
             let DisplayNode::Element(e) = node else {
                 continue;
             };
-            let (text, host) = match &e.geom {
-                DisplayGeom::Sticky(t) => (t, TextHost::Sticky),
-                DisplayGeom::Text(t) => (t, TextHost::Text),
-                _ => continue,
+            let (Some(text), Some(host)) = (e.geom.body(), TextHost::of(e.kind)) else {
+                continue;
             };
             if view.muted_body == Some(&e.id) {
                 continue;
@@ -226,6 +224,48 @@ pub enum TextHost {
     Text,
     /// A sticky note: its `fill` is the card, and the body auto-sizes.
     Sticky,
+    /// A shape with an area: its `fill` is the shape, and its label sits
+    /// centred in its box, both ways (`TOILE-309`).
+    Shape,
+}
+
+impl TextHost {
+    /// The host an element of `kind` gives its body, or `None` for a kind
+    /// that carries no body.
+    #[must_use]
+    pub fn of(kind: crate::message::ElementKind) -> Option<Self> {
+        match kind {
+            crate::message::ElementKind::Sticky => Some(Self::Sticky),
+            crate::message::ElementKind::Text => Some(Self::Text),
+            k if k.carries_body() => Some(Self::Shape),
+            _ => None,
+        }
+    }
+
+    /// How the lines of the body align across its box: a label is centred,
+    /// a note and a text start at the left edge.
+    #[must_use]
+    pub fn alignment(self) -> Alignment {
+        match self {
+            Self::Shape => Alignment::Center,
+            Self::Text | Self::Sticky => Alignment::Start,
+        }
+    }
+}
+
+/// How far a body of `laid` height drops below the top of the inner box of
+/// height `inner`, both in one unit. A label is centred down its box
+/// (`TOILE-309`), and a body that overflows starts at the top, as a note's
+/// does. A note and a text start at the top.
+pub(crate) fn body_drop<S: ambre_core::Space<Repr = f64>>(
+    host: TextHost,
+    inner: Px<S>,
+    laid: Px<S>,
+) -> Px<S> {
+    match host {
+        TextHost::Shape => ((inner - laid) / 2.0).max(Px::ZERO),
+        TextHost::Text | TextHost::Sticky => Px::ZERO,
+    }
 }
 
 /// The effective body font size (world units) for a sticky / text element. A size
@@ -241,7 +281,9 @@ pub(crate) fn sticky_or_style_font_size(
 ) -> Px<Doc> {
     match (host, style.font.size.as_fixed()) {
         (TextHost::Sticky, None) => sticky_font_size(bounds),
-        (TextHost::Text, _) | (TextHost::Sticky, Some(_)) => style.font.size.or_default().to_px(),
+        (TextHost::Text | TextHost::Shape, _) | (TextHost::Sticky, Some(_)) => {
+            style.font.size.or_default().to_px()
+        }
     }
 }
 
@@ -258,7 +300,7 @@ pub(crate) fn resolved_text_ink(
 ) -> Option<Rgba> {
     match (text_color, host) {
         (Some(tc), _) => Some(tc),
-        (None, TextHost::Sticky) => Some(sticky_ink(fill)),
+        (None, TextHost::Sticky | TextHost::Shape) => Some(sticky_ink(fill)),
         (None, TextHost::Text) => fill,
     }
 }
@@ -517,11 +559,11 @@ fn paint_element<S: DrawSurface>(
     let style = anim_style(&e.style, anim);
     surface.push_transform(transform);
     match &e.geom {
-        DisplayGeom::Rect | DisplayGeom::Frame(_) => {
+        DisplayGeom::Rect(_) | DisplayGeom::Frame(_) => {
             fill_and_stroke(surface, &rect_path(bounds), &style);
         }
-        DisplayGeom::Ellipse => fill_and_stroke(surface, &ellipse_path(bounds), &style),
-        DisplayGeom::Triangle => fill_and_stroke(surface, &triangle_path(bounds), &style),
+        DisplayGeom::Ellipse(_) => fill_and_stroke(surface, &ellipse_path(bounds), &style),
+        DisplayGeom::Triangle(_) => fill_and_stroke(surface, &triangle_path(bounds), &style),
         DisplayGeom::Path(p) => fill_and_stroke(surface, p, &style),
         DisplayGeom::Stroke(pts) => {
             // A stroke has no fill; paint the smoothed polyline outline only.
@@ -605,8 +647,9 @@ fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector) {
     );
 }
 
-/// Draw a sticky / text body in board units, laid out within the element's
-/// bounds at its own font size. The transform pushed before the walk scales
+/// Draw a sticky / text body or a shape's label in board units, laid out
+/// within the element's bounds at its own font size. A label is centred
+/// across and down its box (`TOILE-310`). The transform pushed before the walk scales
 /// the glyphs, so a body reads at the same size relative to its card at every
 /// zoom.
 fn paint_text<S: DrawSurface>(
@@ -646,9 +689,16 @@ fn paint_text<S: DrawSurface>(
             weight: ambre_canvas::Weight::from_bool(e.style.font.weight.is_bold()),
             slant: e.style.font.italic,
             family: Some(e.style.font.face()),
+            align: host.alignment(),
             ..ambre_canvas::Look::body(font_size, wrap_w)
         },
     );
+    let drop = body_drop(
+        host,
+        Px::<Board>::new(bounds.height() - 2.0 * pad),
+        Px::<Board>::new(f64::from(layout.height())),
+    )
+    .get();
     let brush = Brush::Solid(color);
     let underline = e.style.font.underline == ambre_core::Underline::Underlined;
     let strikethrough = e.style.font.strikethrough == ambre_core::Strikethrough::Struck;
@@ -665,7 +715,7 @@ fn paint_text<S: DrawSurface>(
                 continue;
             };
             let tx = bounds.x0 + pad + run.offset() as f64;
-            let ty = bounds.y0 + pad + run.baseline() as f64;
+            let ty = bounds.y0 + pad + drop + run.baseline() as f64;
             let base = Affine::translate((tx, ty));
             let glyph_tf = rot_tf.map_or(base, |r| r * base);
             surface.draw_glyphs(&run, ambre_draw::LayoutText::whole(text), &brush, glyph_tf);

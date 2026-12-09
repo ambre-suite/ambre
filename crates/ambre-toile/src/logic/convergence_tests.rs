@@ -198,12 +198,8 @@ fn create_registers_bounds_and_layer() {
 /// Read an element's plaintext body from the derived viewport (Phase 0 stores it
 /// as `DisplayGeom::Sticky` for a sticky, `DisplayGeom::Text` for a text element).
 fn body_of(st: &ToileState, id: &Id<Element>) -> Option<String> {
-    use crate::logic::command::DisplayGeom;
     st.debug_viewport().nodes.iter().find_map(|n| match n {
-        DisplayNode::Element(e) if &e.id == id => match &e.geom {
-            DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => Some(t.clone()),
-            _ => None,
-        },
+        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(str::to_owned),
         _ => None,
     })
 }
@@ -249,7 +245,15 @@ fn a_body_write_is_one_undo_item() {
 #[test]
 fn set_text_rejects_a_non_text_element() {
     let mut st = ToileState::new();
-    let id = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
+    // A line has no area, so it carries no label (`TOILE-309`).
+    let id = created_id(&st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Shape(ShapeKind::Line),
+        at: Point::ZERO,
+        size: Size::new(10.0, 10.0),
+        content: InitContent::None,
+        fill: None,
+        correlate: None,
+    }));
     let out = st.handle_command(ToileCommand::SetText {
         id,
         base: String::new(),
@@ -326,6 +330,59 @@ fn two_authors_typing_in_one_note_both_keep_their_words() {
             "{kind:?} lost a sentence"
         );
     }
+}
+
+/// `TOILE-309`: a rectangle, an ellipse and a triangle are born with an empty
+/// label. Two authors typing its first words at once both keep them, since
+/// both type into the text the birth seeded.
+#[test]
+fn two_authors_typing_a_shape_label_both_keep_their_words() {
+    for shape in [ShapeKind::Rect, ShapeKind::Ellipse, ShapeKind::Triangle] {
+        let mut a = ToileState::new();
+        let mut b = ToileState::new();
+        let id = created_id(&a.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(shape),
+            at: Point::ZERO,
+            size: Size::new(220.0, 120.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        }));
+        b.apply_remote_snapshot(&a.export_snapshot());
+        assert_eq!(
+            body_of(&a, &id).as_deref(),
+            Some(""),
+            "{shape:?} has a label"
+        );
+
+        race_two_bodies(&mut a, &mut b, &id, "Discovery", "First");
+
+        let merged = body_of(&a, &id).expect("a label");
+        assert_eq!(
+            Some(&merged),
+            body_of(&b, &id).as_ref(),
+            "the labels diverged"
+        );
+        assert!(
+            merged.contains("Discovery") && merged.contains("First"),
+            "{shape:?} lost a word: {merged:?}"
+        );
+    }
+    // A path carries no label: its body overwrite is refused.
+    let mut st = ToileState::new();
+    let mut path = kurbo::BezPath::new();
+    path.move_to((0.0, 0.0));
+    path.line_to((5.0, 5.0));
+    let id = created_id(&st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Shape(ShapeKind::Path),
+        at: Point::ZERO,
+        size: Size::new(10.0, 10.0),
+        content: InitContent::Path(path),
+        fill: None,
+        correlate: None,
+    }));
+    assert_eq!(body_of(&st, &id), None);
+    assert!(set_body(&mut st, &id, "", "nope").update.is_none());
 }
 
 /// `TOILE-UI-381`: B opens an editor on "buy milk", and A's edit lands before
@@ -439,7 +496,7 @@ fn a_pasted_note_and_arrow_keep_their_text() {
     });
     let pasted = created_ids(&paste)
         .into_iter()
-        .find(|id| body_of(&st, id).is_some())
+        .find(|id| body_of(&st, id).is_some_and(|b| !b.is_empty()))
         .expect("the note is pasted");
     assert_eq!(body_of(&st, &pasted).as_deref(), Some("draft"));
     let pasted_arrow = st.connector_ids().pop().expect("the arrow is pasted");

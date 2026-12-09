@@ -122,6 +122,19 @@ pub enum Sources {
 }
 
 impl ElementKind {
+    /// Whether an element of this kind carries a text body. A note and a free
+    /// text do, and so does a shape with an area: its body is its label
+    /// (`TOILE-309`). A line, a path and every other kind carry none.
+    #[must_use]
+    pub fn carries_body(self) -> bool {
+        matches!(
+            self,
+            ElementKind::Sticky
+                | ElementKind::Text
+                | ElementKind::Shape(ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Triangle)
+        )
+    }
+
     /// The persisted `"type"` tag (`ambre-spec-toile-schema.md`). A shape stores its
     /// `ShapeKind` separately in the payload, so every shape maps to `"shape"`
     /// here.
@@ -3214,9 +3227,12 @@ pub struct DisplayElement {
 
 #[derive(Clone)]
 pub enum DisplayGeom {
-    Rect,
-    Ellipse,
-    Triangle,
+    /// A rectangle, and its text label (`TOILE-309`): empty when it holds none.
+    Rect(String),
+    /// An ellipse, and its text label (`TOILE-309`).
+    Ellipse(String),
+    /// A triangle, and its text label (`TOILE-309`).
+    Triangle(String),
     Path(BezPath),
     /// Sticky note: a filled, rounded card (background = `style.fill`) with the
     /// body string drawn on top in a fixed readable ink. Distinct from `Text`
@@ -3254,14 +3270,52 @@ pub enum DisplayGeom {
     },
 }
 
-// A sticky's body, a text box and a frame's title are the author's, and
-// print their length alone.
+impl DisplayGeom {
+    /// The text body the geometry carries: a note's or a text's body, or a
+    /// shape's label (`TOILE-309`). `None` for a geometry that carries no body;
+    /// a frame's title is a name, not a body.
+    #[must_use]
+    pub fn body(&self) -> Option<&str> {
+        match self {
+            Self::Rect(t)
+            | Self::Ellipse(t)
+            | Self::Triangle(t)
+            | Self::Sticky(t)
+            | Self::Text(t) => Some(t),
+            _ => None,
+        }
+    }
+
+    /// The body [`body`](Self::body) reads, to overwrite in place.
+    pub fn body_mut(&mut self) -> Option<&mut String> {
+        match self {
+            Self::Rect(t)
+            | Self::Ellipse(t)
+            | Self::Triangle(t)
+            | Self::Sticky(t)
+            | Self::Text(t) => Some(t),
+            _ => None,
+        }
+    }
+}
+
+// A sticky's body, a text box, a shape's label and a frame's title are the
+// author's, and print their length alone.
 impl fmt::Debug for DisplayGeom {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Rect => f.write_str("Rect"),
-            Self::Ellipse => f.write_str("Ellipse"),
-            Self::Triangle => f.write_str("Triangle"),
+            Self::Rect(text) => f
+                .debug_tuple("Rect")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
+            Self::Ellipse(text) => f
+                .debug_tuple("Ellipse")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
+            Self::Triangle(text) => f
+                .debug_tuple("Triangle")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
             Self::Path(path) => f.debug_tuple("Path").field(path).finish(),
             Self::Sticky(text) => f
                 .debug_tuple("Sticky")

@@ -1,11 +1,11 @@
 {
   "generator": "toile/shapes_and_frame",
-  "generator_version": 3,
+  "generator_version": 4,
   "seed": 1669982087086081,
   "doc_type": "Toile",
   "ambre_version": 1,
-  "schema_version": 2,
-  "digest": "b073bf45395c807bb7ef3171524711a3646785bc6107ba4c119b5238460a7a18",
+  "schema_version": 3,
+  "digest": "4d104303a6eff777fe8af552a18ba228e638a8dccd3a1b6920a5e1b9be42d79f",
   "shape": {
     "peers": 1,
     "body": {

@@ -742,8 +742,8 @@ Seven differences stay, each with its reason:
 | Group shows for two elements or more | one shape forms no group | `CHROME-344` |
 | the header and the first section both read Board | the mockup draws it so, against the rule of `CHROME-217` | `CHROME-346` |
 
-A shape of the board holds no text, so a rectangle reads `1 element` under its name where the
-mockup quotes `Discovery` (`CHROME-333`).
+A rectangle quotes its label under its name, as the mockup quotes `Discovery` (`CHROME-333`,
+`TOILE-309`).
 
 **What the shell does not lay out.** No docked toolbar, no bar of drop-down menus and no button that
 opens a list of every command (`CHROME-159` to `CHROME-161`). The formula bar of Trame stays: it

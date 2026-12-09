@@ -92,6 +92,7 @@ use crate::message::{ToileExport, ToileImport, ToileImportFormat};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
 
 use ambre_core::{Instant, PageLoad};
+pub(crate) use elements::seed_missing_bodies;
 pub(crate) use names::{BoardKey, ElementKey, Root};
 #[cfg(test)]
 pub(crate) use names::{

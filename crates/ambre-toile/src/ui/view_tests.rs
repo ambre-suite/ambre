@@ -1495,11 +1495,29 @@ fn editing(rig: &Rig) -> Option<Id<Element>> {
         .and_then(|ed| ed.target().element().cloned())
 }
 
-/// A rectangle shape: an element that carries no body.
+/// A picture: an element that carries no body.
+fn picture(id: &str, bounds: Rect) -> DisplayElement {
+    DisplayElement {
+        kind: ElementKind::Image,
+        geom: crate::message::DisplayGeom::Image(None),
+        ..sticky(id, bounds)
+    }
+}
+
+/// A rectangle that holds `label`, its body (`TOILE-309`).
+fn labelled(id: &str, bounds: Rect, label: &str) -> DisplayElement {
+    DisplayElement {
+        kind: ElementKind::Shape(crate::message::ShapeKind::Rect),
+        geom: crate::message::DisplayGeom::Rect(label.to_owned()),
+        ..sticky(id, bounds)
+    }
+}
+
+/// A rectangle shape that holds no label.
 fn shape(id: &str, bounds: Rect) -> DisplayElement {
     DisplayElement {
         kind: ElementKind::Shape(crate::message::ShapeKind::Rect),
-        geom: crate::message::DisplayGeom::Rect,
+        geom: crate::message::DisplayGeom::Rect(String::new()),
         ..sticky(id, bounds)
     }
 }
@@ -1581,7 +1599,7 @@ fn an_open_editor_is_the_whole_selection() {
 #[test]
 fn an_element_without_a_body_opens_no_editor() {
     let mut rig = Rig::new();
-    rig.show(vec![DisplayNode::Element(shape("s", A))]);
+    rig.show(vec![DisplayNode::Element(picture("s", A))]);
     rig.click(50.0, 50.0);
     assert_eq!(rig.view.selection, [eid("s")]);
     rig.click(50.0, 50.0);
@@ -1633,7 +1651,7 @@ fn a_key_over_anything_but_one_note_opens_no_editor() {
     rig.show(vec![
         DisplayNode::Element(sticky("a", A)),
         DisplayNode::Element(sticky("b", B)),
-        DisplayNode::Element(shape("s", Rect::new(0.0, 200.0, 100.0, 260.0))),
+        DisplayNode::Element(picture("s", Rect::new(0.0, 200.0, 100.0, 260.0))),
     ]);
     rig.key(Key::Char(KeyChar::X), ModifierKeys::NONE);
     assert!(rig.view.editor.is_none(), "nothing selected");
@@ -1644,7 +1662,44 @@ fn a_key_over_anything_but_one_note_opens_no_editor() {
     rig.click(50.0, 230.0);
     assert_eq!(rig.view.selection, [eid("s")]);
     rig.key(Key::Char(KeyChar::X), ModifierKeys::NONE);
-    assert!(rig.view.editor.is_none(), "a shape");
+    assert!(rig.view.editor.is_none(), "a picture");
+}
+
+/// `TOILE-UI-184`, `TOILE-UI-061`: a rectangle carries a label. A
+/// double-click, `Enter` and a typed key each open its editor, and a close
+/// writes the label once.
+#[test]
+fn a_shape_opens_its_label_like_a_note() {
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(labelled("r", A, "Discovery"))]);
+    rig.sent();
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    assert_eq!(editing(&rig), Some(eid("r")), "a double-click");
+    assert_eq!(
+        rig.view
+            .editor
+            .as_ref()
+            .map(|ed| ed.opened_text().to_owned()),
+        Some("Discovery".to_owned()),
+        "the label is kept"
+    );
+    rig.type_text("!");
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(matches!(
+        writes(rig.sent()).as_slice(),
+        [ToileCommand::SetText { id, base, text }]
+            if id == &eid("r") && base == "Discovery" && text == "Discovery!"
+    ));
+    assert_eq!(rig.view.selection, [eid("r")]);
+    assert!(rig.key(Key::Enter, ModifierKeys::NONE), "Enter opens it");
+    assert_eq!(editing(&rig), Some(eid("r")));
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    rig.sent();
+    assert!(!rig.key(Key::Char(KeyChar::X), ModifierKeys::NONE));
+    assert_eq!(editing(&rig), Some(eid("r")), "a typed key");
 }
 
 /// `TOILE-UI-206`, `TOILE-UI-064`, `TOILE-UI-208`: an edit of many keystrokes
@@ -1712,6 +1767,45 @@ fn the_body_under_edit_replaces_the_committed_one_in_place() {
     rig.double_click(50.0, 50.0);
     let edited = glyph_runs(&rig.paint());
     assert_eq!(edited, committed, "one body, at the same origin");
+}
+
+/// `TOILE-310`, `TOILE-UI-443`: a label sits centred in its shape, both
+/// ways, and the editor paints it where the board did, within half a pixel.
+#[test]
+fn a_label_under_edit_stays_centred_in_its_shape() {
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(labelled("r", A, "Discovery"))]);
+    let committed = glyph_runs(&rig.paint());
+    let [run] = committed.as_slice() else {
+        panic!("one line of label, read {committed:?}");
+    };
+    // The run starts well right of the left edge, and its baseline sits
+    // halfway down: the label is centred, not set at the top-left corner.
+    let (x, y) = (run[4] as f64 / 1000.0, run[5] as f64 / 1000.0);
+    let ((x0, y0), (_, y1)) = (rig.screen(A.x0, A.y0), rig.screen(A.x1, A.y1));
+    assert!(
+        x > x0 + 40.0,
+        "centred across, read x {x} in a box from {x0}"
+    );
+    assert!(
+        y > y0 + 50.0 && y < y1 - 20.0,
+        "centred down, read y {y} in a box from {y0} to {y1}"
+    );
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    assert_eq!(editing(&rig), Some(eid("r")));
+    let edited = glyph_runs(&rig.paint());
+    assert_eq!(
+        edited.len(),
+        committed.len(),
+        "one label on screen, not two"
+    );
+    for (e, c) in edited.iter().zip(&committed) {
+        assert!(
+            e.iter().zip(c).all(|(a, b)| (a - b).abs() <= 500),
+            "the label moved under edit: {e:?} against {c:?}"
+        );
+    }
 }
 
 /// `TOILE-UI-192`: the caret shows for one half of the cycle and hides for

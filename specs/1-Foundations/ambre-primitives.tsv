@@ -558,6 +558,12 @@ ambre-toile | src/message/mod.rs | crate::message | DisplayConnector.label | fie
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Frame.0 | field | String	free-text	user text
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Sticky.0 | field | String	free-text	user text
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Text.0 | field | String	free-text	user text
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Rect.0 | field | String	free-text	user text: the label of a rectangle
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Ellipse.0 | field | String	free-text	user text: the label of an ellipse
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Triangle.0 | field | String	free-text	user text: the label of a triangle
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::body() | ret | Option<&str>	free-text	user text: the body or the label the geometry carries
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::body_mut() | ret | Option<&mut String>	free-text	user text: the body or the label the geometry carries, to overwrite in place
+ambre-toile | src/message/mod.rs | crate::message | ElementKind::carries_body() | ret | bool	generic	named flag, setter of a flag, or predicate
 ambre-toile | src/message/mod.rs | crate::message | ElementKind::type_tag() | ret | &'static str	generic	the codec of an enum that carries data: the type tag the store holds and the reader matches back, where every shape maps to one tag
 ambre-toile | src/message/mod.rs | crate::message | ElementStyle::to_bytes() | ret | Vec<u8>	generic	byte codec
 ambre-toile | src/message/mod.rs | crate::message | ElementStyle::try_from_bytes(bytes) | param | &[u8]	generic	byte codec
@@ -3495,6 +3501,7 @@ ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockS
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
 ambre-trame | src/logic/schema.rs | crate::logic::schema | document_locale_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-toile | src/logic/schema.rs | crate::logic::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/schema.rs | crate::logic::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/schema.rs | crate::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar

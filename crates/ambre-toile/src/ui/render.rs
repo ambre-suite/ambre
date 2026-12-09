@@ -386,8 +386,8 @@ fn shape_outline(
     let gap = cam.to_board(OUTLINE_GAP).get();
     let grown = wb.inflate(gap, gap);
     let world = match e.geom {
-        DisplayGeom::Ellipse => ellipse_path(grown),
-        DisplayGeom::Rect | DisplayGeom::Sticky(_) if e.style.corner.get() > 0.0 => {
+        DisplayGeom::Ellipse(_) => ellipse_path(grown),
+        DisplayGeom::Rect(_) | DisplayGeom::Sticky(_) if e.style.corner.get() > 0.0 => {
             let half = wb.width().min(wb.height()) / 2.0;
             roundrect_path(grown, f64::from(e.style.corner.get()).min(half) + gap)
         }
@@ -952,8 +952,16 @@ mod tests {
             reactions: Default::default(),
             viewport: Default::default(),
             nodes: vec![
-                elem("r", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-                elem("e", DisplayGeom::Ellipse, Rect::new(60.0, 0.0, 110.0, 50.0)),
+                elem(
+                    "r",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(0.0, 0.0, 50.0, 50.0),
+                ),
+                elem(
+                    "e",
+                    DisplayGeom::Ellipse(String::new()),
+                    Rect::new(60.0, 0.0, 110.0, 50.0),
+                ),
             ],
         };
         let mut surface = RecordingSurface::new();
@@ -1011,8 +1019,16 @@ mod tests {
             reactions: Default::default(),
             viewport: Default::default(),
             nodes: vec![
-                elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-                elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
+                elem(
+                    "a",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(0.0, 0.0, 50.0, 50.0),
+                ),
+                elem(
+                    "b",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(60.0, 0.0, 110.0, 50.0),
+                ),
             ],
         };
         // Override "a" with a half-opacity blue fill at a tweened rect; leave "b".
@@ -1360,7 +1376,7 @@ mod tests {
             // The same picture twice: one request, not two.
             elem("c", DisplayGeom::Image(Some(hh('2'))), b),
             // Not a picture: it names no address at all.
-            elem("d", DisplayGeom::Rect, b),
+            elem("d", DisplayGeom::Rect(String::new()), b),
         ];
         let mut images = HashMap::default();
         images.insert(
@@ -1475,7 +1491,7 @@ mod tests {
             viewport: Default::default(),
             nodes: vec![elem(
                 "r",
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
             )],
         };
@@ -1542,9 +1558,11 @@ mod tests {
     /// corners, and the outline of a square one stays square.
     #[test]
     fn the_outline_follows_the_rounded_corners_of_the_shape() {
-        let DisplayNode::Element(mut rounded) =
-            elem("r", DisplayGeom::Rect, Rect::new(0.0, 0.0, 100.0, 60.0))
-        else {
+        let DisplayNode::Element(mut rounded) = elem(
+            "r",
+            DisplayGeom::Rect(String::new()),
+            Rect::new(0.0, 0.0, 100.0, 60.0),
+        ) else {
             panic!("elem builds an element")
         };
         let curves = |e: &DisplayElement| {
@@ -1609,14 +1627,20 @@ mod tests {
     /// upright rect, not four rotated edges, and the knob is the one square.
     #[test]
     fn a_multi_selection_wears_an_upright_union_box_and_no_resize_handle() {
-        let DisplayNode::Element(mut turned) =
-            elem("b", DisplayGeom::Rect, Rect::new(100.0, 0.0, 150.0, 50.0))
-        else {
+        let DisplayNode::Element(mut turned) = elem(
+            "b",
+            DisplayGeom::Rect(String::new()),
+            Rect::new(100.0, 0.0, 150.0, 50.0),
+        ) else {
             panic!("elem builds an element")
         };
         turned.transform = Affine::rotate_about(0.5, Point::new(125.0, 25.0));
         let vp = board(vec![
-            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+            elem(
+                "a",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(0.0, 0.0, 50.0, 50.0),
+            ),
             DisplayNode::Element(turned),
         ]);
         let mut surface = RecordingSurface::new();
@@ -1749,7 +1773,7 @@ mod tests {
             viewport: Default::default(),
             nodes: vec![elem(
                 "r",
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
             )],
         };
@@ -1790,7 +1814,7 @@ mod tests {
             viewport: Default::default(),
             nodes: vec![elem(
                 "r",
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
             )],
         };
@@ -1918,7 +1942,7 @@ mod tests {
     #[test]
     fn a_linked_element_gets_a_badge() {
         let bounds = Rect::new(0.0, 0.0, 50.0, 50.0);
-        let mut linked = elem("l", DisplayGeom::Rect, bounds);
+        let mut linked = elem("l", DisplayGeom::Rect(String::new()), bounds);
         if let DisplayNode::Element(e) = &mut linked {
             e.link = Some(crate::message::LinkTarget::Url("https://x.test/".into()));
         }
@@ -1930,7 +1954,7 @@ mod tests {
             pins: Vec::new(),
             reactions: Default::default(),
             viewport: Default::default(),
-            nodes: vec![linked, elem("p", DisplayGeom::Rect, bounds)],
+            nodes: vec![linked, elem("p", DisplayGeom::Rect(String::new()), bounds)],
         };
         let mut surface = RecordingSurface::new();
         paint_overlay(
@@ -2001,8 +2025,16 @@ mod tests {
             reactions: Default::default(),
             viewport: Default::default(),
             nodes: vec![
-                elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-                elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
+                elem(
+                    "a",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(0.0, 0.0, 50.0, 50.0),
+                ),
+                elem(
+                    "b",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(60.0, 0.0, 110.0, 50.0),
+                ),
             ],
         };
         let mut surface = RecordingSurface::new();
@@ -2047,9 +2079,21 @@ mod tests {
             reactions: Default::default(),
             viewport: Default::default(),
             nodes: vec![
-                elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-                elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
-                elem("c", DisplayGeom::Rect, Rect::new(120.0, 0.0, 170.0, 50.0)),
+                elem(
+                    "a",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(0.0, 0.0, 50.0, 50.0),
+                ),
+                elem(
+                    "b",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(60.0, 0.0, 110.0, 50.0),
+                ),
+                elem(
+                    "c",
+                    DisplayGeom::Rect(String::new()),
+                    Rect::new(120.0, 0.0, 170.0, 50.0),
+                ),
             ],
         };
         let mut surface = RecordingSurface::new();
@@ -2122,7 +2166,7 @@ mod tests {
             viewport: Default::default(),
             nodes: vec![rotated_elem(
                 "r",
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(0.0, 0.0, 50.0, 50.0),
                 FRAC_PI_4,
             )],
@@ -2263,7 +2307,7 @@ mod tests {
     }
 
     fn filled(id: &str, fill: Rgba, bounds: Rect) -> DisplayNode {
-        let DisplayNode::Element(mut e) = elem(id, DisplayGeom::Rect, bounds) else {
+        let DisplayNode::Element(mut e) = elem(id, DisplayGeom::Rect(String::new()), bounds) else {
             panic!("elem builds an element")
         };
         e.style.fill = Some(fill);
@@ -2657,8 +2701,16 @@ mod tests {
     #[test]
     fn several_selected_elements_show_their_union_box_alone() {
         let vp = board(vec![
-            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-            elem("b", DisplayGeom::Rect, Rect::new(100.0, 80.0, 150.0, 120.0)),
+            elem(
+                "a",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(0.0, 0.0, 50.0, 50.0),
+            ),
+            elem(
+                "b",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(100.0, 80.0, 150.0, 120.0),
+            ),
         ]);
         let mut surface = RecordingSurface::new();
         let selection = [
@@ -2707,7 +2759,7 @@ mod tests {
     fn a_match_out_of_view_gets_no_outline() {
         let vp = board(vec![elem(
             "a",
-            DisplayGeom::Rect,
+            DisplayGeom::Rect(String::new()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         )]);
         let mut surface = RecordingSurface::new();

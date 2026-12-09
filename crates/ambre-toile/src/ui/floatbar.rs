@@ -270,7 +270,7 @@ mod tests {
             },
             geom: match kind {
                 ElementKind::Group => DisplayGeom::Group,
-                _ => DisplayGeom::Rect,
+                _ => DisplayGeom::Rect(String::new()),
             },
             link: None,
             group: None,
@@ -286,7 +286,7 @@ mod tests {
             bounds: Rect::new(0.0, 0.0, 10.0, 10.0),
             locked: crate::message::LockState::Unlocked,
             style,
-            geom: DisplayGeom::Rect,
+            geom: DisplayGeom::Rect(String::new()),
             link: None,
             group: None,
         })

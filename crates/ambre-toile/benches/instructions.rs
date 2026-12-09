@@ -172,12 +172,18 @@ fn busy_node(i: usize) -> DisplayNode {
             ElementKind::Sticky,
             DisplayGeom::Sticky(format!("note {i}")),
         ),
-        1 => (ElementKind::Shape(ShapeKind::Ellipse), DisplayGeom::Ellipse),
+        1 => (
+            ElementKind::Shape(ShapeKind::Ellipse),
+            DisplayGeom::Ellipse(String::new()),
+        ),
         2 => (
             ElementKind::Shape(ShapeKind::Triangle),
-            DisplayGeom::Triangle,
+            DisplayGeom::Triangle(String::new()),
         ),
-        _ => (ElementKind::Shape(ShapeKind::Rect), DisplayGeom::Rect),
+        _ => (
+            ElementKind::Shape(ShapeKind::Rect),
+            DisplayGeom::Rect(String::new()),
+        ),
     };
     DisplayNode::Element(DisplayElement {
         id: Id::<Element>::from_text(format!("e{i}")),

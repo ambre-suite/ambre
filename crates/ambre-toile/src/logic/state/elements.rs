@@ -19,14 +19,41 @@ use crate::logic::text_merge::merge_edits;
 use ambre_bus::Token;
 use ambre_core::id::{Element, Id};
 
-use super::codec::has_type;
 use super::codec::{
     bin_of, body_text_or_seed, content_matches, expanded_aabb, locked, store_corner, store_size,
     stored_rect, stroke_aabb,
 };
+use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
 use super::{ToileState, write_edits};
 use ambre_core::crdt::CrdtName as _;
+
+/// Seed an empty body on each element whose kind carries one and whose map
+/// holds none. It is the step of a board to version 3, where a shape with an
+/// area gains its label (`TOILE-309`).
+///
+/// The walk visits the elements in key order and writes nothing else, so two
+/// peers migrating one history write the same operations (`SCHEMA-020`). A
+/// note or a text was born with its body, so the step finds nothing to do on
+/// those.
+pub(crate) fn seed_missing_bodies(doc: &loro::LoroDoc) {
+    let elems = doc.get_map(Root::Elements.as_str());
+    let mut keys: Vec<String> = elems.keys().map(|k| k.to_string()).collect();
+    keys.sort_unstable();
+    for key in keys {
+        let Some(em) = elems
+            .get(&key)
+            .and_then(|v| v.into_container().ok())
+            .and_then(|c| c.into_map().ok())
+            .map(Fields::<ElementKey>::new)
+        else {
+            continue;
+        };
+        if kind_of(&em).carries_body() && em.get(ElementKey::Body).is_none() {
+            let _ = em.insert_container(ElementKey::Body, LoroText::new());
+        }
+    }
+}
 
 impl ToileState {
     pub(super) fn create_element(
@@ -132,6 +159,12 @@ impl ToileState {
                 if let (ShapeKind::Path, InitContent::Path(p)) = (sk, content) {
                     let _ = em.insert(ElementKey::Path, p.to_svg());
                 }
+                // A shape with an area is born with its label, empty, so two
+                // peers typing its first words type into one text
+                // (`TOILE-309`, `TOILE-029`).
+                if kind.carries_body() {
+                    let _ = em.insert_container(ElementKey::Body, LoroText::new());
+                }
             }
             (ElementKind::Image, InitContent::Image(MediaRef::Stored(hash))) => {
                 let _ = em.insert(ElementKey::Hash, hash.as_str());
@@ -177,15 +210,16 @@ impl ToileState {
         }
     }
 
-    /// Write the body of a sticky / text element. The editor hands the body it
+    /// Write the body of a sticky / text element, or the label of a shape
+    /// (`TOILE-309`). The editor hands the body it
     /// opened on and the whole body it closes with. The write merges that
     /// change into the stored body, then writes the merge's edits into its
     /// `LoroText`.
     /// So two authors editing one note each keep the characters they typed
     /// (`TOILE-030`), even when one edit lands while the other's editor is
-    /// open (`TOILE-UI-381`). Only sticky / text elements carry that field; a
-    /// request against any other kind (or a missing element) is a rejected
-    /// no-op.
+    /// open (`TOILE-UI-381`). Only the kinds that carry a body hold that
+    /// field; a request against any other kind (or a missing element) is a
+    /// rejected no-op.
     pub(super) fn set_text(&mut self, id: &Id<Element>, base: &str, text: &str) -> ToileOutcome {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
@@ -193,8 +227,9 @@ impl ToileState {
         if locked(&em) {
             return ToileOutcome::display_only(Vec::new());
         }
-        // The `"text"` field exists only on sticky / text elements (seeded at
-        // creation). Reject a SetText aimed at any other kind.
+        // The `"text"` field exists only on the kinds that carry a body,
+        // seeded at creation or by the step to version 3. Reject a SetText
+        // aimed at any other kind.
         if em.get(ElementKey::Body).is_none() {
             return ToileOutcome::display_only(vec![ToileEvent::Error(
                 ToileError::ContentKindMismatch,

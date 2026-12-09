@@ -174,6 +174,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The label of a shape is found and crosses PowerPoint | MVP | a rectangle, an ellipse and a triangle carry a label (`TOILE-309`), but Find reads the body of a note and a text alone, the PowerPoint export writes no text into a shape, and the import lays the text of a shape as a text element over it. Done when a row states each of the three for a label, and each reads `verified` |
 | `[ ]` The panel of a lone shape is titled by its text | MVP | a shape of the board holds no text, so the context panel reads `1 element` under the name of a lone rectangle, where `research/mockups/shared-chrome.html` quotes its text, `Discovery` (`CHROME-333`). Done when a row states the text label of a shape, the panel quotes it under `CHROME-333`, and both read `verified` |
 
 ### Prose
