@@ -52,6 +52,7 @@ macro_rules! describe {
                 id: $id,
                 title: ambre_commands::TitleWords { en: $label, fr: $fr },
                 icon: $icon,
+                trigger: ambre_commands::Trigger::Chords,
                 keybindings: $chords,
                 category: $category,
                 home: Home::$home,

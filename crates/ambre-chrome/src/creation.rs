@@ -112,6 +112,7 @@ mod tests {
             id: StaticKey::<Commands>::new(id),
             title: TITLE,
             icon: None,
+            trigger: ambre_commands::Trigger::Chords,
             keybindings: &[],
             category: StaticKey::<Categories>::new("t"),
             home,

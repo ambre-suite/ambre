@@ -85,3 +85,20 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
     }
 }
+
+/// `CHROME-575`: the second step of Link lands where the control leaves the
+/// id, on the page and in the palette field the first step focused. The
+/// key is taken from the field, so it types no K.
+#[wasm_bindgen_test]
+fn the_second_step_of_link_reaches_the_view_from_a_field() {
+    use ambre_prose::commands::LINK;
+    for target in [KeyTarget::Canvas, KeyTarget::TextField] {
+        let h = handler();
+        let route = h.on_key(LINK, target);
+        assert!(
+            matches!(route, KeyRoute::Run(ref a) if a.is_empty()),
+            "{target:?}"
+        );
+        assert_eq!(h.format.get_untracked(), Some(LINK), "{target:?}");
+    }
+}
