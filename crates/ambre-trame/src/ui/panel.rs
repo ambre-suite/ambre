@@ -340,7 +340,7 @@ pub enum Axis {
 /// One group of the rows and columns section: its caption above its buttons
 /// (`CHROME-420`). The two inserts show their icon and the direction alone,
 /// as the caption names the object (`CHROME-404`). The delete shows its
-/// trash alone (`CHROME-402`).
+/// trash alone (`CHROME-402`, `CHROME-541`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AxisGroup {
     /// The axis the group edits, which its caption names.

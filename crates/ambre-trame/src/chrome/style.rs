@@ -135,7 +135,7 @@ impl StyleState {
             strikethrough: RwSignal::new(ambre_core::Strikethrough::Plain),
             wrap: RwSignal::new(ambre_core::Wrapping::Overflow),
             h_align: RwSignal::new(HAlign::Auto),
-            v_align: RwSignal::new(VAlign::Middle),
+            v_align: RwSignal::new(VAlign::Bottom),
             numeric: RwSignal::new(crate::message::CellValueKind::Text),
             format: RwSignal::new(CellFormat::General),
             border_line: RwSignal::new(BorderStyle::Solid),

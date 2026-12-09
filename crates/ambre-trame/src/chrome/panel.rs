@@ -517,8 +517,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         <FontPopover style=style on_style=on_style />
                     </span>
                     <span class="ambre-kit-control" data-reach=reach(panel::SIZE)>
+                        // A cell with no size reads the size the grid draws,
+                        // `11` as the mockup's panel does (`TRAME-327`).
                         <FontSizeSelect
-                            current=Signal::derive(move || style.size.get())
+                            current=Signal::derive(move || style.size.get().or(Some(crate::render::BODY_FONT)))
                             on_pick=Callback::new(move |size: Option<FontSize>| {
                                 on_style.run(StylePatch { size: Some(size), ..Default::default() });
                             })
@@ -730,11 +732,17 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     }
 }
 
+/// The trash of a lone delete of the panel, whatever glyph the command
+/// draws in the bar and the menu (`CHROME-541`).
+fn trash_of(_: &ambre_chrome::commands::Command) -> Option<icondata::Icon> {
+    Some(icondata::LuTrash)
+}
+
 /// One group of the rows and columns section: its caption above its buttons
 /// (`CHROME-420`). Each insert is a text action that leads with the icon of
 /// its command and reads its direction (`CHROME-401`, `CHROME-404`). The
 /// delete shows its trash alone, and its tooltip names the axis
-/// (`CHROME-402`, `CHROME-422`).
+/// (`CHROME-402`, `CHROME-422`, `CHROME-541`).
 fn axis_group(group: panel::AxisGroup, on_command: Callback<StaticKey<Commands>>) -> AnyView {
     let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
     let inserts = group
@@ -747,9 +755,11 @@ fn axis_group(group: panel::AxisGroup, on_command: Callback<StaticKey<Commands>>
             }
         })
         .collect_view();
+    // The panel draws the trash of the mockup's panel, which stands alone.
+    // The bar and the menu draw the band of the axis (`CHROME-541`).
     let delete = find(group.delete).map(|c| {
         view! {
-            <ActionButton command=c icon_of=super::icons::of on_command=on_command face=ActionFace::Icon />
+            <ActionButton command=c icon_of=trash_of on_command=on_command face=ActionFace::Icon />
         }
     });
     view! { <ActionGroup caption=group.caption()>{inserts}{delete}</ActionGroup> }.into_any()

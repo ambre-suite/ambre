@@ -900,6 +900,17 @@ fn a_cell_size_in_points_lays_out_as_prose_lays_it_out() {
     assert_eq!(BODY_FONT.to_px(), BODY_SIZE);
 }
 
+/// A cell with no size draws at 11 points, the `Noto Sans 11` of the
+/// mockup's panel (`TRAME-327`).
+#[test]
+fn a_cell_with_no_size_draws_at_eleven_points() {
+    assert_eq!(BODY_FONT, ambre_core::FontSize::from_whole_points(11));
+    assert_eq!(
+        cell_font_size(None),
+        ambre_core::FontSize::from_whole_points(11).to_px()
+    );
+}
+
 /// A cell's words, drawn by the screen's own cell walk and written through
 /// the converter module, read back as characters (`PDF-005`).
 ///

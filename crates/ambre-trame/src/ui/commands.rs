@@ -102,8 +102,8 @@ commands! {
     INSERT_ROW_BELOW = StaticKey::<Commands>::new("trame.row.insert_below"), "Insert a row below", "Ins\u{e9}rer une ligne en dessous", Some(StaticKey::<Icons>::new("table-row-plus-after")), &[], STRUCTURE, ContextPanel;
     INSERT_COL_LEFT = StaticKey::<Commands>::new("trame.col.insert_left"), "Insert a column to the left", "Ins\u{e9}rer une colonne \u{e0} gauche", Some(StaticKey::<Icons>::new("table-column-plus-before")), &[], STRUCTURE, ContextPanel;
     INSERT_COL_RIGHT = StaticKey::<Commands>::new("trame.col.insert_right"), "Insert a column to the right", "Ins\u{e9}rer une colonne \u{e0} droite", Some(StaticKey::<Icons>::new("table-column-plus-after")), &[], STRUCTURE, ContextPanel;
-    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete row", "Supprimer la ligne", Some(StaticKey::<Icons>::new("delete")), &[], STRUCTURE, ContextPanel;
-    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete column", "Supprimer la colonne", Some(StaticKey::<Icons>::new("delete")), &[], STRUCTURE, ContextPanel;
+    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete row", "Supprimer la ligne", Some(StaticKey::<Icons>::new("table-row-remove")), &[], STRUCTURE, ContextPanel;
+    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete column", "Supprimer la colonne", Some(StaticKey::<Icons>::new("table-column-remove")), &[], STRUCTURE, ContextPanel;
     ADD_SHEET = StaticKey::<Commands>::new("trame.sheet.add"), "Add a sheet", "Ajouter une feuille", Some(StaticKey::<Icons>::new("plus")), &[ADD_SHEET_CHORD], STRUCTURE, ContextPanel;
     UNMERGE = StaticKey::<Commands>::new("trame.unmerge"), "Unmerge", "D\u{e9}fusionner", Some(StaticKey::<Icons>::new("table-split-cell")), &[], STRUCTURE, ContextPanel;
     MERGE_ACROSS = StaticKey::<Commands>::new("trame.merge.across"), "Merge horizontally", "Fusionner horizontalement", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
@@ -677,6 +677,21 @@ pub fn pdf_options() -> ambre_commands::options::OptionsAsk<TrameCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `CHROME-541`: the delete of a row and of a column name the glyphs of
+    /// the mockup, never the trash of a lone delete.
+    #[test]
+    fn the_row_and_column_deletes_name_the_glyphs_of_the_mockup() {
+        let icon = |id| ambre_commands::find(COMMANDS, id).and_then(|c| c.icon);
+        assert_eq!(
+            icon(DELETE_ROWS),
+            Some(StaticKey::<Icons>::new("table-row-remove"))
+        );
+        assert_eq!(
+            icon(DELETE_COLS),
+            Some(StaticKey::<Icons>::new("table-column-remove"))
+        );
+    }
 
     /// The registry is the single declaration site, so two commands that share
     /// an identity would make one of them unreachable through `find`.

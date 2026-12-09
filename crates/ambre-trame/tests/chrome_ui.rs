@@ -1100,6 +1100,17 @@ async fn the_panel_announces_the_registry_labels() {
             delete.class_list().contains("ambre-action-icon"),
             "{caption}: the trash shows its icon alone"
         );
+        // `CHROME-541`: the panel draws the trash of the mockup's panel, never
+        // the band the menu draws.
+        let glyph = delete
+            .query_selector("svg")
+            .unwrap()
+            .map(|svg| svg.inner_html())
+            .unwrap_or_default();
+        assert!(
+            !glyph.contains("M3 9h18v6H3z") && !glyph.contains("M9 3h6v18H9z"),
+            "{caption}: {glyph}"
+        );
         assert_eq!(
             label_of(&delete),
             None,
@@ -1153,6 +1164,54 @@ async fn the_panel_announces_the_registry_labels() {
         assert!(declared, "{marker} is declared");
     }
     container.remove();
+}
+
+/// A cell with no stored alignment shows Bottom pressed in the Vertical
+/// control of the panel (`TRAME-326`). A cell with no stored size reads `11`
+/// in the size field (`TRAME-327`).
+#[wasm_bindgen_test]
+async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_trame::ui::panel;
+    let style = StyleState::new();
+    assert_eq!(style.v_align.get_untracked(), VAlign::Bottom);
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2"),
+        cells: ambre_core::Count::new(1),
+    });
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style,
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_rename: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    let marker = ambre_chrome::commands::Reach::Property(panel::V_ALIGN).marker();
+    let checked = container
+        .query_selector(&format!(
+            "[role=\"radiogroup\"][data-reach=\"{marker}\"] [aria-checked=\"true\"]"
+        ))
+        .unwrap()
+        .expect("one vertical alignment is pressed");
+    assert_eq!(
+        checked.get_attribute("aria-label").as_deref(),
+        Some("Align bottom")
+    );
+    let size = ambre_chrome::commands::Reach::Property(panel::SIZE).marker();
+    let shown = container
+        .query_selector(&format!("[data-reach=\"{size}\"] .ambre-select-value"))
+        .unwrap()
+        .and_then(|v| v.text_content());
+    assert_eq!(shown.as_deref().map(str::trim), Some("11"));
 }
 
 /// `CHROME-246`: the range bar is the shared format bar. It shows each entry
@@ -2868,6 +2927,17 @@ async fn a_sheet_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         let ambre_chrome::MenuEntry::Item(item) = entry else {
             continue;
         };
+        // The deletes of a row and of a column draw the trash in the panel
+        // and the band of their axis in the menu. The mockup draws each so
+        // (`CHROME-541`).
+        if [
+            ambre_trame::chrome::DELETE_ROWS,
+            ambre_trame::chrome::DELETE_COLS,
+        ]
+        .contains(&item.command())
+        {
+            continue;
+        }
         let marker = ambre_chrome::commands::Reach::Command(item.command()).marker();
         let Some(in_panel) = glyph(&root, &marker) else {
             continue;

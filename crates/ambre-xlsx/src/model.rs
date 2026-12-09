@@ -315,13 +315,12 @@ pub enum HAlign {
 }
 
 /// The vertical alignment of a cell's text. The default is Trame's, the
-/// middle: an Excel cell that names none sits at the bottom, and the reader
-/// writes that down.
+/// bottom, which is also where an Excel cell that names none sits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum VAlign {
     Top,
-    #[default]
     Middle,
+    #[default]
     Bottom,
 }
 

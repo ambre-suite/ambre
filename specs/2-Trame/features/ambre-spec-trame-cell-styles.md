@@ -26,6 +26,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-240` | `INV` | A top-N percentage MUST keep the value it was given, with no rounding. | this spec section 3 | `ambre_trame::message::features::tests::a_percentage_runs_from_zero_to_a_hundred` -- `12.5` and `33.333_33` read back bit for bit | none | verified |
 | `TRAME-259` | `INV` | A cell font size MUST read as at most 409 points, the spreadsheet cap: a stored or received size past it reads as 409. | this spec section 3; `CANVAS-088` | `ambre_trame::message::style::tests::a_cell_size_past_the_cap_reads_as_the_cap` -- a stored 4000 decodes as 409, and a size in range keeps its bytes | none | verified |
 | `TRAME-317` | `IO` | A stored overflow or wrap MUST be the byte a two-way word break stores, so a style register that holds a word break reads as the matching wrapping. | this spec section 3; `TRAME-016`, `SCHEMA-009` | `ambre_core::font::tests::a_word_break_record_reads_as_its_wrapping` -- each word break and its wrapping encode to one byte string, and that string decodes as the wrapping; `ambre_trame::logic::schema_shape::the_shape_a_build_writes_is_the_shape_frozen_for_its_version` -- the canonical style register, set to wrap, keeps the layout frozen for the version | none | verified |
+| `TRAME-326` | `INV` | A cell with no stored vertical alignment MUST sit at the bottom, and the context panel MUST show Bottom for it. A stored alignment MUST keep its value. | this spec section 3 | `ambre_trame::message::style::tests::a_cell_with_no_stored_alignment_sits_at_the_bottom` -- the default reads Bottom, and a stored Middle keeps its byte; `ambre_trame::tests::chrome_ui::a_cell_with_no_stored_alignment_shows_bottom_in_the_panel` -- wasm tier | none | verified |
+| `TRAME-327` | `INV` | A cell with no stored font size MUST draw at 11 points, and the context panel MUST read `11` for it. A stored size MUST keep its value. | this spec section 3; `TRAME-UI-177` | `ambre_trame::render::tests::a_cell_with_no_size_draws_at_eleven_points` -- the body default and its layout; `ambre_trame::tests::chrome_ui::a_cell_with_no_stored_alignment_shows_bottom_in_the_panel` -- wasm tier, the size field reads `11` | none | verified |
 | `TRAME-095` | `IO` | A style MUST survive a reload. | this spec section 3 | `ambre_trame::logic::tests::group1::formatting_survives_snapshot_roundtrip`; `::set_cell_style_round_trips_and_formats_numbers` | none | verified |
 | `TRAME-187` | `IO` | A stored style a reload cannot read MUST NOT come back as the default style with no notice. | this spec section 6 | `ambre_trame::logic::schema::tests::a_register_that_cannot_be_decoded_reaches_the_user` | none | verified |
 | `TRAME-097` | `OBS` | The context panel MUST report the style of the active cell. | this spec section 4 | `ambre_trame::logic::tests::group1::bold_stays_on_the_cell_not_the_selection`; `ambre_trame::tests::chrome_ui::style_applied_mirrors_into_style_state` -- the chrome half, the style state the panel's controls read; `ambre_trame::tests::chrome_ui::the_panel_announces_the_registry_labels` -- the panel lays out those controls | none | verified |
@@ -64,7 +66,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 24 `verified`, 4 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 26 `verified`, 4 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -100,12 +102,12 @@ pub struct CellStyle {
     pub underline: Underline,     // each flag is stored as the byte of a bool
     pub strikethrough: Strikethrough,
     pub h_align: HAlign,          // Auto | Left | Center | Right
-    pub v_align: VAlign,          // Top | Middle | Bottom
+    pub v_align: VAlign,          // Top | Middle | Bottom, the default
     pub wrap: Wrapping,           // Overflow | Wrap | Clip, stored as its index
     pub fg: Option<Rgb>,          // None = the theme default
     pub bg: Option<Rgb>,          // None = transparent
     pub font: Option<FontFamily>,
-    pub size: Option<FontSize>,   // points, stored as a whole `u16`
+    pub size: Option<FontSize>,   // points, stored as a whole `u16`; None draws 11
     pub format: CellFormat,       // `features/ambre-spec-trame-number-formats.md`
     pub decimals: Option<Bounded<Decimals>>, // 0 to 15 places, one byte
     pub borders: Borders,         // four independent Option<CellBorder> edges

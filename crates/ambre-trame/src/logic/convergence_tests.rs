@@ -668,7 +668,7 @@ fn base_style() -> StylePatch {
         underline: Some(ambre_core::Underline::Underlined),
         wrap: Some(ambre_core::Wrapping::Wrap),
         h_align: Some(HAlign::Right),
-        v_align: Some(VAlign::Bottom),
+        v_align: Some(VAlign::Middle),
         fg: Some(Some(Rgb::from_bits(0x00FF_0000))),
         bg: Some(Some(Rgb::from_bits(0x0000_FF00))),
         font: Some(Some(ambre_core::FontFamily::from_label("Arial"))),

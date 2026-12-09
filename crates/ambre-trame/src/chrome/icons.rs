@@ -25,6 +25,10 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         // The trash of a lone delete, universal enough to stand alone
         // (`CHROME-402`).
         "delete" => icondata::LuTrash,
+        // The deletes of a row and of a column draw the band of the mockup
+        // (`CHROME-541`).
+        "table-row-remove" => ROW_DELETE,
+        "table-column-remove" => COLUMN_DELETE,
         "table-merge-cells" => MERGE_ACROSS,
         "table-split-cell" => UNMERGE,
         // The arrows of a merge down, as the mockup's vertical merge draws
@@ -98,6 +102,17 @@ border_glyph!(BORDER_RIGHT, r#"<path d="M20 4v16" />"#);
 ambre_chrome::stroke_glyph!(
     pub(crate) BORDER_NONE,
     r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke-width="1.3" stroke-dasharray="1.2 2.4" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// Delete row: `rowdel` of the mockup, a band between two short rules.
+    pub(crate) ROW_DELETE,
+    r#"<path d="M3 9h18v6H3z M9 4l6 0 M9 20h6" />"#
+);
+ambre_chrome::stroke_glyph!(
+    /// Delete column: `coldel` of the mockup, an upright band.
+    pub(crate) COLUMN_DELETE,
+    r#"<path d="M9 3h6v18H9z" />"#
 );
 
 ambre_chrome::stroke_glyph!(

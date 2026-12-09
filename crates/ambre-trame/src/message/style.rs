@@ -94,12 +94,14 @@ pub enum HAlign {
     Right,
 }
 
-/// Vertical text alignment of a cell (`trame-cell-styles`).
+/// Vertical text alignment of a cell (`trame-cell-styles`). [`Bottom`](Self::Bottom)
+/// is the default, as the mockup draws it (`TRAME-326`). The variant order is the
+/// stored byte, so a stored `Middle` keeps reading as `Middle`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum VAlign {
     Top,
-    #[default]
     Middle,
+    #[default]
     Bottom,
 }
 
@@ -414,5 +416,20 @@ mod tests {
         let twelve = postcard::to_allocvec(&sized(12)).expect("encodes");
         let read = postcard::from_bytes::<CellStyle>(&twelve).expect("decodes");
         assert_eq!(postcard::to_allocvec(&read).expect("encodes"), twelve);
+    }
+
+    /// A cell with no stored alignment sits at the bottom. A stored `Middle`
+    /// keeps its byte, so an existing document reads as it was written
+    /// (`TRAME-326`).
+    #[test]
+    fn a_cell_with_no_stored_alignment_sits_at_the_bottom() {
+        use super::VAlign;
+        assert_eq!(CellStyle::default().v_align, VAlign::Bottom);
+        let bytes = |v: VAlign| postcard::to_allocvec(&v).expect("encodes");
+        assert_eq!(bytes(VAlign::Top), [0]);
+        assert_eq!(bytes(VAlign::Middle), [1]);
+        assert_eq!(bytes(VAlign::Bottom), [2]);
+        let read = postcard::from_bytes::<VAlign>(&[1]).expect("decodes");
+        assert_eq!(read, VAlign::Middle);
     }
 }
