@@ -525,6 +525,33 @@
 | `tachys`, erased views | +50 999 | The erased view of the content of each call site |
 | the rest | +2 898 | The application crates |
 
+* **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
+  Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
+  home and the sign-in screens still have to fit. Each figure is `just size` on the session
+  container, over `bf59511`. Each cut keeps the behaviour, and the ceiling stays.
+
+| Build | Main raw | Main brotli | Sync raw | Cut |
+|---|---|---|---|---|
+| `bf59511` | 11 207 609 | 3 035 152 | 1 350 389 | -- |
+| the constant evaluator of naga once per arity | 11 034 435 | -- | 1 350 389 | -173 174 raw |
+| the shared `For` | 10 968 130 | 3 025 324 | 1 350 389 | -66 305 raw |
+
+* **The constant evaluator of naga.** The WebGL2 backend of wgpu links it into Main. Each
+  numeric built-in calls one generic function with a closure of its own, so the build held 40
+  copies of its body, about 228 KB. The vendored naga compiles that body once per pair of
+  arities, behind a trait object (`vendor/naga/PATCH.md`). Its row is the cargo build through
+  `wasm-bindgen` alone, which writes the bytes of `just size`. There, `brotli -q 11` moved by
+  795 bytes, inside the noise of brotli.
+* **The shared `For`.** The `For` of leptos is generic over its items, its key and its row
+  view. So each of its 11 call sites compiled its own keyed diff, build and drop code, about
+  94 KB in all. The `For` of `ambre-chrome` boxes each item and keeps its key behind a trait
+  object, which compares and hashes as the key type does. Each row view is an `AnyView`, so Main
+  holds one copy of the keyed list. Each file that shows a keyed list imports it by name, with
+  the props of the leptos one.
+* **What stays out.** `opt-level = "s"` on the `wasm-release` profile grew Main to 13 988 561 raw
+  bytes. A smaller PNG level for the thumbnails would drop a deflate encoder, but it changes the
+  bytes each thumbnail stores.
+
 * **A budget or the Main ceiling rises only through a story of its own (`ARCH-095`).** The ceiling
   of Main rose twice in a row, to 2.73 MB and then 2.74 MB, each time inside the merge of a feature
   story. A raise needs a story row of the roadmap or of the journal that names the new figure and
