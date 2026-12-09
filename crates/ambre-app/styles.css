@@ -6876,8 +6876,7 @@ body {
     background: var(--scrim-soft);
 }
 
-.ambre-home-rowmenu,
-.ambre-home-sheet {
+.ambre-home-rowmenu {
     position: fixed;
     left: 0;
     right: 0;
@@ -6890,6 +6889,24 @@ body {
     background: var(--surface);
     box-shadow: var(--shadow-high);
     font-size: var(--font-body);
+}
+
+/* The New sheet of a phone: the shared modal, laid on the bottom edge as
+   the mockup draws it (`CHROME-526`). */
+.ambre-dialog.ambre-home-sheet {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    transform: none;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.ambre-home-sheet .ambre-dialog-body {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
 .ambre-home-rowmenu .ambre-menu-item {

@@ -366,9 +366,11 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     })
                     .collect_view()}
             </nav>
-            <Show when=move || sheet.get() == Openness::Open>
-                <div class="ambre-home-scrim" on:click=move |_| sheet.set(Openness::Closed)></div>
-                <div class="ambre-home-sheet" role="dialog" aria-label=ambre_chrome::commands::tr!("New", "Nouveau")>
+            <ambre_chrome::Dialog
+                open=sheet
+                class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-home-sheet")}
+                label=ambre_chrome::commands::tr!("New", "Nouveau")
+            >
                     <div class="ambre-home-sheet-head">
                         <b>{ambre_chrome::commands::tr!("New", "Nouveau")}</b>
                         <button
@@ -405,8 +407,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         <Icon icon=icondata::LuFileUp />
                         {open_file_label()}
                     </button>
-                </div>
-            </Show>
+            </ambre_chrome::Dialog>
             <DeleteConfirm pending=rows.pending_delete on_confirm=confirm_delete />
             <crate::shell::ShortcutsDialog open=shortcuts_open table=wiring.table />
         </div>
@@ -2368,10 +2369,13 @@ mod tests {
         owner.set();
         let home = mount(three(), Listing::Arrived);
         tick().await;
-        assert_eq!(count(&home.root, ".ambre-home-sheet"), 0);
+        let sheet = one(&home.root, "dialog.ambre-home-sheet");
+        let dialog: web_sys::HtmlDialogElement = sheet.clone().dyn_into().unwrap();
+        assert!(!dialog.open(), "the sheet shows before the press");
+        assert_eq!(dialog.get_attribute("aria-label").as_deref(), Some("New"));
         click(&one(&home.root, ".ambre-home-fab"));
         tick().await;
-        let sheet = one(&home.root, ".ambre-home-sheet[role=dialog]");
+        assert!(dialog.open(), "the button opens no sheet");
         let kinds: Vec<String> = DocType::creatable()
             .iter()
             .map(|k| k.as_str().to_owned())
@@ -2388,11 +2392,7 @@ mod tests {
         click(&one(&sheet, ".ambre-home-sheet-kind"));
         tick().await;
         assert_eq!(home.created.get_untracked(), [DocType::creatable()[0]]);
-        assert_eq!(
-            count(&home.root, ".ambre-home-sheet"),
-            0,
-            "the sheet stays open"
-        );
+        assert!(!dialog.open(), "the sheet stays open");
         home.root.remove();
     }
 
@@ -2674,6 +2674,7 @@ mod tests {
                 .unwrap();
             (0..nodes.length())
                 .filter_map(|i| nodes.item(i)?.text_content())
+                .map(|t| t.trim().to_owned())
                 .collect()
         };
         assert_eq!(tabs, ["Documents", "Shared", "Murmure"]);
