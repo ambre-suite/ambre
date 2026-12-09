@@ -153,6 +153,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | `[ ]` A client shows the limits of its instance | MVP | a user of an instance with a cap or a retention learns of it only when a write is refused or a document is gone. Done when the relay tells the client the limits it applies, the client shows the date each document expires and the space left, names a refusal of the cap and an expired document as such, shows nothing on an instance with no limit, and a row binding each reads `verified` |
 | `[ ]` The launcher follows its mockup | MVP | the home screen keeps a header of its own, with four labelled buttons, and offers no view of the documents shared with the user and no way into Murmure. Its rename and its delete hide behind a hover. `research/mockups/launcher.html` draws the redesign, and `research/ambre-launcher-study.md` gives its reasons. Done when `CHROME-506` to `CHROME-530`, `CHROME-534` to `CHROME-539` read `verified`, and the app matches each state of the mockup, light and dark, on a desktop and a phone, or the report names each difference |
 | `[ ]` A member leaves a shared document from its row | MVP | a member who does not own a document cannot remove it from the home: the row menu offers Delete to the owner alone. Leave writes the departure to the membership log, and the document leaves the list. Done when `CHROME-540` reads `verified` |
+| `[ ]` The palette shows the slash word of an insert | MVP | a row of the command palette shows the chord of its command and nothing for a slash command. `research/mockups/shared-chrome.html` writes `/image`, `/table` and `/separator` as the chip of a Prose insert, where a chord would sit. Done when a row states the chip of a slash command in the palette and reads `verified` |
 
 ### Build, CI and verification
 
@@ -163,15 +164,24 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | `[ ]` Every product choice of the specs states its reason | MVP | many rows that fix a product choice -- a default value, an order, what shows and what folds, a chord, a label, a UX threshold -- were copied from `research/mockups/shared-chrome.html` or research/mockups/murmure-calls.html, or settled between the mockup and the code, with no reason, no source and no alternative weighed. The 22 px grid and the sections of the context panels were two of them, and the study of the panels (`research/ambre-context-panel-study.md`) reordered the second. The defaults the creator writes into a new document stay in that document for good, so a default chosen without a reason cannot be taken back once the release ships. The audit reads the specs, not the code. Done when an audit in `specs/audits/` lists each such row of the feature specs and of `ambre-spec-shell.md`, and files it as justified, justified by the audit, needs a study, or needs a ruling of the owner; each row that needs a study or a ruling has its own Story, in MVP when it fixes a default written into a document, a chord or a persisted format, in V1 otherwise; and `ambre-spec-template.md` requires a product choice row to state its reason or its source, held by a `human-review` row |
 | `[ ]` The browser lanes of main never queue behind a branch run | MVP | on the push of `main` at `af519a8f` the Chrome media lane ran 35 min 59 s and the documents lane 37 min 07 s, over the 30 min of the CI full lane row of `ambre-spec-budgets.md`, while the push and pull request runs of the branch built the same sha; its browser lanes also queued 15 to 26 min. On `2230338d`, with no run beside it, every browser lane ended within 14 and 19 min. Done when the browser lanes of a branch or pull request run cannot hold the runners `main` needs (a concurrency group, or the same sha built once), the budget row states that it counts from the start of the job, and two consecutive pushes of `main` end each browser lane under 30 min |
 
+### Trame
+
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` The Number format groups thousands | MVP | the Number section offers no thousands grouping, and its two decimal steps are disabled on a number in General. `research/mockups/shared-chrome.html` draws a `1 000` button beside the decimal steps, and enables the steps on a number. Done when rows state the grouping of a formatted number and the decimal steps on a number, and read `verified` |
+
 ### Toile
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The panel of a lone shape is titled by its text | MVP | a shape of the board holds no text, so the context panel reads `1 element` under the name of a lone rectangle, where `research/mockups/shared-chrome.html` quotes its text, `Discovery` (`CHROME-333`). Done when a row states the text label of a shape, the panel quotes it under `CHROME-333`, and both read `verified` |
 
 ### Prose
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` A Prose page reflows on a phone | MVP | a phone shows the whole page scaled to the width of the screen, so the body text is too small to read. `research/mockups/shared-chrome.html` reflows the text at 100 % on a phone, at a size a reader reads. Done when a row states the phone layout of a page and reads `verified` |
+| `[ ]` Prose takes a two-step chord | MVP | the mockup writes Link as `Ctrl+K K`: `Ctrl+K`, then `K`. The keymap binds one key combination per command, and the palette holds `Ctrl+K`. Done when a row states how the keymap reads a two-step chord, where the chrome shows it, and reads `verified` |
 
 ### Murmure
 

@@ -400,6 +400,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
+  <div class="banner" role="note"><b>Version history.</b> The Ambre menu draws the target state: the entry opens the history. The app shows the entry disabled until its Story ships (<code>specs/ambre-roadmap.md</code>).</div>
   <div class="banner" role="note" id="lim-note" hidden></div>
   <div class="stage" id="stage"></div>
 
@@ -586,7 +587,7 @@ const APP={
   suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p>${acts(["accept","reject"])}`),
   selPanel:()=>""
    +sec("Paragraph style",field("Body ▾"))
-   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("14.5 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
+   +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold",1)}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",`<div class="chips"><span class="sw" style="background:#29241e"></span><span class="sw" style="background:#b4530b"></span><span class="sw" style="background:#2f6fd6"></span><span class="sw" style="background:#2f8f5b"></span>${chipBtn("hlite")}</div>`))
    +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segIcons("Lists",["bul","num","todo"])}${segIcons("Indent steps",["outdent","indent"])}</div>`)+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0.5 cm")}</div>`))
    +sec("Actions",acts(["link","comment","erase"]),true),
   /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
@@ -597,7 +598,7 @@ const APP={
   /* the Page panel shows only while nothing in the document has focus */
   /* the full Page view: a click in the margin around the page, or Page setup… from the Ambre menu or the palette */
   docPanel:()=>sec("Page",APP.prose.pageBody(true))
-   +sec("Default styles",row("Body",field("Noto Serif 14.5 ▾"))+row("Headings",field("Noto Sans 600 ▾")))
+   +sec("Default styles",row("Body",field("Noto Serif 11 ▾"))+row("Headings",field("Noto Sans 600 ▾")))
  },
  trame:{
   near:["bold","fill",["numfmt",0,1],"|","merge","sort"],
