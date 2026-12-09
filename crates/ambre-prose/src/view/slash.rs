@@ -121,10 +121,7 @@ pub const ITEMS: [SlashItem; 12] = [
         command: SlashCommand::List(ListStyle::Todo(crate::events::TodoMark::Open)),
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Table",
-            fr: "Tableau",
-        },
+        label: crate::commands::TABLE_ITEM,
         command: SlashCommand::Table,
     },
     SlashItem {
@@ -135,10 +132,7 @@ pub const ITEMS: [SlashItem; 12] = [
         command: SlashCommand::Code,
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Separator",
-            fr: "S\u{e9}parateur",
-        },
+        label: crate::commands::SEPARATOR_ITEM,
         command: SlashCommand::Rule,
     },
     SlashItem {

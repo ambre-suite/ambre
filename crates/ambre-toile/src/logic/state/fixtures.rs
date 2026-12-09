@@ -276,7 +276,13 @@ impl FixtureGen for ToileFixture {
         // stores `0xAARRGGBB`, and no migration rewrites it.
         // 3: a rectangle is born with rounded corners (`TOILE-UI-439`). An
         // artifact frozen before stores square ones, which it keeps.
-        Version::<Generator>::new(3)
+        // 4: a rectangle, an ellipse and a triangle are born with an empty
+        // label (`TOILE-309`). An artifact frozen before gains one through the
+        // step to schema version 3.
+        //
+        // 5: a rectangle, an ellipse and a triangle are born with an automatic
+        // font size, so a label draws at the mockup's size (`TOILE-312`).
+        Version::<Generator>::new(5)
     }
 
     fn build(&self) -> ambre_core::Payload<ambre_core::PlaintextContainer> {

@@ -22,7 +22,9 @@ mod mode;
 /// The options an export asks before it writes its file (`CHROME-303`).
 pub mod options;
 
-pub use keybinding::{FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys};
+pub use keybinding::{
+    FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys, TwoStepChord,
+};
 pub use mode::{ClipboardWrite, PasteForm, SelectionMode};
 
 use ambre_core::{Categories, Commands, Count, Icons, NarrowCount, Properties, StaticKey};
@@ -294,6 +296,10 @@ pub struct Command {
     /// title, read through [`TitleWords::describe`]. `None` for a command its
     /// name describes.
     pub description: Option<TitleWords>,
+    /// What else runs the command where no chord does: a two-step chord, or
+    /// the word of an item of the Prose slash menu. A surface shows it where
+    /// a chord sits (`UI-THREAD-076`, `UI-THREAD-078`).
+    pub trigger: Trigger,
 }
 
 impl Command {
@@ -301,6 +307,63 @@ impl Command {
     /// declares. `None` for a command no chord triggers.
     pub fn chord(&self) -> Option<KeyBinding> {
         self.keybindings.first().copied()
+    }
+
+    /// What a surface shows where a chord sits: the first chord, else the
+    /// two-step chord, else the slash word. `None` for a command with none
+    /// of the three.
+    pub fn chip(&self) -> Option<Chip> {
+        self.chord().map(Chip::Chord).or(match self.trigger {
+            Trigger::Chords => None,
+            Trigger::TwoStep(chord) => Some(Chip::TwoStep(chord)),
+            Trigger::Slash(words) => Some(Chip::Slash(words)),
+        })
+    }
+}
+
+/// What runs a command beside the chords it declares.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Trigger {
+    /// The chords of the command alone, if it declares any.
+    Chords,
+    /// A chord, then a second chord (`UI-THREAD-073`).
+    TwoStep(TwoStepChord),
+    /// A word typed after a slash at the start of a block of Prose. It is
+    /// the label of the item of the slash menu that inserts what the command
+    /// inserts. The item and the command read one constant, so the word
+    /// shown is the word that picks the item.
+    Slash(TitleWords),
+}
+
+/// What a surface shows where a chord sits: in the palette, a tooltip and a
+/// row of a menu. A key cap draws it. Only a [`Chip::Chord`] has a form in
+/// `aria-keyshortcuts`, so a view takes that attribute from
+/// [`Command::chord`] alone.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Chip {
+    /// One chord: "Ctrl+B".
+    Chord(KeyBinding),
+    /// A two-step chord: "Ctrl+K K" (`UI-THREAD-076`).
+    TwoStep(TwoStepChord),
+    /// A slash word, in the interface language: "/table" (`UI-THREAD-078`).
+    Slash(TitleWords),
+}
+
+impl From<KeyBinding> for Chip {
+    fn from(chord: KeyBinding) -> Self {
+        Self::Chord(chord)
+    }
+}
+
+/// The text of the key cap. A slash word reads the interface language of
+/// the page, lowercased, after a slash.
+impl core::fmt::Display for Chip {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Chord(chord) => chord.fmt(f),
+            Self::TwoStep(chord) => chord.fmt(f),
+            Self::Slash(words) => write!(f, "/{}", shown(words).to_lowercase()),
+        }
     }
 }
 
@@ -910,6 +973,38 @@ impl NarrowCount for Bindings {
 #[derive(Default)]
 pub struct Keymap {
     map: HashMap<KeyBinding, StaticKey<Commands>>,
+    /// The two-step chords, by their two steps (`UI-THREAD-073`).
+    two_steps: HashMap<TwoStepChord, StaticKey<Commands>>,
+}
+
+/// The first step of a two-step chord the keymap holds between two key
+/// presses (`UI-THREAD-073`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Armed {
+    /// No first step waits.
+    #[default]
+    Idle,
+    /// This chord began a two-step chord, and the next chord ends it.
+    After(KeyBinding),
+}
+
+/// What one key press runs, as [`Keymap::read`] reads it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Runs {
+    /// The key runs no command: it does what it does alone.
+    Nothing,
+    /// The chord alone runs this command.
+    Chord(StaticKey<Commands>),
+    /// The chord ends a two-step chord, which runs this command.
+    SecondStep(StaticKey<Commands>),
+}
+
+/// One key press as the keymap reads it: what it runs, and the step it leaves
+/// armed for the next press.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct KeyPress {
+    pub runs: Runs,
+    pub armed: Armed,
 }
 
 impl Keymap {
@@ -942,6 +1037,51 @@ impl Keymap {
             for &kb in cmd.keybindings {
                 self.map.insert(kb, cmd.id);
             }
+            if let Trigger::TwoStep(chord) = cmd.trigger {
+                self.two_steps.insert(chord, cmd.id);
+            }
+        }
+    }
+
+    /// Bind (or rebind) a two-step chord to a command. Returns the command
+    /// it displaced, if any.
+    pub fn bind_two_step(
+        &mut self,
+        chord: TwoStepChord,
+        id: StaticKey<Commands>,
+    ) -> Option<StaticKey<Commands>> {
+        self.two_steps.insert(chord, id)
+    }
+
+    /// Read one key press, `armed` being the step the press before it left.
+    ///
+    /// * The second step of the armed two-step chord runs its command, and
+    ///   disarms (`UI-THREAD-074`).
+    /// * Any other chord resolves as it would alone, and disarms. Escape is
+    ///   such a chord (`UI-THREAD-075`).
+    /// * A chord that begins a two-step chord runs its own command, if it has
+    ///   one, and arms the second step (`UI-THREAD-073`).
+    ///
+    /// No clock reads here: only the next chord, or a pointer press the
+    /// caller reads, ends the step (`UI-THREAD-077`).
+    pub fn read(&self, armed: Armed, chord: KeyBinding) -> KeyPress {
+        if let Armed::After(first) = armed
+            && let Some(id) = self.two_steps.get(&TwoStepChord { first, then: chord })
+        {
+            return KeyPress {
+                runs: Runs::SecondStep(*id),
+                armed: Armed::Idle,
+            };
+        }
+        let runs = self.resolve(chord).map_or(Runs::Nothing, Runs::Chord);
+        let begins = self.two_steps.keys().any(|steps| steps.first == chord);
+        KeyPress {
+            runs,
+            armed: if begins {
+                Armed::After(chord)
+            } else {
+                Armed::Idle
+            },
         }
     }
 
@@ -967,7 +1107,7 @@ impl Keymap {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.map.is_empty()
+        self.map.is_empty() && self.two_steps.is_empty()
     }
 }
 
@@ -1021,6 +1161,7 @@ mod tests {
             id: StaticKey::<Commands>::new("prose.format.bold"),
             title: BOLD_TITLE,
             icon: Some(StaticKey::<Icons>::new("bold")),
+            trigger: Trigger::Chords,
             keybindings: &[KeyBinding::primary(KeyChar::B)],
             category: FORMAT,
             home: Home::ContextPanel,
@@ -1030,6 +1171,7 @@ mod tests {
             id: StaticKey::<Commands>::new("prose.format.italic"),
             title: ITALIC_TITLE,
             icon: Some(StaticKey::<Icons>::new("italic")),
+            trigger: Trigger::Chords,
             keybindings: &[KeyBinding::primary(KeyChar::I)],
             category: FORMAT,
             home: Home::ContextPanel,
@@ -1045,6 +1187,7 @@ mod tests {
             id: StaticKey::<Commands>::new("prose.history.redo"),
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: shared::REDO_CHORDS,
             category: FORMAT,
             home: Home::ContextPanel,
@@ -1054,6 +1197,7 @@ mod tests {
             id: shared::COPY,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: shared::COPY_CHORDS,
             category: FORMAT,
             home: Home::ContextPanel,
@@ -1063,6 +1207,7 @@ mod tests {
             id: shared::PASTE,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: shared::PASTE_CHORDS,
             category: FORMAT,
             home: Home::ContextPanel,
@@ -1089,6 +1234,109 @@ mod tests {
         // Shift state matters: Ctrl+Shift+B is not bound.
         assert_eq!(km.resolve(KeyBinding::primary_shift(KeyChar::B)), None);
         assert_eq!(km.resolve(KeyBinding::primary(KeyChar::Z)), None);
+    }
+
+    /// A table where `Ctrl+K` runs a command of its own and begins a
+    /// two-step chord, as the palette and Link of Prose do.
+    const TWO_STEPS: &[Command] = &[
+        Command {
+            id: StaticKey::<Commands>::new("prose.palette"),
+            title: BOLD_TITLE,
+            icon: None,
+            trigger: Trigger::Chords,
+            keybindings: &[KeyBinding::primary(KeyChar::K)],
+            category: FORMAT,
+            home: Home::AmbreMenu,
+            description: None,
+        },
+        Command {
+            id: StaticKey::<Commands>::new("prose.format.link"),
+            title: ITALIC_TITLE,
+            icon: None,
+            trigger: Trigger::TwoStep(LINK_STEPS),
+            keybindings: &[],
+            category: FORMAT,
+            home: Home::ContextPanel,
+            description: None,
+        },
+    ];
+
+    const LINK_STEPS: TwoStepChord = TwoStepChord {
+        first: KeyBinding::primary(KeyChar::K),
+        then: KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::K)),
+    };
+
+    /// `UI-THREAD-073`, `UI-THREAD-074`, `UI-THREAD-075`: the first step
+    /// runs its own command and arms; the second step runs the two-step
+    /// chord and disarms. Any other chord, Escape included, disarms and
+    /// resolves alone.
+    #[test]
+    fn a_two_step_chord_runs_on_its_second_step() {
+        let palette = StaticKey::<Commands>::new("prose.palette");
+        let link = StaticKey::<Commands>::new("prose.format.link");
+        let km = Keymap::from_commands([TWO_STEPS]);
+        let k = LINK_STEPS.then;
+        let first = km.read(Armed::Idle, LINK_STEPS.first);
+        assert_eq!(
+            first.runs,
+            Runs::Chord(palette),
+            "the first step runs its own"
+        );
+        assert_eq!(first.armed, Armed::After(LINK_STEPS.first));
+        let second = km.read(first.armed, k);
+        assert_eq!(second.runs, Runs::SecondStep(link));
+        assert_eq!(second.armed, Armed::Idle, "the second step disarms");
+        assert_eq!(
+            km.read(Armed::Idle, k).runs,
+            Runs::Nothing,
+            "K alone runs nothing"
+        );
+        let escape = KeyBinding::new(ModifierKeys::NONE, Key::Escape);
+        let b = KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::B));
+        for other in [escape, b, KeyBinding::primary_shift(KeyChar::K)] {
+            let read = km.read(first.armed, other);
+            assert_eq!(read.runs, km.read(Armed::Idle, other).runs, "{other}");
+            assert_eq!(read.armed, Armed::Idle, "{other} disarms");
+            assert_eq!(km.read(read.armed, k).runs, Runs::Nothing, "{other}");
+        }
+        let again = km.read(first.armed, LINK_STEPS.first);
+        assert_eq!(again.runs, Runs::Chord(palette), "the first step again");
+        assert_eq!(again.armed, first.armed, "arms once more");
+    }
+
+    /// `UI-THREAD-076`, `UI-THREAD-078`: the chip is the first chord, else
+    /// the two-step chord, else the slash word, lowercased after a slash in
+    /// the interface language.
+    #[test]
+    fn the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word() {
+        let chip = |id: &'static str| {
+            find(TWO_STEPS, StaticKey::<Commands>::new(id))
+                .and_then(Command::chip)
+                .map(|c| c.to_string())
+        };
+        assert_eq!(chip("prose.palette").as_deref(), Some("Ctrl+K"));
+        assert_eq!(chip("prose.format.link").as_deref(), Some("Ctrl+K K"));
+        let table = Command {
+            id: StaticKey::<Commands>::new("prose.insert.table"),
+            title: BOLD_TITLE,
+            icon: None,
+            trigger: Trigger::Slash(words!("Table", "Tableau")),
+            keybindings: &[],
+            category: FORMAT,
+            home: Home::ContextPanel,
+            description: None,
+        };
+        assert_eq!(table.chord(), None, "no chord for aria-keyshortcuts");
+        let slash = table.chip().map(|c| c.to_string());
+        assert_eq!(slash.as_deref(), Some("/table"));
+        show_locale(Locale::Fr);
+        let slash = table.chip().map(|c| c.to_string());
+        show_locale(Locale::En);
+        assert_eq!(slash.as_deref(), Some("/tableau"));
+        assert_eq!(
+            COMMANDS.first().and_then(Command::chip),
+            Some(Chip::Chord(KeyBinding::primary(KeyChar::B)))
+        );
     }
 
     #[test]
@@ -1167,6 +1415,7 @@ mod tests {
             id,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category,
             home,
@@ -1203,6 +1452,7 @@ mod tests {
             id,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category,
             home,
@@ -1339,6 +1589,7 @@ mod tests {
             id,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category,
             home,
@@ -1380,6 +1631,7 @@ mod tests {
                 id: bold,
                 title: BLANK,
                 icon: Some(StaticKey::<Icons>::new(" ")),
+                trigger: Trigger::Chords,
                 keybindings: CHORD,
                 category: StaticKey::<Categories>::new(""),
                 home: Home::ContextPanel,
@@ -1389,6 +1641,7 @@ mod tests {
                 id: other,
                 title: ENGLISH_ONLY,
                 icon: None,
+                trigger: Trigger::Chords,
                 keybindings: CHORD,
                 category: FORMAT,
                 home: Home::ContextPanel,
@@ -1398,6 +1651,7 @@ mod tests {
                 id: bold,
                 title: BOLD_TITLE,
                 icon: None,
+                trigger: Trigger::Chords,
                 keybindings: &[],
                 category: FORMAT,
                 home: Home::ContextPanel,
@@ -1471,6 +1725,7 @@ mod tests {
             id: BOLD,
             title: T,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category: StaticKey::<Categories>::new("format"),
             home: Home::ContextPanel,
@@ -1480,6 +1735,7 @@ mod tests {
             id: SAVE,
             title: T,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category: StaticKey::<Categories>::new("file"),
             home: Home::AmbreMenu,

@@ -216,6 +216,13 @@ impl CommandHandler for ProseHandler {
         if id == PALETTE {
             return KeyRoute::Run(vec![ShellAction::OpenPalette]);
         }
+        // The second step of Link lands where the control leaves its id.
+        // It lands there from a field too, so the palette field the first
+        // step focused types no K (`CHROME-575`).
+        if id == crate::commands::LINK {
+            self.format.set(Some(id));
+            return KeyRoute::Run(Vec::new());
+        }
         // The chord of Import... opens its picker, as the entry does
         // (`CHROME-304`).
         if id == IMPORT {

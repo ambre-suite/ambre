@@ -558,6 +558,13 @@ ambre-toile | src/message/mod.rs | crate::message | DisplayConnector.label | fie
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Frame.0 | field | String	free-text	user text
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Sticky.0 | field | String	free-text	user text
 ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Text.0 | field | String	free-text	user text
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Rect.0 | field | String	free-text	user text: the label of a rectangle
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Ellipse.0 | field | String	free-text	user text: the label of an ellipse
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::Triangle.0 | field | String	free-text	user text: the label of a triangle
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::body() | ret | Option<&str>	free-text	user text: the body or the label the geometry carries
+ambre-toile | src/message/mod.rs | crate::message | DisplayGeom::body_mut() | ret | Option<&mut String>	free-text	user text: the body or the label the geometry carries, to overwrite in place
+ambre-toile | src/message/mod.rs | crate::message | ElementKind::carries_body() | ret | bool	generic	named flag, setter of a flag, or predicate
+ambre-toile | src/logic/state/elements.rs | crate::logic::state::elements | seed_bodies_of() | ret | bool	generic	named flag, setter of a flag, or predicate: whether the seed wrote anything, so the caller commits
 ambre-toile | src/message/mod.rs | crate::message | ElementKind::type_tag() | ret | &'static str	generic	the codec of an enum that carries data: the type tag the store holds and the reader matches back, where every shape maps to one tag
 ambre-toile | src/message/mod.rs | crate::message | ElementStyle::to_bytes() | ret | Vec<u8>	generic	byte codec
 ambre-toile | src/message/mod.rs | crate::message | ElementStyle::try_from_bytes(bytes) | param | &[u8]	generic	byte codec
@@ -2518,6 +2525,7 @@ ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_target_clear_of(pad_frac) | param | f64	math	a scalar multiplier: the padding fraction forwarded to the same 1 + pad_frac scale
 ambre-toile | src/ui/walk.rs | crate::ui::walk | ELLIPSE_FOUR_CUBICS_MAX_R | const | f64	generic	the widest radius four cubics draw within 0.1 of the ellipse, in the space of the rect ellipse_path fills: the board walk and the screen-space draft both call it, so no one length type fits
 ambre-toile | src/ui/walk.rs | crate::ui::walk | KAPPA | const | f64	math	a scalar multiplier: the multiplier a radius takes to place a quarter-circle Bezier control point
+ambre-toile | src/ui/walk.rs | crate::ui::walk | LABEL_MIN_CONTRAST | const | f64	math	a ratio compared with the contrast() ratio: the WCAG 2 AA 4.5 to 1 a label ink keeps on its fill
 ambre-toile | src/ui/walk.rs | crate::ui::walk | LINEAR | static | LazyLock<[f64;256]>	math	a term inside a formula: the sRGB transfer table of the luminance formula, one linear value per 8-bit channel
 ambre-toile | src/ui/walk.rs | crate::ui::walk | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
 ambre-toile | src/ui/walk.rs | crate::ui::walk | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
@@ -3495,6 +3503,7 @@ ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockS
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
 ambre-trame | src/logic/schema.rs | crate::logic::schema | document_locale_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-toile | src/logic/schema.rs | crate::logic::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-toile | src/logic/schema.rs | crate::logic::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/schema.rs | crate::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar

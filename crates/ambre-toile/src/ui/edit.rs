@@ -75,7 +75,8 @@ pub struct InlineEditor {
 
 impl InlineEditor {
     /// Open an editor on `elem`, seeded with its current body `text`. A `Sticky`
-    /// host switches to the sticky presentation. The body then uses the fixed readable
+    /// host switches to the sticky presentation, and a `Shape` host centres the
+    /// label. The body then uses the fixed readable
     /// ink: its `fill` is the card colour, not the text. The font size tracks the
     /// note size, matching the static render (`render.rs`).
     pub fn open(elem: &DisplayElement, text: &str, palette: &Palette, host: TextHost) -> Self {
@@ -99,9 +100,13 @@ impl InlineEditor {
             underline: font.underline,
             strikethrough: font.strikethrough,
         };
+        let mut core = TextEditor::new(text, style);
+        // A label is centred across its box as the board draws it, so entering
+        // edit does not move it (`TOILE-UI-443`).
+        core.set_alignment(host.alignment());
         Self {
             target: EditTarget::Element(elem.id.clone()),
-            core: TextEditor::new(text, style),
+            core,
         }
     }
 
@@ -208,6 +213,13 @@ impl InlineEditor {
         zoom: ambre_core::Scale<ambre_core::Board, ambre_core::View>,
     ) {
         self.core.flush(font_cx, wrap_w, zoom.text_zoom());
+    }
+
+    /// The height of the laid-out body in screen pixels, or `None` before the
+    /// first [`flush`](Self::flush). A label centred down its box reads it to
+    /// drop its origin as the board drops the committed one (`TOILE-UI-443`).
+    pub fn layout_height(&self) -> Option<Px<View>> {
+        self.core.layout_height()
     }
 
     /// The caret rectangle in local editor coordinates, for the transparent

@@ -24,12 +24,13 @@ editor and not restated here.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-183` | `INV` | At most one editor MUST be open on the board at a time. | this spec section 3 | type-level -- the view holds one `Option<InlineEditor>`, so a second open editor has nowhere to live | none | verified |
 | `TOILE-UI-361` | `INV` | An open editor MUST name exactly one element. | this spec section 3 | type-level -- the wrapper holds one `Id<Element>`, so an editor over two elements is unrepresentable | none | verified |
-| `TOILE-UI-184` | `INV` | An editor MUST NOT open on an element that carries no body: only a note and a text element are editable. | this spec section 4 | `ambre_toile::ui::view::view_tests::an_element_without_a_body_opens_no_editor` -- a second click, a double-click and a key over a shape | none | verified |
+| `TOILE-UI-184` | `INV` | An editor MUST NOT open on an element that carries no body: only a note, a text element, a rectangle, an ellipse and a triangle are editable. | this spec section 4; `features/ambre-spec-toile-elements.md` (`TOILE-309`) | `ambre_toile::ui::view::view_tests::an_element_without_a_body_opens_no_editor` -- a second click, a double-click and a key over a picture; `ambre_toile::ui::view::view_tests::a_shape_opens_its_label_like_a_note` -- a double-click, `Enter` and a key over a rectangle each open its label | none | verified |
 | `TOILE-UI-063` | `OBS` | The body under edit MUST be drawn in the ink the committed body uses. | this spec section 3 | `ambre_toile::ui::render::tests::text_ink_precedence` -- the precedence; `ambre_toile::ui::render::tests::text_element_paints_no_card` -- the text element; structural -- the editor seeds its colour from `ambre_toile::ui::render::resolved_text_ink`, the function those two drive | none | verified |
 | `TOILE-UI-185` | `OBS` | The body under edit MUST be drawn at the size the committed body uses: the element's own, or for a note one that tracks the card. | this spec section 3 | `ambre_toile::ui::render::tests::sticky_font_size_auto_unless_overridden` -- the element's own size; `ambre_toile::ui::render::tests::sticky_font_size_tracks_the_card_and_is_clamped` -- the note tracking its card; structural -- the editor seeds its size from `ambre_toile::ui::render::sticky_or_style_font_size`, the function those two drive | none | verified |
 | `TOILE-UI-186` | `OBS` | The body under edit MUST carry the element's opacity, like the committed one. | this spec section 3 | `ambre_toile::ui::edit::tests::the_pinned_style_carries_opacity_and_decorations` -- the pinned ink's alpha carries the element opacity, as the committed pass bakes it | none | verified |
 | `TOILE-UI-187` | `OBS` | The body under edit MUST carry the underline and the strikethrough the committed body paints. | this spec section 3 | `ambre_toile::ui::edit::tests::the_pinned_style_carries_opacity_and_decorations` -- the pinned style seeds both decorations, and the editor paints them in the body ink | none | verified |
 | `TOILE-UI-188` | `OBS` | An element whose style size is automatic MUST look the same under edit as outside it. | this spec section 3 | `ambre_toile::ui::edit::tests::an_automatic_size_text_keeps_its_drawn_size_under_edit` -- the pinned size is the one the board draws, the free text default included | none | verified |
+| `TOILE-UI-443` | `OBS` | The label of a shape under edit MUST be drawn centred in the shape, where the committed label is. | this spec section 3; `features/ambre-spec-toile-elements.md` (`TOILE-310`) | `ambre_toile::ui::view::view_tests::a_label_under_edit_stays_centred_in_its_shape` -- each run under edit lands within half a pixel of the committed run | none | verified |
 | `TOILE-UI-189` | `OBS` | The body under edit MUST start at the committed body's origin and wrap at its width, so entering edit does not reflow it. | this spec section 3 | `ambre_toile::ui::view::view_tests::the_body_under_edit_replaces_the_committed_one_in_place` -- each glyph run lands where the committed run did | none | verified |
 | `TOILE-UI-190` | `OBS` | A rotated note MUST keep its rotation while it is edited. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_rotated_note_keeps_its_rotation_while_edited` -- each run lands where the rotated committed run did, the pushed rotation folded in | none | verified |
 | `TOILE-UI-191` | `OBS` | The committed body MUST NOT be painted under the editor: one body is on screen, not two. | this spec section 3 | `ambre_toile::ui::view::view_tests::the_body_under_edit_replaces_the_committed_one_in_place` -- the open editor paints as many runs as the committed body, not twice as many | none | verified |
@@ -54,7 +55,8 @@ editor and not restated here.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-061` | `POST` | A double-click on a note or a text element MUST open its editor with the body kept. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- a double-click through the view opens the editor seeded with the sticky's body | none | verified |
+| `TOILE-UI-061` | `POST` | A double-click on an element that carries a body MUST open its editor with the body kept. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- a double-click through the view opens the editor seeded with the sticky's body; `ambre_toile::ui::view::view_tests::a_shape_opens_its_label_like_a_note` -- the same over a rectangle's label | none | verified |
+| `TOILE-UI-444` | `POST` | A double-click on a body inside a group the scope has not entered MUST enter the group, not open the body. | this spec section 4; `features/ambre-spec-toile-selection.md` (`TOILE-UI-032`) | `ambre_toile::ui::view::view_tests::a_double_click_enters_one_nesting_level` -- two double-clicks enter two groups and open no label, and a third opens the shape's label | none | verified |
 | `TOILE-UI-197` | `POST` | A double-click MUST leave the caret at the end of the kept body, not select it. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_double_click_keeps_the_body_and_a_close_writes_it_once` -- two keystrokes after the open extend the body rather than replace it | none | verified |
 | `TOILE-UI-198` | `POST` | A click on an element that is already the whole selection MUST open its editor, so a second click edits what the first selected. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_second_click_on_the_sole_selection_opens_its_editor` -- the first click selects only, the second opens | none | verified |
 | `TOILE-UI-199` | `FAIL` | Given a press that moved before its release, the click MUST NOT open an editor: a drag is a move, not an entry. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_drag_over_the_selected_note_opens_no_editor` | none | verified |
@@ -93,7 +95,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 43 `verified`, 1 `unimplemented`. View tests drive every entry and every
+* **Verification.** 45 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. What is owed is formatting on a range
   (`TOILE-UI-065`).
@@ -148,9 +150,13 @@ pub struct InlineEditor {
 same two helpers, so the text does not change style at the seam:
 
 * the ink is the explicit text colour when the element carries one. Otherwise it is a fixed readable
-  ink for a note, whose fill is the card and not the text. For a text element it is the theme colour;
+  ink for a note, whose fill is the card and not the text. A shape takes the ink of its fill
+  (`TOILE-311`). For a text element it is the theme colour;
 * the size is the element's own when the style names one. For a note, an automatic size tracks the
-  card, clamped at both ends. A text element has no card, so its automatic size is the default 12 points.
+  card, clamped at both ends. A text element has no card, so its automatic size is the default 12
+  points. A shape's is 14 pixels (`TOILE-312`);
+* a shape's label is centred across its box. Both passes drop it to the middle of the box by the
+  height of its lines, so it stays where it was under edit (`TOILE-UI-443`).
 
 The pinned style carries the whole committed look. It bakes the opacity into the ink, keeps the
 decorations, and uses the committed size, an automatic one included (`TOILE-UI-186` to `TOILE-UI-188`).
@@ -193,7 +199,7 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | Trigger | Behaviour |
 |---|---|
 | the note or text tool, released | creates the element and opens its editor, tool back to select (`TOILE-UI-059`) |
-| a double-click on a note or a text element | opens the editor, body kept, caret at the end (`TOILE-UI-061`, `TOILE-UI-197`) |
+| a double-click on a note, a text element or a shape with an area | opens the editor, body kept, caret at the end (`TOILE-UI-061`, `TOILE-UI-197`) |
 | a click on an element that is already the whole selection | opens the editor: a second click edits what the first selected (`TOILE-UI-198`) |
 | the same press, released after a move | moves the element, and opens nothing (`TOILE-UI-199`) |
 | a printable character, one text-bearing element selected, no editor | opens the editor and replaces the body (`TOILE-UI-060`, `TOILE-UI-202`) |

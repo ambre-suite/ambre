@@ -47,6 +47,9 @@
 | drop | throw a message or a command away | discard | `1-Foundations/ambre-spec-message-bus.md` |
 | command | a user intent travelling to the Logic thread | | `1-Foundations/ambre-spec-commands.md` |
 | chord | a key combination bound to a command | | `1-Foundations/ambre-spec-commands.md` |
+| two-step chord | a chord, then a second chord, which together run one command | chord sequence | `1-Foundations/ambre-spec-commands.md` |
+| slash word | the label of a Prose slash menu item, after a slash | | `1-Foundations/ambre-spec-commands.md` |
+| chip | the key cap a surface shows where a chord sits | | `1-Foundations/ambre-spec-commands.md` |
 | chrome | the interface around a document | | `1-Foundations/ambre-spec-chrome.md` |
 | home region | the one region of the shell where a command lives | | `1-Foundations/ambre-spec-shell.md` |
 | context panel | the region showing the document, or what applies to the selection | | `1-Foundations/ambre-spec-shell.md` |

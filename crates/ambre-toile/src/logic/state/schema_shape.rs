@@ -60,7 +60,7 @@ use crate::logic::model::{
 use crate::logic::schema::{MIGRATIONS, SCHEMA_VERSION};
 
 use super::{
-    BoardKey, ConfigKey, ConnectorKey, ElementKey, MediaKey, MessageKey, Root, ThreadKey,
+    BoardKey, ConfigKey, ConnectorKey, ElementKey, Fields, MediaKey, MessageKey, Root, ThreadKey,
     ToileState,
 };
 use ambre_bus::{Authored, Instant};
@@ -549,6 +549,12 @@ pub(super) fn board_of_every_key() -> ToileState {
         base: "note".to_owned(),
         text: "hello".to_owned(),
     });
+    // A rectangle carries its label from version 3 on (`TOILE-309`).
+    st.handle_command(ToileCommand::SetText {
+        id: rect.clone(),
+        base: String::new(),
+        text: "Discovery".to_owned(),
+    });
     st.handle_command(ToileCommand::RestyleElements {
         ids: vec![rect.clone()],
         style: ElementStyle::default(),
@@ -733,6 +739,27 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 1_i64);
+            doc.commit();
+            doc
+        }
+        // Version 2: a rectangle and a line, neither holding text. The step to
+        // 3 seeds the rectangle's label and leaves the line alone.
+        2 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let elements = doc.get_map(Root::Elements.as_str());
+            for (key, tag) in [("a", "rect"), ("b", "line")] {
+                let em = Fields::<ElementKey>::new(
+                    elements
+                        .insert_container(key, loro::LoroMap::new())
+                        .expect("an element map"),
+                );
+                em.insert(ElementKey::Type, "shape").expect("a type");
+                em.insert(ElementKey::Shape, tag).expect("a shape tag");
+            }
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64);
             doc.commit();
             doc
         }

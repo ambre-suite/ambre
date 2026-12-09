@@ -220,8 +220,9 @@ pub fn property(id: StaticKey<Properties>) -> &'static Property {
 pub struct Lone {
     /// What the element is.
     pub kind: ElementKind,
-    /// Its text, trimmed: the body of a note or a text, the title of a frame.
-    /// Empty for an element that holds none.
+    /// Its text, trimmed: the body of a note or a text, the label of a shape
+    /// (`TOILE-309`), the title of a frame. Empty for an element that holds
+    /// none.
     pub text: String,
 }
 
@@ -532,6 +533,19 @@ mod tests {
         assert_eq!(PanelKind::Shape.title(Some(&note), &[], None), "Note");
         assert_eq!(
             PanelKind::Shape.subtitle(Some(&note), &[], Some(Count::new(1))),
+            "\u{201c}Discovery\u{201d}"
+        );
+        // A rectangle that holds a label is quoted as the mockup draws it.
+        let labelled = Lone {
+            kind: ElementKind::Shape(ShapeKind::Rect),
+            text: "Discovery".to_owned(),
+        };
+        assert_eq!(
+            PanelKind::Placed.title(Some(&labelled), &[], None),
+            "Rectangle"
+        );
+        assert_eq!(
+            PanelKind::Placed.subtitle(Some(&labelled), &[], None),
             "\u{201c}Discovery\u{201d}"
         );
         assert_eq!(PanelKind::Shape.title(None, &[], None), "Selection");
