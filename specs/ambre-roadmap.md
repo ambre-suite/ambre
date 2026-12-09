@@ -169,7 +169,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The Number format groups thousands | MVP | the Number section offers no thousands grouping, and its two decimal steps are disabled on a number in General. `research/mockups/shared-chrome.html` draws a `1 000` button beside the decimal steps, and enables the steps on a number. Done when rows state the grouping of a formatted number and the decimal steps on a number, and read `verified` |
 
 ### Toile
 

@@ -27,6 +27,25 @@ pub(super) struct StyleRecord {
     pub(super) style: CellStyle,
 }
 
+impl StyleRecord {
+    /// The record `bytes` encode, or `None` for bytes no layout reads.
+    ///
+    /// A record of schema version 9 holds no grouping. The grouping is the
+    /// last field, and `None` encodes as one zero byte. So such a record is
+    /// the version-10 record of the same style without its last byte. It
+    /// reads back with no grouping, its family's default, as version 9 drew
+    /// it (`TRAME-334`). A record a version-9 peer writes live reads the same
+    /// way.
+    pub(super) fn decode(bytes: &[u8]) -> Option<Self> {
+        postcard::from_bytes::<Self>(bytes).ok().or_else(|| {
+            let mut padded = Vec::with_capacity(bytes.len() + 1);
+            padded.extend_from_slice(bytes);
+            padded.push(0);
+            postcard::from_bytes::<Self>(&padded).ok()
+        })
+    }
+}
+
 impl TrameState {
     /// Mirror a cell's whole style -- bold/italic plus its [`CellStyle`] -- into
     /// the single `cellstyle_{sheet}` register. A default (unstyled) cell is
@@ -146,6 +165,10 @@ impl TrameState {
                 .get(&cell)
                 .cloned()
                 .unwrap_or_else(|| self.style_base.clone());
+            // A number in General turns to Number before a step or a
+            // grouping, with the places it shows (`TRAME-332`).
+            let shown = self.cell_is_numeric(cell).then(|| self.cell_text(cell));
+            promote_general(&mut style, &patch, shown.as_deref());
             apply_patch_to_style(&mut style, &patch);
             // Resolve the selection-level border edit into this cell's edges.
             // Merge-aware: a master's perimeter follows its full span, and
@@ -304,7 +327,7 @@ impl TrameState {
             let LoroValue::Binary(bytes) = value else {
                 continue;
             };
-            let Ok(record) = postcard::from_bytes::<StyleRecord>(bytes) else {
+            let Some(record) = StyleRecord::decode(bytes) else {
                 // Skip rather than crash the reseed, but say so. A cell that
                 // silently loses its formatting is a workbook that looks intact
                 // and is not (`SCHEMA-003`).
@@ -349,9 +372,9 @@ impl TrameState {
             .doc
             .get_map(SheetContainer::of(SheetRoot::CellStyle, sheet_id).as_str());
         match super::cells::cell_value(&map, index, at) {
-            Some(LoroValue::Binary(bytes)) => postcard::from_bytes::<StyleRecord>(&bytes)
-                .ok()
-                .map(|record| record.style),
+            Some(LoroValue::Binary(bytes)) => {
+                StyleRecord::decode(&bytes).map(|record| record.style)
+            }
             _ => None,
         }
     }
@@ -370,8 +393,8 @@ impl TrameState {
         match style.format {
             CellFormat::Text => text,
             CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
-            ref fmt => match crate::formula::types::finite_number(&text) {
-                Some(v) => format_number(v, fmt, style.decimals, forms),
+            _ => match crate::formula::types::finite_number(&text) {
+                Some(v) => format_number(v, style, forms),
                 None => text,
             },
         }

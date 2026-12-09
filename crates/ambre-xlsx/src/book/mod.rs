@@ -8,8 +8,8 @@
 //! (`2-Trame/features/ambre-spec-trame-import-export.md section 3`).
 
 use ambre_core::{
-    Bounded, FontFamily, FontSize, Payload, PayloadKind, Rgb, Slant, Strikethrough, Underline,
-    Validated, Weight, Wrapping,
+    Bounded, FontFamily, FontSize, Grouping, Payload, PayloadKind, Rgb, Slant, Strikethrough,
+    Underline, Validated, Weight, Wrapping,
 };
 use serde::{Deserialize, Serialize};
 
@@ -108,6 +108,7 @@ pub struct TrameCellStyle {
     pub format: TrameFormat,
     pub decimals: Option<Bounded<Decimals>>,
     pub borders: Borders,
+    pub grouping: Option<Grouping>,
 }
 
 /// The layout twin of Trame's `CellFormat`.

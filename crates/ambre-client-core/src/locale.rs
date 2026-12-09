@@ -531,14 +531,9 @@ fn is_group_mark(data: &LocaleData, c: char) -> bool {
     }
 }
 
-/// Whether a number groups the digits of its whole part.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Grouping {
-    /// `1234.5`.
-    Ungrouped,
-    /// `1,234.5`, when the forms group.
-    Grouped,
-}
+/// Whether a number groups the digits of its whole part. The type is
+/// `ambre-core`'s, so a stored cell style and an office codec name it too.
+pub use ambre_core::mode::Grouping;
 
 /// Whether a typed numeric date could read as another one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

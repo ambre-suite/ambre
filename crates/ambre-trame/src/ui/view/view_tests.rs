@@ -2506,7 +2506,7 @@ impl Wired {
 /// host test can run. `None` for an id whose run waits on one of those.
 fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> Option<bool> {
     use crate::message::StylePatch;
-    use crate::ui::commands::{BOLD, INSERT_FUNCTION, ITALIC, ZOOM_TO_SELECTION};
+    use crate::ui::commands::{BOLD, GROUPING, INSERT_FUNCTION, ITALIC, ZOOM_TO_SELECTION};
     if id == ZOOM_TO_SELECTION || id == INSERT_FUNCTION {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
@@ -2520,6 +2520,13 @@ fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> 
     } else if id == ITALIC {
         style(StylePatch {
             italic: Some(ambre_core::Slant::Italic),
+            ..StylePatch::default()
+        })
+    } else if id == GROUPING {
+        // The handler sends the opposite of the grouping shown, and a cell
+        // that shows none groups (`TRAME-331`).
+        style(StylePatch {
+            grouping: Some(crate::message::Grouping::Grouped),
             ..StylePatch::default()
         })
     } else {

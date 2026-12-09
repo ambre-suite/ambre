@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use ambre_core::index::Pos;
-use ambre_core::{Bounded, Payload, Validated};
+use ambre_core::{Bounded, Grouping, Payload, Validated};
 
 use super::{Book, BookCell, BookContent, BookSheet, TrameCellStyle, TrameFormat, TrameStyle};
 use crate::cellref::Col;
@@ -17,17 +17,31 @@ use crate::report::{Outcome, Report, XlsxConstruct};
 
 /// The Trame twin of a cell style.
 fn trame_style(style: &CellStyle) -> TrameStyle {
-    let (format, decimals) = match &style.format {
-        NumberFormat::General => (TrameFormat::General, None),
-        NumberFormat::Number(d) => (TrameFormat::Number, Some(*d)),
-        NumberFormat::Currency(d) => (TrameFormat::Currency, Some(*d)),
-        NumberFormat::Percent(d) => (TrameFormat::Percent, Some(*d)),
-        NumberFormat::Scientific(d) => (TrameFormat::Scientific, Some(*d)),
-        NumberFormat::Fraction => (TrameFormat::Fraction, None),
-        NumberFormat::Date => (TrameFormat::Date, None),
-        NumberFormat::Time => (TrameFormat::Time, None),
-        NumberFormat::Text => (TrameFormat::Text, None),
-        NumberFormat::Custom(code) => (TrameFormat::Custom(code.as_str().to_owned()), None),
+    // A grouping that matches the family's default is stored as none, so a
+    // style Trame wrote reads back to the same bytes.
+    let (format, decimals, grouping) = match &style.format {
+        NumberFormat::General => (TrameFormat::General, None, None),
+        NumberFormat::Number(d, g) => (
+            TrameFormat::Number,
+            Some(*d),
+            (*g != Grouping::Ungrouped).then_some(*g),
+        ),
+        NumberFormat::Currency(d, g) => (
+            TrameFormat::Currency,
+            Some(*d),
+            (*g != Grouping::Grouped).then_some(*g),
+        ),
+        NumberFormat::Percent(d, g) => (
+            TrameFormat::Percent,
+            Some(*d),
+            (*g != Grouping::Ungrouped).then_some(*g),
+        ),
+        NumberFormat::Scientific(d) => (TrameFormat::Scientific, Some(*d), None),
+        NumberFormat::Fraction => (TrameFormat::Fraction, None, None),
+        NumberFormat::Date => (TrameFormat::Date, None, None),
+        NumberFormat::Time => (TrameFormat::Time, None, None),
+        NumberFormat::Text => (TrameFormat::Text, None, None),
+        NumberFormat::Custom(code) => (TrameFormat::Custom(code.as_str().to_owned()), None, None),
     };
     TrameStyle {
         bold: style.weight,
@@ -45,6 +59,7 @@ fn trame_style(style: &CellStyle) -> TrameStyle {
             format,
             decimals,
             borders: style.borders,
+            grouping,
         },
     }
 }
@@ -68,9 +83,15 @@ fn cell_style(twin: &TrameStyle) -> CellStyle {
         size: style.size,
         format: match &style.format {
             TrameFormat::General => NumberFormat::General,
-            TrameFormat::Number => NumberFormat::Number(places()),
-            TrameFormat::Currency => NumberFormat::Currency(places()),
-            TrameFormat::Percent => NumberFormat::Percent(places()),
+            TrameFormat::Number => {
+                NumberFormat::Number(places(), style.grouping.unwrap_or(Grouping::Ungrouped))
+            }
+            TrameFormat::Currency => {
+                NumberFormat::Currency(places(), style.grouping.unwrap_or(Grouping::Grouped))
+            }
+            TrameFormat::Percent => {
+                NumberFormat::Percent(places(), style.grouping.unwrap_or(Grouping::Ungrouped))
+            }
             TrameFormat::Scientific => NumberFormat::Scientific(places()),
             TrameFormat::Fraction => NumberFormat::Fraction,
             TrameFormat::Date => NumberFormat::Date,
