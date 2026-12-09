@@ -483,6 +483,7 @@ row reads `V1`.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The home opens an office file as a new document | V1 | Open a file... on the home reads an `.ambre` file alone. A team that receives a `.docx`, an `.xlsx` or a `.pptx` first opens a document of the matching kind, then imports into it. Done when the home takes the three formats, creates a document of the kind the bytes name, opens it with its conversion report, and a row binding each reads `verified` |
 | `[ ]` Pictures in a Markdown export | V1 | a Markdown export drops each picture and names it, because the file could name no address. Rule on a way out: a folder of files beside the text, a `data:` address, or the drop kept |
 | `[ ]` A PDF page is drawn in bands | V1 | one pass draws one page whole, so a page denser than the CI case of `A dense PDF page holds the slice in CI` can pass the slice budget. The drawing of a page is cut into bands drawn over passes. Done when a page twice as dense as that case draws in bands and each pass holds the row "Prose PDF export, one slice" |
 | `[ ]` Sheet print headers and gridlines | V1 | a printed page always draws the grid lines and never the row numbers or column letters. Done when the export reads both flags from the stored page setup, and a row binding each reads `verified` |

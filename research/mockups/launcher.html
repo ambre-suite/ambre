@@ -123,6 +123,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .nav[aria-current="page"]{background:var(--surface);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
 .nav svg.i{color:var(--muted)}
 .nav .n{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.nav.unread{font-weight:650}
+.udot{width:7px;height:7px;border-radius:50%;background:var(--ink);flex:none;margin-left:auto}
 .nav .sp{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font:700 10px/1 var(--font-ui);color:#fff;flex:none}
 .side .empty{padding:2px 10px 6px;font-size:12.5px;color:var(--muted)}
 .side .grow{flex:1}
@@ -369,7 +371,8 @@ const DOCS=[
   {n:"Annual report 2025",k:"prose",t:"2 mo ago",b:3,m:1,role:"owner",local:false},
   {n:"Office floor plan",k:"toile",t:"5 mo ago",b:3,m:2,role:"viewer",by:"Chloe Petit",local:false}
 ];
-const SPACES=[{n:"North Studio",c:"#2f6fd6",i:"NS"},{n:"Board of members",c:"#8a4fd1",i:"BM"},{n:"Book club",c:"#138a86",i:"BC"}];
+/* u: a segment of one of its channels, or a thread the user follows, is past the read cursor (the activity answer of the relay) */
+const SPACES=[{n:"North Studio",c:"#2f6fd6",i:"NS",u:true},{n:"Board of members",c:"#8a4fd1",i:"BM"},{n:"Book club",c:"#138a86",i:"BC",u:true}];
 const LIM={cap:"200 MB",used:{room:"38 MB",soon:"38 MB",full:"200 MB"},left:{room:"162 MB",soon:"162 MB",full:"0 MB"},pct:{room:19,soon:19,full:100},days:30};
 
 /* ---------- state, from the address first ---------- */
@@ -497,7 +500,7 @@ function sidebar(){
   const cur=S.state==="shared"?"shared":S.state==="search"||S.state==="nores"?"":"docs";
   const all=S.state==="first"?0:DOCS.filter(x=>!retention()||x.b<3).length;
   const sh=S.state==="first"?0:DOCS.filter(x=>x.role!=="owner"&&(!retention()||x.b<3)).length;
-  const sp=S.state==="first"?`<div class="empty">No space yet.</div>`:SPACES.map((s,j)=>`<a class="nav" href="#" ${S.state==="murmure"&&j===0?'style="outline:2px solid var(--accent);outline-offset:-2px"':""}><span class="sp" style="background:${s.c}">${s.i}</span>${s.n}</a>`).join("");
+  const sp=S.state==="first"?`<div class="empty">No space yet.</div>`:SPACES.map((s,j)=>`<a class="nav${s.u&&S.state!=="loading"?" unread":""}" href="#" aria-label="${s.n}${s.u&&S.state!=="loading"?", new messages":""}" ${S.state==="murmure"&&j===0?'style="outline:2px solid var(--accent);outline-offset:-2px"':""}><span class="sp" style="background:${s.c}">${s.i}</span>${s.n}${s.u&&S.state!=="loading"?'<span class="udot" aria-hidden="true"></span>':""}</a>`).join("");
   return `<nav class="side" aria-label="Places">
     <a class="nav" href="#" ${cur==="docs"?'aria-current="page"':""} data-go="list">${ic("docs")}Documents<span class="n">${S.state==="loading"?"":all}</span></a>
     <a class="nav" href="#" ${cur==="shared"?'aria-current="page"':""} data-go="shared">${ic("shared")}Shared with me<span class="n">${S.state==="loading"?"":sh}</span></a>
@@ -586,7 +589,7 @@ function desktop(){
 /* ---------- phone ---------- */
 function phoneBody(){
   if(S.state==="first")return welcome(true);
-  if(S.state==="murmure")return `<div class="mlist" style="padding:6px 0">${SPACES.map(s=>`<button class="it"><span style="background:${s.c};width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 11px/1 var(--font-ui)">${s.i}</span><span style="flex:1">${s.n}</span>${ic("chevr")}</button>`).join("")}<hr><button class="it" style="color:var(--muted)">${ic("plus")}Create or join a space</button></div>`;
+  if(S.state==="murmure")return `<div class="mlist" style="padding:6px 0">${SPACES.map(s=>`<button class="it"><span style="background:${s.c};width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#fff;font:700 11px/1 var(--font-ui)">${s.i}</span><span style="flex:1;${s.u?"font-weight:650":""}">${s.n}</span>${s.u?'<span class="udot" aria-hidden="true" style="margin-left:0"></span>':""}${ic("chevr")}</button>`).join("")}<hr><button class="it" style="color:var(--muted)">${ic("plus")}Create or join a space</button></div>`;
   return notices(true)+listHTML(true);
 }
 function phoneSheet(){
@@ -625,7 +628,7 @@ const NOTES={
   nores:"<b>No result.</b> The message names the query and says why a word of the content finds nothing: the search reads the names alone, because the contents stay encrypted on each device. It differs from the invitation of an empty list (<code>CHROME-124</code>). One button empties the query.",
   shared:"<b>Shared with me.</b> The documents someone else owns, which a team looks for after an invitation. The relay already lists the role of the user in each document, so the view costs no request. The middle column names who shared the document and gives the role, Editor or Viewer: it says what the user may do. The creation row leaves this view, because a new document is never shared yet.",
   create:"<b>New document.</b> Three ways in, one rule: the creation row of the list, New document in the Ambre menu, and on a phone the + button, which opens a sheet. A pick opens the document at once, unnamed: the Logic thread mints it, and the button says it opens until the page changes. No dialog and no template gallery: a prompt on every creation costs more than a rename once the document has content.",
-  murmure:"<b>Murmure.</b> The spaces of the user head the second part of the navigation, under Murmure. A press opens Murmure on that space; Open opens the last space. A team switches between its documents and its channels many times a day, so Murmure is one press from the home, not a link in a menu. The space names are decrypted on the device, as the document names are. On a phone, Murmure is the third tab.",
+  murmure:"<b>Murmure.</b> The spaces of the user head the second part of the navigation, under Murmure. A press opens Murmure on that space; Open opens the last space. A team switches between its documents and its channels many times a day, so Murmure is one press from the home, not a link in a menu. A space where something new waits shows its name in bold and one dot, with no count (<code>MURMURE-495</code>, <code>SRV-110</code>). Once the home loads, it reads the activity answer of the relay once and opens no document; a thread lights the dot only when the user follows it. The relay learns nothing new: it already holds the cursors and the space of each channel (<code>ZK-015</code>). The space names are decrypted on the device, as the document names are. On a phone, Murmure is the third tab.",
   offline:"<b>Offline.</b> The link is down while the home is open. The header shows the offline state, as an application does. The list stays: it is the one this device last received. A row whose document this device holds opens as usual; the others say they need the network and open nothing. A new document opens at once, because the Logic thread mints it and the relay learns of it at the first send. A rename and a delete wait for the network, and the row menu says so.",
   loading:"<b>Loading.</b> The session holds and the listing has not arrived. The header, the navigation and the creation row are already usable: a user who came to create waits for nothing. Seven placeholder rows keep the layout still, so the list does not jump when it arrives. The placeholders do not pulse when the system asks for reduced motion, and a screen reader hears one status line."
 };
