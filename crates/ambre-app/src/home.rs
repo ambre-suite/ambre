@@ -313,7 +313,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                                 "Le lien avec le relais est coup\u{e9}. La liste est la derni\u{e8}re que cet appareil a re\u{e7}ue."
                             )
                         >
-                            <span class="dot dot-offline"></span>
+                            <span class="dot offline"></span>
                             <span class="label">{ambre_chrome::commands::tr!("Offline", "Hors ligne")}</span>
                         </span>
                     </Show>
