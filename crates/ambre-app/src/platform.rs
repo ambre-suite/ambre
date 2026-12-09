@@ -868,23 +868,70 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
 /// booted application's handler says what the chord does, and whether a text
 /// field keeps it (`ARCH-018`). Unmatched keys fall through to the canvas
 /// listener (content navigation), so this never steals arrow keys.
-#[expect(
-    clippy::expect_used,
-    reason = "the boot wires the page it was served with, which has no fallback page"
-)]
 pub(crate) fn install_command_keys(keymap: Keymap, commands: shell::CommandPath) {
-    let document = web_sys::window()
-        .expect("no window")
-        .document()
-        .expect("no document");
+    let palette = commands.palette_open;
+    let listeners = listen_chords(keymap, palette, move |id, target, event| {
+        if commands.key(id, target) {
+            event.prevent_default();
+        }
+    });
+    // The page keeps the two listeners for its whole life.
+    std::mem::forget(listeners);
+}
 
-    let cb =
+/// The two listeners of the keymap on the document, removed when dropped.
+pub(crate) struct ChordListeners {
+    document: web_sys::Document,
+    keydown: Closure<dyn FnMut(web_sys::KeyboardEvent)>,
+    pointerdown: Closure<dyn FnMut(web_sys::PointerEvent)>,
+}
+
+impl Drop for ChordListeners {
+    fn drop(&mut self) {
+        let _ = self
+            .document
+            .remove_event_listener_with_callback("keydown", self.keydown.as_ref().unchecked_ref());
+        let _ = self.document.remove_event_listener_with_callback_and_bool(
+            "pointerdown",
+            self.pointerdown.as_ref().unchecked_ref(),
+            true,
+        );
+    }
+}
+
+/// Read each key press of the document through `keymap`. Each command it
+/// runs goes to `on_key` with the event. `on_key` cancels the default of
+/// the event when it takes the key from the browser.
+///
+/// The listener holds the first step of a two-step chord until the next
+/// chord (`UI-THREAD-073` to `UI-THREAD-075`). A pointer press anywhere
+/// disarms it, so a key typed after a click is never a second step. No timer
+/// runs (`UI-THREAD-077`). A second step closes the palette before its
+/// command runs, as a row of the palette does: the first step may have
+/// opened it (`CHROME-575`).
+pub(crate) fn listen_chords(
+    keymap: Keymap,
+    palette: RwSignal<ambre_chrome::Openness>,
+    on_key: impl Fn(StaticKey<Commands>, ambre_chrome::KeyTarget, &web_sys::KeyboardEvent) + 'static,
+) -> Option<ChordListeners> {
+    let document = web_sys::window()?.document()?;
+    let armed = std::rc::Rc::new(std::cell::Cell::new(ambre_chrome::commands::Armed::Idle));
+    let held = armed.clone();
+    let keydown =
         Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
+            // A modifier pressed alone is no chord, and keeps the step armed.
             let Some(chord) = ambre_chrome::keybinding_from_event(&event) else {
                 return;
             };
-            let Some(id) = keymap.resolve(chord) else {
-                return;
+            let press = keymap.read(held.get(), chord);
+            held.set(press.armed);
+            let id = match press.runs {
+                ambre_chrome::commands::Runs::Nothing => return,
+                ambre_chrome::commands::Runs::Chord(id) => id,
+                ambre_chrome::commands::Runs::SecondStep(id) => {
+                    palette.set(ambre_chrome::Openness::Closed);
+                    id
+                }
             };
             // A field the user types into (the editor's hidden input, a chrome
             // text field) may keep the key: the handler decides which.
@@ -893,14 +940,27 @@ pub(crate) fn install_command_keys(keymap: Keymap, commands: shell::CommandPath)
             } else {
                 ambre_chrome::KeyTarget::Canvas
             };
-            if commands.key(id, target) {
-                event.prevent_default();
-            }
+            on_key(id, target, &event);
         });
+    let pointerdown = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(move |_| {
+        armed.set(ambre_chrome::commands::Armed::Idle);
+    });
     document
-        .add_event_listener_with_callback("keydown", cb.as_ref().unchecked_ref())
-        .expect("add command keydown listener");
-    cb.forget();
+        .add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref())
+        .ok()?;
+    // In the capture phase, so a control that stops the press still disarms.
+    document
+        .add_event_listener_with_callback_and_bool(
+            "pointerdown",
+            pointerdown.as_ref().unchecked_ref(),
+            true,
+        )
+        .ok()?;
+    Some(ChordListeners {
+        document,
+        keydown,
+        pointerdown,
+    })
 }
 
 /// Open a transient `<input type="file">` for a native `.ambre` file, and open
@@ -1462,6 +1522,87 @@ mod tests {
             Some(css_point(1.0, 2.0)),
             "the point stays"
         );
+    }
+
+    /// A key pressed on the body, which bubbles to the document. Answers
+    /// whether a listener took the key from the browser.
+    fn press_on_body(key: &str, code: &str, ctrl: bool) -> bool {
+        let body = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.body())
+            .expect("a body");
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(key);
+        init.set_code(code);
+        init.set_ctrl_key(ctrl);
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+            .expect("a key event");
+        body.dispatch_event(&ev).expect("dispatched");
+        ev.default_prevented()
+    }
+
+    /// `UI-THREAD-077`, `CHROME-575`: on the keymap of Prose, `Ctrl+K` runs
+    /// the palette, and `K` next closes the palette and runs Link. A pointer
+    /// press between the two disarms the first step, as `Escape` does, and
+    /// `K` then runs nothing and stays the browser's.
+    #[wasm_bindgen_test]
+    fn a_two_step_chord_runs_on_its_second_key_and_a_pointer_press_disarms_it() {
+        Owner::new().with(two_steps_on_the_document);
+    }
+
+    fn two_steps_on_the_document() {
+        use ambre_prose::commands::{LINK, PALETTE};
+        let mut keymap = Keymap::new();
+        ambre_prose::commands::bind_keys(&mut keymap);
+        let palette = RwSignal::new(ambre_chrome::Openness::Closed);
+        let ran = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = ran.clone();
+        let listeners = listen_chords(keymap, palette, move |id, _, event| {
+            sink.borrow_mut().push(id);
+            if id == PALETTE {
+                palette.set(ambre_chrome::Openness::Open);
+            }
+            event.prevent_default();
+        })
+        .expect("listeners");
+        let take = || std::mem::take(&mut *ran.borrow_mut());
+
+        assert!(press_on_body("k", "KeyK", true), "the first step");
+        assert_eq!(take(), [PALETTE]);
+        assert_eq!(palette.get_untracked(), ambre_chrome::Openness::Open);
+        assert!(press_on_body("k", "KeyK", false), "the second step");
+        assert_eq!(take(), [LINK]);
+        assert_eq!(
+            palette.get_untracked(),
+            ambre_chrome::Openness::Closed,
+            "the second step closes the palette"
+        );
+        assert!(!press_on_body("k", "KeyK", false), "K alone is typed");
+        assert!(take().is_empty());
+
+        assert!(press_on_body("k", "KeyK", true));
+        let body = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.body())
+            .expect("a body");
+        let down = web_sys::PointerEvent::new("pointerdown").expect("a pointer event");
+        body.dispatch_event(&down).expect("dispatched");
+        assert!(
+            !press_on_body("k", "KeyK", false),
+            "a press disarmed the step"
+        );
+        assert_eq!(take(), [PALETTE]);
+
+        assert!(press_on_body("k", "KeyK", true));
+        assert!(!press_on_body("Escape", "Escape", false));
+        assert!(
+            !press_on_body("k", "KeyK", false),
+            "Escape disarmed the step"
+        );
+        assert_eq!(take(), [PALETTE]);
+        drop(listeners);
     }
 
     /// `CHROME-103`: a pipe that is not typed text gives a bare key to the

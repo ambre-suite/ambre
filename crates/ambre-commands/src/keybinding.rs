@@ -330,6 +330,27 @@ impl KeyBinding {
     }
 }
 
+/// A two-step chord: one chord, then a second one pressed after it, which
+/// together run one command (`UI-THREAD-073`). Link in Prose answers
+/// `Ctrl+K`, then `K`.
+///
+/// The first step may run a command of its own. The keymap then arms the
+/// second step until the next chord (`UI-THREAD-074`).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub struct TwoStepChord {
+    /// The chord pressed first.
+    pub first: KeyBinding,
+    /// The chord pressed next, which runs the command.
+    pub then: KeyBinding,
+}
+
+/// The two steps apart by a space, as the mockup writes them: "Ctrl+K K".
+impl core::fmt::Display for TwoStepChord {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "{} {}", self.first, self.then)
+    }
+}
+
 /// Human-readable rendering, for example "Ctrl+Shift+B". Order is fixed
 /// (Primary, Alt, Shift) so equal chords format identically.
 ///
@@ -465,6 +486,17 @@ mod tests {
             KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F5)).to_string(),
             "F5"
         );
+    }
+
+    /// `UI-THREAD-076`: a two-step chord writes its two steps apart by a
+    /// space, the second bare.
+    #[test]
+    fn a_two_step_chord_writes_its_steps_apart_by_a_space() {
+        let link = TwoStepChord {
+            first: KeyBinding::primary(KeyChar::K),
+            then: KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::K)),
+        };
+        assert_eq!(link.to_string(), "Ctrl+K K");
     }
 
     #[test]

@@ -1779,7 +1779,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         if let MenuEntry::Item(item) = entry {
             assert!(item.icon().is_some(), "{:?} has an icon", item.command());
             let declared = ambre_commands::find(c::COMMANDS, item.command())
-                .and_then(|d| d.keybindings.first().copied());
+                .and_then(ambre_commands::Command::chip);
             assert_eq!(item.shortcut(), declared, "{:?}", item.command());
         }
     }
@@ -1835,4 +1835,49 @@ async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
     assert_eq!(row.query_selector_all(".ambre-joined").unwrap().length(), 2);
     let script = ambre_chrome::commands::Reach::Property(panel::SCRIPT).marker();
     assert_eq!(groups(&format!("[data-reach=\"{script}\"]")), 1);
+}
+
+/// `CHROME-573`, `CHROME-574`: the palette of Prose shows `/table` and
+/// `/separator` on the two inserts of the slash menu. It shows `Ctrl+K K`
+/// on Link, in the key cap where a chord sits.
+#[wasm_bindgen_test]
+fn the_palette_shows_the_slash_word_of_an_insert_and_the_two_steps_of_link() {
+    use ambre_prose::commands::{COMMANDS, INSERT_PICTURE, INSERT_SEPARATOR, INSERT_TABLE, LINK};
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(ambre_chrome::Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=COMMANDS
+                on_command=Callback::new(move |_| {})
+            />
+        }
+    });
+    let chip_of = |id| {
+        let title = ambre_commands::find(COMMANDS, id)
+            .expect("declared")
+            .title
+            .en;
+        let rows = root.query_selector_all(".ambre-palette-row").expect("rows");
+        (0..rows.length())
+            .filter_map(|i| rows.item(i))
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .find(|row| {
+                row.query_selector(".ambre-palette-label")
+                    .ok()
+                    .flatten()
+                    .and_then(|l| l.text_content())
+                    .as_deref()
+                    == Some(title)
+            })
+            .and_then(|row| row.query_selector(".ambre-palette-kbd").ok().flatten())
+            .and_then(|chip| chip.text_content())
+    };
+    assert_eq!(chip_of(INSERT_TABLE).as_deref(), Some("/table"));
+    assert_eq!(chip_of(INSERT_SEPARATOR).as_deref(), Some("/separator"));
+    assert_eq!(chip_of(LINK).as_deref(), Some("Ctrl+K K"));
+    assert_eq!(chip_of(INSERT_PICTURE), None, "no item of the menu yet");
+    root.remove();
 }
