@@ -1182,6 +1182,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The Number format groups thousands | MVP | the Number section offers no thousands grouping, and its two decimal steps are disabled on a number in General. `research/mockups/shared-chrome.html` draws a `1 000` button beside the decimal steps, and enables the steps on a number. Done when rows state the grouping of a formatted number and the decimal steps on a number, and read `verified` |
 | `[x]` The palette shows the slash word of an insert | MVP | a row of the command palette shows the chord of its command and nothing for a slash command. `research/mockups/shared-chrome.html` writes `/image`, `/table` and `/separator` as the chip of a Prose insert, where a chord would sit. Done when a row states the chip of a slash command in the palette and reads `verified` |
 | `[x]` Prose takes a two-step chord | MVP | the mockup writes Link as `Ctrl+K K`: `Ctrl+K`, then `K`. The keymap binds one key combination per command, and the palette holds `Ctrl+K`. Done when a row states how the keymap reads a two-step chord, where the chrome shows it, and reads `verified` |
+| `[x]` The panel of a lone shape is titled by its text | MVP | a shape of the board holds no text, so the context panel reads `1 element` under the name of a lone rectangle, where `research/mockups/shared-chrome.html` quotes its text, `Discovery` (`CHROME-333`). Done when a row states the text label of a shape, the panel quotes it under `CHROME-333`, and both read `verified` |
 
 ---
 

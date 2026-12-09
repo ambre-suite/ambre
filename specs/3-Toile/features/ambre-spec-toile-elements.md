@@ -23,6 +23,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-186` | `INV` | Every cache the board derives -- the paint order, the bounds and the spatial index -- MUST equal what a rebuild from the document alone produces. The one exception is the box of a group in a membership cycle (`TOILE-276`). | this spec section 3 | proptest -- `ambre_toile::logic::convergence_tests::caches_match_a_full_rebuild` draws a random operation sequence and compares the three caches against a rebuild | none | verified |
 | `TOILE-033` | `INV` | A locked element MUST NOT be changed by any command but the lock itself. | this spec section 3 | `ambre_toile::logic::convergence_tests::locked_element_ignores_move` -- the move alone (`TOILE-012`); `ambre_toile::logic::structure_tests::a_locked_element_refuses_every_command_but_the_lock` -- the resize, the rotate, the restyle, the body overwrite, the delete and the reorder, each writing nothing, a group holding the locked element kept whole by a delete, then the unlock that lets the delete through; `ambre_toile::logic::convergence_tests::two_peers_converge` -- the lock drawn among the operations two peers interleave | none | verified |
 | `TOILE-274` | `INV` | Each stored coordinate and size MUST be read, and written, held on its own inside the world bound, and one that is not finite MUST read as zero, as a rotation that is not finite does. | this spec section 3; `TOILE-186` | `ambre_toile::logic::state::caches::peer_geometry_tests::a_peer_nan_coordinate_panics_no_index` -- a NaN, an infinity and a huge size on one element of eight, through a delta and a reopen: no panic, each box finite, eight leaves indexed, and a move after it; `::a_drag_past_the_world_bound_holds_at_the_bound` -- a drag past the bound stores the bound, the stored corner equals the corner read, and a nudge back loses nothing | none | verified |
+| `TOILE-309` | `INV` | A rectangle, an ellipse and a triangle MUST each carry a text label, empty from its birth; a line and a path MUST carry none. | this spec section 3; `ambre-spec-toile-schema.md section 3` | `ambre_toile::logic::convergence_tests::two_authors_typing_a_shape_label_both_keep_their_words` -- each of the three is born with an empty label, and a path carries none and refuses a body write; `ambre_toile::logic::convergence_tests::set_text_rejects_a_non_text_element` -- a line refuses it; `ambre_toile::logic::schema::tests::two_peers_migrating_a_version_2_board_keep_both_label_edits` -- a board of version 2 opens with a label on its rectangle and none on its line | none | verified |
+| `TOILE-310` | `OBS` | The board MUST draw the label of a shape centred in its box, across and down, wrapped at its width. | this spec section 3; `TOILE-309` | `ambre_toile::ui::view::view_tests::a_label_under_edit_stays_centred_in_its_shape` -- the committed run starts right of the left edge and sits halfway down the box | none | verified |
+| `TOILE-311` | `OBS` | A label with no ink of its own MUST draw in the ink the mockup draws on its fill. A fill off the panel MUST take a dark shade of its hue that reads at 4.5 to 1, or the note's ink. | this spec section 3; `TOILE-310`; `PROFILE-010` | `ambre_toile::ui::view::view_tests::a_label_draws_in_the_ink_and_size_of_the_mockup` -- the apricot fill paints `#5b3412` and the editor pins it, a coral fill takes a dark red that reads at 4.5 to 1, and a dark fill the light ink | none | verified |
+| `TOILE-312` | `OBS` | A label of automatic size MUST draw at 14 pixels at zoom 1, and a shape MUST be born with an automatic size. | this spec section 3; `TOILE-310` | `ambre_toile::ui::view::view_tests::a_label_draws_in_the_ink_and_size_of_the_mockup` -- the drawn size and the size under edit; `ambre_toile::logic::structure_tests::each_kind_is_born_with_its_own_style` -- the rectangle is born with an automatic size | none | verified |
+| `TOILE-313` | `INV` | A shape that a paste or an undo brings back MUST carry a label, empty when the copy held none. | this spec section 3; `TOILE-309`; `TOILE-029` | `ambre_toile::logic::state::elements::inner_tests::a_shape_keeps_its_label_through_a_cut_undo_and_a_paste` -- a cut and its undo, then a write to the label, and a paste of a shape whose map held no body; `ambre_toile::ui::view::view_tests::each_command_keeps_the_rules_of_its_home` -- one undo takes each command back whole, a cut included | none | verified |
 | `TOILE-187` | `CONC` | Two peers that applied different operations to one board MUST hold the same elements, the same box per element and the same paint order. | this spec section 2 | proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge` draws two operation sequences and compares the elements, the boxes and the paint order | none | verified |
 
 ### 1.2 Place an element on the board
@@ -96,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 39 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 44 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.
@@ -136,7 +141,7 @@ kind is that document's field table.
 | `ResizeElement { id, new }` | the new rectangle, normalized so a negative drag is still a rectangle |
 | `RotateElement { id, radians }` | an absolute angle about the box centre |
 | `RestyleElements { ids, style }` | one whole style register per element (`TOILE-018`) |
-| `SetText { id, base, text }` | the whole body of a note or a text element and the body it was edited from, merged into its text (`TOILE-030`, `TOILE-UI-381`) |
+| `SetText { id, base, text }` | the whole body of a note or a text element, or the label of a shape, and the body it was edited from, merged into its text (`TOILE-030`, `TOILE-UI-381`) |
 | `LockElements { ids, locked }` | the advisory lock, set or cleared |
 | `AlignElements { ids, op }` | one of eight one-shot batches over the selection: six alignments and two distributions (`TOILE-037`) |
 | `DeleteElements { ids }` | the removal, cascading through a group's members |
@@ -151,7 +156,8 @@ kind is that document's field table.
 3. write the geometry block, the lock flag and the per-kind style (`TOILE-035`), with the picked
    fill applied over its fill field alone (`TOILE-189`);
 4. seed the type-specific fields, and for a frame its membership list and its notes container
-   (`features/ambre-spec-toile-frames.md`);
+   (`features/ambre-spec-toile-frames.md`). Each kind that carries a body is born with it, and a
+   shape's body is its label (`TOILE-309`);
 5. push the element onto the top of the paint order;
 6. record the rotation-expanded box in the bounds cache and the spatial index (`TOILE-031`);
 7. commit once, then answer with the minted id and a fresh visible set.
@@ -173,6 +179,16 @@ kind is that document's field table.
 **The rotation-expanded box.** The bounds cache holds the axis-aligned box of the *rotated* element,
 which is larger than its own rectangle. The index therefore over-approximates on purpose: the exact
 geometry is tested on the UI thread (`features/ambre-spec-toile-selection.md`).
+
+**A shape's label.** A rectangle, an ellipse and a triangle carry a label, a body like a note's
+(`TOILE-309`). The board draws it centred across and down the box, wrapped at its width
+(`TOILE-310`).
+
+On a fill of the panel, a label's ink is the one the mockup draws there. On any other fill,
+the ink is a dark shade of the fill's hue, held to 4.5 to 1 (`TOILE-311`). A label's size is the
+element's own, or 14 pixels when automatic (`TOILE-312`). A paste and an undo that bring a
+shape back seed its label as a birth does, since this peer minted the map (`TOILE-313`). A line
+and a path have no area to hold one.
 
 **A stored box is read, never trusted.** A peer can store any number in a coordinate, a size or a
 rotation. The R-tree panics on a NaN corner, and a NaN box never settles a group fixpoint. So the

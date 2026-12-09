@@ -670,7 +670,7 @@ mod tests {
             geom: match kind {
                 ElementKind::Group => DisplayGeom::Group,
                 ElementKind::Frame => DisplayGeom::Frame(String::new()),
-                _ => DisplayGeom::Rect,
+                _ => DisplayGeom::Rect(String::new()),
             },
             link: None,
             group: None,

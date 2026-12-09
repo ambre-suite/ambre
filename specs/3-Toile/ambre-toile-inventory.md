@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | ---: | ---: |
 | `toile-board-rendering` | The board paints what the Logic thread says is visible, in the order it says, and nothing else. | implemented | 31 |  |
 | `toile-comments` | A user pins a remark on an element or on empty board, and a teammate answers it hours later. | implemented | 33 |  |
-| `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 39 |  |
+| `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 44 |  |
 | `toile-embeds` | A board holds more than shapes: a web page, and another Ambre document a user edits in place without leaving the board. | implemented | 54 |  |
 | `toile-engine` | A user drags a note across an endless plane, and every collaborator sees it move. | implemented | 43 |  |
 | `toile-find` | A user types a word and the board takes them to it, wherever it is -- including far off screen. | implemented | 15 |  |
@@ -43,8 +43,8 @@
 | `toile-media` | A picture on the board is stored once, wherever it appears, and the server that keeps it never sees it. | partial | 37 |  |
 | `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 54 |  |
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 35 |  |
-| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 44 |  |
+| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 46 |  |
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 47 |  |
 
-**31 features: 19 implemented, 12 partial, 0 design-only. 1029 contract rows, 0 loose.**
+**31 features: 19 implemented, 12 partial, 0 design-only. 1036 contract rows, 0 loose.**

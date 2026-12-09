@@ -462,6 +462,10 @@ pub struct ToileView {
     /// The world box of the caption under edit, as last read on screen. A
     /// culled arrow keeps its editor at this box (`TOILE-UI-386`).
     edit_caption_box: Cell<Option<Rect>>,
+    /// How far, in screen pixels, the body under edit drops below the top of
+    /// its box, as the last flush laid it out. A label is centred down its
+    /// box, and its editor drops with it (`TOILE-UI-443`).
+    edit_drop: Cell<Px<ambre_core::Surface>>,
     /// The frame whose title is under edit, as the board last answered, off
     /// screen included. The title editor clears the selection, so it fetches
     /// its frame on its own, and a pan keeps it open (`TOILE-UI-390`).
@@ -899,6 +903,7 @@ impl ToileView {
             editor: None,
             edit_written: None,
             edit_caption_box: Cell::new(None),
+            edit_drop: Cell::new(Px::ZERO),
             edit_frame: None,
             edit_pending_open: None,
             edit_open_on_create: None,
@@ -2157,10 +2162,10 @@ impl ToileView {
         true
     }
 
-    /// Whether an element id resolves to an inline-editable Sticky / Text element.
+    /// Whether an element id resolves to an element that carries a body: a
+    /// note, a text or a shape with an area (`TOILE-UI-184`).
     fn is_text_editable(&self, id: &Id<Element>) -> bool {
-        self.find_element(id)
-            .is_some_and(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+        self.find_element(id).is_some_and(|e| e.kind.carries_body())
     }
 
     // -- Context menu bridge (`toile-menus`) -------------------------
@@ -3206,9 +3211,13 @@ impl ToileView {
         // entering.
         if self.machine.tool() == Tool::Select {
             let nodes = &self.display.nodes;
+            // A body inside a group the scope has not entered is not yet the
+            // target: the double-click enters the group first (`TOILE-UI-444`).
             let edit = super::tool::double_click_edit(nodes, screen, &self.cam, |hit| {
                 self.find_element(hit)
-                    .is_some_and(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+                    .is_some_and(|e| e.kind.carries_body())
+                    && resolve_group_target(hit.clone(), &self.display, self.group_scope.as_ref())
+                        == *hit
             });
             match edit {
                 Some(super::tool::DoubleClickEdit::FrameTitle(frame)) => {
@@ -3559,11 +3568,9 @@ impl ToileView {
             .nodes
             .iter_mut()
             .find(|n| matches!(n, DisplayNode::Element(e) if &e.id == id))
+            && let Some(t) = e.geom.body_mut()
         {
-            match &mut e.geom {
-                DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => *t = merge_text(base, t, text),
-                _ => {}
-            }
+            *t = merge_text(base, t, text);
         }
     }
 
@@ -3600,6 +3607,7 @@ impl ToileView {
             EditTarget::Element(id) => {
                 let e = self.find_element(id)?;
                 let (origin, wrap_w, sb) = self.edit_geometry(e);
+                let origin = Point::new(origin.x, origin.y + self.edit_drop.get().get());
                 // Rotation from the element's own transform, not the culled
                 // display, so a pan off screen keeps the editor open
                 // (`TOILE-UI-210`).
@@ -3774,32 +3782,26 @@ impl ToileView {
             return None;
         };
         self.find_element(id)
-            .filter(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+            .filter(|e| e.kind.carries_body())
             .map(|_| id.clone())
     }
 
-    /// Open the inline editor on a Sticky / Text element (`toile-text-editing`).
-    /// No-op for any other kind or an unknown id.
+    /// Open the inline editor on a note, a text or a shape with an area
+    /// (`toile-text-editing`, `TOILE-UI-184`). No-op for any other kind or an
+    /// unknown id.
     fn open_editor(&mut self, id: Id<Element>) {
         let editor = {
             let Some(e) = self.find_element(&id) else {
                 return;
             };
-            if !matches!(e.kind, ElementKind::Sticky | ElementKind::Text) {
+            let Some(host) = super::walk::TextHost::of(e.kind) else {
                 return;
-            }
-            let host = if matches!(e.kind, ElementKind::Sticky) {
-                super::walk::TextHost::Sticky
-            } else {
-                super::walk::TextHost::Text
             };
-            let text = match &e.geom {
-                DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => t.clone(),
-                _ => String::new(),
-            };
+            let text = e.geom.body().unwrap_or_default().to_owned();
             InlineEditor::open(e, &text, self.theme.palette(), host)
         };
         self.editor = Some(editor);
+        self.edit_drop.set(Px::ZERO);
         // The edited element is the selection, so leaving edit (Escape) leaves it
         // selected (`toile-text-editing`, feedback) and the style/float chrome
         // tracks it.
@@ -4047,6 +4049,30 @@ impl ToileView {
                     return;
                 };
                 ed.flush(font_cx, wrap_w, zoom);
+                // A label drops to the middle of its box as the board draws
+                // it, and the drop follows the lines typed (`TOILE-UI-443`).
+                let host = target
+                    .element()
+                    .and_then(|id| self.find_element(id))
+                    .and_then(|e| super::walk::TextHost::of(e.kind));
+                let pad = InlineEditor::pad(zoom).get();
+                let drop = match (
+                    host,
+                    self.editor.as_ref().and_then(InlineEditor::layout_height),
+                ) {
+                    (Some(host), Some(laid)) => super::walk::body_drop(
+                        host,
+                        Px::<ambre_core::Surface>::new(sb.height() - 2.0 * pad),
+                        Px::<ambre_core::Surface>::new(f64::from(laid.get())),
+                    ),
+                    _ => Px::ZERO,
+                };
+                let origin =
+                    Point::new(origin.x, origin.y - self.edit_drop.get().get() + drop.get());
+                self.edit_drop.set(drop);
+                let Some(ed) = self.editor.as_mut() else {
+                    return;
+                };
                 // Always paint the body -- including the closing frame. The
                 // content pass already ran this frame with the element's static
                 // text suppressed, the editor being still live. Skipping the

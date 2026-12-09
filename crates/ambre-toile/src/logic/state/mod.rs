@@ -92,6 +92,7 @@ use crate::message::{ToileExport, ToileImport, ToileImportFormat};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
 
 use ambre_core::{Instant, PageLoad};
+pub(crate) use elements::seed_missing_bodies;
 pub(crate) use names::{BoardKey, ElementKey, Root};
 #[cfg(test)]
 pub(crate) use names::{
@@ -1090,7 +1091,16 @@ impl ToileState {
         self.doc.commit();
         // The document's events name what the step wrote, as for a remote
         // change (`UNDO-005`, `TOILE-292`).
-        self.refresh_caches();
+        let touched = self.refresh_caches_naming();
+        // A step that restores a deleted element writes a new map, and an
+        // empty body does not come back with it. This peer minted that map, so
+        // it seeds the body as a birth does (`TOILE-313`).
+        if elements::seed_bodies_of(&self.doc, touched.as_ref()) {
+            self.doc
+                .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
+            self.doc.commit();
+            self.forget_touched();
+        }
         // `undo_state_event` last, so the central refresh in `handle_command`
         // sees it and skips the duplicate (`UNDO-006`).
         let mut events = vec![self.viewport_event()];

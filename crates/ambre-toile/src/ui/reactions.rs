@@ -207,7 +207,7 @@ mod tests {
             bounds,
             locked: crate::message::LockState::Unlocked,
             style: ElementStyle::default(),
-            geom: DisplayGeom::Rect,
+            geom: DisplayGeom::Rect(String::new()),
             link: None,
             group: None,
         })

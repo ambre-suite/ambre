@@ -48,15 +48,15 @@ pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> boo
     // Undo the element's rotation: geometry below is in the unrotated frame.
     let local = elem.transform.inverse() * world_pt;
     match &elem.geom {
-        DisplayGeom::Rect
+        DisplayGeom::Rect(_)
         | DisplayGeom::Image(_)
         | DisplayGeom::Sticky(_)
         | DisplayGeom::Text(_)
         | DisplayGeom::Frame(_)
         | DisplayGeom::Embed(_)
         | DisplayGeom::DocEmbed { .. } => elem.bounds.contains(local),
-        DisplayGeom::Ellipse => ellipse_contains(elem.bounds, local),
-        DisplayGeom::Triangle => path_contains(&triangle_path(elem.bounds), local),
+        DisplayGeom::Ellipse(_) => ellipse_contains(elem.bounds, local),
+        DisplayGeom::Triangle(_) => path_contains(&triangle_path(elem.bounds), local),
         DisplayGeom::Path(p) => path_hit(p, local, stroke_reach(stroke_width(&elem.style), pick)),
         DisplayGeom::Stroke(pts) => {
             polyline_hit(pts, local, stroke_reach(stroke_width(&elem.style), pick))
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn rect_inside_and_outside() {
         let e = elem(
-            DisplayGeom::Rect,
+            DisplayGeom::Rect(String::new()),
             Rect::new(0.0, 0.0, 100.0, 50.0),
             Affine::IDENTITY,
         );
@@ -277,7 +277,7 @@ mod tests {
         let bounds = Rect::new(-50.0, -10.0, 50.0, 10.0);
         // Rotate 90 degrees about the origin (the AABB center).
         let t = Affine::rotate(std::f64::consts::FRAC_PI_2);
-        let e = elem(DisplayGeom::Rect, bounds, t);
+        let e = elem(DisplayGeom::Rect(String::new()), bounds, t);
         // A point far along +y in world space maps back into the wide local rect.
         assert!(hit(&e, Point::new(0.0, 40.0)));
         assert!(!hit(&e, Point::new(40.0, 0.0)));
@@ -286,7 +286,7 @@ mod tests {
     #[test]
     fn ellipse_corner_is_a_miss() {
         let e = elem(
-            DisplayGeom::Ellipse,
+            DisplayGeom::Ellipse(String::new()),
             Rect::new(0.0, 0.0, 100.0, 100.0),
             Affine::IDENTITY,
         );
@@ -297,7 +297,7 @@ mod tests {
     #[test]
     fn triangle_fill() {
         let e = elem(
-            DisplayGeom::Triangle,
+            DisplayGeom::Triangle(String::new()),
             Rect::new(0.0, 0.0, 100.0, 100.0),
             Affine::IDENTITY,
         );
@@ -373,7 +373,7 @@ mod tests {
     #[test]
     fn locked_never_hits() {
         let mut e = elem(
-            DisplayGeom::Rect,
+            DisplayGeom::Rect(String::new()),
             Rect::new(0.0, 0.0, 100.0, 50.0),
             Affine::IDENTITY,
         );
@@ -385,7 +385,7 @@ mod tests {
     fn topmost_wins_front_to_back() {
         let back = DisplayNode::Element({
             let mut e = elem(
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(0.0, 0.0, 100.0, 100.0),
                 Affine::IDENTITY,
             );
@@ -394,7 +394,7 @@ mod tests {
         });
         let front = DisplayNode::Element({
             let mut e = elem(
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(0.0, 0.0, 100.0, 100.0),
                 Affine::IDENTITY,
             );
@@ -416,7 +416,7 @@ mod tests {
     fn marquee_selects_covered_elements() {
         let a = DisplayNode::Element({
             let mut e = elem(
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(10.0, 10.0, 40.0, 40.0),
                 Affine::IDENTITY,
             );
@@ -425,7 +425,7 @@ mod tests {
         });
         let b = DisplayNode::Element({
             let mut e = elem(
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(500.0, 500.0, 540.0, 540.0),
                 Affine::IDENTITY,
             );
@@ -450,7 +450,7 @@ mod tests {
         let nodes = [
             node(
                 "locked",
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 crate::message::LockState::Locked,
             ),
             node(
@@ -460,7 +460,7 @@ mod tests {
             ),
             node(
                 "free",
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 crate::message::LockState::Unlocked,
             ),
         ];
@@ -475,7 +475,7 @@ mod tests {
     fn marquee_judges_a_rotated_element_by_its_rotated_box() {
         let tilted = DisplayNode::Element({
             let mut e = elem(
-                DisplayGeom::Rect,
+                DisplayGeom::Rect(String::new()),
                 Rect::new(-50.0, -5.0, 50.0, 5.0),
                 Affine::rotate(std::f64::consts::FRAC_PI_2),
             );
