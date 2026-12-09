@@ -181,7 +181,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A Prose page reflows on a phone | MVP | a phone shows the whole page scaled to the width of the screen, so the body text is too small to read. `research/mockups/shared-chrome.html` reflows the text at 100 % on a phone, at a size a reader reads. Done when a row states the phone layout of a page and reads `verified` |
+| `[ ]` Footnotes in a reflowed page | MVP | the flow a narrow canvas reads has no foot, so a phone shows the call of a footnote and not its note. Done when `PROSE-UI-362` reads `verified`
 | `[ ]` Prose takes a two-step chord | MVP | the mockup writes Link as `Ctrl+K K`: `Ctrl+K`, then `K`. The keymap binds one key combination per command, and the palette holds `Ctrl+K`. Done when a row states how the keymap reads a two-step chord, where the chrome shows it, and reads `verified` |
 
 ### Murmure
