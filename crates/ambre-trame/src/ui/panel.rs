@@ -496,9 +496,44 @@ pub const BAR: [Reach; 6] = [
     Reach::Command(cmd::SORT_RANGE_ASC),
 ];
 
+/// The horizontal alignment the alignment row shows as pressed: the one the
+/// cell draws with (`CHROME-494`). `Auto` draws a number right and text left
+/// (`TRAME-UI-093`), so it shows that side and never an empty row.
+#[must_use]
+pub fn shown_h_align(
+    align: crate::message::HAlign,
+    kind: crate::message::CellValueKind,
+) -> crate::message::HAlign {
+    use crate::message::{CellValueKind, HAlign};
+    match (align, kind) {
+        (HAlign::Auto, CellValueKind::Number) => HAlign::Right,
+        (HAlign::Auto, CellValueKind::Text) => HAlign::Left,
+        (set, _) => set,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An `Auto` cell shows the side it draws on, a number right and text
+    /// left, and a set alignment shows itself (`CHROME-494`).
+    #[test]
+    fn an_auto_cell_shows_the_side_it_draws_on() {
+        use crate::message::{CellValueKind, HAlign};
+        assert_eq!(
+            shown_h_align(HAlign::Auto, CellValueKind::Number),
+            HAlign::Right
+        );
+        assert_eq!(
+            shown_h_align(HAlign::Auto, CellValueKind::Text),
+            HAlign::Left
+        );
+        for set in [HAlign::Left, HAlign::Center, HAlign::Right] {
+            assert_eq!(shown_h_align(set, CellValueKind::Number), set);
+            assert_eq!(shown_h_align(set, CellValueKind::Text), set);
+        }
+    }
 
     #[test]
     fn each_list_reads_the_setup_it_writes() {

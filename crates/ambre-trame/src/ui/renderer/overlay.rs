@@ -413,10 +413,11 @@ pub fn draw_overlay<S: DrawSurface>(
         for rect in state.selection_rects() {
             if let Some(rect) = state.range_pixel_rect(rect) {
                 surface.fill_rect(rect, palette.selection.with_alpha(0.16));
+                // The 2px outline of the mockup's range (`TRAME-UI-212`).
                 surface.stroke_rect(
                     rect,
                     palette.selection,
-                    ambre_core::Px::<ambre_core::Surface>::new(1.0),
+                    ambre_core::Px::<ambre_core::Surface>::new(2.0),
                 );
             }
         }

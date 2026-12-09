@@ -304,6 +304,22 @@ fn col_headers_draw_bg_separator_and_active_tint() {
             >= 2
     );
     assert!(s.clips_balanced());
+    // The head of the active column alone reads in the accent
+    // (`TRAME-UI-213`).
+    assert_eq!(
+        s.count(|op| matches!(
+            op, DrawOp::Glyphs { color: Some(c), .. } if *c == palette.selection
+        ))
+        .get(),
+        1
+    );
+    assert!(
+        s.count(|op| matches!(
+            op, DrawOp::Glyphs { color: Some(c), .. } if *c == palette.header_text
+        ))
+        .get()
+            >= 1
+    );
 }
 
 #[test]

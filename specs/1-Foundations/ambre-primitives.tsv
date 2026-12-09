@@ -834,10 +834,13 @@ ambre-chrome | src/dialog.rs | crate::dialog | Dialog(label) | param | Option<St
 ambre-chrome | src/dialog.rs | crate::dialog | ModalHold.0 | field | Arc<dyn Fn(bool)+Send+Sync>	newtype-inner	newtype inner
 ambre-chrome | src/dialog.rs | crate::dialog | ModalHold::new(set) | param | impl Fn(bool)+Send+Sync+'static	newtype-inner	ModalHold constructor
 ambre-chrome | src/format.rs | crate::format | FontSizeSelect(auto_label) | param | &'static str	free-text	text, label or user content
+ambre-chrome | src/format.rs | crate::format | FontSizeSelect(unit) | param | Option<&'static str>	free-text	the unit a size list shows after its number, a display label
 ambre-chrome | src/format.rs | crate::format | FormatControl.label | field | String	free-text	text, label or user content
 ambre-chrome | src/format.rs | crate::format | FormatToggle(label) | param | String	free-text	text, label or user content
 ambre-chrome | src/format.rs | crate::format | Pressed::aria() | ret | &'static str	newtype-inner	the enum's own aria-pressed value, which the DOM attribute takes
 ambre-chrome | src/format.rs | crate::format | Pressed::from_bool(on) | param | bool	newtype-inner	the enum's own constructor from the bool it replaces, On or Off
+ambre-chrome | src/format.rs | crate::format | size_label() | ret | String	free-text	the words of a size in a size list, a display label
+ambre-chrome | src/format.rs | crate::format | size_label(unit) | param | Option<&str>	free-text	the unit a size list shows after its number, a display label
 ambre-chrome | src/gallery.rs | crate::gallery | Specimen(name) | param | &'static str	free-text	the name of a specimen a person reads, and the snapshot of the browser tier prints
 ambre-chrome | src/handler.rs | crate::handler | FilePick.unreadable | field | &'static str	free-text	text, label or user content
 ambre-chrome | src/handler.rs | crate::handler | ShellAction::CopyText.0 | field | String	newtype-inner	newtype inner
@@ -860,7 +863,6 @@ ambre-chrome | src/palette.rs | crate::palette | matches(query) | param | &str	f
 ambre-chrome | src/palette.rs | crate::palette | rows(query) | param | &str	free-text	text, label or user content
 ambre-chrome | src/passphrase.rs | crate::passphrase | PassphraseRefusal::message() | ret | &'static str	free-text	PassphraseRefusal message text
 ambre-chrome | src/passphrase.rs | crate::passphrase | prompt_line() | ret | &'static str	free-text	the line a person reads under the passphrase fields
-ambre-chrome | src/shortcut.rs | crate::shortcut | spaced_chord() | ret | String	free-text	the words of a chord a key cap shows, a display label
 ambre-chrome | src/status.rs | crate::status | StatusLabel(label) | param | String	free-text	text, label or user content
 ambre-chrome | src/status.rs | crate::status | ZoomChip(title) | param | Option<String>	free-text	text, label or user content
 ambre-chrome | src/status.rs | crate::status | zoom_chip(factors) | param | Vec<f64>	math	the zoom factors of the menu stops, scalar multipliers, their space dropped so one view serves every space
@@ -5057,6 +5059,8 @@ ambre-chrome | src/kit.rs | crate::kit | <Px<Board> as FieldLength>::to_field() 
 ambre-chrome | src/kit.rs | crate::kit | <Px<Board> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Radians as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Radians as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-chrome | src/kit.rs | crate::kit | <ambre_core::Bounded<ambre_core::Opacity> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-chrome | src/kit.rs | crate::kit | <ambre_core::Bounded<ambre_core::Opacity> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | FieldLength::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | FieldLength::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | LengthUnit.suffix | field | &'static str	free-text	the unit a person reads after the number

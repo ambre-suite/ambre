@@ -328,6 +328,8 @@ struct CreationButton {
     /// Whether the button opens a list: the note swatches, or a menu of the
     /// board (`CHROME-389`, `CHROME-390`).
     opener: bool,
+    /// Whether the entry opens a menu of the bar, and draws its arrow.
+    split: bool,
     ground: String,
 }
 
@@ -436,6 +438,7 @@ async fn creation_edges(kind: ambre_bus::DocType, side: ambre_chrome::DockSide) 
             height: rect.height(),
             pressed: el.get_attribute("aria-pressed"),
             opener: el.has_attribute("aria-expanded"),
+            split: el.closest(".ambre-creation-menu").ok().flatten().is_some(),
             ground: style(&el).get_property_value("background-color").unwrap(),
         });
     }
@@ -486,14 +489,26 @@ async fn the_creation_bar_takes_the_shape_of_the_mockup() {
             edges.bar.height()
         );
         assert_eq!(edges.radius, "12px", "{kind:?}");
+        // An entry that opens a menu is wider by its arrow (`CHROME-501`).
         for (i, b) in edges.buttons.iter().enumerate() {
+            let wide = if b.split {
+                b.width > 40.0 && b.width < 60.0
+            } else {
+                (b.width - 36.0).abs() < 0.5
+            };
             assert!(
-                (b.width - 36.0).abs() < 0.5 && (b.height - 36.0).abs() < 0.5,
+                wide && (b.height - 36.0).abs() < 0.5,
                 "{kind:?}: button {i} is {} x {}",
                 b.width,
                 b.height
             );
         }
+        let splits = edges.buttons.iter().filter(|b| b.split).count();
+        assert_eq!(
+            splits,
+            if kind == DocType::Toile { 2 } else { 0 },
+            "{kind:?}"
+        );
         let pressed: Vec<Option<&str>> =
             edges.buttons.iter().map(|b| b.pressed.as_deref()).collect();
         match kind {
@@ -692,5 +707,162 @@ async fn the_menu_floats_at_the_mockup_width_and_rises_as_a_headed_sheet_on_a_ph
         phone.scrim_top,
         Some(48.0),
         "the scrim leaves the header bare"
+    );
+}
+
+/// The computed value of each `(selector, property)` of `asked` in `markup`,
+/// laid out under the shell stylesheet in a frame of `width`.
+fn computed_in(width: u32, markup: &str, asked: &[(&str, &str)]) -> Vec<String> {
+    let frame: web_sys::HtmlIFrameElement = document()
+        .create_element("iframe")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    frame
+        .set_attribute(
+            "style",
+            &format!("width:{width}px;height:{HEIGHT}px;border:0"),
+        )
+        .unwrap();
+    document().body().unwrap().append_child(&frame).unwrap();
+    let inner = frame.content_document().unwrap();
+    let sheet = inner.create_element("style").unwrap();
+    sheet.set_text_content(Some(&format!("{TOKENS}\n{STYLES}")));
+    inner.head().unwrap().append_child(&sheet).unwrap();
+    inner.body().unwrap().set_inner_html(markup);
+    let view = frame.content_window().unwrap();
+    let out = asked
+        .iter()
+        .map(|(sel, property)| {
+            let el = inner.query_selector(sel).unwrap().expect("in the markup");
+            view.get_computed_style(&el)
+                .unwrap()
+                .unwrap()
+                .get_property_value(property)
+                .unwrap()
+        })
+        .collect();
+    frame.remove();
+    out
+}
+
+/// The computed `display` of each of `selectors` in `markup`.
+fn displays(width: u32, markup: &str, selectors: &[&str]) -> Vec<String> {
+    let asked: Vec<(&str, &str)> = selectors.iter().map(|s| (*s, "display")).collect();
+    computed_in(width, markup, &asked)
+}
+
+/// `CHROME-497`. On a phone a status bar with no sheet tabs shows none. The
+/// band of Trame keeps its tabs and its zoom, with no view toggle and no
+/// figure. A desktop shows every part.
+#[wasm_bindgen_test]
+fn a_phone_keeps_the_status_bar_of_trame_alone_and_its_tabs_and_zoom() {
+    let board = r#"<div class="ambre-statusbar"><span class="statusbar-stats"></span>
+        <button class="statusbar-toggle">Grid</button></div>"#;
+    let sheet = r#"<div class="ambre-statusbar"><div class="statusbar-tabs">
+        <span class="tab active">Expenses</span></div><span class="statusbar-stats"></span>
+        <button class="statusbar-toggle">Gridlines</button>
+        <span class="statusbar-zoom"><button class="statusbar-zoom-btn">100%</button></span></div>"#;
+    assert_eq!(displays(390, board, &[".ambre-statusbar"]), ["none"]);
+    assert_eq!(displays(1280, board, &[".ambre-statusbar"]), ["flex"]);
+    let parts = [
+        ".ambre-statusbar",
+        ".statusbar-tabs",
+        ".statusbar-zoom",
+        ".statusbar-toggle",
+        ".statusbar-stats",
+    ];
+    assert_eq!(
+        displays(390, sheet, &parts),
+        ["flex", "flex", "flex", "none", "none"]
+    );
+    assert_eq!(
+        displays(1280, sheet, &parts),
+        ["flex", "flex", "flex", "flex", "flex"]
+    );
+}
+
+/// The colour no ground and no border reads as.
+const CLEAR: &str = "rgba(0, 0, 0, 0)";
+
+/// `CHROME-492`: a button of a context bar is flat at rest, with no border
+/// and no ground, as the mockup's floating bar draws it.
+#[wasm_bindgen_test]
+fn a_context_bar_draws_flat_buttons() {
+    let bars = r#"<div class="ambre-format-bar"><button class="ambre-icon-button a"></button>
+        <span class="ambre-select"><button class="ambre-select-trigger b"></button></span></div>
+        <div class="ambre-selbar"><button class="ambre-icon-button c"></button></div>"#;
+    let asked: Vec<(&str, &str)> = [".a", ".b", ".c"]
+        .into_iter()
+        .flat_map(|sel| [(sel, "background-color"), (sel, "border-top-color")])
+        .collect();
+    assert!(
+        computed_in(1280, bars, &asked).iter().all(|v| v == CLEAR),
+        "{:?}",
+        computed_in(1280, bars, &asked)
+    );
+}
+
+/// `CHROME-493`, `CHROME-495`, `CHROME-496`. In a section, the family and
+/// the size share one box with one arrow. A segment bar is one joined box,
+/// with no gap and no raised segment. A split button is one box, and its
+/// halves draw no border of their own.
+#[wasm_bindgen_test]
+fn a_section_joins_the_font_the_segments_and_the_split_button() {
+    let section = r#"<div class="ambre-ctx-section-body">
+        <span class="ambre-font-field">
+            <span class="ambre-kit-control"><span class="ambre-font"><span class="ambre-select">
+                <button class="ambre-select-trigger family"><span>Noto Sans</span><svg class="fa"></svg></button>
+            </span></span></span>
+            <span class="ambre-kit-control"><span class="ambre-font-size"><span class="ambre-select">
+                <button class="ambre-select-trigger size"><span>11</span><svg class="sa"></svg></button>
+            </span></span></span>
+        </span>
+        <span class="ambre-segments"><button aria-checked="true" class="on"></button><button class="off"></button></span>
+        <span class="ambre-kit-control ambre-split"><button class="ambre-icon-button half"></button><button class="ambre-icon-button arrow"></button></span>
+        </div>"#;
+    assert_eq!(
+        computed_in(
+            1280,
+            section,
+            &[
+                (".ambre-font-field", "border-top-width"),
+                (".family", "border-top-width"),
+                (".size", "border-top-width"),
+                (".fa", "display"),
+                (".sa", "display"),
+                (".ambre-segments", "column-gap"),
+                (".on", "box-shadow"),
+                (".ambre-split", "border-top-width"),
+                (".half", "border-top-width"),
+                (".arrow", "border-left-width"),
+            ],
+        ),
+        [
+            "1px", "0px", "0px", "none", "block", "0px", "none", "1px", "0px", "1px"
+        ]
+    );
+}
+
+/// `CHROME-504`: a list alone in a section spans both columns, and a font
+/// list fills its control column.
+#[wasm_bindgen_test]
+fn a_lone_list_and_a_font_list_take_the_width_of_the_section() {
+    let section = r#"<div class="ambre-ctx-section-body">
+        <span class="ambre-select alone"></span>
+        <div class="ambre-kit-field"><span class="ambre-kit-label">Font</span>
+            <div class="ambre-kit-control"><span class="ambre-kit-font font"></span></div></div>
+        </div>"#;
+    assert_eq!(
+        computed_in(
+            1280,
+            section,
+            &[
+                (".alone", "grid-column-start"),
+                (".alone", "grid-column-end"),
+                (".font", "flex-grow")
+            ],
+        ),
+        ["1", "-1", "1"]
     );
 }

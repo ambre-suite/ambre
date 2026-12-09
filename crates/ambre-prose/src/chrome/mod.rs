@@ -769,7 +769,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "link" => icondata::LuLink,
         "comment-outline" => icondata::LuMessageSquare,
-        "page-setup" => icondata::LuSlidersHorizontal,
+        "page-setup" => icondata::LuSlidersVertical,
         "suggestion-accept" => icondata::LuCheck,
         "suggestion-reject" => icondata::LuX,
         "content-cut" => icondata::LuScissors,

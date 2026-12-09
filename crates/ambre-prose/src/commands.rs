@@ -613,6 +613,105 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: LINK,
+        title: LINK_TITLE,
+        icon: Some(StaticKey::<Icons>::new("link")),
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: IMPORT,
+        title: IMPORT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
+        keybindings: ambre_commands::shared::IMPORT_CHORDS,
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: PAGE_SETUP,
+        title: ambre_commands::words!("Page setup...", "Mise en page..."),
+        icon: Some(StaticKey::<Icons>::new("page-setup")),
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: INSERT_TEXT,
+        title: INSERT_TEXT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-text")),
+        keybindings: &[],
+        category: INSERT,
+        home: Home::CreationBar,
+        description: None,
+    },
+    Command {
+        id: INSERT_PICTURE,
+        title: INSERT_PICTURE_TITLE,
+        icon: Some(StaticKey::<Icons>::new("image-outline")),
+        keybindings: &[],
+        category: INSERT,
+        home: Home::CreationBar,
+        description: None,
+    },
+    Command {
+        id: INSERT_TABLE,
+        title: INSERT_TABLE_TITLE,
+        icon: Some(StaticKey::<Icons>::new("table-plus")),
+        keybindings: &[],
+        category: INSERT,
+        home: Home::CreationBar,
+        description: None,
+    },
+    Command {
+        id: INSERT_SEPARATOR,
+        title: INSERT_SEPARATOR_TITLE,
+        icon: Some(StaticKey::<Icons>::new("separator-horizontal")),
+        keybindings: &[],
+        category: INSERT,
+        home: Home::CreationBar,
+        description: None,
+    },
+    Command {
+        id: COMMENT,
+        title: COMMENT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("comment-outline")),
+        keybindings: &[],
+        category: INSERT,
+        home: Home::CreationBar,
+        description: None,
+    },
+    Command {
+        id: CUT,
+        title: CUT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("content-cut")),
+        keybindings: ambre_commands::shared::CUT_CHORDS,
+        category: CLIPBOARD,
+        home: Home::ContextMenu,
+        description: None,
+    },
+    Command {
+        id: COPY,
+        title: COPY_TITLE,
+        icon: Some(StaticKey::<Icons>::new("content-copy")),
+        keybindings: ambre_commands::shared::COPY_CHORDS,
+        category: CLIPBOARD,
+        home: Home::ContextMenu,
+        description: None,
+    },
+    Command {
+        id: PASTE,
+        title: PASTE_TITLE,
+        icon: Some(StaticKey::<Icons>::new("content-paste")),
+        keybindings: ambre_commands::shared::PASTE_CHORDS,
+        category: CLIPBOARD,
+        home: Home::ContextMenu,
+        description: None,
+    },
+    Command {
         id: STRIKETHROUGH,
         title: STRIKETHROUGH_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-strikethrough")),
@@ -652,16 +751,11 @@ pub const COMMANDS: &[Command] = &[
         id: CLEAR_FORMATTING,
         title: CLEAR_FORMATTING_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-clear")),
-        keybindings: &[KeyBinding::primary(KeyChar::new('\\'))],
-        category: FORMAT,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: LINK,
-        title: LINK_TITLE,
-        icon: Some(StaticKey::<Icons>::new("link")),
-        keybindings: &[],
+        // `Ctrl+Space`, as the mockup names it (`PROSE-UI-350`).
+        keybindings: &[KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY,
+            ambre_commands::Key::Space,
+        )],
         category: FORMAT,
         home: Home::ContextPanel,
         description: None,
@@ -719,28 +813,10 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: PAGE_SETUP,
-        title: ambre_commands::words!("Page setup...", "Mise en page..."),
-        icon: Some(StaticKey::<Icons>::new("page-setup")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
         id: SAVE_FILE,
         title: SAVE_FILE_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-save")),
         keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: IMPORT,
-        title: IMPORT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
-        keybindings: ambre_commands::shared::IMPORT_CHORDS,
         category: FILE,
         home: Home::AmbreMenu,
         description: None,
@@ -845,84 +921,12 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
-        id: INSERT_TEXT,
-        title: INSERT_TEXT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("format-text")),
-        keybindings: &[],
-        category: INSERT,
-        home: Home::CreationBar,
-        description: None,
-    },
-    Command {
-        id: INSERT_PICTURE,
-        title: INSERT_PICTURE_TITLE,
-        icon: Some(StaticKey::<Icons>::new("image-outline")),
-        keybindings: &[],
-        category: INSERT,
-        home: Home::CreationBar,
-        description: None,
-    },
-    Command {
-        id: INSERT_TABLE,
-        title: INSERT_TABLE_TITLE,
-        icon: Some(StaticKey::<Icons>::new("table-plus")),
-        keybindings: &[],
-        category: INSERT,
-        home: Home::CreationBar,
-        description: None,
-    },
-    Command {
-        id: INSERT_SEPARATOR,
-        title: INSERT_SEPARATOR_TITLE,
-        icon: Some(StaticKey::<Icons>::new("separator-horizontal")),
-        keybindings: &[],
-        category: INSERT,
-        home: Home::CreationBar,
-        description: None,
-    },
-    Command {
-        id: COMMENT,
-        title: COMMENT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("comment-outline")),
-        keybindings: &[],
-        category: INSERT,
-        home: Home::CreationBar,
-        description: None,
-    },
-    Command {
         id: EXPORT_PDF,
         title: EXPORT_PDF_TITLE,
         icon: Some(StaticKey::<Icons>::new("file-export-outline")),
         keybindings: &[],
         category: FILE,
         home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: CUT,
-        title: CUT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("content-cut")),
-        keybindings: ambre_commands::shared::CUT_CHORDS,
-        category: CLIPBOARD,
-        home: Home::ContextMenu,
-        description: None,
-    },
-    Command {
-        id: COPY,
-        title: COPY_TITLE,
-        icon: Some(StaticKey::<Icons>::new("content-copy")),
-        keybindings: ambre_commands::shared::COPY_CHORDS,
-        category: CLIPBOARD,
-        home: Home::ContextMenu,
-        description: None,
-    },
-    Command {
-        id: PASTE,
-        title: PASTE_TITLE,
-        icon: Some(StaticKey::<Icons>::new("content-paste")),
-        keybindings: ambre_commands::shared::PASTE_CHORDS,
-        category: CLIPBOARD,
-        home: Home::ContextMenu,
         description: None,
     },
     Command {
@@ -1106,6 +1110,28 @@ pub fn pdf_options() -> ambre_commands::options::OptionsAsk<crate::message::Pros
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `PROSE-UI-351`: the palette lists the table in its order, so the
+    /// table opens on the rows of the mockup's palette.
+    #[test]
+    fn the_palette_opens_on_the_rows_of_the_mockup() {
+        let first: Vec<_> = COMMANDS.iter().take(6).map(|c| c.id).collect();
+        assert_eq!(first, [BOLD, ITALIC, UNDERLINE, LINK, IMPORT, PAGE_SETUP]);
+    }
+
+    /// `PROSE-UI-350`: `Ctrl+Space` clears the formatting, and the command
+    /// names that chord.
+    #[test]
+    fn ctrl_space_clears_the_formatting() {
+        let chord = KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY,
+            ambre_commands::Key::Space,
+        );
+        let keymap = Keymap::from_commands([COMMANDS]);
+        assert_eq!(keymap.resolve(chord), Some(CLEAR_FORMATTING));
+        let shown = ambre_commands::find(COMMANDS, CLEAR_FORMATTING).and_then(Command::chord);
+        assert_eq!(shown.map(|c| c.to_string()).as_deref(), Some("Ctrl+Space"));
+    }
 
     /// Each command is described once, with a title in every locale, a
     /// group, no blank icon and no chord another command holds

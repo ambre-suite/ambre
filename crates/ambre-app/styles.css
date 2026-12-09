@@ -23,6 +23,8 @@
     --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
     --commandbar-h: 38px;
     --status-h: 32px;
+    /* The strip of the sheet tabs of Trame on a phone (`CHROME-497`). */
+    --phone-tabs-h: 44px;
     --sidebar-w: 260px;
     --sidebar-strip: 44px;
     /* The column of a docked Murmure thread, its border included
@@ -46,15 +48,16 @@
     --composer-under: 18px;
 }
 
-/* Native form controls: tint the checked fill with the accent, and render the
-   box itself with the dark scheme under the dark theme so unchecked checkboxes
-   are not glaringly white. Global (every app chrome that uses checkboxes). */
+/* Native form controls: tint the checked fill with the accent. Global (every
+   app chrome that uses checkboxes). */
 input[type="checkbox"],
 input[type="radio"] {
     accent-color: var(--accent);
 }
-:root[data-theme="dark"] input[type="checkbox"],
-:root[data-theme="dark"] input[type="radio"] {
+/* The dark theme asks the browser for its dark scheme, so every native
+   control and scroll bar takes the dark ground the mockup sets on its dark
+   root (`CHROME-491`). */
+:root[data-theme="dark"] {
     color-scheme: dark;
 }
 
@@ -338,6 +341,12 @@ body {
 
     .ambre-submenu {
         top: calc(-1 * var(--space-3));
+    }
+
+    /* Each format of Export holds on one line, as the mockup draws it. */
+    .ambre-export-menu {
+        width: max-content;
+        max-width: 420px;
     }
 }
 
@@ -752,6 +761,28 @@ body {
     background: var(--surface-2);
 }
 
+/* An entry that opens a menu shows its arrow after its icon, as the
+   mockup's `+` with its arrow (`CHROME-501`). */
+.ambre-creation-bar .ambre-creation-menu .ambre-icon-button[data-size] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: auto;
+    min-width: 36px;
+    padding: 0 var(--space-4);
+}
+
+.ambre-creation-arrow {
+    display: inline-grid;
+    margin-left: calc(-1 * var(--space-1));
+    color: var(--text-dim);
+}
+
+.ambre-creation-arrow > svg {
+    width: 12px;
+    height: 12px;
+}
+
 /* The current mode sits on the accent itself, not its soft tint
    (`CHROME-286`). */
 .ambre-creation-bar .ambre-icon-button[aria-pressed="true"] {
@@ -829,7 +860,7 @@ body {
     padding: var(--space-2);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-mid);
 }
 
@@ -1098,7 +1129,7 @@ body {
     padding: var(--space-2);
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-mid);
 }
 
@@ -3499,7 +3530,7 @@ body {
     align-items: center;
     gap: var(--space-4) var(--space-4);
     padding: 0 var(--space-7) var(--space-6);
-    font-size: var(--font-small);
+    font-size: var(--font-ui);
 }
 
 .ambre-ctx-section[data-folded="true"] > .ambre-ctx-section-body {
@@ -3514,7 +3545,7 @@ body {
 
 .ambre-kit-label {
     color: var(--text-dim);
-    font-size: var(--font-small);
+    font-size: var(--font-ui);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -3542,6 +3573,47 @@ body {
     min-width: 0;
 }
 
+/* The family and the size of the text in one field (`CHROME-493`): the
+   box of a list around both, the arrow of the size alone at its end. */
+.ambre-font-field {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    min-width: 0;
+    height: var(--control);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.ambre-font-field > .ambre-kit-control {
+    flex: none;
+    flex-wrap: nowrap;
+}
+
+.ambre-font-field > .ambre-kit-control:first-child {
+    flex: 0 1 auto;
+}
+
+.ambre-font-field .ambre-select-trigger {
+    height: calc(var(--control) - 2px);
+    border: 0;
+    background: transparent;
+}
+
+.ambre-font-field .ambre-font .ambre-select-trigger {
+    padding-right: var(--space-2);
+}
+
+.ambre-font-field .ambre-font .ambre-select-trigger > svg {
+    display: none;
+}
+
+.ambre-font-field .ambre-font-size .ambre-select-trigger {
+    padding-left: 0;
+}
+
 /* A command with its label: one line of an action list, as the mockup
    draws it. It takes the whole width of its row, so a row never mixes a
    text button and an icon on one line. */
@@ -3555,7 +3627,7 @@ body {
     gap: var(--space-4);
     min-height: var(--control);
     padding: 0 var(--space-4);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -3712,6 +3784,45 @@ body {
     gap: 0;
 }
 
+/* The two halves share one box, as the mockup's split button draws them:
+   a hairline between the icon and the arrow (`CHROME-496`). */
+.ambre-split {
+    box-sizing: border-box;
+    height: var(--control);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+
+.ambre-split > .ambre-icon-button {
+    height: calc(var(--control) - 2px);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.ambre-split > .ambre-icon-button:first-child {
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.ambre-split > .ambre-icon-button + .ambre-icon-button {
+    width: auto;
+    padding: 0 3px;
+    border-left: 1px solid var(--border);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.ambre-split > .ambre-icon-button + .ambre-icon-button > svg {
+    width: 12px;
+    height: 12px;
+}
+
+.ambre-split > .ambre-icon-button:disabled {
+    background: transparent;
+    color: var(--text-faint);
+    opacity: 1;
+}
+
 .ambre-split-menu {
     position: absolute;
     top: 100%;
@@ -3821,7 +3932,7 @@ body {
     min-width: 0;
     height: var(--control);
     padding: 0 var(--space-2);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -3852,7 +3963,7 @@ body {
     width: var(--control);
     height: var(--control);
     padding: 0;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -3910,6 +4021,31 @@ body {
 
 .ambre-icon-button[data-look="ghost"]:disabled {
     background: transparent;
+}
+
+/* A context bar draws flat buttons in the text colour, as the mockup's
+   floating bar does: no border and no ground at rest, the sunken ground
+   under the pointer, the soft accent while pressed (`CHROME-492`). */
+.ambre-format-bar .ambre-icon-button,
+.ambre-format-bar .ambre-select-trigger,
+.ambre-selbar .ambre-icon-button {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text);
+}
+
+.ambre-format-bar .ambre-icon-button:hover,
+.ambre-format-bar .ambre-select-trigger:hover,
+.ambre-selbar .ambre-icon-button:hover {
+    border-color: transparent;
+    background: var(--surface-2);
+}
+
+.ambre-format-bar .ambre-icon-button[aria-pressed="true"],
+.ambre-selbar .ambre-icon-button[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 /* The tooltip: fixed to the viewport under its button, so the scroll of the
@@ -3973,18 +4109,18 @@ body {
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: var(--space-3);
     width: 100%;
     min-width: 0;
     height: var(--control);
     padding: 0 var(--space-3) 0 var(--space-4);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
     font: inherit;
-    font-size: var(--font-small);
+    font-size: var(--font-ui);
     text-align: left;
     cursor: pointer;
 }
@@ -4071,7 +4207,7 @@ body {
     display: inline-flex;
     gap: var(--space-1);
     padding: var(--space-1);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
 }
@@ -4114,6 +4250,37 @@ body {
 
 .ambre-segments > .ambre-icon-button:hover:not([aria-checked="true"]) {
     background: transparent;
+}
+
+/* In a section, a segment bar is the joined group of the mockup: one box,
+   a hairline between two segments, the chosen one on the soft accent
+   (`CHROME-495`). */
+.ambre-ctx-section-body .ambre-segments {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.ambre-ctx-section-body .ambre-segments > button {
+    min-width: 0;
+    height: calc(var(--control) - 2px);
+    padding: 0 5px;
+    border-radius: 0;
+    color: var(--text);
+}
+
+.ambre-ctx-section-body .ambre-segments > button + button {
+    border-left: 1px solid var(--border);
+}
+
+.ambre-ctx-section-body .ambre-segments > button:hover {
+    background: var(--surface);
+}
+
+.ambre-ctx-section-body .ambre-segments > button[aria-checked="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    box-shadow: none;
 }
 
 /* The Prose panel of the chrome mockup (`PROSE-UI-291` to `PROSE-UI-294`):
@@ -4200,8 +4367,40 @@ body {
     display: none;
 }
 
+/* A mini field names its unit right after the number, as "0.5 cm". */
 .ambre-prose-mini .ambre-stepper > input {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 1ch;
+    padding-left: var(--space-4);
+    field-sizing: content;
+    font-size: var(--font-ui);
     text-align: left;
+}
+
+.ambre-prose-mini .ambre-stepper-unit {
+    flex: 1;
+    padding-left: 0.3em;
+    color: var(--text);
+    font-size: var(--font-ui);
+}
+
+/* A list that stands alone in a section, as the paragraph style, takes the
+   width of the section, and a font list fills its control column, as the
+   mockup's fields do (`CHROME-504`). */
+.ambre-ctx-section-body > .ambre-select,
+.ambre-ctx-section-body > .ambre-kit-select {
+    grid-column: 1 / -1;
+}
+
+.ambre-ctx-section-body .ambre-kit-control > .ambre-kit-font,
+.ambre-ctx-section-body .ambre-kit-control > .ambre-kit-font > .ambre-font {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ambre-ctx-section-body .ambre-kit-control > .ambre-kit-font .ambre-select {
+    width: 100%;
 }
 
 /* The note under the margins names the unit, so a margin shows none. */
@@ -4222,7 +4421,7 @@ body {
     display: inline-flex;
     align-items: center;
     height: var(--control);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
 }
@@ -4374,7 +4573,7 @@ body {
    or an application's own popover, takes the box of an icon button, so a row
    of icons reads as one toolkit. */
 .ambre-ctx-section-body .ambre-color > button,
-.ambre-ctx-section-body .ambre-kit-control > span:not(.ambre-select, .ambre-stepper, .ambre-segments, .ambre-swatch) > button,
+.ambre-ctx-section-body .ambre-kit-control > span:not(.ambre-select, .ambre-stepper, .ambre-segments, .ambre-swatch, .ambre-kit-colour, .ambre-split) > button,
 .ambre-ctx-section-body .ambre-kit-control > button:not(.ambre-icon-button) {
     box-sizing: border-box;
     position: relative;
@@ -4386,7 +4585,7 @@ body {
     min-width: var(--control);
     height: var(--control);
     padding: 0 var(--space-2);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
@@ -4396,7 +4595,7 @@ body {
 }
 
 .ambre-ctx-section-body .ambre-color > button svg,
-.ambre-ctx-section-body .ambre-kit-control > span:not(.ambre-select, .ambre-stepper, .ambre-segments, .ambre-swatch) > button svg,
+.ambre-ctx-section-body .ambre-kit-control > span:not(.ambre-select, .ambre-stepper, .ambre-segments, .ambre-swatch, .ambre-kit-colour, .ambre-split) > button svg,
 .ambre-ctx-section-body .ambre-kit-control > button:not(.ambre-icon-button) svg {
     width: var(--icon);
     height: var(--icon);
@@ -4409,8 +4608,19 @@ body {
     color: var(--accent);
 }
 
+/* A list among visual values keeps its preview and its arrow side by side
+   (`CHROME-399`): the picker rule above stacks the bar of a colour under its
+   icon, and never the arrow of a list. */
+.ambre-ctx-section-body .ambre-kit-control > span > button.ambre-preview-list,
+.ambre-ctx-section-body .ambre-color > button.ambre-preview-list,
+.ambre-ctx-section-body .ambre-kit-control > button.ambre-preview-list {
+    flex-direction: row;
+    gap: var(--space-1);
+    padding: 0 3px 0 5px;
+}
+
 .ambre-ctx-section-body .ambre-color > button:hover,
-.ambre-ctx-section-body .ambre-kit-control > span:not(.ambre-select, .ambre-stepper, .ambre-segments, .ambre-swatch) > button:hover,
+.ambre-ctx-section-body .ambre-kit-control > span:not(.ambre-select, .ambre-stepper, .ambre-segments, .ambre-swatch, .ambre-kit-colour, .ambre-split) > button:hover,
 .ambre-ctx-section-body .ambre-kit-control > button:not(.ambre-icon-button):hover {
     background: var(--surface-hover);
     color: var(--text);
@@ -5156,7 +5366,14 @@ body {
     border-radius: calc(var(--radius) + 1px);
 }
 
-.statusbar-zoom-item:hover {
+/* The keys light the step they reach with the ground of a hover, as a
+   header menu does, and never with the ring of the browser (`CHROME-373`). */
+.statusbar-zoom-item {
+    outline: none;
+}
+
+.statusbar-zoom-item:hover,
+.statusbar-zoom-item:focus-visible {
     background: var(--surface-2);
 }
 
@@ -5182,6 +5399,53 @@ body {
     color: var(--text-faint);
     font-size: var(--font-xs);
     white-space: normal;
+}
+
+/* On a phone the status bar of Prose and Toile gives way to the pinch chip.
+   Trame keeps the strip of its tabs, each whole, and its zoom faded at the
+   end, with no view toggle and no figure (`CHROME-497`). */
+@media (max-width: 599px) {
+    .ambre-statusbar:not(:has(.statusbar-tabs)) {
+        display: none;
+    }
+
+    .ambre-statusbar {
+        height: var(--phone-tabs-h);
+        gap: var(--space-2);
+        padding: 0 var(--space-4);
+        font-size: var(--font-ui);
+    }
+
+    /* The quick sheet of Trame rises over the content and stops on the
+       strip of the tabs, as the mockup stacks them. */
+    .ambre-shell:has(.statusbar-tabs) .ambre-quick-sheet {
+        bottom: var(--phone-tabs-h);
+    }
+
+    .ambre-statusbar .statusbar-toggle,
+    .ambre-statusbar .statusbar-stats,
+    .ambre-statusbar .statusbar-perf {
+        display: none;
+    }
+
+    .ambre-statusbar .statusbar-tabs {
+        flex: 1 1 auto;
+    }
+
+    .statusbar-tabs .tab {
+        padding: var(--space-3) var(--space-6);
+        border-radius: var(--radius-md);
+        font-size: var(--font-ui);
+    }
+
+    .ambre-statusbar .statusbar-zoom-btn {
+        color: var(--text-faint);
+        font-weight: 400;
+    }
+
+    .ambre-statusbar .statusbar-zoom-btn svg {
+        display: none;
+    }
 }
 
 /* Native <dialog> modal (ambre-chrome::Dialog). Padding lives on the body so
@@ -5822,8 +6086,10 @@ body {
         padding: 0 var(--space-5);
     }
 
+    /* A long name shrinks to the room left and ends on an ellipsis. */
     .ambre-header .ambre-doc-name {
         flex: 1 1 auto;
+        min-width: 0;
     }
 
     .ambre-commandbar {
@@ -6770,6 +7036,28 @@ body {
     border-radius: 1px;
 }
 
+/* A colour chip of a section or of a context bar shows its icon alone, as
+   the mockup draws it: no strip of the current colour under it. */
+.ambre-ctx-section-body .ambre-colour-icon .swatch-strip,
+.ambre-format-bar .ambre-colour-icon .swatch-strip,
+.ambre-selbar .ambre-colour-icon .swatch-strip {
+    display: none;
+}
+
+/* The dot face: a swatch of the current colour, then the arrow of a list
+   (`CHROME-399`). The icon of the colour gives way to the swatch. */
+.ambre-colour-dot > svg {
+    display: none;
+}
+
+.ambre-color .ambre-colour-dot .swatch-strip {
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
 .ambre-color-popover {
     position: absolute;
     top: 100%;
@@ -7246,7 +7534,8 @@ body {
     gap: var(--space-5);
     padding: var(--space-4) var(--space-5);
     border-radius: var(--radius-md);
-    font-size: var(--font-ui);
+    font-size: var(--font-body);
+    line-height: 1.45;
     color: var(--text);
     cursor: pointer;
     user-select: none;
@@ -7280,6 +7569,19 @@ body {
 
 .ambre-palette-kbd {
     margin-left: auto;
+}
+
+/* The chord of a row is an outlined key cap, as the header menus draw it
+   (`CHROME-375`). */
+.ambre-palette-kbd .ambre-kbd {
+    display: inline-block;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text-dim);
+    white-space: nowrap;
 }
 
 /* The home region of a command (CHROME-157), a tag in the colour of the
@@ -8169,7 +8471,13 @@ body {
 
 .toile-plain .ambre-stepper-unit {
     flex: 1;
-    padding-left: var(--space-2);
+    padding-left: 0.3em;
+    color: var(--text);
+    font-size: var(--font-ui);
+}
+
+.toile-plain .ambre-stepper > input {
+    font-size: var(--font-ui);
 }
 
 .toile-mini .ambre-stepper-step,
@@ -8224,6 +8532,29 @@ body {
 
 .ambre-ctx-section-body .ambre-kit-control > .toile-swatches > .ambre-swatch[aria-pressed="true"] {
     border-color: var(--border-strong);
+}
+
+/* A swatch of a section is the 18 px square of the mockup, with no ring on
+   the current colour, and no colour reads as an empty square
+   (`CHROME-323`, `CHROME-366`). */
+.ambre-ctx-section-body .ambre-kit-colour > .ambre-swatch {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.ambre-ctx-section-body .ambre-kit-colour > .ambre-swatch[data-empty="true"] {
+    background: transparent;
+}
+
+.ambre-ctx-section-body .ambre-swatch[aria-pressed="true"] {
+    outline: none;
+}
+
+.ambre-ctx-section-body .ambre-swatch[aria-pressed="true"]:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
 }
 
 /* A command row of a Toile section reads as a plain line, an icon, the

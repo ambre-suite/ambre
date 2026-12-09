@@ -107,7 +107,7 @@ pub(crate) fn unavailable(
 /// The glyph of a row of the Export submenu.
 fn export_icon(glyph: ExportGlyph) -> icondata::Icon {
     match glyph {
-        ExportGlyph::Download => icondata::LuDownload,
+        ExportGlyph::Download => icondata::LuArrowDownToLine,
         ExportGlyph::Print => icondata::LuPrinter,
         ExportGlyph::Image => icondata::LuImage,
     }
@@ -362,7 +362,7 @@ pub(crate) fn FileRows(
             aria-keyshortcuts=import_chord.map(|c| c.to_string())
             on:click=move |_| on_command.run(import)
         >
-            <Icon icon=icondata::LuUpload />
+            <Icon icon=icondata::LuArrowUpFromLine />
             <span>{said(&words!("Import...", "Importer..."))}</span>
             {import_chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
         </button>
@@ -374,7 +374,7 @@ pub(crate) fn FileRows(
                 aria-expanded=move || expanded(Submenu::Export)
                 on:click=move |ev| toggle(ev, Submenu::Export)
             >
-                <Icon icon=icondata::LuDownload />
+                <Icon icon=icondata::LuArrowDownToLine />
                 <span>{said(&words!("Export", "Exporter"))}</span>
                 <span class="ambre-menu-trail" aria-hidden="true">"\u{25b8}"</span>
             </button>

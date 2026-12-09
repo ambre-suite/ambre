@@ -482,6 +482,13 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         for name in p.texts(".ambre-quick-entry span") {
             assert!(!name.is_empty(), "{kind:?}: each entry is named");
         }
+        // The entries of Trame read the short names of the mockup's chips.
+        if kind == DocType::Trame {
+            assert_eq!(
+                p.texts(".ambre-quick-entry span"),
+                ["Bold", "Fill", "Format", "Merge cells", "Sort A to Z"]
+            );
+        }
         assert_eq!(
             p.inner
                 .query_selector_all(".ambre-quick-entry svg")
@@ -610,5 +617,137 @@ async fn a_phone_shows_no_floating_context_bar() {
         assert_eq!(boxed(".ambre-selbar"), shown, "selection bar at {width} px");
         drop(handle);
         frame.remove();
+    }
+}
+
+/// A focused text field in the frame of `p`. It stands in for the text pipe
+/// of Prose, the cell editor of Trame or a text of Toile. Its focus keeps
+/// the system keyboard up.
+fn focused_field(p: &Page) -> web_sys::HtmlElement {
+    let field: web_sys::HtmlElement = p
+        .inner
+        .create_element("textarea")
+        .unwrap()
+        // The frame is another realm: an `instanceof` check against this
+        // window's `HTMLElement` fails, so the cast is unchecked.
+        .unchecked_into();
+    p.inner.body().unwrap().append_child(&field).unwrap();
+    field.focus().unwrap();
+    assert!(holds_focus(p, &field), "the field takes the focus");
+    field
+}
+
+/// Whether `field` holds the focus of the frame of `p`.
+fn holds_focus(p: &Page, field: &web_sys::HtmlElement) -> bool {
+    p.inner.active_element().is_some_and(|el| el == **field)
+}
+
+/// `CHROME-489`: on a phone, each path that opens the sheet of the panel
+/// takes the focus off the text field that holds it. The properties button
+/// and the context menu send a request. Show all and a format button open
+/// the sheet of the selection. A wider window keeps its focus.
+#[wasm_bindgen_test]
+async fn the_open_sheet_takes_the_focus_off_the_page() {
+    for kind in [DocType::Prose, DocType::Trame, DocType::Toile] {
+        for (width, phone) in [(370, true), (800, false)] {
+            let p = page(kind, width, None).await;
+            let field = focused_field(&p);
+            ambre_chrome::show_panel();
+            leptos::task::tick().await;
+            assert_ne!(p.sheet.get_untracked(), PhoneSheet::Closed);
+            assert_eq!(
+                holds_focus(&p, &field),
+                !phone,
+                "{kind:?}: a request at {width} px"
+            );
+            p.sheet.set(PhoneSheet::Closed);
+            leptos::task::tick().await;
+            field.focus().unwrap();
+            assert!(holds_focus(&p, &field), "{kind:?}: a closed sheet");
+            p.sheet.set(PhoneSheet::Selection);
+            leptos::task::tick().await;
+            assert_eq!(
+                holds_focus(&p, &field),
+                !phone,
+                "{kind:?}: the sheet of the selection at {width} px"
+            );
+        }
+    }
+}
+
+/// `CHROME-490`: on a phone, over a selection, no bar of the shell shows
+/// over the selection, where the system raises its menu. The format bar of
+/// Prose takes no box, and its text bar meets the bottom edge. The quick
+/// sheet of Trame and Toile meets the bottom edge.
+#[wasm_bindgen_test]
+async fn a_phone_lays_the_context_bar_on_the_bottom_edge() {
+    use super::prose_phone::HEIGHT;
+    use ambre_prose::view::toolbar::ToolbarState;
+    let selection_y = 120.0_f32;
+    let (frame, inner) = styled_frame(370);
+    let signals = ambre_prose::chrome::ProseSignals::new();
+    signals.toolbar.set(ToolbarState {
+        anchor: Some(ambre_core::Point::new(
+            ambre_core::Px::<ambre_core::View>::new(200.0),
+            ambre_core::Px::<ambre_core::View>::new(selection_y),
+        )),
+        active: None,
+    });
+    let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+        view! {
+            <ambre_prose::chrome::ProseFormatBar signals=signals cover=cover />
+            <ambre_prose::chrome::ProseTextBar signals=signals />
+        }
+    });
+    leptos::task::tick().await;
+    assert!(
+        !laid_out(&frame, &inner, ".ambre-format-bar"),
+        "Prose: no bar over the selection"
+    );
+    let text_bar = inner
+        .query_selector(".ambre-prose-text-bar")
+        .unwrap()
+        .expect("a selection raises the text bar")
+        .get_bounding_client_rect();
+    assert!(
+        (text_bar.bottom() - HEIGHT).abs() < 0.5,
+        "Prose: the text bar ends at {} for {HEIGHT}",
+        text_bar.bottom()
+    );
+    assert!(
+        text_bar.top() > f64::from(selection_y),
+        "Prose: the text bar starts under the selection"
+    );
+    drop(handle);
+    frame.remove();
+
+    let trame = ambre_trame::chrome::quick_entries(ambre_trame::chrome::StyleState::new());
+    let bar = RwSignal::new(Some(ambre_toile::ui::floatbar::FloatBar {
+        at: ambre_core::Point::new(
+            ambre_core::Px::<ambre_core::Css>::new(100.0),
+            ambre_core::Px::<ambre_core::Css>::new(100.0),
+        ),
+        count: ambre_core::Count::new(1),
+        groups: ambre_toile::ui::menu::GroupHeld::NoGroup,
+        locks: ambre_toile::ui::menu::LockMix::Unlocked,
+        fill: None,
+        mixed: ambre_toile::ui::style::MixedFlags::default(),
+    }));
+    let model = RwSignal::new(None::<ambre_toile::ui::style::StyleModel>);
+    let toile = ambre_toile::chrome::quick_entries(bar, model);
+    for (kind, entries) in [
+        (DocType::Trame, trame.get_untracked()),
+        (DocType::Toile, toile.get_untracked()),
+    ] {
+        let p = page(kind, 370, Some(entries)).await;
+        p.selection.set(Selection::Held);
+        leptos::task::tick().await;
+        let sheet = p.el(".ambre-quick-sheet").get_bounding_client_rect();
+        assert!(
+            (sheet.bottom() - HEIGHT).abs() < 0.5,
+            "{kind:?}: the quick sheet ends at {} for {HEIGHT}",
+            sheet.bottom()
+        );
     }
 }

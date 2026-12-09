@@ -86,7 +86,7 @@ pub use app_shell::{
     ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
 };
 pub use avatar::{Avatar, avatar_initials};
-pub use color::{AlphaEdit, ColorPopover, InlineColour, PickedColour};
+pub use color::{AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour};
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
 pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
@@ -128,7 +128,7 @@ pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
 pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
-pub use shortcut::{Kbd, KeyCap, spaced_chord};
+pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};

@@ -58,6 +58,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-322` | `OBS` | The Ambre menu MUST list Page setup... between Export and Print. | this spec section 3, the panel of the caret; `CHROME-307` | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, Page setup... between Export and Print in the Prose menu; `ambre_prose::tests::chrome_panel::page_setup_shows_the_page_over_the_caret_and_writes_nothing` -- wasm tier, the file menu names it | none | verified |
 | `PROSE-UI-300` | `OBS` | With text selected, a font, a size or a line spacing the selection does not name MUST read as the document's own. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-258`; `PROSE-UI-261` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, Noto Serif, 11 and 1.5 where the selection names none | none | verified |
 | `PROSE-UI-301` | `OBS` | With text selected, the highlight MUST close the colour row, after the four swatches. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-295` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the highlight follows the swatches in one row | none | verified |
+| `PROSE-UI-348` | `OBS` | In the panel, a font size MUST name its unit, as `11 pt`. | this spec section 3; `PROSE-UI-300`; `CHROME-505` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the size of the document reads `11 pt` | none | verified |
+| `PROSE-UI-349` | `OBS` | In the panel, the lists and the indent steps MUST be two joined groups on one line, and the superscript and the subscript one joined group. | this spec section 3; `PROSE-UI-330` | `ambre_prose::tests::chrome_panel::the_lists_the_steps_and_the_scripts_join_their_icons` -- wasm tier | none | verified |
+| `PROSE-UI-350` | `OBS` | `Ctrl+Space` MUST clear the formatting of the selection, and the command MUST name that chord. | this spec section 3 | `ambre_prose::commands::tests::ctrl_space_clears_the_formatting` | none | verified |
+| `PROSE-UI-351` | `OBS` | The palette of Prose MUST open on Bold, Italic, Underline, Link, Import a file and Page setup, in that order. | this spec section 3; `CHROME-008` | `ambre_prose::commands::tests::the_palette_opens_on_the_rows_of_the_mockup` | none | verified |
 
 ### 1.2 Raise the bar
 
@@ -154,7 +158,7 @@ status values are normative in `ambre-spec-template.md`.
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 82 `verified`. Every row runs on the host against the view state and the Logic
+* **Verification.** 86 `verified`. Every row runs on the host against the view state and the Logic
   thread, with no browser. The wasm tier adds the bar and the panel elements: their controls, their
   order and the value each hands to the view. The glyphs take the size, the font, the colour and the
   highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).

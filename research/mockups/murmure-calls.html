@@ -10,7 +10,7 @@
   --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
   --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
   --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1;
-  --ok:#2f8f5b; --ok-soft:#dcefe3; --danger:#c23a2b; --mention:#c23a78;
+  --ok:#2f8f5b; --ok-soft:#dcefe3; --danger:#c23a2b; --danger-soft:#fbe4e0; --mention:#c23a78;
   --stage:#e9e5de; --tile-name:#1f1b16b8; --scrim:#1f1b1661;
   --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
   --shadow-float:0 2px 6px #1f1b161f, 0 14px 40px #1f1b1630;
@@ -22,7 +22,7 @@
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
-  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --mention:#ec6aa6;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
   --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
 }}
@@ -30,7 +30,7 @@
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
-  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --mention:#ec6aa6;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
   --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
 }
@@ -76,10 +76,14 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .sync.offline::before{background:var(--faint)}
 .sync.syncing::before{background:var(--accent);animation:pulse 1.2s infinite}
 /* a send the storage cap refused: the chip of the shared chrome, over the composer that keeps the draft */
-.sync.bad{color:var(--ink)}.sync.bad::before{background:var(--danger)}
-.capline{margin:0 16px -2px;padding:0 2px}
-.phone-frame .capline{margin:0 10px -2px}
+.capline{display:flex;align-items:center;gap:10px;margin:0 16px 6px;padding:8px 10px 8px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:13px;font-weight:500;line-height:1.35}
+.capline .i{flex:none;width:16px;height:16px}
+.capline .cap-msg{flex:1;min-width:0}
+.capline .act{flex:none;border:1px solid currentColor;border-radius:8px;padding:4px 10px;font:inherit;font-weight:600;color:inherit;background:transparent;cursor:pointer}
+.phone-frame .capline{margin:0 10px 6px}
+.composer.held{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
 .composer .draft{color:var(--ink)}
+.composer .send.retry{width:auto;padding:0 10px;gap:6px;display:flex;align-items:center;background:var(--danger);color:#fff;font-weight:600;font-size:12.5px}
 .av-btn{border-radius:50%}
 .av-btn:hover .avatar{box-shadow:0 0 0 2px var(--line-strong)}
 
@@ -852,16 +856,18 @@ function messages(){
 /* a send the cap refused: the line names whose storage is full; the draft and its file stay in the composer */
 const CAP_LINE={mine:"Not sent: your storage is full. Delete a document you own to free space.",
   owner:"Not sent: the storage of the owner of this channel is full. Ask them to free space."};
-function capLine(thread){return S.cap==="off"||thread?"":`<div class="capline"><span class="sync bad" role="status">${CAP_LINE[S.cap]}</span></div>`;}
+/* the refusal is a banner the eye meets on its way to the composer; the way out is an action only when it is the user's own */
+const CAP_ALERT='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4 M12 16h.01"/></svg>';
+function capLine(thread){return S.cap==="off"||thread?"":`<div class="capline" role="alert">${CAP_ALERT}<span class="cap-msg">${CAP_LINE[S.cap]}</span>${S.cap==="mine"?'<button class="act">Free space</button>':""}</div>`;}
 function composer(where="#design",thread=false){
   const held=S.cap!=="off"&&!thread;
-  return `${capLine(thread)}<div class="composer"><div class="${held?"draft":"ph"}">${held?"Here is the export of the board, v6 attached. &#128206; board-v6.pdf":thread?"Reply…":"Message "+where}</div>
+  return `${capLine(thread)}<div class="composer${held?" held":""}"><div class="${held?"draft":"ph"}">${held?"Here is the export of the board, v6 attached. &#128206; board-v6.pdf":thread?"Reply…":"Message "+where}</div>
     <div class="bar">
       ${thread?`<span class="also"><i></i>Also send to #design<span class="kbd">Alt+Enter</span></span>`:""}
       <button class="ib" ${tip("attach")}>${ic("plus")}</button>
       <button class="ib" ${tip("emoji")}>${ic("smile")}</button>
       <button class="ib" ${tip("mention")}>${ic("at")}</button>
-      <button class="send" ${tip("send")} style="${thread?"margin-left:4px":""}">${ic("send")}</button>
+      ${held?`<button class="send retry" title="Send again">${ic("send")}Retry</button>`:`<button class="send" ${tip("send")} style="${thread?"margin-left:4px":""}">${ic("send")}</button>`}
     </div></div>`;
 }
 function threadPane(){
@@ -1165,8 +1171,8 @@ function render(){
   if(S.device==="phone"&&S.pview==="list"&&S.spaceOpen&&S.sj==="off")note="<b>Space switcher, phone.</b> The channel list takes the space as its title. A tap opens this bottom sheet: the spaces, then “Create or join a space”, which stacks a full page.";
   if(S.sj!=="off")note=(S.device==="phone"?SJ_PNOTES:SJ_NOTES)[S.sj];
   if(S.cap!=="off")note=S.cap==="mine"
-    ?"<b>Your storage full.</b> The relay refused a message or a file over the cap of your account. The red chip of the shared chrome sits right over the composer, which keeps the draft and its file, so nothing is lost and Send tries again. The line names whose storage is full and the way out. No toast: the composer is where the user looks."
-    :"<b>Owner's storage full.</b> The cap counts the bytes of the owner of a document, so a member can be refused on the storage of the owner of the channel. The line says so, and the way out is theirs. The draft stays, as in the other case.";
+    ?"<b>Your storage full.</b> The relay refused a message or a file over the cap of your account. A red banner sits right over the composer, which keeps the draft and its file with a red border, and Send becomes Retry, so nothing is lost and nothing passes for sent. The banner names whose storage is full, and Free space opens the documents the user owns. No toast: the composer is where the user looks."
+    :"<b>Owner's storage full.</b> The cap counts the bytes of the owner of a document, so a member can be refused on the storage of the owner of the channel. The banner says so, with no action, as the way out is theirs. The draft stays, bordered in red, and Retry sends it once they free space.";
   document.getElementById("note").innerHTML=note;
   st.innerHTML=S.device==="phone"?phone():(S.state==="present"?presentDesktop():away()?proseDesktop():murmureDesktop());
   if(away()&&S.device==="desktop")wireBubble();

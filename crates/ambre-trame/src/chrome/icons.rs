@@ -18,21 +18,21 @@ use ambre_core::{Icons, StaticKey};
 /// its label is still usable, an absent entry is not.
 pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
     let icon = match id.as_str() {
-        "table-row-plus-before" => icondata::LuBetweenHorizontalStart,
-        "table-row-plus-after" => icondata::LuBetweenHorizontalEnd,
-        "table-column-plus-before" => icondata::LuBetweenVerticalStart,
-        "table-column-plus-after" => icondata::LuBetweenVerticalEnd,
+        "table-row-plus-before" => ROW_ABOVE,
+        "table-row-plus-after" => ROW_BELOW,
+        "table-column-plus-before" => COLUMN_LEFT,
+        "table-column-plus-after" => COLUMN_RIGHT,
         // The trash of a lone delete, universal enough to stand alone
         // (`CHROME-402`).
         "delete" => icondata::LuTrash,
-        "table-merge-cells" => icondata::LuFoldHorizontal,
-        "table-split-cell" => icondata::LuUnfoldHorizontal,
+        "table-merge-cells" => MERGE_ACROSS,
+        "table-split-cell" => UNMERGE,
         // The arrows of a merge down, as the mockup's vertical merge draws
         // them (`CHROME-419`).
-        "arrow-collapse-vertical" => icondata::LuFoldVertical,
-        "sort-ascending" => icondata::LuArrowDownWideNarrow,
-        "sort-descending" => icondata::LuArrowDownNarrowWide,
-        "sort" => icondata::LuArrowDownNarrowWide,
+        "arrow-collapse-vertical" => MERGE_DOWN,
+        "sort-ascending" => SORT_ASCENDING,
+        "sort-descending" => SORT_DESCENDING,
+        "sort" => SORT_DESCENDING,
         "sort-variant" => icondata::LuArrowDownUp,
         "filter" => icondata::LuFunnel,
         "filter-off" => icondata::LuFunnelX,
@@ -44,8 +44,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
         "search" => icondata::LuSearch,
-        "import" => icondata::LuUpload,
-        "export" => icondata::LuDownload,
+        "import" => icondata::LuArrowUpFromLine,
+        "export" => icondata::LuArrowDownToLine,
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
         // The `+` of the tab strip, which Add a sheet shares.
@@ -111,4 +111,43 @@ ambre_chrome::stroke_glyph!(
 ambre_chrome::stroke_glyph!(
     pub(crate) WRAP_CLIP,
     r#"<path d="M4 4v16 M15 4v16 M7 12h8" />"#
+);
+
+// The glyphs of the rows and columns, the merge and the sort, which the
+// mockup draws in its own paths (`CHROME-449`).
+ambre_chrome::stroke_glyph!(
+    pub(crate) ROW_ABOVE,
+    r#"<path d="M3 13h18v7H3z M12 3v7 M9 6.5h6" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) ROW_BELOW,
+    r#"<path d="M3 4h18v7H3z M12 14v7 M9 17.5h6" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) COLUMN_LEFT,
+    r#"<path d="M13 3h7v18h-7z M3 12h7 M6.5 9v6" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) COLUMN_RIGHT,
+    r#"<path d="M4 3h7v18H4z M14 12h7 M17.5 9v6" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) MERGE_ACROSS,
+    r#"<path d="M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) MERGE_DOWN,
+    r#"<path d="M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) UNMERGE,
+    r#"<path d="M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) SORT_ASCENDING,
+    r#"<path d="M3 6h12 M3 12h8 M3 18h4 M18 4v16 M15 17l3 3 3-3" />"#
+);
+ambre_chrome::stroke_glyph!(
+    pub(crate) SORT_DESCENDING,
+    r#"<path d="M3 6h4 M3 12h8 M3 18h12 M18 4v16 M15 17l3 3 3-3" />"#
 );
