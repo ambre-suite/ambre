@@ -77,9 +77,15 @@ other six documents of the DOM side.
 | `CHROME-547` | `OBS` | Each passphrase field of the keys gate and of the recovery form MUST offer a control that shows its text in place. | this spec section 2, the screens before the home; `CHROME-100` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-548` | `OBS` | While Caps Lock is on, a focused passphrase field MUST say so. | this spec section 2, the screens before the home | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-549` | `OBS` | The recovery words MUST show numbered by their place, from 1 to 24. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-043`; `CHROME-099` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-550` | `OBS` | The face of the recovery words MUST offer no control that copies, downloads or prints them. | this spec section 2, the screens before the home; `CHROME-099` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-551` | `OBS` | The confirmation of the recovery words MUST stay unavailable until the user ticks that they wrote them down. | this spec section 2, the screens before the home; `CHROME-137` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-550` | `OBS` | The face of the recovery words MUST offer no control that copies or downloads them. | this spec section 2, the screens before the home; `CHROME-099` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-551` | `OBS` | The modal of the recovery words MUST close only once the user types back the two words it asks for by their place. | this spec section 2, the screens before the home; `CHROME-137` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-552` | `OBS` | The text of each face before the home MUST hold a contrast of 4.5:1 against its background, in both themes. | this spec section 2, the screens before the home; `ambre-spec-accessibility.md`; `CHROME-536` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-560` | `OBS` | The face of the recovery words MUST offer a Print action that prints the words alone. | this spec section 2, the screens before the home; `CHROME-099` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-561` | `OBS` | The check of the recovery words MUST ask for two places drawn at random among the 24. | this spec section 2, the screens before the home; `CHROME-551` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-562` | `OBS` | The unlock and the setup faces MUST hold the account address in a read-only field marked as the user name. | this spec section 2, the screens before the home; `CHROME-144` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-563` | `OBS` | The passphrase field MUST be marked as the current password on the unlock face, and as a new password on the setup face. | this spec section 2, the screens before the home; `CHROME-562` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-564` | `OBS` | The words of a wrong passphrase MUST name no cause but the passphrase. | this spec section 2, the screens before the home; `CHROME-097` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-566` | `OBS` | Before a session holds, the foot of the panel MUST offer a language picker. | this spec section 2, the screens before the home; `ambre-spec-user-settings.md`, `SETTINGS-033` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Resolve a path
 
@@ -149,6 +155,8 @@ The provider says who the person is; a passphrase opens their keys, or a setup c
 | `CHROME-557` | `FAIL` | Given a kept session the relay refuses at boot, the sign-in panel MUST say that the session on this device ended. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-326` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-558` | `FAIL` | Given a renewal at boot that fails with anything but `401`, the home MUST say that it cannot reach the relay and tries again, and MUST NOT show the provider control. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-331` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-559` | `POST` | Given a kept session at boot, the home MUST show the neutral placeholder until the renewal answers. | this spec section 2, the screens before the home; `CHROME-045`; `ambre-spec-session.md`, `SRV-323` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-565` | `FAIL` | Given a recovery word outside the list, the recovery form MUST name its place and mark that word in the field. | this spec section 2, the screens before the home; `CHROME-130`; `ambre-spec-zero-knowledge.md`, `ZK-043` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-567` | `POST` | A language picked before a session holds MUST join the settings of the user once that session opens them. | this spec section 2, the screens before the home; `ambre-spec-user-settings.md`, `SETTINGS-058`; `SETTINGS-028` | not built | unbuilt -- lands with the `The sign-in and passphrase screens follow their mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.7 Sign out
 
@@ -197,7 +205,7 @@ The relay is out of reach. The list stays, and what would change the relay waits
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 55 `verified`, 57 `unimplemented`. What holds is what a pure function or one
+* **Verification.** 55 `verified`, 65 `unimplemented`. What holds is what a pure function or one
   mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
   keeps the named command off the page. A composed name is held by its type, which converts to no
   `String` (`CHROME-080`).
@@ -293,14 +301,28 @@ session exists yet, so the faces show one panel under the Ambre mark, and no hea
 | the development sign-in | a band that a name alone signs in (`CHROME-544`) | a screenshot of a development build must not pass for a release |
 | the setup | its step and the next one (`CHROME-545`) | the recovery words then come as a planned step |
 | each passphrase field | a visible label, a Show control, a Caps Lock line (`CHROME-546` to `CHROME-548`) | a placeholder vanishes as the person types; the text stays in its field |
-| the recovery words | their numbers, no export, a tick before Done (`CHROME-549` to `CHROME-551`) | the order is part of the secret; a copy outlives the screen |
+| the recovery words | their numbers, a Print action, no copy and no download (`CHROME-549`, `CHROME-560`, `CHROME-550`); two places drawn at random to type back before the modal closes (`CHROME-551`, `CHROME-561`) | the order is part of the secret. Paper is offline, while a clipboard syncs and a download lands in a folder a backup sweeps. A typed word proves the copy, where a tick proved nothing |
+| the unlock and the setup | the address in a read-only user name field, the passphrase marked as current or new (`CHROME-562`, `CHROME-563`) | a password manager files the passphrase under the right account |
+| a wrong passphrase | words that name the passphrase alone (`CHROME-564`) | a corrupt account has a refusal of its own |
+| an unknown recovery word | its place, and a mark on it in the field (`CHROME-565`) | the person corrects one word among 24 |
+| the foot of each panel | a language picker (`CHROME-566`) | a first visit reads the language of the browser, which may not be the one of the person |
 | a wait on the worker | the action names it (`CHROME-554`) | the derivation takes up to 2 s on a phone, by design |
 | a refusal | the focus on the field it names (`CHROME-555`) | the person corrects the field without a search for it |
 
 **Read once, at the submission.** The page reads a secret field at its submission alone
 (`CHROME-553`). So no strength meter runs as the person types. The estimator lives in the Sync
 worker (`ZK-036`), and a meter would read the passphrase at each keystroke. A Caps Lock line reads
-the state of the key, never the text.
+the state of the key, never the text. The check of two recovery words reads its fields at Done.
+
+**What the user name field asks.** Nothing: the field is read-only, and shows the address the
+provider gave. The setup still asks for neither the name nor the address, and its command carries
+the passphrase alone (`CHROME-144`). The test of `CHROME-144` then looks for a field the person
+types in, not for any field.
+
+**A language before the session.** A first visit takes the language of the browser
+(`SETTINGS-033`). A pick on the panel writes the boot hint, which outlives the round trip to the
+provider. Once the session opens the settings of the user, the pick joins them as a change made
+before the name (`ambre-spec-user-settings.md`, `SETTINGS-058`; `CHROME-567`).
 
 **The failures of a sign-in.** Three return the person to the panel, and each says why. A return
 the tab drops, or one that carries an error, did not finish (`CHROME-556`). A kept session the
@@ -586,7 +608,9 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | No kind takes the accent | the accent for the first kind | the accent marks the primary action and a warning. A kind on the accent reads as either |
 | The page reads a secret field at its submission | a strength meter that updates as the person types | the estimator lives in the Sync worker (`ZK-036`). A meter on the page reads the passphrase at each keystroke, and a meter in the worker sends it there before the person chose it |
 | The first sign-in with a provider creates the account | a sign-up form with an address and a password | the relay creates no account that no provider vouched for (`SRV-319`) |
-| The recovery words show with no export | a Copy, a Download or a Print control | a clipboard syncs to other devices, and a download lands in a folder a backup sweeps. Each copy outlives the screen that shows the words once |
+| The recovery words show with Print alone | a Copy or a Download control | a clipboard syncs to other devices, and a download lands in a folder a backup sweeps. Each copy outlives the screen that shows the words once. Paper is offline |
+| The person types back two words drawn at random | a tick that the words are written down | a tick proves nothing: a person ticks it with no copy made |
+| The face carries a read-only user name field | the passphrase field alone | a password manager then files the passphrase under no account, or under the wrong one |
 | One field takes the 24 recovery words | one field per word | a paste then fills one field, and the keyboard crosses one Tab stop, not 24 |
 
 ---

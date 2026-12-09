@@ -7,7 +7,7 @@ of section 6. It takes the tokens, the phone frame and the control strip of
 `research/mockups/launcher.html`.
 
 > A working note, and not a specification. The rows follow in
-> `specs/1-Foundations/ambre-spec-launcher.md`, `CHROME-541` to `CHROME-559`, as `unimplemented`
+> `specs/1-Foundations/ambre-spec-launcher.md`, `CHROME-541` to `CHROME-567`, as `unimplemented`
 > rows bound to the `The sign-in and passphrase screens follow their mockup` Story
 > (`ambre-roadmap.md` MVP). Where this note and the spec disagree, the spec wins.
 
@@ -38,7 +38,7 @@ submission (`CHROME-100`), each face names the account (`CHROME-144`) and offers
 |---|---|---|
 | sign in | How do I get in, and do I need an account first? | one provider button; one line says that the first sign-in creates the account |
 | first passphrase | What is this second secret, and what comes after it? | step 1 of 2, the next step named, and why nobody can reset it |
-| recovery words | What do I do with these words? | 24 numbered words, shown once; a tick, then Done |
+| recovery words | What do I do with these words? | 24 numbered words, shown once, with Print; then two of them typed back |
 | unlock | Am I in the right account, and what do I type? | the account the provider named, one field, the way out of a wrong account |
 | recovery | I forgot the passphrase: is everything lost? | the words open the same account under a new passphrase; the documents stay |
 | a failure | What went wrong, and what do I do now? | one line in the words of the failure, and the one action that follows |
@@ -59,12 +59,14 @@ Each state is one value of `?state=` in the mockup. `?prov=` picks the way in: `
 | `offline` | the renewal at boot failed for another reason | Cannot reach the server, the next try, Try now |
 | `setup` | a provider account owes its keys | the account, step 1 of 2, two passphrase fields, Continue |
 | `setup-weak` | the worker refused the passphrase under the floor | the words of the refusal under the fields (`ZK-036`) |
-| `words` | the setup succeeded | step 2 of 2, the 24 numbered words in the modal over the list |
+| `words` | the setup succeeded | step 2 of 2, the 24 numbered words in the modal over the list, Print, Continue |
+| `words-check` | Continue on the words | two places drawn at random, two fields, Done |
+| `words-bad` | a typed word does not match | the place that does not match, the modal kept |
 | `unlock` | a provider account holds its keys, on a new device | the account, one passphrase field, the recovery link |
 | `unlock-busy` | the unlock waits on the worker | Unlocking, and why it is slow |
 | `unlock-wrong` | the worker refused the passphrase | its words under the field, and the Caps Lock line |
 | `recover` | the recovery link was pressed | the words field, a new passphrase twice |
-| `recover-bad` | the worker refused the words | its words under the field, the words kept (`ZK-043`) |
+| `recover-bad` | the worker refused the words | the place of the unknown word, marked in the field, the words kept (`ZK-043`, `CHROME-565`) |
 
 A reload of a device that keeps its session reaches the home with no face: the kept record holds
 the seed (`ambre-spec-session.md`, `SRV-323`). The unlock is for a new device, or after a sign-out.
@@ -81,11 +83,15 @@ it out. It takes the same field and the same alert line.
 | the recovery words | the device alone | the worker shows them once; the recovery form reads them once |
 | the strength of a passphrase | the Sync worker alone | the estimator answers a refusal, never a figure (`ZK-036`) |
 | why a return was dropped | the tab alone | the state in its own session storage (`CHROME-101`) |
+| the place of an unknown recovery word | the device alone | the worker checks the words before it derives a key (`ZK-043`, `CHROME-565`) |
+| a language picked before the session | the device, then the sealed settings | the boot hint, then the settings document (`SETTINGS-058`, `CHROME-567`) |
 
 Two consequences shape the design. No field is read before its submission, so no strength meter
 runs as the person types: the estimator lives in the worker, and a meter on the page would read
-the passphrase at each keystroke. And no control copies the words out of the page: a clipboard
-syncs to other devices, and a download lands in a folder that a backup sweeps.
+the passphrase at each keystroke. And no control copies the words to a clipboard or a file: a clipboard
+syncs to other devices, and a download lands in a folder that a backup sweeps. Print stays: paper
+is offline. The user name field shows what the relay already holds, and sends nothing: the setup
+carries the passphrase alone (`CHROME-144`).
 
 ## 5. ACCESSIBILITY
 
@@ -98,6 +104,9 @@ syncs to other devices, and a download lands in a folder that a backup sweeps.
 | Caps Lock | one line under the focused field (`CHROME-548`); it reads the key, never the text |
 | the wait | the button names it; one status line says why, read once (`CHROME-554`) |
 | the words | an ordered list, so a screen reader reads each number with its word (`CHROME-549`) |
+| a refused word | the line names its place, never the word, since a screen reader speaks the line (`CHROME-565`) |
+| the user name field | read-only, named Account address; it takes a Tab stop, as a field a person may copy from |
+| the language picker | a labelled select at the foot of each panel (`CHROME-566`) |
 | the modal | focus trapped; Escape and the backdrop do not close it (`CHROME-137`) |
 | touch | each field and each button 44 px tall on a desktop, 48 px on a phone |
 | contrast | each text 4.5:1 in both themes; the hint takes the muted ink, never the faint one (`CHROME-552`) |
@@ -115,28 +124,31 @@ syncs to other devices, and a download lands in a folder that a backup sweeps.
 | D6 | No strength meter as the person types; a hint, then the verdict of the worker | the estimator lives in the worker, and a meter would read the field at each keystroke (`CHROME-553`) |
 | D7 | The unlock wait names itself and says why it is slow | the derivation takes up to 2 s on a phone by design; an unexplained wait reads as a fault |
 | D8 | Caps Lock is named under the focused field | the first cause of a wrong passphrase, and the line reads the key alone |
-| D9 | The recovery words are numbered, offered to no clipboard, download or print, and Done waits for a tick | the order is part of the secret; a copy outlives the screen; a single press closed the words unread |
+| D9 | The recovery words are numbered and offer Print, never Copy or Download; the modal closes once two words drawn at random are typed back | the order is part of the secret; paper is offline, a clipboard and a download are not; a typed word proves the copy, where a tick proved nothing. The spec keeps no tick (R4) |
 | D10 | The recovery takes one field for the 24 words | a paste works, and the keyboard crosses one Tab stop, not 24 |
 | D11 | A dropped return, an ended session and an unreachable relay each say so on the panel | today each returns the person to the panel with no word |
 | D12 | An unreachable relay at boot offers Try now and no sign-in button | the session is not lost, and a new sign-in needs the same relay |
 | D13 | The development panel carries a band in the danger colour | a name alone signs in there; a reader of a screenshot must not mistake it for a release |
 | D14 | The primary action alone takes the accent; the recovery and the sign-out are links | one action per face, as on the home (`research/ambre-launcher-study.md`, D18) |
+| D15 | The address of the account is a read-only field marked as the user name | a password manager files the passphrase under the right account (R1) |
+| D16 | A language picker sits at the foot of each panel | a first visit reads the browser language, which may not be the person's (R6) |
 
-## 7. OPEN QUESTIONS FOR THE OWNER
+## 7. RULINGS OF THE OWNER, 2026-12-09
 
-No row is bound to these questions.
+The owner reviewed the mockup on 2026-12-09 and ruled on the six open questions.
 
-1. **A password manager.** The faces could carry the address in a read-only field marked as the
-   user name, so a manager files the passphrase under the account. `CHROME-144` is held today by a
-   test that finds no field but the passphrase. Worth the change?
-2. **The words of a wrong passphrase.** The worker says "incorrect passphrase or corrupted account
-   data". A corrupt account has its own refusal. Should the words drop the second cause?
-3. **Which word is wrong.** The worker knows the place of an unknown recovery word, and the
-   refusal carries only its kind. Should it carry the place, so the form marks the word? The place
-   never leaves the device.
-4. **A check of the words.** Should Done also ask for two words by their number, as a wallet does,
-   or is the tick enough?
-5. **A print of the words.** A print goes through a spooler that may keep a file. Refused here
-   with the copy and the download; does the owner agree?
-6. **The language before the session.** The boot hint carries the language of a known device
-   (`SETTINGS-033`). Should the panel offer a language picker to a first visit?
+| # | Question | Ruling |
+|---|---|---|
+| R1 | A user name field for a password manager? | yes: a read-only field of the address, marked as the user name, beside a passphrase marked as current on the unlock and new on the setup. It sends nothing (`CHROME-562`, `CHROME-563`). The test of `CHROME-144` then looks for a field the person types in |
+| R2 | The words of a wrong passphrase? | they name the passphrase alone: "Unlock failed: incorrect passphrase". A corrupt account keeps its own refusal (`CHROME-564`) |
+| R3 | Which recovery word is wrong? | the refusal carries its place, and the form marks that word. The check runs on the device (`CHROME-565`) |
+| R4 | A check of the words before Done? | the person types back two words drawn at random by their place; only a match closes the modal (`CHROME-551`, `CHROME-561`). The tick goes: no rule needs it |
+| R5 | A print of the words? | allowed: a Print action prints the words alone. Copy and Download stay refused (`CHROME-550`, `CHROME-560`) |
+| R6 | The language before the session? | a first visit takes the browser language; the foot of the panel offers a picker, and the pick joins the settings once signed in (`CHROME-566`, `CHROME-567`) |
+
+## 8. OPEN QUESTION
+
+1. **Telling a pick from a written hint.** The pick of R6 crosses the provider round trip in the
+   boot hint, the one store that outlives it. The hint carries the theme and the language alone
+   (`SETTINGS-028`). Once the settings open, the client must tell a pick made before the session
+   from a hint it wrote back itself. That rule belongs to `ambre-spec-user-settings.md`.
