@@ -294,6 +294,11 @@ impl ProseUiState {
     /// (`PROSE-UI-118`).
     pub fn paint<S: DrawSurface>(&mut self, surface: &mut S, palette: &PagePalette) {
         self.caret_drawn = None;
+        // A canvas that waits for its flow draws nothing of the pages it
+        // will not show (`PROSE-UI-354`).
+        if self.shaped.layout.flow.is_none() && self.wanted_flow().is_some() {
+            return;
+        }
         let Some(pages) = self.column.built_pages(&self.viewport) else {
             return;
         };
@@ -308,9 +313,14 @@ impl ProseUiState {
 
         surface.push_transform(camera);
         let margins = margin_box(&self.shaped.layout);
+        let flow = self.shaped.layout.flow.is_some();
         for page in &frame.pages {
-            paint_sheet(surface, palette, page.top, width, height);
-            paint_margins(surface, palette, page.top, margins);
+            if flow {
+                paint_flow_slice(surface, palette, page.top, width, height);
+            } else {
+                paint_sheet(surface, palette, page.top, width, height);
+                paint_margins(surface, palette, page.top, margins);
+            }
         }
         // The cell fills go under the selections, so an opaque fill never
         // hides them (`PROSE-UI-283`).
@@ -905,6 +915,33 @@ fn paint_sheet<S: DrawSurface>(
         spread += 1.0;
     }
     surface.fill_rect(sheet, palette.sheet);
+    surface.pop_transform();
+}
+
+/// One slice of the sheet of a flow, at `top` down the column
+/// (`PROSE-UI-354`). The slices touch, so the sheet reads as one: the shadow
+/// falls on its two sides alone, and no margin is outlined.
+fn paint_flow_slice<S: DrawSurface>(
+    surface: &mut S,
+    palette: &PagePalette,
+    top: Px<Surface>,
+    width: Px<Surface>,
+    height: Px<Surface>,
+) {
+    surface.push_transform(Affine::translate((0.0, top.get())));
+    let ring = shadow_ring(palette);
+    let mut spread = 1.0;
+    while spread <= SHADOW_SPREAD.get() {
+        surface.fill_rect(
+            Rect::new(-spread, 0.0, width.get() + spread, height.get()),
+            ring,
+        );
+        spread += 1.0;
+    }
+    surface.fill_rect(
+        Rect::new(0.0, 0.0, width.get(), height.get()),
+        palette.sheet,
+    );
     surface.pop_transform();
 }
 
@@ -2590,8 +2627,11 @@ mod tests {
     proptest::proptest! {
         #![proptest_config(proptest::prelude::ProptestConfig::with_cases(32))]
 
-        /// The screen draws the pages' walk unchanged among its own layers,
-        /// whatever the zoom, scroll and canvas (`CANVAS-074`).
+        /// The screen draws the walk unchanged among its own layers,
+        /// whatever the zoom, scroll and canvas (`CANVAS-074`). Every request
+        /// of the view is answered, as the host does. A canvas narrower than
+        /// the page then draws its flow (`PROSE-UI-354`), a wider one the
+        /// pages.
         #[test]
         fn the_screen_draws_the_walk_at_any_camera(
             zoom in 0.25f32..4.0,
@@ -2599,11 +2639,13 @@ mod tests {
             width in 320.0f32..2400.0,
             height in 240.0f32..1600.0,
         ) {
-            let (_, shaped) = laid_out(1, 20);
+            let (mut state, _) = laid_out(1, 20);
             let mut ui = ProseUiState::default();
             ui.resize(Px::<View>::new(width), Px::<View>::new(height));
-            ui.apply_layout(shaped);
+            ui.apply_event(&state.layout_event().expect("a first layout"));
             ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(f64::from(zoom));
+            crate::view::tests::follow(&mut ui, &mut state);
+            proptest::prop_assert_eq!(ui.shown_flow(), ui.wanted_flow());
             let bottom = ui.column.page_top_y(Pos::<crate::events::Page>::new(1)).get();
             ui.viewport.scroll_y = ui.column.clamp_scroll(&ui.viewport, Px::<Doc>::new(scroll * bottom));
             let id = first_block(&ui);

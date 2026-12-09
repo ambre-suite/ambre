@@ -477,9 +477,12 @@ pub struct ProseUiState {
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles (`PROSE-UI-297`).
     pub page_breaks: crate::view::column::PageBreaks,
-    /// Whether the first layout still owes the fit a narrow canvas takes
-    /// (`PROSE-UI-299`).
-    pub(crate) open_fit: crate::view::zoom::OpenFit,
+    /// The flow last asked of the Logic thread, `Some(None)` for the pages,
+    /// so a frame does not ask twice for the same (`PROSE-UI-354`).
+    pub(crate) asked_flow: Option<Option<ambre_core::Px<ambre_core::Doc>>>,
+    /// The line at the top of the canvas when another flow was asked, kept
+    /// there once it arrives (`PROSE-UI-359`).
+    pub(crate) flow_anchor: Option<crate::view::flow::FlowAnchor>,
     /// The drawing state of the runs painted lately (`PROSE-UI-019`).
     pub runs: RunCache,
     /// The inline highlights, by the block they sit in (`PROSE-UI-020`).

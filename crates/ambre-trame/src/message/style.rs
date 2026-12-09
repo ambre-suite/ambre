@@ -3,7 +3,7 @@
 //! formats, borders, and the resolved [`CellStyle`] / sparse [`StylePatch`].
 
 use ambre_core::{Bounded, Bounds, FontFamily, FontSize, Refusal, Rgb};
-pub use ambre_core::{Slant, Strikethrough, Underline, Weight, Wrapping};
+pub use ambre_core::{Grouping, Slant, Strikethrough, Underline, Weight, Wrapping};
 use serde::{Deserialize, Serialize};
 
 // -----------------------------------------------------------------------------
@@ -197,6 +197,30 @@ impl CellFormat {
         self.default_decimals().is_some()
     }
 
+    /// Whether this format can group the digits of a number's whole part:
+    /// the families Excel spells with `#,##0`.
+    pub fn has_grouping(&self) -> bool {
+        self.default_grouping().is_some()
+    }
+
+    /// The grouping the family renders when a cell carries none, or `None`
+    /// for a family that never groups. A currency groups, as it always drew,
+    /// so a record written before the grouping existed reads unchanged
+    /// (`SCHEMA-017`).
+    pub fn default_grouping(&self) -> Option<Grouping> {
+        match self {
+            CellFormat::Currency => Some(Grouping::Grouped),
+            CellFormat::Number | CellFormat::Percent => Some(Grouping::Ungrouped),
+            CellFormat::General
+            | CellFormat::Scientific
+            | CellFormat::Fraction
+            | CellFormat::Date
+            | CellFormat::Time
+            | CellFormat::Text
+            | CellFormat::Custom(_) => None,
+        }
+    }
+
     /// The decimal count the family renders when a cell carries none, or `None`
     /// for a family that renders no decimals.
     pub fn default_decimals(&self) -> Option<Bounded<Decimals>> {
@@ -327,6 +351,21 @@ pub struct CellStyle {
     /// Per-edge border (style + colour each), resolved per cell by the Logic
     /// thread from the selection-level [`StylePatch::border`] edit.
     pub borders: Borders,
+    /// Whether the number groups its whole part. `None` = the family default
+    /// ([`CellFormat::default_grouping`]). The last field, so a record that
+    /// lacks it is the record of the same style without its last byte
+    /// (`TRAME-334`).
+    pub grouping: Option<Grouping>,
+}
+
+impl CellStyle {
+    /// The grouping this style renders a number with, or `None` for a family
+    /// that never groups.
+    pub fn shown_grouping(&self) -> Option<Grouping> {
+        self.format
+            .default_grouping()
+            .map(|default| self.grouping.unwrap_or(default))
+    }
 }
 
 /// The smallest font size a style command may set on a cell.
@@ -382,6 +421,10 @@ pub struct StylePatch {
     /// `format` and `decimals`, per cell, so a mixed selection steps each count
     /// from its own value. A family that renders no decimals is left alone.
     pub decimals_step: Option<DecimalsStep>,
+    /// Set the grouping of each cell whose family groups. A number in
+    /// `General` turns to `Number` first, as a decimal step turns it
+    /// (`TRAME-332`).
+    pub grouping: Option<Grouping>,
     pub border: Option<BorderEdit>,
 }
 

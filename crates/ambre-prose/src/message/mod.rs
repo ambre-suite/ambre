@@ -1518,6 +1518,16 @@ pub enum ProseCommand {
     ShowBlock {
         block_id: BlockId,
     },
+    /// Lay the view out as one flow `width` wide, or as the pages for
+    /// `None` (`PROSE-UI-354`). The view sends it when its canvas crosses
+    /// the width of the page, or when a narrow canvas changes width
+    /// (`PROSE-UI-359`). `anchor` is the block at the top of the canvas,
+    /// whose pages the next layout carries. It writes nothing
+    /// (`PROSE-UI-357`).
+    FlowWidth {
+        width: Option<ambre_core::Px<ambre_core::Doc>>,
+        anchor: Option<BlockId>,
+    },
 
     // -- Word count (`features/ambre-spec-prose-word-count.md`) --
     /// Recount the four text counts. The view sends it once a run of changes
@@ -1988,6 +1998,7 @@ impl fmt::Debug for ProseCommand {
             } => fields!("UpdateTocConfig", block_id, max_level, numbered),
             Self::ShowPages { first, last } => fields!("ShowPages", first, last),
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
+            Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyRange { anchor, focus } => fields!("CopyRange", anchor, focus),
@@ -2704,6 +2715,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::RetryImageLoad { .. }
             | Self::ShowPages { .. }
             | Self::ShowBlock { .. }
+            | Self::FlowWidth { .. }
             | Self::CopyRange { .. }
             | Self::Paste { .. }
             | Self::FormatSelection { .. }
@@ -2773,6 +2785,7 @@ impl ProseCommand {
                 | Self::CountWords
                 | Self::ShowPages { .. }
                 | Self::ShowBlock { .. }
+                | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
                 | Self::FindStart { .. }
                 | Self::FindNext
@@ -2849,6 +2862,7 @@ impl ProseCommand {
             Self::CountWords => "counting the words",
             Self::ShowPages { .. } => "showing the pages",
             Self::ShowBlock { .. } => "showing the block",
+            Self::FlowWidth { .. } => "reflowing the view",
             Self::ReadMarks { .. } => "reading the styles",
             Self::FormatSelection { .. } => "formatting the selection",
             Self::SetHeaderEnabled { .. } => "showing or hiding the header",

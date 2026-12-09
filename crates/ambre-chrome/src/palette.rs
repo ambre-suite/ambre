@@ -15,7 +15,7 @@
 // the DOM half, tested under wasm.
 // ============================================================================
 
-use ambre_commands::{Command, Home, KeyBinding, Locale, TitleWords, shared};
+use ambre_commands::{Chip, Command, Home, KeyBinding, Locale, TitleWords, shared};
 use ambre_core::id::{Channel, Id, User};
 use ambre_core::index::{Axis, Circular, Delta, Len, Pos};
 use ambre_core::{Commands, StaticKey};
@@ -214,7 +214,8 @@ struct Drawn {
     hint: Option<&'static str>,
     icon: Option<icondata::Icon>,
     home: Option<Home>,
-    chord: Option<ambre_commands::KeyBinding>,
+    /// The chord, the two-step chord or the slash word (`CHROME-574`).
+    chord: Option<Chip>,
 }
 
 /// What a drawn row runs once chosen.
@@ -298,7 +299,7 @@ pub fn CommandPalette(
                     hint: None,
                     icon: icon(c),
                     home: Some(c.home),
-                    chord: c.chord(),
+                    chord: c.chip(),
                 },
                 PaletteRow::Shell(row) => Drawn {
                     chosen: Chosen::Shell(row),
@@ -306,7 +307,7 @@ pub fn CommandPalette(
                     hint: None,
                     icon: Some(row.icon()),
                     home: Some(row.home()),
-                    chord: row.chord(),
+                    chord: row.chord().map(Chip::Chord),
                 },
             })
             .collect::<Vec<_>>()
@@ -435,9 +436,11 @@ pub fn CommandPalette(
                                                     <span class="ambre-palette-hint">{hint}</span>
                                                 }
                                             })}
-                                        // The chord, then the home region as a tag in
+                                        // The chip, then the home region as a tag in
                                         // the colour of the region (`CHROME-157`,
-                                        // `CHROME-158`, `CHROME-281`).
+                                        // `CHROME-158`, `CHROME-281`). A two-step
+                                        // chord or a slash word sits where a chord
+                                        // does (`CHROME-573`, `CHROME-574`).
                                         {chord
                                             .map(|kb| {
                                                 view! {
@@ -516,6 +519,7 @@ mod tests {
             id: StaticKey::<Commands>::new("t.format.bold"),
             title: BOLD,
             icon: Some(StaticKey::<Icons>::new("format-bold")),
+            trigger: ambre_commands::Trigger::Chords,
             keybindings: &[KeyBinding::primary(KeyChar::B)],
             category: StaticKey::<Categories>::new("format"),
             home: ambre_commands::Home::ContextPanel,
@@ -525,6 +529,7 @@ mod tests {
             id: StaticKey::<Commands>::new("t.sort.asc"),
             title: SORT_ASC,
             icon: None,
+            trigger: ambre_commands::Trigger::Chords,
             keybindings: &[],
             category: StaticKey::<Categories>::new("sort"),
             home: ambre_commands::Home::ContextPanel,
@@ -534,6 +539,7 @@ mod tests {
             id: StaticKey::<Commands>::new("t.interop.export"),
             title: EXPORT,
             icon: None,
+            trigger: ambre_commands::Trigger::Chords,
             keybindings: &[],
             category: StaticKey::<Categories>::new("interop"),
             home: ambre_commands::Home::AmbreMenu,

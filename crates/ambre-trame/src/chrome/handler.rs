@@ -17,9 +17,9 @@ use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 
 use super::commands::{
-    ADD_SHEET, BOLD, COPY, CUT, FILTER_COLUMN, FIND, IMPORT, IMPORT_CSV, IMPORT_ODS, IMPORT_XLSX,
-    INSERT_FUNCTION, ITALIC, PALETTE, PASTE, REPLACE, SAVE_SEALED_FILE, SORT_RANGE_ASC,
-    SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION, command_to_app,
+    ADD_SHEET, BOLD, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
+    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, PALETTE, PASTE, REPLACE, SAVE_SEALED_FILE,
+    SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION, command_to_app,
 };
 use super::find_replace::{FindMode, FindReplaceState};
 use super::popovers::FilterPopoverState;
@@ -78,6 +78,11 @@ impl TrameHandler {
             StyleToggle::Italic => {
                 patch.italic = Some(self.style.italic.get_untracked().flipped());
             }
+            StyleToggle::Grouping => {
+                patch.grouping = Some(crate::ui::panel::grouping_press(
+                    self.style.grouping.get_untracked(),
+                ));
+            }
         }
         TrameCommand::SetCellStyle { patch }
     }
@@ -88,6 +93,7 @@ impl TrameHandler {
 enum StyleToggle {
     Bold,
     Italic,
+    Grouping,
 }
 
 impl CommandHandler for TrameHandler {
@@ -125,6 +131,7 @@ impl CommandHandler for TrameHandler {
             ),
             BOLD => ShellAction::Send(self.toggle_style(StyleToggle::Bold)),
             ITALIC => ShellAction::Send(self.toggle_style(StyleToggle::Italic)),
+            GROUPING => ShellAction::Send(self.toggle_style(StyleToggle::Grouping)),
             COPY => ShellAction::Copy(ClipboardWrite::Copy),
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),

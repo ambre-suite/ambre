@@ -700,6 +700,7 @@ fn clear_style() -> StylePatch {
         format: Some(CellFormat::default()),
         decimals: Some(None),
         decimals_step: None,
+        grouping: None,
         border: Some(BorderEdit {
             preset: BorderPreset::None,
             ..Default::default()
@@ -725,6 +726,7 @@ fn other_style() -> StylePatch {
         format: Some(CellFormat::General),
         decimals: Some(None),
         decimals_step: None,
+        grouping: None,
         border: Some(BorderEdit {
             preset: BorderPreset::Outline,
             style: BorderStyle::Dashed,

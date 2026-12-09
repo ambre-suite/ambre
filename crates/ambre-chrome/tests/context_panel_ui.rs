@@ -34,6 +34,7 @@ static BOLD: Command = Command {
         fr: "Bold",
     },
     icon: None,
+    trigger: ambre_commands::Trigger::Chords,
     keybindings: &[],
     category: StaticKey::<Categories>::new("format"),
     home: Home::ContextPanel,

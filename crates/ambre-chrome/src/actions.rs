@@ -187,6 +187,7 @@ mod tests {
             fr: "Supprimer la ligne",
         },
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::D)],
         category: StaticKey::<Categories>::new("edit"),
         home: Home::ContextPanel,

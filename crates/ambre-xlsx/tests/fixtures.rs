@@ -328,8 +328,8 @@ fn a_libreoffice_workbook_reads_its_values_formulas_styles_and_layout() {
         title.borders.bottom.and_then(|b| b.color),
         Some(Rgb::from_bits(0xFF0000))
     );
-    assert!(matches!(style(&book, data, "C1").format, NumberFormat::Number(d) if d.get() == 2));
-    assert!(matches!(style(&book, data, "C2").format, NumberFormat::Percent(d) if d.get() == 0));
+    assert!(matches!(style(&book, data, "C1").format, NumberFormat::Number(d, _) if d.get() == 2));
+    assert!(matches!(style(&book, data, "C2").format, NumberFormat::Percent(d, _) if d.get() == 0));
     assert_eq!(style(&book, data, "C3").wrap, Wrapping::Wrap);
     assert_eq!(
         data.merges
@@ -493,6 +493,7 @@ fn sample() -> Workbook {
     let money = CellStyle {
         format: NumberFormat::Number(
             ambre_core::Bounded::new(2).unwrap_or(ambre_core::Bounded::MIN),
+            ambre_core::Grouping::Ungrouped,
         ),
         ..CellStyle::default()
     };

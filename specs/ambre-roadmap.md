@@ -154,7 +154,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | `[ ]` The launcher follows its mockup | MVP | the home screen keeps a header of its own, with four labelled buttons, and offers no view of the documents shared with the user and no way into Murmure. Its rename and its delete hide behind a hover. `research/mockups/launcher.html` draws the redesign, and `research/ambre-launcher-study.md` gives its reasons. Done when `CHROME-506` to `CHROME-530`, `CHROME-534` to `CHROME-539`, `CHROME-541` to `CHROME-543`, `CHROME-573` and `CHROME-574` read `verified`, and the app matches each state of the mockup, light and dark, on a desktop and a phone, or the report names each difference |
 | `[ ]` The sign-in and passphrase screens follow their mockup | MVP | the screens before the home name their fields by a placeholder alone, run the unlock wait in silence, and close the recovery words on one press. A dropped provider return, an ended session and a relay out of reach at boot each return the person to the panel with no word. `research/mockups/signin.html` draws the redesign, and `research/ambre-signin-study.md` gives its reasons. Done when `CHROME-545` to `CHROME-571` read `verified`, the test of `CHROME-144` reads the user name field as asking for nothing, and the app matches each state of the mockup, light and dark, on a desktop and a phone, or the report names each difference |
 | `[ ]` A member leaves a shared document from its row | MVP | a member who does not own a document cannot remove it from the home: the row menu offers Delete to the owner alone. Leave writes the departure to the membership log, and the document leaves the list. Done when `CHROME-540` reads `verified` |
-| `[ ]` The palette shows the slash word of an insert | MVP | a row of the command palette shows the chord of its command and nothing for a slash command. `research/mockups/shared-chrome.html` writes `/image`, `/table` and `/separator` as the chip of a Prose insert, where a chord would sit. Done when a row states the chip of a slash command in the palette and reads `verified` |
 
 ### Build, CI and verification
 
@@ -169,7 +168,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The Number format groups thousands | MVP | the Number section offers no thousands grouping, and its two decimal steps are disabled on a number in General. `research/mockups/shared-chrome.html` draws a `1 000` button beside the decimal steps, and enables the steps on a number. Done when rows state the grouping of a formatted number and the decimal steps on a number, and read `verified` |
 
 ### Toile
 
@@ -181,8 +179,9 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A Prose page reflows on a phone | MVP | a phone shows the whole page scaled to the width of the screen, so the body text is too small to read. `research/mockups/shared-chrome.html` reflows the text at 100 % on a phone, at a size a reader reads. Done when a row states the phone layout of a page and reads `verified` |
-| `[ ]` Prose takes a two-step chord | MVP | the mockup writes Link as `Ctrl+K K`: `Ctrl+K`, then `K`. The keymap binds one key combination per command, and the palette holds `Ctrl+K`. Done when a row states how the keymap reads a two-step chord, where the chrome shows it, and reads `verified` |
+| `[ ]` Footnotes in a reflowed page | MVP | the flow a narrow canvas reads has no foot, so a phone shows the call of a footnote and not its note. Done when `PROSE-UI-362` reads `verified`
+| `[ ]` A thread lights no unread dot | MVP | the Logic thread folds the activity of a thread document into its channel, so a reply in a thread the member does not follow lights the unread dot of its space on the home and of its channel in the Murmure switcher, where the dot reads the channels alone. Done when the activity of a thread stays apart from its channel's, a row states that the dot of a space and of a channel reads its channels alone, and that row reads `verified` |
+| `[ ]` The home reads the relay link and the local copies | MVP | the Sync worker reports the link to the relay per open document, and the home opens none, so the home reads offline from the browser alone, and knows neither whether the relay answers nor which documents this device holds a copy of (`CHROME-528`, `CHROME-529`, `CHROME-530`). Done when the session reports its link to the relay apart from any document, the home reads which documents this device holds, and those three rows read `verified` |
 
 ### Murmure
 

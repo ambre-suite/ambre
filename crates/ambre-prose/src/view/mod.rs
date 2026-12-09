@@ -13,6 +13,7 @@ pub mod cache;
 pub mod caret;
 pub mod column;
 pub mod fling;
+pub mod flow;
 pub mod hit;
 pub mod paint;
 pub mod panel;
@@ -78,9 +79,10 @@ impl ProseUiState {
     /// recomputation never repaints over a newer one (`PROSE-UI-016`). A newer
     /// one replaces it, and its version becomes the view's (`PROSE-UI-121`).
     /// The column is rebuilt from it (`PROSE-UI-131`) and the offset clamped
-    /// to the new column (`PROSE-UI-025`). The zoom stays (`PROSE-UI-132`),
-    /// but for the fit a first layout owes a narrow canvas (`PROSE-UI-299`).
-    /// Nothing is shaped: the runs came with the layout (`PROSE-UI-122`).
+    /// to the new column (`PROSE-UI-025`). The zoom stays (`PROSE-UI-132`,
+    /// `PROSE-UI-299`). A layout of another flow, or of the pages again,
+    /// keeps the line at the top of the canvas there (`PROSE-UI-359`). Nothing is shaped: the runs came with the
+    /// layout (`PROSE-UI-122`).
     ///
     /// Answers whether the layout was taken.
     pub fn apply_layout(&mut self, shaped: impl Into<Arc<ShapedLayout>>) -> bool {
@@ -89,12 +91,15 @@ impl ProseUiState {
             return false;
         }
         self.layout_version = shaped.version;
+        let shown_before = self.shown_flow();
         // Built on the Logic thread: taking the layout copies nothing and
         // walks no block (`PROSE-UI-205`).
         self.column = column::PageColumn::with_breaks(&shaped.layout, self.page_breaks);
         self.shaped = shaped;
-        self.fit_on_open();
         self.clamp_scroll();
+        if self.shown_flow() != shown_before {
+            self.settle_flow_anchor();
+        }
         // What the draft confirmed is in these runs now.
         self.draft.laid();
         if self
@@ -125,6 +130,9 @@ impl ProseUiState {
     /// is made once: the same pages are not asked for again until a layout
     /// comes back without them.
     pub fn window_request(&mut self) -> Option<ProseCommand> {
+        if let Some(flow) = self.flow_request() {
+            return Some(flow);
+        }
         if let Some(block) = self.awaited_reveal {
             if self.asked_block == Some(block) {
                 return None;

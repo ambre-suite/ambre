@@ -238,6 +238,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
                 }),
                 left: None,
             },
+            grouping: Some(ambre_core::Grouping::Grouped),
         },
     };
     // A fixed uid, so the layout holds the column's key part bytes.
@@ -368,9 +369,12 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     });
     state.handle_command(TrameCommand::SetCellStyle {
         // A size and a colour beside the bold, so the reading belt has a
-        // measure and a colour to resolve (`SCHEMA-017`).
+        // measure and a colour to resolve (`SCHEMA-017`). A grouped number
+        // format, so it reads the grouping too (`TRAME-334`).
         patch: StylePatch {
             bold: Some(ambre_core::Weight::Bold),
+            format: Some(CellFormat::Number),
+            grouping: Some(ambre_core::Grouping::Grouped),
             size: Some(Some(ambre_core::FontSize::from_whole_points(14))),
             fg: Some(Some(Rgb::from_bits(0x33_66_99))),
             ..Default::default()
@@ -647,6 +651,35 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
                 .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
                 .expect("a cell");
+            doc.commit();
+            doc
+        }
+        // Version 9: one cell under a style record with no grouping byte,
+        // as a version-9 build writes it. The step to 10 rewrites none of it,
+        // and the reader takes the record as no grouping (`TRAME-334`).
+        9 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            let key = "0000000000000001_00000000:0000000000000001_00000001";
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 9_i64);
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert(key, "1234.5")
+                .expect("a cell");
+            let mut record = postcard::to_allocvec(&StyleRecord {
+                style: CellStyle {
+                    format: CellFormat::Currency,
+                    ..CellStyle::default()
+                },
+                ..StyleRecord::default()
+            })
+            .expect("encodes");
+            record.pop();
+            doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &sheet).as_str())
+                .insert(key, record)
+                .expect("a style");
             doc.commit();
             doc
         }
