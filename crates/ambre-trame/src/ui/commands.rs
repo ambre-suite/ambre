@@ -678,7 +678,7 @@ pub fn pdf_options() -> ambre_commands::options::OptionsAsk<TrameCommand> {
 mod tests {
     use super::*;
 
-    /// `CHROME-545`: the delete of a row and of a column name the glyphs of
+    /// `CHROME-572`: the delete of a row and of a column name the glyphs of
     /// the mockup, never the trash of a lone delete.
     #[test]
     fn the_row_and_column_deletes_name_the_glyphs_of_the_mockup() {

@@ -1100,7 +1100,7 @@ async fn the_panel_announces_the_registry_labels() {
             delete.class_list().contains("ambre-action-icon"),
             "{caption}: the trash shows its icon alone"
         );
-        // `CHROME-545`: the panel draws the trash of the mockup's panel, never
+        // `CHROME-572`: the panel draws the trash of the mockup's panel, never
         // the band the menu draws.
         let glyph = delete
             .query_selector("svg")
@@ -2929,7 +2929,7 @@ async fn a_sheet_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         };
         // The deletes of a row and of a column draw the trash in the panel
         // and the band of their axis in the menu. The mockup draws each so
-        // (`CHROME-545`).
+        // (`CHROME-572`).
         if [
             ambre_trame::chrome::DELETE_ROWS,
             ambre_trame::chrome::DELETE_COLS,
