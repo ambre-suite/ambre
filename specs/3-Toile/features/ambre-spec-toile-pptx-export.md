@@ -26,6 +26,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-112` | `IO` | An export MUST be deterministic: the same deck yields the same bytes. | this spec section 3 | `ambre_pptx::tests::the_same_deck_writes_the_same_bytes`; `ambre_opc::tests::the_same_parts_write_the_same_bytes` | none | verified |
 | `TOILE-IO-113` | `INV` | The file MUST NOT name an author, a date or a document the user did not type. | this spec section 5; `ZK-001` | `ambre_pptx::tests::the_file_names_no_author_no_date_and_no_document` | none | verified |
 | `TOILE-IO-114` | `IO` | A shape MUST keep its outline, its fill and its line. | this spec section 3 | `ambre_pptx::tests::each_geometry_writes_its_outline` | none | verified |
+| `TOILE-IO-202` | `IO` | The label of a shape MUST leave as the text of that shape, centred across and down, wrapped at its width, in the ink, the size and the weight the board draws it at. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-310`, `TOILE-311`, `TOILE-312` | `ambre_toile::logic::interop::pptx_export::tests::a_shape_label_leaves_as_the_text_of_its_shape` -- an automatic label at 14 pt in the ink of its fill, a sized, inked and bold one as stored, and no text for an empty label or a line; `ambre_pptx::tests::a_centred_text_of_a_shape_is_its_own_wrapped_body` -- the body of the shape, wrapped and centred both ways; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- from a board to the file and back | none | verified |
 | `TOILE-IO-115` | `IO` | An item MUST keep its rotation. | this spec section 3 | `ambre_pptx::tests::a_rotated_item_carries_its_angle` | none | verified |
 | `TOILE-IO-116` | `INV` | A file whose parts unpack past the size bound MUST be refused whole, never read in part. | this spec section 3 | `ambre_opc::tests::parts_that_inflate_past_the_package_bound_are_refused` -- the read that passes the bound fails, and the reader answers that error alone; `::a_compound_file_and_noise_are_refused`; `::a_package_without_content_types_is_refused` | none | verified |
 
@@ -52,7 +53,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
   No benchmark runs in CI, and the 18 ms of the writer alone is a single host reading.
 * **Boundary.** none of its own: the writer is a pure function, and the file leaves on the shared
   export path (`TOILE-IO-068`). The file carries no author and no date (`TOILE-IO-113`).
-* **Verification.** 25 `verified`. The File menu reaches the export, and the Office converter
+* **Verification.** 26 `verified`. The File menu reaches the export, and the Office converter
   module runs the writer.
 
 ---
@@ -91,6 +92,7 @@ pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError>;
 | On the board | In the file | Outcome in the report |
 |---|---|---|
 | a rectangle, an ellipse, a triangle, a line | the preset of the same name, with its fill, line and rotation | carried |
+| the label of a rectangle, an ellipse or a triangle | the text of the shape, centred across and down and wrapped, in the ink, size and weight the board draws | carried |
 | a vector path | a custom geometry of the same path | carried |
 | a text | a text box: its face, size, ink and emphasis, left editable | carried |
 | a picture with its pixels | an embedded PNG, one part per distinct picture | carried |

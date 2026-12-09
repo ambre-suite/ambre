@@ -22,7 +22,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-151` | `IO` | A placeholder of a slide MUST take the box and the text style its layout and its master give it. | this spec section 3 | `ambre_pptx::fixtures::a_placeholder_takes_the_box_and_the_style_its_layout_and_master_give_it` | none | verified |
 | `TOILE-IO-152` | `IO` | A shape the master or the layout draws MUST land on every slide that shows it. | this spec section 3 | `ambre_pptx::fixtures::a_shape_of_the_master_lands_on_every_slide` | none | verified |
 | `TOILE-IO-153` | `IO` | A slide MUST keep the background its chain gives it. | this spec section 3 | `ambre_pptx::fixtures::a_slide_background_reaches_the_slide`; `ambre_toile::logic::interop::deck_import::tests::each_slide_is_a_frame_side_by_side_with_its_background_as_its_fill` | none | verified |
-| `TOILE-IO-154` | `IO` | A text MUST land as text a user edits, with its size, its ink and its emphasis. | this spec section 3 | `ambre_pptx::fixtures::a_text_box_keeps_its_own_size_ink_and_emphasis`; `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_keeps_its_text_as_a_text_element_above_it`; `::a_text_is_drawn_at_its_slide_size_in_world_units` | none | verified |
+| `TOILE-IO-154` | `IO` | A text MUST land as text a user edits, with its size, its ink and its emphasis. | this spec section 3 | `ambre_pptx::fixtures::a_text_box_keeps_its_own_size_ink_and_emphasis`; `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_takes_its_text_as_its_label`; `::a_text_is_drawn_at_its_slide_size_in_world_units` | none | verified |
 | `TOILE-IO-166` | `IO` | A deck the writer of `ambre-pptx` writes MUST read back item by item as it left. | this spec section 3 | `ambre_pptx::read::tests::a_written_deck_reads_back_as_it_left` | none | verified |
 | `TOILE-IO-172` | `IO` | Each PowerPoint input fixture, imported, exported and imported again, MUST land as the same deck: frames, titles, notes, sizes, items and bound connectors. | this spec section 3; `TOILE-IO-166`, `TOILE-IO-173` | `ambre_toile::logic::state::import::pptx_tests::every_deck_fixture_lands_the_same_deck_after_an_export_and_an_import` -- the 2 fixtures of the codec, each frame read from the board in paint order, never from the export map | none | verified |
 | `TOILE-IO-176` | `IO` | An OpenDocument presentation MUST read as the deck its PowerPoint twin reads, item by item, with the same report. | this spec section 3 | `ambre_pptx::read::odp::tests::an_odp_reads_as_the_deck_its_powerpoint_twin_reads`; `::every_outline_and_turn_reads_as_its_twin`; `::what_the_deck_cannot_hold_is_named_as_the_powerpoint_reader_names_it` -- the twin is the file the writer of `ambre-pptx` writes from the same deck | none | verified |
@@ -36,7 +36,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-148` | `POST` | The speaker notes of a slide MUST reach the notes of its frame, line by line. | this spec section 3 | `ambre_pptx::fixtures::speaker_notes_reach_their_slide_line_by_line`; `ambre_toile::logic::state::import::pptx_tests::the_notes_of_each_slide_reach_its_frame` | none | verified |
 | `TOILE-IO-149` | `POST` | A frame MUST hold every item its slide shows. | this spec section 3 | `ambre_toile::logic::state::import::pptx_tests::each_frame_holds_what_its_slide_shows` | none | verified |
 | `TOILE-IO-150` | `POST` | An item MUST keep its place on the slide and its turn, a member of a group included. | this spec section 3 | `ambre_pptx::fixtures::a_group_lands_ungrouped_with_its_members_in_place`; `ambre_toile::logic::interop::deck_import::tests::a_turned_item_keeps_its_turn` | none | verified |
-| `TOILE-IO-155` | `POST` | A connector bound to two shapes MUST land bound to the same two shapes. | this spec section 3 | `ambre_pptx::fixtures::a_connector_holds_on_to_the_shapes_it_joins`; `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_keeps_its_text_as_a_text_element_above_it` | none | verified |
+| `TOILE-IO-155` | `POST` | A connector bound to two shapes MUST land bound to the same two shapes. | this spec section 3 | `ambre_pptx::fixtures::a_connector_holds_on_to_the_shapes_it_joins`; `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_takes_its_text_as_its_label` | none | verified |
 | `TOILE-IO-156` | `POST` | A PNG or a JPEG picture MUST land as a picture, and a video as its poster frame. | this spec section 3 | `ambre_pptx::fixtures::png_and_jpeg_pictures_land_and_a_video_lands_as_its_poster` | none | verified |
 | `TOILE-IO-157` | `POST` | A picture that several slides show MUST land as one blob. | this spec section 3; `features/ambre-spec-toile-media.md section 1` | `ambre_toile::logic::interop::deck_import::tests::a_picture_on_every_slide_is_one_blob` | none | verified |
 | `TOILE-IO-158` | `POST` | A SmartArt diagram, a chart, a table, an animation or a video MUST land as a picture or be named in the report. | this spec section 3; `INTEROP-003` | `ambre_pptx::fixtures::what_the_deck_cannot_hold_is_named_in_the_report`; `ambre_toile::logic::state::import::pptx_tests::the_report_names_what_the_board_could_not_hold` | none | verified |
@@ -46,7 +46,9 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-160` | `POST` | Each construct the reader names MUST reach the report the user reads. | this spec section 3; `TOILE-IO-022` | `ambre_toile::logic::interop::deck_import::tests::the_report_of_the_reader_joins_the_report_of_the_map` | none | verified |
 | `TOILE-IO-168` | `FAIL` | Given a picture the board cannot decode, the import MUST land nothing in its place and name it in the report. | this spec section 3; `INTEROP-003` | `ambre_pptx::read::tests::a_picture_of_another_encoding_is_named_as_dropped`; `ambre_toile::logic::interop::deck_import::tests::a_jpeg_without_its_thumbnail_is_named_as_dropped` | none | verified |
 | `TOILE-IO-169` | `POST` | A connector with a free end MUST land as a line between its two ends, named as approximated. | this spec section 3 | `ambre_toile::logic::interop::deck_import::tests::a_connector_with_a_free_end_lands_as_a_line` | none | verified |
-| `TOILE-IO-170` | `POST` | A text centred in its box, or anchored below its top, MUST be named as approximated. | this spec section 3 | `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_keeps_its_text_as_a_text_element_above_it` | none | verified |
+| `TOILE-IO-170` | `POST` | A text that lands as a text element, centred in its box or anchored below its top, MUST be named as approximated. | this spec section 3 | `ambre_toile::logic::interop::deck_import::tests::a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements` -- a text centred across alone in a rectangle, and a centred text box | none | verified |
+| `TOILE-IO-203` | `POST` | The text of a rectangle, an ellipse or a triangle that a fill or a line paints MUST land as its label when it is centred across and down, with its size, its ink and its emphasis. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-309`, `TOILE-310` | `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_takes_its_text_as_its_label` -- the label, its size, its ink and its weight, no text element, and no report entry; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- through the reader, from a file the writer wrote | none | verified |
+| `TOILE-IO-204` | `POST` | Any other text of a painted shape MUST land as a text element above the shape, in the box its file gives it. | this spec section 3; `TOILE-IO-203` | `ambre_toile::logic::interop::deck_import::tests::a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements` -- a text at the top left and one centred across alone in a rectangle, and the text of a line | none | verified |
 | `TOILE-IO-164` | `POST` | The whole deck MUST be one undo step. | this spec section 3; `TOILE-IO-001` | `ambre_toile::logic::state::import::pptx_tests::one_undo_takes_the_whole_deck_back` | none | verified |
 | `TOILE-IO-165` | `POST` | The deck MUST land where the user dropped the file. | this spec section 4; `TOILE-IO-023` | `ambre_toile::logic::state::import::pptx_tests::the_deck_lands_on_the_drop_point` | none | verified |
 | `TOILE-IO-167` | `POST` | The import picker and a drop MUST accept a PowerPoint file. | this spec section 4; `TOILE-IO-098` | `ambre_toile::ui::interop::tests::every_format_a_converter_reads_is_accepted`; `::the_picker_offers_only_what_the_gate_accepts` | none | verified |
@@ -66,7 +68,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
   joins the Office module, held to its row of `ambre-spec-budgets.md section 5`.
 * **Boundary.** none of its own. The reader runs in the Office module, which imports no
   capability (`ARCH-079`), and each picture leaves as ciphertext (`TOILE-IO-068`).
-* **Verification.** 37 `verified`. Two real writers hold the PowerPoint reader, and the board holds
+* **Verification.** 39 `verified`. Two real writers hold the PowerPoint reader, and the board holds
   the deck through the Office engine the host links in place. The OpenDocument reader is held to its
   PowerPoint twin by packages a test writes in the markup of LibreOffice Impress. No file Impress
   saved holds it yet.
@@ -116,12 +118,13 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 | a shape of the master or the layout | the same shape on each slide that shows it | carried |
 | a rectangle, an ellipse, a triangle, a line, a rounded rectangle | the shape of the same name | carried |
 | a custom geometry | a vector path | carried |
-| the text of a shape | a text element above the shape | carried |
+| the text of a painted rectangle, ellipse or triangle, centred across and down | the label of the shape | carried |
+| the text of any other shape | a text element above the shape | carried |
 | a picture, PNG or JPEG | a picture, one blob per distinct picture | carried |
 | a connector bound to two shapes | a connector between them | carried |
 | a group | its members, ungrouped | approximated |
 | a text of several styles | the style of its first run | approximated |
-| a centred or a middle text | a text at the top left | approximated |
+| a centred or a middle text that lands as a text element | a text at the top left | approximated |
 | a gradient, a pattern or a picture fill | its first colour | approximated |
 | a preset outline the model lacks | its box | approximated |
 | a video, an embedded object | its poster frame, its preview | approximated |

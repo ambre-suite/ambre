@@ -190,6 +190,11 @@ element's own, or 14 pixels when automatic (`TOILE-312`). A paste and an undo th
 shape back seed its label as a birth does, since this peer minted the map (`TOILE-313`). A line
 and a path have no area to hold one.
 
+Find reaches a label as it reaches the body of a note
+(`features/ambre-spec-toile-find.md`, `TOILE-314`). A PowerPoint file carries it as the text of its
+shape, both ways (`features/ambre-spec-toile-pptx-export.md`, `TOILE-IO-202`;
+`features/ambre-spec-toile-pptx-import.md`, `TOILE-IO-203`).
+
 **A stored box is read, never trusted.** A peer can store any number in a coordinate, a size or a
 rotation. The R-tree panics on a NaN corner, and a NaN box never settles a group fixpoint. So the
 field readers read a value that is not finite as zero, and hold a finite one inside the import world

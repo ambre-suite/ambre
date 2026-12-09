@@ -339,7 +339,8 @@ pub struct ExportElement {
     /// For `Shape(Path)`: the vector geometry (`toile-vector-paths` stores it as SVG,
     /// so this round-trips through `BezPath::to_svg`). `None` for other kinds.
     pub path: Option<BezPath>,
-    /// For `Text` / `Sticky`: the plain body.
+    /// For `Text` / `Sticky`: the plain body. For a rectangle, an ellipse
+    /// and a triangle: the label.
     pub text: Option<String>,
     /// For `Image`: the media content hash referencing a `MediaBlob`.
     pub media_hash: Option<ambre_core::Validated<ambre_core::ContentHash>>,

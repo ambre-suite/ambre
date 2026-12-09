@@ -1453,6 +1453,53 @@ fn find_reaches_an_element_the_order_omits() {
     assert_eq!(r.hits, want);
 }
 
+/// `TOILE-314`: a shape's label is found as a note's body is, under the same
+/// options, in paint order among the notes. A line carries no label.
+#[test]
+fn find_reaches_the_label_of_a_shape() {
+    let mut st = ToileState::new();
+    let note = create_sticky(&mut st, Point::ZERO, "Launch plan");
+    let mut shapes = Vec::new();
+    for (i, kind) in [
+        (0, ShapeKind::Rect),
+        (1, ShapeKind::Ellipse),
+        (2, ShapeKind::Triangle),
+    ] {
+        let out = st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(kind),
+            at: Point::new(100.0 * f64::from(i + 1), 0.0),
+            size: Size::new(80.0, 40.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        });
+        let id = created_id(&out);
+        st.handle_command(ToileCommand::SetText {
+            id: id.clone(),
+            base: String::new(),
+            text: format!("PLAN {i}"),
+        });
+        shapes.push(id);
+    }
+    let opts = crate::logic::command::FindOptions::default();
+    let mut want = vec![note];
+    want.extend(shapes.iter().cloned());
+    assert_eq!(find(&mut st, "plan", opts, None).hits, want);
+    let exact = crate::logic::command::FindOptions {
+        case: ambre_core::CaseMatch::Sensitive,
+        ..opts
+    };
+    assert_eq!(find(&mut st, "PLAN", exact, None).hits, shapes);
+    let whole = crate::logic::command::FindOptions {
+        word: ambre_core::WordMatch::WholeWord,
+        ..opts
+    };
+    assert_eq!(
+        find(&mut st, "1", whole, None).hits,
+        shapes.get(1).cloned().into_iter().collect::<Vec<_>>()
+    );
+}
+
 #[test]
 fn find_ignores_non_text_elements_and_empty_query() {
     let mut st = ToileState::new();
@@ -1460,7 +1507,7 @@ fn find_ignores_non_text_elements_and_empty_query() {
     create_sticky(&mut st, Point::new(200.0, 0.0), "findme");
 
     let opts = crate::logic::command::FindOptions::default();
-    // A shape carries no searchable text.
+    // A shape's empty label holds no text, so its kind name matches nothing.
     assert!(find(&mut st, "rect", opts, None).hits.is_empty());
     // An empty query clears the result set (the UI's "panel closed" signal).
     let r = find(&mut st, "", opts, None);

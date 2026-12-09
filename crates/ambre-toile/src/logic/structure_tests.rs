@@ -207,8 +207,9 @@ fn each_kind_is_born_with_its_own_style() {
 fn a_seed_of_another_kind_is_refused() {
     let mut st = ToileState::new();
     for (kind, content) in [
+        // A line has no area to hold a label (`TOILE-309`).
         (
-            ElementKind::Shape(ShapeKind::Rect),
+            ElementKind::Shape(ShapeKind::Line),
             InitContent::Text("a body".to_owned()),
         ),
         (

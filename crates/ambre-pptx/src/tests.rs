@@ -315,6 +315,52 @@ fn text_stays_editable_text_with_its_size_and_colour() {
     assert_eq!(marked, Some("1"), "a text with no paint is a text box");
 }
 
+/// The text a painted shape holds is the shape's own text body, centred
+/// across and down its box and wrapped at its width.
+#[test]
+fn a_centred_text_of_a_shape_is_its_own_wrapped_body() {
+    let Item::Shape(text) = text_box("Plan") else {
+        panic!("a text box is a shape");
+    };
+    let label = Item::Shape(Shape {
+        fill: Some(Rgba::from_bits(0xFBE7_D2FF)),
+        line: Some(black_line()),
+        text: text.text.map(|body| TextBody {
+            anchor: TextAnchor::Middle,
+            align: TextAlign::Centre,
+            ..body
+        }),
+        ..text
+    });
+    let (_, package) = written(&deck(vec![slide(vec![label], "")]));
+    let xml = part_text(&package, "/ppt/slides/slide1.xml");
+    let doc = Document::parse(&xml).expect("parses");
+    let shapes: Vec<_> = doc
+        .descendants()
+        .filter(|n| n.has_tag_name((NS_P, "sp")))
+        .collect();
+    let [shape] = shapes.as_slice() else {
+        panic!("one shape holds its text: {}", shapes.len());
+    };
+    let body = shape
+        .descendants()
+        .find(|n| n.has_tag_name((NS_A, "bodyPr")))
+        .expect("the shape holds a text body");
+    assert_eq!(body.attribute("wrap"), Some("square"));
+    assert_eq!(body.attribute("anchor"), Some("ctr"));
+    let align = shape
+        .descendants()
+        .find(|n| n.has_tag_name((NS_A, "pPr")))
+        .and_then(|n| n.attribute("algn"));
+    assert_eq!(align, Some("ctr"));
+    let boxed = shape
+        .descendants()
+        .find(|n| n.has_tag_name((NS_P, "cNvSpPr")))
+        .and_then(|n| n.attribute("txBox"));
+    assert_eq!(boxed, None, "a painted shape is no text box");
+    assert_eq!(texts(&xml), vec!["Plan".to_owned()]);
+}
+
 #[test]
 fn a_run_carries_its_face_and_its_emphasis() {
     let mut item = text_box("Bold claim");
