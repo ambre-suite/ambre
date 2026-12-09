@@ -3807,14 +3807,14 @@ body {
 
 .ambre-split > .ambre-icon-button + .ambre-icon-button {
     width: auto;
-    padding: 0 3px;
+    padding: 0 calc(var(--space-2) - 1px);
     border-left: 1px solid var(--border);
     border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
 .ambre-split > .ambre-icon-button + .ambre-icon-button > svg {
-    width: 12px;
-    height: 12px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
 }
 
 .ambre-split > .ambre-icon-button:disabled {
@@ -4264,7 +4264,7 @@ body {
 .ambre-ctx-section-body .ambre-segments > button {
     min-width: 0;
     height: calc(var(--control) - 2px);
-    padding: 0 5px;
+    padding: 0 calc(var(--space-2) + 1px);
     border-radius: 0;
     color: var(--text);
 }
@@ -4380,7 +4380,7 @@ body {
 
 .ambre-prose-mini .ambre-stepper-unit {
     flex: 1;
-    padding-left: 0.3em;
+    padding-left: var(--space-2);
     color: var(--text);
     font-size: var(--font-ui);
 }
@@ -4616,7 +4616,7 @@ body {
 .ambre-ctx-section-body .ambre-kit-control > button.ambre-preview-list {
     flex-direction: row;
     gap: var(--space-1);
-    padding: 0 3px 0 5px;
+    padding: 0 calc(var(--space-2) - 1px) 0 calc(var(--space-2) + 1px);
 }
 
 .ambre-ctx-section-body .ambre-color > button:hover,
@@ -5403,12 +5403,31 @@ body {
 
 /* On a phone the status bar of Prose and Toile gives way to the pinch chip.
    Trame keeps the strip of its tabs, each whole, and its zoom faded at the
-   end, with no view toggle and no figure (`CHROME-497`). */
-@media (max-width: 599px) {
-    .ambre-statusbar:not(:has(.statusbar-tabs)) {
-        display: none;
+   end, with no view toggle and no figure (`CHROME-497`). The narrow layout
+   is the base: the phone hides these parts, and a wider window shows them
+   again (`CHROME-031`). */
+.ambre-statusbar:not(:has(.statusbar-tabs)),
+.ambre-statusbar .statusbar-toggle,
+.ambre-statusbar .statusbar-stats,
+.ambre-statusbar .statusbar-perf,
+.ambre-statusbar .statusbar-zoom-btn svg {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-statusbar:not(:has(.statusbar-tabs)),
+    .ambre-statusbar .statusbar-toggle,
+    .ambre-statusbar .statusbar-stats,
+    .ambre-statusbar .statusbar-perf {
+        display: flex;
     }
 
+    .ambre-statusbar .statusbar-zoom-btn svg {
+        display: block;
+    }
+}
+
+@media (max-width: 599px) {
     .ambre-statusbar {
         height: var(--phone-tabs-h);
         gap: var(--space-2);
@@ -5420,12 +5439,6 @@ body {
        strip of the tabs, as the mockup stacks them. */
     .ambre-shell:has(.statusbar-tabs) .ambre-quick-sheet {
         bottom: var(--phone-tabs-h);
-    }
-
-    .ambre-statusbar .statusbar-toggle,
-    .ambre-statusbar .statusbar-stats,
-    .ambre-statusbar .statusbar-perf {
-        display: none;
     }
 
     .ambre-statusbar .statusbar-tabs {
@@ -5441,10 +5454,6 @@ body {
     .ambre-statusbar .statusbar-zoom-btn {
         color: var(--text-faint);
         font-weight: 400;
-    }
-
-    .ambre-statusbar .statusbar-zoom-btn svg {
-        display: none;
     }
 }
 
@@ -8471,7 +8480,7 @@ body {
 
 .toile-plain .ambre-stepper-unit {
     flex: 1;
-    padding-left: 0.3em;
+    padding-left: var(--space-2);
     color: var(--text);
     font-size: var(--font-ui);
 }
