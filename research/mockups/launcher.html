@@ -154,7 +154,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* the list: one flat list, the heading on the first row of its band */
-.cols,.row{display:grid;align-items:center;gap:12px;grid-template-columns:28px minmax(0,1fr) var(--c-mid,120px) 110px var(--c-exp,0px) 32px}
+.cols,.row{display:grid;align-items:center;gap:12px;grid-template-columns:28px minmax(0,1fr) var(--c-mid,170px) 96px var(--c-exp,0px) 32px}
 .cols{padding:0 8px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line)}
 .list{list-style:none;margin:0;padding:0}
 .band{margin:16px 8px 4px;font-size:12px;font-weight:600;color:var(--muted)}
@@ -313,7 +313,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
           <tr><td>Avatar menu</td><td>the account, the space used, Settings, the theme, Change passphrase..., Sign out</td><td>who I am: the passphrase and the sign-out leave the header, where they were labelled buttons</td></tr>
           <tr><td>Navigation</td><td>Documents, Shared with me, the spaces of Murmure; at its foot, the limits of the instance</td><td>the places a user goes, in order of frequency; the limits sit where a user frees space</td></tr>
           <tr><td>Creation row</td><td>one button per kind, then Open a file...</td><td>creating is the second task of the home: one click, no dialog, no name prompt</td></tr>
-          <tr><td>List</td><td>one row per document: kind, name, members or role, last write, expiry; the bands of age</td><td>reopening is the first task: the most recent first, dense enough for a team, readable at a glance</td></tr>
+          <tr><td>List</td><td>one row per document: kind, name, members or owner, last write, expiry; the bands of age</td><td>reopening is the first task: the most recent first, dense enough for a team, readable at a glance</td></tr>
           <tr><td>Row menu</td><td>Open, Open in a new tab, Rename, Delete...</td><td>a row is a link; what changes the document asks a menu, never a hover</td></tr>
         </tbody>
       </table></div>
@@ -323,6 +323,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
       <ul>
         <li>The identifier, the kind, the owner, the role, the member count, the time of the last write and the expiry of each document: routing metadata it already holds.</li>
         <li>Never a name: the Sync worker decrypts each one on the device, and the page receives it in the clear.</li>
+        <li>Nothing new from the owner of a shared row: the page asks once per owner for the display name the relay already holds, about a member the user already shares the document with.</li>
         <li>Never a query: the search filters the names the page holds, on the device.</li>
         <li>Never a preview: a row shows no thumbnail, because a preview is content.</li>
       </ul>
@@ -357,16 +358,16 @@ const BANDS=["Past day","Past week","Past month","Older"];
    soon: days left in the state Expires soon; local: this device holds a copy (the state Offline) */
 const DOCS=[
   {n:"Budget 2027",k:"trame",t:"12 min ago",b:0,m:4,role:"owner",local:true,keep:"7 Jan",soon:3},
-  {n:"Letter to members",k:"prose",t:"1 h ago",b:0,m:3,role:"editor",local:true,keep:"2 Jan"},
+  {n:"Letter to members",k:"prose",t:"1 h ago",b:0,m:3,role:"editor",by:"Bruno Roux",local:true,keep:"2 Jan"},
   {n:"Customer journey workshop",k:"toile",t:"3 h ago",b:0,m:6,role:"owner",local:true,keep:"27 Dec"},
   {n:"Q1 hiring plan",k:"prose",t:"1 d ago",b:1,m:1,role:"owner",local:true,keep:"5 Jan"},
   {n:null,k:"trame",t:"2 d ago",b:1,m:1,role:"owner",local:true,keep:"5 Jan"},
-  {n:"Release checklist",k:"prose",t:"4 d ago",b:1,m:2,role:"viewer",local:false,keep:"20 Dec"},
-  {n:"Sprint retrospective",k:"toile",t:"9 d ago",b:2,m:5,role:"editor",local:false,keep:"18 Dec"},
-  {n:"Q4 budget review",k:"prose",t:"14 d ago",b:2,m:3,role:"editor",local:true,keep:"21 Dec"},
+  {n:"Release checklist",k:"prose",t:"4 d ago",b:1,m:2,role:"viewer",by:"Chloe Petit",local:false,keep:"20 Dec"},
+  {n:"Sprint retrospective",k:"toile",t:"9 d ago",b:2,m:5,role:"editor",by:"Bruno Roux",local:false,keep:"18 Dec"},
+  {n:"Q4 budget review",k:"prose",t:"14 d ago",b:2,m:3,role:"editor",by:"Ines Garcia",local:true,keep:"21 Dec"},
   {n:"Onboarding guide",k:"prose",t:"21 d ago",b:2,m:12,role:"owner",local:false,keep:"17 Dec",soon:5},
   {n:"Annual report 2025",k:"prose",t:"2 mo ago",b:3,m:1,role:"owner",local:false},
-  {n:"Office floor plan",k:"toile",t:"5 mo ago",b:3,m:2,role:"viewer",local:false}
+  {n:"Office floor plan",k:"toile",t:"5 mo ago",b:3,m:2,role:"viewer",by:"Chloe Petit",local:false}
 ];
 const SPACES=[{n:"North Studio",c:"#2f6fd6",i:"NS"},{n:"Board of members",c:"#8a4fd1",i:"BM"},{n:"Book club",c:"#138a86",i:"BC"}];
 const LIM={cap:"200 MB",used:{room:"38 MB",soon:"38 MB",full:"200 MB"},left:{room:"162 MB",soon:"162 MB",full:"0 MB"},pct:{room:19,soon:19,full:100},days:30};
@@ -410,13 +411,15 @@ function expiryHTML(x){
   return `<span class="chip kept" title="This instance deletes a document ${LIM.days} days after its creation.">Kept until ${x.keep}</span>`;
 }
 const roleWord=r=>r==="editor"?"Editor":r==="viewer"?"Viewer":"Owner";
+/* the owner of a shared row: its display name, asked once per distinct owner and kept for the session */
 function membersHTML(x){
-  if(S.state==="shared")return `<span class="role">${roleWord(x.role)}</span>`;
+  if(x.role!=="owner")return S.state==="shared"?`<span style="overflow:hidden;text-overflow:ellipsis">${x.by}</span><span class="role">${roleWord(x.role)}</span>`:`<span style="overflow:hidden;text-overflow:ellipsis">Shared by ${x.by}</span>`;
   return x.m>1?`${ic("users")}${x.m}`:`<span style="color:var(--faint)">Only you</span>`;
 }
 function ariaRow(x){
   const parts=[x.n||"Untitled",KIND[x.k].label,"edited "+x.t];
-  if(S.state==="shared")parts.push(roleWord(x.role));else if(x.m>1)parts.push("shared with "+(x.m-1));
+  if(x.role!=="owner")parts.push("shared by "+x.by);
+  if(S.state==="shared")parts.push(roleWord(x.role));else if(x.role==="owner"&&x.m>1)parts.push("shared with "+(x.m-1));
   if(retention()&&x.keep)parts.push(S.lim==="soon"&&x.soon?"deleted in "+x.soon+" days":"kept until "+x.keep);
   if(S.state==="offline"&&!x.local)parts.push("needs the network");
   return esc(parts.join(", "));
@@ -528,7 +531,7 @@ function listHTML(phone){
       <p>The search reads the names alone. The contents stay encrypted on each device, so no server can search them.</p>
       <button class="btn" data-act="clearq">Clear the search <span class="kbd">Esc</span></button></div>`;
   }
-  const mid=S.state==="shared"?"Role":"Members";
+  const mid=S.state==="shared"?"Shared by":"Sharing";
   let out=phone?"":`<div class="cols" style="${retention()?"--c-exp:140px":""}" aria-hidden="true"><span></span><span>Name</span><span>${mid}</span><span>Edited</span><span>${retention()?"Expires":""}</span><span></span></div>`;
   out+=S.q?`<p class="status" role="status">${d.length} document${d.length>1?"s":""}</p>`:"";
   out+=`<ul class="list" style="${retention()?"--c-exp:140px":""}">`;
@@ -539,14 +542,15 @@ function listHTML(phone){
     const menuOpen=S.rowMenu===j;
     if(phone){
       const ml=[KIND[x.k].label,x.t];
-      if(S.state==="shared")ml.push(roleWord(x.role));else if(x.m>1)ml.push(x.m+" members");
+      if(x.role!=="owner")ml.push("Shared by "+x.by);
+      if(S.state==="shared")ml.push(roleWord(x.role));else if(x.role==="owner"&&x.m>1)ml.push(x.m+" members");
       out+=`<li class="prow${away?" away":""}"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span>
         <span style="min-width:0"><a class="${nm.cls}" style="display:block" href="#" aria-label="${ariaRow(x)}">${nm.html}</a><span class="ml">${away?`${ic("cloudoff")}Needs the network`:ml.join(" &middot; ")}${expiryHTML(x)}</span></span>
         <button class="more" tabindex="-1" aria-label="More for ${esc(x.n||"Untitled")}" aria-haspopup="dialog" data-row="${j}">${ic("more")}</button></li>`;
     }else{
       out+=`<li class="row${away?" away":""}${menuOpen?" hl":""}"><span class="tile k-${x.k}" aria-hidden="true">${KIND[x.k].mono}</span>
         <a class="${nm.cls}" href="#" aria-label="${ariaRow(x)}">${nm.html}</a>
-        <span class="meta">${membersHTML(x)}</span>
+        <span class="meta" title="${x.role!=="owner"?"Shared by "+x.by:""}">${membersHTML(x)}</span>
         <span class="meta${away?" net":""}">${away?`${ic("cloudoff")}Needs the network`:x.t}</span>
         <span class="meta">${expiryHTML(x)}</span>
         <button class="more" tabindex="-1" aria-label="More for ${esc(x.n||"Untitled")}" aria-haspopup="menu" aria-expanded="${menuOpen}" data-row="${j}">${ic("more")}</button>
@@ -615,11 +619,11 @@ function phone(){
 /* ---------- the note of each state: the reason for what it shows ---------- */
 const NOTES={
   first:"<b>First launch.</b> No document yet, so the list gives way to the three kinds, each with one line that says what it makes. A press creates the document and opens it, unnamed, with no name prompt. The two other ways in follow: a file of this device and an invite link to a space. One line says what the server can read, because a user meets the guarantee of Ambre here first. No illustration and no tour: the page shows the actions themselves.",
-  list:"<b>Recent.</b> Reopening a document is the first task, so the list fills the page, most recent first, in bands of age. Creating is the second: one button per kind sits above the list, one click from a new document. A row is 44 px: the kind tile, the name, the members, the last write, and on a retention the expiry. A row is a link, so Ctrl+click and a middle click open it in a new tab, as the browser does for any link. The column heads only name the columns: the list keeps one order. The kind takes text and a hue, never the accent, which stays for the primary action and the warnings.",
-  rowmenu:"<b>Row menu.</b> A rename and a delete change the document, so they sit in a menu: the More button of the row, a right click, a long press on a phone, or Shift+F10 on the focused row open it. The More button shows without a hover, at a low contrast, so a touch screen and a keyboard reach it (<code>CHROME-183</code>). A row takes one Tab stop: the More button takes none. Delete shows to the owner alone, and Rename to the owner and an editor. Delete still asks a confirmation that names the document (<code>CHROME-041</code>).",
+  list:"<b>Recent.</b> Reopening a document is the first task, so the list fills the page, most recent first, in bands of age. Creating is the second: one button per kind sits above the list, one click from a new document. A row is 44 px: the kind tile, the name, the sharing, the last write, and on a retention the expiry. The sharing gives the member count of a document I own, and <i>Shared by</i> and the owner's name otherwise. The page asks the relay for that name once per distinct owner and keeps it for the session; the relay learns nothing new, since the member already shares the document with that owner. A row is a link, so Ctrl+click and a middle click open it in a new tab, as the browser does for any link. The column heads only name the columns: the list keeps one order. The kind takes text and a hue, never the accent, which stays for the primary action and the warnings.",
+  rowmenu:"<b>Row menu.</b> A rename and a delete change the document, so they sit in a menu: the More button of the row, a right click, a long press on a phone, or Shift+F10 on the focused row open it. The More button shows without a hover, at a low contrast, so a touch screen and a keyboard reach it (<code>CHROME-183</code>). A row takes one Tab stop: the More button takes none. Delete shows to the owner alone, and Rename to the owner and an editor. Leave, for a member who does not own the document, lands with a story of its own and is not drawn here. Delete still asks a confirmation that names the document (<code>CHROME-041</code>).",
   search:"<b>Search.</b> The search field of the header filters the list in place as the user types, over every document, and keeps the order and the bands. The part of each name that matches is marked. A status line, read to a screen reader, gives the count. The query never leaves the page: the relay holds no name, so it could match nothing. Ctrl+K moves the focus to the field, the chord of the palette in an application, and Esc empties it.",
   nores:"<b>No result.</b> The message names the query and says why a word of the content finds nothing: the search reads the names alone, because the contents stay encrypted on each device. It differs from the invitation of an empty list (<code>CHROME-124</code>). One button empties the query.",
-  shared:"<b>Shared with me.</b> The documents someone else owns, which a team looks for after an invitation. The relay already lists the role of the user in each document, so the view costs no request. The middle column gives the role, Editor or Viewer, instead of the member count: it says what the user may do. The creation row leaves this view, because a new document is never shared yet.",
+  shared:"<b>Shared with me.</b> The documents someone else owns, which a team looks for after an invitation. The relay already lists the role of the user in each document, so the view costs no request. The middle column names who shared the document and gives the role, Editor or Viewer: it says what the user may do. The creation row leaves this view, because a new document is never shared yet.",
   create:"<b>New document.</b> Three ways in, one rule: the creation row of the list, New document in the Ambre menu, and on a phone the + button, which opens a sheet. A pick opens the document at once, unnamed: the Logic thread mints it, and the button says it opens until the page changes. No dialog and no template gallery: a prompt on every creation costs more than a rename once the document has content.",
   murmure:"<b>Murmure.</b> The spaces of the user head the second part of the navigation, under Murmure. A press opens Murmure on that space; Open opens the last space. A team switches between its documents and its channels many times a day, so Murmure is one press from the home, not a link in a menu. The space names are decrypted on the device, as the document names are. On a phone, Murmure is the third tab.",
   offline:"<b>Offline.</b> The link is down while the home is open. The header shows the offline state, as an application does. The list stays: it is the one this device last received. A row whose document this device holds opens as usual; the others say they need the network and open nothing. A new document opens at once, because the Logic thread mints it and the relay learns of it at the first send. A rename and a delete wait for the network, and the row menu says so.",
