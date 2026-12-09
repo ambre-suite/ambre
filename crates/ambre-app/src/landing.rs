@@ -190,9 +190,11 @@ pub fn landing_view(
 
     view! {
         <div class="ambre-landing">
+            // No session, no header: the panel shows the mark alone
+            // (`CHROME-545`).
+            <Show when=move || username.get().is_some()>
             <header class="ambre-landing-header">
                 <span class="title">"Ambre"</span>
-                <Show when=move || username.get().is_some()>
                     <div class="ambre-landing-actions">
                         <span class="ambre-landing-user">
                             {move || username.get().map(ambre_core::Validated::into_string).unwrap_or_default()}
@@ -219,8 +221,8 @@ pub fn landing_view(
                             {ambre_chrome::commands::tr!("Open a file", "Ouvrir un fichier")}
                         </button>
                     </div>
-                </Show>
             </header>
+            </Show>
 
             // A provider sign-in reclaimed the address of the account
             // (`CHROME-146`). The notice stays over the list for the session.
@@ -250,7 +252,7 @@ pub fn landing_view(
             }>
                 {
                     let to_logic = to_logic_signin.clone();
-                    move || sign_in_panel(dev_mode, username, keys, to_logic.clone())
+                    move || crate::before_home::sign_in_panel(dev_mode, username, keys, gate.arrival, to_logic.clone())
                 }
             </Show>
 
@@ -691,9 +693,6 @@ fn rel_time(updated_at: Option<Instant<Relayed>>) -> String {
     }
 }
 
-/// The signed-out sign-in panel. Renders a dev-login field when the server
-/// reports `dev_mode`, an OIDC button otherwise, and a neutral placeholder
-/// until `/api/auth/config` has answered.
 /// The sign-out control (`CHROME-107`). It asks the live threads to end the
 /// session, once: the page boots home afresh when the Sync worker confirms,
 /// so nothing here clears anything.
@@ -719,87 +718,6 @@ pub(crate) fn sign_out_control(to_logic: crate::outbox::ShellOutbox) -> impl Int
         >
             {move || if leaving.get() { ambre_chrome::commands::tr!("Signing out...", "D\u{e9}connexion...") } else { ambre_chrome::commands::tr!("Sign out", "Se d\u{e9}connecter") }}
         </button>
-    }
-}
-
-fn sign_in_panel(
-    dev_mode: RwSignal<Option<SignInMode>>,
-    username: RwSignal<Option<ambre_core::Validated<ambre_core::DisplayName>>>,
-    keys: crate::account::KeysSignals,
-    to_logic: crate::outbox::ShellOutbox,
-) -> impl IntoView {
-    move || {
-        match dev_mode.get() {
-        // In a session, the development panel keeps only the recovery: a
-        // recovery re-seals the seed of that session (`CHROME-135`). The
-        // sign-in field stays hidden, so the setup ends in the list alone
-        // (`CHROME-132`).
-        Some(SignInMode::Dev) if username.get().is_some() => view! {
-            <div class="ambre-dev-panel">
-                <button
-                    class="ambre-signin-link ambre-signin-recover"
-                    on:click=move |_| keys.open(crate::account::KeysFace::Recover)
-                >
-                    {ambre_chrome::commands::tr!("Recover an account with its recovery words", "R\u{e9}cup\u{e9}rer un compte avec ses mots de r\u{e9}cup\u{e9}ration")}
-                </button>
-            </div>
-        }
-        .into_any(),
-        None => view! {
-            <div class="ambre-signin">
-                <p class="ambre-signin-loading">"Connecting..."</p>
-            </div>
-        }
-        .into_any(),
-        Some(SignInMode::Dev) => {
-            // Dev login: the name field, in a build that holds it alone
-            // (`ZK-045`). The user (and derived keys) are created server-side
-            // on the fly; the session reply flips `username`, revealing the
-            // document list.
-            view! {
-                <div class="ambre-signin">
-                    <span class="ambre-signin-wordmark">"Ambre"</span>
-                    <p class="ambre-signin-tagline">
-                        {ambre_chrome::commands::tr!("Private collaborative office suite. End-to-end encrypted.", "Suite bureautique collaborative et priv\u{e9}e. Chiffr\u{e9}e de bout en bout.")}
-                    </p>
-                    {crate::dev_login::sign_in_field(to_logic.clone())}
-                    // No setup link: no anonymous account exists (`SRV-319`).
-                    // No recovery link: signed out, the form fails as not
-                    // signed in (`CHROME-135`).
-                </div>
-            }
-            .into_any()
-        }
-        Some(SignInMode::Oidc) => {
-            // Ask the Sync worker for the provider's address; the reply sends
-            // the browser there (`CHROME-095`). The page itself requests nothing.
-            let to_logic = to_logic.clone();
-            let provider = crate::signin::offered_provider();
-            view! {
-                <div class="ambre-signin">
-                    <span class="ambre-signin-wordmark">"Ambre"</span>
-                    <p class="ambre-signin-tagline">
-                        {ambre_chrome::commands::tr!("Private collaborative office suite. End-to-end encrypted.", "Suite bureautique collaborative et priv\u{e9}e. Chiffr\u{e9}e de bout en bout.")}
-                    </p>
-                    <button
-                        class="ambre-signin-btn"
-                        on:click=move |_| {
-                            to_logic.send(LogicCommand::Rest {
-                                id: ambre_bus::next_request(),
-                                cmd: RestCommand::ProviderSignIn { provider },
-                            });
-                        }
-                    >
-                        {match provider {
-                            ambre_core::OidcProvider::Google => ambre_chrome::commands::tr!("Sign in with Google", "Se connecter avec Google"),
-                            ambre_core::OidcProvider::Oidc => ambre_chrome::commands::tr!("Sign in with your organization", "Se connecter avec votre organisation"),
-                        }}
-                    </button>
-                </div>
-            }
-            .into_any()
-        }
-    }
     }
 }
 
@@ -981,47 +899,6 @@ mod tests {
         tick().await;
         assert!(container.query_selector("[role=menu]").unwrap().is_none());
         assert_eq!(picks.get_untracked().len(), 1, "Escape picked nothing");
-        container.remove();
-    }
-
-    /// The provider control asks for the provider's address, and goes nowhere
-    /// on its own: the page stays put until the address arrives (`CHROME-095`).
-    #[wasm_bindgen_test]
-    async fn the_provider_control_asks_for_the_address() {
-        let owner = Owner::new();
-        owner.set();
-        let (tx, rx) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
-            ambre_bus::conduit::ChannelSlots,
-        >::of::<8>());
-        let dev_mode = RwSignal::new(Some(SignInMode::Oidc));
-        let before = web_sys::window().unwrap().location().href().unwrap();
-
-        let container = mount_in_container(move || {
-            sign_in_panel(
-                dev_mode,
-                RwSignal::new(None),
-                crate::account::KeysSignals::new(),
-                crate::outbox::ShellOutbox::new(tx),
-            )
-        });
-        let button = container
-            .query_selector(".ambre-signin-btn")
-            .unwrap()
-            .unwrap();
-        click(&button);
-        tick().await;
-
-        let sent: Vec<LogicCommand> = rx.try_iter().collect();
-        assert_eq!(sent.len(), 1);
-        assert!(matches!(
-            &sent[0],
-            LogicCommand::Rest { cmd: RestCommand::ProviderSignIn { provider }, .. }
-                if *provider == ambre_core::OidcProvider::Google
-        ));
-        assert_eq!(
-            web_sys::window().unwrap().location().href().unwrap(),
-            before
-        );
         container.remove();
     }
 
@@ -1227,108 +1104,59 @@ mod tests {
         container.remove();
     }
 
-    /// The sign-in panel shows neither route until the server has answered
-    /// which one applies (`CHROME-045`).
+    /// `CHROME-545`: before a session holds, the home shows one panel under
+    /// the Ambre mark, and no header; the header shows once signed in.
     #[wasm_bindgen_test]
-    async fn the_sign_in_waits_for_the_answer() {
-        let owner = Owner::new();
-        owner.set();
-        let (tx, _rx) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
-            ambre_bus::conduit::ChannelSlots,
-        >::of::<8>());
-        let dev_mode = RwSignal::new(None);
-        let container = mount_in_container(move || {
-            sign_in_panel(
-                dev_mode,
-                RwSignal::new(None),
-                crate::account::KeysSignals::new(),
-                crate::outbox::ShellOutbox::new(tx),
-            )
-        });
-        let routes = |c: &web_sys::Element| {
-            (
-                c.query_selector(".ambre-signin-input").unwrap().is_some(),
-                c.query_selector(".ambre-signin-btn").unwrap().is_some(),
-            )
-        };
-        assert_eq!(
-            routes(&container),
-            (false, false),
-            "no route before the answer"
-        );
-        assert!(
-            container
-                .query_selector(".ambre-signin-loading")
-                .unwrap()
-                .is_some()
-        );
-
-        dev_mode.set(Some(SignInMode::Dev));
-        tick().await;
-        // A build without the development sign-in shows no name field,
-        // whatever the relay answers (`ZK-045`).
-        let dev = cfg!(feature = "dev-login");
-        assert_eq!(
-            routes(&container),
-            (dev, dev),
-            "the dev route once answered"
-        );
-        container.remove();
-    }
-
-    /// A recovery re-seals the seed of a session, so the dev panel links to
-    /// it only while a session holds. Signed out, the form fails as not
-    /// signed in, so the panel offers no recovery (`CHROME-135`). In a
-    /// session the panel keeps the link alone, with no sign-in field.
-    #[wasm_bindgen_test]
-    async fn the_recovery_link_shows_only_in_a_session() {
+    async fn before_a_session_the_home_shows_one_panel_and_no_header() {
         let owner = Owner::new();
         owner.set();
         let (tx, _rx) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
             ambre_bus::conduit::ChannelSlots,
         >::of::<8>());
         let username = RwSignal::new(None);
+        let gate = crate::keys_gate::KeysGate::new();
+        gate.arrival.set(crate::keys_gate::Arrival::SignedOut);
+        let signals = LandingSignals {
+            docs: RwSignal::new(Vec::new()),
+            username,
+            dev_mode: RwSignal::new(Some(SignInMode::Oidc)),
+            booted: DocType::Prose,
+            toasts: Toasts::new(),
+            opened_file: RwSignal::new(None),
+            keys: crate::account::KeysSignals::new(),
+            gate,
+        };
         let container = mount_in_container(move || {
-            sign_in_panel(
-                RwSignal::new(Some(SignInMode::Dev)),
-                username,
-                crate::account::KeysSignals::new(),
-                crate::outbox::ShellOutbox::new(tx),
-            )
+            view! {
+                <leptos_router::components::Router>
+                    {landing_view(signals, crate::outbox::ShellOutbox::new(tx))}
+                </leptos_router::components::Router>
+            }
         });
-        let link =
-            |c: &web_sys::Element| c.query_selector(".ambre-signin-recover").unwrap().is_some();
-        // The name field exists only in a build with the development
-        // sign-in (`ZK-045`).
+        tick().await;
+        assert!(
+            container.query_selector("header").unwrap().is_none(),
+            "a header signed out"
+        );
         assert_eq!(
             container
-                .query_selector(".ambre-signin-input")
+                .query_selector_all(".ambre-card")
                 .unwrap()
-                .is_some(),
-            cfg!(feature = "dev-login"),
-            "the sign-in field follows the development sign-in signed out"
+                .length(),
+            1
         );
         assert!(
             container
-                .query_selector(".ambre-signin-setup")
+                .query_selector(".ambre-card .ambre-brand .ambre-mark")
                 .unwrap()
-                .is_none(),
-            "a link to an anonymous account setup"
+                .is_some(),
+            "the panel shows no mark"
         );
-        assert!(!link(&container), "a recovery link signed out");
-
         username.set(Some(
             ambre_core::Validated::<ambre_core::DisplayName>::parse("Ada".to_owned()).unwrap(),
         ));
         tick().await;
-        assert!(link(&container), "no recovery link in a session");
-        assert!(
-            container
-                .query_selector(".ambre-signin-input")
-                .unwrap()
-                .is_none(),
-            "the sign-in field shows in a session"
-        );
+        assert!(container.query_selector("header").unwrap().is_some());
         container.remove();
     }
 

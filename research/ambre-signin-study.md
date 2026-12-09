@@ -146,9 +146,10 @@ The owner reviewed the mockup on 2026-12-09 and ruled on the six open questions.
 | R5 | A print of the words? | allowed: a Print action prints the words alone. Copy and Download stay refused (`CHROME-554`, `CHROME-564`) |
 | R6 | The language before the session? | a first visit takes the browser language; the foot of the panel offers a picker, and the pick joins the settings once signed in (`CHROME-570`, `CHROME-571`) |
 
-## 8. OPEN QUESTION
+## 8. OPEN QUESTION, SETTLED
 
 1. **Telling a pick from a written hint.** The pick of R6 crosses the provider round trip in the
    boot hint, the one store that outlives it. The hint carries the theme and the language alone
-   (`SETTINGS-028`). Once the settings open, the client must tell a pick made before the session
-   from a hint it wrote back itself. That rule belongs to `ambre-spec-user-settings.md`.
+   (`SETTINGS-028`). Settled on 2026-12-09: a pick also writes a record in the storage of the tab,
+   and only that record becomes a change once the session holds (`SETTINGS-064`). A hint the client
+   wrote back carries no record.

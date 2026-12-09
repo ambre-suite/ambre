@@ -68,6 +68,8 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-033` | `POST` | A page with a boot hint MUST boot in the interface language the hint names. | this spec section 3, the boot | `ambre_app::platform::tests::a_page_boots_in_the_language_of_the_stored_boot_hint` -- wasm tier; `ambre_app::settings_view::tests::a_page_boots_in_the_language_of_its_boot_hint`; `ambre_chrome::language::tests::a_french_tag_of_any_region_shows_french`; `ambre_chrome::language::tests::a_tag_of_none_takes_the_browser_language` | none | verified |
 | `SETTINGS-055` | `FRAME` | Until the settings document is loaded from its local copy or the relay, the client MUST NOT hand the view a setting, so the page keeps the theme and the language of its boot hint and the hint is not rewritten. | this spec section 3, the boot; `SETTINGS-010`; `SETTINGS-029` | `ambre_logic::settings_flow::tests::the_view_keeps_the_boot_hint_until_the_local_copy_lands` -- the empty document hands the view nothing, and the copy shows once it lands | none | verified |
 | `SETTINGS-034` | `FRAME` | Reading the boot hint MUST NOT wait on the network, on a key or on the local store. | this spec section 3, the boot | structural -- the page reads the hint through the synchronous local storage, before the first frame and before any wait | none | verified |
+| `SETTINGS-064` | `POST` | Once a session holds, the client MUST send a language picked before it as one change of the interface language. | this spec section 3, the boot; `SETTINGS-028`; `SETTINGS-058`; `ambre-spec-launcher.md`, `CHROME-571` | `ambre_app::before_home::tests::a_pick_before_the_session_joins_the_settings_and_a_written_hint_does_not` -- wasm tier, a pick leaves as one change once, and a sign-out drops a pick | none | verified |
+| `SETTINGS-065` | `FRAME` | The client MUST NOT send a boot hint it wrote back itself as a change of the interface language. | this spec section 3, the boot; `SETTINGS-064`; `SETTINGS-029` | `ambre_app::before_home::tests::a_pick_before_the_session_joins_the_settings_and_a_written_hint_does_not` -- wasm tier, a hint written back with no pick leaves no change | none | verified |
 | `SETTINGS-042` | `POST` | A pick in the language picker of the settings dialog MUST change the interface language of the page and of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3`; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the French option writes `fr` | none | verified |
 | `SETTINGS-043` | `POST` | A new interface language MUST redraw every label that reads it, with no reload. | this spec section 3, the boot | `ambre_chrome::language::tests::a_label_read_in_a_reactive_scope_follows_a_new_language` | none | verified |
 | `SETTINGS-047` | `POST` | A word of the Prose chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_prose::view::slash::language_tests::the_slash_menu_reads_and_finds_its_items_in_the_interface_language` | none | verified |
@@ -110,7 +112,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 63 `verified`.
+* **Verification.** 65 `verified`.
 
 ---
 
@@ -236,7 +238,17 @@ A kept session unlocks a reload with no passphrase (`ambre-spec-session.md`). Th
 ends after the first frame, so the hint serves it too.
 
 The hint mirrors two settings of the account, and holds no choice of its own. It names no document
-and no user. A sign-out deletes it (`SETTINGS-039`). The panel shows only once
+and no user. A sign-out deletes it (`SETTINGS-039`).
+
+**A language before the session.** The panels before the home offer a language picker
+(`ambre-spec-launcher.md`, `CHROME-570`). A pick writes the boot hint, which outlives the round trip
+to the provider. The client also writes a pick record in the storage of the tab. Once the session
+holds, the client sends the recorded language as one change, and forgets the record (`SETTINGS-064`).
+The Logic thread holds that change until the settings document opens (`SETTINGS-058`).
+
+A hint the client wrote back from the settings carries no record, so it never becomes a change
+(`SETTINGS-065`). The two writes of the hint look the same, and the record alone tells them apart. A sign-out forgets the
+record, as it drops the held changes (`SETTINGS-061`). The panel shows only once
 a document opens, which is after the unlock, so no panel setting enters the hint.
 
 **The catalogue.**
@@ -377,6 +389,8 @@ changes them. The theme sits in the avatar menu, the side in the settings dialog
 | One held entry per setting | every held change replayed in order | the held changes leave in one delta, and the later write of an entry hides the earlier on every device. The replay changes nothing a device reads, and leaves the queue with no bound |
 | A boot hint in the clear | the default theme until the unlock | each unlock screen would flash the wrong theme, in the wrong language, before the settings load |
 | A boot hint in the clear | a sealed boot hint | no key exists before the unlock (`RESID-025`), so a sealed hint cannot be read when it is needed |
+| A pick record in the storage of the tab | a mark in the boot hint for a pick | the hint carries two settings and nothing else (`SETTINGS-028`) |
+| A pick record in the storage of the tab | the pick record in the local storage | a pick made on another day would override the language of a later account. The storage of the tab outlives the round trip to the provider, and no closed tab |
 | A boot hint of two settings | every setting in the hint | the panel shows after the unlock, when the sealed copy opens. Each setting in the clear tells more to whoever holds the device |
 | The width stays on the device | the width in the settings document | a width in pixels is a different share of each screen, so a width chosen on a laptop is wrong on a large monitor. A drag would also write to the relay at each release |
 | One delta per coalescing delay | one delta per change | a user who folds and opens the panel five times writes five deltas, and the relay learns the rhythm of each click |

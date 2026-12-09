@@ -66,7 +66,8 @@ impl MasterSeed {
     ///
     /// * [`RecoveryWordsRefusal::WrongWordCount`] when the phrase does not
     ///   hold 24 words.
-    /// * [`RecoveryWordsRefusal::UnknownWord`] when a word is not on the list.
+    /// * [`RecoveryWordsRefusal::UnknownWord`] when a word is not on the list,
+    ///   with its place (`CHROME-569`).
     /// * [`RecoveryWordsRefusal::BadChecksum`] when the last 8 bits do not
     ///   match the digest of the first 256.
     pub fn from_recovery_words(
@@ -84,7 +85,9 @@ impl MasterSeed {
                 let index = WORD_LIST
                     .lines()
                     .position(|entry| entry.eq_ignore_ascii_case(text))
-                    .ok_or(RecoveryWordsRefusal::UnknownWord)?;
+                    .ok_or_else(|| {
+                        RecoveryWordsRefusal::UnknownWord(ambre_core::Ordinal::from_position(word))
+                    })?;
                 for bit in 0..WORD_BITS {
                     if (index >> (WORD_BITS - 1 - bit)) & 1 == 1 {
                         let place = word * WORD_BITS + bit;
@@ -192,7 +195,8 @@ mod tests {
         assert_eq!(back.0.expose(), seed_of(entropy).0.expose());
     }
 
-    /// `ZK-043`: a word off the list is refused, whatever its place.
+    /// `ZK-043`, `CHROME-569`: a word off the list is refused, whatever its
+    /// place, and the refusal names that place.
     #[test]
     fn a_mistyped_recovery_word_is_refused() {
         let (_, phrase) = VECTORS[4];
@@ -201,7 +205,13 @@ mod tests {
             let kept = list[place];
             list[place] = "hamstr";
             let refusal = MasterSeed::from_recovery_words(&words(&list.join(" "))).err();
-            assert_eq!(refusal, Some(RecoveryWordsRefusal::UnknownWord), "{place}");
+            assert_eq!(
+                refusal,
+                Some(RecoveryWordsRefusal::UnknownWord(
+                    ambre_core::Ordinal::from_position(place)
+                )),
+                "{place}"
+            );
             list[place] = kept;
         }
     }

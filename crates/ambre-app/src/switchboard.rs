@@ -479,6 +479,12 @@ pub(crate) enum Effect<'e> {
         display_name: &'e Validated<DisplayName>,
         email: &'e Email,
     },
+    /// Say on the sign-in panel what the boot came to (`CHROME-561`,
+    /// `CHROME-562`).
+    Arrive(crate::keys_gate::Arrival),
+    /// A sign-in with no face shown was refused: a provider return did not
+    /// finish (`CHROME-560`).
+    SignInRefused,
     /// Say on the keys gate why the worker refused its passphrase
     /// (`CHROME-131`).
     RefuseKeys(AuthFailure),
@@ -590,8 +596,14 @@ impl Switchboard {
                     (Some(_), true) => Some(Notice::visual(ToastKind::Error, ambre_chrome::commands::failure::auth(cause))),
                     (Some(_), false) => None,
                 };
+                // With no face shown, a sign-in on its way in was refused: a
+                // provider return did not finish (`CHROME-560`).
+                let unfaced = face.is_none();
                 effects.extend(face);
                 effects.extend(toast.map(Effect::Notice));
+                if unfaced {
+                    effects.push(Effect::SignInRefused);
+                }
             }
             // Chrome status indicator (`-chrome.md` 2.G): mirror the link
             // into the header label (`CHROME-257`). A document page ignores a
@@ -722,9 +734,18 @@ impl Switchboard {
             // (`ambre-spec-murmure-composer.md`). Once that write has landed, the page boots
             // home afresh and holds nothing of the session (`CHROME-108`).
             RestEvent::LoggedOut => effects.push(Effect::LeaveSession),
-            // The device keeps no session that opens: the page stays on the
-            // sign-in screen it shows already (`SRV-326`).
-            RestEvent::NoKeptSession => {}
+            // The device keeps no session that opens: the sign-in panel shows
+            // (`SRV-323`). A session the relay refused ended on this device
+            // (`CHROME-561`); a relay out of reach keeps it (`CHROME-562`).
+            RestEvent::NoKeptSession => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::SignedOut));
+            }
+            RestEvent::KeptSessionEnded => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::Ended));
+            }
+            RestEvent::KeptSessionUnreachable => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::Unreachable));
+            }
             // The Logic thread opens the settings document; no view awaits
             // its name (`SETTINGS-007`).
             RestEvent::SettingsDocumentFound { .. } => {}
@@ -2753,11 +2774,42 @@ mod tests {
         ));
         let words = ambre_chrome::commands::failure::auth(&cause);
         let shown = switchboard.service(&ev, on(None), &nobody());
-        assert_eq!(shown.len(), 1, "one toast with no gate shown");
+        let toasts: Vec<_> = shown.iter().filter_map(notice).collect();
         assert_eq!(
-            shown.first().and_then(notice),
-            Some((Tone::Error, words.as_str()))
+            toasts,
+            [(Tone::Error, words.as_str())],
+            "one toast with no gate shown"
         );
+        // A sign-in on its way in was refused (`CHROME-560`).
+        assert!(matches!(shown.last(), Some(Effect::SignInRefused)));
+    }
+
+    /// `CHROME-560` to `CHROME-562`: why the boot opened no session reaches
+    /// the sign-in panel. No kept session shows the plain panel, a refused
+    /// one ended, and a relay out of reach keeps it.
+    #[test]
+    fn the_boot_says_why_it_opened_no_session() {
+        use crate::keys_gate::Arrival;
+        let mut switchboard = Switchboard::new(Page::Document);
+        for (evt, arrived) in [
+            (RestEvent::NoKeptSession, Arrival::SignedOut),
+            (RestEvent::KeptSessionEnded, Arrival::Ended),
+            (RestEvent::KeptSessionUnreachable, Arrival::Unreachable),
+        ] {
+            let ev = rest(evt);
+            assert!(
+                matches!(
+                    switchboard.service(&ev, on(None), &nobody()).as_slice(),
+                    [Effect::Arrive(shown)] if *shown == arrived
+                ),
+                "{arrived:?}"
+            );
+        }
+        // A refused return did not finish; a refused boot sign-in shows the
+        // panel; a refusal past the boot moves nothing.
+        assert_eq!(Arrival::Returning.refused(), Arrival::Unfinished);
+        assert_eq!(Arrival::Waiting.refused(), Arrival::SignedOut);
+        assert_eq!(Arrival::Ended.refused(), Arrival::Ended);
     }
 
     /// `CHROME-136`: a refused passphrase raises an error toast in the words

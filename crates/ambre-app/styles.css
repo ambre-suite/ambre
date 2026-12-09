@@ -6309,8 +6309,7 @@ body {
 .ambre-landing-header,
 .ambre-doc-search,
 .ambre-doc-list,
-.ambre-doc-empty,
-.ambre-signin {
+.ambre-doc-empty {
     width: 100%;
     max-width: 760px;
     margin-left: auto;
@@ -6684,61 +6683,520 @@ body {
     filter: brightness(1.1);
 }
 
-/* -- Sign-in panel -------------------------------------------------------- */
-.ambre-signin {
+/* -- The screens before the home (`research/mockups/signin.html`) ----------
+   One column under the Ambre mark, a card on a desktop and the full screen on
+   a phone, the language picker at the foot (`CHROME-545`, `CHROME-570`). Each
+   text takes the ink or the muted ink, never the faint one (`CHROME-556`). */
+.ambre-before {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: 56px minmax(0, 1fr) 44px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.ambre-before-mid {
+    grid-row: 2;
+    display: grid;
+    place-items: center;
+    padding: 12px 16px;
+}
+
+.ambre-before-foot {
+    grid-row: 3;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: var(--space-6);
-    padding: var(--space-24) var(--space-8);
-    text-align: center;
+    justify-content: center;
 }
 
-.ambre-signin-wordmark {
-    font-size: var(--font-hero);
-    font-weight: 700;
-    letter-spacing: 1px;
-    color: var(--accent);
-}
-
-.ambre-signin-tagline {
-    font-size: var(--font-body);
-    color: var(--text-dim);
-    margin-bottom: var(--space-6);
-}
-
-.ambre-signin h2 {
-    font-size: var(--font-heading);
-    font-weight: 600;
-}
-
-.ambre-signin-loading {
-    color: var(--text-dim);
-    font-style: italic;
-}
-
-.ambre-signin-input {
-    padding: var(--space-4) var(--space-6);
+.ambre-card {
+    width: 420px;
+    max-width: 100%;
+    padding: 26px 28px;
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 12px;
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-card-wide {
+    width: 560px;
+}
+
+.ambre-face {
+    display: grid;
+    gap: 14px;
+    width: 100%;
+}
+
+.ambre-face h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+}
+
+.ambre-face h1.ambre-h-small {
+    font-size: 18px;
+}
+
+.ambre-lede {
+    margin: -6px 0 0;
+    color: var(--text-dim);
+}
+
+.ambre-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.ambre-mark.ambre-mark-big {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+}
+
+.ambre-mark.ambre-mark-big::after {
+    inset: 9px;
+    border-width: 3px;
+}
+
+.ambre-center {
+    justify-items: center;
+    text-align: center;
+    gap: 12px;
+}
+
+.ambre-center p {
+    margin: 0;
+    color: var(--text-dim);
+    max-width: 34ch;
+}
+
+.ambre-spin {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    animation: ambre-spin 0.8s linear infinite;
+}
+
+.ambre-btn-primary .ambre-spin {
+    border-color: color-mix(in srgb, var(--on-accent) 35%, transparent);
+    border-top-color: var(--on-accent);
+}
+
+.ambre-spin.ambre-spin-big {
+    width: 22px;
+    height: 22px;
+    border-width: 3px;
+}
+
+@keyframes ambre-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.ambre-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    min-width: 110px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
     background: var(--surface);
     color: var(--text);
-    font-size: var(--font-body);
-    min-width: 220px;
-}
-
-.ambre-signin-btn {
-    padding: var(--space-4) var(--space-8);
-    border: 0;
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--bg);
-    font-size: var(--font-body);
+    font: inherit;
+    font-weight: 500;
     cursor: pointer;
 }
 
-.ambre-signin-btn:hover {
-    filter: brightness(1.1);
+.ambre-btn:hover {
+    background: var(--surface-2);
+}
+
+.ambre-btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.ambre-btn-primary:hover {
+    background: var(--accent);
+    filter: brightness(1.05);
+}
+
+.ambre-btn-wide {
+    width: 100%;
+}
+
+.ambre-btn[disabled] {
+    cursor: default;
+}
+
+.ambre-btn svg,
+.ambre-face svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+}
+
+.ambre-link {
+    justify-self: start;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+    cursor: pointer;
+}
+
+.ambre-link:hover {
+    text-decoration-color: var(--text);
+}
+
+.ambre-face :is(button, input, textarea, a):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.ambre-notice {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 13px;
+}
+
+.ambre-notice-bad {
+    border-left-color: var(--error);
+}
+
+.ambre-notice-off {
+    border-left-color: var(--text-faint);
+}
+
+.ambre-notice svg {
+    margin-top: 2px;
+    color: var(--text-dim);
+}
+
+.ambre-hint {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-dim);
+}
+
+.ambre-zk {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--text-dim);
+}
+
+.ambre-dev-band {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 9px 12px;
+    border: 1px dashed var(--error);
+    border-radius: 10px;
+    font-size: 12.5px;
+    color: var(--text);
+}
+
+.ambre-dev-band svg {
+    color: var(--error);
+    margin-top: 1px;
+}
+
+.ambre-offline-head {
+    display: grid;
+    gap: 12px;
+}
+
+.ambre-offline-head svg {
+    width: 28px;
+    height: 28px;
+    color: var(--text-dim);
+}
+
+.ambre-offline-head p {
+    margin: 0;
+    color: var(--text-dim);
+}
+
+/* The account the provider named, and the way out of a wrong one. */
+.ambre-who {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+
+.ambre-who .ambre-avatar {
+    width: 36px;
+    height: 36px;
+    flex: none;
+}
+
+.ambre-who-text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+}
+
+.ambre-who-text b {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ambre-who-text input {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: 12.5px;
+    outline: none;
+}
+
+.ambre-who .ambre-link {
+    font-size: 12.5px;
+    white-space: nowrap;
+    color: var(--text-dim);
+}
+
+.ambre-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+}
+
+.ambre-step-dots {
+    display: flex;
+    gap: 4px;
+}
+
+.ambre-step-dots i {
+    width: 18px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-strong);
+}
+
+.ambre-step-dots i.on {
+    background: var(--accent);
+}
+
+/* A field: a visible label above it (`CHROME-550`). */
+.ambre-fld {
+    display: grid;
+    gap: 6px;
+}
+
+.ambre-fld label {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.ambre-inp {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.ambre-inp:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ambre-inp.bad {
+    border-color: var(--error);
+}
+
+.ambre-inp input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+    outline: none;
+}
+
+.ambre-inp input[readonly] {
+    color: var(--text-dim);
+}
+
+.ambre-eye {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.ambre-eye:hover,
+.ambre-eye[aria-pressed="true"] {
+    color: var(--text);
+}
+
+.ambre-eye:hover {
+    background: var(--surface-2);
+}
+
+.ambre-caps {
+    margin: 0;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--text);
+}
+
+.ambre-caps svg {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+}
+
+.ambre-alert {
+    margin: 0;
+    color: var(--error);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ambre-alert:empty {
+    display: none;
+}
+
+.ambre-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+/* The recovery words field, and the layer under it that marks one word
+   (`CHROME-569`): the same font and padding, the text transparent. */
+.ambre-marked {
+    position: relative;
+}
+
+.ambre-marked::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.ambre-marked-layer,
+.ambre-marked textarea {
+    padding: 10px 12px;
+    font: 14px/1.6 ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}
+
+.ambre-marked-layer {
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    color: transparent;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.ambre-marked-layer mark {
+    color: transparent;
+    background: color-mix(in srgb, var(--error) 22%, transparent);
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--error);
+}
+
+.ambre-marked textarea {
+    position: relative;
+    width: 100%;
+    min-height: 104px;
+    resize: vertical;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+}
+
+.ambre-marked textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    outline: none;
+}
+
+.ambre-marked textarea.bad {
+    border-color: var(--error);
+}
+
+.ambre-lang {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+}
+
+.ambre-lang svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* The development panel in a session: the recovery link alone, under the list. */
+.ambre-dev-panel {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-6) var(--space-8);
 }
 
 .ambre-signin-link {
@@ -6750,29 +7208,87 @@ body {
     cursor: pointer;
 }
 
-/* The development panel in a session: the recovery link alone, under the list. */
-.ambre-dev-panel {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-6) var(--space-8);
-}
-
-/* The recovery words in a modal over the list. The panel keeps its own
-   padding, so the modal body adds none. */
+/* The recovery words in the shared modal over the list (`CHROME-137`). */
 .ambre-dialog.ambre-words-dialog {
+    width: 600px;
+    max-width: calc(100vw - 32px);
+    padding: 24px 28px;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    max-width: 520px;
-    padding: 0;
+    border-radius: 14px;
+    background: var(--surface);
+    color: var(--text);
     font-family: var(--font-sans);
+    font-size: 14px;
 }
 
-.ambre-words-dialog .ambre-keys {
-    padding: var(--space-8);
+.ambre-words-list,
+.ambre-words-check {
+    display: grid;
+    gap: 14px;
 }
 
-/* -- Account keys: the setup, the recovery words, the recovery ------------- */
-.ambre-keys {
+.ambre-words-list[hidden],
+.ambre-words-check[hidden] {
+    display: none;
+}
+
+/* Numbered by their place, in the reading order of the list (`CHROME-553`). */
+.ambre-recovery-words {
+    list-style: none;
+    margin: 0;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(8, auto);
+    grid-auto-flow: column;
+    gap: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+
+.ambre-recovery-words li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    font: 500 14.5px/1.7 ui-monospace, monospace;
+}
+
+.ambre-recovery-words li::before {
+    content: counter(list-item);
+    width: 2ch;
+    text-align: right;
+    color: var(--text-dim);
+    font-size: 12px;
+}
+
+.ambre-check {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+/* Print prints the words alone (`CHROME-564`). */
+@media print {
+    body:has(.ambre-words-dialog[open]) * {
+        visibility: hidden;
+    }
+
+    body:has(.ambre-words-dialog[open]) .ambre-recovery-words,
+    body:has(.ambre-words-dialog[open]) .ambre-recovery-words * {
+        visibility: visible;
+    }
+
+    body:has(.ambre-words-dialog[open]) .ambre-recovery-words {
+        position: fixed;
+        inset: 0 auto auto 0;
+        background: none;
+        border: 0;
+    }
+}
+
+/* The passphrase change of the account settings. */
+.ambre-keys-change {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
@@ -6782,7 +7298,7 @@ body {
     padding: var(--space-24) var(--space-8);
 }
 
-.ambre-keys h2 {
+.ambre-keys-change h2 {
     font-size: var(--font-heading);
     font-weight: 600;
 }
@@ -6791,8 +7307,7 @@ body {
     color: var(--text-dim);
 }
 
-.ambre-keys input,
-.ambre-keys textarea {
+.ambre-keys-change input {
     padding: var(--space-4) var(--space-6);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -6801,20 +7316,12 @@ body {
     font-size: var(--font-body);
 }
 
-.ambre-keys-refusal:empty {
+.ambre-keys-change .ambre-keys-refusal:empty {
     display: none;
 }
 
-.ambre-keys-refusal {
+.ambre-keys-change .ambre-keys-refusal {
     color: var(--error);
-}
-
-.ambre-recovery-words {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-4) var(--space-8);
-    padding-left: var(--space-12);
-    font-family: monospace;
 }
 
 .ambre-keys-actions {
@@ -6823,17 +7330,17 @@ body {
     gap: var(--space-6);
 }
 
-.ambre-keys-submit {
+.ambre-keys-change .ambre-keys-submit {
     padding: var(--space-4) var(--space-8);
     border: 0;
     border-radius: var(--radius);
     background: var(--accent);
-    color: var(--bg);
+    color: var(--on-accent);
     font-size: var(--font-body);
     cursor: pointer;
 }
 
-.ambre-keys-cancel {
+.ambre-keys-change .ambre-keys-cancel {
     padding: var(--space-4) var(--space-8);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -6841,6 +7348,65 @@ body {
     color: var(--text);
     font-size: var(--font-body);
     cursor: pointer;
+}
+
+/* A phone: the panel fills the screen, each control 48 px tall, and the
+   words sheet rises over the list. */
+@media (max-width: 600px) {
+    /* The phone screen is the surface the card was, so each text keeps its
+       ratio (`CHROME-556`). */
+    .ambre-before {
+        grid-template-rows: 0 minmax(0, 1fr) auto;
+        background: var(--surface);
+    }
+
+    .ambre-before-mid {
+        place-items: start stretch;
+        padding: 14px 20px 18px;
+    }
+
+    .ambre-before-foot {
+        padding-bottom: 28px;
+    }
+
+    .ambre-card,
+    .ambre-card-wide {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        background: transparent;
+    }
+
+    .ambre-face h1 {
+        font-size: 21px;
+    }
+
+    .ambre-btn,
+    .ambre-inp {
+        height: 48px;
+    }
+
+    .ambre-recovery-words {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(12, auto);
+        padding: 10px;
+    }
+
+    .ambre-dialog.ambre-words-dialog {
+        max-width: 100vw;
+        width: 100vw;
+        margin: 46px 0 0;
+        min-height: calc(100dvh - 46px);
+        border-radius: 12px 12px 0 0;
+        padding: 18px 18px 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ambre-spin {
+        animation: none;
+    }
 }
 
 /* ---------------------------------------------------------------------------

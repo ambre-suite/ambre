@@ -93,6 +93,10 @@ mod account;
 /// The selection anchor, mirrored from the canvas into the chrome.
 #[cfg(target_arch = "wasm32")]
 mod anchor;
+/// The screens before the home: the sign-in panel, the passphrase field and
+/// the language picker of each panel.
+#[cfg(target_arch = "wasm32")]
+mod before_home;
 #[cfg(target_arch = "wasm32")]
 mod call;
 /// The devices of a call: the device list, the stored choice and the routing.
@@ -950,23 +954,32 @@ pub fn main() {
     // A return from the identity provider comes first: the page booted on it,
     // and the Sync worker exchanges it for the session (`CHROME-096`). It is
     // read once, and only if this tab started it (`CHROME-101`).
-    if let Some(ret) = signin::take_boot_return() {
-        tracing::info!("Provider return for '{}'", ret.provider);
-        shell_outbox.send(LogicCommand::Rest {
-            id: ambre_bus::next_request(),
-            cmd: RestCommand::ProviderReturn {
-                provider: ret.provider,
-                code: ret.code,
-                state: ret.state,
-            },
-        });
-    } else if dev_login::sign_in_at_boot(&shell_outbox) == dev_login::BootSignIn::None {
-        // No other sign-in: the Sync worker resumes the session this device
-        // kept, or answers that it keeps none (`SRV-323`).
-        shell_outbox.send(LogicCommand::Rest {
-            id: ambre_bus::next_request(),
-            cmd: RestCommand::ResumeSession,
-        });
+    match signin::take_boot_return() {
+        signin::BootReturn::Accepted(ret) => {
+            tracing::info!("Provider return for '{}'", ret.provider);
+            gate.arrival.set(keys_gate::Arrival::Returning);
+            shell_outbox.send(LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: RestCommand::ProviderReturn {
+                    provider: ret.provider,
+                    code: ret.code,
+                    state: ret.state,
+                },
+            });
+        }
+        // The panel says that the sign-in did not finish (`CHROME-560`).
+        signin::BootReturn::Dropped => gate.arrival.set(keys_gate::Arrival::Unfinished),
+        signin::BootReturn::None => {
+            if dev_login::sign_in_at_boot(&shell_outbox) == dev_login::BootSignIn::None {
+                // No other sign-in: the Sync worker resumes the session this
+                // device kept, or answers why it opened none (`SRV-323`).
+                // The placeholder stands until it answers (`CHROME-563`).
+                shell_outbox.send(LogicCommand::Rest {
+                    id: ambre_bus::next_request(),
+                    cmd: RestCommand::ResumeSession,
+                });
+            }
+        }
     }
 
     // Spawn the Sync worker: a SEPARATE wasm instance in its own Web Worker. Its
@@ -1187,6 +1200,8 @@ pub fn main() {
     );
     let mut tab_title = tab_title::TabTitle::new(docs);
 
+    // The outbox a language picked before the session leaves through.
+    let pick_outbox = shell_outbox.clone();
     let pre_frame = move || {
         // What the launcher's outbox held on an earlier turn leaves first, so
         // nothing this turn sends overtakes it (`BUS-011`). The relay runs on
@@ -1357,6 +1372,9 @@ pub fn main() {
                         me.set(Some(user_id));
                         // The session is ready: the list replaces the gate.
                         gate.open();
+                        // A language picked before the session joins its
+                        // settings (`CHROME-571`).
+                        before_home::join_pick(&pick_outbox);
                         draft_keeper.signed_in(user_id);
                         persist.signed_in(user_id);
                     }
@@ -1383,6 +1401,10 @@ pub fn main() {
                         email,
                     } => gate.identify(display_name.clone(), email.clone()),
                     switchboard::Effect::RefuseSeal(weakness) => commands.refuse_seal(weakness),
+                    switchboard::Effect::Arrive(arrived) => gate.arrival.set(arrived),
+                    switchboard::Effect::SignInRefused => {
+                        gate.arrival.update(|arrival| *arrival = arrival.refused());
+                    }
                     switchboard::Effect::RefuseKeys(cause) => {
                         gate.refusal
                             .set(Some(keys_gate::GateRefusal::Worker(cause)));
