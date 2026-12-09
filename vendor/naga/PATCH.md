@@ -5,8 +5,9 @@ MIT OR Apache-2.0 by the gfx-rs developers. The workspace uses this copy
 through `[patch.crates-io]` in the root `Cargo.toml`.
 
 The copy holds `src/`, `Cargo.toml`, `build.rs`, `LICENSE.APACHE`,
-`LICENSE.MIT` and `README.md` of the published crate. The change log,
-`Cargo.lock` and `Cargo.toml.orig` are left out.
+`LICENSE.MIT` and `README.md` of the published crate. It leaves out the
+change log, `Cargo.lock`, `Cargo.toml.orig`, `.cargo_vcs_info.json`,
+`.cargo/config.toml`, `.gitattributes` and `.gitignore`.
 
 ## Why
 
@@ -18,9 +19,10 @@ ceiling of `ambre-spec-budgets.md` section 5 holds raw bytes.
 
 ## The change
 
-Each change against the published crate, read on 2026-12-09 by a `diff -r`
-against the crate from crates.io. Each changed site carries the words
-"Ambre patch" in a comment.
+`ambre.patch` beside this file is the whole change, as a unified diff from the
+published crate to this copy. `python3 scripts/vendor_naga.py write-patch`
+writes it from the crate in the cargo cache. Each changed site carries the
+words "Ambre patch" in a comment.
 
 * `src/proc/constant_evaluator.rs`: each `component_wise_*` function of the
   `gen_component_wise_extractor!` macro is a thin generic shim. Its body moves
@@ -37,4 +39,48 @@ against the crate from crates.io. Each changed site carries the words
 
 On 2026-12-09, `just size` read 173 174 raw bytes less for Main.
 
-Drop the copy once a release of naga compiles that body once per arity.
+## The gate
+
+`just vendor-naga`, which `just crate-boundaries` runs in CI, fails unless
+this copy is the published crate plus `ambre.patch`, byte for byte. It
+reverses the patch over a copy of this tree and hashes the result. It needs
+no network: `scripts/vendor_naga.py` pins the checksum of the `.crate`
+tarball, `618f6672...`, which `Cargo.lock` recorded before the patch. It also
+pins the digest of the files this copy keeps. When the cargo cache holds the
+tarball, the gate checks both pins against it.
+
+## Leaving
+
+The copy leaves once naga, or the wgpu release the workspace moves to,
+compiles the body once per arity. Then the `[patch.crates-io]` line and this
+directory go, by the The vendored naga leaves Story (`ambre-roadmap.md`).
+
+The text below is a pull request for the owner to file upstream. Nobody has
+filed it yet.
+
+### Title
+
+naga: compile the component-wise constant evaluator once per arity
+
+### Description
+
+`gen_component_wise_extractor!` generates `component_wise_scalar`,
+`component_wise_float`, `component_wise_concrete_int` and
+`component_wise_signed`. Each is generic over its handler closure `F`. Every
+math function of `ConstantEvaluator::math` passes a closure of its own, so the
+compiler emits the whole body once per call site. On a `wasm32` build of an
+application linking wgpu with the `webgl` feature, `twiggy monos` counted 40
+copies of these bodies, about 228 KB of code. Most of it was
+`component_wise_float`, 30 copies of about 5.9 KB each.
+
+This change keeps each function as a thin generic shim. The body moves into a
+nested function that takes the handler as
+`&mut dyn FnMut(Target<N>) -> Result<Target<M>, ConstantEvaluatorError>`. The
+recursion over the components of a vector calls the nested function with the
+same handler, so the `Clone` bound is no longer needed by the body. The body
+is now compiled once per `(N, M)` pair. The handler is called on the same
+components in the same order, so evaluation results are unchanged.
+
+Measured on a release `wasm32-unknown-unknown` build at `opt-level = "z"` with
+fat LTO: the module shrank by 173 174 bytes. The cost is one indirect call per
+component, during constant evaluation alone.
