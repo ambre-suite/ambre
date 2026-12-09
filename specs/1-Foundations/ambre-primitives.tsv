@@ -928,6 +928,8 @@ ambre-core | src/color.rs | crate::color | <Opacity as Bounds>::MIN | const | f3
 ambre-core | src/color.rs | crate::color | <Opacity as Bounds>::Repr | assoc | f32	newtype-inner	the number a value of this quantity holds
 ambre-core | src/color.rs | crate::color | Rgb.0 | field | u32	newtype-inner	Rgba/Rgb constructor or accessor
 ambre-core | src/color.rs | crate::color | Rgb::bits() | ret | u32	newtype-inner	Rgba/Rgb constructor or accessor
+ambre-core | src/color.rs | crate::color | Rgb::contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
+ambre-core | src/color.rs | crate::color | Rgb::luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
 ambre-core | src/color.rs | crate::color | Rgb::channels() | ret | [u8;3]	newtype-inner	Rgba/Rgb constructor or accessor
 ambre-core | src/color.rs | crate::color | Rgb::from_bits(bits) | param | u32	newtype-inner	Rgba/Rgb constructor or accessor
 ambre-core | src/color.rs | crate::color | Rgb::from_channels(b) | param | u8	newtype-inner	Rgba/Rgb constructor or accessor
