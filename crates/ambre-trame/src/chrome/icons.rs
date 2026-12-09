@@ -26,7 +26,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         // (`CHROME-402`).
         "delete" => icondata::LuTrash,
         // The deletes of a row and of a column draw the band of the mockup
-        // (`CHROME-541`).
+        // (`CHROME-545`).
         "table-row-remove" => ROW_DELETE,
         "table-column-remove" => COLUMN_DELETE,
         "table-merge-cells" => MERGE_ACROSS,

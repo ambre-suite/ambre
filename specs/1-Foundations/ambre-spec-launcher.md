@@ -50,6 +50,8 @@ other six documents of the DOM side.
 | `CHROME-513` | `OBS` | In the view of the documents shared with the user, a row MUST show the role of the user: editor or viewer. | this spec section 2, the navigation; `ambre-spec-server.md`, `SRV-243` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-538` | `OBS` | A row of a document the user does not own MUST name its owner: Shared by, then the owner's display name. | this spec section 2, a row; `ambre-spec-session.md`, `SRV-234` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-524` | `OBS` | The navigation MUST list the spaces of the user under Murmure, and a press on a space MUST open Murmure on that space. | this spec section 2, the navigation; `5-Murmure/features/ambre-spec-murmure-spaces.md`, `MURMURE-031` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-541` | `OBS` | Once the home loads, a space MUST show one dot while a segment of one of its channels is past the user's read cursor. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-109` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-544` | `OBS` | Once the home loads, a space MUST show its dot while a thread the user follows is past the user's read cursor. | this spec section 2, Murmure; `CHROME-541`; `5-Murmure/features/ambre-spec-murmure-threads.md`, `MURMURE-291` | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` V1) | unimplemented |
 | `CHROME-514` | `OBS` | The name of a row MUST be a link to the path of its document. | this spec section 2, a row; `CHROME-040` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-515` | `OBS` | The accessible name of a row MUST read its name, its generic kind label and its last write, then the owner, the members, the role and the expiry it shows. | this spec section 2, a row; `ambre-spec-accessibility.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-537` | `OBS` | A kind tile MUST NOT take the accent colour. | this spec section 2, a row; `ambre-spec-design-tokens.md` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -161,6 +163,8 @@ first, in bands of age, and narrows it by a query that never leaves the page.
 | `CHROME-521` | `POST` | A query that answers nothing MUST say that the search reads the names alone. | this spec section 2, the order, the bands and the search; `CHROME-124`; `ambre-spec-zero-knowledge.md`, `ZK-001` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-512` | `POST` | The view of the documents shared with the user MUST list exactly the documents whose listing names a role other than owner. | this spec section 2, the navigation; `ambre-spec-server.md`, `SRV-243` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-539` | `FRAME` | Naming the owners of the list MUST send at most one request per distinct owner in a session. | this spec section 2, a row; `CHROME-538` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-542` | `FRAME` | The mark of a space MUST NOT carry a count. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-110`; `5-Murmure/features/ambre-spec-murmure-unread.md`, `MURMURE-495` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-543` | `FRAME` | Marking the spaces MUST read the activity answer alone, and MUST NOT open or load a document. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-109`; `ambre-spec-zero-knowledge.md`, `ZK-015` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-534` | `POST` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | this spec section 2, a long list; `CHROME-122` | not built | unbuilt -- lands with the `The launcher follows its mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.9 Rename or delete a row while the link is down
@@ -178,7 +182,7 @@ The relay is out of reach. The list stays, and what would change the relay waits
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 55 `verified`, 38 `unimplemented`. What holds is what a pure function or one
+* **Verification.** 55 `verified`, 42 `unimplemented`. What holds is what a pure function or one
   mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
   keeps the named command off the page. A composed name is held by its type, which converts to no
   `String` (`CHROME-080`).
@@ -307,6 +311,17 @@ membership.
 **Murmure.** The spaces of the user head the second part of the navigation (`CHROME-524`). A team
 moves between its documents and its channels many times a day, so a space is one press away. The
 name of a space is sealed as a document name is, and the device decrypts it.
+
+**The mark of a space.** Once the home loads, it asks the relay once for the activity answer,
+`GET /api/activity` (`ambre-spec-server.md`, `SRV-109`). A space shows one dot while a segment of
+one of its channels is past the user's read cursor (`CHROME-541`). A thread lights the dot only when
+the user follows it (`CHROME-544`), which waits on the threads a user follows
+(`5-Murmure/features/ambre-spec-murmure-threads.md`, `MURMURE-291`). The dot
+carries no count, as the relay sends none (`CHROME-542`, `SRV-110`).
+
+The page reads that answer alone, and opens no document to compute the mark (`CHROME-543`). The
+relay learns nothing new: it already holds the cursors and the space of each channel (`ZK-015`).
+The dot repeats the bold name of the space, so the mark never rests on a colour alone.
 
 **A row.** One row per document, 44 CSS pixels tall on a desktop. A grid of cards needs a preview,
 which is content (section 4).
@@ -488,6 +503,7 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | Shared with me in the navigation | the documents another member owns, with the role of the user (`CHROME-512`, `CHROME-513`) |
 | a row of a document another member owns | Shared by and the owner's name, asked once per owner in the session (`CHROME-538`, `CHROME-539`) |
 | a space under Murmure | Murmure opens on that space (`CHROME-524`) |
+| the home loads | a space whose channels hold something past the read cursor shows one dot, with no count (`CHROME-541`, `CHROME-542`) |
 | the creation row is shown | one control per creatable kind, each under its generic label, then the open of a file (`CHROME-510`) |
 | New document in the Ambre menu | one entry per creatable kind, each under its generic label (`CHROME-508`) |
 | a kind is picked | a document of that kind opens immediately, unnamed |

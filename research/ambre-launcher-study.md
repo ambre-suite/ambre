@@ -81,6 +81,7 @@ The relay stores every document and reads none of it (`ZK-001`). The home lives 
 | the identifier, the kind, the owner, the role, the member count | the relay, in the clear | the listing, routing metadata (`SRV-243`) |
 | the time of the last write, the expiry time | the relay, in the clear | the listing (`SRV-243`, `SRV-379`) |
 | the space used and the cap | the relay, in the clear | the answer of the limits (`SRV-377`) |
+| whether a channel holds something past the read cursor | the relay, in the clear | the activity answer, a yes or no per document with no count (`SRV-109`, `SRV-110`, `ZK-015`) |
 | the name of a document | the members alone | sealed under the document key; the Sync worker decrypts it, and the page gets it in the clear (`CHROME-044`) |
 | the name of a space | the members alone | sealed the same way, decrypted on the device |
 | a query | the device alone | the search filters the names the page holds (`CHROME-122`) |
@@ -150,6 +151,7 @@ gain and keeps every row in the page. The spec adds one budget row, for the keys
 | D5 | A left navigation: Documents, Shared with me, then the spaces of Murmure | the places a user goes, ranked; the navigation costs no height in the list |
 | D6 | Shared with me lists the documents whose role is not owner, and shows the role | the listing already carries the role, so the view costs no request; the role says what the user may do |
 | D20 | A row of a document the user does not own names its owner: Shared by, then the name | a team asks who shared a document; one request per owner, kept for the session (section 9, R2) |
+| D21 | A space of Murmure shows one dot while something past the read cursor waits in it, with no count | a team sees where to go; the home reads the activity answer once, and opens no document (section 9, R4) |
 | D7 | A row, not a card: 44 px, the kind tile, the name, the members, the last write, the expiry | dense enough for a team and readable at a glance. A grid needs previews, which are content |
 | D8 | The name of a row is a link to the document | Ctrl+click, a middle click and a copied address work as the browser makes them work |
 | D9 | A rename and a delete sit in a row menu, from a More button that always shows, a right click, a long press or Shift+F10 | the hover hid them from a touch screen; Delete shows to the owner alone, Rename to the owner and an editor |
@@ -166,21 +168,17 @@ gain and keeps every row in the page. The spec adds one budget row, for the keys
 
 ## 9. RULINGS OF THE OWNER, 2026-12-09
 
-The owner reviewed the mockup on 2026-12-09 and ruled on four points.
+The owner reviewed the mockup on 2026-12-09 and ruled on four points. A second review the same day
+answered the open questions, and replaced the first ruling on the unread marker (R4).
 
 | # | Question | Ruling |
 |---|---|---|
 | R1 | Where do the limits rows of the home land? | with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP), which carries the answer of the relay they read |
 | R2 | Does a shared row name its owner? | yes: Shared by, then the owner's display name. The page asks once per distinct owner and keeps the answer for the session. The relay learns nothing new, since the member already shares the document with that owner |
 | R3 | Does a member who does not own a document get Leave? | yes, under a story of its own, the `A member leaves a shared document from its row` Story (`ambre-roadmap.md` MVP). The mockup does not draw it |
-| R4 | Does a space of Murmure show an unread marker? | no, not in the MVP |
+| R4 | Does a space of Murmure show an unread marker? | yes, with the launcher story: one dot per space, no count (`MURMURE-495`, `SRV-110`). The home reads the activity answer of the relay once it loads. A thread lights the dot only when the user follows it. The relay learns nothing new (`ZK-015`) |
+| R5 | Does Open a file... on the home import a `.docx`, an `.xlsx` and a `.pptx`? | yes, in V1, under the `The home opens an office file as a new document` Story (`ambre-roadmap.md` V1). No spec row yet |
+| R6 | Do the sign-in and the keys gate follow the visual language of the home? | yes; another session draws their mockup. No row is bound here |
+| R7 | A view of starred documents? | no, not for now |
 
-## 10. OPEN QUESTIONS FOR THE OWNER
-
-No row is bound to these questions.
-
-1. **Import an office file from the home.** Open a file... reads an `.ambre` file today. Should it
-   also take a `.docx`, an `.xlsx` and a `.pptx`, and create the matching kind?
-2. **The sign-in and the keys gate.** This study leaves them as they are. Should they follow the
-   same visual language in a later story?
-3. **Starred documents.** A star is a choice of the user, sealed in the settings. Worth a third view?
+No question of this study is open.
