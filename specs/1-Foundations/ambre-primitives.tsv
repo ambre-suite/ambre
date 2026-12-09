@@ -3560,6 +3560,9 @@ ambre-canvas | src/shaders.rs | crate::shaders | space() | ret | Result<String,U
 ambre-canvas | src/shaders.rs | crate::shaders | statement() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
 ambre-canvas | src/shaders.rs | crate::shaders | type_inner() | ret | Result<String,Unsupported>	generic	a fragment of the Rust source the shader generator writes: a codec of the naga IR
 ambre-chrome | src/dialog.rs | crate::dialog | OwnedHold.held | field | Arc<AtomicBool>	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
+ambre-chrome | src/for_each.rs | crate::for_each | <K as KeyOf>::is_same() | ret | bool	generic	predicate result: whether two row keys are equal
+ambre-chrome | src/for_each.rs | crate::for_each | <RowKey as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
+ambre-chrome | src/for_each.rs | crate::for_each | KeyOf::is_same() | ret | bool	generic	predicate result: whether two row keys are equal
 ambre-core | src/crdt.rs | crate::crdt | <FoundationRoot as crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-core | src/hash.rs | crate::hash | draw_key(fill) | param | impl FnOnce(&mut[u8])->Result<(),E>	foreign-api	the signature of getrandom::fill, which the key draw takes so a test stands in for the entropy source
 ambre-core | src/hash.rs | crate::hash | next_table_state::NEXT | const | LocalKey<Cell<u64>>	foreign-api	the next per-table seed, the u64 that foldhash's SeedableRandomState::with_seed takes

@@ -12,7 +12,7 @@
 
 use crate::message::LinkTarget;
 use ambre_bus::DocType;
-use ambre_chrome::{ComposedName, Dialog, Openness};
+use ambre_chrome::{ComposedName, Dialog, For, Openness};
 use ambre_core::id::{Document, Id};
 use leptos::prelude::*;
 
