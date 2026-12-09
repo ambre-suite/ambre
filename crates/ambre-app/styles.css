@@ -6684,24 +6684,26 @@ body {
 }
 
 /* -- The screens before the home (`research/mockups/signin.html`) ----------
-   One column under the Ambre mark, a card on a desktop and the full screen on
-   a phone, the language picker at the foot (`CHROME-545`, `CHROME-570`). Each
-   text takes the ink or the muted ink, never the faint one (`CHROME-556`). */
+   One column under the Ambre mark: the full screen on a phone, a card on a
+   desktop, the language picker at the foot (`CHROME-545`, `CHROME-570`). The
+   phone is the base, and the desktop adds at the width the chrome declares
+   (`CHROME-031`). Each text takes the ink or the muted ink, never the faint
+   one; the phone screen is the surface the card is (`CHROME-556`). */
 .ambre-before {
     min-height: 100dvh;
     display: grid;
-    grid-template-rows: 56px minmax(0, 1fr) 44px;
-    background: var(--bg);
+    grid-template-rows: 0 minmax(0, 1fr) auto;
+    background: var(--surface);
     color: var(--text);
-    font-size: 14px;
+    font-size: var(--font-body);
     line-height: 1.45;
 }
 
 .ambre-before-mid {
     grid-row: 2;
     display: grid;
-    place-items: center;
-    padding: 12px 16px;
+    place-items: start stretch;
+    padding: var(--space-7) var(--space-10) calc(var(--space-8) + var(--space-1));
 }
 
 .ambre-before-foot {
@@ -6709,57 +6711,49 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+    padding-bottom: var(--space-14);
 }
 
 .ambre-card {
-    width: 420px;
-    max-width: 100%;
-    padding: 26px 28px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: var(--shadow-mid);
-}
-
-.ambre-card-wide {
-    width: 560px;
+    width: 100%;
 }
 
 .ambre-face {
     display: grid;
-    gap: 14px;
+    gap: var(--space-7);
     width: 100%;
 }
 
 .ambre-face h1 {
     margin: 0;
-    font-size: 22px;
+    font-size: calc(var(--font-heading) + 1px);
     font-weight: 700;
     letter-spacing: -0.01em;
     text-wrap: balance;
 }
 
 .ambre-face h1.ambre-h-small {
-    font-size: 18px;
+    font-size: calc(var(--font-large) + var(--space-1));
 }
 
 .ambre-lede {
-    margin: -6px 0 0;
+    margin: calc(-1 * var(--space-3)) 0 0;
     color: var(--text-dim);
 }
 
 .ambre-brand {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-4);
     font-weight: 700;
-    font-size: 16px;
+    font-size: var(--font-large);
 }
 
 .ambre-mark.ambre-mark-big {
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    flex-basis: 36px;
+    border-radius: calc(var(--radius-md) + var(--space-1));
 }
 
 .ambre-mark.ambre-mark-big::after {
@@ -6770,7 +6764,7 @@ body {
 .ambre-center {
     justify-items: center;
     text-align: center;
-    gap: 12px;
+    gap: var(--space-6);
 }
 
 .ambre-center p {
@@ -6781,8 +6775,8 @@ body {
 
 .ambre-spin {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     border-radius: 50%;
     border: 2px solid var(--border-strong);
     border-top-color: var(--accent);
@@ -6795,8 +6789,8 @@ body {
 }
 
 .ambre-spin.ambre-spin-big {
-    width: 22px;
-    height: 22px;
+    width: var(--icon-xl);
+    height: var(--icon-xl);
     border-width: 3px;
 }
 
@@ -6806,16 +6800,17 @@ body {
     }
 }
 
+/* Each field and each button: 48 px tall on a phone, 44 px on a desktop. */
 .ambre-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    height: 44px;
+    gap: var(--space-4);
+    height: 48px;
     min-width: 110px;
-    padding: 0 14px;
+    padding: 0 var(--space-7);
     border: 1px solid var(--border-strong);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--surface);
     color: var(--text);
     font: inherit;
@@ -6849,14 +6844,14 @@ body {
 
 .ambre-btn svg,
 .ambre-face svg {
-    width: 16px;
-    height: 16px;
+    width: var(--icon);
+    height: var(--icon);
     flex: none;
 }
 
 .ambre-link {
     justify-self: start;
-    padding: 2px 0;
+    padding: var(--space-1) 0;
     border: 0;
     background: none;
     color: var(--text);
@@ -6872,21 +6867,21 @@ body {
 }
 
 .ambre-face :is(button, input, textarea, a):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 6px;
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+    border-radius: var(--radius);
 }
 
 .ambre-notice {
     display: flex;
-    gap: 10px;
+    gap: var(--space-5);
     align-items: flex-start;
-    padding: 9px 12px;
+    padding: calc(var(--space-4) + 1px) var(--space-6);
     border: 1px solid var(--border);
     border-left: 3px solid var(--accent);
-    border-radius: 10px;
+    border-radius: calc(var(--radius-md) + var(--space-1));
     background: var(--surface);
-    font-size: 13px;
+    font-size: var(--font-ui);
 }
 
 .ambre-notice-bad {
@@ -6898,34 +6893,34 @@ body {
 }
 
 .ambre-notice svg {
-    margin-top: 2px;
+    margin-top: var(--space-1);
     color: var(--text-dim);
 }
 
 .ambre-hint {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--font-small);
     color: var(--text-dim);
 }
 
 .ambre-zk {
     display: flex;
-    gap: 10px;
+    gap: var(--space-5);
     align-items: flex-start;
-    padding-top: 12px;
+    padding-top: var(--space-6);
     border-top: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: var(--font-small);
     color: var(--text-dim);
 }
 
 .ambre-dev-band {
     display: flex;
-    gap: 10px;
+    gap: var(--space-5);
     align-items: flex-start;
-    padding: 9px 12px;
+    padding: calc(var(--space-4) + 1px) var(--space-6);
     border: 1px dashed var(--error);
-    border-radius: 10px;
-    font-size: 12.5px;
+    border-radius: calc(var(--radius-md) + var(--space-1));
+    font-size: var(--font-small);
     color: var(--text);
 }
 
@@ -6936,12 +6931,12 @@ body {
 
 .ambre-offline-head {
     display: grid;
-    gap: 12px;
+    gap: var(--space-6);
 }
 
 .ambre-offline-head svg {
-    width: 28px;
-    height: 28px;
+    width: var(--space-14);
+    height: var(--space-14);
     color: var(--text-dim);
 }
 
@@ -6954,10 +6949,10 @@ body {
 .ambre-who {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
+    gap: var(--space-5);
+    padding: var(--space-4) var(--space-5);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: calc(var(--radius-md) + var(--space-1));
     background: var(--surface-2);
 }
 
@@ -6987,12 +6982,12 @@ body {
     background: transparent;
     color: var(--text-dim);
     font: inherit;
-    font-size: 12.5px;
+    font-size: var(--font-small);
     outline: none;
 }
 
 .ambre-who .ambre-link {
-    font-size: 12.5px;
+    font-size: var(--font-small);
     white-space: nowrap;
     color: var(--text-dim);
 }
@@ -7000,20 +6995,20 @@ body {
 .ambre-step {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: var(--space-4);
+    font-size: var(--font-small);
     color: var(--text-dim);
 }
 
 .ambre-step-dots {
     display: flex;
-    gap: 4px;
+    gap: var(--space-2);
 }
 
 .ambre-step-dots i {
     width: 18px;
     height: 4px;
-    border-radius: 2px;
+    border-radius: calc(var(--radius-sm) / 2);
     background: var(--border-strong);
 }
 
@@ -7024,21 +7019,21 @@ body {
 /* A field: a visible label above it (`CHROME-550`). */
 .ambre-fld {
     display: grid;
-    gap: 6px;
+    gap: var(--space-3);
 }
 
 .ambre-fld label {
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--font-ui);
 }
 
 .ambre-inp {
     display: flex;
     align-items: center;
-    height: 44px;
-    padding: 0 4px 0 12px;
+    height: 48px;
+    padding: 0 var(--space-2) 0 var(--space-6);
     border: 1px solid var(--border-strong);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--surface);
 }
 
@@ -7058,7 +7053,7 @@ body {
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 15px;
+    font-size: var(--font-subheading);
     letter-spacing: 0.02em;
     outline: none;
 }
@@ -7073,7 +7068,7 @@ body {
     width: 36px;
     height: 36px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: none;
     color: var(--text-dim);
     cursor: pointer;
@@ -7091,22 +7086,22 @@ body {
 .ambre-caps {
     margin: 0;
     display: flex;
-    gap: 6px;
+    gap: var(--space-3);
     align-items: center;
-    font-size: 12.5px;
+    font-size: var(--font-small);
     color: var(--text);
 }
 
 .ambre-caps svg {
-    width: 14px;
-    height: 14px;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
     color: var(--accent);
 }
 
 .ambre-alert {
     margin: 0;
     color: var(--error);
-    font-size: 13px;
+    font-size: var(--font-ui);
     font-weight: 500;
 }
 
@@ -7116,7 +7111,7 @@ body {
 
 .ambre-actions {
     display: flex;
-    gap: 8px;
+    gap: var(--space-4);
     justify-content: flex-end;
 }
 
@@ -7130,14 +7125,14 @@ body {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--surface);
 }
 
 .ambre-marked-layer,
 .ambre-marked textarea {
-    padding: 10px 12px;
-    font: 14px/1.6 ui-monospace, monospace;
+    padding: var(--space-5) var(--space-6);
+    font: var(--font-body)/1.6 ui-monospace, monospace;
     white-space: pre-wrap;
     overflow-wrap: break-word;
 }
@@ -7154,7 +7149,7 @@ body {
 .ambre-marked-layer mark {
     color: transparent;
     background: color-mix(in srgb, var(--error) 22%, transparent);
-    border-radius: 3px;
+    border-radius: calc(var(--radius) / 2);
     box-shadow: 0 0 0 1px var(--error);
 }
 
@@ -7164,7 +7159,7 @@ body {
     min-height: 104px;
     resize: vertical;
     border: 1px solid var(--border-strong);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--text);
 }
@@ -7182,14 +7177,14 @@ body {
 .ambre-lang {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
+    gap: var(--space-3);
+    font-size: var(--font-small);
     color: var(--text-dim);
 }
 
 .ambre-lang svg {
-    width: 16px;
-    height: 16px;
+    width: var(--icon);
+    height: var(--icon);
 }
 
 /* The development panel in a session: the recovery link alone, under the list. */
@@ -7208,23 +7203,26 @@ body {
     cursor: pointer;
 }
 
-/* The recovery words in the shared modal over the list (`CHROME-137`). */
+/* The recovery words in the shared modal over the list (`CHROME-137`): a
+   sheet that rises over the list on a phone. */
 .ambre-dialog.ambre-words-dialog {
-    width: 600px;
-    max-width: calc(100vw - 32px);
-    padding: 24px 28px;
+    width: 100vw;
+    max-width: 100vw;
+    min-height: calc(100dvh - 46px);
+    margin: calc(var(--space-20) + var(--space-3)) 0 0;
+    padding: calc(var(--space-8) + var(--space-1)) calc(var(--space-8) + var(--space-1)) var(--space-11);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     background: var(--surface);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: var(--font-body);
 }
 
 .ambre-words-list,
 .ambre-words-check {
     display: grid;
-    gap: 14px;
+    gap: var(--space-7);
 }
 
 .ambre-words-list[hidden],
@@ -7236,22 +7234,22 @@ body {
 .ambre-recovery-words {
     list-style: none;
     margin: 0;
-    padding: 12px;
+    padding: var(--space-5);
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(8, auto);
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(12, auto);
     grid-auto-flow: column;
-    gap: 6px 14px;
+    gap: var(--space-3) var(--space-7);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: calc(var(--radius-md) + var(--space-1));
     background: var(--surface-2);
 }
 
 .ambre-recovery-words li {
     display: flex;
-    gap: 8px;
+    gap: var(--space-4);
     align-items: baseline;
-    font: 500 14.5px/1.7 ui-monospace, monospace;
+    font: 500 var(--font-body)/1.7 ui-monospace, monospace;
 }
 
 .ambre-recovery-words li::before {
@@ -7259,13 +7257,13 @@ body {
     width: 2ch;
     text-align: right;
     color: var(--text-dim);
-    font-size: 12px;
+    font-size: var(--font-small);
 }
 
 .ambre-check {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: var(--space-6);
 }
 
 /* Print prints the words alone (`CHROME-564`). */
@@ -7350,56 +7348,59 @@ body {
     cursor: pointer;
 }
 
-/* A phone: the panel fills the screen, each control 48 px tall, and the
-   words sheet rises over the list. */
-@media (max-width: 600px) {
-    /* The phone screen is the surface the card was, so each text keeps its
-       ratio (`CHROME-556`). */
+/* A desktop: the panel is a card in the middle of the page, each control
+   44 px tall, and the words show in a modal in the middle of the list. */
+@media (min-width: 600px) {
     .ambre-before {
-        grid-template-rows: 0 minmax(0, 1fr) auto;
-        background: var(--surface);
+        grid-template-rows: 56px minmax(0, 1fr) 44px;
+        background: var(--bg);
     }
 
     .ambre-before-mid {
-        place-items: start stretch;
-        padding: 14px 20px 18px;
+        place-items: center;
+        padding: var(--space-6) var(--space-8);
     }
 
     .ambre-before-foot {
-        padding-bottom: 28px;
+        padding-bottom: 0;
     }
 
-    .ambre-card,
+    .ambre-card {
+        width: 420px;
+        max-width: 100%;
+        padding: var(--space-13) var(--space-14);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-mid);
+    }
+
     .ambre-card-wide {
-        width: 100%;
-        padding: 0;
-        border: 0;
-        box-shadow: none;
-        background: transparent;
+        width: 560px;
     }
 
     .ambre-face h1 {
-        font-size: 21px;
+        font-size: calc(var(--font-heading) + var(--space-1));
     }
 
     .ambre-btn,
     .ambre-inp {
-        height: 48px;
+        height: 44px;
     }
 
     .ambre-recovery-words {
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: repeat(12, auto);
-        padding: 10px;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(8, auto);
+        padding: var(--space-6);
     }
 
     .ambre-dialog.ambre-words-dialog {
-        max-width: 100vw;
-        width: 100vw;
-        margin: 46px 0 0;
-        min-height: calc(100dvh - 46px);
-        border-radius: 12px 12px 0 0;
-        padding: 18px 18px 22px;
+        width: 600px;
+        max-width: calc(100vw - 32px);
+        min-height: 0;
+        margin: auto;
+        padding: var(--space-12) var(--space-14);
+        border-radius: calc(var(--radius-lg) + var(--space-1));
     }
 }
 
