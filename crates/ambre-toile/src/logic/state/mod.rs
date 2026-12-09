@@ -261,7 +261,8 @@ const BOARD_BG: Rgba = Rgba::from_bits(0x1E1E_1EFF);
 
 /// The grid unit a new board takes, as the mockup draws it (`TOILE-UI-440`).
 /// The scaffold keeps its own unit, frozen with its bytes (`TOILE-265`).
-pub(crate) const NEW_GRID_UNIT: f64 = 20.0;
+pub(crate) const NEW_GRID_UNIT: ambre_core::Px<ambre_core::Board> =
+    ambre_core::Px::<ambre_core::Board>::new(20.0);
 
 /// The board scaffolding, which every peer writes on open, before any edit.
 fn write_scaffold(doc: &LoroDoc) {

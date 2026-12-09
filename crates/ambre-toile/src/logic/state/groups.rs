@@ -500,7 +500,7 @@ impl ToileState {
     /// retracts it (`CommitOrigin::Load`). It is an ordinary edit, never the
     /// scaffold, so no schema version moves.
     pub(super) fn seed_new_document(&mut self) -> ToileOutcome {
-        let _ = board(&self.doc).insert(BoardKey::GridSize, super::NEW_GRID_UNIT);
+        let _ = board(&self.doc).insert(BoardKey::GridSize, super::NEW_GRID_UNIT.get());
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());
         self.doc.commit();

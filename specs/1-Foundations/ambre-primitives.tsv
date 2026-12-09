@@ -1278,11 +1278,6 @@ ambre-draw | src/shaping.rs | crate::shaping | text_builder(text) | param | &'a 
 ambre-draw | src/wheel.rs | crate::wheel | WheelDelta::is_step() | ret | bool	generic	predicate result
 ambre-draw | src/wheel.rs | crate::wheel | WheelDeltaMode::from_dom(mode) | param | u32	newtype-inner	the DOM deltaMode code, which the enum's own constructor reads into its variant
 ambre-draw | src/wheel.rs | crate::wheel | WheelDeltaMode::is_step() | ret | bool	generic	predicate result
-ambre-draw | src/peer.rs | crate::peer | PEER_LIGHTNESS | const | f32	math	a term inside a formula: the HSL lightness constant private to peer.rs, read only by Hue::peer_rgb
-ambre-draw | src/peer.rs | crate::peer | PEER_SATURATION | const | f32	math	a term inside a formula: the HSL saturation constant private to peer.rs, read only by Hue::peer_rgb
-ambre-draw | src/peer.rs | crate::peer | <Hue as Bounds>::MAX | const | u16	generic	a bound of the quantity, which Bounded compares each value against
-ambre-draw | src/peer.rs | crate::peer | <Hue as Bounds>::MIN | const | u16	generic	a bound of the quantity, which Bounded compares each value against
-ambre-draw | src/peer.rs | crate::peer | <Hue as Bounds>::Repr | assoc | u16	newtype-inner	the number a value of this quantity holds
 ambre-logic | src/bin/ambre-fixtures.rs | crate | baseline(machine) | param | &str	free-text	free text: message, label, name or report
 ambre-logic | src/bin/ambre-fixtures.rs | crate | display() | ret | String	generic	generic byte/text API or codec
 ambre-murmure | src/logic/runtime/channels.rs | crate::logic::runtime::channels | ClosedChannel::holds() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
