@@ -182,6 +182,27 @@ pub(crate) fn leave_session(reload: impl FnOnce()) {
     reload();
 }
 
+/// sessionStorage key of a language picked before a session. The storage of
+/// the tab outlives the round trip to the provider, and no closed tab
+/// (`SETTINGS-064`).
+const PICK_KEY: ambre_core::StaticKey<ambre_core::StorageKeys> =
+    ambre_core::StaticKey::new("ambre.signin.language");
+
+/// Records a language picked before a session, apart from the boot hint.
+pub(crate) fn keep_pick(picked: &ambre_client_core::DocumentLocale) {
+    if let (Some(storage), Some(tag)) = (session_storage(), picked.as_str()) {
+        let _ = storage.set_item(PICK_KEY.as_str(), tag);
+    }
+}
+
+/// Reads and clears the pick record: one session takes it.
+pub(crate) fn take_pick() -> Option<ambre_client_core::DocumentLocale> {
+    let storage = session_storage()?;
+    let tag = storage.get_item(PICK_KEY.as_str()).ok().flatten();
+    let _ = storage.remove_item(PICK_KEY.as_str());
+    ambre_client_core::DocumentLocale::parse(&tag?).ok()
+}
+
 fn session_storage() -> Option<web_sys::Storage> {
     web_sys::window()?.session_storage().ok().flatten()
 }

@@ -2996,6 +2996,7 @@ ambre-core | src/secret.rs | crate::secret | Credential<OidcState>::present_stat
 ambre-core | src/secret.rs | crate::secret | Confidential<RecoveryWords>::present_words(show) | param | impl FnOnce(&str)->R	generic	lends the recovery words to the one foreign call that writes them on the setup screen (ARCH-049, CHROME-099)
 ambre-core | src/secret.rs | crate::secret | Credential<PresignedUrl>::object_address() | ret | &str	newtype-inner	the object address before the signed query, for a log or an error
 ambre-core | src/secret.rs | crate::secret | Credential<PresignedUrl>::present_link(send) | param | impl FnOnce(&str)->R	generic	lends the signed address to the one foreign call that fetches it (ARCH-049)
+ambre-core | src/secret.rs | crate::secret | Confidential<RecoveryWords>::word_matches() | ret | bool	generic	state flag/predicate: whether a typed word spells the word at a place
 ambre-crypto | src/ecdh.rs | crate::ecdh | SharedSecret.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
 ambre-crypto | src/ecdh.rs | crate::ecdh | WRAP_AAD_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/ecdh.rs | crate::ecdh | WrapVersion::byte() | ret | u8	newtype-inner	the byte a fieldless enum spells its version with, the first byte of a key wrap

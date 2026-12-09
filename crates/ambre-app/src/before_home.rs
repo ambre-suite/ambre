@@ -27,8 +27,7 @@
 use ambre_bus::RestCommand;
 use ambre_chrome::Show;
 use ambre_chrome::commands::{Locale, tr};
-use ambre_client_core::DocumentLocale;
-use ambre_core::{ElementIds, StaticKey, StorageKeys};
+use ambre_core::{ElementIds, StaticKey};
 use ambre_logic::app::LogicCommand;
 use leptos::html;
 use leptos::prelude::*;
@@ -37,10 +36,6 @@ use leptos_icons::Icon;
 use crate::keys_gate::Arrival;
 use crate::landing::SignInMode;
 use crate::outbox::ShellOutbox;
-
-/// The storage key of a language picked before a session. The storage of the
-/// tab outlives the round trip to the provider, and no closed tab.
-const PICK_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.signin.language");
 
 /// The mark and the word Ambre, at the head of each panel.
 pub(crate) fn brand() -> impl IntoView {
@@ -144,9 +139,7 @@ pub(crate) fn pick_language(locale: Locale) {
             .unwrap_or_default(),
         interface_language: picked.clone(),
     });
-    if let (Some(storage), Some(tag)) = (tab_storage(), picked.as_str()) {
-        let _ = storage.set_item(PICK_KEY.as_str(), tag);
-    }
+    crate::signin::keep_pick(&picked);
 }
 
 /// The session holds: a language picked before it joins the settings once
@@ -154,7 +147,7 @@ pub(crate) fn pick_language(locale: Locale) {
 /// document opens (`SETTINGS-058`). A boot hint the client wrote back is no
 /// pick, and joins nothing (`SETTINGS-065`).
 pub(crate) fn join_pick(outbox: &ShellOutbox) {
-    let Some(picked) = take_pick() else {
+    let Some(picked) = crate::signin::take_pick() else {
         return;
     };
     outbox.send(LogicCommand::ChangeSetting {
@@ -162,22 +155,10 @@ pub(crate) fn join_pick(outbox: &ShellOutbox) {
     });
 }
 
-/// Reads and clears the pick record: one session takes it.
-fn take_pick() -> Option<DocumentLocale> {
-    let storage = tab_storage()?;
-    let tag = storage.get_item(PICK_KEY.as_str()).ok().flatten();
-    let _ = storage.remove_item(PICK_KEY.as_str());
-    DocumentLocale::parse(&tag?).ok()
-}
-
 /// Forgets a pick: the device signs out, and the next account starts from
 /// its own settings.
 pub(crate) fn forget_pick() {
-    let _ = take_pick();
-}
-
-fn tab_storage() -> Option<web_sys::Storage> {
-    web_sys::window()?.session_storage().ok().flatten()
+    let _ = crate::signin::take_pick();
 }
 
 // -- The passphrase field ----------------------------------------------------
