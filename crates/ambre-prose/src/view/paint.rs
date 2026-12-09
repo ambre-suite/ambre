@@ -2627,8 +2627,11 @@ mod tests {
     proptest::proptest! {
         #![proptest_config(proptest::prelude::ProptestConfig::with_cases(32))]
 
-        /// The screen draws the pages' walk unchanged among its own layers,
-        /// whatever the zoom, scroll and canvas (`CANVAS-074`).
+        /// The screen draws the walk unchanged among its own layers,
+        /// whatever the zoom, scroll and canvas (`CANVAS-074`). Every request
+        /// of the view is answered, as the host does. A canvas narrower than
+        /// the page then draws its flow (`PROSE-UI-354`), a wider one the
+        /// pages.
         #[test]
         fn the_screen_draws_the_walk_at_any_camera(
             zoom in 0.25f32..4.0,
@@ -2636,11 +2639,13 @@ mod tests {
             width in 320.0f32..2400.0,
             height in 240.0f32..1600.0,
         ) {
-            let (_, shaped) = laid_out(1, 20);
+            let (mut state, _) = laid_out(1, 20);
             let mut ui = ProseUiState::default();
             ui.resize(Px::<View>::new(width), Px::<View>::new(height));
-            ui.apply_layout(shaped);
+            ui.apply_event(&state.layout_event().expect("a first layout"));
             ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(f64::from(zoom));
+            crate::view::tests::follow(&mut ui, &mut state);
+            proptest::prop_assert_eq!(ui.shown_flow(), ui.wanted_flow());
             let bottom = ui.column.page_top_y(Pos::<crate::events::Page>::new(1)).get();
             ui.viewport.scroll_y = ui.column.clamp_scroll(&ui.viewport, Px::<Doc>::new(scroll * bottom));
             let id = first_block(&ui);

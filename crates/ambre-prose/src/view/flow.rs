@@ -179,10 +179,11 @@ mod tests {
     /// A view `width` wide on a document of `paragraphs` paragraphs of
     /// `words` words, every request answered.
     fn view(width: f32, paragraphs: usize, words: usize) -> (ProseState, ProseUiState) {
-        let (mut state, shaped) = laid_out(paragraphs, words);
+        let (mut state, _) = laid_out(paragraphs, words);
         let mut ui = ProseUiState::default();
         ui.resize(Px::<View>::new(width), Px::<View>::new(700.0));
-        assert!(ui.apply_layout(shaped));
+        // The host hands every layout through the event, as here.
+        ui.apply_event(&state.layout_event().expect("a first layout"));
         follow(&mut ui, &mut state);
         (state, ui)
     }
@@ -224,9 +225,10 @@ mod tests {
         // The column is centred: 20 pixels of ground on each side.
         assert_eq!(phone.column.left(&phone.viewport), Px::<View>::new(20.0));
         assert_eq!(first_line(&phone), first_line(&paged), "same type size");
-        // More lines, since each holds fewer words.
+        // More lines, since each holds fewer words. The last block holds
+        // the words; the first is the empty paragraph of a new document.
         let lines = |ui: &ProseUiState| {
-            let block = ui.shaped.layout.blocks.first().expect("a block");
+            let block = ui.shaped.layout.blocks.last().expect("a block");
             ui.shaped
                 .blocks
                 .get(&block.block_id)
@@ -396,5 +398,34 @@ mod tests {
         let below = ui.hit_test(at(1.5)).expect("a hit below the edge");
         assert_eq!(above, below);
         assert_eq!(above.0, crate::events::block_id(block.block_id));
+    }
+
+    /// `PROSE-UI-363`: while a flow is shown, an edit lays out the flow
+    /// alone. A recount catches the pages up without restamping the page
+    /// count, and a reader of a page number gets the pages of the edit.
+    #[test]
+    fn an_edit_in_a_flow_lays_out_the_pages_only_when_they_are_read() {
+        let (mut state, mut ui) = view(370.0, 30, 80);
+        let pages_before = state.word_count().pages;
+        let shaped_before = state.shaped_count();
+        let last = *state.root_blocks().last().expect("a block");
+        let long = vec!["word"; 4000].join(" ");
+        let _ = state.handle_command(ProseCommand::InsertText {
+            block_id: last,
+            pos: Pos::<crate::message::DocChar>::ZERO,
+            text: long,
+        });
+        ui.apply_event(&state.layout_event().expect("a layout"));
+        assert!(ui.shaped.layout.flow.is_some());
+        assert_eq!(state.shaped_count(), shaped_before, "the pages wait");
+        let _ = state.handle_command(ProseCommand::CountWords);
+        assert!(
+            state.shaped_count() > shaped_before,
+            "the pause lays them out"
+        );
+        assert_eq!(state.word_count().pages, pages_before, "no restamp");
+        let pages = state.paginate(&[]).page_count;
+        assert!(pages > pages_before, "{pages:?} against {pages_before:?}");
+        assert_eq!(state.word_count().pages, pages);
     }
 }
