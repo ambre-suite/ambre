@@ -43,6 +43,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-025` | `INV` | The side of the context panel MUST be a setting of the account. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-026` | `INV` | The fold of the context panel MUST be a setting of the account, one value per application. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-027` | `INV` | The number convention of a reader and their own locale MUST be settings of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
+| `SETTINGS-059` | `INV` | The held changes MUST number at most one per setting of the catalogue, the later change of a setting replacing the earlier. | this spec section 3, a change before the name; `SETTINGS-004` | `ambre_logic::settings::tests::held_changes_keep_one_entry_per_setting_in_the_order_of_the_last` -- every setting changed fifty times leaves one entry each, in the order of the last change | none | verified |
 | `SETTINGS-028` | `INV` | The boot hint MUST carry the theme and the interface language, and no other setting. | this spec section 3, the boot | type-level -- `BootHint` holds the theme and the interface language alone | none | verified |
 
 ### 1.2 Open the settings on a device
@@ -88,6 +89,10 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-035` | `POST` | A change made while the socket is down MUST reach the relay once the socket is back. | this spec section 3, the merge; `RESID-019` | `ambre_logic::settings_flow::tests::a_change_made_while_the_socket_is_down_leaves_once_it_is_back` -- in the page, the change past the last echo leaves again; `ambre_logic::settings_flow::tests::a_change_left_offline_by_an_earlier_page_leaves_at_the_next_open` -- after a reload, the local copy sends it under the nonce of its session once the replay is in | none | verified |
 | `SETTINGS-036` | `POST` | Changes made within one coalescing delay MUST leave the device as one delta. | this spec section 3, the budget; `ambre-spec-budgets.md section 8` | `ambre_logic::settings::tests::a_burst_of_writes_leaves_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` | none | verified |
 | `SETTINGS-037` | `POST` | A change of the theme or of the interface language MUST rewrite the boot hint of the device. | this spec section 3, the boot | `ambre_app::switchboard::tests::the_settings_of_the_account_reach_the_page_as_one_effect`; `ambre_app::platform::tests::the_boot_hint_reads_back_from_the_storage_and_a_sign_out_deletes_it` -- wasm tier, a later hint replaces the first | none | verified |
+| `SETTINGS-058` | `POST` | A change made before the relay names the settings document MUST be held, and written into the document once it opens, in the order the user made it. | this spec section 3, a change before the name; `SETTINGS-012` | `ambre_logic::settings_flow::tests::a_change_before_the_name_leaves_in_the_first_delta_after` -- three changes before the name leave in the first delta after the identity, and a second device reads them | none | verified |
+| `SETTINGS-060` | `FRAME` | Before the settings document opens, a held change MUST NOT reach the local store or the relay. | this spec section 3, a change before the name; `RESID-025`; `ZK-054` | `ambre_logic::settings_flow::tests::a_change_before_the_name_leaves_in_the_first_delta_after` -- neither Sync nor the store receives a command before the name | none | verified |
+| `SETTINGS-063` | `POST` | Once the settings document is loaded, the view MUST show each change still held over the value the document stores. | this spec section 3, a change before the name; `SETTINGS-055` | `ambre_logic::settings_flow::tests::a_change_before_the_name_leaves_in_the_first_delta_after` -- a light theme held before the name shows over the dark theme of the local copy; `ambre_logic::settings_flow::tests::a_change_before_the_identity_shows_at_once_and_lands_after` | none | verified |
+| `SETTINGS-062` | `POST` | A change of the interface language MUST reload the page only once a local copy that holds it is written. | this spec section 3, a change before the name; `SETTINGS-048` | `ambre_logic::settings_flow::tests::a_held_language_change_reloads_once_the_copy_holds_it` -- no reload before the identity, then one reload after a copy that holds the language; `ambre_logic::settings_flow::tests::a_language_change_reloads_the_page_after_its_copy` | none | verified |
 | `SETTINGS-013` | `FRAME` | Changing a setting MUST NOT change a setting of another section. | this spec section 3, the catalogue; `SETTINGS-003` | `ambre_logic::settings::tests::a_write_changes_no_other_section` | none | verified |
 | `SETTINGS-038` | `FRAME` | Changing a setting MUST NOT remove or rewrite a setting the client does not know. | this spec section 3, the merge; `SETTINGS-021` | `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client` | none | verified |
 
@@ -97,6 +102,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 |---|---|---|---|---|---|---|
 | `SETTINGS-014` | `POST` | Signing out MUST delete the local copy of the settings document. | this spec section 3, the store; `ambre-spec-residency.md` | `ambre_logic::settings_flow::tests::signing_out_erases_the_local_copy_of_the_settings` -- the sign-out hands the store the erase of the copy | none | verified |
 | `SETTINGS-039` | `POST` | Signing out MUST delete the boot hint. | this spec section 3, the boot | `ambre_app::platform::tests::the_boot_hint_reads_back_from_the_storage_and_a_sign_out_deletes_it` -- wasm tier, the delete leaves no hint | none | verified |
+| `SETTINGS-061` | `POST` | Signing out MUST drop the changes still held. | this spec section 3, a change before the name | `ambre_logic::settings_flow::tests::signing_out_drops_the_changes_still_held` -- a change held across a sign-out shows nowhere and leaves in no delta | none | verified |
 | `SETTINGS-015` | `FRAME` | Signing out MUST NOT delete the settings document on the relay. | this spec section 3, the store | `ambre_server::routes::tests::handler_tests::a_sign_out_keeps_the_settings_document_on_the_relay` | none | verified |
 
 * **Budget.** the settings document row of `ambre-spec-budgets.md section 6`, and the coalescing
@@ -104,7 +110,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 57 `verified`.
+* **Verification.** 63 `verified`.
 
 ---
 
@@ -121,6 +127,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | signs in on two new devices at the same moment | both | one document | the same settings on both (`SETTINGS-009`) | none |
 | signs out | her phone | her settings, on the relay | nothing left on the phone, and everything back at the next sign-in (`SETTINGS-014`, `SETTINGS-039`) | none |
 | forgets her passphrase, and recovers with her 24 words on a new laptop | the laptop | her settings, under the same copy of the key | her settings, with no re-wrap and no prompt (`SETTINGS-045`) | none |
+| switches to the dark theme before the relay names her settings document | her laptop | the theme `dark`, once the document opens | the dark theme at once, and on her phone after the next delta (`SETTINGS-058`, `SETTINGS-063`) | none |
 | -- | -- | the relay points her new phone at a document of her own that is no settings document | the defaults, and that document unchanged (`SETTINGS-030`) | none |
 | -- | her laptop | the relay names another settings document after the first | her own settings, and an error toast that tells her to warn her administrator if it repeats (`SETTINGS-050`) | none |
 
@@ -169,6 +176,21 @@ one of two ways (`SETTINGS-035`):
 1. The socket comes back in the same page: what the relay never echoed leaves again.
 2. The page closed first: the next open sends it under the nonce of the session that wrote it, once
    the relay's replay is in (`AUTHOR-028`).
+
+**A change before the name.** The settings session opens once the relay names the document, or once
+the store answers with the name the device kept. A change of the view before that is held in the
+memory of the Logic thread (`SETTINGS-058`). The view shows it at once, since the view made it.
+
+Once the document opens, the held changes land as any change does. They wait on the identity, then
+leave in one delta after the coalescing delay. The view shows them over the local copy when it lands
+(`SETTINGS-063`).
+
+| Case | What happens |
+|---|---|
+| a setting changed twice | the later change replaces the earlier, at the place of the later (`SETTINGS-059`). Each setting is one last-writer-wins entry and the held changes leave in one delta, so the earlier value would reach no device. One entry per setting of the catalogue bounds the queue with no figure |
+| a reload before the name | the held changes are lost with the memory of the page. Nothing is written before the name (`SETTINGS-060`): each row of the local store is sealed and filed under a document (`RESID-025`), and none is named yet. The window closes on the store's answer on a device that kept a name. It stays open only while a device that kept none cannot reach the relay |
+| a sign-out | the held changes are dropped (`SETTINGS-061`), as the local copy is erased (`SETTINGS-014`). The next account of the device starts from its own settings |
+| a change of the interface language | the page reloads once a copy that holds the change is written, after the identity (`SETTINGS-062`). A reload asked earlier would boot in the new language and lose the change |
 
 **The key.** The document key is random, and wrapped for the user's own exchange key, as any
 document key is (`SETTINGS-017`). The exchange key derives from the Master Seed, so the account
@@ -329,6 +351,7 @@ changes them. The theme sits in the avatar menu, the side in the settings dialog
 | a page boots | it takes the theme and the language of the boot hint, or the default theme without one |
 | the account unlocks | the settings open from the relay, and replace the defaults |
 | a setting changed on one device | the other signed-in devices show it at their next delta |
+| a setting changed before the settings open | the view shows it at once, and it leaves once the settings open |
 | a setting changed offline | the change waits in the local store and leaves once the socket is back |
 | a sign-out | the boot hint goes, and the relay copy stays |
 
@@ -349,6 +372,9 @@ changes them. The theme sits in the avatar menu, the side in the settings dialog
 | One last-writer-wins entry per setting | one value holding every setting | two devices changing two settings would lose one of the two changes |
 | The order of the CRDT decides | a wall-clock instant in each value | the clocks of two devices differ, and a device whose clock runs ahead would win every race for as long as it runs ahead |
 | An error toast for a refused settings document | a modal, as for a key change | a key change asks the user for a decision (`ambre-spec-key-verification.md`). Here the client refused the document already, so a modal would stop the page for nothing to decide |
+| Held changes in memory alone | a sealed row of the local store for the held changes | each row is sealed and filed under a document (`RESID-025`), and no document is named yet. A row of its own adds a row kind and its merge with the copy, for a window that only a device with no kept name and no relay keeps open |
+| Held changes in memory alone | the held changes in the clear beside the boot hint | each setting in the clear tells more to whoever holds the device, and the hint holds two settings alone (`SETTINGS-028`) |
+| One held entry per setting | every held change replayed in order | the held changes leave in one delta, and the later write of an entry hides the earlier on every device. The replay changes nothing a device reads, and leaves the queue with no bound |
 | A boot hint in the clear | the default theme until the unlock | each unlock screen would flash the wrong theme, in the wrong language, before the settings load |
 | A boot hint in the clear | a sealed boot hint | no key exists before the unlock (`RESID-025`), so a sealed hint cannot be read when it is needed |
 | A boot hint of two settings | every setting in the hint | the panel shows after the unlock, when the sealed copy opens. Each setting in the clear tells more to whoever holds the device |

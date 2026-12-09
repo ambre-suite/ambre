@@ -5264,3 +5264,6 @@ ambre-trame | src/render/cells.rs | crate::render::cells | cut_to_room(width_of)
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::set_look() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_look() | ret | bool	generic	predicate or did-it-change return
 ambre-chrome | src/show.rs | crate::show | Show(when) | param | Callback<(),bool>	generic	the predicate the view reruns, written by each call site as the leptos Show takes it; a predicate answer stays a bool, no family or type names a view condition
+ambre-logic | src/settings.rs | crate::settings | HeldChanges::is_empty() | ret | bool	generic	predicate: whether no change of the view waits
+ambre-logic | src/settings.rs | crate::settings | SettingsSession::holds_every_change() | ret | bool	generic	predicate: whether every change of the view landed in the document
+ambre-logic | src/settings.rs | crate::settings | same_setting() | ret | bool	generic	predicate: whether two changes write one entry of the settings document
