@@ -101,7 +101,7 @@ impl Place {
 }
 
 /// Whether the browser reports a network. The home shows the offline state
-/// while it reports none (`CHROME-573`).
+/// while it reports none (`CHROME-577`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Network {
     Down,
@@ -1152,7 +1152,7 @@ fn sharing_view(doc: &DocItem, owner: Option<String>, shared: Shown) -> impl Int
 
 /// The menu of a row: Open, Open in a new tab, Rename and Delete, as the role
 /// allows (`CHROME-518`). While the browser reports no network, Rename and
-/// Delete show unavailable and say that they wait for it (`CHROME-574`). A
+/// Delete show unavailable and say that they wait for it (`CHROME-578`). A
 /// phone lays it out as a sheet.
 fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
     let id = doc.document_id;
@@ -2471,7 +2471,7 @@ mod tests {
         home.root.remove();
     }
 
-    /// `CHROME-573`, `CHROME-574`. While the browser reports no network, the
+    /// `CHROME-577`, `CHROME-578`. While the browser reports no network, the
     /// header shows the offline state. The menu of a row then shows Rename and
     /// Delete unavailable, and says that they wait for the network.
     #[wasm_bindgen_test]
