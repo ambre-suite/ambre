@@ -55,7 +55,7 @@
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 25 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 15 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
-| `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | partial | 9 |  |
+| `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | partial | 10 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 32 |  |
 | `server` | The one process every client talks to. | partial | 162 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 312 | 2 |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 27 implemented, 21 partial, 2 design-only. 2333 contract rows, 18 loose.**
+**50 features: 27 implemented, 21 partial, 2 design-only. 2334 contract rows, 18 loose.**

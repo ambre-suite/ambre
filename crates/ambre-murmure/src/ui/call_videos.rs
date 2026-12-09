@@ -1727,6 +1727,7 @@ pub fn paint<S: DrawSurface>(
             Some(chrome.border),
         );
     }
+    let mut faces: Vec<(Rect, Color)> = Vec::new();
     for tile in &placed.tiles {
         // The own tile of the fill grid takes a stronger line, so it reads apart.
         let line = match (tile.who, placed.layout) {
@@ -1748,6 +1749,7 @@ pub fn paint<S: DrawSurface>(
             Who::Member(member) => peer_color(&member),
             Who::Own => stage.own.member.map_or(chrome.accent, |m| peer_color(&m)),
         };
+        faces.push((face, ground));
         fill_rounded(
             surface,
             face,
@@ -1756,12 +1758,24 @@ pub fn paint<S: DrawSurface>(
             None,
         );
     }
-    let white = Color::from_rgba8(255, 255, 255, 255);
+    // Each face writes its initials in the ink that reads on its colour
+    // (`PROFILE-010`).
+    let ink_on = |ground: Color| {
+        let [r, g, b, _] = ground.to_rgba8().to_u8_array();
+        let [r, g, b] = ambre_core::Rgb::from_channels(r, g, b)
+            .initials_ink()
+            .channels();
+        Color::from_rgba8(r, g, b, 255)
+    };
     for words in words(stage, &placed, name_of)
         .iter()
         .filter(|w| w.said == Said::Initials)
     {
-        centred(surface, pen, words, white);
+        let ground = faces
+            .iter()
+            .find(|(face, _)| face.contains(words.inside.center()))
+            .map_or(chrome.accent, |(_, ground)| *ground);
+        centred(surface, pen, words, ink_on(ground));
     }
 }
 
@@ -3151,8 +3165,9 @@ mod tests {
         assert!(tops.iter().all(|y| (y - tops[0]).abs() < 1e-3), "{tops:?}");
     }
 
-    /// `MURMURE-810`: a tile without video shows the initials of its member in white. They sit
-    /// on a round face of the peer colour of the member, in the middle of the tile.
+    /// `MURMURE-810`: a tile without video shows the initials of its member in the ink that reads
+    /// on its colour (`PROFILE-010`). They sit on a round face of the peer colour of the member,
+    /// in the middle of the tile.
     #[test]
     fn a_tile_without_video_shows_its_initials_on_a_round_face() {
         let at = band(0.0, 204.0, 1066.0);
@@ -3184,13 +3199,33 @@ mod tests {
                 "{face:?}"
             );
         }
-        let white = ambre_draw::Color::from_rgba8(255, 255, 255, 255);
-        let initials = under
+        let ink = |who: Option<Id<User>>| {
+            let [r, g, b] = who
+                .map(|m| ambre_draw::peer_rgb(&m).initials_ink())
+                .unwrap_or(ambre_core::Rgb::WHITE)
+                .channels();
+            ambre_draw::Color::from_rgba8(r, g, b, 255)
+        };
+        let bits = |c: ambre_draw::Color| u32::from_be_bytes(c.to_rgba8().to_u8_array());
+        let mut drawn: Vec<u32> = under
             .ops()
             .iter()
-            .filter(|op| matches!(op, DrawOp::Glyphs { color: Some(c), .. } if *c == white))
-            .count();
-        assert_eq!(initials, placed.tiles.len(), "the initials in white");
+            .filter_map(|op| match op {
+                DrawOp::Glyphs { color: Some(c), .. } => Some(bits(*c)),
+                _ => None,
+            })
+            .collect();
+        let mut wanted: Vec<u32> = placed
+            .tiles
+            .iter()
+            .map(|t| match t.who {
+                Who::Member(member) => bits(ink(Some(member))),
+                Who::Own => bits(ink(shown.own.member)),
+            })
+            .collect();
+        drawn.sort_unstable();
+        wanted.sort_unstable();
+        assert_eq!(drawn, wanted, "each face in the ink of its colour");
     }
 
     /// `MURMURE-814`: the fill grid fills the region past its margins, the cells of one size,

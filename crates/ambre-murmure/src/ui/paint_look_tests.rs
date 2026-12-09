@@ -149,8 +149,9 @@ fn a_short_list_paints_from_the_top_of_the_viewport() {
     assert_eq!(painted.latest_shown, OnScreen::Shown);
 }
 
-/// `MURMURE-748`: a row that opens a group draws the author's initials in
-/// white, on the author's peer colour. A row that joins it draws none.
+/// `MURMURE-748`: a row that opens a group draws the author's initials on
+/// the author's peer colour, in the ink that reads on it (`PROFILE-010`). A
+/// row that joins it draws none.
 #[test]
 fn a_header_draws_the_initials_of_its_author_on_the_peer_colour() {
     let author = Id::<User>::mint();
@@ -160,8 +161,9 @@ fn a_header_draws_the_initials_of_its_author_on_the_peer_colour() {
     ]);
     let (surface, _) = paint_shown(plain(&list, None), 600.0);
     assert_eq!(filled(&surface, peer_color(&author)), 1, "one avatar");
-    let white = Color::from_rgba8(255, 255, 255, 255);
-    let initials: usize = runs(&surface, white).iter().map(|r| r.1).sum();
+    let [r, g, b] = ambre_draw::peer_rgb(&author).initials_ink().channels();
+    let ink = Color::from_rgba8(r, g, b, 255);
+    let initials: usize = runs(&surface, ink).iter().map(|r| r.1).sum();
     assert_eq!(initials, 2, "AL");
     let Some(words) = list
         .rows()

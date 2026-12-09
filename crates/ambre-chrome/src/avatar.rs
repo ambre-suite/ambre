@@ -47,6 +47,7 @@ pub fn Avatar(
             aria-hidden="true"
             title=move || name.get().into_string()
             style:background=move || color.get().to_string()
+            style:color=move || color.get().initials_ink().to_string()
         >
             {move || name.with(|name| avatar_initials(name.as_str()))}
         </span>

@@ -19,6 +19,7 @@ to this document alone.
 |---|---|---|---|---|---|---|
 | `PROFILE-001` | `INV` | A user MUST have one avatar, the same in every application and every space. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `PROFILE-002` | `OBS` | A user with no picture MUST show as their initials on their identity colour, which the hash of their identity picks among the nine avatar colours of the chrome mockups. | this spec section 3; `PRESENCE-006` | `ambre_draw::peer::tests::a_user_takes_one_of_the_mockup_avatar_colours` -- each colour is one of the nine, and the hash reaches each; `ambre_chrome::avatar::tests::initials_come_from_the_first_two_words_or_letters` -- two words, one word and a blank name; `ambre_draw::peer::tests::the_dom_colour_is_the_canvas_colour` -- the avatar takes the cursor colour; `ambre_app::shell::murmure_regions::the_member_list_shows_each_member_by_name_initials_and_presence` -- browser tier, the computed background of a member's avatar is their identity colour | none | verified |
+| `PROFILE-010` | `OBS` | The initials of an avatar MUST read at a contrast of 4.5 to 1 or more on its colour: white on a dark colour, black on a light one. | this spec section 3; `PROFILE-002` | `ambre_draw::peer::tests::the_initials_of_each_avatar_colour_read_at_four_and_a_half_to_one` -- the WCAG ratio of each of the nine colours with its ink; `ambre_murmure::ui::call_videos::tests::a_tile_without_video_shows_its_initials_on_a_round_face` -- a call face writes in its ink; `ambre_murmure::ui::paint::look_tests::a_header_draws_the_initials_of_its_author_on_the_peer_colour` -- the face of a message header; `ambre_app::shell::app_root::tests::the_desktop_header_takes_the_measures_of_the_mockup` -- wasm tier, the avatar of the header | none | verified |
 
 ### 1.2 Set a picture
 
@@ -45,7 +46,7 @@ to this document alone.
 * **Budget.** the avatar row of `ambre-spec-budgets.md section 6`, for each picture a view draws.
 * **Boundary.** the relay holds the picture in the clear, an accepted leak `ZK-018` names. Only the
   users who share a document with the owner read it (`PROFILE-009`).
-* **Verification.** 1 `verified`, 8 `unimplemented`. The initials are built, the picture is not.
+* **Verification.** 2 `verified`, 8 `unimplemented`. The initials are built, the picture is not.
 
 ---
 

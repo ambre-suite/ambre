@@ -114,6 +114,26 @@ mod tests {
         assert_eq!(IDENTITY_COLOURS.first(), Some(&OWN_GOLD));
     }
 
+    /// The initials of each avatar colour read at 4.5 to 1 or more, white
+    /// on the dark fills and black on the light ones (`PROFILE-010`).
+    #[test]
+    fn the_initials_of_each_avatar_colour_read_at_four_and_a_half_to_one() {
+        for colour in IDENTITY_COLOURS {
+            let ink = colour.initials_ink();
+            assert!(
+                colour.contrast(ink) >= 4.5,
+                "{colour:?} with {ink:?} reads at {}",
+                colour.contrast(ink)
+            );
+        }
+        assert_eq!(OWN_GOLD.initials_ink(), Rgb::BLACK, "the gold is light");
+        assert_eq!(
+            Rgb::from_channels(0x5b, 0x64, 0x72).initials_ink(),
+            Rgb::WHITE,
+            "the slate is dark"
+        );
+    }
+
     #[test]
     fn opaque() {
         // Presence colours are always fully opaque; alpha is applied by the

@@ -521,6 +521,7 @@ fn ShellHeader(
                             class="ambre-avatar"
                             title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())
                             style:background=move || me.get().map(|user| ambre_draw::peer_rgb(&user).to_string())
+                            style:color=move || me.get().map(|user| ambre_draw::peer_rgb(&user).initials_ink().to_string())
                         >
                             {move || ambre_chrome::avatar_initials(username.get().as_ref().map_or("", ambre_core::Validated::as_str))}
                         </span>
@@ -804,7 +805,7 @@ fn HeaderPeers(
                 .iter()
                 .map(|(user, name)| {
                     view! {
-                        <span class="ambre-avatar" aria-hidden="true" style:background=ambre_draw::peer_rgb(user).to_string()>
+                        <span class="ambre-avatar" aria-hidden="true" style:background=ambre_draw::peer_rgb(user).to_string() style:color=ambre_draw::peer_rgb(user).initials_ink().to_string()>
                             {ambre_chrome::avatar_initials(name)}
                         </span>
                     }
@@ -3465,7 +3466,20 @@ mod tests {
         assert_eq!(h.height(".ambre-primary-button"), 32.0);
         let own = ".ambre-account-menu .ambre-avatar";
         assert_eq!(h.height(own), 28.0);
-        assert_eq!(h.css(own, "color"), "rgb(255, 255, 255)");
+        // The initials take the ink that reads on the identity colour,
+        // white or black (`PROFILE-010`).
+        let channels: Vec<u8> = h
+            .css(own, "background-color")
+            .trim_start_matches("rgb(")
+            .trim_end_matches(')')
+            .split(", ")
+            .filter_map(|c| c.parse().ok())
+            .collect();
+        let [r, g, b] = <[u8; 3]>::try_from(channels).expect("an opaque colour");
+        let [ir, ig, ib] = ambre_core::Rgb::from_channels(r, g, b)
+            .initials_ink()
+            .channels();
+        assert_eq!(h.css(own, "color"), format!("rgb({ir}, {ig}, {ib})"));
         assert_eq!(h.css(own, "font-weight"), "700");
         // The collaborators, before Share, the user left out.
         let end = h.el(".ambre-header-end");

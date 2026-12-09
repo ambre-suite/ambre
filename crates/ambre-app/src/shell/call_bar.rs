@@ -1088,7 +1088,7 @@ pub(super) fn CallFloat(
                 let name = relay.member_name(member);
                 let initials = ambre_murmure::ui::call_videos::initials(name.as_ref());
                 let voice = crate::call_stage::voice_of(member);
-                (initials, ambre_draw::peer_rgb(&member).to_string(), voice)
+                (initials, ambre_draw::peer_rgb(&member), voice)
             })
             .collect::<Vec<_>>()
     });
@@ -1272,7 +1272,8 @@ pub(super) fn CallFloat(
                                 <span
                                     class="ambre-avatar murmure-float-face"
                                     aria-hidden="true"
-                                    style:background=colour
+                                    style:background=colour.to_string()
+                                    style:color=colour.initials_ink().to_string()
                                     data-voice=(voice == Voice::Speaks).then_some("speaks")
                                 >
                                     {initials}

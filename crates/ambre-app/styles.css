@@ -558,8 +558,9 @@ body {
     }
 }
 
-/* A person in the header: 28 px, white initials on their colour, ringed by
-   the ground (`CHROME-267`). */
+/* A person in the header: 28 px, initials on their colour, ringed by the
+   ground (`CHROME-267`). The page sets the ink that reads on that colour;
+   the accent of a signed-out avatar keeps the ink below (`PROFILE-010`). */
 .ambre-avatar {
     box-sizing: border-box;
     width: var(--control);

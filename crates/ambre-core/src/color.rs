@@ -87,6 +87,45 @@ impl Rgb {
     pub const fn to_rgba(self, alpha: Alpha) -> Rgba {
         Rgba((self.0 << 8) | alpha.0 as u32)
     }
+
+    /// The white of initials on a dark fill.
+    pub const WHITE: Self = Self(0x00ff_ffff);
+
+    /// The black of initials on a light fill.
+    pub const BLACK: Self = Self(0);
+
+    /// The ink of initials drawn on this fill: white or black, the one that
+    /// contrasts more (`PROFILE-010`). Every avatar colour of the mockups
+    /// then reads at 4.5 to 1 or more.
+    #[must_use]
+    pub fn initials_ink(self) -> Self {
+        if self.contrast(Self::WHITE) >= self.contrast(Self::BLACK) {
+            Self::WHITE
+        } else {
+            Self::BLACK
+        }
+    }
+
+    /// The WCAG 2 contrast ratio of two colours, from 1 to 21.
+    #[must_use]
+    pub fn contrast(self, other: Self) -> f64 {
+        let (a, b) = (self.luminance(), other.luminance());
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+
+    /// The relative luminance of this colour (WCAG 2).
+    fn luminance(self) -> f64 {
+        let linear = |c: u8| {
+            let v = f64::from(c) / 255.0;
+            if v <= 0.040_45 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let [r, g, b] = self.channels();
+        0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
 }
 
 /// The alpha channel of a packed colour, as a byte: 0 shows nothing, 255

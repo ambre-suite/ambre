@@ -468,13 +468,14 @@ fn draw_face<S: DrawSurface>(
         + (Px::<View>::new(rect.width() as f32) - wide) / 2.0;
     let top = painter_px(Px::<Surface>::new(rect.y0))
         + (Px::<View>::new(rect.height() as f32) - tall) / 2.0;
-    let white = Color::from_rgba8(255, 255, 255, 255);
+    // The ink that reads on the face colour (`PROFILE-010`).
+    let [r, g, b] = ambre_draw::peer_rgb(&face.who).initials_ink().channels();
     draw(
         surface,
         layout,
         &face.initials,
         ambre_core::Point::new(left, top),
-        white,
+        Color::from_rgba8(r, g, b, 255),
     );
 }
 
