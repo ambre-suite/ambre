@@ -238,7 +238,8 @@ A kept session unlocks a reload with no passphrase (`ambre-spec-session.md`). Th
 ends after the first frame, so the hint serves it too.
 
 The hint mirrors two settings of the account, and holds no choice of its own. It names no document
-and no user. A sign-out deletes it (`SETTINGS-039`).
+and no user. A sign-out deletes it (`SETTINGS-039`). The panel shows only once a document opens,
+which is after the unlock, so no panel setting enters the hint.
 
 **A language before the session.** The panels before the home offer a language picker
 (`ambre-spec-launcher.md`, `CHROME-570`). A pick writes the boot hint, which outlives the round trip
@@ -247,9 +248,8 @@ holds, the client sends the recorded language as one change, and forgets the rec
 The Logic thread holds that change until the settings document opens (`SETTINGS-058`).
 
 A hint the client wrote back from the settings carries no record, so it never becomes a change
-(`SETTINGS-065`). The two writes of the hint look the same, and the record alone tells them apart. A sign-out forgets the
-record, as it drops the held changes (`SETTINGS-061`). The panel shows only once
-a document opens, which is after the unlock, so no panel setting enters the hint.
+(`SETTINGS-065`). The two writes of the hint look the same, and the record alone tells them
+apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-061`).
 
 **The catalogue.**
 
