@@ -402,7 +402,10 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     if !any_locked {
         ids.extend([Some(BRING_FRONT), Some(SEND_BACK)]);
     }
-    if multi {
+    // Group shows over any selection but a lone group, as the mockup draws
+    // it. The entry builder disables it for one element, which forms no group
+    // (`TOILE-UI-441`).
+    if multi || !group {
         ids.push(Some(GROUP));
     }
     if group {
@@ -495,6 +498,9 @@ pub fn resolve_menu_command(
             ids: ids(),
             delta: duplicate_delta(),
         }],
+        // One element forms no group: the entry is disabled, and its chord
+        // sends nothing (`TOILE-UI-441`).
+        GROUP if selection.len() < 2 => Vec::new(),
         GROUP => vec![ToileCommand::GroupElements { ids: ids() }],
         // One ungroup over every selected group node, so one undo item
         // (`TOILE-094`). A non-group id is skipped here, not left for Logic to
@@ -769,8 +775,9 @@ mod tests {
 
     /// `CHROME-216`: over a lone unlocked element, the menu lists the rows of
     /// the mockup in its groups. The clipboard comes first, then duplicate and
-    /// delete, then the order and the lock. Group joins two elements or more,
-    /// so a lone shape shows none. No reaction and no single step shows.
+    /// delete, then the order, the group and the lock. Group joins two
+    /// elements or more, so the entry builder disables it for a lone shape
+    /// (`TOILE-UI-441`). No reaction and no single step shows.
     #[test]
     fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
         let dv = viewport(vec![elem(
@@ -792,8 +799,14 @@ mod tests {
                 None,
                 Some(BRING_FRONT),
                 Some(SEND_BACK),
+                Some(GROUP),
                 Some(LOCK),
             ]
+        );
+        assert!(
+            resolve_menu_command(GROUP, &[eid("a")], None, &els(&dv), &dv)
+                .is_some_and(|commands| commands.is_empty()),
+            "one element forms no group, and the entry sends nothing"
         );
         let dv = viewport(vec![
             elem(
@@ -814,7 +827,7 @@ mod tests {
         assert_eq!(
             ids.get(7..11),
             Some(&[Some(BRING_FRONT), Some(SEND_BACK), Some(GROUP), Some(LOCK)][..]),
-            "a pair adds group between the order and the lock"
+            "a pair keeps group between the order and the lock"
         );
     }
 

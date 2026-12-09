@@ -495,6 +495,18 @@ impl ToileState {
         self.emit_with_update(Vec::new())
     }
 
+    /// Write the defaults of a new board: the grid unit of the mockup
+    /// (`TOILE-UI-440`). The write is the board's opening, so an undo never
+    /// retracts it (`CommitOrigin::Load`). It is an ordinary edit, never the
+    /// scaffold, so no schema version moves.
+    pub(super) fn seed_new_document(&mut self) -> ToileOutcome {
+        let _ = board(&self.doc).insert(BoardKey::GridSize, super::NEW_GRID_UNIT);
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());
+        self.doc.commit();
+        self.emit_with_update(Vec::new())
+    }
+
     /// Whether the board asks its gestures to land on the grid. A register
     /// a peer wrote as anything but a `bool` reads as free (`TOILE-UI-025`).
     pub(super) fn grid_snap(&self) -> crate::message::GridSnap {

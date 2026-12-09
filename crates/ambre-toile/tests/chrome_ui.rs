@@ -915,10 +915,21 @@ fn context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup() {
             "Delete",
             "Bring to front",
             "Send to back",
+            "Group",
             "Lock"
         ]
     );
     let items = root.query_selector_all(".ambre-ctx-item").unwrap();
+    // `TOILE-UI-441`: one element forms no group, so its row is disabled.
+    let group = (0..items.length())
+        .filter_map(|i| items.item(i))
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .find(|el| el.text_content().unwrap_or_default().contains("Group"))
+        .expect("a Group row");
+    assert_eq!(
+        group.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
     for i in 0..items.length() {
         let item: web_sys::Element = items.item(i).unwrap().dyn_into().unwrap();
         assert!(
@@ -946,6 +957,7 @@ fn context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup() {
         menu::DELETE,
         menu::BRING_FRONT,
         menu::SEND_BACK,
+        menu::GROUP,
         menu::LOCK,
     ]
     .into_iter()
@@ -1356,7 +1368,8 @@ async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
 }
 
 /// `CHROME-294`: the note of the board bar opens the note swatches. A pick
-/// arms the note in that colour, presses the note and tints its strip.
+/// arms the note in that colour and presses the note, whose button keeps the
+/// glyph of the mockup and no strip.
 #[wasm_bindgen_test]
 async fn the_note_of_the_board_bar_opens_its_swatches() {
     use ambre_toile::ui::palette::STICKY_SWATCHES;
@@ -1386,25 +1399,15 @@ async fn the_note_of_the_board_bar_opens_its_swatches() {
         .unwrap()
         .unwrap();
     assert_eq!(note.get_attribute("aria-pressed").as_deref(), Some("true"));
-    let strip = note
-        .query_selector(".swatch-strip")
+    // The button draws the glyph of the mockup, a card with a folded corner,
+    // and no colour strip under it.
+    assert!(note.query_selector(".swatch-strip").unwrap().is_none());
+    let glyph = note
+        .query_selector("svg")
         .unwrap()
-        .unwrap()
-        .get_attribute("style")
-        .unwrap_or_default();
-    assert!(
-        strip.contains(&{
-            // The browser reads the colour back in its `rgb()` form.
-            let bits = pick.rgb().bits();
-            format!(
-                "rgb({}, {}, {})",
-                bits >> 16 & 0xff,
-                bits >> 8 & 0xff,
-                bits & 0xff
-            )
-        }),
-        "{strip}"
-    );
+        .expect("the glyph")
+        .inner_html();
+    assert!(glyph.contains("h9l7-7"), "the folded corner: {glyph}");
     root.remove();
 }
 

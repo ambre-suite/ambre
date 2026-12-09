@@ -1992,10 +1992,12 @@ fn a_finger_pans_only_the_empty_board() {
 
     let (x0, y0) = rig.screen(A.x0, A.y0);
     let (x1, y1) = rig.screen(A.x1, A.y1);
-    let knob = crate::ui::tool::rotate_handle_point(Rect::new(x0, y0, x1, y1));
-    let _ = rig
-        .view
-        .touch_down(pointer(knob.x, knob.y), Instant::<PageLoad>::new(200.0));
+    // A corner square, a handle a note offers.
+    let corner = Rect::new(x0, y0, x1, y1);
+    let _ = rig.view.touch_down(
+        pointer(corner.x1, corner.y1),
+        Instant::<PageLoad>::new(200.0),
+    );
     assert_eq!(
         rig.view.finger,
         Some(FingerRole::ActsAsMouse),

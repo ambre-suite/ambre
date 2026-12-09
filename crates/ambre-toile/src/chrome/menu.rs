@@ -47,6 +47,8 @@ pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
             Some(id) if empty && (id == menu::CUT || id == menu::COPY) => {
                 entry(id).map(MenuEntry::disabled)
             }
+            // One element forms no group (`TOILE-UI-441`).
+            Some(id) if id == menu::GROUP && !scope.multi() => entry(id).map(MenuEntry::disabled),
             Some(id) => entry(id),
             None => Some(MenuEntry::separator()),
         })

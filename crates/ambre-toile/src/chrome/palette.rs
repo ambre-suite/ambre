@@ -49,13 +49,8 @@ use super::icons;
 /// tool.
 fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
-    // The picked colour tints the button's strip so the palette shows what the
-    // next note will be. Seeded from the current tool colour when Sticky is
-    // armed, else the default (the first swatch).
-    let strip_color = move || match active.get() {
-        Tool::Sticky(c) => c,
-        _ => STICKY_SWATCHES.first().copied().unwrap_or_default(),
-    };
+    // The button draws the glyph of the mockup alone, with no colour strip
+    // under it: the swatches show the colour the next note takes (`CHROME-294`).
     let is_active = move || matches!(active.get(), Tool::Sticky(_));
     // The words of the button are the ones the command describes (`CHROME-186`).
     let tip =
@@ -83,7 +78,7 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
         <span class="ambre-color" node_ref=root_ref>
             {tip.map(|tip| view! {
                 <ambre_chrome::IconButton
-                    icon=icondata::LuStickyNote
+                    icon=icons::NOTE
                     label=tip.title().as_str().to_owned()
                     chord=tip.chord()
                     description=tip.description().cloned()
@@ -93,12 +88,7 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
                     size=ambre_chrome::ControlSize::Large
                     look=ambre_chrome::IconLook::Ghost
                     on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
-                >
-                    <span
-                        class="swatch-strip"
-                        style:background-color=move || format!("#{:06x}", strip_color().rgb().bits())
-                    ></span>
-                </ambre_chrome::IconButton>
+                />
             })}
             <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
                 <div class="ambre-color-popover">

@@ -285,6 +285,10 @@ pub const STICKY_DEFAULT_FILL: Rgba = Rgba::from_bits(0xFEF0_8AFF);
 /// shape spec-anchored and easy to revisit.
 pub const STICKY_CORNER: Px<StoredBoard> = Px::<StoredBoard>::ZERO;
 
+/// Corner radius (world units) a rectangle is born with, as the mockup draws
+/// it (`TOILE-UI-439`). Only the birth seeds it: a stored style keeps its own.
+pub const SHAPE_CORNER: Px<StoredBoard> = Px::<StoredBoard>::new(10.0);
+
 /// The size of a text body: automatic, or a positive size the style names.
 ///
 /// Automatic sizes a note's body from its card (`toile-styles`). A free text
@@ -383,7 +387,8 @@ ambre_core::define_layout_version! {
 
 impl ElementStyle {
     /// The style seeded at element birth (`toile-styles`, "Per-kind
-    /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky`. A
+    /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky` and
+    /// the rectangle, which is born with [`SHAPE_CORNER`]. A
     /// sticky gets the sticky yellow, no border, `corner = 0` (a plain card) and
     /// an automatic font size. A fresh, still-empty note is therefore
     /// visible at once, and its text tracks the card size. The Sticky tool
@@ -399,6 +404,10 @@ impl ElementStyle {
                     size: FontSizeChoice::AUTO,
                     ..FontSpec::default()
                 },
+                ..Self::default()
+            },
+            ElementKind::Shape(ShapeKind::Rect) => Self {
+                corner: SHAPE_CORNER,
                 ..Self::default()
             },
             _ => Self::default(),
@@ -2159,6 +2168,10 @@ pub enum ToileCommand {
     SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
+    /// Write the defaults of a new board: the grid unit of the mockup
+    /// (`TOILE-UI-440`). The launcher's create path alone sends it, and an
+    /// undo never retracts it.
+    SeedNewDocument,
     /// Write one setting of the board, a register of `board` (`TOILE-UI-025`).
     /// An edit, so one undo item, and a viewer's is dropped.
     EditBoard(BoardEdit),
@@ -2490,6 +2503,7 @@ impl fmt::Debug for ToileCommand {
                 .finish(),
             Self::SetSlideOrder { order } => fields!("SetSlideOrder", order),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::EditBoard(edit) => tuple!("EditBoard", edit),
             Self::NextSlide => f.write_str("NextSlide"),
             Self::PrevSlide => f.write_str("PrevSlide"),
@@ -2613,6 +2627,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::RemoveFromFrames { .. }
             | Self::RenameFrame { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedNewDocument
             | Self::EditBoard(..)
             | Self::SetSlideOrder { .. }
             | Self::NextSlide
@@ -3307,6 +3322,21 @@ impl fmt::Debug for DisplayConnector {
 mod tests {
     use super::*;
     use ambre_core::{Authored, Instant, Payload};
+
+    /// A rectangle is born with the corner of the mockup, while a note, an
+    /// ellipse and a decoded fallback keep square corners (`TOILE-UI-439`).
+    #[test]
+    fn a_rectangle_is_born_with_rounded_corners() {
+        let corner = |kind| ElementStyle::for_kind(kind).corner;
+        assert_eq!(corner(ElementKind::Shape(ShapeKind::Rect)), SHAPE_CORNER);
+        assert_eq!(SHAPE_CORNER, Px::<StoredBoard>::new(10.0));
+        assert_eq!(corner(ElementKind::Sticky), Px::<StoredBoard>::ZERO);
+        assert_eq!(
+            corner(ElementKind::Shape(ShapeKind::Ellipse)),
+            Px::<StoredBoard>::ZERO
+        );
+        assert_eq!(ElementStyle::default().corner, Px::<StoredBoard>::ZERO);
+    }
 
     /// A minted id spells its peer and its counter in fixed-width hex, as the
     /// board stores it. An id written before the counter was typed reads the

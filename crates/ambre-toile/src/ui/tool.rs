@@ -1271,7 +1271,8 @@ fn edge_handle_at(screen_b: Rect, screen: Point) -> Option<Handle> {
 /// The handle a de-rotated screen point targets on the single selection `id`.
 /// A group offers its rotate handle alone: its box is the union of its members,
 /// so there is nothing to stretch (`TOILE-UI-392`, `TOILE-155`). A press on its
-/// edge falls through to the board hit test instead.
+/// edge falls through to the board hit test instead. A shape offers no rotate
+/// handle: the angle field of the context panel turns it (`TOILE-UI-442`).
 fn selection_handle_at(
     id: &Id<Element>,
     display: &DisplayViewport,
@@ -1279,7 +1280,11 @@ fn selection_handle_at(
     pick: Point,
 ) -> Option<Handle> {
     let h = edge_handle_at(screen_b, pick)?;
-    (h == Handle::Rotate || !is_group(id, display)).then_some(h)
+    let group = is_group(id, display);
+    match h {
+        Handle::Rotate => group.then_some(h),
+        _ => (!group).then_some(h),
+    }
 }
 
 /// Resize `base` by dragging `handle` to world point `to`; the opposite edge(s)
@@ -1981,7 +1986,12 @@ mod tests {
         let ov = tool.gesture_overrides(&disp);
         assert_eq!(ov[0].1, Rect::new(20.0, 10.0, 120.0, 110.0));
 
-        // Rotate: bounds hold, rotation follows the pointer angle about the center.
+        // Rotate, on a group, the one selection with a rotate handle: bounds
+        // hold, rotation follows the pointer angle about the center.
+        let disp = viewport(vec![
+            member_elem("m", bounds, "a"),
+            group_node("a", bounds, None),
+        ]);
         let mut tool = SelectTool::new();
         let rot_screen = to_screen(&cam, Point::new(50.0, 0.0)); // top-center world
         let rot_screen = Point::new(rot_screen.x, rot_screen.y - f64::from(ROTATE_OFFSET.get()));
@@ -2077,12 +2087,14 @@ mod tests {
         m.pointer_down(Point::new(100.0, 100.0), se, &sel, &disp, &cam, None);
         assert_eq!(m.gesture_cursor(), Some(GestureCursor::Handle(Handle::Se)));
 
-        // Rotate -> the rotate handle.
+        // A shape offers no rotate handle: a press where a knob would sit
+        // starts no rotation (`TOILE-UI-442`).
         let mut m = ToolMachine::new();
         let rot = to_screen(&cam, Point::new(50.0, 0.0));
         let rot = Point::new(rot.x, rot.y - f64::from(ROTATE_OFFSET.get()));
+        assert_eq!(m.hover_handle(&sel, &disp, &cam, rot), None);
         m.pointer_down(Point::new(50.0, 0.0), rot, &sel, &disp, &cam, None);
-        assert_eq!(
+        assert_ne!(
             m.gesture_cursor(),
             Some(GestureCursor::Handle(Handle::Rotate))
         );
@@ -2700,11 +2712,15 @@ mod tests {
         ));
     }
 
-    /// `TOILE-UI-252`, the rotate handle: the same press, the same silence.
+    /// `TOILE-UI-252`, the rotate handle of a group: the same press, the same
+    /// silence.
     #[test]
     fn press_on_the_rotate_handle_without_movement_emits_no_command() {
         let bounds = Rect::new(-50.0, -50.0, 50.0, 50.0);
-        let disp = viewport(vec![rect_elem("a", bounds)]);
+        let disp = viewport(vec![
+            member_elem("m", bounds, "a"),
+            group_node("a", bounds, None),
+        ]);
         let cam = cam();
         let mut tool = SelectTool::new();
         let sel = vec![Id::<Element>::from_text("a".into())];
@@ -2720,10 +2736,14 @@ mod tests {
         ));
     }
 
+    /// A group turns by its rotate handle, the one handle left on the board.
     #[test]
     fn drag_rotate_handle_emits_rotate() {
         let bounds = Rect::new(-50.0, -50.0, 50.0, 50.0);
-        let disp = viewport(vec![rect_elem("a", bounds)]);
+        let disp = viewport(vec![
+            member_elem("m", bounds, "a"),
+            group_node("a", bounds, None),
+        ]);
         let cam = cam();
         let mut tool = SelectTool::new();
         let sel = vec![Id::<Element>::from_text("a".into())];

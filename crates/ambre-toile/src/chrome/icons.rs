@@ -62,7 +62,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "arrow-top-right" => icondata::LuArrowUpRight,
         "pencil-outline" => icondata::LuPenLine,
         "image-outline" => icondata::LuImage,
-        "note-outline" => icondata::LuStickyNote,
+        "note-outline" => NOTE,
         "format-text" => icondata::LuType,
         "comment-outline" => icondata::LuMessageSquare,
         "cursor-pointer" => icondata::LuMousePointer,
@@ -83,6 +83,13 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
 // The glyphs of the mockup that Lucide does not carry, copied from the paths
 // of `research/mockups/shared-chrome.html`. A path the mockup fills stays
 // filled.
+
+ambre_chrome::stroke_glyph!(
+    /// The note tool: `sticky` of the mockup, a card whose lower right corner
+    /// folds over (`CHROME-294`).
+    pub(crate) NOTE,
+    r#"<path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2z" /><path d="M14 21v-5a2 2 0 0 1 2-2h5" />"#
+);
 
 ambre_chrome::stroke_glyph!(
     /// Bring forward: `fwd` of the mockup.

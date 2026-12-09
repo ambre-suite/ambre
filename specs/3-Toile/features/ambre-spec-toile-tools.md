@@ -182,9 +182,10 @@ tools take B, M and L (`CHROME-292`).
 
 **The cursor.** A note-shaped cursor arms the sticky tool, a crosshair the other creation tools, a
 grab hand the Hand tool, an arrow Select. Over a single selection it also follows the hovered handle.
-It shows the double arrow of the axis that side resizes along, tilted to the element's angle, and a
-rotation cursor on the rotate handle. An upright element takes the native keyword, a rotated one a drawn
-cursor at the exact angle, because a native resize cursor cannot rotate (`TOILE-UI-039`).
+It shows the double arrow of the axis that side resizes along, tilted to the element's angle. The
+rotate handle of a group shows a rotation cursor. An upright element takes the native keyword, a
+rotated one a drawn cursor at the exact angle, because a native resize cursor cannot rotate
+(`TOILE-UI-039`).
 
 **The keyboard, on the canvas.**
 

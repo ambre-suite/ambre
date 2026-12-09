@@ -468,15 +468,18 @@ impl DocState {
         }
     }
 
-    /// The command that writes the text defaults of a new document, for the
-    /// application that has them. Only Prose sets a body face of its own
-    /// (the Prose page rendering spec).
+    /// The command that writes the defaults of a new document, for the
+    /// application that has them. Prose sets a body face of its own (the
+    /// Prose page rendering spec), and Toile a grid unit (the Toile viewport spec).
     fn new_document_command(&self) -> Option<AppCommand> {
         match self {
             DocState::Prose(_) => Some(AppCommand::Prose(
                 ambre_prose::ProseCommand::SeedNewDocument,
             )),
-            DocState::Trame(_) | DocState::Toile(_) => None,
+            DocState::Toile(_) => Some(AppCommand::Toile(
+                ambre_toile::ToileCommand::SeedNewDocument,
+            )),
+            DocState::Trame(_) => None,
         }
     }
 

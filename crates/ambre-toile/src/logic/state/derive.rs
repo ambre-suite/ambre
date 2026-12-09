@@ -464,6 +464,22 @@ mod tests {
         assert_eq!(st.derive_viewport().viewport, here.viewport);
     }
 
+    /// `TOILE-UI-440`: a new board takes the grid unit of the mockup, the
+    /// scaffold keeps its own, and an undo does not retract the seed.
+    #[test]
+    fn a_new_board_takes_the_grid_unit_of_the_mockup() {
+        let mut st = ToileState::new();
+        assert_eq!(st.derive_viewport().grid_unit.get(), 32.0, "the scaffold");
+        let _ = st.handle_command(ToileCommand::SeedNewDocument);
+        assert_eq!(st.derive_viewport().grid_unit.get(), 20.0, "the seed");
+        let _ = st.handle_command(ToileCommand::Undo);
+        assert_eq!(
+            st.derive_viewport().grid_unit.get(),
+            20.0,
+            "no undo takes it back"
+        );
+    }
+
     /// `TOILE-UI-279`: each frame carries the grid unit the board's register
     /// holds, the one the scaffold wrote and then the one a peer wrote over it.
     #[test]
