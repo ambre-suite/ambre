@@ -1467,6 +1467,24 @@ mod tests {
         assert_eq!(plain.paragraph_style_of(&only).space_after, None);
     }
 
+    /// `PROSE-UI-353`: a file that replaces the empty paragraph of a new
+    /// document takes its space after, and never the first-line indent the
+    /// seed wrote. A paragraph that names no indent lands with none.
+    #[test]
+    fn a_file_in_a_new_document_takes_no_seeded_first_line_indent() {
+        let mut state = document();
+        state.handle_command(ProseCommand::SeedNewDocument);
+        let blank = state.root_blocks()[0];
+        assert!(state.paragraph_style_of(&blank).indent_first.is_some());
+        import(&mut state, "One.\n\nTwo.\n");
+        let nine = Some(ambre_core::PrintLength::<ambre_core::Pt>::new(9.0));
+        for paragraph in &state.root_blocks() {
+            let style = state.paragraph_style_of(paragraph);
+            assert_eq!(style.indent_first, None, "the file names no indent");
+            assert_eq!(style.space_after, nine, "the space still carries");
+        }
+    }
+
     /// `PROSE-IO-027`, `PROSE-IO-002`, `PROSE-IO-050`: a file lands as the
     /// blocks it holds, nested as it nests, and a new document's empty
     /// paragraph gives way to it.

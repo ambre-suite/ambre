@@ -47,7 +47,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-296` | `OBS` | At a zoom of 100 %, a page MUST be drawn at its printed size at 96 DPI. | `PROSE-UI-024`; `chrome-audit-2026-12-01.md section 4` | `ambre_prose::layout::geometry::tests::an_a4_page_is_its_printed_width_at_96_dpi` -- an A4 page is 794 pixels wide where the mockup draws 500, so 100 % keeps its meaning | none | verified |
 | `PROSE-UI-302` | `OBS` | On the dark theme, the screen MUST draw each sheet in the cream `#fbf8f2` of the chrome mockup, with the ink and the rules of the paper, and a print MUST NOT read that cream. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-255`; `PROSE-UI-289` | `ambre_prose::view::walk::tests::the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it` -- the dark-ground sheet, the light one and the print palette | none | verified |
 | `PROSE-UI-304` | `OBS` | A new document MUST set its four margins at 2.5 centimetres. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-285` | `ambre_prose::logic::selection::tests::a_new_document_takes_the_serif_body_the_spacing_and_the_margins` -- the four margins read 25 mm | none | verified |
-| `PROSE-UI-352` | `OBS` | A new document MUST indent the first line of each body paragraph by 0.5 centimetres. | this spec section 3; `PROSE-UI-285`; `PROSE-038` | `ambre_prose::logic::selection::tests::a_new_document_indents_the_first_line_of_its_body` -- the empty paragraph and the one a split makes read 0.5 cm, and no undo retracts it | none | verified |
+| `PROSE-UI-352` | `OBS` | A document created blank MUST indent the first line of each body paragraph by 0.5 centimetres. | this spec section 3; `PROSE-UI-285`; `PROSE-038` | `ambre_prose::logic::selection::tests::a_new_document_indents_the_first_line_of_its_body` -- the empty paragraph and the one a split makes read 0.5 cm, and no undo retracts it | none | verified |
+| `PROSE-UI-353` | `IO` | A file that replaces the empty paragraph of a new document MUST land each paragraph with the first-line indent the file names, and with none when it names none. | this spec section 3; `PROSE-UI-303`; `PROSE-UI-352` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_no_seeded_first_line_indent` -- the seeded indent stays off each imported paragraph, and the space after still carries | none | verified |
 | `PROSE-UI-306` | `INV` | A client that opens a document it did not create MUST NOT write the defaults of a new document into it. | this spec section 3; this spec section 4; `PROSE-UI-285`; `PROSE-UI-304` | `ambre_logic::dispatch::tests::a_prose_document_this_client_did_not_create_takes_no_seed` -- a document that looks empty and is ready for a writer keeps the scaffold's body; `ambre_logic::dispatch::tests::a_created_prose_document_holds_the_defaults_in_its_first_stored_state` -- the launcher's create path alone seeds, in the first state | none | verified |
 
 ### 1.2 Paint a page
@@ -80,7 +81,7 @@ status values are normative in `ambre-spec-template.md`.
   exceeds the shared UI-thread total, and the register says so.
 * **Boundary.** none: this thread paints view state, where `UI-THREAD-004` bans a network, crypto
   or persistence path. What it draws arrives as an event and leaves as nothing.
-* **Verification.** 38 `verified`, 1 `unimplemented`. Every verified row is a host test in
+* **Verification.** 39 `verified`, 1 `unimplemented`. Every verified row is a host test in
   `crates/ambre-prose`, painting through the recording surface of `ambre-draw`. `PROSE-UI-113` is
   also compiler-held: the run type must be `Send`, `Sync` and `'static`. `PROSE-UI-006` is held in
   `crates/ambre-logic`: the Logic thread shapes, and the view draws what the bus hands it.
@@ -255,7 +256,8 @@ the headings Noto Sans (`PROSE-UI-285`). Each body paragraph takes 12 CSS pixels
 first line indented by 0.5 cm (`PROSE-UI-352`). Each margin takes 2.5 cm (`PROSE-UI-304`).
 
 The write is the opening of the document, so no undo retracts it. A split carries the space and
-the indent to the next paragraph (`PROSE-038`). A file that replaces
+the indent to the next paragraph (`PROSE-038`). A file that replaces the empty paragraph keeps
+the first-line indent it names, and takes none from the seed (`PROSE-UI-353`). A file that replaces
 the empty paragraph takes its paragraph style, so an imported letter keeps the space
 (`PROSE-UI-303`).
 
