@@ -2524,6 +2524,7 @@ ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | ViewportTransform::fit_target_clear_of(pad_frac) | param | f64	math	a scalar multiplier: the padding fraction forwarded to the same 1 + pad_frac scale
 ambre-toile | src/ui/walk.rs | crate::ui::walk | ELLIPSE_FOUR_CUBICS_MAX_R | const | f64	generic	the widest radius four cubics draw within 0.1 of the ellipse, in the space of the rect ellipse_path fills: the board walk and the screen-space draft both call it, so no one length type fits
 ambre-toile | src/ui/walk.rs | crate::ui::walk | KAPPA | const | f64	math	a scalar multiplier: the multiplier a radius takes to place a quarter-circle Bezier control point
+ambre-toile | src/ui/walk.rs | crate::ui::walk | LABEL_MIN_CONTRAST | const | f64	math	a ratio compared with the contrast() ratio: the WCAG 2 AA 4.5 to 1 a label ink keeps on its fill
 ambre-toile | src/ui/walk.rs | crate::ui::walk | LINEAR | static | LazyLock<[f64;256]>	math	a term inside a formula: the sRGB transfer table of the luminance formula, one linear value per 8-bit channel
 ambre-toile | src/ui/walk.rs | crate::ui::walk | contrast() | ret | f64	math	a term inside a formula: the contrast ratio (L1 + 0.05) / (L2 + 0.05) of two luminances
 ambre-toile | src/ui/walk.rs | crate::ui::walk | luminance() | ret | f64	math	a term inside a formula: the relative luminance, a weighted sum of the linear channels
