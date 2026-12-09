@@ -50,6 +50,11 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-352` | `OBS` | A document created blank MUST indent the first line of each body paragraph by 0.5 centimetres. | this spec section 3; `PROSE-UI-285`; `PROSE-038` | `ambre_prose::logic::selection::tests::a_new_document_indents_the_first_line_of_its_body` -- the empty paragraph and the one a split makes read 0.5 cm, and no undo retracts it | none | verified |
 | `PROSE-UI-353` | `IO` | A file that replaces the empty paragraph of a new document MUST land each paragraph with the first-line indent the file names, and with none when it names none. | this spec section 3; `PROSE-UI-303`; `PROSE-UI-352` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_no_seeded_first_line_indent` -- the seeded indent stays off each imported paragraph, and the space after still carries | none | verified |
 | `PROSE-UI-306` | `INV` | A client that opens a document it did not create MUST NOT write the defaults of a new document into it. | this spec section 3; this spec section 4; `PROSE-UI-285`; `PROSE-UI-304` | `ambre_logic::dispatch::tests::a_prose_document_this_client_did_not_create_takes_no_seed` -- a document that looks empty and is ready for a writer keeps the scaffold's body; `ambre_logic::dispatch::tests::a_created_prose_document_holds_the_defaults_in_its_first_stored_state` -- the launcher's create path alone seeds, in the first state | none | verified |
+| `PROSE-UI-354` | `OBS` | A canvas narrower than the page at its printed size, less 16 pixels of ground on each side, MUST show the document as one flow: a sheet as wide as the canvas less 20 pixels of ground on each side, its text 30 pixels inside it, with no page break, no header, no footer, no footnote band and no outlined margin. | this spec section 3; `CHROME-034` | `ambre_prose::view::flow::tests::a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size` -- a canvas of 370 pixels reads a flow 330 wide, its text 270, centred on 20 pixels of ground, its slices touching, one fill a slice, no band and no dashed outline; `ambre_prose::view::paint::tests::the_screen_draws_the_walk_at_any_camera` -- a canvas from 320 pixels wide gets the flow it asks for, and the screen draws its walk | none | verified |
+| `PROSE-UI-355` | `INV` | A flow MUST lay each block directly under the one before it, at the collapse of their two margins, whatever slice it crosses: no block moves to a later slice, and a manual page break takes no room. | this spec section 2 | `ambre_prose::layout::place::properties::a_flow_lays_each_block_under_the_one_before_it` -- any blocks and any slice height: the top of each block, its fragments, the cuts at the slice edges and the slice count | none | verified |
+| `PROSE-UI-358` | `OBS` | A flow MUST keep the fonts, the sizes, the marks, the indents and the spacing of the document, and at a zoom of 100 % MUST draw them at their printed size. | this spec section 3; `PROSE-UI-296` | `ambre_prose::view::flow::tests::a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size` -- at 100 %, the first line of the flow is as tall as on the page, and the paragraph takes more than twice its lines | none | verified |
+| `PROSE-UI-361` | `INV` | A point on a line that the edge of a slice cuts MUST resolve to the same character from either side of that edge. | this spec section 2; `PROSE-UI-114` | `ambre_prose::view::flow::tests::a_line_cut_by_a_slice_edge_resolves_from_either_side` -- one and a half pixels above and below the edge | none | verified |
+| `PROSE-UI-362` | `OBS` | A flow MUST show each footnote after the block that calls it. | this spec section 3; `features/ambre-spec-prose-footnotes.md` | not built | unbuilt -- lands with the `Footnotes in a reflowed page` Story (`ambre-roadmap.md` MVP). A flow reserves no foot, so it shows the call and not the note | unimplemented |
 
 ### 1.2 Paint a page
 
@@ -76,16 +81,27 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-303` | `POST` | A file that replaces the empty paragraph of a document MUST land each top-level paragraph with the paragraph style of that empty paragraph. | `PROSE-UI-285`; `features/ambre-spec-prose-import-export.md` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_the_space_after_each_paragraph` -- each paragraph of a Markdown file lands 9 points after it in a new document, a heading keeps its own, and a plain document lands none | none | verified |
 | `PROSE-UI-305` | `FRAME` | A file that replaces the empty paragraph MUST NOT give a heading the paragraph style of that empty paragraph. | derived; `PROSE-UI-303` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_the_space_after_each_paragraph` -- the heading of the file lands with no space of its own | none | verified |
 
+### 1.5 Fit the view to the canvas
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-356` | `FRAME` | A canvas that holds the page at its printed size, less that ground, MUST show the pages, at every zoom. | this spec section 3; `PROSE-UI-296` | `ambre_prose::view::flow::tests::a_wide_canvas_reads_the_pages_at_any_zoom` -- a canvas of 1 200 pixels at 300 % asks for no flow | none | verified |
+| `PROSE-UI-357` | `FRAME` | A flow MUST NOT write to the document, and MUST NOT change the paged layout: the page count, every page number and a print MUST read the pages, whatever the canvas shows. | this spec section 2; `PROSE-064`; `PROSE-112` | `ambre_prose::view::flow::tests::a_flow_writes_nothing_and_leaves_the_pages_as_they_were` -- the blocks and the page count of the view of the pages, the pages of the word count, a command that is not mutating, the snapshot unchanged; structural -- the print reads the paginator of the pages alone (`crates/ambre-prose/src/logic/print.rs`) | none | verified |
+| `PROSE-UI-359` | `POST` | A canvas whose width changes MUST read a flow laid out again at its new width, and the line at the top of the canvas MUST stay there. | this spec section 3; `PROSE-UI-130` | `ambre_prose::view::flow::tests::a_new_width_lays_the_flow_out_again_and_keeps_the_top_line` -- a phone turned from 370 to 780 pixels asks for a flow 740 wide, and the block at the top of the canvas stays there, at the same share of its height | none | verified |
+| `PROSE-UI-360` | `POST` | A zoom on a flow MUST scale its text and break its lines again at the width the canvas shows at that zoom. | this spec section 3; `PROSE-UI-250` | `ambre_prose::view::flow::tests::a_zoom_in_a_flow_breaks_the_lines_at_the_width_shown` -- 150 % on a canvas of 370 pixels reads a flow 220 wide, still centred on its ground | none | verified |
+| `PROSE-UI-363` | `POST` | While a canvas shows a flow, an edit MUST lay out the flow alone, and the paged layout MUST take that edit before a page number is read from it. | this spec section 2; `PROSE-UI-357`; `PROSE-FEAT-125` | `ambre_prose::view::flow::tests::an_edit_in_a_flow_lays_out_the_pages_only_when_they_are_read` -- a key in a flow shapes nothing on the pages, the recount pause lays them out and keeps the page count, and a reader then gets the pages of the edit | none | verified |
+
 * **Budget.** the display-list build and the whole page paint (`ambre-spec-budgets.md section 2`);
   the run cache and the vertex buffers (`ambre-spec-budgets.md section 6`). The second of those
-  exceeds the shared UI-thread total, and the register says so.
+  exceeds the shared UI-thread total, and the register says so. A flow at a new width costs a full
+  layout, as an open does (`ambre-spec-budgets.md section 1`).
 * **Boundary.** none: this thread paints view state, where `UI-THREAD-004` bans a network, crypto
   or persistence path. What it draws arrives as an event and leaves as nothing.
-* **Verification.** 39 `verified`, 1 `unimplemented`. Every verified row is a host test in
+* **Verification.** 48 `verified`, 2 `unimplemented`. Every verified row is a host test in
   `crates/ambre-prose`, painting through the recording surface of `ambre-draw`. `PROSE-UI-113` is
   also compiler-held: the run type must be `Send`, `Sync` and `'static`. `PROSE-UI-006` is held in
   `crates/ambre-logic`: the Logic thread shapes, and the view draws what the bus hands it.
-  `PROSE-UI-017` waits on the shared repaint contract.
+  `PROSE-UI-017` waits on the shared repaint contract, and `PROSE-UI-362` on the notes of a flow.
 
 ---
 
@@ -194,8 +210,44 @@ Prose does not use the scroll-band mode, because a page column reflows rather th
 view keeps the version it last applied. A layout arriving with an older version is dropped
 (`PROSE-UI-016`), which is what stops a slow recomputation from repainting over a newer one.
 
+**The flow.** A canvas too narrow for the page at its printed size reads a flow (`PROSE-UI-354`).
+The Logic thread keeps a second paginator for it, beside the paginator of the pages. The flow
+paginator measures the same blocks on a box as wide as the canvas shows. It places them down one
+continuous column (`PROSE-UI-355`).
+
+An edit lays out the flow alone. The paged layout keeps the edit pending until a reader of a page
+number, or the pause of a recount, lays it out (`PROSE-UI-363`). A keystroke on a phone thus pays
+one layout.
+
+The paginator of the pages stays the one source of a page number. The table of contents, a cross
+reference, the word count and the print read it alone (`PROSE-UI-357`).
+
+A flow has no page, but the view still asks for its layout by pages (`PROSE-125`). So the flow is
+cut into slices of 560 document pixels, half an A4 page. A block sits on the slice its top falls
+on. A block that crosses the edge of a slice is cut at that edge, inside a line or not. Each
+fragment after the first carries the distance into the run where it starts.
+
+The view draws the slices edge to edge, so the two halves of a cut line meet (`PROSE-UI-361`). No
+keep rule, no widow rule and no manual break applies. Each block sits under the one before it, at
+the collapse of their margins.
+
+```rust
+/// Which layout a paginator keeps.
+pub enum Sheet {
+    /// The pages a print draws, on the box `meta/page` describes.
+    Paged,
+    /// One continuous sheet this wide (`PROSE-UI-354`).
+    Flow(Px<Doc>),
+}
+
+/// `Some` on a flow layout: the width of the printed page it stands in for.
+pub struct Flowed { pub sheet_width: Px<Doc> }
+```
+
 **Code:** `crates/ambre-prose/src/layout/run.rs` holds the shaped run; `view/paint.rs` the painter;
 `view/cache.rs` the run cache; `view/hit.rs` the hit-test; `view/mod.rs` applies a layout.
+`layout/place.rs` places a flow, `layout/reflow.rs` keeps its paginator, and `view/flow.rs` asks
+for it.
 
 ---
 
@@ -261,6 +313,36 @@ the first-line indent it names, and takes none from the seed (`PROSE-UI-353`). A
 the empty paragraph takes its paragraph style, so an imported letter keeps the space
 (`PROSE-UI-303`).
 
+**A narrow canvas reads a flow.** The view compares the printed width of the page with its canvas,
+less the 16 pixels of ground of Fit to window on each side. A canvas that holds the page shows the
+pages, at every zoom (`PROSE-UI-356`). A narrower one asks the Logic thread for a flow, and draws
+nothing until it arrives.
+
+The rule reads the size the view is given and no device class
+(`CHROME-034`). So a Letter page and an A5 page each switch at their own width. With an A4 page, a
+canvas narrower than 826 pixels reads the flow: a phone, a tablet held upright, a narrow window.
+
+The flow follows the phone of the chrome mockup. Its sheet is the paper, 20 pixels of ground from
+each edge of the canvas, its shadow on its two sides. Its text starts 30 pixels inside the sheet
+and 34 pixels below its top. It shows no page break, no header, no footer and no outlined margin
+(`PROSE-UI-354`). The paper continues past the last line to the end of its slice.
+
+The text keeps every style the document sets, and its size in points. At 100 %, an 11-point body is
+the 14.7 CSS pixels it prints at (`PROSE-UI-358`). The document is never touched: the flow is a view
+(`PROSE-UI-357`).
+
+| Trigger | Behaviour |
+|---|---|
+| the caret, a selection, a highlight | drawn on the lines of the flow, by the painter of the pages (`PROSE-UI-117`) |
+| a peer's caret | drawn on the lines of the flow, after the glyphs (`PROSE-UI-118`) |
+| a press or a drag | resolves on the flow, a line cut by a slice edge included (`PROSE-UI-361`) |
+| the zoom chip, a zoom key, `Ctrl` with the wheel | scales the text and breaks the lines again at the width the canvas shows (`PROSE-UI-360`) |
+| Fit to window | changes nothing the reader sees: the flow already fills the canvas |
+| a rotation, a resized window | lays the flow out again at the new width; the line at the top of the canvas stays (`PROSE-UI-359`) |
+| a canvas widened past the page | shows the pages again, the same line at the top |
+| an export to PDF, a print | the pages, as a desktop prints them (`PROSE-UI-357`) |
+| a footnote call | shows its number; the note itself is not shown yet (`PROSE-UI-362`) |
+
 The paper lives beside the painter rather than in the token source,
 because the print runs on the Logic thread, which reaches no drawing crate. The print lays no ink
 for the paper itself: its page is the sheet. The chrome surfaces
@@ -284,6 +366,14 @@ that sit over the canvas are DOM and are not painted here (`UI-THREAD-001`,
 | The ink is black | the warm ink of the mockup, `#29241e` | a print lays black on one plate; a near black lays four, and fringes on a misregistered press. On the cream paper black still reads warm enough, at more than nineteen to one |
 | Only the client that created a document writes its defaults | seeding a document that is ready for a writer and that no one wrote yet | no client can know that no one wrote a synced document. A client that opens offline, while the relay holds edits it has not fetched, sees an empty document and seeds it. Its defaults then merge with the choices of the author and can override them |
 | The creating client marks nothing: the first state carries the defaults | a mark in the session storage of the tab, which the open of a minted id reads to ask for the seed | a script of the origin can forge the mark, and the mark needs one more persistence path that `UI-THREAD-004` bans on the UI thread |
+| A narrow canvas reads a flow | the whole page scaled to the width of the canvas | the body of an A4 page drawn 358 pixels wide is about 6 pixels tall, and no reader reads it without a zoom and a scroll sideways on every line |
+| The flow has a paginator of its own | one paginator whose box follows the canvas | the table of contents, a cross reference, the word count and the print read that paginator. A phone would then number its slices as pages and print them |
+| The flow is laid out on the Logic thread | the UI thread breaking the lines of the runs it holds | it shapes on the render thread, which `PROSE-UI-006` forbids, and the UI thread holds the runs of a window alone |
+| A flow is cut at the edge of a slice, inside a line | slices cut at a line, as pages are | a line that does not fit leaves a gap at the foot of each slice, and an image or a heading that moves leaves a larger one: the reader sees page breaks again |
+| Slices of one height | slices as tall as what they hold | the column would need a table of slice offsets and a search per frame, which `features/ambre-spec-prose-viewport.md section 4` refuses |
+| A flow in slices | the flow as one tall page | every block would sit on the one page, so every run would be held and every block built for a frame (`PROSE-UI-007`, `PROSE-136`) |
+| The canvas weighs the page width | a flow below the phone threshold of the stylesheet | a threshold is written once, in the stylesheet (`CHROME-056`), and a content view reads no device class (`CHROME-034`). A window between 600 and 826 pixels would also show an A4 page it cannot hold |
+| The zoom scales a flow | a flow fixed at 100 % | the zoom stays the reader's tool for small type, as on the pages |
 | A stale layout is dropped, not merged | applying whatever arrives last | it moves the page a reader is looking at backwards. Layouts are whole values, so a late one is not a delta to reconcile, and dropping it costs a frame at worst |
 
 ---

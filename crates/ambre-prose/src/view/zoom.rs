@@ -152,34 +152,6 @@ impl ProseUiState {
         self.clamp_scroll();
         ZoomChange::Moved
     }
-
-    /// Fit the width of a page wider than its canvas, on its first layout
-    /// alone, so a phone shows the whole page (`PROSE-UI-299`). A canvas
-    /// that holds the page keeps its zoom, and a later layout never zooms.
-    pub(crate) fn fit_on_open(&mut self) {
-        if self.open_fit == OpenFit::Done || self.column.page_count.is_zero() {
-            return;
-        }
-        if self.viewport.width <= Px::<View>::ZERO {
-            return;
-        }
-        self.open_fit = OpenFit::Done;
-        let room = self.viewport.width.get() - crate::view::column::FIT_GROUND.get() * 2.0;
-        if self.column.page_width.get() * self.viewport.scale() > room {
-            let _ = self.fit_to_window();
-        }
-    }
-}
-
-/// Whether the first layout still owes its fit to a narrow canvas
-/// (`PROSE-UI-299`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum OpenFit {
-    /// No layout with a page has arrived on a sized canvas yet.
-    #[default]
-    Pending,
-    /// The first layout was weighed against the canvas.
-    Done,
 }
 
 #[cfg(test)]
@@ -381,27 +353,6 @@ mod tests {
         let mut empty = ProseUiState::default();
         empty.resize(Px::<View>::new(1000.0), Px::<View>::new(900.0));
         assert_eq!(empty.fit_to_window(), ZoomChange::Same);
-    }
-
-    /// `PROSE-UI-299`: the first layout of a page wider than its canvas
-    /// fits the width, once. A canvas that holds the page keeps a hundred
-    /// per cent.
-    #[test]
-    fn a_narrow_canvas_fits_the_first_layout_and_no_later_one() {
-        let mut phone = a_view(1, 370.0);
-        phone.fit_on_open();
-        let fitted = phone.viewport.zoom;
-        assert!(fitted < Scale::<Doc, View>::ONE, "{fitted:?}");
-        let _ = phone.zoom_to(Scale::<Doc, View>::ONE);
-        phone.fit_on_open();
-        assert_eq!(
-            phone.viewport.zoom,
-            Scale::<Doc, View>::ONE,
-            "a later layout never zooms"
-        );
-        let mut desktop = a_view(1, 1000.0);
-        desktop.fit_on_open();
-        assert_eq!(desktop.viewport.zoom, Scale::<Doc, View>::ONE);
     }
 
     /// `PROSE-UI-297`: hidden page breaks close the gutter, so the sheets

@@ -45,6 +45,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "content-paste" => icondata::LuClipboard,
         "format-bold" => icondata::LuBold,
         "format-italic" => icondata::LuItalic,
+        "format-grouping" => GROUPING,
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
         "search" => icondata::LuSearch,
@@ -102,6 +103,13 @@ border_glyph!(BORDER_RIGHT, r#"<path d="M20 4v16" />"#);
 ambre_chrome::stroke_glyph!(
     pub(crate) BORDER_NONE,
     r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke-width="1.3" stroke-dasharray="1.2 2.4" />"#
+);
+
+ambre_chrome::stroke_glyph!(
+    /// Group thousands: a one, a gap, then three zeros, drawn as the zeros
+    /// of the decimal steps are (`TRAME-333`).
+    pub(crate) GROUPING,
+    r#"<path d="M2.5 9l2-2v10 M10.25 7a1.75 1.75 0 0 0-1.75 1.75v6.5a1.75 1.75 0 0 0 3.5 0v-6.5A1.75 1.75 0 0 0 10.25 7z M15.25 7a1.75 1.75 0 0 0-1.75 1.75v6.5a1.75 1.75 0 0 0 3.5 0v-6.5A1.75 1.75 0 0 0 15.25 7z M20.25 7a1.75 1.75 0 0 0-1.75 1.75v6.5a1.75 1.75 0 0 0 3.5 0v-6.5A1.75 1.75 0 0 0 20.25 7z" />"#
 );
 
 ambre_chrome::stroke_glyph!(

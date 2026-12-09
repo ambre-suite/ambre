@@ -165,6 +165,11 @@ pub struct BlockLayout {
     /// continuation starts at y = 0 (`PROSE-018`) and carries no leading
     /// margin (`PROSE-070`).
     pub continuation_heights: Vec<Px<Doc>>,
+    /// Where each fragment after `page_start` starts in the block's run, one
+    /// per split point. Empty in a paged layout, where the line of the split
+    /// point decides it. A flow layout cuts a block at the edge of a slice,
+    /// inside a line or not, so the cut is a distance (`PROSE-UI-355`).
+    pub run_cuts: Vec<Px<Doc>>,
     /// The notes this block calls, each on the page its calling line took.
     pub notes: Vec<FootnoteLayout>,
     /// The height the notes take at the foot of the block's last page once
@@ -476,6 +481,7 @@ fn emit_whole(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<Block
         y_in_page: y,
         split_points: Vec::new(),
         continuation_heights: Vec::new(),
+        run_cuts: Vec::new(),
         notes,
         foot_height: cursor.foot_height,
     });
@@ -524,6 +530,7 @@ fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayou
         y_in_page: first_y,
         split_points,
         continuation_heights,
+        run_cuts: Vec::new(),
         notes,
         foot_height: cursor.foot_height,
     });
@@ -617,8 +624,87 @@ fn zero_height_at(block: &MeasuredBlock, cursor: &Cursor) -> BlockLayout {
         y_in_page: cursor.y,
         split_points: Vec::new(),
         continuation_heights: Vec::new(),
+        run_cuts: Vec::new(),
         notes: Vec::new(),
         foot_height: cursor.foot_height,
+    }
+}
+
+/// Lay measured blocks down one continuous column, cut into slices of
+/// `slice` (`PROSE-UI-355`).
+///
+/// A reflow has no page. Each block sits under the one before it, at the
+/// collapse of their two margins, and no block moves to a later slice. The
+/// slices exist for the window the view asks for (`PROSE-125`). So a cut
+/// falls at the edge of a slice, inside a line or not.
+///
+/// The view draws the slices edge to edge, which joins the two halves of the
+/// line. `pad` is
+/// the paper above the first block and below the last. No note is
+/// reserved: a reflow has no foot to hold one.
+#[must_use]
+pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement {
+    let slice = slice.max(Px::<Doc>::new(1.0));
+    let mut placed: Vec<BlockLayout> = Vec::with_capacity(blocks.len());
+    let mut y = pad;
+    let mut pending: Option<Px<Doc>> = None;
+    for block in blocks {
+        let height = if block.block_type == BlockType::PageBreak {
+            // A manual break is a print rule: the flow keeps its entry, so
+            // a reader still finds it, and takes no room for it.
+            Px::<Doc>::ZERO
+        } else {
+            block.height
+        };
+        let top = y + pending.map_or(Px::<Doc>::ZERO, |after| after.max(block.space_before));
+        placed.push(flowed(block, top, height, slice));
+        y = top + height;
+        if block.block_type != BlockType::PageBreak {
+            pending = Some(block.space_after);
+        }
+    }
+    let end = y + pad;
+    Placement {
+        blocks: placed,
+        page_count: Len::<Page>::through(slice_of(end - Px::<Doc>::new(0.5), slice)),
+    }
+}
+
+/// The slice a distance down the flow falls on.
+fn slice_of(y: Px<Doc>, slice: Px<Doc>) -> Pos<Page> {
+    // Not negative, and floored: a slice index, saturated past `u32::MAX`.
+    let index = (y.get().max(0.0) / slice.get()).floor();
+    Pos::<Page>::new(index as u32)
+}
+
+/// One block of a flow, from `top` down the column, cut at the edge of each
+/// slice it crosses.
+fn flowed(block: &MeasuredBlock, top: Px<Doc>, height: Px<Doc>, slice: Px<Doc>) -> BlockLayout {
+    let page_start = slice_of(top, slice);
+    let start = slice * page_start.get() as f32;
+    let bottom = top + height;
+    let mut split_points = Vec::new();
+    let mut continuation_heights = Vec::new();
+    let mut run_cuts = Vec::new();
+    let mut edge = start + slice;
+    while edge < bottom {
+        let cut = edge - top;
+        run_cuts.push(cut);
+        split_points.push(Pos::<BlockLine>::ZERO + block.lines_fitting_in(cut));
+        continuation_heights.push((bottom - edge).min(slice));
+        edge += slice;
+    }
+    BlockLayout {
+        block_id: block.block_id,
+        block_type: block.block_type,
+        height: (bottom.min(start + slice) - top).max(Px::<Doc>::ZERO),
+        page_start,
+        y_in_page: top - start,
+        split_points,
+        continuation_heights,
+        run_cuts,
+        notes: Vec::new(),
+        foot_height: Px::<Doc>::ZERO,
     }
 }
 
@@ -1135,6 +1221,62 @@ mod properties {
                 Len::<BlockLine>::new(lines).saturating_sub(previous.len_from(Pos::ZERO))
                     >= MIN_LINES_AT_BREAK
             );
+        }
+    }
+
+    proptest! {
+        /// `PROSE-UI-355`: a flow lays each block directly under the one
+        /// before it, at the collapse of their margins, whatever slice it
+        /// crosses. Its fragments add up to its height. Each continuation
+        /// starts at the edge of its slice, and no block moves to a later
+        /// slice.
+        #[test]
+        fn a_flow_lays_each_block_under_the_one_before_it(
+            blocks in prop::collection::vec(any_block(0), 1..60),
+            slice in 40.0f32..900.0,
+        ) {
+            let blocks: Vec<MeasuredBlock> = blocks
+                .into_iter()
+                .enumerate()
+                .map(|(n, mut block)| {
+                    block.block_id = super::tests::id(n as i32 + 1);
+                    block
+                })
+                .collect();
+            let pad = 34.0;
+            let placement = super::flow(&blocks, Px::<Doc>::new(slice), Px::<Doc>::new(pad));
+            prop_assert_eq!(placement.blocks.len(), blocks.len());
+            let top_of = |entry: &BlockLayout| entry.page_start.get() as f32 * slice + entry.y_in_page.get();
+            let mut expected = pad;
+            let mut pending: Option<f32> = None;
+            for (entry, block) in placement.blocks.iter().zip(&blocks) {
+                let height = if block.block_type == BlockType::PageBreak {
+                    0.0
+                } else {
+                    block.height.get()
+                };
+                let gap = pending.map_or(0.0, |after| after.max(block.space_before.get()));
+                expected += gap;
+                prop_assert!((top_of(entry) - expected).abs() < 0.05, "{} against {}", top_of(entry), expected);
+                prop_assert!(entry.y_in_page.get() >= 0.0 && entry.y_in_page.get() < slice + 0.01);
+                prop_assert!(entry.notes.is_empty());
+                let whole: f32 = entry.height.get()
+                    + entry.continuation_heights.iter().map(|h| h.get()).sum::<f32>();
+                prop_assert!((whole - height).abs() < 0.05, "{} against {}", whole, height);
+                prop_assert_eq!(entry.run_cuts.len(), entry.continuation_heights.len());
+                prop_assert_eq!(entry.split_points.len(), entry.continuation_heights.len());
+                for (k, cut) in entry.run_cuts.iter().enumerate() {
+                    let edge = (entry.page_start.get() as f32 + k as f32 + 1.0) * slice;
+                    prop_assert!((top_of(entry) + cut.get() - edge).abs() < 0.05);
+                }
+                expected += height;
+                if block.block_type != BlockType::PageBreak {
+                    pending = Some(block.space_after.get());
+                }
+            }
+            let last = placement.page_count.last().map_or(0, |page| page.get());
+            prop_assert!((last as f32) * slice < expected + pad);
+            prop_assert!(expected + pad <= (last as f32 + 1.0) * slice + 0.5);
         }
     }
 }

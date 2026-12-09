@@ -565,6 +565,7 @@ ambre-toile | src/message/mod.rs | crate::message | FontSizeChoice::from_whole_p
 ambre-toile | src/message/mod.rs | crate::message | FontSizeChoice::whole_points() | ret | Option<u16>	newtype-inner	FontSizeChoice field, constructor or accessor: the stored points and the whole points a picker lists
 ambre-toile | src/message/mod.rs | crate::message | InitContent::Text.0 | field | String	free-text	user text
 ambre-toile | src/message/mod.rs | crate::message | LinkTarget::from_bytes(bytes) | param | &[u8]	generic	byte codec
+ambre-trame | src/logic/styles.rs | crate::logic::styles | StyleRecord::decode(bytes) | param | &[u8]	generic	byte codec: the postcard bytes of a stored cell style record
 ambre-toile | src/message/mod.rs | crate::message | LinkTarget::to_bytes() | ret | Vec<u8>	generic	byte codec
 ambre-toile | src/message/mod.rs | crate::message | NodeId::decode(s) | param | &str	generic	enum<->stored string codec at the CRDT boundary: the text a layers entry holds, parsed into a NodeId
 ambre-toile | src/message/mod.rs | crate::message | NodeId::encode() | ret | String	generic	enum<->stored string codec at the CRDT boundary: the text a layers entry holds for a NodeId
@@ -640,6 +641,7 @@ ambre-trame | src/message/style.rs | crate::message::style | <Decimals as Bounds
 ambre-trame | src/message/style.rs | crate::message::style | BorderStyle::css_word() | ret | &'static str	newtype-inner	the spelling of a fieldless enum that the stylesheet matches back, as the class of the preview of each border style
 ambre-trame | src/message/style.rs | crate::message::style | CellFormat::Custom.0 | field | String	free-text	the user's format code; its grammar is total, so every text is a format and no parse can refuse one
 ambre-trame | src/message/style.rs | crate::message::style | CellFormat::has_decimals() | ret | bool	generic	predicate
+ambre-trame | src/message/style.rs | crate::message::style | CellFormat::has_grouping() | ret | bool	generic	predicate
 ambre-trame | src/message/style.rs | crate::message::style | FilterKind::Condition.value | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/style.rs | crate::message::style | FilterKind::Values.0 | field | Vec<String>	free-text	cell text / query / user message
 ambre-trame | src/message/style.rs | crate::message::style | DecimalsStep.0 | field | i8	newtype-inner	newtype inner, accessor or constructor
@@ -2673,6 +2675,8 @@ ambre-trame | src/formula/types.rs | crate::formula::types | RangeDep::contains(
 ambre-trame | src/formula/types.rs | crate::formula::types | RangeId::contains() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/formula/types.rs | crate::formula::types | finite_number() | ret | Option<f64>	math	a term inside a formula: the finite number a cell's text spells, inside the formula engine
 ambre-trame | src/formula/types.rs | crate::formula::types | finite_number(text) | param | &str	generic	a cell text, the input of its parse into a finite number
+ambre-trame | src/logic/packing.rs | crate::logic::packing | promote_general(shown) | param | Option<&str>	generic	a cell's computed text when it computes to a number, handed on to shown_decimals
+ambre-trame | src/logic/packing.rs | crate::logic::packing | shown_decimals(text) | param | &str	generic	a cell's computed text, the input of the count of the places it shows, as finite_number reads it
 ambre-trame | src/formula/types.rs | crate::formula::types | nearly_equal() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/formula/types.rs | crate::formula::types | nearly_equal(x) | param | f64	math	a term inside a formula: one of the two formula numbers compared, the order of the two free
 ambre-trame | src/formula/types.rs | crate::formula::types | nearly_equal(y) | param | f64	math	a term inside a formula: the other formula number compared, the order of the two free
@@ -4877,6 +4881,7 @@ ambre-trame | src/logic/schema.rs | crate::logic::schema | <DefaultsKey as ambre
 ambre-trame | src/logic/schema.rs | crate::logic::schema | frozen_v7() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/schema.rs | crate::logic::schema | clip_v8() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/schema.rs | crate::logic::schema | middle_base_v9() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/schema.rs | crate::logic::schema | grouping_v10() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command.rs | crate::message::command | FrozenPane::is_none() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/render/layout.rs | crate::render::layout | GridLayout<'_>::shows_col() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/render/layout.rs | crate::render::layout | GridLayout<'_>::shows_row() | ret | bool	generic	predicate or did-it-change return

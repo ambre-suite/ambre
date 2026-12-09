@@ -141,6 +141,9 @@ commands! {
     ZOOM_TO_SELECTION = StaticKey::<Commands>::new("trame.view.zoom_to_selection"), "Zoom to selection", "Zoomer sur la s\u{e9}lection", None, &[], VIEW, StatusBar;
     PALETTE = StaticKey::<Commands>::new("trame.palette.open"), "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
     INSERT_FUNCTION = StaticKey::<Commands>::new("trame.insert.function"), "Insert a function", "Ins\u{e9}rer une fonction", Some(StaticKey::<Icons>::new("function-variant")), &[], INSERT, CreationBar;
+    // The toggle of the number section, beside the decimal steps. A press
+    // flips the grouping the active cell shows (`TRAME-331`).
+    GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), "Group thousands", "S\u{e9}parer les milliers", Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
 }
 
 /// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
@@ -497,7 +500,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         // parameterless, and also served by the Logic thread -- there because
         // the container's header carries the document's identity.
         SAVE_FILE => TrameCommand::export(crate::message::TrameExport::Ambre),
-        // BOLD / ITALIC (style toggles), FILTER_COLUMN, FIND / REPLACE and the
+        // BOLD / ITALIC / GROUPING (style toggles), FILTER_COLUMN, FIND / REPLACE and the
         // clipboard commands are UI-only intents the handler resolves first.
         // BOLD/ITALIC become a `SetCellStyle` patch toggled against the tracked
         // style state, FILTER_COLUMN opens the popover, and FIND/REPLACE open

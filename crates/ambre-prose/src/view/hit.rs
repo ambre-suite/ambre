@@ -121,6 +121,15 @@ pub(crate) fn fragment(
     }
     let k = page.len_from(block.page_start).to_usize().checked_sub(1)?;
     let height = *block.continuation_heights.get(k)?;
+    // A flow cuts at the edge of a slice, so its cut is a distance and not
+    // the top of a line (`PROSE-UI-355`).
+    if let Some(cut) = block.run_cuts.get(k) {
+        return Some(Fragment {
+            top: Px::<Doc>::ZERO,
+            height,
+            run_top: *cut,
+        });
+    }
     let first_line = block.split_points.get(k)?.to_usize();
     Some(Fragment {
         top: Px::<Doc>::ZERO,

@@ -14,6 +14,16 @@ use crate::doc;
 /// The share of the content height either band may take (`PROSE-016`).
 pub(crate) const BAND_SHARE: f32 = 0.25;
 
+/// The height of one slice of a flow: the unit the view asks pages in
+/// (`PROSE-UI-355`). Half an A4 page, so the paper a flow leaves past its
+/// last line stays short.
+pub const FLOW_SLICE: Px<Doc> = Px::<Doc>::new(560.0);
+/// The paper between the edge of a flow's sheet and its text, on each side,
+/// as the phone of the chrome mockup draws it (`PROSE-UI-354`).
+pub const FLOW_PAD_SIDE: Px<Doc> = Px::<Doc>::new(30.0);
+/// The paper above the first line of a flow and below its last.
+pub const FLOW_PAD_TOP: Px<Doc> = Px::<Doc>::new(34.0);
+
 /// The page a document is laid out on, in pixels.
 ///
 /// The content box is what the four margins leave. Placement measures against
@@ -66,6 +76,23 @@ impl PageBox {
             content_height: (page_height - vertical).max(Px::<Doc>::ZERO),
             margin_left: format.margin_left.to_doc_px(),
             margin_top: format.margin_top.to_doc_px(),
+            format,
+        }
+    }
+
+    /// The box of a flow `width` wide, the sheet a narrow canvas reads
+    /// (`PROSE-UI-354`). Its text runs between two pads of paper, and its
+    /// slices have no margin above or below: a flow has no page.
+    #[must_use]
+    pub fn flow(width: Px<Doc>, format: doc::PageFormat) -> Self {
+        let width = width.max(FLOW_PAD_SIDE * 2.0 + Px::<Doc>::new(1.0));
+        Self {
+            page_width: width,
+            page_height: FLOW_SLICE,
+            content_width: width - FLOW_PAD_SIDE * 2.0,
+            content_height: FLOW_SLICE,
+            margin_left: FLOW_PAD_SIDE,
+            margin_top: Px::<Doc>::ZERO,
             format,
         }
     }

@@ -52,7 +52,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-129` | `FRAME` | A zoom MUST NOT move the caret, MUST NOT change the selection and MUST NOT write to the document: the factor, the column's left edge and the scroll offset are all it moves. | this spec section 2 | `ambre_prose::input_tests::a_zoom_key_steps_the_zoom_and_moves_nothing_else` -- the caret, the selection and the commands sent, across four zoom keys | none | verified |
 | `PROSE-UI-250` | `POST` | A preset picked on the zoom chip MUST zoom the page to it. A zoom key MUST move the zoom to the next preset above or below it, or back to a hundred per cent. | this spec section 3; `1-Foundations/ambre-spec-chrome.md` | `ambre_prose::view::zoom::tests::a_step_moves_one_preset_and_stops_at_the_ends` -- each step and both ends of the ladder; `ambre_prose::input_tests::a_zoom_key_steps_the_zoom_and_moves_nothing_else` -- a key steps the zoom and moves nothing else; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- wasm tier, a preset picked zooms the page, and a key moves the chip | none | verified |
 | `PROSE-UI-298` | `POST` | Fit to window, a row of the zoom menu, MUST zoom the page so its width fills the canvas less 16 pixels of ground on each side, inside the zoom range. | this spec section 3; `CHROME-271`; `mockup-comparison-2026-12-02.md section 1` | `ambre_prose::view::zoom::tests::fit_to_window_fills_the_width_less_the_ground` -- the factor, the floor on a narrow canvas, and nothing before a layout; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- wasm tier, the row under the ladder with its chord `Ctrl+Alt+0` (`CHROME-387`), its press, and the view draining it as view state | none | verified |
-| `PROSE-UI-299` | `POST` | The first layout of a page wider than its canvas less that ground MUST zoom the page to fit its width, and a later layout MUST NOT zoom it. | this spec section 3; `mockup-comparison-2026-12-02.md section 1` | `ambre_prose::view::zoom::tests::a_narrow_canvas_fits_the_first_layout_and_no_later_one` -- a phone canvas fits once, a desktop canvas keeps a hundred per cent | none | verified |
+| `PROSE-UI-299` | `FRAME` | The first layout on a canvas narrower than the page less that ground MUST NOT zoom the page: the canvas reads a flow at the zoom in force (`PROSE-UI-354`). A later layout MUST NOT zoom it either. | this spec section 3; `features/ambre-spec-prose-page-rendering.md section 3` | `ambre_prose::view::flow::tests::a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size` -- a phone canvas keeps 100 % and reads a flow | none | verified |
 
 ### 1.4 Resize the canvas
 
@@ -65,7 +65,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-131` | `POST` | A layout that arrives MUST rebuild the column: the page count, the page box and the total height MUST come from that layout. | this spec section 2 | `ambre_prose::view::tests::a_newer_layout_replaces_the_one_in_force_and_rebuilds_the_column` | none | verified |
-| `PROSE-UI-132` | `FRAME` | Rebuilding the column MUST NOT change the zoom, except the fit of `PROSE-UI-299` on the first layout, and MUST NOT write to the document. | derived; `PROSE-UI-299` | `ambre_prose::view::tests::applying_a_layout_keeps_the_zoom_shapes_nothing_and_writes_nothing` | none | verified |
+| `PROSE-UI-132` | `FRAME` | Rebuilding the column MUST NOT change the zoom, and MUST NOT write to the document. | derived; `PROSE-UI-299` | `ambre_prose::view::tests::applying_a_layout_keeps_the_zoom_shapes_nothing_and_writes_nothing` | none | verified |
 
 ### 1.6 Show the page breaks
 
@@ -227,10 +227,11 @@ the ladder, the clamp and the step.
 | `Ctrl` with `=`, `-` or `0` | zooms in, zooms out, returns to a hundred per cent (`PROSE-UI-250`) |
 | a preset of the zoom chip, at the end of the status bar | zooms to that preset (`PROSE-UI-250`, `CHROME-206`) |
 | `Ctrl` with the wheel, a trackpad pinch | zooms about the pointer (`PROSE-UI-128`) |
-| a canvas resize | keeps the offset and the zoom, recentres the column, re-culls |
+| a canvas resize | keeps the offset and the zoom, recentres the column, re-culls; a flow is laid out again after it (`PROSE-UI-359`) |
 | a layout that changed the page count | rebuilds the column, then clamps the offset (`PROSE-UI-025`) |
 | Fit to window, under the ladder of the zoom chip | fills the width of the canvas, 16 pixels of ground on each side (`PROSE-UI-298`) |
-| the first layout on a canvas narrower than the page | fits the page to the width once, so a phone shows the whole page (`PROSE-UI-299`) |
+| the first layout on a canvas narrower than the page | keeps the zoom; the canvas reads a flow (`PROSE-UI-299`, `PROSE-UI-354`) |
+| a canvas whose width changes, under a flow | lays the flow out again at the new width, the line at the top kept (`PROSE-UI-359`) |
 | the Page breaks toggle of the status bar | closes or opens the gutter between two sheets, for this user alone (`PROSE-UI-297`) |
 
 The zoom control itself is chrome, not canvas, and lives with the rest of the application chrome.
@@ -269,4 +270,5 @@ exclamation mark, so the board alone takes that chord.
   nothing on screen says how much of it lies out of view.
 * **A pageless mode would replace this column.** `meta/pageless` is a container the schema carries
   as deferred. With it set, the layout is linear, the gutters go and the width follows the
-  viewport. That is a different geometry, not a variant of this one.
+  viewport. The flow of a narrow canvas is that geometry for one reader, with no gutter and its
+  slices touching (`features/ambre-spec-prose-page-rendering.md section 2`).

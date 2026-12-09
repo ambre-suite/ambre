@@ -9,8 +9,8 @@
 
 use ambre_core::index::{Len, Pos};
 use ambre_core::{
-    Bounded, Bounds, Doc, FontFamily, FontSize, Px, Refusal, Rgb, Rule, Slant, Strikethrough,
-    Underline, Validated, Weight, Wrapping,
+    Bounded, Bounds, Doc, FontFamily, FontSize, Grouping, Px, Refusal, Rgb, Rule, Slant,
+    Strikethrough, Underline, Validated, Weight, Wrapping,
 };
 use serde::{Deserialize, Serialize};
 
@@ -330,11 +330,12 @@ pub enum NumberFormat {
     /// The value as it is.
     #[default]
     General,
-    /// Fixed decimals, no grouping.
-    Number(Bounded<Decimals>),
-    /// A currency amount, with grouping.
-    Currency(Bounded<Decimals>),
-    Percent(Bounded<Decimals>),
+    /// Fixed decimals, the whole part grouped or not: `0.00`, `#,##0.00`.
+    Number(Bounded<Decimals>, Grouping),
+    /// A currency amount, the whole part grouped or not.
+    Currency(Bounded<Decimals>, Grouping),
+    /// The value times a hundred: `0%`, `#,##0%`.
+    Percent(Bounded<Decimals>, Grouping),
     Scientific(Bounded<Decimals>),
     Fraction,
     /// The serial as a calendar date.

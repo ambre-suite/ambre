@@ -105,6 +105,9 @@ pub struct StyleState {
     /// so an `Auto` cell shows its de-facto alignment.
     pub numeric: RwSignal<crate::message::CellValueKind>,
     pub format: RwSignal<CellFormat>,
+    /// The grouping the active cell renders a number with, `None` for a
+    /// family that never groups (`TRAME-331`).
+    pub grouping: RwSignal<Option<crate::message::Grouping>>,
     /// Borders popover picker state: the stroke style and colour the next preset
     /// click applies. Seeded (best-effort) from the active cell's first present
     /// edge so reopening the popover shows the cell's current pen.
@@ -138,6 +141,7 @@ impl StyleState {
             v_align: RwSignal::new(VAlign::Bottom),
             numeric: RwSignal::new(crate::message::CellValueKind::Text),
             format: RwSignal::new(CellFormat::General),
+            grouping: RwSignal::new(None),
             border_line: RwSignal::new(BorderStyle::Solid),
             border_color: RwSignal::new(None),
             fg: RwSignal::new(None),
@@ -173,6 +177,7 @@ pub fn apply_style_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         s.v_align.set(style.v_align);
         s.numeric.set(*numeric);
         s.format.set(style.format.clone());
+        s.grouping.set(style.shown_grouping());
         // The borders pen (line style + colour) is user-owned and sticky: it is
         // NOT reseeded from the selected cell. Seeding it here would clobber an
         // explicit pick every time the selection emits `StyleApplied`, making the
