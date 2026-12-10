@@ -12,11 +12,17 @@
 // the grid dimensions live in the crate root (`crate::TOTAL_ROWS` / `TOTAL_COLS`).
 // ============================================================================
 
+/// The command registry: one description per affordance, and the context menus.
 pub mod commands;
+/// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
+/// What the chrome says about the locale a reader sees and types in.
 pub mod locale;
+/// What the context panel of the sheet shows.
 pub mod panel;
+/// The renderer of the grid on the screen, in a cells layer and an overlay.
 pub mod renderer;
+/// The view of a sheet, which the launcher's frame host drives.
 pub mod view;
 
 pub use grid::TrameUiState;

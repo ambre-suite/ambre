@@ -1,0 +1,272 @@
+//! TrameView: the input while a cell is in edit, and the pointer inside the
+//! inline editor.
+
+use super::*;
+use ambre_canvas::PointerButton;
+use ambre_commands::{Key, KeyChar};
+use ambre_core::index::Delta;
+use ambre_core::{Doc, Point, Px, View};
+use ambre_draw::Consumed;
+
+impl TrameView {
+    /// Map a logical pointer position into the open editor's local (text-relative)
+    /// frame, for a pointer intent the shared core resolves against its layout.
+    /// Single-line: the local y is 0 (line 0), so only x carries information.
+    fn editor_local_point(&self, at: Point<Px<View>>) -> Option<Point<Px<Doc>>> {
+        let ed = self.editor.as_ref()?;
+        let cx = self.state.cell_pixel_rect(ed.at)?.x0;
+        let pad = crate::render::CELL_PAD_X
+            .zoomed_on_surface(self.state.zoom)
+            .get();
+        let x = (f64::from(at.x.get()) - (cx + pad)).max(0.0) as f32;
+        Some(Point::new(Px::<Doc>::new(x), Px::<Doc>::ZERO))
+    }
+
+    /// True when logical pixel `at` falls on the cell currently being
+    /// edited -- the gate for in-cell mouse text selection vs. committing.
+    pub(crate) fn pointer_in_editor(&self, at: Point<Px<View>>) -> bool {
+        let Some(ed) = self.editor.as_ref() else {
+            return false;
+        };
+        self.state.cell_at(at) == Some(ed.at)
+    }
+
+    /// Input routing while editing a cell.
+    pub(crate) fn handle_input_editing(&mut self, ev: &InputEvent) -> Consumed {
+        match ev {
+            InputEvent::Text { text } => {
+                // Queue the insertion; the shared editor applies it at the paint
+                // flush and the formula bar mirrors `ed.text()` there (frame.rs).
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.insert(text);
+                }
+                self.reset_blink();
+                Consumed::Yes
+            }
+            InputEvent::CompositionUpdate { text } => {
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.set_compose(text);
+                }
+                self.reset_blink();
+                Consumed::Yes
+            }
+            InputEvent::CompositionEnd { text } => {
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.commit_compose(text);
+                }
+                self.reset_blink();
+                Consumed::Yes
+            }
+            // A press inside the edited cell starts a mouse text selection; a
+            // press outside commits and reselects the clicked cell.
+            InputEvent::PointerDown {
+                at,
+                button: PointerButton::Primary,
+                ..
+            } => {
+                if self.pointer_in_editor(*at) {
+                    if let Some(local) = self.editor_local_point(*at)
+                        && let Some(ed) = self.editor.as_mut()
+                    {
+                        ed.point_down(local);
+                    }
+                    self.editor_text_drag = true;
+                    self.reset_blink();
+                    return Consumed::Yes;
+                }
+                // Press outside: commit (deferred to the paint flush) and let the
+                // click select the cell under it.
+                self.pending_commit = Some(PendingCommit::Stay);
+                self.edit_dirty = true;
+                self.text_input.focus();
+                if let Some(at) = self.state.cell_at(*at) {
+                    self.select_cell(at);
+                }
+                Consumed::Yes
+            }
+            // Drag inside the edited cell extends the text selection.
+            InputEvent::PointerMove { at } if self.editor_text_drag => {
+                if let Some(local) = self.editor_local_point(*at)
+                    && let Some(ed) = self.editor.as_mut()
+                {
+                    ed.point_drag(local);
+                }
+                self.reset_blink();
+                Consumed::Yes
+            }
+            InputEvent::PointerUp { .. } if self.editor_text_drag => {
+                self.editor_text_drag = false;
+                Consumed::Yes
+            }
+            // Double-click inside the edited cell selects the word under it.
+            InputEvent::DoubleClick { at } if self.pointer_in_editor(*at) => {
+                if let Some(local) = self.editor_local_point(*at)
+                    && let Some(ed) = self.editor.as_mut()
+                {
+                    ed.word_at(local);
+                }
+                self.reset_blink();
+                Consumed::Yes
+            }
+            // A right-click commits and selects the cell under the cursor, so the
+            // DOM context menu opens on it. We don't preventDefault (the
+            // `contextmenu` listener owns the menu).
+            InputEvent::PointerDown {
+                at,
+                button: PointerButton::Secondary,
+                ..
+            } => {
+                self.pending_commit = Some(PendingCommit::Stay);
+                self.edit_dirty = true;
+                self.text_input.focus();
+                if let Some(at) = self.state.cell_at(*at) {
+                    self.select_cell(at);
+                }
+                Consumed::No
+            }
+            InputEvent::Key { key, mods } => {
+                // Ctrl/Cmd+Enter fills the whole selection with the typed value;
+                // Ctrl/Cmd+A selects the whole buffer; other command chords
+                // (Ctrl/Cmd+X) fall through to the chrome keymap.
+                if mods.contains(ambre_commands::ModifierKeys::PRIMARY) {
+                    if *key == Key::Enter {
+                        // Deferred: the fill reads the buffer after the paint flush.
+                        // `edit_dirty` schedules that paint (else it would wait for
+                        // the blink tick).
+                        self.pending_commit = Some(PendingCommit::Fill);
+                        self.edit_dirty = true;
+                        return Consumed::Yes;
+                    }
+                    if *key == Key::Char(KeyChar::A) {
+                        if let Some(ed) = self.editor.as_mut() {
+                            ed.select_all();
+                        }
+                        self.reset_blink();
+                        return Consumed::Yes;
+                    }
+                    return Consumed::No;
+                }
+                match *key {
+                    // Alt+Enter inserts a newline (multi-line cell); a bare Enter
+                    // commits and moves down (spreadsheet convention).
+                    Key::Enter if mods.contains(ambre_commands::ModifierKeys::ALT) => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            ed.newline();
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    // Enter / Tab commit and move (spreadsheet). The commit is
+                    // deferred to the paint flush so the queued edits are applied
+                    // before the buffer is read (`trame-cell-editing`).
+                    Key::Enter => {
+                        self.pending_commit =
+                            Some(PendingCommit::Nav(Delta::<Row>::new(1), Delta::<Col>::ZERO));
+                        self.edit_dirty = true;
+                        Consumed::Yes
+                    }
+                    Key::Tab => {
+                        self.pending_commit =
+                            Some(PendingCommit::Nav(Delta::<Row>::ZERO, Delta::<Col>::new(1)));
+                        self.edit_dirty = true;
+                        Consumed::Yes
+                    }
+                    Key::Escape => {
+                        self.cancel_edit();
+                        Consumed::Yes
+                    }
+                    Key::Backspace => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            ed.backspace();
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    // Delete removes the selection, else the char after the caret.
+                    // Shift+Delete is "cut": let it fall through so the browser
+                    // fires the `cut` clipboard event the host listens for.
+                    Key::Delete if !mods.contains(ambre_commands::ModifierKeys::SHIFT) => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            ed.delete_forward();
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    // Shift extends the selection; a bare arrow collapses it.
+                    Key::ArrowLeft => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            if mods.contains(ambre_commands::ModifierKeys::SHIFT) {
+                                ed.extend_left()
+                            } else {
+                                ed.move_left()
+                            }
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    Key::ArrowRight => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            if mods.contains(ambre_commands::ModifierKeys::SHIFT) {
+                                ed.extend_right()
+                            } else {
+                                ed.move_right()
+                            }
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    Key::Home => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            if mods.contains(ambre_commands::ModifierKeys::SHIFT) {
+                                ed.extend_home()
+                            } else {
+                                ed.move_home()
+                            }
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    Key::End => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            if mods.contains(ambre_commands::ModifierKeys::SHIFT) {
+                                ed.extend_end()
+                            } else {
+                                ed.move_end()
+                            }
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    // Up/Down move the caret between lines inside the edit (a
+                    // multi-line cell); Shift extends the selection. Cell nav by
+                    // arrows only applies when NOT editing.
+                    Key::ArrowUp => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            if mods.contains(ambre_commands::ModifierKeys::SHIFT) {
+                                ed.extend_up()
+                            } else {
+                                ed.move_up()
+                            }
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    Key::ArrowDown => {
+                        if let Some(ed) = self.editor.as_mut() {
+                            if mods.contains(ambre_commands::ModifierKeys::SHIFT) {
+                                ed.extend_down()
+                            } else {
+                                ed.move_down()
+                            }
+                        }
+                        self.reset_blink();
+                        Consumed::Yes
+                    }
+                    // Printable keys fall through to the textarea -> `Text`.
+                    _ => Consumed::No,
+                }
+            }
+            _ => Consumed::No,
+        }
+    }
+}
