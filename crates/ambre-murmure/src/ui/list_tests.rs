@@ -1,7 +1,15 @@
 use crate::message::ThreadHead;
 
 use super::*;
+use crate::message::{LogicCommand, UiEvent};
+use crate::message::{MessageView, MurmureCommand, MurmureEvent, Notice, Unreadable};
+use ambre_bus::Messages;
+use ambre_core::Count;
+use ambre_core::Flag as _;
+use ambre_core::id::{self, Channel, Document, Id, Message, User};
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Authored, Instant};
+use ambre_core::{Px, View};
 
 /// A message of `author`, written at `ts` milliseconds.
 pub(crate) fn message(author: Id<User>, ts: Instant<Authored>, text: &str) -> MessageView {

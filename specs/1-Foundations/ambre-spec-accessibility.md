@@ -102,7 +102,7 @@ leaves the name alone, since the board still owns the pipe (`CHROME-024`).
 **Code:** `crates/ambre-canvas/src/text_input.rs` creates the pipe and the live region, holds the
 announcement call and the kinds. The words are `crates/ambre-trame/src/ui/view/mod.rs`,
 `crates/ambre-toile/src/ui/a11y.rs`, `crates/ambre-prose/src/view/a11y.rs` and
-`crates/ambre-murmure/src/ui/list.rs`, and each view
+`crates/ambre-murmure/src/ui/list/row.rs`, and each view
 names the pipe at its creation. The chrome patterns are
 `crates/ambre-chrome/src/context_menu.rs`, `dialog.rs`, `toast.rs`, `status.rs` and `format.rs`, and
 the belt is `crates/ambre-chrome/tests/chrome_ui.rs`. The hidden-region style is
