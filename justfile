@@ -780,6 +780,13 @@ freeze-provenance:
 crate-boundaries:
     python3 scripts/crate_boundaries.py
     python3 scripts/crate_table.py
+    python3 scripts/vendor_naga.py
+
+# The vendored naga is naga 28.0.0 from crates.io plus `vendor/naga/ambre.patch`,
+# byte for byte. Offline: the gate reads pinned figures of the published crate,
+# and the cargo cache when it holds the tarball (`vendor/naga/PATCH.md`).
+vendor-naga:
+    python3 scripts/vendor_naga.py
 
 # No format converter in the Main instance or the Sync worker: each lives in
 # the converter module, fetched on the first conversion (`ARCH-078`). Read from

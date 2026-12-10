@@ -156,7 +156,8 @@ jobs:
       # whole history carries. Only the artifacts `main` lacks are rebuilt.
       - run: just freeze-provenance
       # The boundaries neither rustc nor cargo reads: a stylesheet, a page, a
-      # string, and the code rules still to move to the driver.
+      # string, and the code rules still to move to the driver. It also holds
+      # the vendored naga to the published crate plus its one patch.
       - run: just crate-boundaries
       # No format converter in either instance: the converter module holds
       # them, fetched on the first conversion (`ARCH-078`).
