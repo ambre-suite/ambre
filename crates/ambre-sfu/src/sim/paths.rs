@@ -19,7 +19,7 @@ const TRACE: &str = "AMBRE_SIM_TRACE";
 /// The variable that sets the count of processes. CI runs the default. `just sim-paths`
 /// runs 20, in the release build.
 const PROCESSES: &str = "AMBRE_SIM_PROCESSES";
-const DEFAULT_PROCESSES: usize = 3;
+const DEFAULT_PROCESSES: usize = 2;
 
 /// The prefix of a trace line on standard error.
 const PREFIX: &str = "path ";

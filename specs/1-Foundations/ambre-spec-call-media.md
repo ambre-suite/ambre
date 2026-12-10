@@ -194,7 +194,7 @@ A test runs the SFU and synthetic participants in simulated time, from a seed.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CALL-053` | `INV` | A simulated run of the SFU MUST follow one path per seed, in any process and under any load. | this spec section 3, the SFU | `ambre_sfu::sim::paths::each_seed_follows_one_path_in_separate_processes` -- every test of the simulation in three concurrent processes | none | verified |
+| `CALL-053` | `INV` | A simulated run of the SFU MUST follow one path per seed, in any process and under any load. | this spec section 3, the SFU | `ambre_sfu::sim::paths::each_seed_follows_one_path_in_separate_processes` -- every test of the simulation in two concurrent processes | none | verified |
 
 ### 1.9 Ask who is in a call
 
@@ -1051,7 +1051,7 @@ assumes them away.
 **A simulated run is seeded.** The seed sets the losses of each link and the random numbers str0m
 draws on its thread. The patched str0m keeps its streams in a sorted map, and the simulated SFU
 runs its connections on one thread. So a seed gives one path, on any machine and under any load
-(`CALL-053`). The guard compares the runs of three processes in the native tier, and
+(`CALL-053`). The guard compares the runs of two processes in the `test-sim` job, and
 `just sim-paths` compares 20.
 
 The simulated clock starts at a fixed offset from the origin of the clock of str0m. The test

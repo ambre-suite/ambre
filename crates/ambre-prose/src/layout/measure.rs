@@ -155,7 +155,7 @@ impl EffectiveStyle {
     pub fn resolve(
         defaults: &doc::DocDefaults,
         tree: &LoroTree,
-        id: &TreeID,
+        id: &impl doc::BlockRef,
         weight: Weight,
     ) -> Self {
         let paragraph = doc::read_paragraph_style(tree, id);
