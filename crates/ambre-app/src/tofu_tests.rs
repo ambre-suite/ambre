@@ -19,9 +19,7 @@ fn fetched(byte: u8) -> TofuPrompt {
         user_id: Id::<User>::mint(),
         display_name: ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").ok(),
         keys: keys(byte),
-        fingerprint: ambre_core::Opaque::<ambre_core::KeyFingerprints>::new(
-            "ABCD EFGH".to_owned(),
-        ),
+        fingerprint: ambre_core::Opaque::<ambre_core::KeyFingerprints>::new("ABCD EFGH".to_owned()),
         contact: KeyContact::New,
     }
 }

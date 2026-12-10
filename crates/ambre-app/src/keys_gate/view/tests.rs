@@ -184,8 +184,7 @@ async fn a_weak_setup_passphrase_is_announced_with_its_reason() {
     let (container, gate, _keys, _rx) = mounted();
     gate.face.set(Some(KeysFace::SetUp));
     tick().await;
-    let refusal =
-        AuthFailure::WeakPassphrase(ambre_core::PassphraseWeakness::CommonPassword);
+    let refusal = AuthFailure::WeakPassphrase(ambre_core::PassphraseWeakness::CommonPassword);
     gate.refusal.set(Some(GateRefusal::Worker(refusal)));
     tick().await;
     let line = alert(&container);
@@ -330,4 +329,3 @@ async fn an_open_gate_shows_nothing() {
     tick().await;
     assert!(container.query_selector(".ambre-keys").unwrap().is_none());
 }
-
