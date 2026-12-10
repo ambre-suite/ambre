@@ -510,6 +510,55 @@ fn ShellHeader(
                 />
             </Show>
             // The account and the settings of the person (`CHROME-156`).
+            <AccountMenu account=AccountWiring {
+                username,
+                me,
+                members,
+                theme: theme_sig,
+                on_theme: Callback::new(move |()| toggle_theme(())),
+                settings_open,
+                on_sign_out: Callback::new(move |()| sign_out(())),
+            } />
+        </div>
+    }
+}
+
+/// What the avatar menu reads and runs: the user, the theme, the settings
+/// dialog and the sign-out.
+#[derive(Clone, Copy)]
+pub(crate) struct AccountWiring {
+    pub(crate) username: RwSignal<Option<ambre_core::Validated<ambre_core::DisplayName>>>,
+    pub(crate) me: RwSignal<Option<Id<User>>>,
+    /// The member list that names the address of the user (`CHROME-310`).
+    pub(crate) members: RwSignal<Vec<MemberInfo>>,
+    pub(crate) theme: RwSignal<ambre_canvas::Theme>,
+    pub(crate) on_theme: Callback<()>,
+    pub(crate) settings_open: RwSignal<ambre_chrome::Openness>,
+    pub(crate) on_sign_out: Callback<()>,
+}
+
+/// The avatar menu of the header: the account and the settings of the person
+/// (`CHROME-156`). The home adds the passphrase change before the sign-out
+/// (`CHROME-507`).
+#[component]
+pub(crate) fn AccountMenu(
+    account: AccountWiring,
+    /// Opens the passphrase form of the account, on the home alone.
+    #[prop(optional_no_strip)]
+    passphrase: Option<Callback<()>>,
+) -> impl IntoView {
+    let AccountWiring {
+        username,
+        me,
+        members,
+        theme: theme_sig,
+        on_theme,
+        settings_open,
+        on_sign_out,
+    } = account;
+    let toggle_theme = move |_| on_theme.run(());
+    let sign_out = move |_| on_sign_out.run(());
+    view! {
             <ambre_chrome::HeaderMenu
                 label=ambre_chrome::commands::tr!("Account", "Compte")
                 class={StaticKey::<ambre_core::CssClasses>::new("ambre-account-menu")}
@@ -559,13 +608,18 @@ fn ShellHeader(
                         }}
                     </span>
                 </button>
+                {passphrase.map(|open| view! {
+                    <button role="menuitem" class="ambre-menu-item ambre-change-passphrase" aria-haspopup="dialog" on:click=move |_| open.run(())>
+                        <Icon icon=icondata::LuKeyRound />
+                        <span>{ambre_chrome::commands::tr!("Change passphrase...", "Changer la phrase de passe...")}</span>
+                    </button>
+                })}
                 <hr class="ambre-menu-sep" />
                 <button role="menuitem" class="ambre-menu-item ambre-menu-sign-out" on:click=sign_out>
                     <Icon icon=icondata::LuLogOut />
                     <span>{ambre_chrome::commands::tr!("Sign out", "Se d\u{e9}connecter")}</span>
                 </button>
             </ambre_chrome::HeaderMenu>
-        </div>
     }
 }
 
@@ -1007,6 +1061,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         me,
         peers,
         gate,
+        home,
         sel_stats,
         trame_locale,
         sel_stats_toile,
@@ -1443,6 +1498,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
             });
         }
     });
+    // The theme entry of the avatar menu of the home, as the header's.
+    let home_theme = {
+        let theme_ctl = StoredValue::new_local(theme_ctl.clone());
+        let to_logic = StoredValue::new_local(to_logic.clone());
+        Callback::new(move |()| {
+            theme_ctl.with_value(|ctl| {
+                to_logic.with_value(|outbox| toggle_theme(ctl, theme_sig, outbox, toasts));
+            });
+        })
+    };
     let landing_signals = LandingSignals {
         docs,
         username,
@@ -1452,6 +1517,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
         opened_file,
         keys,
         gate,
+        home: crate::home::HomeWiring {
+            state: home,
+            murmure: murmure_relay,
+            me,
+            members,
+            theme: theme_sig,
+            on_theme: home_theme,
+            settings_open,
+            about_open,
+            table: palette_table(booted),
+        },
     };
     let landing_tx = to_logic.clone();
 
@@ -2471,6 +2547,8 @@ mod tests {
             name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
             updated_at: None,
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+            role: ambre_bus::Role::Owner,
+            owner: None,
         }]);
         let current_doc = RwSignal::new(None);
         let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -2691,6 +2769,8 @@ mod tests {
             name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
             updated_at: None,
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+            role: ambre_bus::Role::Owner,
+            owner: None,
         }]);
         let current_doc = RwSignal::new(Some(document_id));
         let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -2827,6 +2907,8 @@ mod tests {
             name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
             updated_at: None,
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+            role: ambre_bus::Role::Owner,
+            owner: None,
         }]);
         let current_doc = RwSignal::new(Some(document_id));
         let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -3365,6 +3447,8 @@ mod tests {
             name: name.map(|n| ambre_core::Validated::parse(n).expect("a name")),
             updated_at: None,
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+            role: ambre_bus::Role::Owner,
+            owner: None,
         }]);
         let selection = RwSignal::new(ambre_chrome::Selection::Empty);
         let fold = RwSignal::new(ambre_chrome::Fold::Rail);

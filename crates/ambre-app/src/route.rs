@@ -135,6 +135,18 @@ pub fn parse(path: &str) -> Route {
     }
 }
 
+/// The space a Murmure page shows first: the one its path names, as a space
+/// of the home links to it (`CHROME-524`). The sidebar shows it while it is a
+/// space of the user, else the first.
+pub fn chosen_space(route: &Route) -> Option<Id<ambre_core::id::Space>> {
+    match route.doc() {
+        Some((DocType::Murmure, document_id)) => {
+            Some(Id::<ambre_core::id::Space>::from_document(document_id))
+        }
+        _ => None,
+    }
+}
+
 /// The fragment of an invite link, which the Murmure screen of a space reads too
 /// (`SYNC-208`, `SYNC-209`).
 pub use ambre_client_core::invite_link::{invite_fragment, inviter_in};
@@ -306,6 +318,18 @@ mod tests {
                 s(None, Some(a), Some(a)),
             ]
         );
+    }
+
+    /// `CHROME-524`: the path a space of the home links to opens Murmure on
+    /// that space; no other path names one.
+    #[wasm_bindgen_test]
+    fn a_murmure_path_names_the_space_it_shows() {
+        let space = Id::<ambre_core::id::Space>::mint();
+        let path = doc_path(DocType::Murmure, space.document_id());
+        assert_eq!(chosen_space(&parse(&path)), Some(space));
+        let page = doc_path(DocType::Prose, space.document_id());
+        assert_eq!(chosen_space(&parse(&page)), None);
+        assert_eq!(chosen_space(&Route::Landing), None);
     }
 
     #[wasm_bindgen_test]

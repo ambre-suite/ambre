@@ -4,8 +4,29 @@
 key	category	note
 ambre-app | src/account.rs | crate::account | KeysSignals::has_form() | ret | bool	generic	predicate result
 ambre-app | src/account.rs | crate::account | ReclaimLine::text() | ret | &'static str	free-text	the words of one line of the reclaim notice, which a person reads and no code matches back
+ambre-app | src/doc_list.rs | crate::doc_list | ListView::keeps() | ret | bool	generic	predicate result: whether a document shows in a view
+ambre-app | src/doc_list.rs | crate::doc_list | Marked.after | field | &'a str	free-text	the part of a decrypted name after the match a person reads, sliced from the name
+ambre-app | src/doc_list.rs | crate::doc_list | Marked.before | field | &'a str	free-text	the part of a decrypted name before the match a person reads, sliced from the name
+ambre-app | src/doc_list.rs | crate::doc_list | Marked.hit | field | &'a str	free-text	the part of a decrypted name a query matched, which the row marks
 ambre-app | src/doc_list.rs | crate::doc_list | Recency::heading() | ret | &'static str	free-text	the display label of a band of the document list, which a person reads and no code matches back
 ambre-app | src/doc_list.rs | crate::doc_list | arrange(query) | param | &str	free-text	the search a person types into the launcher: free text with no rule, matched as the palette matches its query
+ambre-app | src/doc_list.rs | crate::doc_list | marked(name) | param | &'a str	free-text	a decrypted document name, free text the search reads as the palette does
+ambre-app | src/doc_list.rs | crate::doc_list | marked(query) | param | &str	free-text	the search a person types into the launcher: free text with no rule
+ambre-app | src/home.rs | crate::home | Place::title() | ret | &'static str	free-text	the display label of a place of the home, which a person reads and no code matches back
+ambre-app | src/home.rs | crate::home | Rows.query | field | RwSignal<String>	free-text	the search a person types into the launcher: free text with no rule
+ambre-app | src/home.rs | crate::home | murmure_path() | ret | String	generic	the path of a Murmure page, built by route::doc_path, the generic codec of a route
+ambre-app | src/home.rs | crate::home | new_label() | ret | String	free-text	the label of a creation control, which a person reads
+ambre-app | src/home.rs | crate::home | no_match() | ret | String	free-text	the words of a search that answers nothing, which a person reads
+ambre-app | src/home.rs | crate::home | no_match(query) | param | &str	free-text	the search a person typed, echoed in the words
+ambre-app | src/home.rs | crate::home | no_result(query) | param | RwSignal<String>	free-text	the search a person types into the launcher: free text with no rule
+ambre-app | src/home.rs | crate::home | open_file_label() | ret | &'static str	free-text	the label of the control that opens a file, which a person reads
+ambre-app | src/home.rs | crate::home | purpose() | ret | &'static str	free-text	the line that says what a kind makes, which a person reads
+ambre-app | src/home.rs | crate::home | rel_time() | ret | String	free-text	relative time label
+ambre-app | src/home.rs | crate::home | role_word() | ret | &'static str	free-text	the display label of a role, which a person reads and no code matches back
+ambre-app | src/home.rs | crate::home | row_details() | ret | String	free-text	the words an accessible name reads after a name, which a screen reader speaks
+ambre-app | src/home.rs | crate::home | row_details(owner) | param | Option<&str>	free-text	the display name of an owner, shown as the relay holds it in the clear
+ambre-app | src/home.rs | crate::home | sharing_view(owner) | param | Option<String>	free-text	the display name of an owner, shown as the relay holds it in the clear
+ambre-app | src/home.rs | crate::home | space_path() | ret | String	generic	the path of a Murmure page, built by route::doc_path, the generic codec of a route
 ambre-app | src/host/cell.rs | crate::host::cell | Bound.listeners | field | Vec<Listener>	foreign-api	the DOM event name each closure was added under, which removeEventListener takes as &str
 ambre-app | src/host/cell.rs | crate::host::cell | Bound.restored | field | Rc<std::cell::Cell<bool>>	generic	flag cell
 ambre-app | src/host/cell.rs | crate::host::cell | Cells.content_held | field | bool	generic	named flag
@@ -50,7 +71,6 @@ ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | SignInMode::is_dev() | ret | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | open_document(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
-ambre-app | src/landing.rs | crate::landing | rel_time() | ret | String	free-text	relative time label
 ambre-app | src/lib.rs | crate | ChromeStatus.hydrating | field | bool	generic	a fact that selects no mode: whether the first sync is still landing; the link itself is LinkState, and no caller writes it as a literal
 ambre-app | src/lib.rs | crate | ChromeStatus::dot_class() | ret | &'static str	generic	the codec of a struct that is no newtype: the CSS class of the status dot, derived from both fields, which the stylesheet matches
 ambre-app | src/lib.rs | crate | ChromeStatus::label() | ret | &'static str	free-text	label
@@ -92,6 +112,7 @@ ambre-app | src/signin.rs | crate::signin | parse_return(path) | param | &str	ge
 ambre-app | src/signin.rs | crate::signin | parse_return(query) | param | &str	generic	query parser
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of Emoji copies into its text
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of Emoji wraps
+ambre-chrome | src/composed.rs | crate::composed | ComposedName::accessible_name(details) | param | &str	free-text	the words an accessible name reads after the name, which a screen reader speaks
 ambre-client-core | src/docfile.rs | crate::docfile | AMBRE_MAGIC | const | [u8;4]	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOCUMENT_ID_AT | const | usize	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOC_TYPE_AT | const | usize	generic	container byte-layout constant

@@ -35,7 +35,9 @@ mod sync_badge;
 #[cfg(test)]
 mod test_mount;
 use app_root::AppRoot;
+pub(crate) use app_root::{AccountMenu, AccountWiring};
 pub(crate) use commands::{AppHandler, CommandPath};
+pub(crate) use header::ShortcutsDialog;
 pub(crate) use share::InviteLink;
 
 /// Each application's relay, read back by the per-frame loop (`ARCH-018`).
@@ -95,6 +97,8 @@ pub(crate) struct ShellWiring {
     pub(crate) me: RwSignal<Option<Id<User>>>,
     pub(crate) peers: RwSignal<Option<crate::shell::DocPeers>>,
     pub(crate) gate: crate::keys_gate::KeysGate,
+    /// What the home keeps for the session (`ambre-spec-launcher.md`).
+    pub(crate) home: crate::home::HomeState,
     pub(crate) presenter_slide: RwSignal<SlidePosition>,
     pub(crate) presenter_notes: RwSignal<String>,
     pub(crate) presenter_frame: RwSignal<Option<Id<Frame>>>,
@@ -135,6 +139,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         me,
         peers,
         gate,
+        home,
         presenter_slide,
         presenter_notes,
         presenter_frame,
@@ -388,6 +393,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             me,
             peers,
             gate,
+            home,
             sel_stats,
             trame_locale,
             sel_stats_toile,

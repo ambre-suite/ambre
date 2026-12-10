@@ -604,13 +604,17 @@ pub(crate) mod tests {
             .wait_for(
                 &format!("the {kind} card named {name}"),
                 &format!(
-                    "const card = [...document.querySelectorAll('.ambre-doc-item')] \
-                       .find(c => c.querySelector('.ambre-doc-icon-' + {kind})); \
+                    "const card = [...document.querySelectorAll('.ambre-home-row')] \
+                       .find(c => c.querySelector('.ambre-home-tile').dataset.kind === {kind}); \
                      if (!card) return false; \
-                     const shown = card.querySelector('.ambre-doc-name'); \
+                     const shown = card.querySelector('.ambre-home-name'); \
                      if (shown && shown.textContent === {name}) return true; \
-                     const input = card.querySelector('.ambre-doc-rename-input'); \
-                     if (!input) {{ card.querySelector('.ambre-doc-action').click(); return false; }} \
+                     const input = card.querySelector('.ambre-home-rename-field'); \
+                     if (!input) {{ \
+                       const item = document.querySelector('.ambre-home-rowmenu .ambre-home-rename'); \
+                       if (item) item.click(); else card.querySelector('.ambre-home-more').click(); \
+                       return false; \
+                     }} \
                      input.value = {name}; \
                      input.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                      input.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Enter', bubbles: true }})); \
