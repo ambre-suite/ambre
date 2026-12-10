@@ -1,5 +1,5 @@
-//! The answer to `RequestMissing`: the paged replay of the deltas a client
-//! lacks past the sequence number it names.
+//! A client sends `RequestMissing` with the last sequence number it holds.
+//! The relay answers with pages of every delta past it.
 
 use super::*;
 

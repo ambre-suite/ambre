@@ -1,5 +1,5 @@
-//! What one socket holds while it lives: the documents it watches, the role
-//! it writes them under, and the limits on what it sends.
+//! The documents a socket watches, the role it writes each under, and the
+//! limits on what it sends. The socket loop owns one, and every handler reads it.
 
 use super::*;
 
