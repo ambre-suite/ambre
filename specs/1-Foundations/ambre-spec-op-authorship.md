@@ -303,8 +303,10 @@ arrival order, against the registry the payloads before it built (`AUTHOR-037`).
   Logic thread and the Murmure engine share;
 * `crates/ambre-logic/src/data.rs` -- the gate on edits, the check before import, and the unsent
   edits of earlier sessions;
-* `crates/ambre-murmure/src/logic/delta.rs` -- the check of a channel delta, the registry
-  included, and the check of a payload kept while its document opens;
+* `crates/ambre-murmure/src/logic/delta/authorship.rs` -- the check of a channel delta, the
+  registry included;
+* `crates/ambre-murmure/src/logic/delta/import.rs` -- the check of a payload kept while its
+  document opens;
 * `crates/ambre-murmure/src/logic/opening.rs` -- the `meta` deltas an opening channel keeps;
 * `crates/ambre-murmure/src/logic/runtime/spaces.rs` -- the deltas an opening space keeps;
 * `crates/ambre-logic/src/persistence.rs` -- the sessions the local store keeps;
