@@ -3412,6 +3412,7 @@ ambre-server | src/s3.rs | crate::s3 | StoreText<K>::as_str() | ret | &str	newty
 ambre-server | src/s3.rs | crate::s3 | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
 ambre-server | src/state.rs | crate::state | ProxyTrust::from_setting(setting) | param | Option<&str>	generic	the TRUST_PROXY_HEADERS text before its parse into a ProxyTrust: a count of proxies or `true`; no family types an environment text before its parse
 ambre-server | src/retention.rs | crate::retention | Retention::from_setting(setting) | param | Option<&str>	generic	the DOCUMENT_RETENTION_DAYS text before its parse into a Retention: a whole count of days; no family types an environment text before its parse
+ambre-server | src/retention.rs | crate::retention | expires() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-server | src/storage_cap.rs | crate::storage_cap | StorageCap::from_setting(setting) | param | Option<&str>	generic	the STORAGE_CAP_BYTES text before its parse into a StorageCap: a whole count of bytes; no family types an environment text before its parse
 ambre-server | src/state.rs | crate::state | limit_from_env(value) | param | u64	generic	the 64-bit value an environment variable parses to, refused past 32 bits
 ambre-prose-form | src/kinds.rs | crate::kinds | <HeadingLevelCode as Refuses>::Raw | assoc | u8	generic	the refused value the error echoes

@@ -24,6 +24,9 @@ pub struct DocumentSummaryRow {
     pub name_enc: Option<ambre_core::Encoded<ambre_core::SealedName>>,
     /// The relay's clock when it last wrote the row (`SRV-243`).
     pub updated_at: Instant<Relayed>,
+    /// The relay's clock when it created the row, which dates its expiry
+    /// under a retention (`SRV-379`).
+    pub created_at: Instant<Relayed>,
     pub role: ambre_core::Role,
     pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
     /// Exchange public key of the member who wrapped the caller's `doc_key_enc`
@@ -82,7 +85,7 @@ pub async fn list_documents_for_user(
     // so the client can ECDH-unwrap each doc key and decrypt the name for the
     // launcher. The correlated subquery counts members for the shared badge.
     let rows = sqlx::query(
-        "SELECT d.id, d.owner_id, d.doc_type, d.name_enc, d.updated_at, dm.role, dm.doc_key_enc, \
+        "SELECT d.id, d.owner_id, d.doc_type, d.name_enc, d.updated_at, d.created_at, dm.role, dm.doc_key_enc, \
          inv.exchange_pubkey AS wrapper_exchange_pubkey, \
          (SELECT COUNT(*) FROM document_members dm2 WHERE dm2.document_id = d.id) AS member_count \
          FROM documents d \
@@ -104,6 +107,7 @@ pub async fn list_documents_for_user(
                     .try_get::<Option<Vec<u8>>, _>("name_enc")?
                     .map(ambre_core::Encoded::new),
                 updated_at: relayed_at(r.try_get("updated_at")?)?,
+                created_at: relayed_at(r.try_get("created_at")?)?,
                 role: decode_role(r.try_get("role")?)?,
                 doc_key_enc: ambre_core::Encoded::new(r.try_get("doc_key_enc")?),
                 wrapper_exchange_pubkey: decode_opt_exchange_key(

@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5929 rows: 5511 shipped, of which 19 loose. 418 unbuilt.**
+**5929 rows: 5517 shipped, of which 19 loose. 412 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2204 | 629 | 1032 | 933 | 694 | 5492 |
+| `verified` | 2210 | 629 | 1032 | 933 | 694 | 5498 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 16 |  |  |  |  | 16 |
-| `unimplemented` | 166 | 42 | 20 | 20 | 170 | 418 |
+| `unimplemented` | 160 | 42 | 20 | 20 | 170 | 412 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -74,7 +74,7 @@
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-sealed-envelope.md` | 31 | 31 | 31 |  |  |
 | `ambre-spec-sequencer.md` | 94 | 94 | 94 |  |  |
-| `ambre-spec-server.md` | 169 | 157 | 156 | 1 | 12 |
+| `ambre-spec-server.md` | 169 | 162 | 161 | 1 | 7 |
 | `ambre-spec-session.md` | 54 | 54 | 54 |  |  |
 | `ambre-spec-shell.md` | 316 | 306 | 304 | 2 | 10 |
 | `ambre-spec-sync.md` | 92 | 91 | 91 |  | 1 |
@@ -83,7 +83,7 @@
 | `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
 | `ambre-spec-undo.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-user-settings.md` | 65 | 65 | 65 |  |  |
-| `ambre-spec-zero-knowledge.md` | 61 | 59 | 58 | 1 | 2 |
+| `ambre-spec-zero-knowledge.md` | 61 | 60 | 59 | 1 | 1 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 22 | 22 | 22 |  |  |
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |

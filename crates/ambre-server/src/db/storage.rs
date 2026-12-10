@@ -11,6 +11,27 @@ const STORED_BYTES: &str = "\
   + COALESCE((SELECT SUM(size_bytes) FROM updates WHERE document_id IN (SELECT id FROM owned)), 0) \
   + COALESCE((SELECT SUM(size_bytes) FROM media WHERE document_id IN (SELECT id FROM owned)), 0)";
 
+/// The bytes the cap counts for `user`: every blob of every document that
+/// `user` owns (`SRV-377`, `SRV-383`).
+///
+/// # Errors
+///
+/// [`AppError::Database`] when the register cannot be read.
+pub async fn stored_bytes_of_user(
+    pool: &PgPool,
+    user: &Id<User>,
+) -> Result<ambre_core::Count<ambre_core::Octets>, AppError> {
+    let sql = format!(
+        "WITH owned AS (SELECT id FROM documents WHERE owner_id = $1) \
+         SELECT ({STORED_BYTES})::BIGINT"
+    );
+    let bytes: i64 = sqlx::query_scalar(&sql)
+        .bind(id_to_uuid(*user))
+        .fetch_one(pool)
+        .await?;
+    Ok(ambre_core::Count::<ambre_core::Octets>::from_i64(bytes))
+}
+
 /// The bytes the cap counts for the owner of `document`, the account a write
 /// to `document` adds to (`SRV-384`). A document the register does not hold
 /// owns nothing, and reads zero.

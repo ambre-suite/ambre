@@ -92,6 +92,53 @@ impl Retention {
     }
 }
 
+impl Retention {
+    /// The expiry of a document of `kind` created at `created`, on the
+    /// relay's clock, under a retention that took its value at `set_at`
+    /// (`SRV-379`, `SRV-388`). `None` with no retention, and for a kind that
+    /// never expires (`SRV-382`).
+    #[must_use]
+    pub fn expiry(
+        self,
+        kind: ambre_core::DocType,
+        created: Instant<ambre_core::Relayed>,
+        set_at: Instant<UnixSec>,
+    ) -> Option<Instant<ambre_core::Relayed>> {
+        let Self::Keep(span) = self else {
+            return None;
+        };
+        if !expires(kind) {
+            return None;
+        }
+        let by_age = created.plus(span.to_floor::<ambre_core::Ms>());
+        let by_change = Instant::<ambre_core::Relayed>::after_epoch(
+            set_at.since_epoch().to_floor::<ambre_core::Ms>(),
+        )
+        .plus(WARNING_WINDOW.to_floor::<ambre_core::Ms>());
+        Some(by_age.max(by_change))
+    }
+
+    /// The retention in seconds, as the answer of the limits names it
+    /// (`SRV-377`). `None` with no retention.
+    #[must_use]
+    pub fn span(self) -> Option<TimeSpan<Sec>> {
+        match self {
+            Self::Unset => None,
+            Self::Keep(span) => Some(span),
+        }
+    }
+}
+
+/// Whether a document of `kind` expires under a retention: a Prose, a Trame
+/// or a Toile document alone (`SRV-382`).
+#[must_use]
+pub fn expires(kind: ambre_core::DocType) -> bool {
+    matches!(
+        kind,
+        ambre_core::DocType::Prose | ambre_core::DocType::Trame | ambre_core::DocType::Toile
+    )
+}
+
 /// Records the retention of this start, and the time it took that value.
 /// A start with the value the register holds keeps the earlier time, so a
 /// restart grants no new window. No retention clears the record, so a later
