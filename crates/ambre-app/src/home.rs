@@ -2561,7 +2561,16 @@ mod tests {
     async fn offline_the_header_says_so_and_a_rename_or_a_delete_waits() {
         let owner = Owner::new();
         owner.set();
-        let home = mount(three(), Listing::Arrived);
+        let docs = three();
+        let held = docs
+            .iter()
+            .find(|d| d.name.as_ref().is_some_and(|n| n.as_str() == "Payroll"))
+            .unwrap()
+            .document_id;
+        let home = mount(docs, Listing::Arrived);
+        // This device holds a copy of Payroll, so its row opens offline
+        // (`CHROME-529`).
+        home.wiring.state.copies.set([held].into_iter().collect());
         tick().await;
         let window = web_sys::window().unwrap();
         window
@@ -2601,7 +2610,16 @@ mod tests {
     async fn a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits() {
         let owner = Owner::new();
         owner.set();
-        let home = mount(three(), Listing::Arrived);
+        let docs = three();
+        let held = docs
+            .iter()
+            .find(|d| d.name.as_ref().is_some_and(|n| n.as_str() == "Payroll"))
+            .unwrap()
+            .document_id;
+        let home = mount(docs, Listing::Arrived);
+        // This device holds a copy of Payroll, so its row opens offline
+        // (`CHROME-529`).
+        home.wiring.state.copies.set([held].into_iter().collect());
         tick().await;
         assert_eq!(count(&home.root, ".ambre-home-top .ambre-home-offline"), 0);
         home.wiring.state.relay.set(Some(LinkState::Connected));
