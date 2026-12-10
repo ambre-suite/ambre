@@ -1,5 +1,7 @@
+use super::geometry::{edge_handle_at, resize_rect, rotate_about};
 use super::*;
 use crate::message::{DisplayElement, DisplayGeom, DisplayNode, ElementKind, ElementStyle};
+use ambre_core::StoredBoard;
 use ambre_draw::{Affine, Vec2};
 
 /// `TOILE-UI-385`: the ids the board lost leave the selection, the others
