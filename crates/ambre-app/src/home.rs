@@ -2267,7 +2267,7 @@ mod tests {
         wasm_bindgen_futures::JsFuture::from(next).await.unwrap();
     }
 
-    /// `CHROME-582`, and the figure the home search row reads. A list of 2 000
+    /// `CHROME-580`, and the figure the home search row reads. A list of 2 000
     /// documents, the list of a member after a year (`ambre-spec-budgets.md`
     /// section 1). One key typed in the empty field updates the rows and their
     /// marks before the next frame paints. The test prints the time from the

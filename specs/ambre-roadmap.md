@@ -176,7 +176,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` The home reads the relay link and the local copies | MVP | the Sync worker reports the link to the relay per open document, and the home opens none, so the home reads offline from the browser alone, and knows neither whether the relay answers nor which documents this device holds a copy of (`CHROME-528`, `CHROME-529`, `CHROME-530`). Done when the session reports its link to the relay apart from any document, the home reads which documents this device holds, and those three rows read `verified` |
-| `[ ]` The home search answers within budget on a long list | MVP | the search field of the home filters the list of documents on each keystroke, but no test times it on a long list, so nothing holds it to the keystroke budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`). Done when `CHROME-581` and `CHROME-582` read `verified`, and `CHROME-534` reads `human-review`, its gap on the `reference-device` obstacle |
+| `[ ]` The home search answers within budget on a long list | MVP | the search field of the home filters the list of documents on each keystroke, but no test times it on a long list, so nothing holds it to the keystroke budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`). Done when `CHROME-579` and `CHROME-580` read `verified`, and `CHROME-534` reads `human-review`, its gap on the `reference-device` obstacle |
 
 ### Murmure
 
