@@ -7,6 +7,11 @@
 // ============================================================================
 
 use super::*;
+use std::collections::HashMap;
+
+use ambre_bus::SyncCommand;
+use ambre_core::id::{Channel, Document, Id, Message, Segment};
+
 use crate::message::MurmureEvent;
 use crate::{ChannelState, Replied};
 use ambre_bus::{Authored, Instant, Mentions, Relay, Seq};

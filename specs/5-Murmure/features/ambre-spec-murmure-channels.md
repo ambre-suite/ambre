@@ -278,7 +278,7 @@ who writes its key into the catalogue.
   finding or creating a direct message under its lock.
 * `ambre-server/src/db/members.rs` -- a leave: the owed rotation, and the delete of an emptied
   private channel.
-* `ambre-murmure/src/logic/runtime/spaces.rs` -- creating a private channel, with no catalogue
+* `ambre-murmure/src/logic/runtime/spaces/catalogue.rs` -- creating a private channel, with no catalogue
   write; the owner's delete, which drops the channel and its catalogue entry once the relay answers.
 * `ambre-murmure/src/logic/runtime/direct.rs` -- a direct message request, and the created or
   existing channel it opens.

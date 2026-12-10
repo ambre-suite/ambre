@@ -101,7 +101,7 @@ The stack is `unicode-segmentation`, `fst` and `roaring`.
 
 **Code.** `Query` and the fold, in `crates/ambre-murmure/src/logic/search.rs`. `ChannelState::search`, in
 `crates/ambre-murmure/src/logic/channel/reading.rs`. `Runtime::search_messages`, in
-`crates/ambre-murmure/src/logic/runtime/channels.rs`. The box is `MessageSearch`, in
+`crates/ambre-murmure/src/logic/runtime/channels/reading.rs`. The box is `MessageSearch`, in
 `crates/ambre-murmure/src/chrome/search.rs`, and `MurmureRelay` keeps its state, in
 `crates/ambre-murmure/src/chrome/relay/search.rs`.
 

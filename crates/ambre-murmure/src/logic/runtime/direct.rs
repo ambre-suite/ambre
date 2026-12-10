@@ -8,6 +8,10 @@
 // ============================================================================
 
 use super::*;
+
+use ambre_bus::{Request, RestCommand, Seq, SyncCommand};
+use ambre_core::id::{Channel, Id};
+
 use crate::message::{DirectMessageDraft, DirectMessageEvent, MurmureEvent};
 use crate::{ChannelState, ChannelType};
 use ambre_bus::{Authored, DirectMember, Instant, Role};

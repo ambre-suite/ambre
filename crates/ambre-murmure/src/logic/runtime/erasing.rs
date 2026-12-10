@@ -10,6 +10,10 @@
 //! before the retry leaves the blob to the channel's deletion.
 
 use super::*;
+
+use ambre_bus::{Request, Seq, SyncCommand};
+use ambre_core::id::{Document, Id};
+
 use ambre_bus::{ContentHash, RestCommand, RestEvent};
 use ambre_core::Validated;
 

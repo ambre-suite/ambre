@@ -1,0 +1,435 @@
+//! The commands of a space and the channels it lists (the Murmure spaces and
+//! channels specs). A channel is created, joined, deleted, left or revoked
+//! here.
+
+use super::*;
+use crate::message::{PrivateChannelDraft, SpaceCommand, SpaceEvent};
+use crate::{ChannelState, ChannelType, Listing};
+use ambre_bus::{ApiFailure, SealedChannelKey};
+use ambre_bus::{Role, SyncCommand};
+use ambre_core::id::{Channel, Document, Id, Meta, Space};
+
+impl<D> Runtime<D> {
+    /// Run one command on an open space (`BUS-027`).
+    pub fn handle_space_command(&mut self, space_id: Id<Space>, command: SpaceCommand) {
+        let Some(space) = self.spaces.get(&space_id) else {
+            tracing::warn!("Logic: command for space {space_id}, which is not open; dropped");
+            return;
+        };
+        // A write before the document may be written waits: under any other
+        // PeerID it would never travel (`AUTHOR-026`, `AUTHOR-029`). Creating
+        // a public channel and deleting one write the catalogue on the relay's
+        // answer, so they wait too. A refused write would leave the relay
+        // holding a channel no catalogue lists. A viewer's write is refused
+        // at once, below, and waits on nothing.
+        let document_id = space_id.document_id();
+        let writes = matches!(
+            command,
+            SpaceCommand::AddCategory { .. }
+                | SpaceCommand::CreatePublicChannel { .. }
+                | SpaceCommand::DeleteChannel { .. }
+        );
+        if writes
+            && space.role != Role::Viewer
+            && !self.murmure_writable(document_id, space.state.identified())
+        {
+            return self.wait_for_session(document_id, HeldCommand::Space(space_id, command));
+        }
+        let Some(space) = self.spaces.get_mut(&space_id) else {
+            return;
+        };
+        let admin = space.role != Role::Viewer;
+        match command {
+            SpaceCommand::AddCategory {
+                category_id,
+                name,
+                position,
+            } => {
+                // A viewer changes no catalogue. The relay refuses the write
+                // too: this check only spares the round trip.
+                if !admin {
+                    tracing::warn!("Logic: a viewer adds no category to space {space_id}");
+                    return;
+                }
+                match space.state.put_category(category_id, &name, position) {
+                    Ok(delta) => {
+                        self.ask(SyncCommand::SendUpdate {
+                            document_id: space_id.document_id(),
+                            payload: delta,
+                            summary: None,
+                        });
+                        self.show_catalogue(space_id);
+                    }
+                    Err(error) => tracing::warn!("Logic: category refused: {error}"),
+                }
+            }
+            SpaceCommand::CreatePublicChannel { draft, now } => {
+                let channel_id = draft.channel_id;
+                if !admin {
+                    return self.channel_failed(
+                        space_id,
+                        channel_id,
+                        &"a viewer of the space creates no channel",
+                    );
+                }
+                let channel = match ChannelState::create(
+                    channel_id,
+                    ChannelType::Public,
+                    Some(&draft.name),
+                    now,
+                ) {
+                    Ok(channel) => channel,
+                    Err(error) => {
+                        return self.channel_failed(space_id, channel_id, &error);
+                    }
+                };
+                self.create_channel(space_id, channel, NewChannel::Public(draft));
+            }
+            SpaceCommand::CreatePrivateChannel { draft, now } => {
+                // Any member of the space may: the channel is listed nowhere.
+                let PrivateChannelDraft { channel_id, name } = draft;
+                match ChannelState::create(channel_id, ChannelType::Private, Some(&name), now) {
+                    Ok(channel) => {
+                        self.create_channel(space_id, channel, NewChannel::Private(name));
+                    }
+                    Err(error) => self.channel_failed(space_id, channel_id, &error),
+                }
+            }
+            SpaceCommand::JoinChannel { channel_id } => {
+                // The key the catalogue holds, sealed: the Sync worker opens
+                // it. The join writes no catalogue.
+                match space.state.sealed_key(channel_id) {
+                    Ok(key) => {
+                        self.joining.insert(channel_id, space_id);
+                        self.ask(SyncCommand::JoinChannel {
+                            channel_id,
+                            space_id,
+                            key,
+                        });
+                    }
+                    Err(error) => self.channel_failed(space_id, channel_id, &error),
+                }
+            }
+            SpaceCommand::DeleteChannel { channel_id } => {
+                // Only the relay knows who owns the channel. Nothing changes
+                // here before its answer, so a refusal leaves the channel
+                // whole.
+                self.deleting.insert(channel_id, space_id);
+                self.ask(SyncCommand::DeleteChannel { channel_id });
+            }
+            SpaceCommand::LeaveChannel { channel_id } => {
+                // As with a delete, nothing changes before the relay answers.
+                // The leave names the documents of the sealed `meta`, so a
+                // closed channel opens first (`SYNC-320`).
+                self.leaving.insert(channel_id, space_id);
+                self.remove_from_channel(channel_id, super::removals::Removal::Leave);
+            }
+            SpaceCommand::RefreshPresence { now } => {
+                let expired = space.roster.tick(now);
+                self.send_presence(space_id);
+                if expired {
+                    self.show_members(space_id);
+                }
+            }
+        }
+    }
+
+    // --- The members of a space, and their presence ---
+
+    /// The document of a space is live (the Murmure members spec). Show this
+    /// user online to the other members. The member rows come from Sync,
+    /// which reads them once its subscription holds (`SYNC-150`).
+    pub(super) fn space_live(&mut self, space_id: Id<Space>) {
+        self.send_presence(space_id);
+        self.check_catalogue(space_id);
+    }
+
+    /// Ask the relay which channels it holds as public in the space. A space
+    /// admin then drops an entry that outlived its channel (the Murmure
+    /// spaces spec). A viewer writes no catalogue, and an empty one has
+    /// nothing to drop.
+    fn check_catalogue(&mut self, space_id: Id<Space>) {
+        let Some(space) = self.spaces.get_mut(&space_id) else {
+            return;
+        };
+        let listed: Vec<Id<Channel>> = space
+            .state
+            .catalogue()
+            .iter()
+            .map(|entry| entry.channel_id)
+            .collect();
+        if space.role == Role::Viewer || listed.is_empty() {
+            return;
+        }
+        space.checked = Some(listed);
+        self.ask(SyncCommand::ListSpaceChannels { space_id });
+    }
+
+    /// The relay's channels of the space. Unlist each entry checked when
+    /// this client asked and absent from the answer: its channel is gone.
+    pub fn space_channels(&mut self, space_id: Id<Space>, channels: &[Id<Channel>]) {
+        let Some(space) = self.spaces.get_mut(&space_id) else {
+            return;
+        };
+        let Some(checked) = space.checked.take() else {
+            return;
+        };
+        let mut deltas = Vec::new();
+        for channel_id in checked.into_iter().filter(|id| !channels.contains(id)) {
+            match space.state.unlist_channel(channel_id) {
+                Ok(Some(delta)) => deltas.push(delta),
+                Ok(None) => {}
+                Err(error) => tracing::warn!("Logic: unlisting {channel_id} failed: {error}"),
+            }
+        }
+        if deltas.is_empty() {
+            return;
+        }
+        for payload in deltas {
+            self.ask(SyncCommand::SendUpdate {
+                document_id: space_id.document_id(),
+                payload,
+                summary: None,
+            });
+        }
+        self.show_catalogue(space_id);
+    }
+
+    /// Ask the relay for a new channel, and hold it until the relay answers.
+    /// A public channel comes with its catalogue entry. A private one comes
+    /// with its name, sealed beside meta so it shows before the channel opens.
+    fn create_channel(&mut self, space_id: Id<Space>, channel: ChannelState, kind: NewChannel) {
+        let channel_id = channel.channel_id();
+        let (listing, name) = match kind {
+            NewChannel::Public(draft) => (Some(draft), None),
+            NewChannel::Private(name) => (None, Some(name)),
+        };
+        self.ask(SyncCommand::CreateChannel {
+            channel_id,
+            space_id,
+            meta: channel.meta_id(),
+            segment: channel.active_id(),
+            visibility: if listing.is_some() {
+                ambre_core::Visibility::Public
+            } else {
+                ambre_core::Visibility::Private
+            },
+            name,
+        });
+        self.creating.insert(
+            channel_id,
+            Creating {
+                space_id,
+                channel,
+                listing,
+            },
+        );
+    }
+
+    /// The open space whose catalogue lists `channel_id`, and the sealed
+    /// channel key its entry holds. Each open of the channel hands the key
+    /// to the Sync worker, which trusts it (`SYNC-299`).
+    pub(crate) fn listing(&self, channel_id: Id<Channel>) -> Option<(Id<Space>, SealedChannelKey)> {
+        self.spaces.iter().find_map(|(space_id, space)| {
+            space
+                .state
+                .sealed_key(channel_id)
+                .ok()
+                .map(|key| (*space_id, key))
+        })
+    }
+
+    /// The relay holds the new channel. List a public one in the catalogue
+    /// with its sealed key, and send the first content of its two documents.
+    /// A private one writes no catalogue.
+    pub fn channel_created(&mut self, channel_id: Id<Channel>, key: Option<SealedChannelKey>) {
+        let Some(Creating {
+            space_id,
+            channel,
+            listing,
+        }) = self.creating.remove(&channel_id)
+        else {
+            return;
+        };
+        let Some(space) = self.spaces.get_mut(&space_id) else {
+            return;
+        };
+        if let Some(draft) = listing {
+            let Some(key) = key else {
+                return self.channel_failed(
+                    space_id,
+                    channel_id,
+                    &"the relay answered no sealed key",
+                );
+            };
+            let listing = Listing {
+                topic: draft.topic.as_ref(),
+                category: draft.category,
+                position: draft.position,
+                key,
+            };
+            let delta = match space.state.list_channel(&channel, &listing) {
+                Ok(delta) => delta,
+                Err(error) => return self.channel_failed(space_id, channel_id, &error),
+            };
+            self.ask(SyncCommand::SendUpdate {
+                document_id: space_id.document_id(),
+                payload: delta,
+                summary: None,
+            });
+        }
+        self.hold_created(channel);
+        self.emit(UiEvent::Space {
+            space_id,
+            event: SpaceEvent::ChannelCreated { channel_id },
+        });
+        self.show_catalogue(space_id);
+    }
+
+    /// The relay made this user a member of the channel: open it.
+    pub fn channel_joined(&mut self, channel_id: Id<Channel>) {
+        let Some(space_id) = self.joining.remove(&channel_id) else {
+            return;
+        };
+        self.emit(UiEvent::Space {
+            space_id,
+            event: SpaceEvent::Joined { channel_id },
+        });
+        self.open_channel(channel_id);
+    }
+
+    /// The relay deleted the channel: drop it, open or opening, and end the
+    /// session of each document, so the Sync worker forgets their keys. A
+    /// public one leaves the catalogue.
+    pub fn channel_deleted(&mut self, channel_id: Id<Channel>) {
+        let Some(space_id) = self.deleting.remove(&channel_id) else {
+            return;
+        };
+        self.drop_channel(channel_id);
+        if let Some(space) = self.spaces.get_mut(&space_id) {
+            match space.state.unlist_channel(channel_id) {
+                Ok(Some(delta)) => self.ask(SyncCommand::SendUpdate {
+                    document_id: space_id.document_id(),
+                    payload: delta,
+                    summary: None,
+                }),
+                Ok(None) => {}
+                Err(error) => tracing::warn!("Logic: unlisting {channel_id} failed: {error}"),
+            }
+        }
+        self.emit(UiEvent::Space {
+            space_id,
+            event: SpaceEvent::ChannelDeleted { channel_id },
+        });
+        self.show_catalogue(space_id);
+    }
+
+    /// The relay removed this user from the channel: drop it as a delete
+    /// does. The catalogue keeps a public one, for the next member to join.
+    pub fn channel_left(&mut self, channel_id: Id<Channel>) {
+        let Some(space_id) = self.leaving.remove(&channel_id) else {
+            return;
+        };
+        self.drop_channel(channel_id);
+        self.emit(UiEvent::Space {
+            space_id,
+            event: SpaceEvent::ChannelLeft { channel_id },
+        });
+    }
+
+    /// The relay removed this user from `document_id`. Is it a space held
+    /// here? Then the user left it, an owner removed them, or it was deleted.
+    /// The space closes, and the view learns it (the Murmure spaces spec).
+    pub fn space_revoked(&mut self, document_id: Id<Document>) {
+        let space_id = Id::<Space>::from_document(document_id);
+        if !self.spaces.contains_key(&space_id) && !self.space_opening.contains_key(&space_id) {
+            return;
+        }
+        self.close_space(space_id);
+        self.emit(UiEvent::Space {
+            space_id,
+            event: SpaceEvent::Left,
+        });
+    }
+
+    /// The relay removed this user from `document_id` (`SRV-187`,
+    /// `SRV-188`). Is it the `meta` of a channel held here? Then the user
+    /// left it from another client, or its owner deleted it. A leave or a
+    /// delete asked here ends on the notice, so an answer lost after it keeps
+    /// nothing.
+    pub fn channel_revoked(&mut self, document_id: Id<Document>) {
+        let meta = Id::<Meta>::from_document(document_id);
+        let open = self
+            .channels
+            .iter()
+            .find(|(_, c)| c.meta_id() == meta)
+            .map(|(id, _)| *id);
+        let opening = || {
+            self.opening
+                .iter()
+                .find(|(_, o)| o.as_ref().is_some_and(|o| o.meta_id() == meta))
+                .map(|(id, _)| *id)
+        };
+        let closed = || {
+            self.closed_channels
+                .iter()
+                .find(|(_, c)| c.holds(document_id))
+                .map(|(id, _)| *id)
+        };
+        let Some(channel_id) = open.or_else(opening).or_else(closed) else {
+            return;
+        };
+        if self.leaving.contains_key(&channel_id) {
+            return self.channel_left(channel_id);
+        }
+        if self.deleting.contains_key(&channel_id) {
+            return self.channel_deleted(channel_id);
+        }
+        self.drop_channel(channel_id);
+        self.emit(UiEvent::Channel {
+            channel_id,
+            event: crate::message::MurmureEvent::Left,
+        });
+    }
+
+    /// Drop a channel, open, opening or closed, with its read cursors. The
+    /// session or light subscription of each document ends, so the Sync
+    /// worker forgets their keys.
+    fn drop_channel(&mut self, channel_id: Id<Channel>) {
+        let cursored = match (
+            self.channels.get(&channel_id),
+            self.closed_channels.get(&channel_id),
+        ) {
+            (Some(channel), _) => channels::cursored_documents(channel),
+            (None, Some(closed)) => closed.cursored(),
+            (None, None) => Vec::new(),
+        };
+        for document_id in cursored {
+            self.read_cursors.remove(&document_id);
+        }
+        self.listed_channels.forget(channel_id);
+        self.end_channel(channel_id);
+    }
+
+    /// A creation, a join, a delete or a leave failed on the relay, which
+    /// changed nothing. A channel the user asked to delete or to leave stays
+    /// as it was.
+    pub fn channel_request_failed(&mut self, channel_id: Id<Channel>, failure: ApiFailure) {
+        if self.direct.remove(&channel_id).is_some() {
+            return self.direct_failed(channel_id, &failure);
+        }
+        let space_id = match (
+            self.creating.remove(&channel_id),
+            self.joining.remove(&channel_id),
+            self.deleting.remove(&channel_id),
+            self.leaving.remove(&channel_id),
+        ) {
+            (Some(creating), ..) => creating.space_id,
+            (None, Some(space_id), ..)
+            | (None, None, Some(space_id), _)
+            | (None, None, None, Some(space_id)) => space_id,
+            (None, None, None, None) => return,
+        };
+        self.channel_failed(space_id, channel_id, &failure);
+    }
+}
