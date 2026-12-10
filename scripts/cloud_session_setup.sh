@@ -46,6 +46,7 @@ if ! command -v brotli > /dev/null; then
     apt-get install -y -qq brotli || { apt-get update -qq && apt-get install -y -qq brotli; }
 fi
 
-rustup toolchain install
+# Any cargo call installs the toolchain that rust-toolchain.toml pins.
+cargo --version > /dev/null
 
 just docker-up
