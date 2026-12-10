@@ -76,6 +76,10 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         connected: ambre_core::LinkState,
     },
 
+    /// The link of the session's socket to the relay, apart from any
+    /// document. The home reads it, since it opens none (`CHROME-528`).
+    RelayLink { connected: ambre_core::LinkState },
+
     /// The activity of a document not held in memory, for its badge
     /// (`RESID-014`). A reopen replaces it with the counts the document holds
     /// (`RESID-011`).
@@ -357,6 +361,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 document_id,
                 connected,
             },
+            Self::RelayLink { connected } => UiEvent::RelayLink { connected },
             Self::Activity {
                 document_id,
                 counters,

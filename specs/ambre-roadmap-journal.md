@@ -1190,6 +1190,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Footnotes in a reflowed page | MVP | the flow a narrow canvas reads has no foot, so a phone shows the call of a footnote and not its note. Done when `PROSE-UI-362` reads `verified`
 | `[x]` The label of a shape is found and crosses PowerPoint | MVP | a rectangle, an ellipse and a triangle carry a label (`TOILE-309`), but Find reads the body of a note and a text alone, the PowerPoint export writes no text into a shape, and the import lays the text of a shape as a text element over it. Done when a row states each of the three for a label, and each reads `verified` |
 | `[x]` A shape's label draws at the medium weight of the mockup | MVP | `research/mockups/shared-chrome.html` draws a shape's label at weight 500, but the board bundles the regular and the bold face of Noto Sans alone and draws no faux weight, so a label draws at 400 (`TOILE-310`). Done when a row states the weight of a label, a medium face draws it, and the row reads `verified` |
+| `[x]` The home reads the relay link and the local copies | MVP | the Sync worker reports the link to the relay per open document, and the home opens none, so the home reads offline from the browser alone, and knows neither whether the relay answers nor which documents this device holds a copy of (`CHROME-528`, `CHROME-529`, `CHROME-530`). Done when the session reports its link to the relay apart from any document, the home reads which documents this device holds, and those three rows read `verified` |
 
 ---
 

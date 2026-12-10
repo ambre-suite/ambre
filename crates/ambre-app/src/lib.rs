@@ -1153,6 +1153,7 @@ pub fn main() {
         vault.clone(),
         boot_doc_typed,
         logic_to_persist_rx,
+        home_state.copies,
     );
 
     // The single UI-thread dispatcher, pumped once per frame regardless of route.
@@ -1486,6 +1487,7 @@ pub fn main() {
                     })),
                     switchboard::Effect::Classify(prompt) => classify_against_pin(prompt),
                     switchboard::Effect::Status(status) => chrome_status.set(status),
+                    switchboard::Effect::RelayLink(link) => home_state.relay.set(Some(link)),
                     switchboard::Effect::ShowPeers { document_id, users } => {
                         peers.set(Some(shell::DocPeers {
                             document_id,

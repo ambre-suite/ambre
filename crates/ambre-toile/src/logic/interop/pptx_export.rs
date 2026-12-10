@@ -749,6 +749,9 @@ mod tests {
             let mut el = element(kind, Rect::new(x, 0.0, x + 100.0, 60.0));
             el.element.text = Some(label.to_owned());
             el.element.style.fill = Some(Rgba::from_bits(0xFBE7_D2FF));
+            // A shape is born with an automatic size; the default style
+            // names the 12 points of a free text.
+            el.element.style.font.size = crate::message::FontSizeChoice::AUTO;
             el
         };
         let mut bold = labelled(ElementKind::Shape(ShapeKind::Triangle), 400.0, "Done");
