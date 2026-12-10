@@ -1044,7 +1044,7 @@ registry holds.
 ## 4. SURFACE
 
 **The save entry is in the command palette** (`PROSE-IO-028`), declared in
-`crates/ambre-prose/src/commands.rs`. A native file opens from the home screen, like a Trame or a
+`crates/ambre-prose/src/commands/table.rs`. A native file opens from the home screen, like a Trame or a
 Toile file (`PROSE-IO-065`). The palette imports and exports Markdown, Word, OpenDocument
 text and HTML. It exports Word, OpenDocument and HTML with the review from an entry of their own
 (`PROSE-IO-027`, `PROSE-IO-081`, `PROSE-IO-022`).
