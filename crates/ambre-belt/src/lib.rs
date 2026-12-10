@@ -13,51 +13,75 @@
 //! Every test is behind the `browser` feature. `just test-browser` builds the
 //! application, starts chromedriver and runs them.
 
+/// The account keys of the home screen.
 #[cfg(test)]
 mod account;
+/// A document whose Logic thread is busy.
 #[cfg(test)]
 mod busy;
+/// A call between two browsers, through the SFU.
 #[cfg(test)]
 mod call;
+/// The screenshots of the shared chrome, beside its mockup.
 #[cfg(test)]
 mod chrome_shots;
+/// The converter modules, fetched on demand.
 #[cfg(test)]
 mod converter;
+/// The content policy of the page.
 #[cfg(test)]
 mod csp;
+/// The WebDriver client the belt drives a browser with.
 #[cfg(test)]
 mod driver;
+/// The frame loop behind a modal and at rest.
 #[cfg(test)]
 mod frame;
+/// The computed style of each primitive of the gallery page.
 #[cfg(test)]
 mod gallery;
+/// One IME composition cycle in Prose and in Trame.
 #[cfg(test)]
 mod ime;
+/// Murmure: two users in one channel.
 #[cfg(test)]
 mod murmure;
+/// The seed of a Murmure channel, sent through the application.
 #[cfg(test)]
 mod murmure_seed;
+/// The screenshots of Murmure, beside its mockup.
 #[cfg(test)]
 mod murmure_shots;
+/// The page under test: its server, its browser and its downloads.
 #[cfg(test)]
 mod page;
+/// The call proofs on a receiver of real hardware.
 #[cfg(test)]
 mod proof;
+/// A Prose document.
 #[cfg(test)]
 mod prose;
+/// The identity provider of the loopback.
 #[cfg(test)]
 mod provider;
+/// The relay binary, run as a deployment runs it.
 #[cfg(test)]
 mod relay;
+/// The built application, served as a deployment serves it.
 #[cfg(test)]
 mod serve;
+/// The settings of a user across two devices.
 #[cfg(test)]
 mod settings;
+/// The local store of the browser.
 #[cfg(test)]
 mod store;
+/// A Toile board.
 #[cfg(test)]
 mod toile;
+/// A Trame document.
 #[cfg(test)]
 mod trame;
+/// A Trame spreadsheet, edited end to end.
 #[cfg(test)]
 mod trame_grid;
