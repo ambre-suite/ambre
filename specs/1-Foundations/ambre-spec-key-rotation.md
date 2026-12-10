@@ -298,7 +298,7 @@ is for the members who stay, and it reports no departure (`SYNC-081`).
 * `crates/ambre-sync/src/websocket/react.rs` -- the swap;
 * `crates/ambre-sync/src/document.rs` -- the cache of previous keys, and the opens by name;
 * `crates/ambre-sync/src/chain.rs` -- the walk back from the current key;
-* `crates/ambre-sync/src/pipeline.rs` -- the seal and the open of one link;
+* `crates/ambre-sync/src/pipeline/object.rs` -- the seal and the open of one link;
 * `crates/ambre-protocol/src/key_link.rs` -- the link as the relay stores it;
 * `crates/ambre-server/src/db/key_rotation.rs` -- the transaction, the wrapper of record and the link.
 
