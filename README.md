@@ -47,7 +47,7 @@ evidence.
 | **Rust-first** | 100% Rust client and server. Pure Rust libraries preferred over C bindings. |
 | **Pure CSR** | Single Page Application in WASM. All computation client-side; server only relays. |
 | **E2EE** | Server is a blind relay: it never sees plaintext content. |
-| **Security** | No `unsafe` in our code. TOFU (Trust On First Use) model with out-of-band verification. A key transparency log is planned for V2. |
+| **Security** | No `unsafe` in our code. TOFU (Trust On First Use) model with out-of-band verification. A key transparency log is planned for V1. |
 | **Performance** | Mobile-first targets (see below). |
 | **Zero-Knowledge** | Server only knows routing metadata (document_id, public key, clock, sequence). No content, no encryption keys. |
 
