@@ -17,6 +17,8 @@ pub mod cache;
 pub mod caret;
 /// The page column and the camera over it.
 pub mod column;
+/// The draft the view draws before the document carries it.
+pub(crate) mod draft;
 /// The finger drag and the fling that scroll the column.
 pub mod fling;
 /// The inline highlights a block paint carries.
@@ -37,6 +39,8 @@ pub mod provisional;
 pub mod ruler;
 /// The state of the slash menu, published to the chrome.
 pub mod slash;
+/// The figures the status bar shows.
+pub(crate) mod status;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;
 /// The document walk of the pages.
