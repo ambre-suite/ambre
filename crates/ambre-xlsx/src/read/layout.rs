@@ -1,0 +1,162 @@
+//! The layout of a sheet: its frozen pane, its columns, its rows and the
+//! drawings its parts relate.
+
+use ambre_core::index::{Len, Pos};
+use ambre_core::{Count, Doc, Px};
+use quick_xml::events::BytesStart;
+
+use crate::XlsxError;
+use crate::cellref::{Col, LAST_COL, LAST_ROW, Row};
+use crate::model::{ColumnWidth, FrozenPane, Sheet};
+use crate::opc::{Package, PartName, RelTarget};
+use crate::read::package::{is_kind, tree};
+use crate::report::{Outcome, Report, XlsxConstruct};
+use crate::xml::{self, Element, XmlError};
+
+/// Read a frozen pane: `ySplit` counts the rows frozen at the top and
+/// `xSplit` the columns frozen at the left. A count that is no whole number,
+/// or that leaves no line of the grid to scroll, freezes nothing on its axis.
+/// A pane that freezes nothing is dropped from the report too.
+pub(super) fn read_frozen_pane(
+    e: &BytesStart<'_>,
+    sheet: &mut Sheet,
+    report: &mut Report,
+) -> Result<(), XmlError> {
+    // Excel writes a split as a decimal number, often with a fraction of
+    // zero: "2" and "2.0" freeze the same two lines.
+    let split = |v: Option<String>| -> Option<u32> {
+        let n: f64 = v?.trim().parse().ok()?;
+        if n.fract() != 0.0 || n < 1.0 || n > f64::from(u32::MAX) {
+            return None;
+        }
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "the guard above holds a whole number inside the range of a u32"
+        )]
+        let whole = n as u32;
+        Some(whole)
+    };
+    let rows = split(xml::attr(e, "ySplit")?)
+        .map(Len::<Row>::new)
+        .filter(|rows| *rows < Len::through(LAST_ROW))
+        .unwrap_or_default();
+    let cols = split(xml::attr(e, "xSplit")?)
+        .map(Len::<Col>::new)
+        .filter(|cols| *cols < Len::through(LAST_COL))
+        .unwrap_or_default();
+    sheet.frozen = FrozenPane { rows, cols };
+    if !sheet.frozen.is_none() {
+        report.record(XlsxConstruct::FrozenPane, Outcome::Carried);
+    }
+    Ok(())
+}
+
+pub(super) fn read_col(
+    e: &BytesStart<'_>,
+    sheet: &mut Sheet,
+    report: &mut Report,
+) -> Result<(), XmlError> {
+    let bound = |v: Option<String>| -> Option<Pos<Col>> {
+        let n: u32 = v?.parse().ok()?;
+        let pos = Pos::new(n.checked_sub(1)?);
+        (pos <= LAST_COL).then_some(pos)
+    };
+    let (Some(first), Some(last)) = (bound(xml::attr(e, "min")?), bound(xml::attr(e, "max")?))
+    else {
+        return Ok(());
+    };
+    if xml::attr(e, "hidden")?.is_some_and(|h| h == "1" || h == "true") {
+        report.record(XlsxConstruct::HiddenLine, Outcome::Dropped);
+    }
+    let custom = xml::attr(e, "customWidth")?.is_none_or(|c| c == "1" || c == "true");
+    let width = xml::attr(e, "width")?.as_deref().and_then(column_width_px);
+    if let Some(width) = width.filter(|_| custom && first <= last) {
+        sheet.column_widths.push(ColumnWidth { first, last, width });
+        report.record(XlsxConstruct::ColumnWidth, Outcome::Carried);
+    }
+    Ok(())
+}
+
+/// Report what a sheet's related parts hold: drawings, comments, tables and
+/// pivot tables, all of which Trame drops.
+pub(super) fn read_sheet_parts(
+    package: &mut Package<'_>,
+    sheet: &PartName,
+    report: &mut Report,
+) -> Result<(), XlsxError> {
+    for rel in package.relationships(sheet).map_err(XlsxError::Package)? {
+        let RelTarget::Part(part) = &rel.target else {
+            continue;
+        };
+        if is_kind(&rel, "drawing") {
+            if let Some(root) = tree(package, part)? {
+                count_drawing(&root, report);
+            }
+        } else if is_kind(&rel, "comments") {
+            let count = tree(package, part)?
+                .and_then(|root| {
+                    root.child("commentList")
+                        .map(|l| l.children("comment").count())
+                })
+                .unwrap_or(0);
+            report.record_count(XlsxConstruct::Comment, Outcome::Dropped, Count::of(count));
+        } else if is_kind(&rel, "table") {
+            report.record(XlsxConstruct::Table, Outcome::Dropped);
+        } else if is_kind(&rel, "pivotTable") {
+            report.record(XlsxConstruct::PivotTable, Outcome::Dropped);
+        }
+    }
+    Ok(())
+}
+
+/// Count the charts, pictures and shapes a drawing part anchors.
+fn count_drawing(root: &Element, report: &mut Report) {
+    for anchor in root.all_children() {
+        for item in anchor.all_children() {
+            let construct = match item.name() {
+                "graphicFrame" => Some(XlsxConstruct::Chart),
+                "pic" => Some(XlsxConstruct::Picture),
+                "sp" | "cxnSp" | "grpSp" => Some(XlsxConstruct::Shape),
+                _ => None,
+            };
+            if let Some(construct) = construct {
+                report.record(construct, Outcome::Dropped);
+            }
+        }
+    }
+}
+
+/// The screen width of a column whose `width` attribute reads `attr`. The
+/// format counts in widths of the digit of the default font, 7 pixels for
+/// Calibri 11, with a padding (ECMA-376 part 1, 18.3.1.13).
+pub(crate) fn column_width_px(attr: &str) -> Option<Px<Doc>> {
+    let digits = attr
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|w| w.is_finite() && *w >= 0.0)?;
+    Some(Px::new((((256.0 * digits + 18.0) / 256.0) * 7.0).trunc()))
+}
+
+/// The `width` attribute of a column `px` wide, the inverse of
+/// [`column_width_px`] on whole pixels.
+pub(crate) fn column_width_attr(px: Px<Doc>) -> String {
+    ((px.get().max(0.0) / 7.0 * 256.0).round() / 256.0).to_string()
+}
+
+/// The screen height of a row whose `ht` attribute reads `attr`, in points,
+/// at 96 dots per inch.
+pub(crate) fn row_height_px(attr: &str) -> Option<Px<Doc>> {
+    let points = attr
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|p| p.is_finite() && *p >= 0.0)?;
+    Some(Px::new(points * 4.0 / 3.0))
+}
+
+/// The `ht` attribute of a row `px` high.
+pub(crate) fn row_height_attr(px: Px<Doc>) -> String {
+    (px.get().max(0.0) * 0.75).to_string()
+}

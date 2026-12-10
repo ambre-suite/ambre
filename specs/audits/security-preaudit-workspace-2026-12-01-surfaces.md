@@ -178,7 +178,7 @@ The CSV export that a desktop spreadsheet runs is `W439`.
   nothing. An honest member exports the workbook to XLSX and opens the file in a desktop
   spreadsheet, which runs the formula once editing is enabled.
 - **Not read:** the formula checks of `ambre-xlsx`, beyond its length cap
-  (`crates/ambre-xlsx/src/formula.rs:43`).
+  (`crates/ambre-xlsx/src/formula/text.rs:22`).
 - **Impact:** the desktop spreadsheet of the victim sends the cells of the sheet to an address of
   the attacker, behind the prompts of that program. `W439` is the CSV form of the same class.
 - **Fix:** keep the verbatim marker only on cells that the import wrote, for example in a register

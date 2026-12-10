@@ -1,0 +1,173 @@
+//! The entry of the reader: the package, its main part and the parts each
+//! part relates.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::construct::WordConstruct;
+use crate::model::{NoteKind, WordDocument};
+use crate::opc::{self, Package, PartName, RelId, RelKind, RelTarget, Relationship};
+use crate::read::state::{Fields, Reader};
+use crate::read::styles::{read_numbering, read_styles};
+use crate::read::values::page_setup;
+use crate::report::{Outcome, WordReport};
+use crate::xml::{self, Element, Ns};
+use crate::{DocxError, rel};
+
+/// A document read, and what the reading carried and lost.
+#[derive(Debug)]
+pub struct Decoded {
+    pub document: WordDocument,
+    pub report: WordReport,
+}
+
+/// The document a `.docx`, `.docm` or `.dotx` package holds.
+///
+/// # Errors
+///
+/// A [`DocxError`] when the bytes are no Word package or a part the
+/// document needs does not read. A package past a bound of [`opc`] fails
+/// too.
+pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
+    let mut package = Package::open(bytes)?;
+    let main = package
+        .related(&opc::root(), RelKind::OFFICE_DOCUMENT)?
+        .ok_or(DocxError::NoMainPart)?;
+    let content_type = package.content_type(&main).unwrap_or_default();
+    if !is_word_main(content_type) {
+        return Err(DocxError::NotWord);
+    }
+    let mut reader = Reader {
+        report: WordReport::default(),
+        styles: BTreeMap::new(),
+        numbering: BTreeMap::new(),
+        comments_started: BTreeSet::new(),
+        fields: Fields::default(),
+        pending_starts: Vec::new(),
+    };
+    reader.note_macros(&mut package)?;
+    let main_rels = package.relationships(&main)?;
+    if let Some(part) = find(&main_rels, rel::STYLES) {
+        let root = parse_part(&mut package, &part)?;
+        reader.styles = read_styles(&root);
+    }
+    if let Some(part) = find(&main_rels, rel::NUMBERING) {
+        let root = parse_part(&mut package, &part)?;
+        reader.numbering = read_numbering(&root);
+    }
+
+    let mut document = WordDocument::default();
+    let root = parse_part(&mut package, &main)?;
+    let body = root
+        .child(Ns::W, "body")
+        .ok_or(DocxError::MissingPart("word/document.xml body"))?;
+    let context = PartContext::new(&main_rels);
+    document.body = reader.blocks(&mut package, &context, body)?;
+    if let Some(section) = body.child(Ns::W, "sectPr") {
+        document.page = page_setup(section);
+        for reference in section.elements() {
+            let band = match reference.name() {
+                "headerReference" => rel::HEADER,
+                "footerReference" => rel::FOOTER,
+                _ => continue,
+            };
+            if !matches!(reference.w_attr("type"), None | Some("default")) {
+                reader
+                    .report
+                    .record(WordConstruct::PageBand, Outcome::Dropped);
+                continue;
+            }
+            let Some(part) = reference
+                .attr(Ns::R, "id")
+                .and_then(|id| context.part(id, band))
+            else {
+                continue;
+            };
+            let blocks = reader.part_blocks(&mut package, &part)?;
+            match band {
+                rel::HEADER => document.header = Some(blocks),
+                _ => document.footer = Some(blocks),
+            }
+        }
+    }
+    if let Some(part) = find(&main_rels, rel::FOOTNOTES) {
+        document.footnotes = reader.notes(&mut package, &part, NoteKind::Footnote)?;
+    }
+    if let Some(part) = find(&main_rels, rel::ENDNOTES) {
+        document.endnotes = reader.notes(&mut package, &part, NoteKind::Endnote)?;
+    }
+    if let Some(part) = find(&main_rels, rel::COMMENTS) {
+        let extended = match find(&main_rels, rel::COMMENTS_EXTENDED) {
+            Some(part) => Some(parse_part(&mut package, &part)?),
+            None => None,
+        };
+        document.comments = reader.comments(&mut package, &part, extended.as_ref())?;
+    }
+    if let Some(part) = package.related(&opc::root(), RelKind::CORE_PROPERTIES)? {
+        let root = parse_part(&mut package, &part)?;
+        document.title = root
+            .child(Ns::DublinCore, "title")
+            .map(Element::text)
+            .filter(|title| !title.is_empty());
+    }
+    Ok(Decoded {
+        document,
+        report: reader.report,
+    })
+}
+
+/// Whether a content type names the main part of a Word document, a
+/// template or a document that carries macros.
+fn is_word_main(content_type: &str) -> bool {
+    [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml",
+        "application/vnd.ms-word.document.macroEnabled.main+xml",
+        "application/vnd.ms-word.template.macroEnabledTemplate.main+xml",
+    ]
+    .contains(&content_type)
+}
+
+fn find(rels: &[Relationship], kind: RelKind) -> Option<PartName> {
+    rels.iter().find_map(|rel| match &rel.target {
+        RelTarget::Part(name) if rel.is(kind) => Some(name.clone()),
+        _ => None,
+    })
+}
+
+pub(super) fn parse_part(package: &mut Package<'_>, part: &PartName) -> Result<Element, DocxError> {
+    let bytes = package
+        .part(part)?
+        .ok_or(DocxError::MissingPart("a related part"))?;
+    Ok(xml::parse(&bytes)?)
+}
+
+/// The relationships of the part being read, by id.
+pub(super) struct PartContext {
+    rels: BTreeMap<RelId, Relationship>,
+}
+
+impl PartContext {
+    pub(super) fn new(rels: &[Relationship]) -> Self {
+        Self {
+            rels: rels
+                .iter()
+                .map(|rel| (rel.id.clone(), rel.clone()))
+                .collect(),
+        }
+    }
+
+    pub(super) fn rel(&self, id: &str) -> Option<&Relationship> {
+        self.rels.get(&RelId::new(id))
+    }
+
+    pub(super) fn part(&self, id: &str, kind: RelKind) -> Option<PartName> {
+        match self.rel(id) {
+            Some(Relationship {
+                kind: found,
+                target: RelTarget::Part(name),
+                ..
+            }) if found.is(kind) => Some(name.clone()),
+            _ => None,
+        }
+    }
+}

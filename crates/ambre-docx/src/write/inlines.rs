@@ -1,0 +1,258 @@
+//! The runs of a paragraph: text, links, pictures and their properties.
+
+use ambre_core::Flag as _;
+
+use crate::model::{
+    BreakKind, Image, Inline, Link, LinkTarget, NoteKind, RevisionKind, Run, RunFormat,
+    VerticalPosition, WordDate,
+};
+use crate::opc::RelTarget;
+use crate::write::context::Context;
+use crate::write::package::part;
+use crate::write::values::{emu, half_points, hex};
+use crate::xml::XmlWriter;
+use crate::{rel, time};
+
+impl Context {
+    pub(super) fn inline(&mut self, xml: &mut XmlWriter, inline: &Inline) {
+        match inline {
+            Inline::Run(run) => write_run(xml, run),
+            Inline::Break(kind) => {
+                xml.open("w:r", &[]);
+                match kind {
+                    BreakKind::Line => xml.empty("w:br", &[]),
+                    BreakKind::Page => xml.empty("w:br", &[("w:type", "page")]),
+                    BreakKind::Column => xml.empty("w:br", &[("w:type", "column")]),
+                }
+                xml.close("w:r");
+            }
+            Inline::Tab => {
+                xml.open("w:r", &[]);
+                xml.empty("w:tab", &[]);
+                xml.close("w:r");
+            }
+            Inline::NoteCall(kind, id) => {
+                let (style, element) = match kind {
+                    NoteKind::Footnote => ("FootnoteReference", "w:footnoteReference"),
+                    NoteKind::Endnote => ("EndnoteReference", "w:endnoteReference"),
+                };
+                xml.open("w:r", &[]);
+                xml.open("w:rPr", &[]);
+                xml.empty("w:rStyle", &[("w:val", style)]);
+                xml.close("w:rPr");
+                xml.empty(element, &[("w:id", &id.get().to_string())]);
+                xml.close("w:r");
+            }
+            Inline::CommentStart(id) => {
+                xml.empty("w:commentRangeStart", &[("w:id", &id.get().to_string())]);
+            }
+            Inline::CommentEnd(id) => {
+                let id = id.get().to_string();
+                xml.empty("w:commentRangeEnd", &[("w:id", &id)]);
+                // The mark Word draws in the margin follows the anchor's end.
+                xml.open("w:r", &[]);
+                xml.open("w:rPr", &[]);
+                xml.empty("w:rStyle", &[("w:val", "CommentReference")]);
+                xml.close("w:rPr");
+                xml.empty("w:commentReference", &[("w:id", &id)]);
+                xml.close("w:r");
+            }
+            Inline::Link(link) => self.link(xml, link),
+            Inline::Image(image) => self.image(xml, image),
+        }
+    }
+
+    fn link(&mut self, xml: &mut XmlWriter, link: &Link) {
+        match &link.target {
+            LinkTarget::External(url) => {
+                let id = self.package.relate(
+                    &self.source,
+                    rel::HYPERLINK,
+                    RelTarget::External(url.as_str().to_owned()),
+                );
+                xml.open("w:hyperlink", &[("r:id", id.as_str())]);
+            }
+            LinkTarget::Anchor(name) => xml.open("w:hyperlink", &[("w:anchor", name)]),
+        }
+        for run in &link.runs {
+            write_run(xml, run);
+        }
+        xml.close("w:hyperlink");
+    }
+
+    fn image(&mut self, xml: &mut XmlWriter, image: &Image) {
+        self.images += 1;
+        let number = self.images.to_string();
+        let name = part(&format!(
+            "word/media/image{number}.{}",
+            image.format.extension()
+        ));
+        self.package
+            .default_type(image.format.extension(), image.format.media_type());
+        self.package
+            .part(name.clone(), None, image.bytes.clone().into_role());
+        let id = self
+            .package
+            .relate(&self.source, rel::IMAGE, RelTarget::Part(name));
+        let cx = emu(image.width);
+        let cy = emu(image.height);
+        let label = format!("Picture {number}");
+        xml.open("w:r", &[]);
+        xml.open("w:drawing", &[]);
+        xml.open(
+            "wp:inline",
+            &[
+                ("distT", "0"),
+                ("distB", "0"),
+                ("distL", "0"),
+                ("distR", "0"),
+            ],
+        );
+        xml.empty("wp:extent", &[("cx", &cx), ("cy", &cy)]);
+        xml.empty(
+            "wp:docPr",
+            &[
+                ("id", &number),
+                ("name", &label),
+                ("descr", image.description.as_str()),
+            ],
+        );
+        xml.open("a:graphic", &[]);
+        xml.open(
+            "a:graphicData",
+            &[(
+                "uri",
+                "http://schemas.openxmlformats.org/drawingml/2006/picture",
+            )],
+        );
+        xml.open("pic:pic", &[]);
+        xml.open("pic:nvPicPr", &[]);
+        xml.empty(
+            "pic:cNvPr",
+            &[
+                ("id", &number),
+                ("name", &label),
+                ("descr", image.description.as_str()),
+            ],
+        );
+        xml.empty("pic:cNvPicPr", &[]);
+        xml.close("pic:nvPicPr");
+        xml.open("pic:blipFill", &[]);
+        xml.empty("a:blip", &[("r:embed", id.as_str())]);
+        xml.open("a:stretch", &[]);
+        xml.empty("a:fillRect", &[]);
+        xml.close("a:stretch");
+        xml.close("pic:blipFill");
+        xml.open("pic:spPr", &[]);
+        xml.open("a:xfrm", &[]);
+        xml.empty("a:off", &[("x", "0"), ("y", "0")]);
+        xml.empty("a:ext", &[("cx", &cx), ("cy", &cy)]);
+        xml.close("a:xfrm");
+        xml.open("a:prstGeom", &[("prst", "rect")]);
+        xml.empty("a:avLst", &[]);
+        xml.close("a:prstGeom");
+        xml.close("pic:spPr");
+        xml.close("pic:pic");
+        xml.close("a:graphicData");
+        xml.close("a:graphic");
+        xml.close("wp:inline");
+        xml.close("w:drawing");
+        xml.close("w:r");
+    }
+}
+
+/// The date attributes of an annotation. `w:date` holds the wall time, with
+/// the `Z` Word expects. `w16du:dateUtc` holds the true instant, when the
+/// model knows it.
+pub(super) fn date_attrs(date: Option<WordDate>) -> Vec<(&'static str, String)> {
+    match date {
+        None => Vec::new(),
+        Some(WordDate::Floating(wall)) => vec![("w:date", time::format(wall))],
+        Some(WordDate::Zoned { utc, wall }) => vec![
+            ("w:date", time::format(wall)),
+            ("w16du:dateUtc", time::format(utc)),
+        ],
+    }
+}
+
+/// One run, inside the tracked change it belongs to.
+fn write_run(xml: &mut XmlWriter, run: &Run) {
+    let wrapper = run.revision.as_ref().map(|revision| {
+        let tag = match revision.kind {
+            RevisionKind::Insertion => "w:ins",
+            RevisionKind::Deletion => "w:del",
+        };
+        let id = revision.id.get().to_string();
+        let mut attrs = vec![("w:id", id), ("w:author", revision.author.clone())];
+        attrs.extend(date_attrs(revision.date));
+        (tag, attrs)
+    });
+    if let Some((tag, attrs)) = &wrapper {
+        let attrs: Vec<(&str, &str)> = attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        xml.open(tag, &attrs);
+    }
+    xml.open("w:r", &[]);
+    run_properties(xml, &run.format);
+    let deleted = run
+        .revision
+        .as_ref()
+        .is_some_and(|revision| revision.kind == RevisionKind::Deletion);
+    let tag = if deleted { "w:delText" } else { "w:t" };
+    xml.leaf(tag, &[("xml:space", "preserve")], &run.text);
+    xml.close("w:r");
+    if let Some((tag, _)) = wrapper {
+        xml.close(tag);
+    }
+}
+
+fn run_properties(xml: &mut XmlWriter, format: &RunFormat) {
+    if *format == RunFormat::default() {
+        return;
+    }
+    xml.open("w:rPr", &[]);
+    if let Some(font) = &format.font {
+        xml.empty(
+            "w:rFonts",
+            &[
+                ("w:ascii", font),
+                ("w:hAnsi", font),
+                ("w:cs", font),
+                ("w:eastAsia", font),
+            ],
+        );
+    }
+    if format.bold.as_bool() {
+        xml.empty("w:b", &[]);
+    }
+    if format.italic.as_bool() {
+        xml.empty("w:i", &[]);
+    }
+    if format.strike.as_bool() {
+        xml.empty("w:strike", &[]);
+    }
+    if let Some(color) = format.color {
+        xml.empty("w:color", &[("w:val", &hex(color))]);
+    }
+    if let Some(size) = format.size {
+        xml.empty("w:sz", &[("w:val", &half_points(size))]);
+    }
+    if format.underline.as_bool() {
+        xml.empty("w:u", &[("w:val", "single")]);
+    }
+    if let Some(fill) = format.fill {
+        xml.empty(
+            "w:shd",
+            &[
+                ("w:val", "clear"),
+                ("w:color", "auto"),
+                ("w:fill", &hex(fill)),
+            ],
+        );
+    }
+    match format.position {
+        VerticalPosition::Baseline => {}
+        VerticalPosition::Superscript => xml.empty("w:vertAlign", &[("w:val", "superscript")]),
+        VerticalPosition::Subscript => xml.empty("w:vertAlign", &[("w:val", "subscript")]),
+    }
+    xml.close("w:rPr");
+}

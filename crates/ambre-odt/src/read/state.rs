@@ -1,0 +1,240 @@
+//! The state of the walk: the reader, the styles it resolved and the scopes
+//! of the changes and the runs it is inside.
+
+use std::collections::BTreeMap;
+
+use ambre_core::{
+    Flag as _, FontSize, PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight,
+};
+use ambre_docx::model::{
+    Alignment, BreakKind, Comment, CommentMarker, LinkTarget, ListInstance, ListKind, Note,
+    Revision, RevisionMarker, Run, RunFormat, VerticalPosition, WordDate, WordId,
+};
+use ambre_docx::report::WordReport;
+
+use crate::read::parts::Built;
+use crate::read::points;
+use crate::read::values::{hex_color, is_bold, position};
+use crate::xml::{Element, Ns};
+
+/// A style family of ODF: a name is unique within its family alone.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Family {
+    Paragraph,
+    Text,
+    TableColumn,
+    TableCell,
+    Other,
+}
+
+impl Family {
+    pub(super) fn of(name: Option<&str>) -> Self {
+        match name {
+            Some("paragraph") => Self::Paragraph,
+            Some("text") => Self::Text,
+            Some("table-column") => Self::TableColumn,
+            Some("table-cell") => Self::TableCell,
+            _ => Self::Other,
+        }
+    }
+}
+
+/// One style, as the reader resolves it.
+#[derive(Default)]
+pub(super) struct StyleDef {
+    /// The display name, decoded and in lower case: the role a named style
+    /// gives.
+    pub(super) name: String,
+    pub(super) parent: Option<String>,
+    /// Whether the style sits among the automatic styles: a paragraph's own
+    /// format, not a style the user named.
+    pub(super) automatic: bool,
+    pub(super) outline: Option<u8>,
+    pub(super) align: Option<Alignment>,
+    pub(super) list_style: Option<String>,
+    pub(super) break_before: Option<BreakKind>,
+    pub(super) break_after: Option<BreakKind>,
+    pub(super) run: RunProps,
+    pub(super) column_width: Option<PrintLength<Pt>>,
+    pub(super) fill: Option<Rgb>,
+}
+
+/// The format of a run as one style sets it. `None` leaves the style below
+/// in force.
+#[derive(Clone, Default)]
+pub(super) struct RunProps {
+    bold: Option<Weight>,
+    italic: Option<Slant>,
+    underline: Option<Underline>,
+    strike: Option<Strikethrough>,
+    position: Option<VerticalPosition>,
+    size: Option<FontSize>,
+    color: Option<Rgb>,
+    fill: Option<Rgb>,
+    font: Option<String>,
+    pub(super) small_caps: Option<bool>,
+    pub(super) caps: Option<bool>,
+    pub(super) hidden: Option<bool>,
+    pub(super) double_strike: Option<bool>,
+}
+
+impl RunProps {
+    pub(super) fn read(properties: &Element) -> Self {
+        let fo = |name: &str| properties.attr(Ns::Fo, name);
+        let style = |name: &str| properties.attr(Ns::Style, name);
+        let line = |name: &str| style(name).map(|value| value != "none");
+        let through = line("text-line-through-style")
+            .or_else(|| style("text-line-through-type").map(|value| value != "none"));
+        Self {
+            bold: fo("font-weight").map(|w| Weight::from_bool(is_bold(w))),
+            italic: fo("font-style").map(|s| Slant::from_bool(s != "normal")),
+            underline: line("text-underline-style").map(Underline::from_bool),
+            strike: through.map(Strikethrough::from_bool),
+            double_strike: style("text-line-through-type").map(|value| value == "double"),
+            position: style("text-position").map(position),
+            size: fo("font-size")
+                .and_then(points)
+                .and_then(|pt| FontSize::new(pt.get())),
+            color: fo("color").and_then(hex_color),
+            fill: fo("background-color").and_then(hex_color),
+            font: style("font-name")
+                .or_else(|| fo("font-family"))
+                .map(|name| name.trim_matches(['\'', '"']).to_owned())
+                .filter(|name| !name.is_empty()),
+            small_caps: fo("font-variant").map(|v| v == "small-caps"),
+            caps: fo("text-transform").map(|v| v == "uppercase"),
+            hidden: properties.attr(Ns::Text, "display").map(|v| v == "none"),
+        }
+    }
+
+    pub(super) fn overlay(&mut self, top: &Self) {
+        self.bold = top.bold.or(self.bold);
+        self.italic = top.italic.or(self.italic);
+        self.underline = top.underline.or(self.underline);
+        self.strike = top.strike.or(self.strike);
+        self.position = top.position.or(self.position);
+        self.size = top.size.or(self.size);
+        self.color = top.color.or(self.color);
+        self.fill = top.fill.or(self.fill);
+        self.small_caps = top.small_caps.or(self.small_caps);
+        self.caps = top.caps.or(self.caps);
+        self.hidden = top.hidden.or(self.hidden);
+        self.double_strike = top.double_strike.or(self.double_strike);
+        if top.font.is_some() {
+            self.font.clone_from(&top.font);
+        }
+    }
+
+    pub(super) fn format(&self) -> RunFormat {
+        RunFormat {
+            bold: self.bold.unwrap_or_default(),
+            italic: self.italic.unwrap_or_default(),
+            underline: self.underline.unwrap_or_default(),
+            strike: self.strike.unwrap_or_default(),
+            position: self.position.unwrap_or_default(),
+            size: self.size,
+            color: self.color,
+            fill: self.fill,
+            font: self.font.clone(),
+        }
+    }
+}
+
+/// One level of a list style: what its paragraphs show before their text.
+#[derive(Clone, Copy)]
+pub(super) struct ListLevel {
+    /// `None` for a level that shows nothing, which makes no list.
+    pub(super) kind: Option<ListKind>,
+    pub(super) exact: bool,
+}
+
+/// A tracked change of `text:tracked-changes`.
+pub(super) struct Change {
+    pub(super) kind: ChangeKind,
+    pub(super) id: WordId<RevisionMarker>,
+    pub(super) author: String,
+    pub(super) date: Option<WordDate>,
+    /// The paragraphs a deletion removed. The walk takes them at the first
+    /// mark that names the delpub(super) etion.
+    pub(super) removed: Vec<Element>,
+    /// Whether a mark already named the deletion. A second mark expands
+    /// nothing. So a deletion that names itself ends, and a region is
+    /// copied once whatever the count of its marks (`W300`, `Wpub(super) 301`).
+    pub(super) expansion: Expansion,
+}
+
+/// Whether the walk expanded a deletion yet.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Expansion {
+    Pending,
+    Done,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ChangeKind {
+    Insertion,
+    Deletion,
+    Format,
+}
+
+/// Where the walk stands in the nesting of lists.
+#[derive(Clone, Default)]
+pub(super) struct Scope {
+    /// The list style in force and the nesting depth, 1 inside a list.
+    pub(super) list: Option<(Option<String>, u8, WordId<ListInstance>)>,
+}
+
+#[derive(Default)]
+pub(super) struct Reader {
+    pub(super) report: WordReport,
+    pub(super) styles: BTreeMap<(Family, String), StyleDef>,
+    pub(super) lists: BTreeMap<String, Vec<ListLevel>>,
+    pub(super) changes: BTreeMap<String, Change>,
+    /// The tracked insertion the walk stands inside, between its start and
+    /// its end marks. It may span paragraphs.
+    pub(super) insertion: Option<Revision>,
+    pub(super) comment_ids: BTreeMap<String, WordId<CommentMarker>>,
+    pub(super) comments: Vec<Comment>,
+    pub(super) footnotes: Vec<Note>,
+    pub(super) endnotes: Vec<Note>,
+    pub(super) next_list: u32,
+    pub(super) last_list: Option<WordId<ListInstance>>,
+    /// The list each `xml:id` names, for a list that continues it.
+    pub(super) list_ids: BTreeMap<String, WordId<ListInstance>>,
+    pub(super) built: Built,
+}
+
+/// The vertical merges a table holds open: by grid column, the rows the
+/// merge still covers and the columns it spans.
+#[derive(Default)]
+pub(super) struct Grid {
+    pub(super) below: BTreeMap<usize, (u32, u32)>,
+}
+
+/// The state of the walk through one paragraph.
+pub(super) struct InlineState {
+    pub(super) format: RunProps,
+    /// The link the walk stands in, and its runs so far.
+    pub(super) link: Option<(LinkTarget, Vec<Run>)>,
+    /// Whether the last character met was white space. ODF collapses a run
+    /// of it into one space, and drops it at the start of a paragraph.
+    pub(super) space: bool,
+}
+
+impl InlineState {
+    pub(super) fn collapse(&mut self, text: &str) -> String {
+        let mut out = String::with_capacity(text.len());
+        for ch in text.chars() {
+            if matches!(ch, ' ' | '\t' | '\n' | '\r') {
+                if !self.space {
+                    out.push(' ');
+                    self.space = true;
+                }
+            } else {
+                out.push(ch);
+                self.space = false;
+            }
+        }
+        out
+    }
+}
