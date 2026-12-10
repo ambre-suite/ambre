@@ -40,8 +40,8 @@ pub struct SelStats {
 /// decimals (trailing zeros kept for stable width). A total past the largest
 /// finite number is `None` and reads `#NUM!`, as a formula whose arithmetic
 /// overflows does (`TRAME-UI-179`). The whole part groups its thousands as
-/// the shown locale groups them, and with a comma under no locale
-/// (`TRAME-UI-205`).
+/// the shown locale groups them, and with no mark under no locale, as the
+/// cells read (`TRAME-UI-205`, `LOCALE-013`).
 fn fmt_num(v: Option<Bounded<CellFloat>>, forms: &NumberForms) -> String {
     let Some(v) = v.map(Bounded::get) else {
         return "#NUM!".to_owned();
@@ -51,29 +51,7 @@ fn fmt_num(v: Option<Bounded<CellFloat>>, forms: &NumberForms) -> String {
     } else {
         format!("{v:.2}")
     };
-    if !forms.is_neutral() {
-        return forms.localize(&canonical, Grouping::Grouped);
-    }
-    // No locale: the whole part takes a comma between groups of three.
-    let (sign, unsigned) = canonical
-        .strip_prefix('-')
-        .map_or(("", canonical.as_str()), |rest| ("-", rest));
-    let (whole, fraction) = unsigned
-        .split_once('.')
-        .map_or((unsigned, None), |(w, f)| (w, Some(f)));
-    let mut out = String::with_capacity(canonical.len() + whole.len() / 3);
-    out.push_str(sign);
-    for (i, digit) in whole.chars().enumerate() {
-        if i > 0 && (whole.len() - i) % 3 == 0 {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    if let Some(fraction) = fraction {
-        out.push('.');
-        out.push_str(fraction);
-    }
-    out
+    forms.localize(&canonical, Grouping::Grouped)
 }
 
 /// The status bar component: the sheet tabs, the selection aggregates, the

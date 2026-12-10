@@ -43,7 +43,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-042` | `INV` | A loop closed through a range, a name or another sheet MUST be caught while evaluating. | this spec section 3 | `ambre_trame::logic::tests::group8::a_whole_column_range_over_itself_is_a_cycle` -- the loop runs through a range, so the graph holds no edge for it and the evaluation stack catches it. A name and a qualifier become a range or a cell before the graph sees them | none | verified |
 | `TRAME-281` | `INV` | Each cell on a loop closed through a range, a name or another sheet, and each cell downstream of one, MUST show `#CIRCULAR!`, whatever order the evaluation takes. | this spec section 3; this spec section 4, the error codes; `TRAME-042` | `ambre_trame::formula::engine::tests::a_loop_through_a_range_shows_circular_in_every_order` -- two pass orders over a loop whose range also holds `#DIV/0!`, and a cell outside the loop that keeps its own error; `ambre_trame::logic::structural_tests::a_carried_engine_equals_a_full_rebuild` -- the carried and the reseeded engine evaluate in different orders and match on every value; `ambre_trame::formula::vm::tests::a_deep_loop_through_ranges_shows_circular_on_each_cell` -- a loop past the settle depth shows `#CIRCULAR!` on each cell, whichever cell the pass enters | none | verified |
 | `TRAME-048` | `INV` | A whole-column or whole-row range MUST cover the used part of its axis. | this spec section 6 | `ambre_trame::logic::tests::group8::a_whole_column_range_reads_the_used_rows` -- a row written past the old end and a row inserted above are summed; `ambre_trame::logic::tests::group8::a_whole_row_range_reads_the_used_columns`; `ambre_trame::logic::tests::group8::a_column_edit_carries_a_whole_column_range`; `ambre_trame::formula::identity::tests::whole_lines_store_their_lines_and_read_back_as_typed`; `ambre_trame::formula::shift::tests::whole_lines_shift_along_their_own_axis` | none | verified |
-| `TRAME-033` | `OBS` | A formula shown back to its author MUST carry only the parentheses its meaning needs. | this spec section 4 | `ambre_trame::formula::render::tests::precedence_minimal_parens`; `::pow_left_associative` | none | verified |
+| `TRAME-033` | `OBS` | A formula shown back to its author MUST carry the parentheses the author typed. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-045` | `OBS` | Every evaluation failure MUST show a named error, never a blank and never a number. | this spec section 4 | `ambre_trame::formula::vm::tests::division_by_zero`; `ambre_trame::formula::engine::tests::division_by_zero_displayed`; `ambre_trame::formula::types::tests::cell_value_display` | none | verified |
 | `TRAME-032` | `IO` | A formula the engine writes back MUST read as the same formula. | this spec section 3 | `ambre_trame::formula::prop_tests::render_parse_render_is_a_fixpoint` -- a proptest over every node but `SheetRef` and `Name`; `ambre_trame::formula::parser::tests::error_literal_reparses`; `ambre_trame::formula::shift::tests::ref_error_text_is_reparseable` | none | verified |
 
@@ -96,9 +96,9 @@ status values are normative in `ambre-spec-template.md`.
   **None of the four has a mechanism**: no recipe runs a Trame benchmark.
 * **Boundary.** none of its own. `TRAME-010` keeps computed values out of the document, so only
   the raw source travels, and `ZK-001` seals it before it leaves the client.
-* **Verification.** 50 `verified`. What holds is the graph and its recompute, the best-covered
-  engine of the workspace, and the stored form a structural edit carries. A range buffer is sized by
-  a grant that only the caps make, so a range over them allocates nothing.
+* **Verification.** 49 `verified`, 1 `unimplemented`. What holds is the graph and its recompute, the
+  best-covered engine of the workspace, and the stored form a structural edit carries. A range
+  buffer is sized by a grant that only the caps make, so a range over them allocates nothing.
 
 ---
 

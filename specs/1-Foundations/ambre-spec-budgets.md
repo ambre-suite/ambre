@@ -1348,6 +1348,7 @@
 | `SyncDocumentState`, per open document | < 1 MB | `DocumentKey`, counters, sync state, quarantine |
 | `quarantine`, per document | ~2 MB max | Capped at 1000 updates of ~2 KB average |
 | deltas held for a writer, per document | ~2 MB max | Capped at 1000 updates, as the quarantine (`SYNC-211`) |
+| Trame lines one write adds past the used range | 10 000 lines | `MATERIALIZE_ROWS` and `MATERIALIZE_COLS` in `ambre_trame::logic::schema`. Each line costs one list element in the document of every peer, so a mistyped row number past the cap is refused rather than stored for ever (`TRAME-089`). The owner kept the cap on 2026-12-10 |
 | edits held while a channel log walks again, per document | ~2 MB max | Capped at 1000 edits, as the quarantine. Past it the walk drops them all (`SYNC-234`) |
 | snapshots deferred while a channel log walks again, per document | ~64 KB max | Capped at 1000 identifiers, as the quarantine. The blob is fetched again after the walk (`SYNC-234`) |
 | Links in the row of a kept log, per document | 32 links, 12 KiB | `KEPT_LINKS_LIMIT` in `ambre-sync`: the links nearest the kept key along its walk, so the row stops growing with each rotation (`SYNC-313`). The store reads every row at each session, and each read clones it. `ambre_sync::members::tests::the_row_of_a_kept_log_keeps_the_nearest_links_its_key_walks` holds the count and the bytes. On 2026-11-24, by that test, 32 links under empty log heads read 8 691 B; a head adds at most 41 B a link |

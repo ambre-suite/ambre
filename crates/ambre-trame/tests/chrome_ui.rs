@@ -279,7 +279,7 @@ where
     container
 }
 
-/// `TRAME-UI-195`: the band shows the sum and the average of the numbers
+/// The rule the owner replaced. The band shows the sum and the average of the numbers
 /// selected, and no label and no other aggregate.
 #[wasm_bindgen_test]
 fn the_band_shows_the_sum_and_the_average_alone() {
@@ -306,20 +306,28 @@ fn the_band_shows_the_sum_and_the_average_alone() {
 }
 
 /// `TRAME-UI-205`: a figure of the band groups the thousands of its whole
-/// part, with a comma under no locale. `TRAME-UI-206`: the band shows no
-/// frame rate, even in a development build.
+/// part as the locale groups them, and with no mark under no locale.
+/// `TRAME-UI-206`: the band shows no frame rate, even in a development build.
 #[wasm_bindgen_test]
-fn the_band_groups_its_thousands_and_shows_no_frame_rate() {
-    let text = status_text(Some(SelStats {
-        count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
-        numbers: totals(&[2400.0, 10180.0]),
-    }));
-    assert_eq!(text, "Sum 12,580Average 6,290");
+fn the_band_groups_as_the_cells_and_shows_no_frame_rate() {
+    let stats = || {
+        Some(SelStats {
+            count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
+            numbers: totals(&[2400.0, 10180.0]),
+        })
+    };
+    assert_eq!(
+        status_text_in(stats(), Some("en")),
+        "Sum 12,580Average 6,290",
+        "en groups with a comma"
+    );
+    let text = status_text(stats());
+    assert_eq!(text, "Sum 12580Average 6290", "no group under no locale");
     let text = status_text(Some(SelStats {
         count: ambre_core::Count::<ambre_trame::message::Cells>::new(2),
         numbers: totals(&[-1234.5, -1000.0]),
     }));
-    assert_eq!(text, "Sum -2,234.50Average -1,117.25");
+    assert_eq!(text, "Sum -2234.50Average -1117.25");
     let container = mount_in_container(|| {
         let stats = RwSignal::new(None);
         let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
@@ -1803,11 +1811,24 @@ fn the_status_bar_says_when_it_shows_another_locale() {
 
 /// Mount the status band over `stats` and return its text.
 fn status_text(stats: Option<SelStats>) -> String {
+    status_text_in(stats, None)
+}
+
+/// Mount the status band over `stats` under the workbook locale `tag`, read
+/// by a reader of the same locale, and return its text.
+fn status_text_in(stats: Option<SelStats>, tag: Option<&str>) -> String {
+    let view = tag.map(|tag| ambre_trame::ui::locale::LocaleView {
+        document: ambre_client_core::DocumentLocale::parse(tag).unwrap(),
+        reader: ambre_client_core::ReaderLocale {
+            own: ambre_client_core::DocumentLocale::parse(tag).unwrap(),
+            convention: ambre_client_core::NumberConvention::TypeMine,
+        },
+    });
     let container = mount_in_container(move || {
         let stats = RwSignal::new(stats);
         let look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
         let zoom = RwSignal::new(ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE);
-        let locale = RwSignal::new(None);
+        let locale = RwSignal::new(view);
         view! { <StatusBar stats=stats look=look zoom=zoom locale=locale /> }
     });
     let text = container
@@ -1944,7 +1965,7 @@ fn sort_dialog(
     (root, emitted)
 }
 
-/// `TRAME-FEAT-046`: the toast a filter raises says how many rows it hid.
+/// The rule the owner replaced. The toast a filter raises says how many rows it hid.
 #[wasm_bindgen_test]
 fn the_filter_toast_says_how_many_rows_it_hid() {
     let _owner = OwnerScope::new();
@@ -2487,7 +2508,7 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
     container.remove();
 }
 
-/// `TRAME-UI-208`: under the shell sheets, a frame of a phone shows no
+/// The rule the owner replaced. Under the shell sheets, a frame of a phone shows no
 /// formula bar, and a desktop frame shows it.
 #[wasm_bindgen_test]
 async fn a_phone_shows_no_formula_bar() {

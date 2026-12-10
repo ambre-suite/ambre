@@ -879,7 +879,7 @@ impl ToileView {
             text_input.set_typing(ambre_canvas::Typing::Commands);
         }
         let theme = theme_ctl.get();
-        Self {
+        let mut view = Self {
             document_id,
             outbox: Outbox::new(to_logic),
             busy_pub,
@@ -1013,7 +1013,19 @@ impl ToileView {
             embed_sessions: embed::EmbedSessions::default(),
             child_route: None,
             frame_now: Instant::<PageLoad>::new(0.0),
-        }
+        };
+        view.request_opening_fit();
+        view
+    }
+
+    /// Ask the Logic thread for the bounds of the whole board, so the camera
+    /// fits the content once the answer lands (`TOILE-UI-431`). An empty board
+    /// answers no bounds and keeps the opening camera, 75 % near the corner.
+    fn request_opening_fit(&mut self) {
+        self.pending_fit = self.send_edit(ToileCommand::RequestSelectionStats {
+            ids: Vec::new(),
+            kind: StatsRequestKind::Fit,
+        });
     }
 
     // -- Command emission ------------------------------------------------------

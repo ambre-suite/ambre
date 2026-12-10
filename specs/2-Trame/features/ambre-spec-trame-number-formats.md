@@ -48,7 +48,7 @@ A reader types a number into a cell. The reader convention picks the separators 
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-237` | `POST` | Typed input MUST be parsed under the reader's convention: a French reader typing `3,5`, under the default convention, stores 3.5. | `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-016` | `ambre_trame::logic::tests::group15::a_number_typed_in_the_readers_locale_is_stored_in_none`; `ambre_client_core::locale::tests::a_typed_number_reads_back_canonical` | none | verified |
+| `TRAME-237` | `POST` | By default, a reader MUST type and read a number in the forms of the document locale. | `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-016`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-238` | `FRAME` | A typed number MUST be stored without the locale it was typed in. | `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-014` | `ambre_trame::logic::tests::group15::a_number_typed_in_the_readers_locale_is_stored_in_none`; `ambre_client_core::locale::tests::a_localized_number_reads_back_as_the_canonical_one` | none | verified |
 
 ### 1.4 Group the thousands
@@ -66,12 +66,12 @@ mark of the forms the reader sees it in, and the cell keeps the same value.
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 20 `verified` on 2026-12-09, counted from the rows above. What holds is the
-  pair at the root of the area. A type-level argument gives what a cell holds (`TRAME-102`), and
-  one test that packs a formatted cell gives what it shows (`TRAME-157`). The decimal step, the
-  grouping, the calendar, the custom pattern and the reach past the grid each have their test. What
-  is loose is the surface: no control lets a user type a pattern, so `TRAME-109` holds for patterns
-  only a document carries.
+* **Verification.** 19 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
+  What holds is the pair at the root of the area. A type-level argument gives what a cell holds
+  (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
+  decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
+  their test. What is loose is the surface: no control lets a user type a pattern, so `TRAME-109`
+  holds for patterns only a document carries.
 
 ---
 

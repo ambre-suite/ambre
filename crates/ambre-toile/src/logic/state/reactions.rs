@@ -81,10 +81,10 @@ impl ToileState {
     /// `targets`. Keyed by the canonical `Id<User>`, so a re-vote is LWW on
     /// this peer's own key. `reaction: None` deletes the user's own entry. A
     /// target the board no longer holds refuses the whole command, and nothing
-    /// is written. CRDT and undoable: the targets share one `doc.commit()`, so
-    /// the command is one undo item (`CHROME-173`). A pure no-op (removing an
-    /// absent entry, or re-writing a byte-identical value) produces neither a
-    /// commit nor a delta.
+    /// is written. The targets share one `doc.commit()`, which the undo
+    /// history excludes, as it excludes a comment (`TOILE-FEAT-023`). A pure
+    /// no-op (removing an absent entry, or re-writing a byte-identical value)
+    /// produces neither a commit nor a delta.
     pub(super) fn react(
         &mut self,
         targets: &[Id<Element>],
@@ -134,6 +134,11 @@ impl ToileState {
         if touched.is_empty() {
             return ToileOutcome::display_only(Vec::new());
         }
+        // A teammate reads a reaction at once, so no undo withdraws it. The
+        // commit carries the origin the history excludes, as a comment's
+        // does (`TOILE-FEAT-023`).
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
         self.doc.commit();
         self.emit_with_update(touched)
     }

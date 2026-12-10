@@ -133,8 +133,8 @@ pub enum CommitOrigin {
     /// A clock a document stamps on itself, such as the date it was last
     /// modified.
     Stamp,
-    /// A comment write, which an undo of the document never retracts once a
-    /// teammate may have read it.
+    /// A comment or a reaction write, which an undo of the document never
+    /// retracts once a teammate may have read it.
     Comment,
     /// A pass that removes for good what an ended session left hidden.
     Sweep,

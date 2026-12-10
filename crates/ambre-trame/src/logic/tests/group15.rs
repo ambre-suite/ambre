@@ -148,7 +148,7 @@ fn a_currency_and_a_date_follow_the_document_locale() {
     assert_eq!(read_cell(&mut state, 1, 0), "29.09.2026");
 }
 
-/// `TRAME-237`, `TRAME-238`, `LOCALE-014`, `LOCALE-016`: a French reader
+/// `TRAME-238`, `LOCALE-014`, `LOCALE-016`: a French reader
 /// under the default convention types `3,5` and stores 3.5, in no locale.
 /// The English workbook shows its own form.
 #[test]

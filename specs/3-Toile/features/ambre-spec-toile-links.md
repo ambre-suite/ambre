@@ -22,9 +22,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-062` | `INV` | A link MUST be its own register on the element, not part of its style. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_link_is_set_and_cleared` -- it writes and clears a register the format holds as its own field beside `style` (`ambre-spec-toile-schema.md section 3`); `::setting_a_link_touches_nothing_else` -- the other direction | none | verified |
 | `TOILE-109` | `INV` | A link MUST outlive its target: deleting the frame a link points at MUST NOT clear the link. | this spec section 3 | `ambre_toile::logic::convergence_tests::deleting_the_target_frame_leaves_the_link` -- it deletes the frame and reads the register back off the painted element | none | verified |
 | `TOILE-110` | `IO` | The board MUST NOT fetch an address an element carries. | this spec section 4; `ambre-spec-zero-knowledge.md` | structural -- the absence is the proof: `ambre-toile` declares no HTTP client and no `fetch` binding, its follow path returns a `ShellNav` value rather than performing anything, and the one place an address is touched hands it to `window.open`. The ban is a capability an audit holds, and no test can observe a request that is never made | none | verified |
-| `TOILE-UI-405` | `OBS` | The link badge MUST sit outside its element's top-right corner, at one screen size. | this spec section 4 | `ambre_toile::ui::link::tests::the_badge_sits_outside_the_top_right_corner` -- the badge box lies right of and above the element's screen box, at the badge size on both sides | none | verified |
+| `TOILE-UI-405` | `OBS` | The link badge MUST sit outside its element's top-right corner, at one screen size. | this spec section 4, what a linked element looks like | `ambre_toile::ui::link::tests::the_badge_sits_outside_the_top_right_corner` -- the badge box lies right of and above the element's screen box, at the badge size on both sides | none | verified |
 | `TOILE-UI-406` | `OBS` | An element MUST paint a link badge exactly when it carries a link. | this spec section 4 | `ambre_toile::ui::render::tests::a_linked_element_gets_a_badge` -- one badge fill for a linked element beside an unlinked one | none | verified |
-| `TOILE-295` | `OBS` | A link whose target frame the board no longer holds MUST show that its target is gone. | this spec section 6 | not built | unbuilt -- lands with the `Toile link navigation` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TOILE-295` | `OBS` | Following a link whose target frame the board no longer holds MUST tell the user that its target is gone. | this spec section 6; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile link navigation` Story (`ambre-roadmap.md` E6) | unimplemented |
 
 ### 1.2 Set or clear a link
 
@@ -45,8 +45,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-114` | `POST` | A link to another Ambre document MUST be opened by the shell, never by the board. | this spec section 4 | `ambre_toile::ui::link::tests::only_the_outbound_halves_reach_the_shell` -- a document target leaves the board as a value; `::each_target_means_one_navigation` -- it resolves to that one arm; `ambre_app::shell::app_root::tests::a_document_link_is_opened_by_the_shells_router` | none | verified |
 | `TOILE-063` | `FRAME` | Following a link MUST NOT write to the document. | this spec section 3 | structural -- the types are the proof: following resolves to a `LinkAction`, whose three arms are a camera request, an address and a document reference. The one board command it can produce is `RequestSelectionStats`, which the engine answers without a commit | none | verified |
 | `TOILE-115` | `FRAME` | Following a link MUST NOT enter the undo history: a `Ctrl+Z` after a jump MUST revert the last edit, not the jump. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_jump_is_not_an_undo_item` -- the Logic half; `ambre_toile::ui::view::view_tests::an_undo_after_a_jump_reverts_the_edit_and_not_the_jump` -- the view half | none | verified |
-| `TOILE-064` | `FAIL` | Following a link to a frame the board no longer holds MUST do nothing, and MUST NOT report an error. | this spec section 3 | `ambre_toile::ui::view::view_tests::a_jump_to_a_frame_nobody_holds_does_nothing_and_says_nothing` | none | verified |
-| `TOILE-UI-404` | `POST` | A follow MUST reach a linked element under the pointer, even where an unlinked element lies over it. | this spec section 4 | `ambre_toile::ui::link::tests::the_click_finds_the_top_most_linked_element` -- an unlinked box over a linked one resolves to the linked one, and a point off both to nothing | none | verified |
+| `TOILE-064` | `FAIL` | Following a link to a frame the board no longer holds MUST leave the camera where it is. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::view::view_tests::a_jump_to_a_frame_nobody_holds_does_nothing_and_says_nothing` -- the camera half | none | verified |
+| `TOILE-UI-404` | `POST` | A follow MUST reach a linked element under the pointer, even where an unlinked element lies over it. | this spec section 4, a follow reaches the linked element | `ambre_toile::ui::link::tests::the_click_finds_the_top_most_linked_element` -- an unlinked box over a linked one resolves to the linked one, and a point off both to nothing | none | verified |
 | `TOILE-296` | `POST` | Following a link to a frame MUST leave a gesture that returns the camera to where the jump left it. | this spec section 6 | not built | unbuilt -- lands with the `Toile link navigation` Story (`ambre-roadmap.md` E6) | unimplemented |
 
 * **Budget.** none of its own once built: setting a link is one register write, under the
@@ -160,6 +160,14 @@ program never opens (`TOILE-308`).
 space so it keeps its size through the zoom. Always painted, not shown on hover: nobody follows a
 link nobody can see. The painted element carries the register, so the badge costs a walk of the
 culled frame and no state.
+
+Outside the corner, the badge never covers the content it marks. Its one
+screen size keeps it a target a finger reaches at every zoom (`TOILE-UI-405`). The owner kept
+the place and the size on 2026-12-10.
+
+**A follow reaches the linked element.** A follow gesture has no meaning on an unlinked element, so
+the hit skips the unlinked ones above it and cannot misfire (`TOILE-UI-404`). The owner kept the
+rule on 2026-12-10.
 
 ---
 

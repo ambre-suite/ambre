@@ -221,15 +221,23 @@ impl FontSpec {
     }
 
     /// The label the font picker shows, or `None` for a family it does not
-    /// offer. A style that names no family shows the "Default" entry, and a
-    /// named family shows its own label (`TOILE-UI-397`).
+    /// offer. A style that names no family shows the face that draws it,
+    /// marked as the default, and a named family shows its own label
+    /// (`TOILE-UI-397`).
     #[must_use]
     pub fn picker_label(&self) -> Option<&'static str> {
-        self.family.as_ref().map_or(
-            Some(ambre_commands::tr!("Default", "Par d\u{e9}faut")),
-            FontFamily::picker_label,
-        )
+        self.family
+            .as_ref()
+            .map_or(Some(default_face_label()), FontFamily::picker_label)
     }
+}
+
+/// The entry of the font picker that names no family. It names the base face
+/// the canvas draws such an element in, marked as the default. A user then
+/// knows which face is drawn (`TOILE-UI-397`).
+#[must_use]
+pub fn default_face_label() -> &'static str {
+    ambre_commands::tr!("Noto Sans (default)", "Noto Sans (par d\u{e9}faut)")
 }
 
 /// Optional drop shadow. Its offset and its blur are board lengths, so the

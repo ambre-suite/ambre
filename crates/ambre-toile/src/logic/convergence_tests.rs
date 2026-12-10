@@ -3056,7 +3056,7 @@ fn copy_paste(st: &mut ToileState, ids: Vec<Id<Element>>) -> Vec<Id<Element>> {
     }))
 }
 
-/// `TOILE-132`: a frame copied alone lands empty, and its members stay with
+/// The rule the owner replaced. A frame copied alone lands empty, and its members stay with
 /// the source. A frame copied with a member binds the member's copy.
 #[test]
 fn a_copied_frame_carries_no_member_it_was_not_copied_with() {
@@ -5185,7 +5185,7 @@ fn a_copied_embed_is_a_second_reference_to_the_same_document() {
 }
 
 #[test]
-fn react_broadcasts_delta_and_is_undoable() {
+fn react_broadcasts_delta_and_leaves_no_undo_item() {
     let (mut st, t) = state_with_user(Id::<User>::mint());
 
     let out = st.handle_command(ToileCommand::React {
@@ -5203,13 +5203,20 @@ fn react_broadcasts_delta_and_is_undoable() {
         "a reaction emits ReactionsUpdated for its target"
     );
 
-    // One React is one undo item: undo drops the reaction.
+    // A reaction leaves no undo item (`TOILE-FEAT-023`). The undo takes back
+    // the item before it, the sticky. The redo brings the sticky back with
+    // the reaction still on it.
+    let placed = st.reaction_counts(&t);
     st.handle_command(ToileCommand::Undo);
-    assert_eq!(
-        st.reaction_counts(&t),
-        Default::default(),
-        "undo reverts the reaction"
-    );
+    assert!(st.bounds_of(&t).is_none(), "the undo skipped the reaction");
+    st.handle_command(ToileCommand::Redo);
+    assert_eq!(st.reaction_counts(&t), placed, "the reaction stands");
+    let out = st.handle_command(ToileCommand::React {
+        target: t.clone(),
+        reaction: None,
+    });
+    assert!(out.update.is_some(), "the user withdraws it by a clear");
+    assert_eq!(st.reaction_counts(&t), Default::default());
 
     // A no-op remove (nothing to remove) emits no delta and no commit.
     let out = st.handle_command(ToileCommand::React {
@@ -5399,7 +5406,7 @@ fn a_reacted_target_out_of_view_is_left_out_of_the_frame() {
     );
 }
 
-/// `TOILE-FEAT-058`: two emoji on one target read in one order, whatever
+/// The rule the owner replaced. Two emoji on one target read in one order, whatever
 /// order the reactions arrived in, on every read and on every peer.
 #[test]
 fn the_chips_of_a_target_keep_one_order() {
@@ -5478,15 +5485,8 @@ fn placing_the_same_reaction_again_does_nothing() {
     assert!(again.update.is_none(), "no delta");
     assert!(again.display.is_empty(), "no event: {:?}", again.display);
 
-    // One undo removes the reaction: the second gesture pushed nothing. The
-    // next undo item is the target itself.
-    st.handle_command(ToileCommand::Undo);
-    assert_eq!(st.my_reaction(&t), None);
-    assert_eq!(
-        st.element_count(),
-        Count::<Elements>::new(1),
-        "the target is still there"
-    );
+    // Neither gesture pushed an undo item (`TOILE-FEAT-023`), so the next
+    // undo item is the target itself.
     st.handle_command(ToileCommand::Undo);
     assert_eq!(
         st.element_count(),

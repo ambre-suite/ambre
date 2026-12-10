@@ -66,9 +66,47 @@ impl Rig {
         );
         // The tests place their points about the world origin, at the centre
         // of the canvas and at 1x. So the rig sets that camera in place of
-        // the opening one (`TOILE-UI-431`).
-        let mut view = view;
-        view.cam = ViewportTransform::new(view.cam.size);
+        // the opening one, and drops the opening fit (`TOILE-UI-431`).
+        let mut rig = Self {
+            view,
+            to_logic,
+            from_logic,
+            notices,
+        };
+        let opening = rig.sent();
+        assert_eq!(opening.len(), 1, "the opening fit alone: {opening:?}");
+        rig.view.pending_fit = false;
+        rig.view.cam = ViewportTransform::new(rig.view.cam.size);
+        rig
+    }
+
+    /// A board as it opens: the opening camera, and its fit request still
+    /// in the queue.
+    fn opened() -> Self {
+        let (tx, to_logic) = ambre_bus::conduit::local(ambre_core::Bounded::<
+            ambre_bus::conduit::ChannelSlots,
+        >::of::<256>());
+        let (from_logic, rx) = ambre_bus::conduit::local(ambre_core::Bounded::<
+            ambre_bus::conduit::ChannelSlots,
+        >::of::<256>());
+        let notices = NoticePublisher::new();
+        let view = ToileView::new(
+            Id::<Document>::mint(),
+            ambre_core::Size::new(
+                ambre_core::Px::<ambre_core::Surface>::new(1200.0),
+                ambre_core::Px::<ambre_core::Surface>::new(800.0),
+            ),
+            ToileWiring {
+                to_logic: ambre_bus::Port::direct(tx),
+                from_logic: ambre_bus::Feed::direct(rx),
+                text_input: TextInput::detached(),
+                embedding: ambre_canvas::Embedding::Standalone,
+                perf_pub: PerfPublisher::new(),
+                busy_pub: BusyPublisher::new(),
+                notices: notices.clone(),
+                theme_ctl: ThemeControl::default(),
+            },
+        );
         Self {
             view,
             to_logic,
@@ -1933,7 +1971,7 @@ fn a_rotated_note_keeps_its_rotation_while_edited() {
     assert_eq!(glyph_runs(&rig.paint()), committed);
 }
 
-/// `TOILE-UI-115`, `TOILE-UI-116`, `TOILE-UI-118`: a step asks for the
+/// `TOILE-UI-115`, `TOILE-UI-116`: a step asks for the
 /// focus box and recentres on it when the answer lands. The zoom and the
 /// selection are as they were before the search.
 #[test]
@@ -3745,7 +3783,8 @@ fn settled(value: loro::LoroValue) -> loro::LoroValue {
 /// goes against a real Logic state, on a selection of one and of three. A
 /// command whose home is the status bar emits no delta. A command that writes
 /// leaves the zoom where it was, and one undo brings the whole document back.
-/// Undo and redo are the history itself, so the undo check skips them.
+/// Undo and redo are the history itself, so the undo check skips them. A
+/// reaction is no undo item, so one undo leaves it (`TOILE-FEAT-023`).
 #[test]
 fn each_command_keeps_the_rules_of_its_home() {
     use crate::ui::commands::COMMANDS;
@@ -3776,6 +3815,29 @@ fn each_command_keeps_the_rules_of_its_home() {
                 command.id
             );
             if command.id == UNDO || command.id == REDO {
+                continue;
+            }
+            // A reaction leaves no undo item, as a comment leaves none
+            // (`TOILE-FEAT-023`). The undo takes back an earlier item, and
+            // the reactions stand.
+            if crate::ui::menu::REACTION_EMOJI
+                .iter()
+                .any(|(id, _)| *id == command.id)
+                || command.id == crate::ui::menu::REACT_CLEAR
+            {
+                let reactions = |value: loro::LoroValue| match value {
+                    loro::LoroValue::Map(map) => map.get("reactions").cloned(),
+                    _ => None,
+                };
+                let reacted = reactions(wired.state.deep_value());
+                wired.rig.view.apply_menu_command(UNDO);
+                wired.pump();
+                assert_eq!(
+                    reactions(wired.state.deep_value()),
+                    reacted,
+                    "an undo took back {:?}",
+                    command.id
+                );
                 continue;
             }
             wired.rig.view.apply_menu_command(UNDO);
@@ -3933,4 +3995,40 @@ fn the_chords_of_the_panel_run_their_rows() {
     assert!(rig.key(Key::Enter, ModifierKeys::NONE));
     assert!(rig.view.editor.is_some(), "Enter opens the text");
     assert!(rig.sent().is_empty(), "and writes nothing");
+}
+
+/// `TOILE-UI-431`: a board asks for the bounds of its whole content as it
+/// opens, and fits them. An empty board answers no bounds and keeps 75 %.
+#[test]
+fn a_board_opens_fitted_to_its_content_and_an_empty_one_at_75_percent() {
+    let mut rig = Rig::opened();
+    let sent = rig.sent();
+    assert!(
+        matches!(
+            sent.as_slice(),
+            [ToileCommand::RequestSelectionStats { ids, kind: StatsRequestKind::Fit }] if ids.is_empty()
+        ),
+        "the whole board is asked for: {sent:?}"
+    );
+    let content = Rect::new(1000.0, 2000.0, 1400.0, 2300.0);
+    rig.answer(fit_reply(Some(content)));
+    let screen = rig.view.cam.world_to_screen().transform_rect_bbox(content);
+    let canvas = Rect::new(0.0, 0.0, 1200.0, 800.0);
+    assert!(
+        canvas.contains(screen.origin())
+            && canvas.contains(kurbo::Point::new(screen.x1, screen.y1)),
+        "the content lies on the canvas: {screen:?}"
+    );
+    assert!(
+        rig.view.cam.zoom.get() > 0.75,
+        "the fit zoomed in on the content"
+    );
+
+    let mut empty = Rig::opened();
+    let _ = empty.sent();
+    empty.answer(fit_reply(None));
+    assert!(
+        (empty.view.cam.zoom.get() - 0.75).abs() < 1e-12,
+        "an empty board stays at 75 %"
+    );
 }

@@ -18,7 +18,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-036` | `IO` | A size a user set MUST still be there after a reload. | this spec section 3 | `ambre_trame::logic::tests::group7::resize_survives_snapshot_roundtrip` -- a width exported and reimported, the height sharing the same write path | none | verified |
 | `TRAME-UI-037` | `INV` | A size MUST stay with its own column: inserting, deleting or moving a column MUST NOT transfer it to another. | this spec section 3 | `ambre_trame::logic::tests::group11::a_line_keeps_its_size_and_its_hidden_mark_when_it_moves` -- a width through an insert, a move and a delete | none | verified |
-| `TRAME-UI-181` | `INV` | A size a peer wrote MUST read inside the size range of its axis. A size that is no finite number MUST read as the default size. A drag guide MUST stay inside the same range. | this spec section 2, row 7; section 3 | `ambre_trame::logic::tests::group11::a_peer_size_out_of_range_reads_clamped_or_default` -- a width and a height below the range, above it, infinite and not a number, through a remote delta; `ambre_trame::ui::view::view_tests::a_drag_past_the_largest_size_holds_the_guide_there` -- a column and a row dragged far past the largest size, at zoom 1 and 2 | none | verified |
+| `TRAME-UI-181` | `INV` | A size a peer wrote MUST read inside the size range of its axis. A size that is no finite number MUST read as the default size. A drag guide MUST stay inside the same range. | this spec section 2, row 7; section 3, the size range | `ambre_trame::logic::tests::group11::a_peer_size_out_of_range_reads_clamped_or_default` -- a width and a height below the range, above it, infinite and not a number, through a remote delta; `ambre_trame::ui::view::view_tests::a_drag_past_the_largest_size_holds_the_guide_there` -- a column and a row dragged far past the largest size, at zoom 1 and 2 | none | verified |
 | `TRAME-UI-038` | `CONC` | When two users size one column at the same moment, every peer MUST end on one size. | this spec section 2, row 1 | `ambre_trame::logic::tests::group7::concurrent_resize_of_same_col_converges_lww` | none | verified |
 | `TRAME-UI-196` | `OBS` | At zoom 1, a column no user resized MUST take 92 CSS pixels. | this spec section 3, the default width | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the default width and the box of B2 | none | verified |
 | `TRAME-UI-197` | `OBS` | At zoom 1, a row no user resized MUST take the line of the default font plus 3 CSS pixels above and below, rounded to a whole pixel: 26 at 11 points. | this spec section 3, the default height | `ambre_trame::render::tests::the_default_row_is_the_line_of_the_default_font_and_its_padding` -- the line read from the shipped font file; `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the default height and the box of B2 | none | verified |
@@ -27,8 +27,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-039` | `POST` | A row MUST NOT be sized below its minimum height, wherever the pointer goes. | this spec section 2, row 4 | `ambre_trame::logic::tests::group7::resize_row_round_trips_and_clamps_to_minimum` -- it reads back the clamped height, and the drag guide is clamped on the same minimum before the release | none | verified |
-| `TRAME-UI-126` | `POST` | A column MUST NOT be sized below its minimum width, wherever the pointer goes. | this spec section 2, row 4 | `ambre_trame::logic::tests::group11::a_column_is_never_narrower_than_its_minimum` | none | verified |
+| `TRAME-UI-039` | `POST` | A row MUST NOT be sized below its minimum height, wherever the pointer goes. | this spec section 2, row 4; section 3, the size range | `ambre_trame::logic::tests::group7::resize_row_round_trips_and_clamps_to_minimum` -- it reads back the clamped height, and the drag guide is clamped on the same minimum before the release | none | verified |
+| `TRAME-UI-126` | `POST` | A column MUST NOT be sized below its minimum width, wherever the pointer goes. | this spec section 2, row 4; section 3, the size range | `ambre_trame::logic::tests::group11::a_column_is_never_narrower_than_its_minimum` | none | verified |
 | `TRAME-UI-040` | `POST` | A stored size MUST NOT depend on the zoom the user was viewing at. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_resize_stores_an_unzoomed_width_and_reflows_at_once` -- one gesture at zoom 1 and at zoom 2 | none | verified |
 | `TRAME-UI-041` | `POST` | A resize MUST reflow the grid before its confirmation arrives. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_resize_stores_an_unzoomed_width_and_reflows_at_once` -- the grid reflows with no answer from the Logic thread | none | verified |
 | `TRAME-UI-127` | `FRAME` | A resize whose command did not reach the document MUST NOT stay in the grid. | `1-Foundations/ambre-spec-message-bus.md` (`BUS-018`) | `ambre_trame::ui::view::view_tests::a_refused_resize_leaves_the_width` | none | verified |
@@ -87,8 +87,12 @@ keeps the row the mockup draws.
 
 A column with no entry takes the default width. A column reset to the default drops its entry
 rather than storing the default (`ambre-spec-trame-schema.md section 4`, "absence is a value").
-A width spans 24 px to 4096 px, and a height spans 12 px to 2048 px. A local resize and its drag
-guide clamp into that range.
+**The size range.** A width spans 24 px to 4096 px, and a height spans 12 px to 2048 px. A local
+resize and its drag guide clamp into that range. The owner kept the range on 2026-12-10.
+
+Hiding a line is a command of its own. So a size never reaches zero, and a drag never loses a line
+by accident (`TRAME-UI-039`, `TRAME-UI-126`). The top bound keeps the sum of every size finite
+(`TRAME-UI-181`).
 
 A peer can write any `f64`. The Logic thread therefore clamps each stored size on read, and a size
 that is no finite number reads as the default (`TRAME-UI-181`). The layout walks lines until their

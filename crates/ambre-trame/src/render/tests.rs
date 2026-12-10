@@ -1052,3 +1052,68 @@ fn a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis() {
     let cut = glyphs(|_| false);
     assert!(cut > 1 && cut < spilled, "{cut} glyphs of {spilled}");
 }
+
+/// The row strip sizes itself with the digit advance of the shipped header
+/// face (`TRAME-UI-198`). Each of the ten digits of Noto Sans, found through
+/// its character map, advances `HEADER_DIGIT` at the header size.
+#[test]
+fn the_row_strip_digit_is_the_advance_of_the_header_face() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ambre-app/fonts/NotoSans-Regular.ttf"
+    );
+    let font = std::fs::read(path).expect("the shipped body font reads");
+    let be16 = |at: usize| u16::from_be_bytes([font[at], font[at + 1]]);
+    let be32 = |at: usize| {
+        u32::from_be_bytes([font[at], font[at + 1], font[at + 2], font[at + 3]]) as usize
+    };
+    let table = |tag: &[u8; 4]| {
+        (0..usize::from(be16(4)))
+            .map(|i| 12 + 16 * i)
+            .find(|rec| &font[*rec..*rec + 4] == tag)
+            .map(|rec| be32(rec + 8))
+            .expect("the table exists")
+    };
+    let (head, hhea, hmtx, cmap) = (
+        table(b"head"),
+        table(b"hhea"),
+        table(b"hmtx"),
+        table(b"cmap"),
+    );
+    let em = f32::from(be16(head + 18));
+    let metrics = usize::from(be16(hhea + 34));
+    // The Windows Unicode subtable, format 4: segments of code points.
+    let sub = (0..usize::from(be16(cmap + 2)))
+        .map(|i| cmap + 4 + 8 * i)
+        .find(|rec| be16(*rec) == 3 && be16(*rec + 2) == 1)
+        .map(|rec| cmap + be32(rec + 4))
+        .expect("a Unicode BMP subtable");
+    assert_eq!(be16(sub), 4, "a segment map");
+    let segs = usize::from(be16(sub + 6)) / 2;
+    let glyph = |c: u16| {
+        let ends = sub + 14;
+        let starts = ends + 2 * segs + 2;
+        let deltas = starts + 2 * segs;
+        let ranges = deltas + 2 * segs;
+        let s = (0..segs)
+            .find(|s| be16(ends + 2 * s) >= c)
+            .expect("a segment");
+        assert!(be16(starts + 2 * s) <= c, "the digit is mapped");
+        let offset = usize::from(be16(ranges + 2 * s));
+        let gid = if offset == 0 {
+            c.wrapping_add(be16(deltas + 2 * s))
+        } else {
+            let at = ranges + 2 * s + offset + 2 * usize::from(c - be16(starts + 2 * s));
+            be16(at).wrapping_add(be16(deltas + 2 * s))
+        };
+        usize::from(gid)
+    };
+    for digit in u16::from(b'0')..=u16::from(b'9') {
+        let gid = glyph(digit).min(metrics - 1);
+        let advance = HEADER_SIZE.get() * f32::from(be16(hmtx + 4 * gid)) / em;
+        assert!(
+            (crate::HEADER_DIGIT.get() - advance).abs() < 1e-4,
+            "{digit}: {advance}"
+        );
+    }
+}

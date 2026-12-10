@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-154` | `OBS` | Arrow-key navigation MUST step over a hidden row. | this spec section 4 | `ambre_trame::ui::grid::tests::group2::filtered_rows_collapse_geometry_and_nav` -- the `nav` half of the same case | none | verified |
 | `TRAME-FEAT-027` | `OBS` | While the sheet holds a filter, every column of the filtered block MUST carry a button on its first row, and a sheet with no filter MUST show none. | this spec section 4 | `ambre_trame::ui::renderer::tests::no_filter_button_shows_until_the_sheet_holds_a_filter` -- a header row of text with no filter draws none; `ambre_trame::ui::renderer::tests::autofilter_buttons_drawn_on_region_header_row`; `ambre_trame::ui::grid::tests::group1::filter_button_hit_test_matches_drawn_rect`; `::filter_button_scales_with_zoom` | none | verified |
 | `TRAME-FEAT-043` | `OBS` | The button MUST show whether a filter is active on its column. | this spec section 4 | `ambre_trame::ui::renderer::tests::autofilter_button_shows_funnel_on_filtered_column` | none | verified |
-| `TRAME-FEAT-046` | `OBS` | The user MUST be told how many rows a filter hid. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_filter_toast_says_how_many_rows_it_hid` | none | verified |
+| `TRAME-FEAT-046` | `OBS` | While a filter holds, the status bar MUST read the rows it shows out of the rows of its range. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-FEAT-029` | `OBS` | What the status bar totals MUST be what a formula over the same cells totals, save text that reads as a number and a boolean, which only the formula counts. | this spec section 4 | `ambre_trame::logic::tests::group5::status_bar_total_matches_sum_under_a_filter`; `ambre_trame::logic::tests::group4::selection_stats_sums_as_a_formula_over_the_same_cells_does` -- a small term between two large ones, terms that cancel near the largest number, and an overflow | none | verified |
 | `TRAME-FEAT-004` | `IO` | A filter MUST read back from the document as the filter the user applied. | this spec section 2, row 1 | `ambre_trame::logic::tests::group5::filter_by_values_survives_a_reload` -- a values filter exports, reloads and still hides the same row | none | verified |
 | `TRAME-FEAT-009` | `IO` | A filter MUST hide the same rows after a reload as before it, for every operator it offers. | this spec section 3 | `ambre_trame::logic::tests::group5::condition_pass_covers_every_operator`; `::filter_pass_values` -- the predicate of a values filter; `::filter_by_values_survives_a_reload` -- the definition reads back from the document | none | verified |
@@ -40,10 +40,10 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-034` | `PRE` | The rows MUST be tested on their computed value, never on their text. | this spec section 3 | `ambre_trame::logic::tests::group13::a_filter_reads_the_computed_value` | none | verified |
-| `TRAME-FEAT-032` | `POST` | Applying a filter MUST replace the previous one, never add to it. | this spec section 3 | `ambre_trame::logic::tests::group13::a_second_filter_replaces_the_first` | none | verified |
+| `TRAME-FEAT-032` | `POST` | A filter MUST hold one condition per column, and show a row only when the row meets every condition. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-256` | `POST` | A condition MUST compare text whatever its case. | this spec section 3 | `ambre_trame::logic::tests::group5::a_condition_compares_text_whatever_its_case` -- equality, the order and the substring tests | none | verified |
 | `TRAME-FEAT-045` | `POST` | Applying a filter MUST hide every row that fails the test and no other. | this spec section 3 | `ambre_trame::logic::tests::group4::shared_filter_by_values_hides_nonmatching`; `::shared_filter_condition_greater_than` -- both assert the hidden mark row by row, one per filter kind | none | verified |
-| `TRAME-FEAT-033` | `POST` | Applying a filter MUST report the number of rows it hid. | this spec section 4 | `ambre_trame::logic::tests::group4::shared_filter_by_values_hides_nonmatching`; `::shared_filter_condition_greater_than` -- both match `FilterApplied { hidden_row_count }` against the rows they hid | none | verified |
+| `TRAME-FEAT-033` | `POST` | Applying a filter MUST report the number of rows it shows out of the rows of its range. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-FEAT-007` | `POST` | An undo MUST remove a filter in one step, like any other change to the sheet. | this spec section 2, row 6 | `ambre_trame::logic::tests::group5::shared_filter_is_undoable`; `ambre_trame::logic::tests::group2::filtered_column_edit_is_one_undo_item` | none | verified |
 | `TRAME-FEAT-035` | `FRAME` | Applying a filter MUST NOT change any cell value. | this spec section 5 | `ambre_trame::logic::tests::group13::a_filter_and_its_clear_keep_every_cell` -- the whole cells map compared; `ambre_trame::logic::tests::group5::shared_filter_does_not_affect_sum` | none | verified |
 | `TRAME-FEAT-036` | `FRAME` | An edit outside the filtered column MUST NOT rewrite the hidden set. | this spec section 3 | `ambre_trame::logic::tests::group5::edit_outside_the_filtered_column_leaves_the_hidden_set_alone` | none | verified |
@@ -65,7 +65,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-026` | `POST` | The values offered for a column MUST hold each distinct visible value once. | this spec section 4 | `ambre_trame::logic::tests::group4::active_column_values_are_distinct_sorted_and_visible` | none | verified |
 | `TRAME-FEAT-041` | `POST` | The values MUST be ordered as the column reads them, not as text. | this spec section 4 | `ambre_trame::logic::tests::group5::filter_values_are_ordered_as_the_column_reads` | none | verified |
-| `TRAME-257` | `POST` | Two values that differ in case alone MUST each be listed once, next to each other. | this spec section 4 | `ambre_trame::logic::tests::group5::filter_values_list_each_case_once_and_together` | none | verified |
+| `TRAME-257` | `POST` | Two values that differ in case alone MUST be listed as one entry. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-FEAT-042` | `FRAME` | Listing the values MUST reach no collaborator. | this spec section 3 | type-level -- the handler returns `TrameOutcome::display_only`, which builds `update: None`, so a read-only query cannot carry a delta | none | verified |
 
 ### 1.5 Keep a filter of one's own
@@ -80,10 +80,10 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 34 `verified`, 3 `unimplemented`. The definition is
-  one register, so a concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads
-  back and re-tests correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining
-  gaps are stated once in section 6.
+* **Verification.** 30 `verified`, 7 `unimplemented`. The definition is one register, so a
+  concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
+  correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
+  once in section 6.
 
 ---
 

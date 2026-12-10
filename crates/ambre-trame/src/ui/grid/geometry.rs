@@ -85,12 +85,40 @@ impl TrameUiState {
 
     /// Width (logical px) of the fixed row-number strip on the left, scaled by
     /// the current [`zoom`](Self::zoom). The header strips zoom with the grid.
-    /// A hidden strip takes no width (`CHROME-276`).
+    /// The strip fits the number of the lowest row it shows, and never takes
+    /// less than [`HEADER_WIDTH`] (`TRAME-UI-198`). A hidden strip takes no
+    /// width (`CHROME-276`).
     pub fn header_w(&self) -> Px<Surface> {
         match self.headers {
-            HeaderStrips::Shown => HEADER_WIDTH * self.zoom.get(),
+            HeaderStrips::Shown => (self.scaled(crate::HEADER_DIGIT)
+                * crate::columns::row_label(self.lowest_shown_row()).len() as f64
+                + self.scaled(HEADER_PAD_X) * 2.0)
+                .max(HEADER_WIDTH * self.zoom.get()),
             HeaderStrips::Hidden => Px::<Surface>::ZERO,
         }
+    }
+
+    /// The lowest row whose band starts above the bottom of the grid: the
+    /// frozen rows, then the rows from the scroll origin, hidden rows skipped.
+    /// Mirrors the walk of [`row_at_y`](Self::row_at_y).
+    fn lowest_shown_row(&self) -> Pos<Row> {
+        let bottom = self.grid_bottom();
+        let frozen = self.frozen.rows.span();
+        let scrolled = Span::<Row>::new(self.top_row, TOTAL_ROWS.as_end());
+        let mut top = self.header_h();
+        let mut lowest = self.top_row;
+        for row in frozen
+            .into_iter()
+            .chain(scrolled)
+            .filter(|r| !self.is_row_hidden(*r))
+        {
+            if top >= bottom {
+                break;
+            }
+            lowest = row;
+            top += self.row_height_of(row);
+        }
+        lowest
     }
 
     /// Height (logical px) of the fixed column-letter strip on top, scaled by

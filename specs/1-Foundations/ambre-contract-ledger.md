@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5924 rows: 5509 shipped, of which 21 loose. 415 unbuilt.**
+**5924 rows: 5476 shipped, of which 21 loose. 448 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2199 | 630 | 1032 | 933 | 694 | 5488 |
+| `verified` | 2199 | 611 | 1018 | 933 | 694 | 5455 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 163 | 42 | 20 | 20 | 170 | 415 |
+| `unimplemented` | 163 | 61 | 34 | 20 | 170 | 448 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -87,61 +87,61 @@
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 22 | 22 | 22 |  |  |
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |
-| `ambre-spec-trame-cell-editing.md` | 48 | 36 | 36 |  | 12 |
-| `ambre-spec-trame-cell-merges.md` | 45 | 45 | 45 |  |  |
-| `ambre-spec-trame-cell-rendering.md` | 15 | 12 | 12 |  | 3 |
+| `ambre-spec-trame-cell-editing.md` | 48 | 34 | 34 |  | 14 |
+| `ambre-spec-trame-cell-merges.md` | 45 | 43 | 43 |  | 2 |
+| `ambre-spec-trame-cell-rendering.md` | 15 | 10 | 10 |  | 5 |
 | `ambre-spec-trame-cell-styles.md` | 30 | 26 | 26 |  | 4 |
-| `ambre-spec-trame-clipboard.md` | 10 | 9 | 9 |  | 1 |
+| `ambre-spec-trame-clipboard.md` | 10 | 8 | 8 |  | 2 |
 | `ambre-spec-trame-context-menu.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-engine.md` | 29 | 26 | 26 |  | 3 |
 | `ambre-spec-trame-find-replace.md` | 6 | 6 | 6 |  |  |
-| `ambre-spec-trame-formula-engine.md` | 50 | 50 | 50 |  |  |
+| `ambre-spec-trame-formula-engine.md` | 50 | 49 | 49 |  | 1 |
 | `ambre-spec-trame-function-library.md` | 37 | 30 | 30 |  | 7 |
-| `ambre-spec-trame-grid-viewport.md` | 24 | 23 | 23 |  | 1 |
+| `ambre-spec-trame-grid-viewport.md` | 24 | 22 | 22 |  | 2 |
 | `ambre-spec-trame-headers.md` | 13 | 12 | 12 |  | 1 |
-| `ambre-spec-trame-import-export.md` | 81 | 79 | 79 |  | 2 |
+| `ambre-spec-trame-import-export.md` | 81 | 76 | 76 |  | 5 |
 | `ambre-spec-trame-named-ranges.md` | 10 | 10 | 10 |  |  |
-| `ambre-spec-trame-number-formats.md` | 20 | 20 | 20 |  |  |
+| `ambre-spec-trame-number-formats.md` | 20 | 19 | 19 |  | 1 |
 | `ambre-spec-trame-pdf-export.md` | 19 | 19 | 19 |  |  |
 | `ambre-spec-trame-resize.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-rows-and-columns.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-trame-selection.md` | 15 | 14 | 14 |  | 1 |
-| `ambre-spec-trame-shared-filter.md` | 37 | 34 | 34 |  | 3 |
-| `ambre-spec-trame-sheets.md` | 24 | 24 | 24 |  |  |
+| `ambre-spec-trame-shared-filter.md` | 37 | 30 | 30 |  | 7 |
+| `ambre-spec-trame-sheets.md` | 24 | 23 | 23 |  | 1 |
 | `ambre-spec-trame-sort.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-trame-status-bar.md` | 17 | 17 | 17 |  |  |
+| `ambre-spec-trame-status-bar.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-trame-undo.md` | 15 | 11 | 11 |  | 4 |
 | `ambre-spec-toile-schema.md` | 11 | 11 | 11 |  |  |
-| `ambre-spec-toile-auto-layout.md` | 27 | 25 | 25 |  | 2 |
+| `ambre-spec-toile-auto-layout.md` | 27 | 24 | 24 |  | 3 |
 | `ambre-spec-toile-board-rendering.md` | 31 | 31 | 31 |  |  |
-| `ambre-spec-toile-clipboard.md` | 19 | 18 | 18 |  | 1 |
-| `ambre-spec-toile-comments.md` | 33 | 33 | 33 |  |  |
+| `ambre-spec-toile-clipboard.md` | 19 | 17 | 17 |  | 2 |
+| `ambre-spec-toile-comments.md` | 33 | 31 | 31 |  | 2 |
 | `ambre-spec-toile-connectors.md` | 52 | 51 | 51 |  | 1 |
 | `ambre-spec-toile-elements.md` | 45 | 45 | 45 |  |  |
-| `ambre-spec-toile-embeds.md` | 54 | 54 | 54 |  |  |
+| `ambre-spec-toile-embeds.md` | 54 | 53 | 53 |  | 1 |
 | `ambre-spec-toile-engine.md` | 43 | 43 | 43 |  |  |
-| `ambre-spec-toile-find.md` | 16 | 16 | 16 |  |  |
+| `ambre-spec-toile-find.md` | 16 | 15 | 15 |  | 1 |
 | `ambre-spec-toile-frames.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-toile-freehand.md` | 14 | 13 | 13 |  | 1 |
 | `ambre-spec-toile-groups.md` | 32 | 31 | 31 |  | 1 |
-| `ambre-spec-toile-import-export.md` | 79 | 79 | 79 |  |  |
+| `ambre-spec-toile-import-export.md` | 79 | 78 | 78 |  | 1 |
 | `ambre-spec-toile-links.md` | 19 | 17 | 17 |  | 2 |
 | `ambre-spec-toile-media.md` | 37 | 36 | 36 |  | 1 |
-| `ambre-spec-toile-menus.md` | 61 | 61 | 61 |  |  |
+| `ambre-spec-toile-menus.md` | 61 | 60 | 60 |  | 1 |
 | `ambre-spec-toile-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-toile-pptx-export.md` | 26 | 26 | 26 |  |  |
 | `ambre-spec-toile-pptx-import.md` | 39 | 39 | 39 |  |  |
 | `ambre-spec-toile-presence.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-toile-presentation.md` | 54 | 52 | 52 |  | 2 |
-| `ambre-spec-toile-reactions.md` | 35 | 29 | 29 |  | 6 |
-| `ambre-spec-toile-selection.md` | 35 | 35 | 35 |  |  |
+| `ambre-spec-toile-reactions.md` | 35 | 28 | 28 |  | 7 |
+| `ambre-spec-toile-selection.md` | 35 | 33 | 33 |  | 2 |
 | `ambre-spec-toile-status-bar.md` | 14 | 14 | 14 |  |  |
-| `ambre-spec-toile-styles.md` | 34 | 34 | 34 |  |  |
-| `ambre-spec-toile-text-editing.md` | 46 | 45 | 45 |  | 1 |
+| `ambre-spec-toile-styles.md` | 34 | 33 | 33 |  | 1 |
+| `ambre-spec-toile-text-editing.md` | 46 | 44 | 44 |  | 2 |
 | `ambre-spec-toile-tools.md` | 36 | 36 | 36 |  |  |
 | `ambre-spec-toile-undo.md` | 7 | 7 | 7 |  |  |
 | `ambre-spec-toile-vector-paths.md` | 14 | 13 | 13 |  | 1 |
-| `ambre-spec-toile-viewport.md` | 47 | 46 | 46 |  | 1 |
+| `ambre-spec-toile-viewport.md` | 47 | 45 | 45 |  | 2 |
 | `ambre-spec-toile-z-order.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-prose-schema.md` | 29 | 29 | 29 |  |  |
 | `ambre-spec-prose-clipboard.md` | 30 | 29 | 29 |  | 1 |

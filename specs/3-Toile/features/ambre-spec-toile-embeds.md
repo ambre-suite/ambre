@@ -34,8 +34,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-096` | `OBS` | A rotated embed MUST paint its child rotated. | this spec section 3 | `ambre_toile::ui::embed::tests::the_paint_transform_is_the_inverse_of_the_pointer_transform`; `ambre_toile::ui::embed::tests::the_paint_origin_is_the_elements_corner_not_its_bounding_box`; `ambre_app::host::frame::tests::a_child_paints_inside_its_embeds_clip_and_transform` -- the launcher pushes that transform | none | verified |
 | `TOILE-UI-097` | `OBS` | Each embed MUST paint its own child: two embeds of one document MUST NOT share one view. | this spec section 3 | `ambre_app::host::frame::tests::two_embeds_of_one_document_are_two_children` | none | verified |
 | `TOILE-UI-320` | `OBS` | A child MUST paint its own overlay: its selection, its caret and its handles MUST be visible inside the embed. | this spec section 3 | `ambre_app::host::frame::tests::a_child_paints_inside_its_embeds_clip_and_transform` -- the one routine the content pass and the overlay pass both call | none | verified |
-| `TOILE-UI-413` | `OBS` | A web embed's frame MUST be laid out at the element's world size, whatever the zoom. | this spec section 3 | `ambre_toile::ui::embed::web_embed_tests::the_frames_layout_size_does_not_move_with_the_zoom` -- the same layout size at zoom 1 and 3, equal to the element's box, with the zoom carried by the transform | none | verified |
-| `TOILE-UI-414` | `OBS` | A web embed's frame MUST scale on screen with the camera's zoom. | this spec section 3 | `ambre_toile::ui::embed::web_embed_tests::the_frame_follows_the_element_through_the_camera` -- the screen box at zoom 2 is twice as wide as at zoom 1 | none | verified |
+| `TOILE-UI-413` | `OBS` | A web embed's frame MUST be laid out at the element's world size, whatever the zoom. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::embed::web_embed_tests::the_frames_layout_size_does_not_move_with_the_zoom` -- the same layout size at zoom 1 and 3, equal to the element's box, with the zoom carried by the transform | none | verified |
+| `TOILE-UI-414` | `OBS` | A web embed's frame MUST scale on screen with the camera's zoom. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_toile::ui::embed::web_embed_tests::the_frame_follows_the_element_through_the_camera` -- the screen box at zoom 2 is twice as wide as at zoom 1 | none | verified |
 
 ### 1.2 Put a document or a page on the board
 
@@ -70,7 +70,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-326` | `POST` | A key, a character, a composition step and a wheel MUST reach the child verbatim. | this spec section 4 | `ambre_toile::ui::embed::routing_tests::typing_follows_focus_not_the_pointer` -- the board's half; `ambre_app::host::frame::tests::a_key_a_character_a_composition_and_a_wheel_reach_the_child_verbatim` -- the launcher's half | none | verified |
 | `TOILE-UI-327` | `FRAME` | An event handed to the child MUST NOT also run the board's own handlers. | this spec section 3 | structural -- the capture arm returns before the dispatch match, so no board handler can be reached on a captured event | none | verified |
 | `TOILE-UI-328` | `FAIL` | A pointer event whose position cannot be mapped into the child MUST be dropped, not handed over unmapped. | this spec section 3 | `ambre_app::host::frame::tests::an_unmappable_pointer_event_is_dropped` | none | verified |
-| `TOILE-UI-329` | `FAIL` | A wheel outside the entered embed MUST pan the board rather than scroll the child. | this spec section 4 | `ambre_toile::ui::embed::routing_tests::a_wheel_outside_the_embed_stays_with_the_board`; `ambre_toile::ui::embed::routing_tests::a_wheel_inside_the_embed_is_the_childs` | none | verified |
+| `TOILE-UI-329` | `FAIL` | A wheel outside the entered embed MUST pan the board rather than scroll the child. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 2, the wheel goes to the element under the pointer | `ambre_toile::ui::embed::routing_tests::a_wheel_outside_the_embed_stays_with_the_board`; `ambre_toile::ui::embed::routing_tests::a_wheel_inside_the_embed_is_the_childs` | none | verified |
 
 ### 1.6 Leave an embed
 
@@ -114,10 +114,10 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-299` | `PRE` | A web embed MUST NOT load its page until this user chose to load pages of its site, always or for this embed once. | this spec section 4; `ZK-048` | `ambre_toile::ui::embed::consent_tests::only_an_answer_loads_a_page` -- the decision as a function of the stored choice and of the answer of the session; `ambre_app::host::web_embed::tests::no_page_loads_before_its_site_is_chosen` -- no frame with an address before the answer, two passes long; `::a_page_loaded_once_leaves_the_site_asking` | none | verified |
-| `TOILE-300` | `POST` | A web embed whose site holds no choice MUST show, over its placeholder, the site and three answers: load once, always for the site, never for the site. | this spec section 4 | `ambre_app::host::web_embed::tests::no_page_loads_before_its_site_is_chosen` -- three buttons in the prompt, and the prompt leaves with the answer | none | verified |
+| `TOILE-300` | `POST` | A web embed whose site holds no choice MUST show, over its placeholder, the site and three answers: load once, always for the site, never for the site. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 2, the answers of Chrome | `ambre_app::host::web_embed::tests::no_page_loads_before_its_site_is_chosen` -- three buttons in the prompt, and the prompt leaves with the answer | none | verified |
 | `TOILE-302` | `FAIL` | A choice the storage of the browser cannot give back MUST read as no choice, so the embed asks. | this spec section 4 | `ambre_toile::ui::embed::consent_tests::an_unreadable_choice_asks` | none | verified |
 | `TOILE-303` | `POST` | A web embed of a site refused on this device MUST load no page. | this spec section 4 | `ambre_toile::ui::embed::consent_tests::a_refused_site_loads_nothing` -- even for an embed loaded once before the refusal; `ambre_app::host::web_embed::tests::a_refused_site_loads_nothing_until_asked_again` | none | verified |
-| `TOILE-304` | `POST` | The placeholder of a refused site MUST offer one gesture that asks again. | this spec section 4 | `ambre_app::host::web_embed::tests::a_refused_site_loads_nothing_until_asked_again` -- one button, and the three answers back once it is pressed | none | verified |
+| `TOILE-304` | `POST` | A refused site MUST be asked again from its placeholder, and from the list of the choices of each site. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-305` | `FRAME` | An answer to the prompt of a web embed MUST NOT write to the document. | this spec section 4; `TOILE-301` | structural -- the button queues the answer for the shell's `WebFrames`, which holds the storage of the browser and no handle to the Logic thread of the board, and no `ToileCommand` names a site or a choice | none | verified |
 
 * **Budget.** none of its own, and that is the open question rather than the answer. A child is a
@@ -126,9 +126,10 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** the board stores a reference and no content, so the relay sees no embedding table
   (`TOILE-021`). A child opens through the ordinary document path, with its own key, session and
   permission (`TOILE-084`). The web page is the exception (`TOILE-088`).
-* **Verification.** 54 `verified`. Host tests hold what the board decides alone: the reference, the
-  transforms, the focus, the routing, the address gate and the sessions. Browser tests hold the
-  launcher's half: the child paint, the remap, the fan-out, the dialogs and the sandbox.
+* **Verification.** 53 `verified`, 1 `unimplemented`. Host tests hold what the board decides alone:
+  the reference, the transforms, the focus, the routing, the address gate and the sessions. Browser
+  tests hold the launcher's half: the child paint, the remap, the fan-out, the dialogs and the
+  sandbox.
 
 ---
 
@@ -267,7 +268,7 @@ the user comes after that check, and never widens it.
 | a drag from an embed | the board moves it; focus is untouched (`TOILE-UI-324`, `TOILE-UI-325`) |
 | a click on an embed that is locked | nothing: a locked embed is not enterable, and it does not shadow a live embed beneath it (`TOILE-UI-092`) |
 | a pointer event inside the focused embed | the child's, remapped into its pixels (`TOILE-UI-015`) |
-| a key, a character, a composition step, a wheel, while an embed is focused | the child's, verbatim (`TOILE-UI-326`) -- and the wheel goes to the child wherever the pointer is (`TOILE-UI-329`) |
+| a key, a character, a composition step, a wheel, while an embed is focused | the child's, verbatim (`TOILE-UI-326`). A wheel outside the embed pans the board, as a browser sends a wheel to the element under the pointer (`TOILE-UI-329`) |
 | `Escape` | focus returns to the board (`TOILE-UI-093`) |
 | a click outside the focused embed | focus returns to the board (`TOILE-UI-330`) |
 | leaving the board | every child session closes at once (`TOILE-UI-094`) |

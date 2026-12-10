@@ -7,7 +7,7 @@
 //! * a group becomes a group, rebuilt after the creates land (`TOILE-IO-141`);
 //! * a shape, a text and a sticky note become the same kind of element
 //!   (`TOILE-IO-014`);
-//! * a shape with words becomes the shape and a text, grouped
+//! * a shape with words becomes the shape, its words as its label
 //!   (`TOILE-IO-142`);
 //! * a connector between two mapped nodes becomes a connector
 //!   (`TOILE-IO-143`).
@@ -106,8 +106,9 @@ struct Walk<'t> {
 }
 
 impl Walk<'_> {
-    /// Walk the root. A Figma page holds its own plane. So each page after
-    /// the first moves right of the one before it, and the report says so.
+    /// Walk the root. A Figma page holds its own plane. In a file of several
+    /// pages, each lands as a frame titled with its name. The frame lands
+    /// right of the page before it, and the report says so (`TOILE-IO-145`).
     fn root(&mut self) -> Result<(), ImportError> {
         let children = self.children_of(BoardTree::ROOT);
         let pages = children
@@ -115,7 +116,7 @@ impl Walk<'_> {
             .filter(|c| {
                 self.tree
                     .get(**c)
-                    .is_some_and(|n| n.kind == BoardKind::Page)
+                    .is_some_and(|n| matches!(n.kind, BoardKind::Page(_)))
             })
             .count();
         let mut right: Option<Px<Board>> = None;
@@ -124,24 +125,40 @@ impl Walk<'_> {
             let Some(node) = tree.get(child) else {
                 continue;
             };
-            if node.kind == BoardKind::Page {
-                let content = self.content_bounds(child);
-                let shift = match (right, content) {
-                    (Some(right), Some(content)) => right + PAGE_GAP - Px::new(content.x0),
-                    _ => Px::ZERO,
-                };
-                if let Some(content) = content {
-                    right = Some(Px::<Board>::new(content.x1) + shift);
-                }
-                if pages > 1 {
-                    self.batch
-                        .report
-                        .record(ToileConstruct::Page, Outcome::Approximated);
-                }
-                self.members(child, Count::<ImportDepth>::ZERO, shift)?;
-            } else {
+            let BoardKind::Page(name) = &node.kind else {
                 self.node(child, Count::<ImportDepth>::ZERO, Px::ZERO)?;
+                continue;
+            };
+            let content = self.content_bounds(child);
+            let shift = match (right, content) {
+                (Some(right), Some(content)) => right + PAGE_GAP - Px::new(content.x0),
+                _ => Px::ZERO,
+            };
+            if let Some(content) = content {
+                right = Some(Px::<Board>::new(content.x1) + shift);
             }
+            if pages < 2 {
+                self.members(child, Count::<ImportDepth>::ZERO, shift)?;
+                continue;
+            }
+            self.batch
+                .report
+                .record(ToileConstruct::Page, Outcome::Approximated);
+            let Some(content) = content else {
+                continue;
+            };
+            let rect = self
+                .limits
+                .clamp_rect(content + kurbo::Vec2::new(shift.get(), 0.0));
+            let style = self.style(node, ElementKind::Frame);
+            let slot = self.push(ElementKind::Frame, rect, InitContent::None, style, node)?;
+            let members = self.members(child, Count::<ImportDepth>::ZERO, shift)?;
+            self.batch.frames.push(ImportFrame {
+                frame: slot,
+                members,
+                name: name.as_str().to_owned(),
+                notes: None,
+            });
         }
         Ok(())
     }
@@ -202,7 +219,7 @@ impl Walk<'_> {
         match &node.kind {
             // A page or a root nested below the root is no structure the
             // board holds: its members land where they are.
-            BoardKind::Root | BoardKind::Page => {
+            BoardKind::Root | BoardKind::Page(_) => {
                 let members = self.members(pos, depth, shift)?;
                 Ok(self.group_of(members))
             }
@@ -254,8 +271,8 @@ impl Walk<'_> {
         }
     }
 
-    /// A shape, and the text over it when it carries words. The two land
-    /// grouped, so they move as the one node the file drew.
+    /// A shape, its words as its label. A shape with no area lands with a
+    /// text over it, the two grouped.
     fn shape(
         &mut self,
         pos: Pos<BoardNode>,
@@ -286,11 +303,27 @@ impl Walk<'_> {
         } else {
             Px::<StoredBoard>::ZERO
         };
-        let slot = self.push(ElementKind::Shape(kind), rect, content, style, node)?;
+        let words = node.text.as_ref().filter(|t| !t.body.as_str().is_empty());
+        let shape_kind = ElementKind::Shape(kind);
+        // A shape with an area carries its words as its own label, so they
+        // resize and move with it (`TOILE-IO-142`, `TOILE-309`).
+        if let Some(text) = words.filter(|_| shape_kind.carries_body()) {
+            self.ink(text, &mut style);
+            if let Some(size) = text.size {
+                style.font.size = FontSizeChoice::picked(Some(size.at_most(TEXT_FONT_SIZE_MAX)));
+            }
+            let body = InitContent::Text(text.body.as_str().to_owned());
+            let slot = self.push(shape_kind, rect, body, style, node)?;
+            self.endpoints.insert(pos, slot);
+            return Ok(Some(ImportRef::Slot(slot)));
+        }
+        let slot = self.push(shape_kind, rect, content, style, node)?;
         self.endpoints.insert(pos, slot);
-        let Some(text) = node.text.as_ref().filter(|t| !t.body.as_str().is_empty()) else {
+        let Some(text) = words else {
             return Ok(Some(ImportRef::Slot(slot)));
         };
+        // A line or an outline holds no label. Its words ride over it in a
+        // group, so they move as the one node the file drew.
         let label = self.text(text, rect, node)?;
         Ok(self.group_of(vec![ImportRef::Slot(slot), ImportRef::Slot(label)]))
     }
@@ -580,6 +613,7 @@ mod tests {
             kinds,
             [
                 ElementKind::Frame,
+                ElementKind::Frame,
                 ElementKind::Sticky,
                 ElementKind::Text,
                 ElementKind::Shape(ShapeKind::Path),
@@ -590,22 +624,23 @@ mod tests {
                 ElementKind::Shape(ShapeKind::Ellipse),
                 ElementKind::Frame,
                 ElementKind::Shape(ShapeKind::Rect),
+                ElementKind::Frame,
                 ElementKind::Shape(ShapeKind::Rect),
             ]
         );
-        assert_eq!(text_of(&batch, 1), "Ship the import");
-        assert_eq!(text_of(&batch, 4), "Decide");
-        let owner = batch.styles[2].as_ref().expect("a style");
+        assert_eq!(text_of(&batch, 2), "Ship the import");
+        assert_eq!(text_of(&batch, 5), "Decide");
+        let owner = batch.styles[3].as_ref().expect("a style");
         assert_eq!(owner.text_color, Some(Rgba::from_bits(0x0000_00FF)));
         assert_eq!(owner.font.size.as_fixed().map(|s| s.points()), Some(24.0));
-        let banner = batch.styles[5].as_ref().expect("a style");
+        let banner = batch.styles[6].as_ref().expect("a style");
         assert_eq!(banner.fill, None, "the gradient is dropped");
         assert_eq!(banner.stroke, Some(Rgba::from_bits(0xFF00_00FF)));
         assert!(
             banner.corner.get() > 0.0,
             "a rounded rectangle keeps a corner"
         );
-        let tilted = batch.styles[6].as_ref().expect("a style");
+        let tilted = batch.styles[7].as_ref().expect("a style");
         assert_eq!(
             tilted.fill,
             Some(Rgba::from_bits(0x0080_0080)),
@@ -618,13 +653,14 @@ mod tests {
     #[test]
     fn an_auto_layout_frame_lands_with_its_children_where_figma_put_them() {
         let batch = batch_of(FIGMA);
-        assert_eq!(create(&batch, 0).1, Rect::new(0.0, 0.0, 800.0, 600.0));
-        assert_eq!(create(&batch, 1).1, Rect::new(40.0, 40.0, 240.0, 240.0));
-        assert_eq!(create(&batch, 2).1, Rect::new(40.0, 260.0, 340.0, 300.0));
+        assert_eq!(create(&batch, 1).1, Rect::new(0.0, 0.0, 800.0, 600.0));
+        assert_eq!(create(&batch, 2).1, Rect::new(40.0, 40.0, 240.0, 240.0));
+        assert_eq!(create(&batch, 3).1, Rect::new(40.0, 260.0, 340.0, 300.0));
     }
 
-    /// Covers `TOILE-IO-140`, `TOILE-IO-141` and `TOILE-IO-142`: a frame names its title and
-    /// its members, and a shape with words lands grouped with its text.
+    /// Covers `TOILE-IO-140` and `TOILE-IO-141`: a frame names its title and
+    /// its members, and a group lands as a group. An outline with words, which
+    /// holds no label, lands grouped with its text.
     #[test]
     fn a_frame_holds_its_members_and_a_labelled_shape_is_grouped() {
         let batch = batch_of(FIGMA);
@@ -633,27 +669,51 @@ mod tests {
             .iter()
             .find(|f| f.name.as_str() == "Sprint plan")
             .expect("the frame");
-        assert_eq!(sprint.frame, Pos::<ImportElement>::from_usize(0));
+        assert_eq!(sprint.frame, Pos::<ImportElement>::from_usize(1));
         assert_eq!(sprint.members.len(), 5);
         assert!(batch.groups.iter().any(|g| g.members
             == [
-                ImportRef::Slot(Pos::from_usize(3)),
-                ImportRef::Slot(Pos::from_usize(4))
+                ImportRef::Slot(Pos::from_usize(4)),
+                ImportRef::Slot(Pos::from_usize(5))
             ]));
         assert!(batch.groups.iter().any(|g| g.members
             == [
-                ImportRef::Slot(Pos::from_usize(7)),
-                ImportRef::Slot(Pos::from_usize(8))
+                ImportRef::Slot(Pos::from_usize(8)),
+                ImportRef::Slot(Pos::from_usize(9))
             ]));
     }
 
-    /// Covers `TOILE-IO-145`: each Figma page after the first lands right of
-    /// the one before it, and the report says the pages were laid out.
+    /// Covers `TOILE-IO-145`. In a file of several pages, each Figma page
+    /// lands as a frame titled with its name, holding what the page drew.
+    /// The frame lands right of the page before it, and the report says the
+    /// pages were laid out.
     #[test]
-    fn a_second_figma_page_lands_beside_the_first() {
+    fn each_figma_page_lands_as_a_frame_beside_the_one_before() {
         let batch = batch_of(FIGMA);
-        let (_, alone) = create(&batch, 11);
+        let page = |name: &str| {
+            batch
+                .frames
+                .iter()
+                .find(|f| f.name.as_str() == name)
+                .unwrap_or_else(|| panic!("a frame titled {name}"))
+        };
+        let (first, second) = (page("Page 1"), page("Page 2"));
+        assert_eq!(first.frame, Pos::<ImportElement>::from_usize(0));
+        assert_eq!(create(&batch, 0).0, ElementKind::Frame);
+        assert!(
+            first.members.contains(&ImportRef::Slot(Pos::from_usize(1))),
+            "Sprint plan"
+        );
+        assert_eq!(second.frame, Pos::<ImportElement>::from_usize(12));
+        assert_eq!(second.members, [ImportRef::Slot(Pos::from_usize(13))]);
+        let (_, frame) = create(&batch, 12);
+        let (_, alone) = create(&batch, 13);
         assert_eq!(alone.x0, 1500.0 + PAGE_GAP.get());
+        assert_eq!(frame, alone, "the frame bounds what its page drew");
+        assert!(
+            create(&batch, 0).1.x1 <= frame.x0,
+            "the pages never overlap"
+        );
         assert_eq!(
             count(&batch.report, ToileConstruct::Page, Outcome::Approximated),
             2
@@ -668,9 +728,9 @@ mod tests {
         assert_eq!(
             batch.connectors,
             [ImportConnector {
-                from: ImportRef::Slot(Pos::from_usize(1)),
+                from: ImportRef::Slot(Pos::from_usize(2)),
                 from_anch: Anchor::Center,
-                to: ImportRef::Slot(Pos::from_usize(3)),
+                to: ImportRef::Slot(Pos::from_usize(4)),
                 to_anch: Anchor::Center,
                 path_type: PathType::Elbow,
                 arrows: EndCaps {
@@ -710,9 +770,10 @@ mod tests {
         }
     }
 
-    /// Covers `TOILE-IO-014`, `TOILE-IO-144` and `TOILE-IO-091` for Miro.
-    /// Each item lands as its kind, and a child of a frame at its parent's
-    /// corner. A rotation is kept, and each item dropped is named.
+    /// Covers `TOILE-IO-014`, `TOILE-IO-142`, `TOILE-IO-144` and
+    /// `TOILE-IO-091` for Miro. Each item lands as its kind, and a child of a
+    /// frame at its parent's corner. A shape lands with its words as its
+    /// label. A rotation is kept, and each item dropped is named.
     #[test]
     fn each_miro_item_lands_as_its_kind_and_each_loss_is_named() {
         let batch = batch_of(MIRO);
@@ -732,12 +793,17 @@ mod tests {
             )
         );
         assert_eq!(text_of(&batch, 1), "Went well");
-        assert_eq!(text_of(&batch, 3), "Action");
-        assert_eq!(text_of(&batch, 4), "Notes & ideas");
-        assert_eq!(create(&batch, 4).1, Rect::new(1200.0, 100.0, 1500.0, 150.0));
+        assert_eq!(
+            text_of(&batch, 2),
+            "Action",
+            "the shape carries its words as its label"
+        );
+        assert_eq!(text_of(&batch, 3), "Notes & ideas");
+        assert_eq!(create(&batch, 3).1, Rect::new(1200.0, 100.0, 1500.0, 150.0));
+        assert!(batch.groups.is_empty(), "a labelled shape lands alone");
         let quarter = Radians::new(std::f64::consts::FRAC_PI_4);
         assert_eq!(batch.rotations.get(2), Some(&quarter));
-        assert_eq!(batch.rotations.get(3), Some(&quarter));
+        assert_ne!(batch.rotations.get(3), Some(&quarter));
         assert_eq!(batch.frames.len(), 1);
         assert_eq!(batch.frames[0].name.as_str(), "Retro");
         assert_eq!(batch.frames[0].members.len(), 2);

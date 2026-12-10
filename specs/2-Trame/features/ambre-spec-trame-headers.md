@@ -26,10 +26,10 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-045` | `OBS` | The header of the active column MUST be marked. | this spec section 3 | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- it asserts the active tint on the column strip | none | verified |
 | `TRAME-UI-187` | `OBS` | Every row and column header inside the selection bounds MUST be marked. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-UI-122` | `OBS` | The header of the active row MUST be marked. | this spec section 3 | `ambre_trame::render::tests::row_headers_draw_active_tint` -- one tint, over the active row alone | none | verified |
-| `TRAME-UI-046` | `OBS` | A header under the pointer MUST be marked as reachable, unless it already carries the active mark. | this spec section 3 | `ambre_trame::render::tests::col_headers_draw_hover_tint`; `::row_headers_draw_hover_tint`; `::row_headers_draw_corner_hover_tint` -- the mark on both strips and the corner; `::col_headers_skip_hover_tint_on_active_column` -- the exception on the column strip alone | none | verified |
+| `TRAME-UI-046` | `OBS` | A header under the pointer MUST be marked as reachable, unless it already carries the active mark. | this spec section 3, the hover tint | `ambre_trame::render::tests::col_headers_draw_hover_tint`; `::row_headers_draw_hover_tint`; `::row_headers_draw_corner_hover_tint` -- the mark on both strips and the corner; `::col_headers_skip_hover_tint_on_active_column` -- the exception on the column strip alone | none | verified |
 | `TRAME-UI-047` | `OBS` | A whole-axis selection MUST be visible in the strip, since no rectangle bounds it on screen. | this spec section 3 | `ambre_trame::ui::renderer::tests::a_whole_axis_selection_tints_its_strip` -- a column band and a row band | none | verified |
-| `TRAME-UI-198` | `OBS` | At zoom 1, the row-number strip MUST take 40 CSS pixels, as the shared chrome mockup draws it. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the width of the strip and the left edge of B2 | none | verified |
-| `TRAME-UI-199` | `OBS` | At zoom 1, the column-letter strip MUST take 26 CSS pixels, as the shared chrome mockup draws it. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the height of the strip and the top edge of B2 | none | verified |
+| `TRAME-UI-198` | `OBS` | At zoom 1, the row-number strip MUST take the width of the number of its lowest row, 40 CSS pixels at least. | this spec section 3, the size of a strip | `ambre_trame::ui::grid::tests::viewport::the_row_strip_fits_its_lowest_number_and_keeps_its_floor` -- 40 px down to row 99 993, the six digits of row 100 000 at zoom 1 and 2, and the cells past the strip; `ambre_trame::render::tests::the_row_strip_digit_is_the_advance_of_the_header_face` -- each digit of the shipped face through its character map; `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the width of the strip and the left edge of B2 | none | verified |
+| `TRAME-UI-199` | `OBS` | At zoom 1, the column-letter strip MUST take 26 CSS pixels. | this spec section 3, the size of a strip | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the height of the strip and the top edge of B2 | none | verified |
 
 ### 1.2 Insert from a boundary
 
@@ -105,6 +105,16 @@ insert_hint: Option<HeaderHit>,    // the boundary whose insert affordance is sh
 | a live resize | a guide line at the prospective edge (`features/ambre-spec-trame-resize.md section 4`) |
 | a live reorder | a guide line at the boundary the grabbed axis would land on |
 | the first row of a filtered range | a button per column (`features/ambre-spec-trame-shared-filter.md section 4`) |
+
+**The size of a strip.** At zoom 1 the row strip fits the number of the lowest row it shows. The
+number keeps 4 px of room on each side, and the strip takes 40 px at least (`TRAME-UI-198`). Five
+digits fit 40 px, so the strip widens only for row 100 000, which a fixed width would cut. The
+column strip takes 26 px, the height of a default row, so the strip and the rows share one step
+(`TRAME-UI-199`). The owner ruled both on 2026-12-10.
+
+**The hover tint.** A header under the pointer takes a lighter tint, so it shows which axis a press
+takes before the press (`TRAME-UI-046`). The active header drops it, since the active mark already
+says more. The owner kept the tint on 2026-12-10.
 
 **Where a press goes.**
 

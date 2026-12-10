@@ -591,7 +591,7 @@ mod tests {
         }
     }
 
-    /// `TOILE-UI-025`: a gesture lands on the step the grid draws, and on
+    /// The rule the owner replaced. A gesture lands on the step the grid draws, and on
     /// none while the board lands free or this user hides the grid.
     #[test]
     fn the_snap_step_is_the_drawn_step() {

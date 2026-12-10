@@ -342,8 +342,7 @@ fn a_filter_reads_the_computed_value() {
     assert!(!is_filtered(&mut state, 2, 0), "8 shows");
 }
 
-/// A second filter replaces the first: the rows the first hid show again
-/// (`TRAME-FEAT-032`).
+/// A second filter replaces the first: the rows the first hid show again.
 #[test]
 fn a_second_filter_replaces_the_first() {
     let mut state = TrameState::new();

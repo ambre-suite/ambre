@@ -25,8 +25,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-035` | `INV` | A selection MUST NOT be written to the document. | `ambre-spec-ui.md section 2` | structural -- `Selection` lives in `ui/grid/`, which `TRAME-UI-001` forbids any document access. The Logic thread keeps its own copy, and there the argument is an enumeration: the field is private and its ten readers each resolve a geometry | none | verified |
 | `TRAME-UI-130` | `INV` | A selection MUST NOT reach a peer. | `ambre-spec-ui.md section 2` | `ambre_trame::logic::tests::group4::a_selection_reaches_no_peer` | none | verified |
 | `TRAME-UI-034` | `OBS` | A lone selected cell MUST show the active border. | this spec section 4 | `ambre_trame::ui::renderer::tests::draw_overlay_draws_headers_and_active_border` -- one 2px stroke in the selection colour; `::multi_cell_selection_fills_and_outlines_each_range` -- the other side, that a multi-cell selection draws no border beyond the outline of each rectangle | none | verified |
-| `TRAME-UI-212` | `OBS` | A multi-cell selection MUST outline each of its rectangles in a 2 px stroke of the selection colour. | this spec section 4; `TRAME-UI-034` | `ambre_trame::ui::renderer::tests::multi_cell_selection_fills_and_outlines_each_range` -- two rectangles, two strokes of 2 px | none | verified |
-| `TRAME-UI-213` | `OBS` | The head of the column of the active cell MUST read in the selection colour, and every other head in the colour of the headers. | this spec section 4; `TRAME-UI-045` | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- one run of glyphs in the selection colour | none | verified |
+| `TRAME-UI-212` | `OBS` | A multi-cell selection MUST outline each of its rectangles in a 2 px stroke of the selection colour. | this spec section 4, the marks of the selection; `TRAME-UI-034` | `ambre_trame::ui::renderer::tests::multi_cell_selection_fills_and_outlines_each_range` -- two rectangles, two strokes of 2 px | none | verified |
+| `TRAME-UI-213` | `OBS` | The head of the column of the active cell MUST read in the selection colour, and every other head in the colour of the headers. | this spec section 4, the marks of the selection; `TRAME-UI-045` | `ambre_trame::render::tests::col_headers_draw_bg_separator_and_active_tint` -- one run of glyphs in the selection colour | none | verified |
 | `TRAME-UI-131` | `OBS` | A lone selected cell MUST show no range fill behind it. | this spec section 4 | `ambre_trame::ui::renderer::tests::a_lone_selected_cell_shows_no_range_fill` | none | verified |
 | `TRAME-UI-019` | `INV` | A remote cursor MUST NOT force a viewport re-derive. | this spec section 3; `PRESENCE-018` | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6). The half about leaving no trace in the document is `PRESENCE-001` | unimplemented |
 
@@ -208,11 +208,16 @@ modifier.
 
 | What | Drawn as |
 |---|---|
-| each selected rectangle | a translucent fill and a one-pixel outline |
+| each selected rectangle | a translucent fill and a 2 px outline (`TRAME-UI-212`) |
 | a lone selected cell | the active border (`TRAME-UI-034`), and no fill (`TRAME-UI-131`) |
 | a rectangle touching a merge | grown to whole blocks first (`features/ambre-spec-trame-cell-merges.md section 4`) |
 | the covered rows and columns | a tinted header; a whole-axis band tints its whole strip |
 | the active cell | announced to the accessibility tree on every move |
+
+**The marks of the selection.** A rectangle takes a 2 px outline, as Excel draws it, the width of
+the active border of a lone cell (`TRAME-UI-212`, `TRAME-UI-034`). The head of the active column
+reads in the selection colour on the header tint, as the head of the active row does. The two
+heads then read as one state (`TRAME-UI-213`). The owner ruled both on 2026-12-10.
 
 **What reads the selection.** Merge, unmerge, sort, filter, structural insert and delete, cell
 style, and the status bar aggregates send an intent with no geometry. The Logic thread reads the
