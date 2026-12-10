@@ -1,6 +1,6 @@
-//! The shaped layout: every block of a layout as the view draws it, the
-//! window of pages it holds, and the shape of each table and picture
-//! (`features/ambre-spec-prose-page-rendering.md section 2`).
+//! The shaped layout: every block of a layout as the view draws it, and the
+//! window of pages it holds. It also holds the shape of each table and
+//! picture (`features/ambre-spec-prose-page-rendering.md section 2`).
 
 use super::run::{CellBlock, CellStyle, Flow, RunChar, ShapeCell, ShapedRun};
 use crate::layout::pass::PageLayout;
