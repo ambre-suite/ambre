@@ -451,7 +451,7 @@ impl ProseState {
     /// Write the paragraph style of `source` on `target`, and nothing else:
     /// its spacing, its side indents, its alignment (`PROSE-UI-303`). The
     /// first-line indent stays the file's: a file that names none lands with
-    /// none, whatever the seed of a new document wrote (`PROSE-UI-353`).
+    /// none, whatever the empty paragraph held (`PROSE-UI-353`).
     pub(super) fn carry_paragraph_style(
         &self,
         source: &TreeID,

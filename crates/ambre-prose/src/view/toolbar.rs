@@ -75,11 +75,12 @@ pub fn state_of(marks: &ActiveMarks, key: MarkRoot) -> TriState {
 
 impl ProseUiState {
     /// The bar as it stands: shown over a non-empty selection alone
-    /// (`PROSE-UI-053`, `PROSE-UI-100`). It sits at the selection's place on
-    /// the canvas as it scrolls and zooms (`PROSE-UI-055`).
+    /// (`PROSE-UI-053`, `PROSE-UI-100`), unless an Escape dismissed it over
+    /// that very selection (`PROSE-UI-164`). It sits at the selection's place
+    /// on the canvas as it scrolls and zooms (`PROSE-UI-055`).
     #[must_use]
     pub fn toolbar(&self) -> ToolbarState {
-        let Some(selection) = self.selection() else {
+        let Some(selection) = self.selection().filter(|s| Some(*s) != self.bar_dismissed) else {
             return ToolbarState::default();
         };
         let active = self

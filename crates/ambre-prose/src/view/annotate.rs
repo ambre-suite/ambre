@@ -449,6 +449,33 @@ impl ProseUiState {
         })
     }
 
+    /// The cross reference or the table-of-contents entry drawn under a
+    /// canvas point, if any (`PROSE-UI-085`, `PROSE-UI-082`).
+    pub(crate) fn internal_target_at(&self, at: Point<Px<View>>) -> Option<InternalTarget> {
+        let (block, offset) = self.hit(at)?;
+        if let Some((_, toc)) = self.tocs.iter().find(|(id, _)| *id == block) {
+            // The block draws its entries one to a line, in order.
+            let crate::view::hit::HitOffset::Laid(offset) = offset else {
+                return None;
+            };
+            let index = crate::toc::lines(toc)
+                .chars()
+                .take(offset.to_usize())
+                .filter(|c| *c == '\n')
+                .count();
+            return toc.entries.get(index).cloned().map(InternalTarget::Entry);
+        }
+        // A reference is one character to the caret: a press on its value
+        // resolves to one of its two edges (`PROSE-UI-084`).
+        let at = self.doc_of_hit(block, offset).to_usize();
+        self.cross_refs
+            .iter()
+            .find(|r| {
+                r.block_id == block && (at == r.offset.to_usize() || at == r.offset.to_usize() + 1)
+            })
+            .map(|r| InternalTarget::Reference(block, r.offset))
+    }
+
     /// Track the pointer: the suggestion under it becomes the hovered one.
     /// Answers whether that changed.
     pub fn hover(&mut self, at: Point<Px<View>>) -> bool {
@@ -615,6 +642,16 @@ impl ProseUiState {
             })
             .collect()
     }
+}
+
+/// A place inside the document that a press with the platform's modifier
+/// follows (`PROSE-UI-085`, `PROSE-UI-082`).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum InternalTarget {
+    /// A cross reference: its block and its offset.
+    Reference(BlockId, ambre_core::index::Pos<crate::message::DocChar>),
+    /// An entry of a table of contents.
+    Entry(crate::events::TocEntry),
 }
 
 #[cfg(test)]

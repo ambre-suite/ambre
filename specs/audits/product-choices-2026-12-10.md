@@ -71,12 +71,12 @@ The rows that need a study or a ruling form 235 questions, under 20 stories:
 | `The owner rules the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP) | 3 | 4 |
 | `The owner rules the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 4 | 7 |
 | `The owner rules the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 3 | 3 |
-| `The owner rules the product choices of Prose a release fixes` Story (`ambre-roadmap.md` MVP) | 4 | 4 |
+| `The owner rules the product choices of Prose a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 4 | 4 |
 | `The owner rules the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP) | 1 | 1 |
 | `A study settles the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP) | 4 | 5 |
 | `A study settles the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 3 | 3 |
 | `A study settles the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 5 | 6 |
-| `A study settles the product choices of Prose a release fixes` Story (`ambre-roadmap.md` MVP) | 5 | 6 |
+| `A study settles the product choices of Prose a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 5 | 6 |
 | `A study settles the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP) | 2 | 2 |
 | `The owner rules the open product choices of the shell` Story (`ambre-roadmap.md` V1) | 38 | 61 |
 | `The owner rules the open product choices of Trame` Story (`ambre-roadmap.md` V1) | 12 | 16 |
@@ -131,14 +131,14 @@ Story: `The owner rules the product choices of Toile a release fixes` (`ambre-ro
 
 ### 3.4 Prose, MVP
 
-Story: `The owner rules the product choices of Prose a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `The owner rules the product choices of Prose a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | Recommendation |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| prose-clear-format-chord | `PROSE-UI-350` | `ambre-spec-prose-toolbar.md` | Ctrl+Space clears the formatting of the selection | Word clears with Ctrl+Space, Docs with Ctrl+backslash; Ctrl+Space also switches input sources on many systems | Ctrl+Space (current) / Ctrl+backslash, as Docs / both | Bind both: Ctrl+Space for Word users, Ctrl+backslash where the system takes Ctrl+Space or Cmd+Space. |
-| prose-new-doc-body-type | `PROSE-UI-285` | `ambre-spec-prose-page-rendering.md` | new body Noto Serif 11 pt, 12 px after, Noto Sans headings | The serif face was ruled on 2026-12-01; are 11 pt, 12 px after and sans headings the house look? | 11 pt, 12 px after, sans headings (current) / 12 pt body, as LibreOffice / serif headings too | Keep 11 pt, the Word and Docs body size, and store the space as 9 pt rather than CSS pixels. |
-| prose-new-doc-first-line-indent | `PROSE-UI-352` | `ambre-spec-prose-page-rendering.md` | new doc body first-line indent 0.5 cm | A first-line indent on top of space after, or one of the two? Word and Docs indent nothing | 0.5 cm indent plus space after (current) / space after alone, as Word and Docs / indent alone, book style | Drop the indent: typography marks a paragraph by indent or by space, rarely both; space suits documents. |
-| prose-new-doc-margins | `PROSE-UI-304` | `ambre-spec-prose-page-rendering.md` | new document margins 2.5 cm on four sides | Which default margin: 2.5 cm, the one inch of Word and Docs, or LibreOffice 2 cm? | 2.5 cm (current) / 2.54 cm, one inch / 2 cm | Keep 2.5 cm: metric, within half a millimetre of the inch Word and Docs use. |
+| prose-clear-format-chord | `PROSE-UI-350` | `ambre-spec-prose-toolbar.md` | Ctrl+Space clears the formatting of the selection | Word clears with Ctrl+Space, Docs with Ctrl+backslash; Ctrl+Space also switches input sources on many systems | Ctrl+Space (current) / Ctrl+backslash, as Docs / both | Ruled 2026-12-10: both, Ctrl+Space announced; `PROSE-UI-350` cites the ruling. |
+| prose-new-doc-body-type | `PROSE-UI-285` | `ambre-spec-prose-page-rendering.md` | new body Noto Serif 11 pt, 12 px after, Noto Sans headings | The serif face was ruled on 2026-12-01; are 11 pt, 12 px after and sans headings the house look? | 11 pt, 12 px after, sans headings (current) / 12 pt body, as LibreOffice / serif headings too | Ruled 2026-12-10: 11 pt, sans headings, 9 pt after; `PROSE-UI-285` cites the ruling. |
+| prose-new-doc-first-line-indent | `PROSE-UI-352` | `ambre-spec-prose-page-rendering.md` | new doc body first-line indent 0.5 cm | A first-line indent on top of space after, or one of the two? Word and Docs indent nothing | 0.5 cm indent plus space after (current) / space after alone, as Word and Docs / indent alone, book style | Ruled 2026-12-10: no indent, the space after alone; `PROSE-UI-352` cites the ruling. |
+| prose-new-doc-margins | `PROSE-UI-304` | `ambre-spec-prose-page-rendering.md` | new document margins 2.5 cm on four sides | Which default margin: 2.5 cm, the one inch of Word and Docs, or LibreOffice 2 cm? | 2.5 cm (current) / 2.54 cm, one inch / 2 cm | Ruled 2026-12-10: 2.5 cm; `PROSE-UI-304` cites the ruling. |
 
 ### 3.5 Murmure, MVP
 
@@ -414,16 +414,16 @@ Story: `A study settles the product choices of Toile a release fixes` (`ambre-ro
 
 ### 4.4 Prose, MVP
 
-Story: `A study settles the product choices of Prose a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `A study settles the product choices of Prose a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | What the study reads |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| prose-escape-collapses | `PROSE-UI-164` | `ambre-spec-prose-selection.md` | Escape collapses the selection to the caret | Word and Docs keep a selection on Escape; should Escape collapse it here? | collapse to the caret (current) / keep the selection, dismiss chrome only | Survey Escape in Word, Docs, LibreOffice and Notion; check that closing a menu does not cost the selection. |
-| prose-internal-link-click | `PROSE-UI-085` | `ambre-spec-prose-cross-references.md` | plain click on a cross reference jumps to its target | Should a reference follow on a plain click while a link needs a modifier (PROSE-UI-070)? | plain click follows (current) / modifier click follows, as a link / click shows a chip with a go action | Survey Word, Docs, LibreOffice: whether a click follows a reference or a TOC entry; test caret placement inside one. |
-| prose-internal-link-click | `PROSE-UI-082` | `ambre-spec-prose-table-of-contents.md` | plain click on a TOC entry jumps to its heading | Should a table-of-contents entry follow on a plain click while a link needs a modifier? | plain click follows (current) / modifier click follows, as a link / click shows a chip with a go action | Survey Word, Docs, LibreOffice: whether a click follows a TOC entry; Word asks Ctrl+click. |
-| prose-slash-close-keys | `PROSE-UI-061` | `ambre-spec-prose-slash-command.md` | slash menu closes on a space, Escape, slash deletion, press | A space closes the menu, so heading 1 cannot be typed as a query; should it? | a space closes (current) / spaces kept while an item matches / close on no match alone | Survey Notion, Confluence and Docs menus: Notion keeps the menu open across spaces while items match. |
-| prose-spell-popover-trigger | `PROSE-UI-248` | `ambre-spec-prose-spell-check.md` | plain press on a misspelled word opens its suggestions | A plain press, as Docs, or the context menu, as Word and LibreOffice, to reach suggestions? | plain press (current) / context menu only / both | Survey Word, Docs, LibreOffice and browsers; check that a press meant to place the caret is not taken. |
-| prose-split-next-style | `PROSE-038` | `ambre-spec-prose-text-editing.md` | Enter carries the source type and style to the new paragraph | Enter after a heading yields another heading; Word and Docs open body text there. Follow them? | carry type and style (current) / a heading opens a body paragraph, others carry | Confirm in Word, Docs and LibreOffice what Enter opens after a heading, a quote and a list item. |
+| prose-escape-collapses | `PROSE-UI-164` | `ambre-spec-prose-selection.md` | Escape collapses the selection to the caret | Word and Docs keep a selection on Escape; should Escape collapse it here? | collapse to the caret (current) / keep the selection, dismiss chrome only | Ruled 2026-12-10 after `research/ambre-prose-choices-study.md` section 2: Escape keeps the selection; `PROSE-UI-164` cites it. |
+| prose-internal-link-click | `PROSE-UI-085` | `ambre-spec-prose-cross-references.md` | plain click on a cross reference jumps to its target | Should a reference follow on a plain click while a link needs a modifier (PROSE-UI-070)? | plain click follows (current) / modifier click follows, as a link / click shows a chip with a go action | Ruled 2026-12-10 after `research/ambre-prose-choices-study.md` section 3: a modifier press follows, a tap shows a Go chip; the row cites it. |
+| prose-internal-link-click | `PROSE-UI-082` | `ambre-spec-prose-table-of-contents.md` | plain click on a TOC entry jumps to its heading | Should a table-of-contents entry follow on a plain click while a link needs a modifier? | plain click follows (current) / modifier click follows, as a link / click shows a chip with a go action | Ruled 2026-12-10 after `research/ambre-prose-choices-study.md` section 3: a modifier press follows, a tap shows a Go chip; the row cites it. |
+| prose-slash-close-keys | `PROSE-UI-061` | `ambre-spec-prose-slash-command.md` | slash menu closes on a space, Escape, slash deletion, press | A space closes the menu, so heading 1 cannot be typed as a query; should it? | a space closes (current) / spaces kept while an item matches / close on no match alone | Ruled 2026-12-10 after `research/ambre-prose-choices-study.md` section 7: a space stays while an item matches; `PROSE-UI-061` cites it. |
+| prose-spell-popover-trigger | `PROSE-UI-248` | `ambre-spec-prose-spell-check.md` | plain press on a misspelled word opens its suggestions | A plain press, as Docs, or the context menu, as Word and LibreOffice, to reach suggestions? | plain press (current) / context menu only / both | Settled 2026-12-10 by `research/ambre-prose-choices-study.md` section 5: a plain press, as Word and Docs; `PROSE-UI-248` cites it. |
+| prose-split-next-style | `PROSE-038` | `ambre-spec-prose-text-editing.md` | Enter carries the source type and style to the new paragraph | Enter after a heading yields another heading; Word and Docs open body text there. Follow them? | carry type and style (current) / a heading opens a body paragraph, others carry | Ruled 2026-12-10 after `research/ambre-prose-choices-study.md` section 6: a body paragraph after a heading; `PROSE-148` holds it. |
 
 ### 4.5 Murmure, MVP
 

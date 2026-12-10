@@ -795,12 +795,16 @@ pub const COMMANDS: &[Command] = &[
         id: CLEAR_FORMATTING,
         title: CLEAR_FORMATTING_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-clear")),
-        // `Ctrl+Space`, as the mockup names it (`PROSE-UI-350`).
+        // `Ctrl+Space`, the chord of Word, announced; `Ctrl+\`, the chord
+        // of Docs, where the system takes `Ctrl+Space` (`PROSE-UI-350`).
         trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[KeyBinding::new(
-            ambre_commands::ModifierKeys::PRIMARY,
-            ambre_commands::Key::Space,
-        )],
+        keybindings: &[
+            KeyBinding::new(
+                ambre_commands::ModifierKeys::PRIMARY,
+                ambre_commands::Key::Space,
+            ),
+            KeyBinding::primary(KeyChar::new('\\')),
+        ],
         category: FORMAT,
         home: Home::ContextPanel,
         description: None,
@@ -1194,16 +1198,18 @@ mod tests {
         assert_eq!(first, [BOLD, ITALIC, UNDERLINE, LINK, IMPORT, PAGE_SETUP]);
     }
 
-    /// `PROSE-UI-350`: `Ctrl+Space` clears the formatting, and the command
-    /// names that chord.
+    /// `PROSE-UI-350`: `Ctrl+Space` and `Ctrl+\` each clear the formatting,
+    /// and the command announces `Ctrl+Space`.
     #[test]
-    fn ctrl_space_clears_the_formatting() {
-        let chord = KeyBinding::new(
+    fn ctrl_space_and_ctrl_backslash_clear_the_formatting() {
+        let space = KeyBinding::new(
             ambre_commands::ModifierKeys::PRIMARY,
             ambre_commands::Key::Space,
         );
+        let backslash = KeyBinding::primary(KeyChar::new('\\'));
         let keymap = Keymap::from_commands([COMMANDS]);
-        assert_eq!(keymap.resolve(chord), Some(CLEAR_FORMATTING));
+        assert_eq!(keymap.resolve(space), Some(CLEAR_FORMATTING));
+        assert_eq!(keymap.resolve(backslash), Some(CLEAR_FORMATTING));
         let shown = ambre_commands::find(COMMANDS, CLEAR_FORMATTING).and_then(Command::chord);
         assert_eq!(shown.map(|c| c.to_string()).as_deref(), Some("Ctrl+Space"));
     }

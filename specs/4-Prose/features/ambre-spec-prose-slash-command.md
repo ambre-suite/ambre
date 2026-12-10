@@ -53,7 +53,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-061` | `POST` | The menu MUST close on the deletion of the slash, on a space, on Escape and on a pointer press outside it. | this spec section 3 | `ambre_prose::input_tests::closing_the_menu_leaves_the_text_as_typed` | none | verified |
+| `PROSE-UI-061` | `POST` | The menu MUST close on the deletion of the slash, on a space no item holds after the query, on Escape and on a pointer press outside it. | this spec section 3, what closes it | `ambre_prose::input_tests::closing_the_menu_leaves_the_text_as_typed`; `ambre_prose::input_tests::a_space_stays_in_the_query_while_an_item_holds_it` -- `/heading 1` keeps its item, and `/text ` and `/ ` close | none | verified |
 | `PROSE-UI-095` | `FRAME` | Closing the menu MUST NOT write to the document: the slash and the query stay exactly as the author typed them. | this spec section 5 | `ambre_prose::input_tests::closing_the_menu_leaves_the_text_as_typed` | none | verified |
 
 * **Budget.** none of its own. Filtering runs over a list of twelve items on a keystroke, inside
@@ -163,6 +163,11 @@ table cell and a list item open none.
 **What closes it.** The Backspace that erases the slash, a space, Escape, and any pointer press
 outside the menu. Each of the four leaves the typed text exactly as it is: closing the menu is not
 an undo (`PROSE-UI-095`).
+
+A space stays in the query while an item still holds the query with it, so `/heading 1` reaches
+Heading 1. A space right after the slash closes the menu: the writer typed a slash and a word
+(`PROSE-UI-061`). The owner ruled this on 2026-12-10, and a spike found the space after the slash
+to be the one case to close (`research/ambre-prose-choices-study.md` section 7).
 
 **The twelve items, and the command each one resolves to** (`features/ambre-spec-prose-engine.md section 3`):
 

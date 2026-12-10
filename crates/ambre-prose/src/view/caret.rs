@@ -551,13 +551,12 @@ impl ProseUiState {
         self.x_goal = None;
     }
 
-    /// Escape: collapse the selection to the caret and cancel a drag in
-    /// flight (`PROSE-UI-164`, `PROSE-UI-165`). The caret and the window stay
-    /// where they are (`PROSE-UI-166`).
+    /// Escape: keep the selection, dismiss the format bar over it and cancel
+    /// a drag in flight (`PROSE-UI-164`, `PROSE-UI-165`). A writer who
+    /// presses Escape to leave a menu loses nothing. The caret and the window
+    /// stay where they are (`PROSE-UI-166`).
     pub fn escape(&mut self) {
-        if let Some(cursor) = &mut self.cursor {
-            cursor.anchor = None;
-        }
+        self.bar_dismissed = self.selection();
         self.dragging = None;
         self.drag_pointer = None;
     }

@@ -41,7 +41,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-085` | `POST` | A click on a reference MUST bring its target into view. | this spec section 4 | `ambre_prose::logic::xrefs::tests::following_a_reference_reveals_its_target_and_writes_nothing` | none | verified |
+| `PROSE-UI-085` | `POST` | A press on a reference with the platform's modifier MUST bring its target into view. | this spec section 4, the press that follows | `ambre_prose::input_tests::a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret` -- the modifier asks for the target, a plain press asks for nothing; `ambre_prose::logic::xrefs::tests::following_a_reference_reveals_its_target_and_writes_nothing` -- the request reveals the target | none | verified |
+| `PROSE-UI-364` | `POST` | On a touch screen, a tap on a reference MUST place the caret and show a chip whose Go action brings its target into view. | this spec section 4, the press that follows | not built | unbuilt -- lands with the `A tap on a reference or a contents entry offers to go to its target` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-086` | `FRAME` | A click on a reference MUST NOT write to the document. | derived | `ambre_prose::logic::xrefs::tests::following_a_reference_reveals_its_target_and_writes_nothing` | none | verified |
 
 * **Budget.** none of its own: a reference is resolved with the page it is drawn on, from the
@@ -49,9 +50,9 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 1`, owned by pagination and by the headings.
 * **Boundary.** none of its own: a reference is a mark on the text, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 16 `verified`. The record's round trip is a unit test with no document
-  (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs two peers:
-  one deletes the target and undoes it, and the other sees the reference resolve again.
+* **Verification.** 16 `verified`, 1 `unimplemented`. The record's round trip is a unit test with no
+  document (`PROSE-FEAT-072`, `PROSE-FEAT-128`); the rest drive the engine. `PROSE-FEAT-133` runs
+  two peers: one deletes the target and undoes it, and the other sees the reference resolve again.
 
 ---
 
@@ -155,12 +156,20 @@ the view as `CrossRefsUpdated`, after an insert and at each pause in typing.
 |---|---|
 | the cross-reference entry of the insert menu | a picker of the document's headings, then a reference at the caret |
 | the kind control of the picker | a page number, a heading number, or a label to type |
-| a click on a reference | moves the view to its target (`PROSE-UI-085`), and writes nothing (`PROSE-UI-086`) |
+| a press with the platform's modifier on a reference | moves the view to its target (`PROSE-UI-085`), and writes nothing (`PROSE-UI-086`) |
+| a plain press on a reference | places the caret, as on any character |
 | a broken reference | drawn as a neutral broken mark, or as its own label |
 | deleting the character | removes the reference |
 
 A reference is drawn as its resolved value and behaves as one character to the caret. It is
 selected whole and deleted whole, and no caret position falls inside it (`PROSE-UI-084`).
+
+**The press that follows.** A reference sits in text the author edits, as a link does. So a plain
+press places the caret, and a press with the platform's modifier follows, as for a link
+(`PROSE-UI-070`, `PROSE-UI-085`). Word and Writer ask Ctrl+click for both
+(`research/ambre-prose-choices-study.md` section 3). A touch screen has no modifier: a tap places
+the caret and shows a chip whose Go action follows (`PROSE-UI-364`). The owner ruled both on
+2026-12-10.
 
 ---
 
