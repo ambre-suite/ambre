@@ -1,13 +1,12 @@
 // ambre-trame/src/logic/xlsx.rs
-// Excel import and export (`trame-import-export`).
+// Excel import (`trame-import-export`).
 //
 // Part of the `TrameState` impl, split out by concern. The Office converter
 // module reads and writes the bytes (`ambre-spec-architecture.md section 2`),
 // and answers the plain model of `ambre-xlsx`. This file maps that model onto
-// the workbook, one slice of cells per pass, and the workbook back onto the
-// model. No plaintext file ever reaches the relay (`ZK-001`).
+// the workbook, one slice of cells per pass. `xlsx_export` maps the workbook
+// back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
-use super::cells::SheetLines;
 use super::*;
 use crate::formula::ACTIVE_SHEET;
 use crate::formula::functions::is_builtin;
@@ -22,7 +21,7 @@ use ambre_bus::interop::{
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Count, Payload};
-use ambre_xlsx::book::{Book, BookCell, BookContent, BookSheet, StyleBytes};
+use ambre_xlsx::book::{Book, BookContent, StyleBytes};
 use ambre_xlsx::formula::{AmbreFormula, ExcelFormula};
 use ambre_xlsx::model as xl;
 use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
@@ -99,7 +98,7 @@ pub(super) fn calls_builtins(expr: &Expr) -> bool {
 
 /// Rewrite each sheet qualifier of `expr` that names no live sheet as `#REF!`:
 /// a reference to a deleted sheet (`TRAME-IO-018`).
-fn break_dangling(expr: Expr, live: &HashSet<Id<Sheet>>) -> Expr {
+pub(super) fn break_dangling(expr: Expr, live: &HashSet<Id<Sheet>>) -> Expr {
     let again = |e: Box<Expr>| Box::new(break_dangling(*e, live));
     match expr {
         Expr::SheetRef {
@@ -190,18 +189,8 @@ pub(super) struct XlsxJob {
     total: Count<XlsxUnits>,
 }
 
-/// What the export reads one sheet through.
-struct ExportSheet<'a, 'l> {
-    id: &'a Id<Sheet>,
-    idx: Pos<EngineSheet>,
-    index: &'a SheetIndex,
-    lines: &'a SheetLines<'l>,
-    /// Every live sheet: a qualifier naming another is a deleted sheet.
-    live: &'a HashSet<Id<Sheet>>,
-}
-
 /// The answer to an import or an export that produced nothing.
-fn failed(direction: Direction, error: InteropError) -> TrameOutcome {
+pub(super) fn failed(direction: Direction, error: InteropError) -> TrameOutcome {
     TrameOutcome::display_only(vec![TrameEvent::Interop(InteropAnswer::failed(
         direction, error,
     ))])
@@ -236,37 +225,6 @@ fn carry_report(report: &XlReport, into: &mut TrameReport, formulas: FormulaCoun
     }
 }
 
-/// The Excel value of an evaluated Trame value. A circular reference, which
-/// Excel spells with no error, leaves as `#VALUE!` and is reported.
-fn excel_value(value: &CellValue, report: &mut TrameReport) -> xl::Value {
-    match value {
-        CellValue::Number(n) => xl::Value::Number(*n),
-        CellValue::Text(text) => xl::Value::Text(text.clone()),
-        CellValue::Boolean(b) => xl::Value::Boolean(*b),
-        CellValue::Empty | CellValue::Range(_) => xl::Value::Empty,
-        CellValue::Error(e) => xl::Value::Error(match e {
-            FormulaError::BrokenRef => xl::ErrorValue::Ref,
-            FormulaError::DivisionByZero => xl::ErrorValue::DivisionByZero,
-            FormulaError::TypeError => xl::ErrorValue::Value,
-            FormulaError::NumError => xl::ErrorValue::Num,
-            FormulaError::NaError => xl::ErrorValue::NotAvailable,
-            FormulaError::NameError | FormulaError::ParseError(_) => xl::ErrorValue::Name,
-            FormulaError::CircularReference => {
-                report.record(
-                    TrameConstruct::Excel(XlsxConstruct::ErrorValue),
-                    Outcome::Approximated,
-                );
-                xl::ErrorValue::Value
-            }
-        }),
-    }
-}
-
-/// The Excel position of a grid position.
-fn excel_ref(at: CellPos) -> Option<ambre_xlsx::cellref::CellRef> {
-    ambre_xlsx::cellref::CellRef::new(Pos::new(at.row.get()), Pos::new(at.col.get()))
-}
-
 /// The office format a workbook leaves in or comes from. The Office module
 /// reads both into one form, so the import and the export below serve both
 /// (`TRAME-IO-029`).
@@ -287,7 +245,7 @@ impl SheetFile {
         }
     }
 
-    fn write(
+    pub(super) fn write(
         self,
         workbook: ambre_core::Payload<ambre_convert::WorkbookBytes>,
     ) -> ambre_convert::Conversion {
@@ -297,14 +255,14 @@ impl SheetFile {
         }
     }
 
-    const fn format(self) -> FileFormat {
+    pub(super) const fn format(self) -> FileFormat {
         match self {
             Self::Xlsx => FileFormat::Xlsx,
             Self::Ods => FileFormat::Ods,
         }
     }
 
-    const fn extension(self) -> ambre_client_core::ExportExtension {
+    pub(super) const fn extension(self) -> ambre_client_core::ExportExtension {
         match self {
             Self::Xlsx => ambre_client_core::ExportExtension::Xlsx,
             Self::Ods => ambre_client_core::ExportExtension::Ods,
@@ -815,254 +773,5 @@ impl TrameState {
             .get_map(SheetContainer::of(SheetRoot::CellStyle, &self.active_sheet).as_str())
             .insert(key.as_str(), style.as_bytes().to_vec());
         Some(())
-    }
-
-    /// The request that writes the workbook in `file` through the Office
-    /// module, the name the file leaves under, and the report the walk
-    /// counted. Every sheet leaves, hidden ones hidden. Each formula leaves in
-    /// its display form: each reference at its position, each sheet by its
-    /// name (`TRAME-IO-017`, `TRAME-IO-048`). A reference to a deleted line
-    /// or sheet leaves as `#REF!` (`TRAME-IO-018`). The export writes nothing
-    /// (`TRAME-IO-047`).
-    ///
-    /// # Errors
-    ///
-    /// The answer of an export whose form does not encode.
-    pub(super) fn workbook_write_request(
-        &self,
-        file: SheetFile,
-    ) -> Result<
-        (
-            ambre_convert::Conversion,
-            ambre_client_core::ExportFilename,
-            TrameReport,
-        ),
-        TrameOutcome,
-    > {
-        let mut report = TrameReport::new(Direction::Export, file.format());
-        let (workbook, title) = self.excel_workbook(&mut report);
-        let filename = ambre_client_core::ExportFilename::from_title(
-            title.as_ref().map_or("", SheetName::as_str),
-            "workbook",
-            file.extension(),
-        );
-        match ambre_convert::encode_workbook(&workbook) {
-            Ok(bytes) => Ok((file.write(bytes), filename, report)),
-            Err(error) => Err(failed(
-                Direction::Export,
-                super::interop::converter_error(Direction::Export, &error),
-            )),
-        }
-    }
-
-    /// Trame's form of the whole workbook, and the name of its first sheet,
-    /// which titles the file. The module brings each name to Excel's rule
-    /// and orders the cells and the sizes. An untouched default sheet beside
-    /// other sheets is left out.
-    pub(super) fn excel_workbook(&self, report: &mut TrameReport) -> (Book, Option<SheetName>) {
-        let names = self.sheet_names();
-        let hidden = self.hidden_sheet_ids();
-        let live: HashSet<Id<Sheet>> = self.all_sheet_ids().into_iter().collect();
-        let lines = self.sheet_lines();
-        let mut book = Book {
-            sheets: Vec::new(),
-            styles: vec![Payload::new(Vec::new())],
-        };
-        let mut title = None;
-        // The default sheet of a new workbook, left empty beside imported
-        // ones, is no part of the user's work. Writing it would add a sheet
-        // to the file at each round trip (`TRAME-IO-082`).
-        let skipped = self.untouched_default_sheet();
-        for id in self.sheet_order_ids() {
-            if skipped.as_ref() == Some(&id) {
-                continue;
-            }
-            let Some(&idx) = self.engine_sheet_by_id.get(&id) else {
-                continue;
-            };
-            let name = names
-                .get(&id)
-                .cloned()
-                .unwrap_or_else(|| SheetName::of_id(&id));
-            if title.is_none() {
-                title = Some(name.clone());
-            }
-            let index = if id == self.active_sheet {
-                self.index.clone()
-            } else {
-                self.build_sheet_index(&id)
-            };
-            let cells_map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &id).as_str());
-            let style_map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::CellStyle, &id).as_str());
-            let mut places: Vec<CellPos> = Vec::new();
-            let mut seen: HashSet<CellPos> = HashSet::default();
-            for map in [&cells_map, &style_map] {
-                if let LoroValue::Map(entries) = map.get_value() {
-                    let (shown, _) = super::cells::shown_cells(&index, entries.iter());
-                    places.extend(
-                        shown
-                            .into_iter()
-                            .filter_map(|(at, _, _)| seen.insert(at).then_some(at)),
-                    );
-                }
-            }
-            let read = ExportSheet {
-                id: &id,
-                idx,
-                index: &index,
-                lines: &lines,
-                live: &live,
-            };
-            let mut cells = Vec::with_capacity(places.len());
-            for at in places {
-                let Some(excel_at) = excel_ref(at) else {
-                    continue;
-                };
-                // Each distinct style leaves once, by its stored bytes.
-                let style = match super::cells::cell_value(&style_map, &index, at) {
-                    Some(LoroValue::Binary(bytes)) => {
-                        match book
-                            .styles
-                            .iter()
-                            .position(|s| s.as_bytes() == bytes.as_slice())
-                        {
-                            Some(slot) => slot,
-                            None => {
-                                book.styles.push(Payload::new(bytes.to_vec()));
-                                book.styles.len() - 1
-                            }
-                        }
-                    }
-                    _ => 0,
-                };
-                let raw = match super::cells::cell_value(&cells_map, &index, at) {
-                    Some(LoroValue::String(s)) => CellText::new(s.to_string()),
-                    _ => CellText::default(),
-                };
-                cells.push(BookCell {
-                    at: excel_at,
-                    content: self.excel_content(&read, at, raw, report),
-                    style: Pos::from_index(style).map_or(xl::StyleId::DEFAULT, xl::StyleId::at),
-                });
-            }
-            book.sheets.push(BookSheet {
-                name: name.as_str().to_owned(),
-                visibility: if hidden.contains(&id) {
-                    xl::Visibility::Hidden
-                } else {
-                    xl::Visibility::Visible
-                },
-                cells,
-                merges: self
-                    .resolved_merges(&id, &index)
-                    .into_iter()
-                    .filter_map(|r| {
-                        Some(ambre_xlsx::cellref::CellRange::spanning(
-                            excel_ref(r.top_left)?,
-                            excel_ref(r.bottom_right)?,
-                        ))
-                    })
-                    .collect(),
-                column_widths: self.excel_widths(&id, &index),
-                row_heights: self.excel_heights(&id, &index),
-                frozen: {
-                    let pane = self.frozen_pane(&id);
-                    xl::FrozenPane {
-                        rows: Len::new(pane.rows.get()),
-                        cols: Len::new(pane.cols.get()),
-                    }
-                },
-            });
-        }
-        (book, title)
-    }
-
-    /// Trame's form of the cell `at` of `sheet`, from its raw text.
-    fn excel_content(
-        &self,
-        sheet: &ExportSheet<'_, '_>,
-        at: CellPos,
-        raw: CellText<StoredForm>,
-        report: &mut TrameReport,
-    ) -> BookContent {
-        let ExportSheet {
-            id,
-            idx,
-            index,
-            lines,
-            live,
-        } = sheet;
-        if let Some(excel) = verbatim_formula(&raw) {
-            // Restored as it came, byte for byte (`TRAME-IO-011`).
-            return BookContent::Formula {
-                trame: None,
-                excel: Validated::parse(excel.to_owned()).ok(),
-                cached: xl::Value::Empty,
-            };
-        }
-        if !raw.is_formula() {
-            return BookContent::Literal(raw.into_string());
-        }
-        let display = self.formula_display(&raw, id, lines);
-        let text = match display.formula_body().map(parse_formula) {
-            Some(Ok(ast)) => format!("={}", render::render(&break_dangling(ast, live))),
-            _ => display.as_str().to_owned(),
-        };
-        let cached = index
-            .resolve(at)
-            .and_then(|(rl, cl)| self.engine.evaluated_value(CellId::bound(*idx, rl, cl)))
-            .map_or(xl::Value::Empty, |v| excel_value(&v, report));
-        BookContent::Formula {
-            trame: Validated::parse(text).ok(),
-            excel: None,
-            cached,
-        }
-    }
-
-    /// The column widths `col_widths_{sheet}` stores for the sheet `id`, one
-    /// entry per column.
-    fn excel_widths(&self, id: &Id<Sheet>, index: &SheetIndex) -> Vec<xl::ColumnWidth> {
-        let LoroValue::Map(widths) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::ColWidths, id).as_str())
-            .get_value()
-        else {
-            return Vec::new();
-        };
-        widths
-            .iter()
-            .filter_map(|(key, value)| {
-                let col = Pos::new(index.col_pos(&Uid::parse(key)?)?.get());
-                Some(xl::ColumnWidth {
-                    first: col,
-                    last: col,
-                    width: super::metrics::COL_SIZES.read(value)?,
-                })
-            })
-            .collect()
-    }
-
-    /// The row heights `row_heights_{sheet}` stores for the sheet `id`.
-    fn excel_heights(&self, id: &Id<Sheet>, index: &SheetIndex) -> Vec<xl::RowHeight> {
-        let LoroValue::Map(heights) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::RowHeights, id).as_str())
-            .get_value()
-        else {
-            return Vec::new();
-        };
-        heights
-            .iter()
-            .filter_map(|(key, value)| {
-                Some(xl::RowHeight {
-                    row: Pos::new(index.row_pos(&Uid::parse(key)?)?.get()),
-                    height: super::metrics::ROW_SIZES.read(value)?,
-                })
-            })
-            .collect()
     }
 }

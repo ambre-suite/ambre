@@ -6,6 +6,9 @@
 // reason that puts generators next to their engine. A schema change and the code
 // that decodes it then move in one commit. `ambre-logic` only dispatches.
 //
+// The module is public, because the registry of `ambre-logic` names the
+// generators.
+//
 // Fixture code (I4): the whole module sits behind the non-default `fixtures`
 // feature and is unreachable from any client build. The determinism seam
 // (`TrameState::with_peer`) is *not* here -- it is engine API, ungated, and
