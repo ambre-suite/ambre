@@ -1,4 +1,4 @@
-// ambre-app/src/shell/murmure_regions.rs
+// ambre-app/src/shell/murmure_regions_tests.rs
 // Browser-tier tests of the Murmure shell at a set width (the Murmure layout
 // spec). A width query reads the viewport of the frame it runs in. So each
 // test mounts the shell into an iframe of the width it reads.

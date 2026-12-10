@@ -42,7 +42,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 #[cfg(target_arch = "wasm32")]
-use ambre_bus::conduit::{self, Marks};
+use ambre_bus::conduit;
 #[cfg(target_arch = "wasm32")]
 use ambre_bus::{Embed, LogicEvent, MemberInfo, RestCommand, Role, SyncCommand};
 #[cfg(target_arch = "wasm32")]
@@ -86,13 +86,13 @@ use wasm_bindgen::JsCast;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen::prelude::*;
 
-/// The account keys on the launcher: the setup, the recovery words and the
-/// recovery.
+/// The account keys on the launcher: setup, recovery words, recovery.
 #[cfg(target_arch = "wasm32")]
 mod account;
 /// The selection anchor, mirrored from the canvas into the chrome.
 #[cfg(target_arch = "wasm32")]
 mod anchor;
+/// The client of a call on the UI thread.
 #[cfg(target_arch = "wasm32")]
 mod call;
 /// The devices of a call: the device list, the stored choice and the routing.
@@ -107,8 +107,7 @@ mod call_stage;
 /// The volumes of a call: the volume of each member, the gain and its meter.
 #[cfg(target_arch = "wasm32")]
 mod call_volumes;
-/// The chrome of each document application, fed from the Logic thread's
-/// events.
+/// The chrome of each document application, fed from the Logic thread.
 #[cfg(target_arch = "wasm32")]
 mod chrome_mirror;
 /// The log subscriber, whose decisions the host tier tests.
@@ -117,16 +116,16 @@ mod console_trace;
 /// The create the launcher asked the Logic thread for.
 #[cfg(target_arch = "wasm32")]
 mod creating;
-/// The order, the groups and the search of the launcher's list, which the host
-/// tier tests.
-// The development sign-in, behind the `dev-login` feature (`ZK-045`).
+/// The development sign-in, behind the `dev-login` feature (`ZK-045`).
 #[cfg(target_arch = "wasm32")]
 mod dev_login;
-// The gallery page of the visual system, behind `chrome-gallery`.
+/// The order, the groups and the search of the launcher's list.
 #[cfg(any(target_arch = "wasm32", test))]
 mod doc_list;
+/// The gallery page of the visual system, behind `chrome-gallery`.
 #[cfg(all(feature = "chrome-gallery", target_arch = "wasm32"))]
 mod gallery;
+/// The frame driver: the closed registry of views and the host that runs one.
 #[cfg(target_arch = "wasm32")]
 mod host;
 /// The inviters earlier opens proved, which the route sends ahead of an open.
@@ -135,6 +134,7 @@ mod kept;
 /// The keys gate of the home screen: unlock or set up a provider account.
 #[cfg(any(target_arch = "wasm32", test))]
 mod keys_gate;
+/// The landing page: the overlay shown on the `/` route.
 #[cfg(target_arch = "wasm32")]
 mod landing;
 /// The local store the Main thread drives, within its budget (`RESID-002`).
@@ -152,6 +152,7 @@ mod outbox;
 /// The link from the Logic thread to the local store.
 #[cfg(target_arch = "wasm32")]
 mod persist;
+/// The URL routing: the pathname read as a route.
 #[cfg(target_arch = "wasm32")]
 mod route;
 /// The route binding, polled each frame.
@@ -160,6 +161,7 @@ mod route_binding;
 /// What the page makes of the user settings, testable on the host.
 #[cfg(any(target_arch = "wasm32", test))]
 mod settings_view;
+/// The provider sign-in on the UI thread.
 #[cfg(target_arch = "wasm32")]
 mod signin;
 /// What the switchboard decides, testable on the host.
@@ -191,33 +193,19 @@ use landing::{DocItem, LandingSignals};
 #[cfg(target_arch = "wasm32")]
 use tofu::TofuPrompt;
 
-/// Capacity of every inter-thread queue.
-///
-/// Deliberately generous: P3 traffic is request/response and never approaches
-/// it. The hot viewport path is coalesced to <=1 send/frame on the UI side
-/// (see `TrameView`). It exists purely as a safety bound so a momentarily-slow
-/// consumer cannot grow an unbounded queue in the shared heap.
+/// The bounds of the queues between the threads.
 #[cfg(any(target_arch = "wasm32", test))]
-const CHANNEL_CAPACITY: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots> =
-    ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<1024>();
-
-/// Sync events held past a full channel. At the high mark, four channels'
-/// worth, the worker stops reading the relay. At the low mark, one channel's
-/// worth, it starts again (`ambre-spec-budgets.md section 6`, `SYNC-059`).
-/// The match runs at compile time. A low mark that is not below the high one
-/// is thus a build error.
+mod queues;
+/// The handle a reactive mount hands back to the imperative wiring.
 #[cfg(target_arch = "wasm32")]
-const SYNC_INBOX_MARKS: Marks = match Marks::new(
-    conduit::backlog(CHANNEL_CAPACITY, 4),
-    conduit::backlog(CHANNEL_CAPACITY, 1),
-) {
-    Some(marks) => marks,
-    None => panic!("the inbox marks are a pair"),
-};
+mod slot;
 
-/// A handle the shell mount fills and the imperative wiring reads back.
+#[cfg(any(target_arch = "wasm32", test))]
+use queues::CHANNEL_CAPACITY;
 #[cfg(target_arch = "wasm32")]
-type Slot<T> = Rc<RefCell<Option<T>>>;
+use queues::SYNC_INBOX_MARKS;
+#[cfg(target_arch = "wasm32")]
+use slot::Slot;
 
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone)]
@@ -1751,8 +1739,10 @@ pub fn main() {
 
 // The launcher is split across sibling modules; `shell`/`platform` inherit the
 // launcher's imports (and `Wiring`/`ChromeStatus`) via `use super::*`.
+/// The leaf platform helpers: dispatch, the Sync worker spawn, the browser reads.
 #[cfg(target_arch = "wasm32")]
 mod platform;
+/// The Leptos shell: the reactive state and the root view.
 #[cfg(target_arch = "wasm32")]
 mod shell;
 

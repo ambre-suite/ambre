@@ -1,0 +1,127 @@
+use super::*;
+use wasm_bindgen_test::*;
+
+wasm_bindgen_test_configure!(run_in_browser);
+
+fn state(text: &str) -> ambre_core::Credential<ambre_core::OidcState> {
+    ambre_core::Credential::new(text.to_owned())
+}
+
+/// A return as its parts read, for a test that compares two.
+fn read(ret: Option<ProviderReturn>) -> Option<(ambre_core::OidcProvider, String, String)> {
+    ret.map(|ret| {
+        (
+            ret.provider,
+            ret.code.secret().expose().clone(),
+            ret.state.secret().expose().clone(),
+        )
+    })
+}
+
+/// A state as its text reads.
+fn text(state: Option<ambre_core::Credential<ambre_core::OidcState>>) -> Option<String> {
+    state.map(|state| state.secret().expose().clone())
+}
+
+fn google(state: &str) -> ProviderReturn {
+    ProviderReturn {
+        provider: ambre_core::OidcProvider::Google,
+        code: ambre_core::Credential::new("4/0Ab".to_owned()),
+        state: ambre_core::Credential::new(state.to_owned()),
+    }
+}
+
+/// A provider return is read from its path and query, the code decoded;
+/// any other address, or an error return, is none (`CHROME-096`).
+#[wasm_bindgen_test]
+fn a_provider_return_is_read_from_its_address() {
+    assert_eq!(
+        read(parse_return(
+            "/signin/google",
+            "?code=4%2F0Ab&state=st1&scope=email"
+        )),
+        read(Some(google("st1")))
+    );
+    assert_eq!(
+        read(parse_return("/signin/google/", "?state=st1&code=4%2F0Ab")),
+        read(Some(google("st1")))
+    );
+    assert!(parse_return("/signin/google", "?error=access_denied&state=st1").is_none());
+    assert!(parse_return("/signin/google", "?code=c").is_none());
+    assert!(parse_return("/signin/..%2Fkeys", "?code=c&state=s").is_none());
+    assert!(parse_return("/signin/Google", "?code=c&state=s").is_none());
+    assert!(parse_return("/trame/x", "?code=c&state=s").is_none());
+    assert!(is_return_path("/signin/google"));
+    assert!(!is_return_path("/"));
+}
+
+/// A return is accepted only with the state this tab was handed
+/// (`CHROME-101`).
+#[wasm_bindgen_test]
+fn a_return_this_tab_did_not_start_is_refused() {
+    assert_eq!(
+        read(accept_return(google("st1"), Some(state("st1")))),
+        read(Some(google("st1")))
+    );
+    assert!(accept_return(google("st1"), Some(state("st2"))).is_none());
+    assert!(accept_return(google("st1"), None).is_none());
+}
+
+/// Following the address remembers its state for the return and sends the
+/// browser there (`CHROME-095`). An address that is not `https` is
+/// refused, and so is one off the provider's authorization host
+/// (`CHROME-139`).
+#[wasm_bindgen_test]
+fn the_provider_address_is_followed_and_its_state_kept() {
+    let _ = take_pending_state();
+    let mut went = None;
+    let address = "https://accounts.google.com/o/oauth2/v2/auth?state=st9";
+    let url = ambre_core::Opaque::<ambre_core::ProviderUrls>::new(address.to_owned());
+    assert!(follow_address(&url, &state("st9"), |u| went = Some(u.as_str().to_owned())));
+    assert_eq!(went.as_deref(), Some(address));
+    assert_eq!(text(take_pending_state()).as_deref(), Some("st9"));
+    assert!(take_pending_state().is_none(), "a state serves one return");
+
+    for bad in [
+        "javascript:alert(1)",
+        "http://accounts.google.com/",
+        "/api/auth",
+        "https://accounts.example.org/o/oauth2/auth",
+        "https://accounts.google.com.evil.example/o/oauth2/auth",
+        "https://accounts.google.com@evil.example/",
+        "https://accounts.google.com:8443/o/oauth2/auth",
+    ] {
+        let mut went = false;
+        assert!(
+            !follow_address(
+                &ambre_core::Opaque::<ambre_core::ProviderUrls>::new(bad.to_owned()),
+                &state("st9"),
+                |_| went = true
+            ),
+            "{bad} was followed"
+        );
+        assert!(!went);
+        assert!(take_pending_state().is_none());
+    }
+}
+
+/// A confirmed sign-out forgets the user the next boot would sign in,
+/// and replaces the page with a fresh boot of home (`CHROME-107`,
+/// `CHROME-108`).
+#[wasm_bindgen_test]
+fn a_sign_out_forgets_the_user_and_boots_home_afresh() {
+    #[cfg(feature = "dev-login")]
+    crate::dev_login::remember_user(
+        &ambre_core::Validated::<ambre_core::DisplayName>::parse("ada").unwrap(),
+    );
+    session_storage()
+        .unwrap()
+        .set_item(PENDING_STATE_KEY.as_str(), "st1")
+        .unwrap();
+    let mut reloaded = false;
+    leave_session(|| reloaded = true);
+    assert!(reloaded, "the page boots afresh");
+    #[cfg(feature = "dev-login")]
+    assert_eq!(crate::dev_login::stored_user(), None);
+    assert!(take_pending_state().is_none());
+}
