@@ -274,8 +274,8 @@ who writes its key into the catalogue.
 * `ambre-server/src/routes/channels.rs` -- the `public` flag at creation, the owner's delete, and
   the direct message route with the log it checks.
 * `ambre-server/src/routes/share.rs` -- an invite into a channel, taken on its `meta` alone.
-* `ambre-server/src/db/channels.rs` -- deleting a channel with every document it groups, and
-  finding or creating a direct message under its lock.
+* `ambre-server/src/db/channel_membership.rs` -- deleting a channel with every document it
+  groups, and finding or creating a direct message under its lock.
 * `ambre-server/src/db/members.rs` -- a leave: the owed rotation, and the delete of an emptied
   private channel.
 * `ambre-murmure/src/logic/runtime/spaces.rs` -- creating a private channel, with no catalogue
