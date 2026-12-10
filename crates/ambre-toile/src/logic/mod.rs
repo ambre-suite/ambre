@@ -7,20 +7,31 @@
 //! presentation mode and interop paths arrive in later crates / slices (Epic
 //! `E4`).
 
+/// Align and distribute a selection.
 pub mod align;
+/// The Smart Animate transition solver.
 pub mod animate;
+/// The auto-layout solver of a frame.
 pub mod autolayout;
+/// The vector boolean operations on shapes and paths.
 pub mod boolean;
+/// The command, event and display contract of the engine.
 pub mod command;
+/// The geometry of a connector between two elements.
 pub mod connector;
+/// The spatial index for viewport culling and hit pre-filtering.
 pub mod index;
+/// The import and export converters of foreign formats.
 pub mod interop;
+/// The value types of the CRDT model.
 pub mod model;
-/// Toile's persisted schema version and its migration registry
-/// (`ambre-spec-schema-version.md`).
+/// The persisted schema version and its migration registry.
 pub mod schema;
+/// The per-document engine, `ToileState`.
 pub mod state;
+/// The smoothing of a freehand stroke.
 pub mod stroke;
+/// The merge of an edited text with a concurrent change to the stored text.
 pub mod text_merge;
 
 pub use align::align_deltas;
@@ -38,39 +49,9 @@ pub use model::{
 };
 pub use state::ToileState;
 
-/// A board document as a `Debug` form prints it: its length in bytes and
-/// none of its content (`ZK-006`).
-pub(crate) struct ByteLen<'a>(&'a str);
-
-impl<'a> ByteLen<'a> {
-    /// The form of `document`, which prints its length alone.
-    pub(crate) fn new(document: &'a str) -> Self {
-        Self(document)
-    }
-}
-
-impl std::fmt::Debug for ByteLen<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} bytes", self.0.len())
-    }
-}
-
-/// A board outline as a `Debug` form prints it: how many path elements it
-/// holds and none of their points (`ZK-006`).
-pub(crate) struct PathLen<'a>(&'a kurbo::BezPath);
-
-impl<'a> PathLen<'a> {
-    /// The form of `outline`, which prints its element count alone.
-    pub(crate) fn new(outline: &'a kurbo::BezPath) -> Self {
-        Self(outline)
-    }
-}
-
-impl std::fmt::Debug for PathLen<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} path elements", self.0.elements().len())
-    }
-}
+/// The `Debug` forms that print the size of board content alone.
+mod redacted;
+pub(crate) use redacted::{ByteLen, PathLen};
 
 /// 2-peer CRDT convergence property test (DoD). Host-only.
 #[cfg(test)]
@@ -82,8 +63,7 @@ mod convergence_tests;
 #[cfg(not(target_arch = "wasm32"))]
 mod structure_tests;
 
-/// An undo that puts a deleted element back, against a board rebuilt by
-/// hand (`TOILE-290`). Host-only.
+/// An undo that puts a deleted element back, on a board rebuilt by hand.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod undo_identity_tests;

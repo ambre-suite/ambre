@@ -11,25 +11,40 @@
 // (`ui::find`) stay in the always-compiled `ui` module so they are host-tested.
 // ============================================================================
 
+/// The three choosers: a web embed, a document embed and a link.
 mod choosers;
 pub use choosers::{DocChoice, ToileChoosers};
+/// The inbound event mirror that keeps the Undo and Redo affordances current.
 mod commands;
+/// The comments panel and the drop composer.
 mod comments;
+/// The deck panel, the surface that builds a presentation.
 mod deck;
+/// The editing chrome, mounted only while the board is not presenting.
 mod editing;
 pub use editing::EditingSurfaces;
+/// The Find panel, opened by Ctrl+F.
 mod find;
+/// The floating selection toolbar that follows the selection.
 mod floatbar;
+/// The command handler: what each Toile command means.
 mod handler;
 pub use handler::{ToileDialogs, ToileHandler, import_dropped_file};
+/// The entries of the right-click context menu.
 mod menu;
+/// The user-facing notifications an event raises.
 mod notify;
 pub use notify::notify_event;
+/// The creation bar of the board.
 mod palette;
+/// The presenter overlay panel shown while presenting.
 mod presenter;
+/// What the chrome learns from the events, and what its panels ask of the board.
 mod relay;
 pub use relay::{ToileIntent, ToileRelay};
+/// The selection status bar along the bottom edge.
 mod status;
+/// The board's sections of the context panel.
 mod style;
 
 pub use commands::{COMMANDS, FILE_MENU, Toggles, init_command_states, mirror_event};
@@ -56,13 +71,11 @@ pub use find::{FindPanel, FindPanelState, FindRequest};
 pub use crate::ui::comments::{CommentDraft, CommentIntent, CommentSignals, ThreadFilter};
 pub use floatbar::SelectionToolbar;
 pub use menu::context_entries_for;
+/// The asset of each glyph a command of the board declares.
 mod icons;
-
-/// The glyph a command of the board declares, resolved to its asset.
-#[must_use]
-pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
-    command.icon.and_then(icons::resolve)
-}
+/// The entry points the launcher calls on Toile.
+mod launcher;
+pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label};
 
 pub use palette::ToolPalette;
 pub use presenter::PresenterPanel;
@@ -95,34 +108,9 @@ pub use crate::ui::palette::{
     TOOL_STICKY, TOOL_TEXT, tool_for_command,
 };
 
-use ambre_bus::DocType;
-use ambre_chrome::commands::Keymap;
-
 pub use crate::ui::commands::PALETTE;
 pub use crate::ui::find::FIND;
 pub use crate::ui::menu_bar::{
     EMBED_DOC, EMBED_WEB, IMPORT_FILE, INSERT_PICTURE, LINK_CLEAR, LINK_SET, REDO,
     SAVE_SEALED_FILE, UNDO,
 };
-
-/// The document type Toile's landing "new document" button creates.
-pub const DOC_TYPE: DocType = DocType::Toile;
-
-/// The label of the landing "new document" button for Toile.
-pub fn new_doc_label() -> &'static str {
-    ambre_commands::tr!("New Toile", "Nouvelle Toile")
-}
-
-/// Bind the Toile command chords into the launcher keymap. Ctrl+F opens Find,
-/// F5 starts the presentation, and the bare-key tool chords (V/P/R/... ->
-/// `SetTool`,) switch tools; the remaining board shortcuts (undo/redo, clipboard, nudge, ...) are decoded
-/// canvas-side in `ToileView::handle_key` (toile-tools), not here.
-///
-/// Every chord comes from the registry, which declares what each affordance
-/// announces. Only these two families are routed through the keymap. Binding the
-/// board chords here too would decode them twice, once here and once on the
-/// canvas (`ambre-spec-commands.md` section 5).
-pub fn bind_keys(keymap: &mut Keymap) {
-    crate::ui::commands::bind_routed_keys(keymap);
-    crate::ui::palette::bind_tool_keys(keymap);
-}
