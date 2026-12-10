@@ -10,6 +10,9 @@
 // views. Those are `ambre_bus::conduit` queues, which run on the host as
 // well. The decision to defer an event depends on what the queue takes, so
 // the fan-out keeps the senders rather than answering a list of sends.
+//
+// layout-exception: the driver holds `ARCH-072` over this one file by its
+// path. A split would carry decisions out of the reach of its ban.
 // ============================================================================
 
 use std::cell::RefCell;

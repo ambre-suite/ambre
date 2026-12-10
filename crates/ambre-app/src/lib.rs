@@ -207,6 +207,14 @@ use queues::SYNC_INBOX_MARKS;
 #[cfg(target_arch = "wasm32")]
 use slot::Slot;
 
+// `Wiring`, `ChromeStatus` and `main` stay in this file. The driver reads
+// `Wiring` here as the signal holder of the shell (`UI-THREAD-059`). It reads
+// the outbox flush of the relay of `main` here too (`BUS-036`).
+// `ChromeStatus` keeps its `bool` field private to the crate root, which
+// `switchboard` reads.
+//
+// layout-exception: `main` is one function of about 1200 lines, whose relay
+// the driver reads in this file.
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone)]
 struct Wiring {
