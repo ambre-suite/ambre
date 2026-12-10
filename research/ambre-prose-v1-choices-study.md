@@ -28,7 +28,7 @@ vendor's help. A claim with no source is marked "no source".
 | prose-style-list-entries | `PROSE-UI-294` | Body, Heading 1, Heading 2, Quote, List | 12 | not settled |
 | prose-suggestion-affordance-hover | `PROSE-UI-148` | a hover over a suggestion shows accept and reject | 13 | not settled |
 
-A question that is not settled goes to the owner, with its options and a recommendation.
+A question that is not settled stays open, with its options and a recommendation, in section 14.
 
 ## 2. CLEAR FORMATTING AND A LINK
 
@@ -39,7 +39,7 @@ A question that is not settled goes to the owner, with its options and a recomme
 | Google Docs | no source | -- |
 
 **Not settled.** Writer keeps the link by inference from its help. No page of Word or Google Docs
-says what happens to a link. The question goes to the owner.
+says what happens to a link. The question stays open (section 14).
 
 ## 3. THE CURRENT PAGE
 
@@ -61,7 +61,7 @@ question goes to the owner.
 | Apple Books, EPUB 3 | a popover on a tap | <https://help.apple.com/itc/booksassetguide/en.lproj/itccf8ecf5c8.html> (search text): "you can create pop-up footnotes" |
 
 **Not settled.** Google Docs and a book reader do two different things, and no source shows a note
-after its block. The question goes to the owner.
+after its block. The question stays open (section 14).
 
 ## 5. THE CONTROLS OF THE FORMAT BAR
 
@@ -97,7 +97,7 @@ whole and clipped, so the text of that page holds the lines of another page (`PR
 | Google Docs | a click shows the details of the link | <https://support.google.com/docs/answer/45893>: "Check Show link details." |
 
 **Not settled.** No page names the shape of the pointer. Word and Writer agree that a plain click
-edits, which Prose already does (`PROSE-UI-070`). The question goes to the owner.
+edits, which Prose already does (`PROSE-UI-070`). The question stays open (section 14).
 
 ## 8. THE SPACE BETWEEN TWO PARAGRAPHS
 
@@ -132,7 +132,7 @@ six commands of today (`PROSE-UI-366`).
 | Google Docs, phone | no source on a bar over the keyboard | <https://support.google.com/docs/answer/1663349> |
 
 **Not settled.** Pages alone documents its bar, and its order matches no option of the audit. No
-source puts undo and redo first. The question goes to the owner.
+source puts undo and redo first. The question stays open (section 14).
 
 ## 11. THE SLASH MENU AND A QUERY
 
@@ -142,7 +142,7 @@ source puts undo and redo first. The question goes to the owner.
 | Confluence Cloud | the typed name filters | <https://support.atlassian.com/confluence-cloud/docs/keyboard-shortcuts-markdown-and-autocomplete/> (search text): "Continue typing the name of the macro to filter the list" |
 | Google Docs | the `@` menu takes a typed name | <https://support.google.com/docs/answer/10710316> (search text) |
 
-**Not settled.** No page states a rule of match or of rank. The question goes to the owner.
+**Not settled.** No page states a rule of match or of rank. The question stays open (section 14).
 
 ## 12. THE STYLE LIST
 
@@ -155,7 +155,7 @@ source puts undo and redo first. The question goes to the owner.
 
 **Not settled.** No suite lists List among the paragraph styles, which agrees with
 `research/ambre-context-panel-study.md` section 6.5. The number of headings differs from suite to
-suite. The question goes to the owner.
+suite. The question stays open (section 14).
 
 ## 13. ACCEPT OR REJECT A SUGGESTION
 
@@ -165,5 +165,22 @@ suite. The question goes to the owner.
 | Word | on a click of the change, in its menu, and on the Review tab | <https://support.microsoft.com/en-us/office/accept-or-reject-tracked-changes-in-word-b2dac7d8-f497-4e94-81bd-d64e62eee0e8>: "click on the change, Floatie will open, where you can accept or reject the changes." |
 | Pages, Mac | under the pointer, and in the sidebar | <https://support.apple.com/guide/pages/track-changes-tan2685b84ff/mac>: "Move the pointer over the marked text, then click Accept or Reject." |
 
-**Not settled.** Two suites show the choice on a press, and Pages on a hover. The question goes to
-the owner.
+**Not settled.** Two suites show the choice on a press, and Pages on a hover. The question stays open
+(section 14).
+
+## 14. THE OPEN QUESTIONS
+
+No source settles these questions. Each stays open, and its row keeps the behaviour of today until
+a ruling. The current option comes first.
+
+| Question | Options | Recommendation |
+| :--- | :--- | :--- |
+| prose-clear-format-link | removes the link / keeps the link | keep the link: Writer keeps it, as a character style |
+| prose-current-page-rule | first page shown / page of the caret / page filling most of the canvas | keep the first page shown: Writer names the displayed page |
+| prose-flow-footnote-placement | after the calling block / all notes at the end / a popover on a tap | all notes at the end: the one form a suite documents, Google Docs |
+| prose-format-bar-controls | B, I, U, link, style, comment / no style list / strike added | keep the bar: no suite documents a set that the options match |
+| prose-link-hover-cursor | link cursor always / text cursor, link cursor with the modifier / text cursor and a tooltip | text cursor, link cursor with the modifier: a plain click edits, as in Word and Writer |
+| prose-suggestion-affordance-hover | on a hover / on a press or the caret / in a review list | on a press or the caret, with the hover kept on a desktop: Docs and Word show it on a press |
+| prose-phone-text-bar | the seven of today / undo and redo first / B, I, U, list, Aa | keep the seven: no source puts undo first |
+| prose-slash-filter | substring, table order / prefix matches first / fuzzy ranked | prefix matches first: the cheapest gain in keystrokes |
+| prose-style-list-entries | Body, H1, H2, Quote, List / Normal, Title, H1 to H3, Quote / Normal, H1 to H6, Quote | Body, Heading 1 to 3, Quote, without List: no suite lists List as a style |
