@@ -1749,16 +1749,22 @@ pub(crate) mod tests {
                     click_canvas(page, (170.0, 54.0)).await;
                     press(page, &[PAGE_DOWN, PAGE_DOWN, PAGE_DOWN]).await;
                     select(page, "trame", true, 0).await;
-                    // The panel names the range, and the number format of
-                    // its cells: the pattern of the workbook, which no
-                    // family of the panel names.
+                    // The panel names the range and the number format of
+                    // its cells. The thousands pattern of the workbook reads
+                    // as Number with grouped thousands, as in the mockup.
                     page.browser
                         .wait_for(
                             "the panel of B2:D5",
                             "const p = document.querySelector('.ambre-ctx-panel'); \
-                             return !!p && p.innerText.includes('B2:D5') \
+                             if (!p) return false; \
+                             const list = [...p.querySelectorAll('.ambre-select-trigger')] \
+                               .find(t => t.getAttribute('aria-label') === 'Number format'); \
+                             const group = [...p.querySelectorAll('button')] \
+                               .find(b => b.getAttribute('aria-label') === 'Group thousands'); \
+                             return p.innerText.includes('B2:D5') \
                                && p.innerText.includes('12 cells') \
-                               && p.innerText.includes('Custom');",
+                               && list?.querySelector('.ambre-select-value')?.textContent.trim() === 'Number' \
+                               && group?.getAttribute('aria-pressed') === 'true';",
                             STEP,
                         )
                         .await;

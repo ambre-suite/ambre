@@ -176,7 +176,6 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .row .meta svg.i{width:14px;height:14px}
 .row .more{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
 .row .more:hover,.row .more[aria-expanded="true"]{background:var(--surface);color:var(--ink)}
-.row.away{opacity:.62}
 .row.away .meta.net{color:var(--ink)}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
 .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
@@ -227,7 +226,6 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
 .prow .nm mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 .prow .ml{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center}
 .prow .more{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:var(--muted)}
-.prow.away{opacity:.62}
 .pbody .notice{margin:8px 0 6px}
 .pfoot{margin:14px 4px 0;font-size:12.5px;color:var(--muted);display:grid;gap:6px}
 .pfoot b{color:var(--ink);font-weight:600}
@@ -464,10 +462,10 @@ function accountMenu(){
     <hr><button class="it" role="menuitem">${ic("logout")}Sign out</button></div>`;
 }
 function rowMenuItems(x,phone){
-  const off=S.state==="offline";
+  const off=S.state==="offline", away=off&&!x.local;
   const canRename=x.role!=="viewer", canDelete=x.role==="owner", canLeave=!canDelete;
   const it=(icon,label,extra="",cls="")=>phone?`<button class="it ${cls}"${extra}>${ic(icon)}${label}</button>`:`<button class="it ${cls}" role="menuitem"${extra}>${ic(icon)}${label}</button>`;
-  return it("open","Open")+(phone?"":it("link","Open in a new tab"))+
+  return it("open","Open",away?" disabled":"")+(phone?"":it("link","Open in a new tab",away?" disabled":""))+
     (canRename?it("pencil","Rename",off?" disabled":""):"")+
     (canDelete?`<hr>`+it("trash","Delete...",off?" disabled":"","danger"):"")+
     (canLeave?`<hr>`+it("logout","Leave...",off?" disabled":' data-act="leave"',"danger"):"")+
@@ -649,7 +647,7 @@ const NOTES={
   shared:"<b>Shared with me.</b> The documents someone else owns, which a team looks for after an invitation. The relay already lists the role of the user in each document, so the view costs no request. The middle column names who shared the document and gives the role, Editor or Viewer: it says what the user may do. The creation row leaves this view, because a new document is never shared yet.",
   create:"<b>New document.</b> Three ways in, one rule: the creation row of the list, New document in the Ambre menu, and on a phone the + button, which opens a sheet. A pick opens the document at once, unnamed: the Logic thread mints it, and the button says it opens until the page changes. No dialog and no template gallery: a prompt on every creation costs more than a rename once the document has content.",
   murmure:"<b>Murmure.</b> The spaces of the user head the second part of the navigation, under Murmure. A press opens Murmure on that space; Open opens the last space. A team switches between its documents and its channels many times a day, so Murmure is one press from the home, not a link in a menu. A space where something new waits shows its name in bold and one dot, with no count (<code>MURMURE-495</code>, <code>SRV-110</code>). Once the home loads, it reads the activity answer of the relay once and opens no document; a thread lights the dot only when the user follows it. The relay learns nothing new: it already holds the cursors and the space of each channel (<code>ZK-015</code>). The space names are decrypted on the device, as the document names are. On a phone, Murmure is the third tab.",
-  offline:"<b>Offline.</b> The link is down while the home is open. The header shows the offline state, as an application does. The list stays: it is the one this device last received. A row whose document this device holds opens as usual; the others say they need the network and open nothing. A new document opens at once, because the Logic thread mints it and the relay learns of it at the first send. A rename, a delete and a leave wait for the network, and the row menu says so.",
+  offline:"<b>Offline.</b> The link is down while the home is open. The header shows the offline state, as an application does. The list stays: it is the one this device last received. A row whose document this device holds opens as usual; the others say they need the network and open nothing, and their menu holds Open unavailable. A new document opens at once, because the Logic thread mints it and the relay learns of it at the first send. A rename, a delete and a leave wait for the network, and the row menu says so.",
   loading:"<b>Loading.</b> The session holds and the listing has not arrived. The header, the navigation and the creation row are already usable: a user who came to create waits for nothing. Seven placeholder rows keep the layout still, so the list does not jump when it arrives. The placeholders do not pulse when the system asks for reduced motion, and a screen reader hears one status line."
 };
 const LIM_NOTES={
