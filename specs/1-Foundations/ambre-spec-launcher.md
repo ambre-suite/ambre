@@ -71,6 +71,8 @@ other six documents of the DOM side.
 | `CHROME-531` | `OBS` | On an instance that applies a cap, the foot of the navigation MUST show the space used and the cap, in the danger colour once the cap is reached. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377`; `ambre-spec-shell.md`, `CHROME-484` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-532` | `OBS` | On an instance that applies a retention, the foot of the navigation MUST state how long the instance keeps a document. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-533` | `OBS` | Given a document inside the warning window, one line above the list MUST name each such document with its days left. | this spec section 2, the limits; `ambre-spec-budgets.md` section 8; `CHROME-488` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-579` | `OBS` | On an instance that applies a cap, the foot of the navigation MUST draw the space used as a meter. | this spec section 2, the limits; `CHROME-531` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-580` | `OBS` | Once the cap of the user is reached, one line above the list MUST say that a change stays on this device. | this spec section 2, the limits; `ambre-spec-shell.md`, `CHROME-482` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-545` | `OBS` | Before a session holds, the home MUST show one panel under the Ambre mark, and no header. | this spec section 2, the screens before the home; `CHROME-507` | `ambre_app::landing::tests::before_a_session_the_home_shows_one_panel_and_no_header` -- wasm tier, the home signed out holds one card under the mark and no header, and the header shows once signed in | none | verified |
 | `CHROME-546` | `OBS` | The provider sign-in panel MUST say that a first sign-in creates the account. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-319` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads the line on the account creation | none | verified |
 | `CHROME-547` | `OBS` | The sign-in panel MUST say that the relay reads no document and never receives the passphrase. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-001`, `ZK-012` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads that the server can read no document and never receives the passphrase | none | verified |
@@ -211,7 +213,7 @@ The relay is out of reach. The list stays, and what would change the relay waits
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 114 `verified`, 12 `unimplemented`. What holds is what a pure function or one
+* **Verification.** 114 `verified`, 14 `unimplemented`. What holds is what a pure function or one
   mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
   keeps the named command off the page. A composed name is held by its type, which converts to no
   `String` (`CHROME-080`).
@@ -444,10 +446,14 @@ A row whose document this device holds no copy of says it needs the network, and
 opens: the Logic thread mints it, and the relay learns of it at the first send.
 
 **The limits.** On an instance with a cap, the foot of the navigation shows the space used and the
-cap (`CHROME-531`). Once the cap is reached, the line turns to the danger colour and names the way
-out: delete a document you own. The home is where a user frees space, and the avatar menu keeps the
-same line (`CHROME-484`). On an instance with a retention, the foot states how long the instance
-keeps a document (`CHROME-532`).
+cap (`CHROME-531`). A meter draws their ratio (`CHROME-579`). Once the cap is reached, the line
+turns to the danger colour and names the way out: delete a document you own. One line above the list
+then says that a change stays on this device (`CHROME-580`).
+
+The home is where a user frees space, and the avatar menu keeps the same line (`CHROME-484`). On an
+instance with a retention, the foot states how long the instance keeps a document (`CHROME-532`).
+Each limit is an option of the install. The foot shows the lines of the limits the relay answers,
+and no other.
 
 One line above the list names each document inside the warning window, with its days left
 (`CHROME-533`). The row of an old document may sit below the fold, and the line catches it. On an

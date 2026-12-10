@@ -298,7 +298,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
     <div class="ctl"><span class="ctl-label">Theme</span>
       <div class="seg" id="seg-theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
     <div class="ctl"><span class="ctl-label">Limits</span>
-      <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button></div></div>
+      <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="cap">Cap alone</button><button data-v="keep">Retention alone</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button></div></div>
   </div>
 
   <div class="banner" role="note" id="note"></div>
@@ -373,11 +373,11 @@ const DOCS=[
 ];
 /* u: a segment of one of its channels, or a thread the user follows, is past the read cursor (the activity answer of the relay) */
 const SPACES=[{n:"North Studio",c:"#2f6fd6",i:"NS",u:true},{n:"Board of members",c:"#8a4fd1",i:"BM"},{n:"Book club",c:"#138a86",i:"BC",u:true}];
-const LIM={cap:"200 MB",used:{room:"38 MB",soon:"38 MB",full:"200 MB"},left:{room:"162 MB",soon:"162 MB",full:"0 MB"},pct:{room:19,soon:19,full:100},days:30};
+const LIM={cap:"200 MB",used:{cap:"38 MB",room:"38 MB",soon:"38 MB",full:"200 MB"},left:{cap:"162 MB",room:"162 MB",soon:"162 MB",full:"0 MB"},pct:{cap:19,room:19,soon:19,full:100},days:30};
 
 /* ---------- state, from the address first ---------- */
 const S={state:"list",dev:"desktop",theme:"auto",lim:"none",menu:null,q:"",rowMenu:null};
-const ALLOWED={state:["first","list","rowmenu","search","nores","shared","create","murmure","offline","loading"],dev:["desktop","phone"],theme:["auto","light","dark"],lim:["none","room","soon","full"]};
+const ALLOWED={state:["first","list","rowmenu","search","nores","shared","create","murmure","offline","loading"],dev:["desktop","phone"],theme:["auto","light","dark"],lim:["none","cap","keep","room","soon","full"]};
 try{const u=new URLSearchParams(location.search);for(const k of Object.keys(ALLOWED)){const v=u.get(k);if(v&&ALLOWED[k].includes(v))S[k]=v;}}catch(e){}
 function enter(){
   S.menu=S.state==="create"&&S.dev==="desktop"?"ambre-new":null;
@@ -387,12 +387,13 @@ function enter(){
 enter();
 
 /* ---------- what the list holds in a state ---------- */
-const retention=()=>S.lim!=="none";
-const cap=()=>S.lim!=="none";
+/* each limit is an option of the install on its own: a state draws the surfaces of the limits it sets, and no other */
+const retention=()=>S.lim!=="none"&&S.lim!=="cap";
+const cap=()=>S.lim!=="none"&&S.lim!=="keep";
 function rows(){
   if(S.state==="first"||S.state==="loading")return [];
   let d=DOCS.slice();
-  /* a retention of 30 days keeps no document whose last write is older: the Older band never shows */
+  /* a retention of 30 days deletes a document 30 days after its creation, and no write precedes the creation: the Older band never shows */
   if(retention())d=d.filter(x=>x.b<3);
   const q=S.q.trim().toLowerCase();
   /* a query searches every document, whichever view showed: the view leaves while it is typed */
@@ -488,13 +489,14 @@ function header(phone){
   </div>`;
 }
 function limitsFoot(){
-  if(S.lim==="none")return "";
+  if(!cap()&&!retention())return "";
   const full=S.lim==="full";
-  return `<div class="foot${full?" bad":""}" aria-label="Limits of this instance">
-    <div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div>
+  const space=cap()?`<div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div>
     <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="200" aria-valuenow="${full?200:38}" aria-label="Storage used"><i style="width:${LIM.pct[S.lim]}%"></i></div>
-    <div>${full?"Delete a document you own to free space.":`${LIM.left[S.lim]} left.`}</div>
-    <div>This instance deletes a document ${LIM.days} days after its creation.</div></div>`;
+    <div>${full?"Delete a document you own to free space.":`${LIM.left[S.lim]} left.`}</div>`:"";
+  const keep=retention()?`<div>This instance deletes a document ${LIM.days} days after its creation.</div>`:"";
+  return `<div class="foot${full?" bad":""}" aria-label="Limits of this instance">
+    ${space}${keep}</div>`;
 }
 function sidebar(){
   const cur=S.state==="shared"?"shared":S.state==="search"||S.state==="nores"?"":"docs";
@@ -561,7 +563,7 @@ function listHTML(phone){
     }
   });
   out+=`</ul>`;
-  if(phone&&cap())out+=`<div class="pfoot"><div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div><div>This instance deletes a document ${LIM.days} days after its creation.</div></div>`;
+  if(phone&&(cap()||retention()))out+=`<div class="pfoot">${cap()?`<div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div>`:""}${retention()?`<div>This instance deletes a document ${LIM.days} days after its creation.</div>`:""}</div>`;
   return out;
 }
 function welcome(phone){
@@ -633,6 +635,8 @@ const NOTES={
   loading:"<b>Loading.</b> The session holds and the listing has not arrived. The header, the navigation and the creation row are already usable: a user who came to create waits for nothing. Seven placeholder rows keep the layout still, so the list does not jump when it arrives. The placeholders do not pulse when the system asks for reduced motion, and a screen reader hears one status line."
 };
 const LIM_NOTES={
+  cap:"<b>Cap alone.</b> The instance caps the bytes of each account and keeps every document. The foot of the navigation and the avatar menu show the space used, the meter and the space left (<code>CHROME-531</code>, <code>CHROME-484</code>). No row has an expiry column, and no line states a retention.",
+  keep:"<b>Retention alone.</b> The instance deletes each document 30 days after its creation and caps no account. Each row gives its expiry (<code>CHROME-488</code>), and the foot of the navigation states the retention alone (<code>CHROME-532</code>). The avatar menu shows no space line, and the foot shows no meter.",
   room:"<b>Cap and retention.</b> Each row gives its expiry in its last column, <i>Kept until 7 Jan</i>, in the words of the header of an application (<code>CHROME-488</code>). The foot of the navigation states the space used and the retention, because the home is where a user frees space and keeps documents. The avatar menu keeps the same line under the name (<code>CHROME-484</code>). On a retention of 30 days, no document is older than 30 days, so the band Older never shows.",
   soon:"<b>Expires soon.</b> Inside the 7 days of the warning window, the expiry turns to the accent and counts the days, as the header chip does. One line above the list names each document with its days left and the way to keep a copy, because the row of an old document may sit below the fold. No dialog and no toast.",
   full:"<b>Cap reached.</b> The foot of the navigation shows the space in the danger colour and the way out: delete a document you own. One line above the list says that a change stays on the device until space is freed. Creating stays possible: the new document waits on the device, as any change refused by the cap does."

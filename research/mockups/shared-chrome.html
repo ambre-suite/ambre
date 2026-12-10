@@ -396,7 +396,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <div class="ctl"><span class="ctl-label">Limits</span>
-      <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button><button data-v="expired">Expired document</button><button data-v="unknown">Unknown link</button></div></div>
+      <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="cap">Cap alone</button><button data-v="keep">Retention alone</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button><button data-v="owner">Owner's cap reached</button><button data-v="expired">Expired document</button><button data-v="unknown">Unknown link</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
@@ -734,25 +734,31 @@ function exportMenu(){return `<div class="pop" role="menu" aria-label="Export" s
 /* ---------- instance limits ----------
    The relay says which limits it applies: a cap of bytes per account, a retention of documents, or neither.
    Each state below draws only what the relay answered; an instance with no limit draws nothing (state "none"). */
-const LIM={cap:"200 MB",used:{room:"38 MB",soon:"38 MB",full:"200 MB"},left:{room:"162 MB",soon:"162 MB",full:"0 MB"},days:30,
+const LIM={cap:"200 MB",used:{cap:"38 MB",room:"38 MB",soon:"38 MB",full:"200 MB",owner:"38 MB"},left:{cap:"162 MB",room:"162 MB",soon:"162 MB",full:"0 MB",owner:"162 MB"},days:30,
   until:{room:"8 Jan 2027",soon:"11 Dec 2026"},expired:"3 Dec 2026"};
 const limOpen=()=>S.lim==="expired"||S.lim==="unknown";
+/* each limit is an option of the install on its own: a state draws the surfaces of the limits it sets, and no other */
+const limCap=()=>["cap","room","soon","full","owner"].includes(S.lim);
+const limKeep=()=>["keep","room","soon","full","owner"].includes(S.lim);
+/* a write the cap refused: the cap of the user, or the cap of another owner of the document */
+const limRefused=()=>S.lim==="full"||S.lim==="owner";
 /* the expiry of the open document: a second chip beside the sync state, read-only */
 function limChip(){
-  if(S.lim==="room"||S.lim==="full")return `<span class="sync kept" title="This instance deletes a document ${LIM.days} days after its creation.">Kept until ${LIM.until.room.replace(" 2027","")}</span>`;
+  if(limKeep()&&S.lim!=="soon")return `<span class="sync kept" title="This instance deletes a document ${LIM.days} days after its creation.">Kept until ${LIM.until.room.replace(" 2027","")}</span>`;
   if(S.lim==="soon")return `<span class="sync soon" title="Deleted on ${LIM.until.soon}: this instance deletes a document ${LIM.days} days after its creation. Export it to keep a copy.">Deleted in 3 days</span>`;
   return "";
 }
 /* the sync chip: a write the cap refused is a change the relay did not take */
-const syncChip=()=>S.lim==="full"?`<span class="sync bad" title="The relay refused the last change: your account has no space left. The change stays on this device.">Not saved: storage full</span>`:`<span class="sync">Synced</span>`;
+const syncChip=()=>limRefused()?`<span class="sync bad" title="The relay refused the last change: ${S.lim==="owner"?"the owner of this document has":"your account has"} no space left. The change stays on this device.">Not saved: storage full</span>`:`<span class="sync">Synced</span>`;
 /* the space left: the account, so the avatar menu */
 function limSpace(){
-  if(S.lim==="none"||limOpen())return "";
+  if(!limCap())return "";
   const full=S.lim==="full";
   return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own to free space.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
 }
 /* the refusal, once, when it happens; the chip above keeps the state */
-const limToast=()=>S.lim==="full"?`<div class="limtoast" role="status">Storage full: your account uses ${LIM.cap} of ${LIM.cap}. Your change stays on this device until space is freed.</div>`:"";
+const limToast=()=>S.lim==="full"?`<div class="limtoast" role="status">Storage full: your account uses ${LIM.cap} of ${LIM.cap}. Your change stays on this device until space is freed.</div>`
+  :S.lim==="owner"?`<div class="limtoast" role="status">Storage full: the owner of this document has no space left. Your change stays on this device until they free space.</div>`:"";
 /* the open of a document the relay no longer holds */
 function goneCard(){
   const known=S.lim==="expired";
@@ -763,6 +769,9 @@ function goneCard(){
     <button class="share" data-act="home">${ic("home")}Ambre home</button></div>`;
 }
 const LIM_NOTES={
+  cap:"<b>Cap alone.</b> The instance caps the bytes of each account and keeps every document. The avatar menu shows the space used and the space left under the name (<code>CHROME-484</code>). The header shows no expiry chip, and the document sheet of a phone states no retention.",
+  keep:"<b>Retention alone.</b> The instance deletes each document 30 days after its creation and caps no account. The expiry chip sits beside <i>Synced</i> (<code>CHROME-479</code>), and the document sheet of a phone states the date. The avatar menu shows no space line.",
+  owner:"<b>Owner's cap reached.</b> The cap counts the bytes of the owner of a document, so an editor can be refused on the space of another account. The toast says once that the owner of the document has no space left; the sync chip reads <i>Not saved: storage full</i> as for the cap of the user (<code>CHROME-482</code>, <code>CHROME-483</code>). The avatar menu keeps the space of the user, which is not full, so it does not open.",
   room:"<b>Cap and retention.</b> The space left is a fact of the account, not of the document: it sits in the avatar menu, the home of who I am, under the name. The expiry of the open document is a fact the relay holds about the document, as the sync state is: it takes a second chip beside <i>Synced</i>, read-only, with the rule in its tooltip. The status bar answers how I see the document and holds controls, and a phone lays out none: it is not the place. On a phone, the date heads the document sheet. The home list shows the date on each card; the redesign of the launcher draws it, in a mockup of its own.",
   soon:"<b>Expires soon.</b> In the last 7 days, the chip of the expiry turns to the accent and counts the days. The tooltip names the date and the way out: Export, in the Ambre menu. On a phone the chip shows in the header, as the one case it takes room there. No dialog, no toast: the warning stays where the user looks at the document.",
   full:"<b>Cap reached.</b> The relay refused a write over the cap. A toast says it once, in the words of the refusal; the sync chip keeps the state, <i>Not saved: storage full</i>, while the change waits on this device. The avatar menu shows the space used in the danger colour and the way out. When the cap is the owner's and not the user's, the toast says that the owner of the document has no space left.",
@@ -887,7 +896,7 @@ function phone(){
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
       <div class="sh-head"><b>${A.docTitle}</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="sh-body">${S.lim==="room"||S.lim==="full"||S.lim==="soon"?`<div class="space" style="padding:0 0 10px;font-size:12.5px;color:var(--muted)">${S.lim==="soon"?"Deleted on "+LIM.until.soon:"Kept until "+LIM.until.room}: this instance deletes a document ${LIM.days} days after its creation.</div>`:""}${A.docPanel()}</div></div>`;
+      <div class="sh-body">${limKeep()?`<div class="space" style="padding:0 0 10px;font-size:12.5px;color:var(--muted)">${S.lim==="soon"?"Deleted on "+LIM.until.soon:"Kept until "+LIM.until.room}: this instance deletes a document ${LIM.days} days after its creation.</div>`:""}${A.docPanel()}</div></div>`;
   }else if(S.phoneSheet==="ctx"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto;max-height:92%" role="menu" aria-label="Context menu" ${roleAttr("ctx","Context menu")}><div class="grab"></div>
       <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -920,7 +929,7 @@ function phone(){
     <div class="ptop">
       <span class="anchor"><button class="logo" data-menu="file" aria-expanded="${S.menu==="file"}" ${tipAttrs("ambre")} ${roleAttr("file","Ambre menu")}><span class="mark"></span>${ic("chev")}</button>${S.menu==="file"?fileMenu("top:calc(100% + 6px);left:0"):""}</span>
       <span class="docname">${limOpen()?"":S.docName[S.app]}</span>
-      ${S.lim==="soon"?`<span class="sync soon">3 days</span>`:S.lim==="full"?`<span class="sync bad">Not saved</span>`:""}
+      ${S.lim==="soon"?`<span class="sync soon">3 days</span>`:limRefused()?`<span class="sync bad">Not saved</span>`:""}
       ${S.sel||proseEditing||limOpen()?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
       <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
     </div>
@@ -1015,7 +1024,7 @@ function runCtx(label,clip){
 /* Limits: the states that show the space left open the avatar menu on them */
 document.getElementById("seg-lim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   S.lim=b.dataset.v;S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.pop=null;S.pageView=false;
-  S.menu=S.lim==="room"||S.lim==="full"?"account":null;render();});
+  S.menu=S.lim==="cap"||S.lim==="room"||S.lim==="full"?"account":null;render();});
 seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.caret=v==="caret";S.kb=true;});
 document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
   S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.menu=null;
