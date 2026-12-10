@@ -110,7 +110,12 @@ fn only_the_launcher_names_a_clipboard_type() {
             .any(|line| needles.iter().any(|n| line.contains(n)))
     };
     let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let owner = std::path::Path::new("ambre-app/src/host/mod.rs");
+    // The launcher's clipboard module, and the tests of the launcher that
+    // read the types it wrote.
+    let owners = [
+        std::path::Path::new("ambre-app/src/host/clipboard.rs"),
+        std::path::Path::new("ambre-app/src/host/tests.rs"),
+    ];
     // The browser belt reads the types the page wrote; it declares none.
     let belt = crates.join("ambre-belt");
     let mut files = Vec::new();
@@ -118,7 +123,7 @@ fn only_the_launcher_names_a_clipboard_type() {
     assert!(files.len() > 100, "the scan reads the workspace");
     let offenders: Vec<_> = files
         .iter()
-        .filter(|path| !path.ends_with(owner) && !path.starts_with(&belt))
+        .filter(|path| !owners.iter().any(|o| path.ends_with(o)) && !path.starts_with(&belt))
         .filter(|path| std::fs::read_to_string(path).is_ok_and(spells))
         .collect();
     assert!(

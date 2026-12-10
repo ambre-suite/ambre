@@ -733,7 +733,7 @@ mod answer_policy_tests {
     /// from the source of the router itself. A route added later is covered
     /// without an edit of the test.
     fn declared_routes() -> Vec<(Method, String)> {
-        const SOURCE: &str = include_str!("routes/mod.rs");
+        const SOURCE: &str = include_str!("routes/router.rs");
         let body = SOURCE
             .split("pub fn api_router(")
             .nth(1)
