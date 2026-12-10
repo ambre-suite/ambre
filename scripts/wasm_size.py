@@ -59,9 +59,11 @@ BUDGET = 4_000_000
 # 1,339,608 with the phantom thread merged (`ambre-spec-budgets.md` section 5).
 # It held 1,350,000, the figure of the W10 raise, until the sort of the kept
 # writers put it at 1,350,244 on 2026-12-03. It now holds 1,400,000, the
-# figure the owner set for that fix.
+# figure the owner set for that fix. Main holds 11,310,000 by the owner's
+# ruling of 2026-12-10, for the views of the limits of an instance alone
+# (`ambre-spec-budgets.md` section 5).
 CEILINGS = {
-    "Main": 11_250_000,
+    "Main": 11_310_000,
     "Sync": 1_400_000,
 }
 

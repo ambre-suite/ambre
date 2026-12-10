@@ -525,6 +525,15 @@
 | `tachys`, erased views | +50 999 | The erased view of the content of each call site |
 | the rest | +2 898 | The application crates |
 
+* **The ceiling of Main went up to 11 310 000 on 2026-12-10, by a ruling of the owner.** The
+  ruling covers the views of the limits of an instance alone, so it sets no precedent. Main read
+  11 228 806 raw bytes at `fc7e1b3`. The views of the home and the header took it to 11 276 959.
+* **One cut came first.** The views share one line builder, end on `into_any`, and hold no `Show`.
+  Their words join plain strings, with no `format!`. Main then read 11 263 185, still 13 185 over
+  11 250 000. The refusal of the cap, the card of an expired document and the banner of Murmure
+  still had to fit. The ceiling holds that room, by the A client shows the limits of its instance
+  Story (`ambre-roadmap.md`).
+
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
   home and the sign-in screens still have to fit. Each figure is `just size` on the session
