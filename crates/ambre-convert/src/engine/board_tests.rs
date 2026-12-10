@@ -1,4 +1,7 @@
+use ambre_core::Rgb;
+
 use super::*;
+use crate::engine::board::values::{has_inline_markup, hex_color, plain_text};
 
 fn read_str(text: &str) -> Result<BoardTree, FileRefusal> {
     read(&Payload::new(text.as_bytes().to_vec()))
