@@ -184,6 +184,8 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` The home search answers within budget on a long list | MVP | the search field of the home filters the list of documents on each keystroke, but no test times it on a long list, so nothing holds it to the keystroke budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`). Done when a test seeds a long list, times one keystroke from the field to the updated list against that row, and `CHROME-534` reads `verified` |
+| `[ ]` The home counts only the copies of the signed-in account | MVP | the home reads which documents this device holds from the local store (`CHROME-529`), and a browser two accounts sign in to in turn keeps the copies of both. A copy sealed for the other account cannot open, yet its row could read as held while the link is down. Done when the home counts as held only a copy sealed for the account signed in, a wasm test lands copies for two accounts and shows only the signed-in one as held, and `CHROME-529` cites it |
+| `[ ]` The wasm tests of the app hold no order between them | MVP | the async wasm tests of `ambre-app` share one page, and a test that rewrites the address can run while another mounts its router: `ambre_app::shell::app_root` saw the way home keep `/prose/<id>` on three CI runs, then passed with no change. Done when the cause is proved, each test that moves the address restores it before it yields, the tests that read it no longer depend on their order, and a CI run of the wasm tier repeated ten times stays green |
 
 ### Murmure
 
