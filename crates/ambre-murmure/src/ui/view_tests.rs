@@ -16,8 +16,36 @@ use ambre_draw::kinetic::LONG_PRESS;
 use ambre_draw::testing::RecordingSurface;
 
 use super::*;
+use crate::logic::watchers::TICK_PERIOD;
+use crate::message::{Attachment, MessageAt, MurmureCommand, ReplyEcho};
+use crate::message::{LogicCommand, UiEvent};
+use crate::ui::commands::{
+    AskedAll, FromThread, MessageAction, MessageTarget, PendingEdit, Writer, message_action,
+};
+use crate::ui::composer::{BarPress, DraftOf, also_said};
+use crate::ui::drafts::DraftShelf;
+use crate::ui::list::{JUMP_HINT, OnScreen, RowKey};
+use crate::ui::markers::MarkBar;
+use crate::ui::mention_list::MentionEntry;
+use crate::ui::mention_list::MentionList;
+use crate::ui::paint::Painted;
+use crate::ui::uploads::PickedFile;
+use crate::{MessageRef, MurmurePane, Region};
 use ambre_bus::conduit::{Receiver, Sender};
+use ambre_bus::{Authored, Feed, Instant, Port, Request, RestEvent};
+use ambre_canvas::{
+    ContentRepaint, FrameStats, InputEvent, LayerRepaint, PointerButton, TextCache, TextInput,
+    ThemeControl,
+};
+use ambre_commands::{ClipboardWrite, FunctionKey, Key, ModifierKeys};
 use ambre_commands::{KeyChar, KeyState};
+use ambre_core::PageLoad;
+use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
+use ambre_core::index::Pos;
+use ambre_core::{Px, Seq, Size, View};
+use ambre_draw::{Consumed, FontContext, Point};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// The pointer at `x`, `y` of the view.
 fn pointer(x: impl Into<f64>, y: impl Into<f64>) -> ambre_core::Point<Px<View>> {
@@ -56,8 +84,7 @@ fn focus_of(painted: &Painted) -> Option<(f32, f32)> {
 }
 use crate::message::ThreadHead;
 use crate::ui::list::tests::message;
-use ambre_bus::Authored;
-use ambre_core::{Instant, Ms, PageLoad, TimeSpan};
+use ambre_core::{Ms, TimeSpan};
 
 struct Page {
     view: MurmureView,

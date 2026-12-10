@@ -102,8 +102,9 @@ the client sends no typing and no presence sample, on any device (`MURMURE-296`)
 learns nothing of when the member is active. The member still sees the others (`MURMURE-297`).
 
 **Code.** `crates/ambre-murmure/src/logic/watchers.rs`, and the channel commands of the Logic thread.
-The tick and the typing sample leave from `crates/ambre-murmure/src/ui/view.rs`, and the line is
-drawn by `crates/ambre-murmure/src/ui/composer.rs`.
+The tick leaves from `crates/ambre-murmure/src/ui/view/outbox.rs` and the typing sample from
+`crates/ambre-murmure/src/ui/view/input.rs`, and the line is drawn by
+`crates/ambre-murmure/src/ui/composer.rs`.
 
 ---
 
