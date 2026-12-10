@@ -161,7 +161,7 @@ indent its lines start past (`MURMURE-570`).
 that moved nothing. It checks the address again, and the page opens it as a Toile link opens. The
 open runs one frame after the gesture, inside the browser's window for a popup.
 
-**Code.** the send is `ChannelState::send`, in `crates/ambre-murmure/src/logic/channel.rs`, beside
+**Code.** the send is `ChannelState::send`, in `crates/ambre-murmure/src/logic/channel/writing.rs`, beside
 `ChannelState::edit` and `ChannelState::delete`. The check is
 `delta::check`, in `crates/ambre-murmure/src/logic/delta.rs`, and `ChannelState::apply_signed` runs it on
 each received segment delta. An amendment is written by `crates/ambre-murmure/src/logic/channel/amending.rs`,
