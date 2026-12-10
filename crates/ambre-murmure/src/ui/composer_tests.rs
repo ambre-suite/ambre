@@ -1,4 +1,10 @@
+use super::history::History;
+use super::sending::kept_mentions;
 use super::*;
+use crate::message::Mention;
+use crate::ui::markers::DraftEdit;
+use ambre_core::index::Span;
+use ambre_core::{Char, HistoryStep};
 
 /// `MURMURE-787`: an empty composer of a channel reads `Message #name` in
 /// the language of the page, and the words of old with no name known.
