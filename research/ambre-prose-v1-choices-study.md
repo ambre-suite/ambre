@@ -19,7 +19,7 @@ vendor's help. A claim with no source is marked "no source".
 | prose-current-page-rule | `PROSE-FEAT-339` | the current page is the first page the canvas shows | 3 | not settled |
 | prose-flow-footnote-placement | `PROSE-UI-362` | a phone flow shows a note after its calling block | 4 | not settled |
 | prose-format-bar-controls | `PROSE-UI-262` | bold, italic, underline, link, style list, comment | 5 | not settled |
-| prose-keep-block-whole | `PROSE-075` | every block moves whole unless no page holds it | 6 | settled: a paragraph breaks |
+| prose-keep-block-whole | `PROSE-075` | every block moves whole unless no page holds it | 6 | settled: a paragraph breaks, not built |
 | prose-link-hover-cursor | `PROSE-UI-153` | the pointer over a link shows the link cursor | 7 | not settled |
 | prose-margin-collapse | `PROSE-069` | the space between two paragraphs is the larger of the two | 8 | settled: keep |
 | prose-palette-initial-entries | `PROSE-UI-351` | the palette opens on six fixed commands | 9 | settled: recent commands first |
@@ -84,9 +84,9 @@ question goes to the owner.
 | Google Docs | keeping the lines together is a choice of the menu | <https://support.google.com/docs/answer/1663349>: "To keep all lines of text in the same paragraph on the same page, click Keep lines together." |
 
 **Settled.** All three suites break a paragraph at the foot of a page, under the two-line rule, and
-keep it whole only when the paragraph asks. Prose keeps a block whole only when it asks to keep its
-lines together (`PROSE-075`). A side effect lands with it: the page of a PDF draws a broken block
-whole and clipped, so the text of that page holds the lines of another page (`PROSE-IO-131`).
+keep it whole only when the paragraph asks. `PROSE-075` states that split, unimplemented. A PDF
+page draws a broken block whole and clipped, so the text of that page holds the lines of another
+page (`PROSE-IO-131`). The split lands with or after that fix.
 
 ## 7. THE POINTER OVER A LINK
 

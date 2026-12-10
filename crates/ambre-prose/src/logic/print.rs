@@ -504,17 +504,6 @@ mod tests {
             .collect()
     }
 
-    /// Whether the layout breaks `block` across pages.
-    fn is_split(state: &mut ProseState, block: BlockId) -> bool {
-        let id = crate::events::tree_id(block);
-        state
-            .paginate(&[])
-            .blocks
-            .iter()
-            .find(|placed| placed.block_id == id)
-            .is_some_and(|placed| placed.is_split())
-    }
-
     /// The page the layout starts `block` on.
     fn page_of(state: &mut ProseState, block: BlockId) -> Pos<Page> {
         let id = crate::events::tree_id(block);
@@ -615,13 +604,6 @@ mod tests {
         let texts = page_texts(&bytes);
         for (block, marker) in &blocks {
             let on = page_of(&mut state, *block).to_usize();
-            assert!(texts[on].contains(marker.as_str()), "{marker} on page {on}");
-            // A paragraph broken across pages (`PROSE-075`) is drawn whole
-            // and clipped on each page it spans. Its text then reaches the
-            // next page too (`PROSE-IO-131`).
-            if is_split(&mut state, *block) {
-                continue;
-            }
             for (index, text) in texts.iter().enumerate() {
                 assert_eq!(
                     text.contains(marker.as_str()),

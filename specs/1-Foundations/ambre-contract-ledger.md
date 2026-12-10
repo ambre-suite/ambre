@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5929 rows: 5510 shipped, of which 21 loose. 419 unbuilt.**
+**5930 rows: 5510 shipped, of which 21 loose. 420 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `verified` | 2199 | 630 | 1032 | 934 | 694 | 5489 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 163 | 42 | 20 | 24 | 170 | 419 |
+| `unimplemented` | 163 | 42 | 20 | 25 | 170 | 420 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -157,7 +157,7 @@
 | `ambre-spec-prose-inline-styles.md` | 31 | 29 | 29 |  | 2 |
 | `ambre-spec-prose-lists.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-prose-page-rendering.md` | 50 | 49 | 49 |  | 1 |
-| `ambre-spec-prose-pagination.md` | 60 | 60 | 59 | 1 |  |
+| `ambre-spec-prose-pagination.md` | 61 | 60 | 59 | 1 | 1 |
 | `ambre-spec-prose-pdf-export.md` | 12 | 11 | 11 |  | 1 |
 | `ambre-spec-prose-ruler.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-prose-selection.md` | 38 | 38 | 38 |  |  |
@@ -282,7 +282,7 @@
 | `ambre-spec-prose-inline-styles.md` | PROSE-FEAT-007..008,020..025,173..184,287..288,290,298..299,309..311,313,337..338 |
 | `ambre-spec-prose-lists.md` | PROSE-005; PROSE-FEAT-002,026..028,136..146,278 |
 | `ambre-spec-prose-page-rendering.md` | PROSE-UI-006,014,016..020,113..122,172..173,205,207,209..210,236,255,280,283,285..289,296,302..306,352..363 |
-| `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147 |
+| `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147,149 |
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104,130..131 |
 | `ambre-spec-prose-ruler.md` | PROSE-UI-063..065,075..076,228..230,257,284,307..308,346 |
 | `ambre-spec-prose-schema.md` | PROSE-002,007..008,027..028,030..032,085..097,118..122,144..146 |

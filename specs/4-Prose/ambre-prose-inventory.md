@@ -23,7 +23,6 @@
 | `prose-images` | A picture in the document. | implemented | 69 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 104 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 17 |  |
-| `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 60 | 1 |
 | `prose-ruler` | A horizontal scale above the page, carrying three handles. | implemented | 13 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 47 |  |
@@ -36,6 +35,7 @@
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | partial | 31 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 50 |  |
+| `prose-pagination` | A document becomes a sequence of measured pages. | partial | 61 | 1 |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | partial | 12 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
@@ -44,4 +44,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 47 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**28 features: 16 implemented, 11 partial, 1 design-only. 930 contract rows, 1 loose.**
+**28 features: 15 implemented, 12 partial, 1 design-only. 931 contract rows, 1 loose.**
