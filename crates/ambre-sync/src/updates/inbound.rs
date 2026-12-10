@@ -127,11 +127,12 @@ impl SyncState {
             return;
         };
 
-        let ask = doc_state.quarantine_len() >= QUARANTINE_ALERT && !doc_state.gap_requested;
+        let ask = doc_state.quarantine_len() >= QUARANTINE_ALERT
+            && doc_state.gap_requested == GapRequest::Unasked;
         let after_seq = doc_state.last_seq;
         if ask && self.ws_connected() {
             if let Some(doc_state) = self.documents.get_mut(&document_id) {
-                doc_state.gap_requested = true;
+                doc_state.gap_requested = GapRequest::Asked;
             }
             self.ws_send(&WsClientMsg::RequestMissing {
                 document_id,
@@ -215,7 +216,7 @@ impl SyncState {
             && doc_state.quarantine_len() < QUARANTINE_ALERT
         {
             // The gap closed: a later one asks again (`SYNC-031`).
-            doc_state.gap_requested = false;
+            doc_state.gap_requested = GapRequest::Unasked;
         }
 
         let (results, unvouched): (Vec<Result<SignedDelta, pipeline::PipelineError>>, Vec<_>) = {

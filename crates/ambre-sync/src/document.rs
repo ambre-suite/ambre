@@ -3,6 +3,33 @@
 
 use super::*;
 
+ambre_core::define_flag! {
+    /// Whether a lazy-creation POST of the document is in flight.
+    pub(super) enum LazyCreate {
+        /// No POST is in flight.
+        Idle,
+        /// A POST is in flight: another update fires none.
+        InFlight,
+    }
+
+    /// Whether the missing history was asked for the current gap
+    /// (`SYNC-031`).
+    pub(super) enum GapRequest {
+        /// No request was sent for this gap.
+        Unasked,
+        /// The request was sent: a later arrival sends none.
+        Asked,
+    }
+
+    /// Whether the open waits for the catch-up replay of the relay.
+    pub(super) enum InitialReplay {
+        /// No replay is awaited: the document is hydrated, or opened offline.
+        Settled,
+        /// The open asked for the missing updates and waits for the reply.
+        Awaiting,
+    }
+}
+
 /// Soft threshold: once this many updates are quarantined for a document, we ask
 /// the server to resend the missing history (`RequestMissing`). The parent
 /// snapshot can then arrive and release them.
@@ -73,7 +100,7 @@ pub(super) struct SyncDocumentState {
     pub(super) existence: Existence,
     /// A lazy-creation POST is in flight. Guards against firing several POSTs
     /// when updates arrive back-to-back before the first one completes.
-    pub(super) creating: bool,
+    pub(super) creating: LazyCreate,
     /// Outbound update bodies, each carrying its session nonce, buffered while
     /// the document is being lazily created server-side. Flushed in order once
     /// it is materialized.
@@ -113,7 +140,7 @@ pub(super) struct SyncDocumentState {
     /// The missing history was asked for this gap: the quarantine crossed the
     /// soft threshold and has not dropped back under it since. One request per
     /// gap, never one per arrival (`SYNC-031`).
-    pub(super) gap_requested: bool,
+    pub(super) gap_requested: GapRequest,
     /// LRU cache of previous DocumentKeys (max 10). A frame that names one of
     /// them opens under it: it was sealed before its author learned of the
     /// rotation.
@@ -190,14 +217,14 @@ pub(super) struct SyncDocumentState {
     /// local-only, and its creator owns it. The server stays authoritative
     /// either way (architecture) -- this drives UX only.
     pub(super) role: Role,
-    /// True between sending the post-open `RequestMissing` and receiving its
+    /// `Awaiting` between sending the post-open `RequestMissing` and receiving its
     /// `MissingUpdates` reply. The initial catch-up replay is the point at which
     /// the document is fully hydrated: snapshot plus every delta the server
     /// already holds. `DocumentReady` is emitted when this clears, not at open.
     /// Opening would dismiss the UI loading overlay before delta-only documents
-    /// have any content. Stays `false` for local-only / offline opens, which
+    /// have any content. Stays `Settled` for local-only / offline opens, which
     /// emit `DocumentReady` immediately (no replay to wait for).
-    pub(super) awaiting_initial_hydration: bool,
+    pub(super) awaiting_initial_hydration: InitialReplay,
     /// Updates sent and not yet echoed, and the rotation this document owes
     /// (`SYNC-128`, `SYNC-129`).
     pub(super) rekey: rekey::Rekey,
@@ -314,7 +341,7 @@ impl SyncDocumentState {
             doc_key,
             doc_type,
             existence,
-            creating: false,
+            creating: LazyCreate::Idle,
             pending_updates: Vec::new(),
             pending_uploads: Vec::new(),
             pending_invites: Vec::new(),
@@ -325,7 +352,7 @@ impl SyncDocumentState {
             ingested: BTreeSet::new(),
             known_snapshots: HashSet::from([current_snapshot_id]),
             quarantine: HashMap::new(),
-            gap_requested: false,
+            gap_requested: GapRequest::Unasked,
             old_keys: Vec::new(),
             chain: chain::Chain::new(document_id, Vec::new()),
             ephemeral_remote_counters: HashMap::new(),
@@ -342,7 +369,7 @@ impl SyncDocumentState {
             head_watch: withheld::HeadWatch::default(),
             footing: None,
             role: Role::Owner,
-            awaiting_initial_hydration: false,
+            awaiting_initial_hydration: InitialReplay::Settled,
             rekey: rekey::Rekey::default(),
             checks: HashMap::new(),
             held_snapshot: None,

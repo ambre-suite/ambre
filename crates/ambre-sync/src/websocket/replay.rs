@@ -114,7 +114,7 @@ impl SyncState {
             let opening = self
                 .documents
                 .get(&document_id)
-                .is_some_and(|doc| doc.awaiting_initial_hydration);
+                .is_some_and(|doc| doc.awaiting_initial_hydration == InitialReplay::Awaiting);
             if opening {
                 self.handle_close_document(document_id);
                 self.replay_stops.remove(&document_id);

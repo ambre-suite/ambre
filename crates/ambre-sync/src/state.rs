@@ -33,6 +33,35 @@
 
 use super::*;
 
+ambre_core::define_flag! {
+    /// Whether the relay refused the socket for a key setup still owed
+    /// (`SYNC-133`).
+    pub(super) enum KeySetupDebt {
+        /// No key setup is owed: a timer or a renewal may reopen the socket.
+        Settled,
+        /// The relay refused the socket until a session with keys is stored.
+        Owed,
+    }
+
+    /// Whether the relay speaks a newer wire version than this build
+    /// (`SYNC-137`).
+    pub(super) enum ClientUpdate {
+        /// The build reads the wire of the relay.
+        Current,
+        /// Only a reload onto the new client cures the socket.
+        Owed,
+    }
+
+    /// Whether the path back to the Logic thread holds the socket closed
+    /// (`SYNC-059`).
+    pub(super) enum InboundHold {
+        /// The socket may read the relay.
+        Released,
+        /// The path back is full: the socket stays closed.
+        Held,
+    }
+}
+
 /// The document sync sessions a Sync worker holds open.
 pub enum OpenDocuments {}
 
@@ -151,13 +180,13 @@ pub struct SyncState {
     /// Set when the relay refused the socket for a key setup still owed, and
     /// cleared once a session with keys is stored. While set, no timer or
     /// renewal reopens the socket (`SYNC-133`).
-    pub(super) setup_owed: bool,
+    pub(super) setup_owed: KeySetupDebt,
     /// Set when the relay speaks a newer wire version than this build. Never
     /// cleared: only a reload onto the new client cures it (`SYNC-137`).
-    pub(super) update_owed: bool,
+    pub(super) update_owed: ClientUpdate,
     /// Set while the path back to the Logic thread is full. The socket stays
     /// closed until the Main relay releases it (`SYNC-059`).
-    pub(super) inbound_held: bool,
+    pub(super) inbound_held: InboundHold,
     /// Updates sealed while the socket is held closed, as wire frames in order.
     /// Sent once it reopens, so a hold loses no edit of this user.
     pub(super) held_outbox: RefCell<Vec<Payload<ambre_protocol::WireFrame>>>,
@@ -337,9 +366,9 @@ impl SyncState {
             renewing: Rc::new(futures_util::lock::Mutex::new(())),
             #[cfg(not(target_arch = "wasm32"))]
             renewals_ahead: Vec::new(),
-            setup_owed: false,
-            update_owed: false,
-            inbound_held: false,
+            setup_owed: KeySetupDebt::Settled,
+            update_owed: ClientUpdate::Current,
+            inbound_held: InboundHold::Released,
             held_outbox: RefCell::new(Vec::new()),
             replay_stops: HashMap::new(),
             owed_cursors: cursors::OwedCursors::default(),
@@ -518,7 +547,7 @@ impl SyncState {
                 let _ = tx.send(wire);
                 return;
             }
-            if self.inbound_held && matches!(msg, WsClientMsg::Update(_)) {
+            if self.inbound_held == InboundHold::Held && matches!(msg, WsClientMsg::Update(_)) {
                 // A hold is ours, not the network's: keep the edit for the
                 // reopen rather than lose it (`SYNC-059`).
                 self.held_outbox.borrow_mut().push(wire);

@@ -5,6 +5,16 @@
 
 use super::*;
 
+ambre_core::define_flag! {
+    /// The outcome of a silent token refresh after a socket auth rejection.
+    pub(super) enum Reauth {
+        /// The refresh failed: a fallback sign-in is needed.
+        Failed,
+        /// The access token was renewed: the socket can reopen.
+        Renewed,
+    }
+}
+
 #[cfg_attr(
     not(target_arch = "wasm32"),
     expect(
@@ -53,10 +63,10 @@ pub(super) enum SyncEvent {
     /// can be sent (they would be dropped if sent while still CONNECTING).
     WsOpened,
     /// Result of a silent token refresh triggered by a WS auth rejection (close
-    /// 4401). `ok` true means the access token was renewed and the socket can be
-    /// reopened; false means the refresh failed and a fallback re-login is needed.
+    /// 4401). `Renewed` means the access token was renewed and the socket can be
+    /// reopened; `Failed` means a fallback re-login is needed.
     Reauthenticated {
-        ok: bool,
+        outcome: Reauth,
     },
     /// Fired by the timer armed when a token pair was stored: renew it
     /// ahead of its expiry (`SYNC-183`). A later pair makes the timer stale.

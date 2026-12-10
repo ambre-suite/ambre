@@ -249,7 +249,7 @@ impl SyncState {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
-        if doc_state.creating {
+        if doc_state.creating == LazyCreate::InFlight {
             return;
         }
         let doc_type = doc_state.doc_type;
@@ -264,7 +264,7 @@ impl SyncState {
         let Some(doc_state) = self.documents.get_mut(&document_id) else {
             return;
         };
-        doc_state.creating = true;
+        doc_state.creating = LazyCreate::InFlight;
         // A space is marked so on its creation, so each member lists it
         // (`SYNC-170`).
         let space = if self.new_spaces.contains(&document_id) {
@@ -3526,8 +3526,9 @@ mod tests {
             state.documents[&doc].quarantine_len().get() as usize,
             QUARANTINE_ALERT
         );
-        assert!(
+        assert_eq!(
             state.documents[&doc].gap_requested,
+            GapRequest::Asked,
             "a quarantine still at the threshold keeps its ask"
         );
         arrive(&mut state, second, QUARANTINE_ALERT as u64 + 2);

@@ -148,6 +148,7 @@ pub use http::{RelayHost, Url, UrlKind};
 #[doc(hidden)]
 pub use kept::web::strictly_exclusive;
 pub use sink::{LogicSink, SendError};
+use state::{ClientUpdate, InboundHold, KeySetupDebt};
 pub use state::{OpenDocuments, SyncState};
 
 use applied::Applied;
@@ -156,10 +157,10 @@ use applied::{APPLIED_HEADS_PER_AUTHOR, AppliedHeads};
 #[cfg(test)]
 use document::{APPLIED_WINDOW, MAX_EPHEMERAL_REMOTE_AUTHORS};
 use document::{
-    Existence, FallbackStart, HeldSnapshot, PendingCheck, QUARANTINE_ALERT, QUARANTINE_LIMIT,
-    StartBlob, SyncDocumentState, Unvouched, trim_held,
+    Existence, FallbackStart, GapRequest, HeldSnapshot, InitialReplay, LazyCreate, PendingCheck,
+    QUARANTINE_ALERT, QUARANTINE_LIMIT, StartBlob, SyncDocumentState, Unvouched, trim_held,
 };
-use event::SyncEvent;
+use event::{Reauth, SyncEvent};
 #[cfg(test)]
 use run::run;
 #[cfg(target_arch = "wasm32")]

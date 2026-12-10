@@ -236,9 +236,9 @@ impl SyncState {
                 // replay after open. A later reconnect replay leaves the flag
                 // cleared, so no duplicate fires.
                 if let Some(doc_state) = self.documents.get_mut(&document_id)
-                    && doc_state.awaiting_initial_hydration
+                    && doc_state.awaiting_initial_hydration == InitialReplay::Awaiting
                 {
-                    doc_state.awaiting_initial_hydration = false;
+                    doc_state.awaiting_initial_hydration = InitialReplay::Settled;
                     let role = doc_state.role;
                     // Every delta the relay kept is replayed: the snapshot the
                     // open held back can be checked now (`AUTHOR-022`). Its

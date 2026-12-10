@@ -426,7 +426,7 @@ impl SyncState {
     fn forget_session(&mut self) {
         self.user_id = None;
         self.forget_kept_profile();
-        self.setup_owed = false;
+        self.setup_owed = KeySetupDebt::Settled;
         self.documents.clear();
         self.doc_metadata.clear();
         self.log_footings.clear();
@@ -604,7 +604,7 @@ mod provider_tests {
         assert_eq!(stored.access_token().secret().expose(), "access-s3cr3t");
         assert_eq!(stored.refresh_token().secret().expose(), "refresh-s3cr3t");
         assert_eq!(state.socket_opens.get(), 0);
-        assert!(!state.setup_owed);
+        assert_eq!(state.setup_owed, KeySetupDebt::Settled);
 
         let told: Vec<LogicEvent> = rx.try_iter().collect();
         assert!(told.iter().any(|e| matches!(
@@ -708,7 +708,9 @@ mod provider_tests {
                 cause: AuthFailure::NoDevSignIn
             }]
         ));
-        state.handle_sync_event(SyncEvent::Reauthenticated { ok: false });
+        state.handle_sync_event(SyncEvent::Reauthenticated {
+            outcome: Reauth::Failed,
+        });
         assert!(state.signing_key.is_none());
         assert_eq!(state.socket_opens.get(), 0);
     }
@@ -720,7 +722,7 @@ mod provider_tests {
     fn a_provider_sign_in_without_keys_marks_the_setup_owed() {
         let (mut state, _rx) = worker();
         state.handle_sync_event(signed_in(ambre_bus::KeySetup::Absent));
-        assert!(state.setup_owed);
+        assert_eq!(state.setup_owed, KeySetupDebt::Owed);
         state.handle_sync_event(SyncEvent::ReconnectNow);
         assert_eq!(state.socket_opens.get(), 0);
     }
@@ -1566,7 +1568,7 @@ mod set_up_keys_tests {
     #[test]
     fn stored_keys_answer_the_words_then_the_session() {
         let (mut state, rx) = worker();
-        state.setup_owed = true;
+        state.setup_owed = KeySetupDebt::Owed;
         let seed = MasterSeed::generate();
         let id = ambre_bus::next_request();
         let user_id = Id::<User>::mint();
@@ -1586,7 +1588,7 @@ mod set_up_keys_tests {
             email: "ada@example.org".into(),
             address: ambre_core::AddressStanding::Held,
         });
-        assert!(!state.setup_owed);
+        assert_eq!(state.setup_owed, KeySetupDebt::Settled);
         assert_eq!(state.socket_opens.get(), 1);
         assert_eq!(state.user_id, Some(user_id));
         assert!(state.signing_key.is_some());

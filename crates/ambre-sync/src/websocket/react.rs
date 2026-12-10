@@ -23,13 +23,13 @@ impl SyncState {
                 self.flush_held_outbox();
             }
             SyncEvent::WireOutdated => {
-                if self.update_owed {
+                if self.update_owed == ClientUpdate::Owed {
                     return;
                 }
                 // Every later frame would fail the same way, and no retry
                 // cures it. Close for good, and say once that an update is
                 // owed (`SYNC-137`).
-                self.update_owed = true;
+                self.update_owed = ClientUpdate::Owed;
                 self.close_quietly("wire outdated");
                 self.send_to_logic(LogicEvent::UpdateRequired);
             }
@@ -37,8 +37,8 @@ impl SyncState {
                 self.handle_ws_disconnected(code, reason);
                 self.socket_closed(code);
             }
-            SyncEvent::Reauthenticated { ok } => {
-                if ok {
+            SyncEvent::Reauthenticated { outcome } => {
+                if outcome == Reauth::Renewed {
                     // New access token in the shared store: reopen promptly.
                     let next = self.lifecycle.renewed();
                     self.follow(next);
@@ -124,7 +124,7 @@ impl SyncState {
                 self.signing_key = Some(signing_key);
                 self.exchange_key = Some(exchange_key);
                 self.hold_tokens(tokens);
-                self.setup_owed = false;
+                self.setup_owed = KeySetupDebt::Settled;
                 self.adopt_kept(
                     kept,
                     crate::kept::KeptProfile {
@@ -157,7 +157,11 @@ impl SyncState {
                 // socket opens: the unlock or the setup opens it.
                 self.user_id = Some(user_id);
                 self.hold_tokens(tokens);
-                self.setup_owed = keys_stored == ambre_bus::KeySetup::Absent;
+                self.setup_owed = if keys_stored == ambre_bus::KeySetup::Absent {
+                    KeySetupDebt::Owed
+                } else {
+                    KeySetupDebt::Settled
+                };
                 self.reply(
                     id,
                     RestEvent::ProviderSignedIn {
@@ -448,7 +452,7 @@ impl SyncState {
                 // offline open) there is nothing to wait for, so signal now.
                 if awaiting_replay {
                     if let Some(doc_state) = self.documents.get_mut(&document_id) {
-                        doc_state.awaiting_initial_hydration = true;
+                        doc_state.awaiting_initial_hydration = InitialReplay::Awaiting;
                     }
                 } else {
                     self.send_to_logic(LogicEvent::DocumentReady { document_id, role });
@@ -712,7 +716,7 @@ impl SyncState {
                 let pending = match self.documents.get_mut(&document_id) {
                     Some(doc_state) => {
                         doc_state.existence = crate::Existence::OnRelay;
-                        doc_state.creating = false;
+                        doc_state.creating = LazyCreate::Idle;
                         std::mem::take(&mut doc_state.pending_updates)
                     }
                     None => Vec::new(),
@@ -736,7 +740,7 @@ impl SyncState {
                 failure,
             } => {
                 if let Some(doc_state) = self.documents.get_mut(&document_id) {
-                    doc_state.creating = false;
+                    doc_state.creating = LazyCreate::Idle;
                 }
                 crate::log::error!("Sync: lazy create failed for {document_id:?}: {failure}");
                 self.flush_pending_uploads(document_id, Some(&failure));

@@ -55,7 +55,7 @@ impl SyncState {
     // The wasm twin: a host build never compiles it, so cargo-mutants skips it.
     #[cfg_attr(test, mutants::skip)]
     pub(crate) fn open_websocket(&mut self) {
-        if self.update_owed || self.inbound_held {
+        if self.update_owed == ClientUpdate::Owed || self.inbound_held == InboundHold::Held {
             return;
         }
         // The socket mirrors the REST scheme (`socket_address`). A
@@ -86,7 +86,7 @@ impl SyncState {
     /// Native / host-test stub: does nothing (mock transport handles WS).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn open_websocket(&mut self) {
-        if self.update_owed || self.inbound_held {
+        if self.update_owed == ClientUpdate::Owed || self.inbound_held == InboundHold::Held {
             return;
         }
         self.socket_opens = self.socket_opens.incremented();
@@ -225,7 +225,10 @@ impl SyncState {
             lifecycle::Next::Open => {
                 // Only when still wanted and not already reopened. A timer
                 // armed before a setup refusal must not retry it.
-                if self.ws.is_none() && !self.documents.is_empty() && !self.setup_owed {
+                if self.ws.is_none()
+                    && !self.documents.is_empty()
+                    && self.setup_owed == KeySetupDebt::Settled
+                {
                     self.open_websocket();
                 }
             }
@@ -235,7 +238,7 @@ impl SyncState {
                 // The socket reopens once a session with keys is stored
                 // (`SYNC-133`). Meanwhile the client is told a setup is owed
                 // (`SYNC-134`).
-                self.setup_owed = true;
+                self.setup_owed = KeySetupDebt::Owed;
                 self.send_to_logic(LogicEvent::SetupRequired);
             }
         }
@@ -335,14 +338,14 @@ impl SyncState {
                     ambre_core::LocalFailure::NotSignedIn,
                 )),
             };
-            let ok = match renewed {
-                Ok(()) => true,
+            let outcome = match renewed {
+                Ok(()) => Reauth::Renewed,
                 Err(e) => {
                     crate::log::warning!("Sync: token refresh failed: {e}");
-                    false
+                    Reauth::Failed
                 }
             };
-            let _ = tx.send(SyncEvent::Reauthenticated { ok });
+            let _ = tx.send(SyncEvent::Reauthenticated { outcome });
         });
     }
 
@@ -368,21 +371,24 @@ impl SyncState {
     /// full (`SYNC-059`). A browser socket cannot pause, so it is closed. The
     /// relay keeps every delta, and the reopen asks for what was missed.
     pub(crate) fn hold_inbound(&mut self) {
-        if self.inbound_held {
+        if self.inbound_held == InboundHold::Held {
             return;
         }
-        self.inbound_held = true;
+        self.inbound_held = InboundHold::Held;
         self.close_quietly("inbound held");
     }
 
     /// Reopens the socket once the path back has room. The open resubscribes
     /// every document from its last sequence, then sends what was kept.
     pub(crate) fn release_inbound(&mut self) {
-        if !self.inbound_held {
+        if self.inbound_held == InboundHold::Released {
             return;
         }
-        self.inbound_held = false;
-        if self.ws.is_none() && !self.documents.is_empty() && !self.setup_owed {
+        self.inbound_held = InboundHold::Released;
+        if self.ws.is_none()
+            && !self.documents.is_empty()
+            && self.setup_owed == KeySetupDebt::Settled
+        {
             self.lifecycle.reset();
             self.open_websocket();
         }
@@ -440,7 +446,7 @@ impl SyncState {
         self.signing_key = Some(signing_key);
         self.exchange_key = Some(exchange_key);
         self.hold_tokens(tokens);
-        self.setup_owed = false;
+        self.setup_owed = KeySetupDebt::Settled;
         self.open_websocket();
         self.flush_pending_opens();
     }
@@ -452,7 +458,9 @@ impl SyncState {
 mod tests {
     use super::{REPLAY_RETRY_LIMIT, frame_fits, replay_retry_delay};
     use crate::http::{AccessToken, Credential, TokenPair};
-    use crate::{LogicEvent, LogicSink, SyncDocumentState, SyncEvent, SyncState};
+    use crate::{
+        InboundHold, InitialReplay, LogicEvent, LogicSink, SyncDocumentState, SyncEvent, SyncState,
+    };
     use ambre_bus::DocType;
     use ambre_core::id::{Document, Id, User};
     use ambre_core::{Bounded, RefusalCode, Relay, Seq};
@@ -540,7 +548,7 @@ mod tests {
     #[test]
     fn while_held_only_an_edit_is_kept_for_the_reopen() {
         let (mut state, _rx) = with_open_document();
-        state.inbound_held = true;
+        state.inbound_held = InboundHold::Held;
         let document_id = *state.documents.keys().next().expect("one document");
         state.push_frame(&WsClientMsg::Subscribe { document_id });
         assert!(state.held_outbox.borrow().is_empty());
@@ -718,7 +726,9 @@ mod tests {
         let (mut state, _rx) = with_open_document();
         state.handle_sync_event(closed(Some(Bounded::<CloseCode>::SETUP_REQUIRED)));
         state.handle_sync_event(SyncEvent::ReconnectNow);
-        state.handle_sync_event(SyncEvent::Reauthenticated { ok: true });
+        state.handle_sync_event(SyncEvent::Reauthenticated {
+            outcome: crate::Reauth::Renewed,
+        });
         assert_eq!(state.socket_opens.get(), 0);
 
         let master_seed = MasterSeed::from_array([7u8; 32]);
@@ -766,7 +776,9 @@ mod tests {
         state.handle_sync_event(SyncEvent::WireOutdated);
         state.handle_sync_event(closed(Some(Bounded::<CloseCode>::UNAUTHORIZED)));
         state.handle_sync_event(SyncEvent::ReconnectNow);
-        state.handle_sync_event(SyncEvent::Reauthenticated { ok: true });
+        state.handle_sync_event(SyncEvent::Reauthenticated {
+            outcome: crate::Reauth::Renewed,
+        });
         assert_eq!(state.socket_opens.get(), 0);
         let told: Vec<LogicEvent> = rx.try_iter().collect();
         let updates = told
@@ -812,7 +824,9 @@ mod tests {
         state.handle_command(SyncCommand::HoldInbound);
         state.handle_sync_event(closed(Bounded::<CloseCode>::new(1006)));
         state.handle_sync_event(SyncEvent::ReconnectNow);
-        state.handle_sync_event(SyncEvent::Reauthenticated { ok: true });
+        state.handle_sync_event(SyncEvent::Reauthenticated {
+            outcome: crate::Reauth::Renewed,
+        });
         assert_eq!(state.socket_opens.get(), 0, "held: nothing reopens");
         state.handle_command(SyncCommand::SendUpdate {
             document_id: id,
@@ -1186,7 +1200,7 @@ mod tests {
             .documents
             .get_mut(&id)
             .unwrap()
-            .awaiting_initial_hydration = true;
+            .awaiting_initial_hydration = InitialReplay::Awaiting;
         for _ in 0..=REPLAY_RETRY_LIMIT.get() {
             state.handle_sync_event(stopped(id));
         }
@@ -1310,7 +1324,7 @@ mod tests {
             [LogicEvent::ConnectionStatus { document_id, connected: ambre_core::LinkState::Disconnected }]
                 if *document_id == id
         ));
-        state.setup_owed = true;
+        state.setup_owed = crate::KeySetupDebt::Owed;
         state.release_inbound();
         assert_eq!(state.socket_opens.get(), 0, "a setup is owed");
 
@@ -1348,7 +1362,9 @@ mod tests {
         let now = std::rc::Rc::new(std::cell::Cell::new(0_u64));
         let clock = now.clone();
         state.clock = std::rc::Rc::new(move || Instant::<UnixMs>::new(clock.get()));
-        state.handle_sync_event(SyncEvent::Reauthenticated { ok: false });
+        state.handle_sync_event(SyncEvent::Reauthenticated {
+            outcome: crate::Reauth::Failed,
+        });
         now.set(249);
         state.handle_sync_event(SyncEvent::ReconnectNow);
         assert_eq!(state.socket_opens.get(), 0, "early: nothing reopens");
