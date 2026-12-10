@@ -266,6 +266,7 @@ impl ProseView {
         self.take_ruler();
         self.take_slash_pick();
         self.sync_page_breaks();
+        self.sync_ruler_shown();
         self.sync_zoom();
         self.publish_toolbar();
         // The input held behind a structural command goes out once the
@@ -296,6 +297,16 @@ impl ProseView {
     fn sync_page_breaks(&mut self) {
         let asked = self.annotations.page_breaks.get_untracked();
         if self.state.set_page_breaks(asked) == ambre_prose::view::zoom::ZoomChange::Moved {
+            self.dirty = true;
+        }
+    }
+
+    /// Outline the margins of each sheet while the ruler shows: view state
+    /// alone, nothing is sent (`PROSE-UI-288`).
+    fn sync_ruler_shown(&mut self) {
+        let shown = self.annotations.ruler_shown.get_untracked();
+        if self.state.ruler_shown != shown {
+            self.state.ruler_shown = shown;
             self.dirty = true;
         }
     }

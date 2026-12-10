@@ -307,9 +307,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                            label: &'static str,
                            get: fn(&SelectionValues) -> Reading<PrintLength<Pt>>,
                            field: fn(PrintLength<Pt>) -> ParagraphStyle| {
-            view! {
-                <span class="ambre-prose-mini">
-                    <span class="ambre-prose-mini-label">{label}</span>
+            // The indents read in the measure system of the document
+            // locale: inches in the United States (`PROSE-UI-293`).
+            let length = move || {
+                match values.with(|v| v.measure) {
+                ambre_client_core::MeasureSystem::Metric => view! {
                     <LengthField
                         property=prop(id)
                         value=Signal::derive(move || match values.with(get) {
@@ -318,6 +320,25 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         })
                         on_write=Callback::new(move |cm: Centimetres| paragraph(field(cm.0.in_unit::<Pt>())))
                     />
+                }
+                .into_any(),
+                ambre_client_core::MeasureSystem::UsCustomary => view! {
+                    <LengthField
+                        property=prop(id)
+                        value=Signal::derive(move || match values.with(get) {
+                            Reading::Uniform(pt) => Reading::Uniform(Inches(pt)),
+                            Reading::Mixed => Reading::Mixed,
+                        })
+                        on_write=Callback::new(move |inches: Inches| paragraph(field(inches.0)))
+                    />
+                }
+                .into_any(),
+            }
+            };
+            view! {
+                <span class="ambre-prose-mini">
+                    <span class="ambre-prose-mini-label">{label}</span>
+                    {length}
                 </span>
             }
         };
@@ -650,13 +671,35 @@ impl ambre_chrome::FieldLength for Centimetres {
     }
 }
 
+/// An indent of the panel in inches, under a locale that measures in US
+/// units (`PROSE-UI-293`). A point is a 72nd of an inch.
+#[derive(Clone, Copy, PartialEq)]
+struct Inches(PrintLength<Pt>);
+
+impl ambre_chrome::FieldLength for Inches {
+    const UNIT: &'static ambre_chrome::LengthUnit = &ambre_chrome::LengthUnit {
+        suffix: "in",
+        step: 0.1,
+        floor: Some(0.0),
+        scale: 1.0 / 72.0,
+    };
+
+    fn to_field(self) -> f64 {
+        f64::from(self.0.get())
+    }
+
+    fn of_field(value: f64) -> Self {
+        Self(PrintLength::<Pt>::narrowed(value))
+    }
+}
+
 /// The four colours of the colour row, as the mockup draws them: the ink of
 /// the page first, which writes no colour, then three
 /// (`PROSE-UI-292`).
 const SWATCHES: [(Option<Rgba>, &str, ambre_commands::TitleWords); 4] = [
     (
         None,
-        "#29241e",
+        "#000000",
         ambre_commands::words!("Automatic", "Automatique"),
     ),
     (

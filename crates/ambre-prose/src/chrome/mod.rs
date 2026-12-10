@@ -576,7 +576,10 @@ pub fn ProseFormatBar(
             <div class="ambre-prose-format-bar" data-field=field>
             <FormatBar anchor=anchor controls=controls cover=cover>
                 <span class="ambre-format-sep" aria-hidden="true"></span>
-                {bar_kind_list(signals)}
+                {bar_kind_list(signals, bar.active.as_ref().map_or_else(
+                    || crate::message::SelectionValues::default().kind,
+                    |m| m.values.kind,
+                ))}
                 {bar_comment(signals)}
                 {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
             </FormatBar>
@@ -586,22 +589,27 @@ pub fn ProseFormatBar(
 }
 
 /// The paragraph style list of the bar: body, three headings, quote
-/// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger reads
-/// `Heading` after its glyph whatever the selection holds, as the mockup
-/// draws it (`PROSE-UI-290`); the panel shows the style of
-/// the selection.
-fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
-    use crate::view::panel::{BAR_KINDS, KIND, TextValue};
+/// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger names
+/// the style of the selection after the heading glyph, and the list marks it
+/// (`PROSE-UI-290`).
+fn bar_kind_list(
+    signals: ProseSignals,
+    kind: ambre_commands::Reading<Option<crate::message::ParagraphKind>>,
+) -> impl IntoView {
+    use crate::view::panel::{BAR_KINDS, KIND, TextValue, bar_kind, bar_style_words};
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
         .collect::<Vec<_>>();
-    let selected = None;
+    let selected = bar_kind(kind)
+        .and_then(|marked| BAR_KINDS.iter().position(|(offered, _)| *offered == marked))
+        .map(Pos::<ambre_chrome::ChoiceRow>::from_usize);
     let pick = Callback::new(move |p: Pos<ambre_chrome::ChoiceRow>| {
         if let Some((kind, _)) = p.to_index().and_then(|i| BAR_KINDS.get(i)) {
             signals.pick_text_write(TextValue::Kind(*kind));
         }
     });
+    let caption = ambre_commands::shown(&bar_style_words(kind)).to_owned();
     view! {
         <ambre_chrome::Select
             label=ambre_commands::tr!("Paragraph style", "Style de paragraphe")
@@ -609,7 +617,7 @@ fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
             selected=Signal::stored(selected)
             on_pick=pick
             reach=ambre_commands::Reach::Property(KIND)
-            caption=Some((icondata::LuHeading, ambre_commands::tr!("Heading", "Titre").to_owned()))
+            caption=Some((icondata::LuHeading, caption))
         />
     }
 }

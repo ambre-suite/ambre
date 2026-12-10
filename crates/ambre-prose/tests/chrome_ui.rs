@@ -569,11 +569,23 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         ))
     );
 
-    // The list reads Heading after its glyph whatever the selection holds
+    // The list names the style of the selection after its glyph: Body
+    // before the Logic thread answers, then the style it reads
     // (`PROSE-UI-290`).
     let trigger = one(&root, ".ambre-format-bar .ambre-select .ambre-select-value")
         .expect("the list trigger");
-    assert_eq!(trigger.text_content().unwrap_or_default(), "Heading");
+    assert_eq!(trigger.text_content().unwrap_or_default(), "Body");
+    signals.toolbar.update(|bar| {
+        let mut marks = ambre_prose::message::ActiveMarks::default();
+        marks.values.kind = ambre_commands::Reading::Uniform(Some(
+            ambre_prose::message::ParagraphKind::Heading(ambre_prose::message::HeadingLevel::H2),
+        ));
+        bar.active = Some(marks);
+    });
+    leptos::task::tick().await;
+    let trigger = one(&root, ".ambre-format-bar .ambre-select .ambre-select-value")
+        .expect("the list trigger");
+    assert_eq!(trigger.text_content().unwrap_or_default(), "Heading 2");
     // The glyph is an SVG element, no HTML element, so it is queried as an
     // element alone.
     assert!(

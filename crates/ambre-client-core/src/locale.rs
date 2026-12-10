@@ -108,6 +108,23 @@ impl DocumentLocale {
             .unwrap_or(EURO)
     }
 
+    /// The system a length of this locale reads in: inches in a region CLDR
+    /// measures in US units, centimetres in any other. A tag with no region,
+    /// or no language, reads the metric system, the SI one.
+    #[must_use]
+    pub fn measure_system(&self) -> MeasureSystem {
+        let us = self
+            .0
+            .as_ref()
+            .and_then(region_subtag)
+            .is_some_and(|region| US_MEASURE_REGIONS.contains(&region.as_str()));
+        if us {
+            MeasureSystem::UsCustomary
+        } else {
+            MeasureSystem::Metric
+        }
+    }
+
     /// The forms this locale writes numbers and dates in.
     #[must_use]
     pub fn forms(&self) -> NumberForms {
@@ -685,6 +702,20 @@ const LETTER_REGIONS: [&str; 14] = [
     "bz", "ca", "cl", "co", "cr", "gt", "mx", "ni", "pa", "ph", "pr", "sv", "us", "ve",
 ];
 
+/// The regions that measure in US units, lowercased: the `US` territories of
+/// the supplemental `measurementData` of CLDR.
+const US_MEASURE_REGIONS: [&str; 3] = ["lr", "mm", "us"];
+
+/// The system a length reads in, which the region of a locale picks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum MeasureSystem {
+    /// Centimetres and millimetres, the default.
+    #[default]
+    Metric,
+    /// Inches.
+    UsCustomary,
+}
+
 /// The region subtag of `tag`, lowercased: `ca` for `fr-CA`. A script
 /// subtag of four letters is skipped, and a subtag past it is no region.
 fn region_subtag(tag: &Validated<LangTag>) -> Option<String> {
@@ -742,6 +773,23 @@ mod tests {
             assert!(!locale(tag).uses_letter_paper(), "{tag}");
         }
         assert!(!DocumentLocale::NONE.uses_letter_paper());
+    }
+
+    /// A region CLDR measures in US units reads inches, and any other tag, a
+    /// bare language or no language reads the metric system.
+    #[test]
+    fn a_us_measure_region_reads_inches_and_any_other_the_metric_system() {
+        for tag in ["en-US", "my-MM", "en-LR"] {
+            assert_eq!(
+                locale(tag).measure_system(),
+                MeasureSystem::UsCustomary,
+                "{tag}"
+            );
+        }
+        for tag in ["en", "en-GB", "fr-CA", "es-MX", "fr-FR", "zh-Hant-TW"] {
+            assert_eq!(locale(tag).measure_system(), MeasureSystem::Metric, "{tag}");
+        }
+        assert_eq!(DocumentLocale::NONE.measure_system(), MeasureSystem::Metric);
     }
 
     /// `LOCALE-011`, `LOCALE-013`: the request wins, then the document, then

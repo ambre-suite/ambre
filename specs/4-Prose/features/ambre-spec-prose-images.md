@@ -123,7 +123,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-315` | `POST` | A decoded picture MUST be held at most the cache edge on each side, its ratio kept. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_prose::picture::tests::a_source_past_the_bound_is_refused_and_a_large_one_scaled_down` | none | verified |
 | `PROSE-FEAT-330` | `POST` | A JPEG that arrives, or is chosen from a file, MUST be decoded on the converter thread, at the cache edge and upright. Its picture MUST show the placeholder until the answer. | this spec section 3; `ambre-spec-architecture.md section 2`, the converter thread | `ambre_prose::logic::pictures::tests::a_jpeg_that_arrives_waits_for_the_converter_thread_then_shows`; `::a_jpeg_from_a_file_is_written_then_decoded_off_the_logic_thread`; `ambre_convert::engine::picture::jpeg::tests::an_upright_decode_turns_the_picture_as_its_exif_states` | none | verified |
 | `PROSE-FEAT-331` | `FAIL` | A JPEG whose images module did not load, offline on a first use included, MUST fail as unavailable. Asking again MUST download it and decode it once more. | this spec section 3; `ARCH-081` | `ambre_prose::logic::pictures::tests::a_jpeg_whose_module_did_not_load_fails_and_asking_again_decodes_it` | none | verified |
-| `PROSE-FEAT-332` | `POST` | A PNG or a GIF that arrives, or is chosen from a file, MUST be decoded on the converter thread, at the cache edge: a PNG upright, a GIF its first frame. Its picture MUST show the placeholder until the answer. | this spec section 3; `ambre-spec-architecture.md section 2`, the converter thread | `ambre_prose::logic::pictures::tests::a_png_or_a_gif_that_arrives_waits_for_the_converter_thread_then_shows`; `::a_picture_from_a_file_is_written_once_its_address_comes_back`; `ambre_convert::engine::picture::raster::tests::an_upright_png_decode_turns_the_picture_as_its_exif_chunk_states`; `ambre_convert::engine::picture::raster::tests::the_frames_after_the_first_stop_at_the_budget` | none | verified |
+| `PROSE-FEAT-332` | `POST` | A PNG or a GIF that arrives, or is chosen from a file, MUST be decoded on the converter thread, at the cache edge: a PNG upright, a GIF its first frame. Its picture MUST show the placeholder until the answer. | this spec section 3; `ambre-spec-architecture.md section 2`, the converter thread; this spec section 3, the values the owner ruled | `ambre_prose::logic::pictures::tests::a_png_or_a_gif_that_arrives_waits_for_the_converter_thread_then_shows`; `::a_picture_from_a_file_is_written_once_its_address_comes_back`; `ambre_convert::engine::picture::raster::tests::an_upright_png_decode_turns_the_picture_as_its_exif_chunk_states`; `ambre_convert::engine::picture::raster::tests::the_frames_after_the_first_stop_at_the_budget` | none | verified |
 | `PROSE-FEAT-322` | `FRAME` | A decode MUST NOT write to the document. | this spec section 3; `PROSE-061` | `ambre_prose::logic::tests::a_picture_arriving_writes_nothing_to_the_document` | none | verified |
 
 ### 1.11 Hand the view a page that shows a picture
@@ -370,6 +370,13 @@ keeps the stored size (`PROSE-FEAT-317`).
 * `crates/ambre-prose/src/view/picture_handles.rs` -- the handles, the hit on them and the box a
   drag of one draws;
 * `crates/ambre-logic/src/data.rs` -- the lowering of each request and the routing of its answer.
+
+**The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
+it names cites the reason the table gives.
+
+| Row | Value | Reason |
+| :--- | :--- | :--- |
+| `PROSE-FEAT-332` | a GIF shows its first frame | a page prints still, and an animation spends frames on every page that shows it |
 
 ---
 

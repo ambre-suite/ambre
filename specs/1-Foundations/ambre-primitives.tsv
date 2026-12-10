@@ -198,6 +198,9 @@ ambre-client-core | src/locale.rs | crate::locale | ungroup() | ret | Option<Str
 ambre-client-core | src/locale.rs | crate::locale | ungroup(whole) | param | &str	local	the whole part of a typed number
 ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::uses_letter_paper() | ret | bool	generic	predicate result: whether the region of the locale prints on US Letter rather than A4
 ambre-client-core | src/locale.rs | crate::locale | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
+ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::currency_symbol() | ret | &'static str	free-text	the currency sign a reader reads beside an amount, as CLDR spells it
+ambre-client-core | src/locale.rs | crate::locale | EURO | const | &str	free-text	the euro sign a reader reads beside an amount when the locale names no region
+ambre-client-core | src/locale.rs | crate::locale | US_MEASURE_REGIONS | const | [&str;3]	foreign-api	the region subtags CLDR's measurementData names US, compared with the region of a BCP 47 tag
 ambre-docx | src/lib.rs | crate | DocxError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
@@ -2776,6 +2779,7 @@ ambre-trame | src/logic/number_format.rs | crate::logic::number_format | split_s
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | split_sections(pattern) | param | &str	generic	parser, renderer, lexer or freeze tooling over text or bytes
 ambre-trame | src/logic/packing.rs | crate::logic::packing | format_number() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/packing.rs | crate::logic::packing | format_number(value) | param | f64	math	a term inside a formula: the formula number formatted to the cell format
+ambre-trame | src/logic/packing.rs | crate::logic::packing | format_number(currency) | param | &str	free-text	the currency sign a reader reads beside an amount, as CLDR spells it
 ambre-trame | src/logic/schema.rs | crate::logic::schema | SheetContainer.0 | field | String	newtype-inner	the per-sheet root name SheetContainer types
 ambre-trame | src/logic/schema.rs | crate::logic::schema | SheetContainer::as_str() | ret | &str	newtype-inner	the per-sheet root name SheetContainer holds, which the Loro call that opens the root reads
 ambre-trame | src/logic/sheets.rs | crate::logic::sheets | TrameState::canonical_name_reference(reference) | param | &str	generic	the A1 reference text a DefineName command carries, before it is parsed; DefineName.reference is free-text
@@ -3808,6 +3812,7 @@ ambre-toile | src/message/mod.rs | crate::message | <ElementKey as ambre_core::c
 ambre-toile | src/message/mod.rs | crate::message | <ElementKey as message::ClipKey>::parse_key(word) | param | &str	newtype-inner	the parse of the clipboard key from its word, the key's own spelling, written by clip_key!
 ambre-toile | src/message/mod.rs | crate::message | StyleLayout::byte() | ret | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
 ambre-toile | src/message/mod.rs | crate::message | StyleLayout::from_byte(byte) | param | u8	newtype-inner	the layout byte of the version enum, its own wire form, which define_layout_version! writes
+ambre-toile | src/message/mod.rs | crate::message | default_face_label() | ret | &'static str	free-text	the name of the default face a reader reads in the font picker
 ambre-trame | src/formula/types.rs | crate::formula::types | CellId::binds_in() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/formula/types.rs | crate::formula::types | CellId::reads_a_virtual_axis() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/logic/schema.rs | crate::logic::schema | <FilterKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
@@ -5141,6 +5146,7 @@ ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | Narrowing::pressed() | 
 ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | PhoneTab::keeps() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/sidebar.rs | crate::ui::sidebar | PhoneTab::label() | ret | &'static str	free-text	the name of a tab a person reads and hears, which no code matches back
 ambre-chrome | src/command.rs | crate::command | digit_of_code(code) | param | &str	generic	the codec of a Key: the DOM KeyboardEvent.code name, which the caller reads and this parses into the digit it names
+ambre-chrome | src/command.rs | crate::command | bracket_of_code(code) | param | &str	foreign-api	the physical key name of a KeyboardEvent, from the fixed vocabulary of the DOM
 ambre-core | src/call.rs | crate::call | FORWARDED | const | u32	generic	the one written figure of the call row of the budgets, which the forwarded count and the slots past it are built on
 ambre-chrome | src/controls.rs | crate::controls | ChoiceView.hint | field | Option<String>	free-text	the muted hint at the end of a row of a select, as a chord, display text
 ambre-chrome | src/controls.rs | crate::controls | ChoiceView::hinted(hint) | param | impl Into<String>	free-text	the muted hint at the end of a row of a select, display text
@@ -5180,6 +5186,8 @@ ambre-client-core | src/cover.rs | crate::cover | PageBox::overlaps() | ret | bo
 ambre-app | src/call.rs | crate::call | leave_channel(space) | param | &str	foreign-api	the space id a page script passes to the wasm export as a JavaScript string; the export parses it into Id<Space> at once
 ambre-murmure | src/logic/runtime/removals.rs | crate::logic::runtime::removals | Runtime<D>::revoke_in_channel() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | String	free-text	the name of a control of the text section a person reads
+ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Inches as ambre_chrome::FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-prose | src/chrome/panel.rs | crate::chrome::panel | <Inches as ambre_chrome::FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::is_swept() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::sweep_arrival() | ret | bool	generic	state flag/predicate
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger
@@ -5308,3 +5316,7 @@ ambre-chrome | src/show.rs | crate::show | Show(when) | param | Callback<(),bool
 ambre-logic | src/settings.rs | crate::settings | HeldChanges::is_empty() | ret | bool	generic	predicate: whether no change of the view waits
 ambre-logic | src/settings.rs | crate::settings | SettingsSession::holds_every_change() | ret | bool	generic	predicate: whether every change of the view landed in the document
 ambre-logic | src/settings.rs | crate::settings | same_setting() | ret | bool	generic	predicate: whether two changes write one entry of the settings document
+ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_REGIONS | static | &str	foreign-api	the region subtags of CLDR's currencyData, two letters each, packed for size, read by currency_symbol() alone
+ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_OF | static | &[u8]	foreign-api	the CLDR currencyData index of each region's currency in CURRENCY_SYMBOLS, packed for size, read by currency_symbol() alone
+ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_SYMBOLS | static | &str	free-text	the currency signs CLDR spells for a reader, each ended by a bar, read by currency_symbol() alone
+ambre-trame | src/chrome/style.rs | crate::chrome::style | StyleState.currency | field | RwSignal<&'static str>	free-text	the currency sign a reader reads in the format list, as CLDR spells it

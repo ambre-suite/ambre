@@ -416,7 +416,7 @@ fn place_one(
         return;
     }
     // It does not fit. A block a whole page holds moves rather than splits
-    // (`PROSE-075`), and so does one that may not be cut at all. Its notes
+    // (`PROSE-149`), and so does one that may not be cut at all. Its notes
     // move with it.
     let whole = block.height + Cursor::new(Px::<Doc>::ZERO).foot_cost(block.notes.iter());
     let whole_page_holds_it = whole <= cursor.body_height;
@@ -876,7 +876,7 @@ mod tests {
     #[test]
     fn a_block_a_whole_page_holds_moves_rather_than_splits() {
         // Eight lines on a page with six left: the block moves whole
-        // (`PROSE-075`).
+        // (`PROSE-149`).
         let placement = place(&[text(1, 4), text(2, 8)], Px::<Doc>::new(BODY));
         let second = &placement.blocks[1];
         assert!(!second.is_split());

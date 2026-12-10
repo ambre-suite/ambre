@@ -800,6 +800,9 @@ pub struct SelectionValues {
     /// `None` for a block the paragraph style control does not name: a code
     /// block, a table cell's own structure.
     pub kind: ambre_commands::Reading<Option<ParagraphKind>>,
+    /// The system the panel shows a length in, which the region of the
+    /// document locale picks (`PROSE-UI-293`).
+    pub measure: ambre_client_core::MeasureSystem,
 }
 
 impl Default for SelectionValues {
@@ -816,6 +819,7 @@ impl Default for SelectionValues {
             indent_left: Uniform(PrintLength::<Pt>::ZERO),
             indent_first: Uniform(PrintLength::<Pt>::ZERO),
             kind: Uniform(Some(ParagraphKind::Body)),
+            measure: ambre_client_core::MeasureSystem::Metric,
         }
     }
 }

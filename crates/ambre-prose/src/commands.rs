@@ -1190,7 +1190,7 @@ pub fn pdf_options() -> ambre_commands::options::OptionsAsk<crate::message::Pros
 mod tests {
     use super::*;
 
-    /// `PROSE-UI-351`: the palette lists the table in its order, so the
+    /// `PROSE-UI-366`: the palette lists the table in its order, so the
     /// table opens on the rows of the mockup's palette.
     #[test]
     fn the_palette_opens_on_the_rows_of_the_mockup() {

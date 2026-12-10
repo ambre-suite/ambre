@@ -498,6 +498,50 @@ pub fn kind_chip(
     }
 }
 
+/// The kind of [`BAR_KINDS`] a reading of the selection marks in the list
+/// of the format bar, if the list offers it (`PROSE-UI-290`).
+#[must_use]
+pub fn bar_kind(
+    kind: ambre_commands::Reading<Option<crate::message::ParagraphKind>>,
+) -> Option<crate::message::ParagraphKind> {
+    match kind {
+        ambre_commands::Reading::Uniform(Some(kind)) => BAR_KINDS
+            .iter()
+            .find(|(offered, _)| *offered == kind)
+            .map(|(offered, _)| *offered),
+        _ => None,
+    }
+}
+
+/// The words the trigger of the bar list reads: the style of the selection
+/// (`PROSE-UI-290`). A style the list does not offer still names itself:
+/// a deeper heading, a list. A selection over several styles reads
+/// `Mixed`, as a control of the panel does (`PROSE-UI-096`).
+#[must_use]
+pub fn bar_style_words(
+    kind: ambre_commands::Reading<Option<crate::message::ParagraphKind>>,
+) -> ambre_commands::TitleWords {
+    use crate::message::{HeadingLevel, ParagraphKind};
+    let words = |en, fr| ambre_commands::TitleWords { en, fr };
+    match kind {
+        ambre_commands::Reading::Mixed => words("Mixed", "Mixte"),
+        ambre_commands::Reading::Uniform(None) => words("Paragraph style", "Style de paragraphe"),
+        ambre_commands::Reading::Uniform(Some(kind)) => {
+            if let Some((_, label)) = BAR_KINDS.iter().find(|(offered, _)| *offered == kind) {
+                return *label;
+            }
+            match kind {
+                ParagraphKind::Heading(HeadingLevel::H4) => words("Heading 4", "Titre 4"),
+                ParagraphKind::Heading(HeadingLevel::H5) => words("Heading 5", "Titre 5"),
+                ParagraphKind::Heading(HeadingLevel::H6) => words("Heading 6", "Titre 6"),
+                ParagraphKind::List(_) => words("List", "Liste"),
+                // The list offers every other kind, and named it above.
+                _ => words("Paragraph style", "Style de paragraphe"),
+            }
+        }
+    }
+}
+
 /// The list markers the paragraph section offers.
 pub const LISTS: [(crate::events::ListStyle, ambre_commands::TitleWords); 3] = [
     (
@@ -784,6 +828,42 @@ mod tests {
     fn the_paragraph_style_list_offers_five_styles() {
         let labels: Vec<&str> = KINDS.iter().map(|(_, words)| words.en).collect();
         assert_eq!(labels, ["Body", "Heading 1", "Heading 2", "Quote", "List"]);
+    }
+
+    /// `PROSE-UI-290`: the trigger of the bar list names the style of the
+    /// selection, and the list marks it when it offers it. A style the list
+    /// leaves out still names itself, and several styles read Mixed.
+    #[test]
+    fn the_bar_list_names_the_style_of_the_selection() {
+        use crate::events::ListStyle;
+        use crate::message::{HeadingLevel, ParagraphKind};
+        use ambre_commands::Reading::{Mixed, Uniform};
+        let named = |kind| bar_style_words(kind).en;
+        assert_eq!(named(Uniform(Some(ParagraphKind::Body))), "Body");
+        assert_eq!(
+            named(Uniform(Some(ParagraphKind::Heading(HeadingLevel::H2)))),
+            "Heading 2"
+        );
+        assert_eq!(named(Uniform(Some(ParagraphKind::Quote))), "Quote");
+        assert_eq!(
+            named(Uniform(Some(ParagraphKind::Heading(HeadingLevel::H5)))),
+            "Heading 5"
+        );
+        assert_eq!(
+            named(Uniform(Some(ParagraphKind::List(ListStyle::Bullet)))),
+            "List"
+        );
+        assert_eq!(named(Mixed), "Mixed");
+        assert_eq!(bar_style_words(Mixed).fr, "Mixte");
+        assert_eq!(
+            bar_kind(Uniform(Some(ParagraphKind::Heading(HeadingLevel::H1)))),
+            Some(ParagraphKind::Heading(HeadingLevel::H1))
+        );
+        assert_eq!(
+            bar_kind(Uniform(Some(ParagraphKind::List(ListStyle::Bullet)))),
+            None
+        );
+        assert_eq!(bar_kind(Mixed), None);
     }
 
     #[test]
