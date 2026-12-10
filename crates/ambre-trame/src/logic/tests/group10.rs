@@ -250,8 +250,7 @@ fn a_pasted_style_short_of_a_line_says_so() {
     assert!(says_ids_exhausted(&out), "the refused style says so");
 }
 
-/// A blank cell of the copied range leaves the cell it lands on as it was
-/// (`TRAME-UI-062`).
+/// A blank cell of the copied range leaves the cell it lands on as it was.
 #[test]
 fn a_blank_source_cell_leaves_its_destination() {
     let mut state = TrameState::new();

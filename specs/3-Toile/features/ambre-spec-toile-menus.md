@@ -80,7 +80,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-152` | `FAIL` | An id the resolver does not know MUST be refused, and MUST NOT pass as a view-only intent. | this spec section 5 | `ambre_toile::ui::menu::tests::an_unknown_id_is_refused_not_ui_only` -- an unknown id resolves to `None`, never the empty list a view-only intent returns | none | verified |
 | `TOILE-UI-153` | `FAIL` | With no enclosing frame, the two frame entries MUST tell the user why nothing happened. | this spec section 5 | `ambre_toile::ui::view::view_tests::add_to_frame_with_no_frame_around_says_so_and_sends_nothing` -- one notice and no command, and a frame around the sticky gets the add with no notice; `ambre_toile::ui::view::view_tests::remove_from_frame_outside_any_frame_says_so_and_sends_nothing` -- the same for an unframed selection | none | verified |
 | `TOILE-UI-415` | `POST` | Choosing Group in the context menu MUST report the group command id. | this spec section 2 | `ambre_toile::tests::chrome_ui::context_menu_multi_selection_offers_group` -- wasm tier: the mounted menu over two elements shows Group, and a click on it reports `menu::GROUP` | none | verified |
-| `TOILE-UI-441` | `FAIL` | Given one element selected, Group MUST show disabled in the context menu, and its entry and its chord MUST send nothing. | this spec section 2; `TOILE-055`; `CHROME-216` | `ambre_toile::ui::menu::tests::a_lone_shape_menu_lists_the_rows_of_the_mockup` -- the row list holds Group, and its entry resolves to no command; `ambre_toile::tests::chrome_ui::context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup` -- wasm tier, the Group row reads `aria-disabled`; `ambre_toile::tests::chrome_ui::context_menu_copy_row_fires_copy_command` -- wasm tier, a press on that Group row fires nothing | none | verified |
+| `TOILE-UI-441` | `FAIL` | Given one element selected, the context menu MUST NOT list Group, and its chord MUST send nothing. | this spec section 2; `TOILE-055`; `CHROME-216`; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 
 ### 1.4 Choose a command of the Ambre menu or of the status bar
 
@@ -107,11 +107,11 @@ status values are normative in `ambre-spec-template.md`.
   by the feature that owns the command.
 * **Boundary.** none: a menu is view state on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. What an entry commits leaves as a command.
-* **Verification.** 61 `verified`. What holds is the entry set, the omission of what does not apply
-  and the home of each other command. A scope reads the whole selection (`TOILE-UI-134`). The host
-  view drives the right-click and each zoom entry, and presses a shown chord on a twin board. An
-  unknown id is refused, and an entry that changes nothing says why, while the browser tier holds a
-  palette command against the next click.
+* **Verification.** 60 `verified`, 1 `unimplemented`. What holds is the entry set, the omission of
+  what does not apply and the home of each other command. A scope reads the whole selection
+  (`TOILE-UI-134`). The host view drives the right-click and each zoom entry, and presses a shown
+  chord on a twin board. An unknown id is refused, and an entry that changes nothing says why, while
+  the browser tier holds a palette command against the next click.
 
 ---
 

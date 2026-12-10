@@ -921,7 +921,7 @@ fn formatted_a1(value: &str, format: CellFormat) -> TrameState {
 }
 
 /// A number stays a number whatever its format prints, for the grid and for
-/// the toolbar alike (`TRAME-UI-093`, `TRAME-UI-094`, `TRAME-186`). A text
+/// the toolbar alike (`TRAME-UI-094`, `TRAME-186`). A text
 /// stays a text.
 #[test]
 fn a_formatted_number_aligns_as_a_number_everywhere() {

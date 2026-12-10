@@ -38,7 +38,7 @@ nothing, that it wraps and that an empty query clears. This table owns what a To
 | `TOILE-143` | `POST` | A query MUST match without regard to case unless the user asks otherwise. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default` -- its hit vector names an element whose body differs from the query in case alone | none | verified |
 | `TOILE-144` | `POST` | With the case option set, a body MUST match only where the case agrees. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_honors_match_case_and_whole_word` -- it names the two hits, so the folded body cannot stand in for one | none | verified |
 | `TOILE-145` | `POST` | With the whole-word option set, a match MUST be bounded by a non-alphanumeric character on each side. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_honors_match_case_and_whole_word` -- its second half names the one surviving element rather than counting, so the body the query only prefixes is dropped | none | verified |
-| `TOILE-UI-118` | `FRAME` | A search MUST NOT change the selection: a match is outlined, never selected. | this spec section 4 | `ambre_toile::ui::view::view_tests::a_find_step_recentres_without_a_zoom_or_a_selection` -- the selection reads the same after the answer and the recentre | none | verified |
+| `TOILE-UI-118` | `FRAME` | A step through the matches MUST NOT change the selection: a match is outlined until `Enter` or a click on it selects it. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 
 ### 1.3 Step to the next match
 
@@ -55,10 +55,11 @@ Where the step lands is `ambre-spec-find.md`. What the camera does about it is T
   fifty thousand elements.
 * **Boundary.** none: the query never leaves the client and the results never enter the document. The
   panel is chrome on the UI thread, where `UI-THREAD-004` bans a network, crypto or persistence path.
-* **Verification.** 16 `verified`. The shared rules are `ambre-spec-find.md`; what is counted here
-  is what a Toile match is. Tests hold the walk over bodies, labels and titles, the order fallback, and the
-  case option by name. A view test steps to a far match and reads the centre, the zoom and the
-  selection back. A render test reads the current outline's colour and width.
+* **Verification.** 15 `verified`, 1 `unimplemented`. The shared rules are `ambre-spec-find.md`;
+  what is counted here is what a Toile match is. Tests hold the walk over bodies, labels and titles,
+  the order fallback, and the case option by name. A view test steps to a far match and reads the
+  centre, the zoom and the selection back. A render test reads the current outline's colour and
+  width.
 
 ---
 

@@ -415,19 +415,20 @@ mod tests {
     }
 
     /// `TOILE-UI-397`: an element that names no family shows the picker's
-    /// "Default" entry, and so does one the picker reset to it.
+    /// default entry, the face that draws it marked as the default. So does
+    /// an element the picker reset to it.
     #[test]
     fn an_element_with_no_family_shows_the_default_entry() {
         let dv = viewport(vec![elem("a", ElementStyle::default())]);
         let model = style_scope_for(&[eid("a")], &els(&dv)).expect("model");
-        assert_eq!(model.base.font.picker_label(), Some("Default"));
+        assert_eq!(model.base.font.picker_label(), Some("Noto Sans (default)"));
         let mut reset = ElementStyle::default();
         crate::ui::floatbar::StyleEdit::Font(None).apply_to(&mut reset);
-        assert_eq!(reset.font.picker_label(), Some("Default"));
+        assert_eq!(reset.font.picker_label(), Some("Noto Sans (default)"));
     }
 
     /// `TOILE-UI-397`: an element the picker set to Sans names a family, so
-    /// it shows "Sans" and never the "Default" entry.
+    /// it shows "Sans" and never the default entry.
     #[test]
     fn an_element_set_to_sans_shows_sans() {
         let mut sans = ElementStyle::default();

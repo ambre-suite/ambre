@@ -305,7 +305,7 @@ mod tests {
         );
     }
 
-    /// `TOILE-IO-199`: the row `PNG image (.png)...` offers
+    /// The rule the owner replaced. The row `PNG image (.png)...` offers
     /// the whole board first, then the frame selected alone. The board
     /// sends the board export, and the frame takes the path it is given.
     #[test]

@@ -66,6 +66,9 @@ pub const COL_WIDTH: Px<Doc> = Px::<Doc>::new(92.0);
 /// The line the default body font takes, before the zoom: Noto Sans sets its
 /// ascent and descent on 2789 units of a 2048-unit em (`TRAME-UI-197`).
 pub const BODY_LINE: Px<Doc> = Px::<Doc>::new(render::BODY_SIZE.get() * 2789.0 / 2048.0);
+/// The advance of one digit of the header face before the zoom: every digit
+/// of Noto Sans takes 1171 units of a 2048-unit em (`TRAME-UI-198`).
+pub const HEADER_DIGIT: Px<Doc> = Px::<Doc>::new(render::HEADER_SIZE.get() * 1171.0 / 2048.0);
 /// The padding above and below the line of a row never resized. 3 px keeps
 /// the 26 px row of the mockup at the 11 point default (`TRAME-UI-197`).
 pub const CELL_PAD_Y: Px<Doc> = Px::<Doc>::new(3.0);

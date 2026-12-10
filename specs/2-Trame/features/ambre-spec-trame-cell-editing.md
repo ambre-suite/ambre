@@ -30,11 +30,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
-| `TRAME-UI-200` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included, as the shared chrome mockup draws it. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
-| `TRAME-UI-201` | `OBS` | The name box of the formula bar MUST take 78 CSS pixels. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the box of the name box | none | verified |
-| `TRAME-UI-202` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome never names (`CHROME-201`). | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
-| `TRAME-UI-203` | `OBS` | The name box and the content of the formula bar MUST take the platform's monospace face at 13 pixels. The mockup sets 12.5 pixels of JetBrains Mono, but the chrome loads no web face and its type scale holds no half step. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the computed face and size of both | none | verified |
-| `TRAME-UI-208` | `OBS` | On a phone, the formula bar MUST NOT show: the cell edits in place, as the phone mockup draws it. | this spec section 4; `ambre-spec-adaptive-layout.md` | `ambre_trame::tests::chrome_ui::a_phone_shows_no_formula_bar` -- wasm tier under the shell and token sheets, a frame of 400 px lays out no bar and a frame of 1280 px shows it | none | verified |
+| `TRAME-UI-200` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
+| `TRAME-UI-201` | `OBS` | The name box of the formula bar MUST take 78 CSS pixels. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the box of the name box | none | verified |
+| `TRAME-UI-202` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome never names (`CHROME-201`). | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
+| `TRAME-UI-203` | `OBS` | The name box and the content of the formula bar MUST take the platform's monospace face at 13 pixels. The mockup sets 12.5 pixels of JetBrains Mono, but the chrome loads no web face and its type scale holds no half step. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the computed face and size of both | none | verified |
+| `TRAME-UI-208` | `OBS` | On a phone, the formula bar MUST show while a cell is edited. | this spec section 4; `ambre-spec-adaptive-layout.md`; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 
 ### 1.2 Open an edit session and type
 
@@ -75,7 +75,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-053` | `POST` | One value typed into a multi-cell selection MUST be one undo item, not one per cell. | this spec section 4 | `ambre_trame::logic::tests::group2::batch_write_is_one_undo_item` | none | verified |
-| `TRAME-UI-166` | `POST` | A filled formula MUST reach every selected cell as typed, with no reference shifted. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_filled_formula_reaches_each_selected_cell_as_typed` | none | verified |
+| `TRAME-UI-166` | `POST` | A filled formula MUST reach each selected cell with each relative reference shifted by the offset of that cell from the active cell. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-UI-167` | `POST` | A fill MUST keep the selection and the active cell where they were. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_filled_formula_reaches_each_selected_cell_as_typed` | none | verified |
 | `TRAME-UI-168` | `FRAME` | A fill MUST NOT reach a cell outside the selection. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_filled_formula_reaches_each_selected_cell_as_typed` -- the batch names the four selected cells and no other | none | verified |
 
@@ -117,7 +117,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 36 `verified`, 12 `unimplemented`. What holds is the commit path into the
+* **Verification.** 34 `verified`, 14 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. The session holds
   too: a native test drives `TrameView` key by key, through the commit, the cancel and the fill. The
   formula bar sync runs on plain state, which the browser copies its signals into and out of, so the
@@ -304,6 +304,16 @@ no formula bar, and the cell edits in place (`TRAME-UI-208`).
 | `Tab` in the bar | commits and moves right |
 | `Escape` in the bar | cancels, and the bar reverts to the cell's stored value |
 | while a session is open | the bar and the in-cell editor show one buffer (`TRAME-UI-055`) |
+
+**The look of the bar.** The bar takes 32 px, so one 13 px line keeps the padding of a chrome
+control (`TRAME-UI-200`). The name box takes 78 px. A 13 px monospace character advances about
+8 px, so the box holds a range such as `AB12:AC99` and its padding (`TRAME-UI-201`).
+
+Excel and
+Google Sheets both mark the input of a formula with `fx`, so the italic mark names the field
+(`TRAME-UI-202`). A monospace face sets each character on one advance, so the references of a long
+formula line up from one edit to the next. 13 px is the size of the chrome's type scale nearest the
+mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 
 **Rendering.**
 

@@ -1353,8 +1353,17 @@ mod tests {
             report
                 .count(ToileConstruct::Element, Outcome::Carried)
                 .get(),
-            12
+            14,
+            "the twelve nodes and the frames of the two pages"
         );
+        for page in ["Page 1", "Page 2"] {
+            assert!(
+                st.frame_ids()
+                    .iter()
+                    .any(|f| st.frame_name(f).as_deref() == Some(page)),
+                "a frame titled {page}"
+            );
+        }
         let frames: Vec<_> = st
             .frame_ids()
             .into_iter()
@@ -1393,7 +1402,10 @@ mod tests {
             .map(|em| super::super::codec::rotation_of(&em).get())
             .filter(|r| (r - std::f64::consts::FRAC_PI_4).abs() < 1e-9)
             .count();
-        assert_eq!(turned, 2, "the shape and its label turn by 45 degrees");
+        assert_eq!(
+            turned, 1,
+            "the shape turns by 45 degrees, its label with it"
+        );
         assert_eq!(st.connector_ids().len(), 1);
     }
 

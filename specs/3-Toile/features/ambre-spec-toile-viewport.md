@@ -21,18 +21,18 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-002` | `INV` | A screen point and a world point MUST map to each other exactly, in both directions. | this spec section 2 | `ambre_toile::ui::viewport::tests::round_trip_is_identity` -- it walks three points out and back; `ambre_toile::ui::viewport::tests::center_maps_to_screen_center` -- it pins the one point the mapping is built around | none | verified |
-| `TOILE-UI-003` | `INV` | The zoom MUST stay inside 0.1x..10x, whatever the input asks for. | this spec section 2 | `ambre_toile::ui::viewport::tests::zoom_clamps_to_range` -- it drives a hundred doublings and two hundred halvings into both stops; `ambre_toile::ui::viewport::tests::fit_bounds_clamps_tiny_rect_to_max_zoom` -- it holds the stop a fit would blow past | none | verified |
+| `TOILE-UI-003` | `INV` | The zoom MUST stay inside 0.1x..10x, whatever the input asks for. | this spec section 2, the zoom range | `ambre_toile::ui::viewport::tests::zoom_clamps_to_range` -- it drives a hundred doublings and two hundred halvings into both stops; `ambre_toile::ui::viewport::tests::fit_bounds_clamps_tiny_rect_to_max_zoom` -- it holds the stop a fit would blow past | none | verified |
 | `TOILE-UI-278` | `INV` | The camera MUST reach no collaborator: what a user looks at MUST NOT enter the document. | this spec section 1; `ambre-spec-zero-knowledge.md section 2` | structural -- the Logic handler for a camera assigns one field and returns a display-only outcome, so a camera produces no delta to broadcast and no write to persist | none | verified |
 | `TOILE-UI-010` | `OBS` | The grid spacing MUST stay legible across the whole zoom range. | this spec section 3 | `ambre_toile::ui::grid::tests::spacing_never_illegible_across_zoom_sweep` -- it sweeps the zoom over three decades and reads the floor at each | none | verified |
 | `TOILE-UI-279` | `OBS` | The grid step MUST stay a multiple of the board unit, never finer than it. | this spec section 3; section 5 | `ambre_toile::ui::grid::tests::step_is_power_of_two_multiple_of_base` -- it reads both at seven zooms; `ambre_toile::ui::grid::tests::a_board_paints_its_grid_on_its_own_unit` -- the painted dots on units of 20, 32 and 50, and an unusable unit falling back; `ambre_toile::ui::grid::tests::a_grid_unit_is_finite_and_positive` -- a zero, negative or non-finite unit is refused, and the step search ends on the smallest positive one; `ambre_toile::logic::state::derive::tests::a_frame_carries_the_boards_grid_unit` -- the register reaches the frame | none | verified |
 | `TOILE-UI-280` | `OBS` | A grid dot MUST keep its screen size at every zoom. | this spec section 3; `features/ambre-spec-toile-board-rendering.md section 3` | `ambre_toile::ui::grid::tests::a_grid_dot_keeps_its_size_at_every_zoom` -- five zooms, and no transform pushed | none | verified |
-| `TOILE-UI-424` | `OBS` | The default grid MUST be one discreet dot at each crossing of the grid step, drawn on the warm ground of the board. | this spec section 3; `features/ambre-spec-toile-board-rendering.md section 3` | `ambre_toile::ui::grid::tests::the_default_grid_is_dots_at_the_crossings_on_the_ground` -- one dot per crossing a step apart, no line, a dot colour apart from the ground, and the ground the chrome's sunken surface in both themes | none | verified |
+| `TOILE-UI-424` | `OBS` | The default grid MUST be one discreet dot at each crossing of the grid step, drawn on the warm ground of the board. | this spec section 3, the default look; `features/ambre-spec-toile-board-rendering.md section 3` | `ambre_toile::ui::grid::tests::the_default_grid_is_dots_at_the_crossings_on_the_ground` -- one dot per crossing a step apart, no line, a dot colour apart from the ground, and the ground the chrome's sunken surface in both themes | none | verified |
 | `TOILE-UI-440` | `OBS` | A new board MUST take a grid unit of 20 px, and a board this client did not create MUST keep the unit it holds. | this spec section 2, the grid unit of a new board; `TOILE-UI-279`; `PROSE-UI-306` | `ambre_toile::logic::state::derive::tests::a_new_board_takes_the_grid_unit_of_the_mockup` -- the scaffold's unit, then the seed's, which no undo retracts; `ambre_logic::dispatch::tests::a_created_board_takes_the_grid_unit_and_an_opened_one_does_not` -- the launcher's create path alone seeds | none | verified |
 | `TOILE-UI-281` | `INV` | The rectangle the UI hands over for culling MUST carry a zoom the Logic thread can divide by. | this spec section 2 | `ambre_toile::message::tests::any_zoom_culls_a_finite_rect` | none | verified |
-| `TOILE-UI-025` | `INV` | While the board snaps and the user shows the grid, a drag MUST commit the corner of the moved box on a crossing of the drawn grid. | this spec section 3; section 2 | `ambre_toile::ui::tool::tests::a_drag_on_a_snapping_board_lands_the_box_on_the_grid` -- the preview and the commit land the corner on the step of 40 the grid draws at 1x; `ambre_toile::ui::grid::tests::the_snap_step_is_the_drawn_step` -- the snap step is the drawn step at five zooms, and none on a free board or a hidden grid | none | verified |
+| `TOILE-UI-025` | `INV` | While the board snaps and the user shows the grid, a drag MUST commit the nearest edge or the centre of the moved box on a line of the drawn grid. | this spec section 3; section 2; `research/ambre-toile-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-030` | `INV` | The minimap MUST NOT write to the document: dragging its rectangle moves the camera alone. | this spec section 5 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TOILE-UI-421` | `INV` | Snapping MUST move a world point to the nearest multiple of the grid step on each axis. | this spec section 3; `TOILE-UI-025` | `ambre_toile::ui::grid::tests::snap_quantizes_to_step` -- on a step of 20, (23, -31) lands on (20, -40) and (31, 9) on (40, 0) | none | verified |
-| `TOILE-UI-425` | `INV` | While the board snaps, a resize MUST commit each edge of the box on the drawn grid, at least one step wide and high. | this spec section 3; `TOILE-UI-025` | `ambre_toile::ui::tool::tests::a_resize_on_a_snapping_board_lands_its_edges_on_the_grid` -- the four edges on the step, the preview equal to the commit, and a hidden grid landing free; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- an edge that collapses keeps one step | none | verified |
+| `TOILE-UI-425` | `INV` | While the board snaps, a resize MUST commit each edge of the box on the drawn grid, at least one step wide and high. | this spec section 3; `TOILE-UI-025`; `research/ambre-toile-open-choices-study.md` section 2 | `ambre_toile::ui::tool::tests::a_resize_on_a_snapping_board_lands_its_edges_on_the_grid` -- the four edges on the step, the preview equal to the commit, and a hidden grid landing free; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- an edge that collapses keeps one step | none | verified |
 | `TOILE-UI-427` | `INV` | The snap and the background MUST each be one register of the board: a write is one undo item, and two peers converge on one value. | this spec section 2; `ambre-spec-toile-schema.md section 3`; `research/ambre-toile-choices-study.md` section 4 | `ambre_toile::logic::state::groups::tests::the_board_snap_is_one_undoable_register_that_converges` -- a write of the value held makes no delta, one undo takes a write back, and concurrent writes converge; `ambre_toile::logic::state::groups::tests::the_board_ground_is_one_undoable_register_that_converges` -- the same for the background | none | verified |
 | `TOILE-UI-429` | `OBS` | The board section of the panel MUST show the snap and the background of the board, and a press MUST write the value it shows. | this spec section 3; `CHROME-163` | `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_snap_show_their_state_and_act` -- wasm tier, the snap toggle and the seven grounds read the board and each press writes one edit | none | verified |
 | `TOILE-UI-430` | `OBS` | A board MUST lie on the ground its register holds: the theme's by default, or a tint drawn alike in both themes, under dots a shade off it. | this spec section 3; section 2 | `ambre_toile::ui::grid::tests::a_tint_draws_alike_in_both_themes_with_dots_off_it` -- the theme's ground in both themes, each tint alike in both, darker dots on a light tint and lighter on a dark one; `ambre_toile::ui::render::tests::a_hidden_grid_paints_the_ground_and_no_dot` -- a tinted board paints its tint first; `ambre_toile::logic::state::groups::tests::the_board_ground_is_one_undoable_register_that_converges` -- the scaffold's grey and a clear colour read as the theme's ground | none | verified |
@@ -97,7 +97,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-431` | `POST` | A board MUST open at 75 %, its origin 60 by 50 CSS pixels from the top-left corner of the canvas, or -40 by 40 on a canvas under 600 pixels wide. | this spec section 2; `ambre-spec-shell.md section 2`, the Toile panel | `ambre_toile::ui::viewport::tests::a_board_opens_at_75_percent_with_its_origin_near_the_corner` -- the zoom and the screen point of the origin on a wide and a narrow canvas | none | verified |
+| `TOILE-UI-431` | `POST` | A board MUST open fitted to the bounds of its content. A board with no content MUST open at 75 %, its origin 60 by 50 CSS pixels from the top-left corner of the canvas, or -40 by 40 on a canvas under 600 pixels wide. | this spec section 2, the opening camera; `ambre-spec-shell.md section 2`, the Toile panel | `ambre_toile::ui::view::view_tests::a_board_opens_fitted_to_its_content_and_an_empty_one_at_75_percent` -- the whole-board request on open, the fitted content, and an empty answer that keeps 75 %; `ambre_toile::ui::viewport::tests::a_board_opens_at_75_percent_with_its_origin_near_the_corner` -- the zoom and the screen point of the origin on a wide and a narrow canvas | none | verified |
 | `TOILE-UI-432` | `FRAME` | The opening camera MUST NOT change the canvas it opens on. | this spec section 2 | `ambre_toile::ui::viewport::tests::a_board_opens_at_75_percent_with_its_origin_near_the_corner` -- the size reads the same on both canvases | none | verified |
 
 ### 1.9 Nudge on the grid, and hide it or its snap
@@ -114,7 +114,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the camera is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What crosses to the Logic thread is a rectangle to cull
   against, never document data (`TOILE-UI-001`).
-* **Verification.** 46 `verified`, 1 `unimplemented`. The pure functions of the camera hold the
+* **Verification.** 45 `verified`, 2 `unimplemented`. The pure functions of the camera hold the
   geometry. View tests drive the wheel in each mode, the finger, the edge pan and the resize, then
   read the cull request each handler queues. The grid is painted into a recording surface on the
   board's own unit.
@@ -160,11 +160,19 @@ pub struct ViewportTransform {
 inverse always exists, because the zoom is clamped away from zero (`TOILE-UI-003`) and the canvas
 never reports an empty extent (`TOILE-UI-298`).
 
-**The opening camera.** A board opens at 75 %, with its origin near the top-left corner of the canvas,
-as `research/mockups/shared-chrome.html` draws it (`TOILE-UI-431`). A place in the position section
-then reads from that corner, so a shape the mockup puts at 240, 120 reads 240, 120. A canvas under
-600 pixels wide takes the inset of the phone of the mockup. A resize then keeps the camera
-(`TOILE-UI-297`), so a board opened on a desktop keeps its place on a narrower window.
+**The opening camera.** A board fits its content as it opens, so a returning user sees their work.
+The view asks the Logic thread for the bounds of the whole board, as Zoom to fit does, and fits the
+answer (`TOILE-UI-431`). An empty board answers no bounds and keeps the first camera: 75 %, with
+its origin near the top-left corner of the canvas. The owner ruled the fit and the 75 % on
+2026-12-10.
+
+A place in the position section then reads from that corner. A canvas under 600 pixels wide takes
+the inset of a phone. A resize then keeps the camera (`TOILE-UI-297`), so a board opened on a
+desktop keeps its place on a narrower window.
+
+**The zoom range** spans 10 % to 1000 %. It holds every stop of the shared preset ladder
+(`ZOOM-012`), and at 10 % the adaptive grid still draws legible dots (`TOILE-UI-003`). The owner
+kept the range on 2026-12-10.
 
 **Two types for one rectangle:** `ViewportTransform` is the render thread's camera; `Viewport` (`ambre-bus`)
 is the Logic thread's culling input. They carry the same three fields and are deliberately distinct. The
@@ -256,7 +264,8 @@ Prose document takes its defaults the same way.
 **The default look.** The board lies on the sunken surface of the chrome. The grid is one dot of a
 pixel and a half at each crossing, a shade off the ground (`TOILE-UI-424`). Between two crossings
 the ground shows, so the grid reads as a texture, not a ruling. The grid is dots alone: no board
-stores lines, and a user who wants none hides the grid.
+stores lines, and a user who wants none hides the grid. The owner ruled the size and the tone
+of the dot on 2026-12-10.
 
 **The background.** The board section of the panel offers the ground of the theme, then six light
 tints. A tint is document state, so every peer sees it, and it draws alike in both themes. Its dots

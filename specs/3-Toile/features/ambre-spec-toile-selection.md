@@ -33,8 +33,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-349` | `INV` | A picked connector MUST be selectable, so an arrow can be deleted, re-aimed, restyled and reordered like anything else on the board. | this spec section 2; `features/ambre-spec-toile-connectors.md section 4` | `ambre_toile::ui::arrow::tests::an_arrow_answers_delete_and_the_z_order`; `ambre_toile::ui::arrow::tests::a_release_over_a_shape_re_aims_that_end` -- together, what a selected arrow answers; structural -- the selection is its own field beside the element selection, exclusive with it (`TOILE-UI-354`), and an arrow has no box, so it joins no marquee, group or transform | none | verified |
 | `TOILE-UI-386` | `INV` | A selected arrow MUST stay selected wherever the camera moves, and leave the selection only when the board loses it. | this spec section 2 | `ambre_toile::ui::view::view_tests::a_selected_arrow_outlives_the_frame_and_leaves_with_the_board` | none | verified |
 | `TOILE-UI-034` | `OBS` | The selection box and its handles MUST follow a single element's rotation. | this spec section 3 | `ambre_toile::ui::render::tests::overlay_rotates_box_and_handles_for_a_rotated_element`; `ambre_toile::ui::tool::tests::hover_handle_follows_the_element_rotation` | none | verified |
-| `TOILE-UI-229` | `OBS` | A single selection MUST wear an accent outline that follows the shape, its rounded corners included, and four hollow corner squares, a group excepted (`TOILE-UI-391`). | this spec section 3 | `ambre_toile::ui::render::tests::overlay_draws_box_and_handles_for_single_selection` -- one outline outside the shape and four hollow squares; `ambre_toile::ui::render::tests::the_outline_follows_the_rounded_corners_of_the_shape` -- one arc per rounded corner | none | verified |
-| `TOILE-UI-442` | `OBS` | A single shape MUST wear no rotate handle: the angle field of the context panel turns it. | this spec section 3; `TOILE-UI-229` | `ambre_toile::ui::render::tests::overlay_draws_box_and_handles_for_single_selection` -- no stem and no knob; `ambre_toile::ui::tool::tests::gesture_cursor_reflects_the_in_flight_drag` -- a press where a knob would sit starts no rotation | none | verified |
+| `TOILE-UI-229` | `OBS` | A single selection MUST wear an accent outline that follows the shape, its rounded corners included, and four hollow corner squares, a group excepted (`TOILE-UI-391`). | this spec section 3, what a selection looks like | `ambre_toile::ui::render::tests::overlay_draws_box_and_handles_for_single_selection` -- one outline outside the shape and four hollow squares; `ambre_toile::ui::render::tests::the_outline_follows_the_rounded_corners_of_the_shape` -- one arc per rounded corner | none | verified |
+| `TOILE-UI-442` | `OBS` | A single shape MUST wear a rotate handle, and a drag of it under `Shift` MUST snap the angle to 15 degrees. | this spec section 3; `TOILE-UI-229`; `research/ambre-toile-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-230` | `OBS` | A multi-selection MUST wear an upright union box and no resize handle, having no shared angle to resize along. | this spec section 3; section 4 | `ambre_toile::ui::render::tests::a_multi_selection_wears_an_upright_union_box_and_no_resize_handle` -- two elements, one turned: one upright box over both, and no stem, no knob and no corner handle | none | verified |
 | `TOILE-UI-391` | `OBS` | A selected group MUST wear no corner square: its box is derived and cannot be stretched. It MUST keep its rotate handle, since the context panel offers no angle for a group. | this spec section 3; `TOILE-155` | `ambre_toile::ui::render::tests::overlay_draws_no_corner_square_for_a_selected_group` -- the group's box and its rotate knob paint, and no corner square does | none | verified |
 | `TOILE-UI-392` | `INV` | A press on the edge of a selected group's box MUST NOT start a resize. | this spec section 3; `TOILE-155` | `ambre_toile::ui::tool::tests::a_press_on_a_selected_groups_edge_starts_no_resize` -- a press on a corner and on a side starts no transform and the hover offers no resize cursor, while the rotate knob still turns the group | none | verified |
@@ -54,7 +54,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-031` | `POST` | A marquee MUST take every element it covers. | this spec section 2 | `ambre_toile::ui::hit::tests::marquee_selects_covered_elements`; `ambre_toile::ui::view::view_tests::a_marquee_takes_what_it_covers` -- a marquee drawn through the board view selects the note it covers and not the other | none | verified |
-| `TOILE-UI-235` | `POST` | A marquee MUST replace the selection on release, not while it is dragged. | this spec section 3 | `ambre_toile::ui::tool::tests::drag_empty_makes_a_marquee_then_selects` | none | verified |
+| `TOILE-UI-235` | `POST` | A marquee MUST mark the elements it would select while it is dragged, and replace the selection on release. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-236` | `POST` | A marquee MUST return the same target a click on the same element would return. | this spec section 2; section 4 | `ambre_toile::ui::tool::tests::marquee_resolves_a_member_to_its_group` -- a marquee over a member resolves to the top-most group, the target a click returns | none | verified |
 | `TOILE-UI-237` | `POST` | A rotated element MUST be judged by the shape the user sees, not by the upright box around it. | this spec section 2 | `ambre_toile::ui::hit::tests::marquee_judges_a_rotated_element_by_its_rotated_box` -- a marquee over the unrotated tip of a rotated long rect misses, and one over the rotated shape takes it | none | verified |
 | `TOILE-UI-238` | `FRAME` | A marquee MUST NOT take a locked element or a group node. | this spec section 2 | `ambre_toile::ui::hit::tests::a_marquee_skips_a_locked_element_and_a_group_node` -- a locked element, a group node and a free element under one marquee: the free one alone taken | none | verified |
@@ -83,10 +83,10 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: a selection is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. It leaves the client only as presence, sealed like any other
   frame (`ZK-005`).
-* **Verification.** 35 `verified`. What holds is the geometry and select-all with the pick's
-  exclusions. A locked element wears no box, and a deleted one leaves the selection. A click, a
-  marquee, a double-click into a scope and `Escape` are driven through the view. A hairline answers
-  one screen reach at every zoom, and a multi-selection is painted.
+* **Verification.** 33 `verified`, 2 `unimplemented`. What holds is the geometry and select-all with
+  the pick's exclusions. A locked element wears no box, and a deleted one leaves the selection. A
+  click, a marquee, a double-click into a scope and `Escape` are driven through the view. A hairline
+  answers one screen reach at every zoom, and a multi-selection is painted.
 
 ---
 
@@ -160,9 +160,12 @@ square (`TOILE-UI-034`). A multi-selection keeps an upright union box.
 | a right-click | keeps a selection it lands in, and collapses to the hit otherwise (`features/ambre-spec-toile-menus.md`) |
 
 **What a selection looks like.** A single shape wears four hollow corner squares and a 2 px accent
-outline. The outline sits 4 px outside the shape and follows its rounded corners, as the mockup
-draws it (`TOILE-UI-229`). The shape wears no rotate handle: the angle field of the context panel
-turns it (`TOILE-UI-442`). A single element tilts the whole set with it (`TOILE-UI-034`).
+outline. The outline sits 4 px outside the shape and follows its rounded corners
+(`TOILE-UI-229`). The shape wears no rotate handle: the angle field of the context panel turns it
+(`TOILE-UI-442`). A single element tilts the whole set with it (`TOILE-UI-034`).
+
+The gap keeps the outline off the shape's own stroke, so a selected shape still shows its border. A
+hollow square marks a corner and hides no fill under it. The owner kept the look on 2026-12-10.
 
 A multi-selection stays upright and wears its union box alone (`TOILE-UI-230`). A selected group
 wears its box and keeps its rotate handle, because the panel offers no angle for a group. Its edge

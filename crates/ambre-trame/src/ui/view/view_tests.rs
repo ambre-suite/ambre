@@ -1109,7 +1109,7 @@ fn escape_closes_the_session_with_no_write() {
     assert_eq!(rig.view.formula.text, "old");
 }
 
-/// `TRAME-UI-166`, `TRAME-UI-167` and `TRAME-UI-168`: Ctrl+Enter writes the
+/// `TRAME-UI-167` and `TRAME-UI-168`: Ctrl+Enter writes the
 /// formula as typed into each selected cell and no other. The selection and
 /// the active cell stay put.
 #[test]

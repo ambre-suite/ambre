@@ -863,7 +863,7 @@ fn context_menu_empty_canvas_shows_the_clipboard_alone() {
     root.remove();
 }
 
-/// `TOILE-UI-047`, `TOILE-UI-441`: a single unlocked element shows Group
+/// `TOILE-UI-047`: a single unlocked element shows Group
 /// disabled, as the mockup does, and no Unlock row.
 #[wasm_bindgen_test]
 fn context_menu_copy_row_fires_copy_command() {

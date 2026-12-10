@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-183` | `IO` | Text MUST reach the image as its glyphs, placed where the screen places them: at the pen position, above the baseline. | this spec section 3 | `ambre_convert::engine::png::tests::a_glyph_run_inks_above_its_baseline` -- a glyph of a shipped face, and no ink below its baseline or past its run | none | verified |
 | `TOILE-IO-184` | `IO` | A picture MUST reach the image as its pixels, over its destination rect. | this spec section 3 | `ambre_convert::engine::png::tests::a_picture_fills_its_rect_with_its_pixels` | none | verified |
 | `TOILE-IO-188` | `IO` | The image of a frame MUST carry that frame alone: it is clipped to the frame's rect. | this spec section 3; `TOILE-IO-030` | `ambre_toile::logic::state::presentation::pdf_tests::a_frame_exports_at_twice_its_size_clipped_to_itself` -- the size and the clip | none | verified |
-| `TOILE-IO-190` | `IO` | The image of the board MUST hold its content inside a margin of background. | this spec section 3 | `ambre_toile::logic::state::presentation::pdf_tests::a_board_png_holds_its_shape_inside_its_margin` -- the page recorded by the screen's walk, rasterized by the PDF module, inks the shape's colour in the middle and the background in the margin | none | verified |
+| `TOILE-IO-190` | `IO` | The image of the board MUST hold its content inside a margin of background. | this spec section 3, what a PNG export draws | `ambre_toile::logic::state::presentation::pdf_tests::a_board_png_holds_its_shape_inside_its_margin` -- the page recorded by the screen's walk, rasterized by the PDF module, inks the shape's colour in the middle and the background in the margin | none | verified |
 | `TOILE-IO-191` | `INV` | A reader MUST keep the PNG export: it writes nothing, so the role gate MUST NOT withhold it. | this spec section 3; `TOILE-IO-104` | `ambre_toile::ui::menu_bar::tests::exports_are_not_mutating` -- it pins the PNG command as non-mutating | none | verified |
 
 ### 1.2 Bring a file onto the board
@@ -84,11 +84,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-024` | `FRAME` | An export MUST NOT change the board: it MUST emit no CRDT delta. | this spec section 3 | `ambre_toile::logic::state::export::tests::exporting_twice_yields_the_same_bytes_and_changes_nothing` -- every export in that module reads the empty update on its way through; `::a_media_request_writes_nothing`; `ambre_toile::logic::state::export::showcase_tests::a_showcase_page_reaches_the_download_path_alone` -- a showcase page writes no delta, and the board reads the same after it; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the PNG export sends nothing to Sync | none | verified |
 | `TOILE-IO-097` | `FRAME` | A PNG export MUST NOT block the visible frame. | this spec section 3; `ambre-spec-budgets.md section 2` | structural -- the UI thread sends the command and hands the answered bytes to the download path, as for the SVG export (`TOILE-IO-085`), and draws no pixel of the image; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the raster runs on the converter thread, and the UI thread receives the file alone | none | verified |
 | `TOILE-IO-192` | `POST` | A user MUST be able to take the whole board, or one frame, out as a PNG image. | this spec section 4 | `ambre_toile::ui::menu_bar::tests::the_ambre_menu_offers_the_board_as_png` -- the entry of the Ambre menu and the board command it sends; `ambre_toile::ui::menu::tests::a_lone_frame_offers_its_png_and_nothing_else_does` -- the frame's own entry; `ambre_logic::dispatch::tests::a_png_export_rasterizes_on_the_converter_thread_and_the_logic_thread_never_waits` -- the command routed to a live board answers `board.png` | none | verified |
-| `TOILE-IO-199` | `POST` | Over one lone frame, the options dialog of the PNG export MUST offer the whole board first, then the frame selected alone. | this spec section 4; `TOILE-IO-192`; `CHROME-303` | `ambre_toile::ui::menu_bar::tests::the_png_options_offer_the_board_then_the_frame` -- the two choices in order, the board sends the board export and the frame takes the path it is given | none | verified |
+| `TOILE-IO-199` | `POST` | Over one lone frame, the options dialog of the PNG export MUST offer the frame selected alone first, then the whole board. | this spec section 4; `TOILE-IO-192`; `CHROME-303`; `research/ambre-toile-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-IO-200` | `POST` | The frame choice of the PNG export MUST take the frame out through the path of the frame's own entry. | this spec section 4; `TOILE-IO-189`; `TOILE-IO-199` | `ambre_toile::tests::chrome_keys::each_export_row_with_an_ellipsis_asks_its_options_first` -- wasm tier, over one lone frame, the frame choice sends nothing and hands the view the id of the frame's own entry | none | verified |
 | `TOILE-IO-201` | `POST` | When the selection is no lone frame, the options dialog of the PNG export MUST offer the whole board alone, so Export sends the board export. | this spec section 4; `TOILE-IO-199`; `CHROME-303` | `ambre_toile::ui::menu_bar::tests::with_no_lone_frame_the_png_options_offer_the_board_alone` -- the one choice, and the board export it sends; `ambre_toile::tests::chrome_keys::each_export_row_with_an_ellipsis_asks_its_options_first` -- wasm tier, the handler reads the scope of the selection | none | verified |
 | `TOILE-IO-185` | `FAIL` | A raster request past the edge bound, with an empty edge, or of other than one page MUST be refused before any pixel is allocated. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::png::tests::a_size_past_the_bound_or_a_document_not_of_one_page_is_refused` | none | verified |
-| `TOILE-IO-186` | `POST` | An image MUST show its region at two pixels per board unit, the region's corners on the image's corners. | this spec section 3 | `ambre_toile::logic::interop::png_export::tests::a_region_rasterizes_at_twice_its_size_corner_to_corner` | none | verified |
+| `TOILE-IO-186` | `POST` | An image MUST show its region at two pixels per board unit, the region's corners on the image's corners. | this spec section 3, what a PNG export draws | `ambre_toile::logic::interop::png_export::tests::a_region_rasterizes_at_twice_its_size_corner_to_corner` | none | verified |
 | `TOILE-IO-187` | `POST` | A region whose image would pass the edge bound MUST be scaled down until its longest edge meets the bound, keeping its aspect. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_toile::logic::interop::png_export::tests::a_large_region_is_scaled_down_to_the_bound` | none | verified |
 | `TOILE-IO-189` | `FAIL` | A PNG export of a board with no element, or of an element that is no frame, MUST refuse and say so, and hand the converter thread no job. | this spec section 3 | `ambre_toile::logic::state::presentation::pdf_tests::an_empty_board_or_a_shape_has_no_png`; `ambre_logic::dispatch::tests::a_png_export_of_an_empty_board_answers_with_a_reason_and_no_job`; `ambre_toile::ui::menu::tests::a_lone_frame_offers_its_png_and_nothing_else_does` -- a shape selected sends nothing | none | verified |
 
@@ -110,10 +110,10 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-IO-016` | `POST` | A Figma auto-layout frame MUST import as a plain frame with children at resolved absolute positions. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::an_auto_layout_frame_lands_with_its_children_where_figma_put_them` -- the export carries each child's absolute box, so nothing is resolved twice | none | verified |
 | `TOILE-IO-140` | `POST` | A frame of the board MUST land as a frame, with its title, holding the nodes it held. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::a_frame_holds_its_members_and_a_labelled_shape_is_grouped`; `ambre_toile::logic::state::import::tests::a_figma_board_lands_with_its_frames_and_connectors_in_one_undo` -- it reads the title and the five members on the board | none | verified |
 | `TOILE-IO-141` | `POST` | A Figma group MUST land as a group of the same members. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::a_frame_holds_its_members_and_a_labelled_shape_is_grouped` | none | verified |
-| `TOILE-IO-142` | `POST` | A shape that carries words MUST land as the shape and an editable text over it, grouped. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::a_frame_holds_its_members_and_a_labelled_shape_is_grouped`; `ambre_toile::logic::interop::board_import::tests::each_figma_node_lands_as_its_own_kind` -- the label `Decide` | none | verified |
+| `TOILE-IO-142` | `POST` | A shape with an area that carries words MUST land as one shape, its words as its label. | this spec section 3, a shape with words | `ambre_toile::logic::interop::board_import::tests::each_miro_item_lands_as_its_kind_and_each_loss_is_named` -- the rectangle carries `Action` as its label, and no group lands; `ambre_toile::logic::state::import::tests::a_miro_board_keeps_its_rotation_and_its_frame` -- the label turns with its shape, one element | none | verified |
 | `TOILE-IO-143` | `POST` | A connector whose two ends land MUST land as a connector between them; any other MUST be reported. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::a_connector_lands_between_mapped_nodes_and_a_loose_one_is_reported`; `ambre_toile::logic::state::import::tests::a_figma_board_lands_with_its_frames_and_connectors_in_one_undo` | none | verified |
 | `TOILE-IO-144` | `POST` | A Miro item MUST keep its rotation, and a child of a frame MUST land at the frame's corner plus its own offset. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::each_miro_item_lands_as_its_kind_and_each_loss_is_named`; `ambre_toile::logic::state::import::tests::a_miro_board_keeps_its_rotation_and_its_frame` | none | verified |
-| `TOILE-IO-145` | `POST` | Each Figma page after the first MUST land right of the page before it, never on top of it. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::a_second_figma_page_lands_beside_the_first` | none | verified |
+| `TOILE-IO-145` | `POST` | In a Figma file of several pages, each page MUST land as a frame titled with its name, right of the page before it, never on top of it. | this spec section 3, what a board becomes | `ambre_toile::logic::interop::board_import::tests::each_figma_page_lands_as_a_frame_beside_the_one_before` | none | verified |
 | `TOILE-IO-015` | `POST` | A foreign import MUST be as atomic as the SVG path: one batch, one undo. | this spec section 3 | `ambre_toile::logic::state::import::tests::a_figma_board_lands_with_its_frames_and_connectors_in_one_undo` -- one undo takes back every element and the connector | none | verified |
 | `TOILE-IO-093` | `FRAME` | A foreign import MUST NOT touch the board until the whole file has mapped. | this spec section 3 | structural -- the map is a pure function returning a batch, as the SVG path's is (`TOILE-IO-082`); `ambre_toile::logic::interop::board_import::tests::a_board_past_a_bound_is_refused_whole` -- it refuses a file whose first nodes had already mapped | none | verified |
 | `TOILE-IO-092` | `FAIL` | A foreign import MUST refuse a file that breaches a safety bound, exactly as the SVG path does. | this spec section 3 | `ambre_toile::logic::interop::board_import::tests::a_board_past_a_bound_is_refused_whole` -- the element bound and the depth bound; `ambre_toile::logic::interop::board_import::tests::a_board_of_nothing_the_board_holds_is_refused` | none | verified |
@@ -138,10 +138,10 @@ status values are normative in `ambre-spec-template.md`.
   the pixels an import produces reach the relay as ciphertext alone
   (`features/ambre-spec-toile-media.md section 1`, `TOILE-IO-013`). The showcase bundle is the one
   deliberate exit from the zero-knowledge boundary (`ZK-037`), and `TOILE-IO-096` makes it say so.
-* **Verification.** 79 `verified`. What holds carries a test of its own: the drop point, the
-  reader's structure, the writer's own and the report. So do the sliced apply on a populated board
-  and the two foreign boards, each read from an authored fixture. The browser tier drives the glue
-  underneath: a drop, a picked file and a download. No browser opens a showcase page in CI.
+* **Verification.** 78 `verified`, 1 `unimplemented`. What holds carries a test of its own: the drop
+  point, the reader's structure, the writer's own and the report. So do the sliced apply and the
+  two foreign boards, each read from an authored fixture. The browser tier drives the glue: a drop,
+  a picked file and a download. No browser opens a showcase page in CI.
 ---
 
 ## 2. WHAT EACH USER SEES
@@ -276,7 +276,7 @@ keys, and refuses JSON that is neither (`TOILE-IO-094`). It answers a flat board
 | a rounded rectangle | a rectangle whose corner is a tenth of its shorter side | none |
 | a diamond, a rhombus | a vector node of the four corners | none |
 | any other outline: a star, a cloud, a callout | a rectangle | shape with no board counterpart, approximated |
-| `SHAPE_WITH_TEXT`; a `shape` with content | the shape and a text over it, grouped (`TOILE-IO-142`) | none |
+| `SHAPE_WITH_TEXT`; a `shape` with content | the shape, its words as its label (`TOILE-IO-142`). An outline that holds no label, such as a diamond, takes a text over it, the two grouped | none |
 | `TEXT`; `text` | a text, at its size and in its ink | text formatting approximated, when runs differ |
 | `STICKY`; `sticky_note` | a sticky note, in its colour | text formatting approximated, when runs differ |
 | `CONNECTOR`; `connector` | a connector, when both ends land (`TOILE-IO-143`) | connector dropped otherwise; connector label dropped |
@@ -290,7 +290,16 @@ A gradient fill, a Figma shadow and a Figma blur are dropped and reported, as on
 Figma rotation lands upright in the node's bounding box and is reported approximated: the
 box the export writes is already turned. A Miro item keeps its rotation, and a child of a frame
 lands at the frame's corner plus its own offset (`TOILE-IO-144`). Each Figma page holds its own
-plane, so each page after the first lands 200 units right of the one before it (`TOILE-IO-145`).
+plane.
+
+A file of several pages lands each page as a frame titled with the page's name, which bounds
+what the page drew. Each frame lands 200 units right of the one before it (`TOILE-IO-145`). The
+frame keeps the name of the page and the gap between two pages, which the owner ruled on
+2026-12-10. A file of one page lands its nodes as they are.
+
+**A shape with words.** A shape with an area carries its words as its own label, so the words
+resize and move with the one element (`TOILE-IO-142`, `features/ambre-spec-toile-elements.md`,
+`TOILE-309`). The owner ruled it on 2026-12-10.
 A frame under an auto layout needs nothing more: the export writes each child's resolved box
 (`TOILE-IO-016`).
 
@@ -318,10 +327,12 @@ what the picture shows, and nothing the picture leaves out.
 draws, the walk the PDF export records (`features/ambre-spec-toile-pdf-export.md section 3`). The
 board grid is dropped, and pictures come at the resolution the board holds (`TOILE-IO-100`).
 
-1. on the Logic thread, read the region. It is the board's content with a margin of 16 board units
-   (`TOILE-IO-190`), or one frame's rect, which also clips the page (`TOILE-IO-188`). A board with no
+1. on the Logic thread, read the region. It is the board's content with a margin of 16 board units,
+   so an image is never cut at the ink (`TOILE-IO-190`). It is otherwise one frame's rect, which
+   also clips the page (`TOILE-IO-188`). A board with no
    element or an element that is no frame refuses at once (`TOILE-IO-189`);
-2. set the page camera at two raster pixels per board unit (`TOILE-IO-186`). Scale it down when the
+2. set the page camera at two raster pixels per board unit, the density of a high-density screen
+   (`TOILE-IO-186`). Scale it down when the
    longest edge would pass the bound of `ambre-spec-budgets.md section 6` (`TOILE-IO-187`);
 3. record the page through the walk in one step. Hand it to the converter thread as one job, and
    never wait for it (`TOILE-IO-017`, `ARCH-098`);
@@ -331,6 +342,8 @@ board grid is dropped, and pictures come at the resolution the board holds (`TOI
    and the zlib stream already. The raster adds its own small code and the glyph outlines;
 5. the answer reaches the board's view as `board.png`, on the path every export takes
    (`TOILE-IO-192`, `TOILE-IO-085`).
+
+The owner kept the margin and the density on 2026-12-10.
 
 **The crates each path uses:**
 
@@ -445,9 +458,6 @@ view past its own gate.
 * **The board readers were written against the documented schemas, not against live exports.** The
   fixtures are authored from the public reference. A key a real export spells differently lands as
   a construct dropped and named, never as a failure.
-* **A shape with words lands as two elements.** A board shape carries no text of its own, so the
-  text rides over it in a group. Editing the group's text works; resizing the shape leaves the text
-  box where it was.
 * **A connector does not leave** (`TOILE-IO-025`). The report names each one, and the file holds
   no arrow. Writing them needs the routed path the solver derives, which the export does not read.
 * **An exported picture is the thumbnail, not the blob** (`TOILE-IO-100`). The full pixels are

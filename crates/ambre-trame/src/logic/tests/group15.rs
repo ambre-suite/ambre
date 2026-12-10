@@ -167,7 +167,7 @@ fn the_currency_follows_the_region_of_the_workbook_and_else_is_the_euro() {
     assert_eq!(read_cell(&mut state, 0, 0), "\u{20ac}1,234.50");
 }
 
-/// `TRAME-237`, `TRAME-238`, `LOCALE-014`, `LOCALE-016`: a French reader
+/// `TRAME-238`, `LOCALE-014`, `LOCALE-016`: a French reader
 /// under the default convention types `3,5` and stores 3.5, in no locale.
 /// The English workbook shows its own form.
 #[test]

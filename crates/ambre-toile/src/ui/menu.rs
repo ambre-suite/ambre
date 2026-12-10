@@ -584,11 +584,11 @@ pub fn resolve_menu_command(
     })
 }
 
-/// One `ReactAll` command for the whole selection, setting (`Some`) or
-/// clearing (`None`) the local user's reaction on each element, as one undo
-/// item (`CHROME-173`). `ts` is left at 0 for the MVP, and the derived count
-/// ignores it. Ordering by time is a later concern, once a UI time source feeds
-/// the picker.
+/// One `ReactAll` command for the whole selection. It sets (`Some`) or
+/// clears (`None`) the local user's reaction on each element, and no undo
+/// retracts it (`TOILE-FEAT-023`). `ts` is left at 0 for the MVP, and the
+/// derived count ignores it. Ordering by time is a later concern, once a UI
+/// time source feeds the picker.
 fn react_each(selection: &[Id<Element>], reaction: Option<Reaction>) -> Vec<ToileCommand> {
     if selection.is_empty() {
         return Vec::new();
@@ -776,8 +776,8 @@ mod tests {
     /// `CHROME-216`: over a lone unlocked element, the menu lists the rows of
     /// the mockup in its groups. The clipboard comes first, then duplicate and
     /// delete, then the order, the group and the lock. Group joins two
-    /// elements or more, so the entry builder disables it for a lone shape
-    /// (`TOILE-UI-441`). No reaction and no single step shows.
+    /// elements or more, so the entry builder disables it for a lone shape.
+    /// No reaction and no single step shows.
     #[test]
     fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
         let dv = viewport(vec![elem(

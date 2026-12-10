@@ -491,3 +491,29 @@ fn the_grid_lays_the_cells_and_strips_of_the_mockup() {
     assert_eq!((b2.x0, b2.y0), (40.0 + 92.0, 26.0 + 26.0));
     assert_eq!((b2.width(), b2.height()), (92.0, 26.0));
 }
+
+/// The row strip fits the number of its lowest shown row, and keeps its floor
+/// of 40 px while five digits fit it (`TRAME-UI-198`).
+#[test]
+fn the_row_strip_fits_its_lowest_number_and_keeps_its_floor() {
+    let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    assert_eq!(state.header_w().get(), 40.0, "row 23 fits the floor");
+    state.top_row = Pos::<Row>::new(99_970);
+    assert_eq!(state.header_w().get(), 40.0, "row 99 993 fits the floor");
+    state.top_row = crate::LAST_ROW;
+    let six = f64::from(crate::HEADER_DIGIT.get()) * 6.0 + 8.0;
+    assert_eq!(state.header_w().get(), six, "row 100 000 widens the strip");
+    assert!(six > 40.0);
+    assert!(state.set_zoom(ambre_core::Scale::positive(2.0)));
+    assert!(
+        (state.header_w().get() - six * 2.0).abs() < 1e-9,
+        "the strip zooms"
+    );
+    let b = state
+        .cell_pixel_rect(crate::CellPos::new(crate::LAST_ROW, Pos::new(0)))
+        .expect("A100000 is on screen");
+    assert!(
+        (b.x0 - six * 2.0).abs() < 1e-9,
+        "the cells start past the strip"
+    );
+}

@@ -31,11 +31,11 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 | `TOILE-FEAT-107` | `CONC` | That order MUST NOT come from the clock of the machine that wrote a message. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::concurrent_replies_converge_in_list_order_not_clock_order` -- its replies carry clocks that disagree with the list order, so a sort by `ts` fails it | none | verified |
 | `TOILE-FEAT-013` | `CONC` | Two users correcting the same message MUST both keep their correction, character by character. | this spec section 3; section 5 | `ambre_toile::logic::convergence_tests::concurrent_edits_of_one_message_converge_character_wise` -- it merges two corrections of one body and reads both back | none | verified |
 | `TOILE-FEAT-069` | `CONC` | Two users resolving the same thread at the same moment MUST end on one resolved thread, not on two rival answers. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_resolves_converge_and_keep_the_messages` -- the assertion that reads one resolved thread back after both peers resolved it | none | verified |
-| `TOILE-026` | `OBS` | The board MUST carry, for each pin it shows, where it sits, how many messages it holds and whether it is resolved. | this spec section 3; `features/ambre-spec-toile-engine.md section 3` | `ambre_toile::logic::convergence_tests::a_pin_carries_its_place_its_count_and_its_state` -- it reads the three fields of an element pin and of a point pin out of the derived viewport | none | verified |
+| `TOILE-026` | `OBS` | The board MUST carry, for each pin it shows, where it sits, its author and whether this reader has read it. | this spec section 3; `features/ambre-spec-toile-engine.md section 3`; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-205` | `INV` | The board MUST NOT carry message bodies: a thread is read when it is opened. | this spec section 3; `features/ambre-spec-toile-engine.md section 3` | `ambre_toile::logic::convergence_tests::the_board_carries_no_body_and_a_read_carries_them_all` -- the read half; type-level -- the pin type declares no body field, so the compiler holds the other half | none | verified |
 | `TOILE-UI-022` | `OBS` | A pin MUST keep one screen size through the whole zoom range. | this spec section 4; `features/ambre-spec-toile-engine.md section 3` | `ambre_toile::ui::comments::tests::a_pin_keeps_one_screen_size_through_the_zoom_range` -- it measures the marker at the two ends of the zoom range and at two points inside it | none | verified |
 | `TOILE-UI-306` | `OBS` | No board content MUST hide a pin, whatever the z-order puts on top. | this spec section 4 | `ambre_toile::ui::view::view_tests::the_overlays_stack_peers_then_badges_then_pins` -- the board in its own pass, and the pins after every other overlay op | none | verified |
-| `TOILE-UI-024` | `INV` | A pin's badge MUST be readable from the board alone, without opening the thread or the panel. | this spec section 4 | `ambre_toile::ui::comments::tests::the_badge_reads_the_count_and_the_resolved_state` -- it reads the badge of an open thread, of a resolved one, and of one past the room a marker has; `ambre_toile::ui::comments::tests::every_pin_paints_a_marker_and_a_badge` -- each pin of the frame paints a disc and its badge glyphs on the board | none | verified |
+| `TOILE-UI-024` | `INV` | A pin MUST show its author and an unread mark, and a cluster of pins its count, without opening the thread or the panel. | this spec section 4; `research/ambre-toile-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-023` | `INV` | The panel MUST hold no answer of its own: everything it shows is read back from the board. | this spec section 4 | `ambre_toile::logic::convergence_tests::the_board_carries_no_body_and_a_read_carries_them_all` -- the read the panel lives on; `chrome_ui::the_comment_panel_shows_what_the_board_answered` -- the mounted panel replaces its rows whole on each answer, and a click leaves as an intent | none | verified |
 
 ### 1.2 Drop a comment on the board
@@ -80,10 +80,11 @@ machine it belongs to and is not restated. The comment tool drops a thread where
 * **Boundary.** none of its own: a thread is written to the document, and `ZK-001` seals every
   payload before it leaves the client. A message body is document content, so the relay reads none
   of it.
-* **Verification.** 33 `verified`. What holds is everything a thread owes: the drop, the reply
-  order, the correction, the resolve, the seeding at birth, the dangling anchor. The pins and the
-  badge are host-tested, and so is the pass order of the overlay. The view's recentre and re-read
-  are host-tested through the board view. The panel and the composer are mounted in a browser.
+* **Verification.** 31 `verified`, 2 `unimplemented`. What holds is everything a thread owes: the
+  drop, the reply order, the correction, the resolve, the seeding at birth, the dangling anchor. The
+  pins and the badge are host-tested, and so is the pass order of the overlay. The view's recentre
+  and re-read are host-tested through the board view. The panel and the composer are mounted in a
+  browser.
 
 ---
 

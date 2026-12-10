@@ -38,7 +38,7 @@ The user joins the selected rectangle into one block.
 | `TRAME-130` | `POST` | The rectangle MUST carry exactly one merge entry, keyed by its top-left cell. | this spec section 3 | `ambre_trame::logic::tests::group2::merge_marks_master_span_and_blanks_covered` | none | verified |
 | `TRAME-027` | `FRAME` | A merge MUST NOT remove or change the text of a cell it covers. | this spec section 2, row 1 | `ambre_trame::logic::tests::group3::concurrent_value_under_merge_is_masked_then_restored` | none | verified |
 | `TRAME-131` | `FRAME` | A merge MUST NOT change a cell outside its rectangle. | derived | `ambre_trame::logic::tests::group11::a_merge_leaves_its_neighbours` -- it reads every cell around the rectangle | none | verified |
-| `TRAME-019` | `FAIL` | A merge over a non-empty covered cell MUST NOT reach the document. | this spec section 5 | `ambre_trame::logic::tests::group2::merge_rejected_when_covered_cell_non_empty` | none | verified |
+| `TRAME-019` | `POST` | A merge over a non-empty covered cell MUST warn the user, then keep the value of the top-left cell alone. | this spec section 5; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-132` | `FAIL` | A refused merge MUST tell the local user it was refused. | this spec section 4 | `ambre_trame::logic::tests::group2::merge_rejected_when_covered_cell_non_empty` | none | verified |
 | `TRAME-148` | `FAIL` | A merge whose corner cell cannot resolve MUST write no entry. | this spec section 6 | `ambre_trame::logic::tests::group11::a_merge_past_the_cap_writes_no_entry` | none | verified |
 | `TRAME-133` | `FAIL` | A single-cell selection MUST leave the document unchanged. | this spec section 4 | `ambre_trame::logic::tests::group3::merge_selection_single_cell_is_noop` | none | verified |
@@ -80,7 +80,7 @@ The user drags the fill handle from a source tiled by equal merged blocks.
 | `TRAME-150` | `POST` | A formula copied into a tile MUST reindex by the tile offset. | this spec section 4 | `ambre_trame::logic::tests::group11::a_merged_fill_carries_the_style_and_shifts_the_formula` | none | verified |
 | `TRAME-UI-116` | `POST` | The drag preview MUST extend by whole blocks along the drag axis. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_merged_fill_previews_whole_blocks` -- a pointer one row and three rows past a two-row merge | none | verified |
 | `TRAME-142` | `FRAME` | A fill MUST NOT change the source blocks. | derived | `ambre_trame::logic::tests::group11::a_merged_fill_clears_its_tiles_and_keeps_its_source` -- the source block reads as before | none | verified |
-| `TRAME-143` | `FAIL` | A source mixing block sizes MUST fall back to the cell-by-cell fill. | this spec section 4 | `ambre_trame::logic::tests::group11::a_source_of_unequal_blocks_fills_cell_by_cell` | none | verified |
+| `TRAME-143` | `FAIL` | A fill whose source mixes block sizes MUST be refused with a notice, and write nothing. | this spec section 4; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 
 ### 1.6 Move the selection over a block
 
@@ -113,10 +113,11 @@ block. Each block is a merge of its own, under every rule above.
   `ambre-spec-budgets.md` budgets no merge operation.
 * **Boundary.** none of its own: the merge is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 45 `verified`. Each frame condition is isolated. A merge reads its neighbours
-  back, a fill reads its source back, and a selection move writes nothing (`TRAME-131`, `TRAME-142`,
-  `TRAME-UI-115`). Each guard is driven down the path it refuses (`TRAME-137`, `TRAME-143`,
-  `TRAME-148`), and the fill's tiles, styles and formulas are read back cell by cell.
+* **Verification.** 43 `verified`, 2 `unimplemented`. Each frame condition is isolated. A merge
+  reads its neighbours back, a fill reads its source back, and a selection move writes nothing
+  (`TRAME-131`, `TRAME-142`, `TRAME-UI-115`). Each guard is driven down the path it refuses
+  (`TRAME-137`, `TRAME-143`, `TRAME-148`), and the fill's tiles, styles and formulas are read back
+  cell by cell.
 
 ---
 
