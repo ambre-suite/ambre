@@ -33,12 +33,13 @@ use std::collections::BTreeMap;
 use ambre_core::{Count, Octets};
 use ambre_core::{PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline, Weight};
 
+use super::bounds::{DeckItems, MAX_PICTURE_BYTES, charge};
+use super::frame::{Flip, Frame, Mirror};
+use super::package::{DEFAULT_INSET, DEFAULT_TEXT_SIZE, EMU_PER_PT, unreadable};
+use super::state::SlideOut;
 use super::style::RunStyle;
+use super::values::{picture_format, same_look};
 use super::xml::{Element, Ns};
-use super::{
-    DEFAULT_INSET, DEFAULT_TEXT_SIZE, DeckItems, EMU_PER_PT, Flip, Frame, MAX_PICTURE_BYTES,
-    Mirror, SlideOut, charge, picture_format, same_look, unreadable,
-};
 use crate::PptxError;
 use crate::model::{
     Attachment, Cap, Connector, ConnectorEnd, Deck, Geometry, ImportedDeck, Item, Line,
@@ -359,7 +360,7 @@ struct OdpReader<'p, 'a> {
     package: OdfPackage<'p>,
     index: StyleIndex<'a>,
     report: DeckReport,
-    /// The items the deck holds so far, against [`super::MAX_ITEMS`].
+    /// The items the deck holds so far, against [`MAX_ITEMS`](super::bounds::MAX_ITEMS).
     items: Count<DeckItems>,
     /// The picture bytes the deck holds so far, against [`MAX_PICTURE_BYTES`].
     picture_bytes: Count<Octets>,
@@ -370,7 +371,7 @@ struct OdpReader<'p, 'a> {
 
 /// Whether a frame landed a picture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Landed {
+pub(super) enum Landed {
     Picture,
     Nothing,
 }
