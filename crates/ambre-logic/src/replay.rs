@@ -88,7 +88,7 @@ impl LogicState {
     pub(crate) fn ready(&mut self, document_id: Id<Document>) {
         if self.replaying(document_id) {
             if let Some(doc) = self.docs.get_mut(&document_id) {
-                doc.ready_held = true;
+                doc.ready_held = HeldReady::Held;
             }
             return;
         }
@@ -100,7 +100,7 @@ impl LogicState {
         let held = self
             .docs
             .get_mut(&document_id)
-            .is_some_and(|doc| std::mem::take(&mut doc.ready_held));
+            .is_some_and(|doc| std::mem::take(&mut doc.ready_held) == HeldReady::Held);
         if held {
             self.after_replay(document_id);
         }

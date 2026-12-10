@@ -670,7 +670,7 @@ struct LiveDoc {
     waiting: waiting::Waiting,
     /// Set by `DocumentReady`: every delta the relay kept is replayed, so a
     /// delta still waiting below the ledger's contiguous end waits for ever.
-    ready: bool,
+    ready: Readiness,
     /// The operations this client has seen arrive from the relay: a lower
     /// bound of what the relay holds. An operation of an earlier session
     /// past it is sent again (`AUTHOR-028`).
@@ -687,7 +687,7 @@ struct LiveDoc {
     replay: std::collections::VecDeque<(Seq<Relay>, ambre_core::Payload<ambre_core::DeltaBytes>)>,
     /// `DocumentReady` landed while the replay was still being imported:
     /// what reads the whole replay runs after its last slice.
-    ready_held: bool,
+    ready_held: HeldReady,
     /// The deck export still recording pages, one per pass (`toile-pdf-export`).
     /// It goes with the document: a closed board answers no file.
     deck_export: Option<Box<deck_export::Recording>>,
@@ -696,6 +696,24 @@ struct LiveDoc {
     /// The collaborators the view last heard of (`CHROME-264`), so an
     /// unchanged set is not sent again.
     peers_told: Vec<Id<User>>,
+}
+
+ambre_core::define_flag! {
+    /// Whether `DocumentReady` landed for a live document.
+    enum Readiness {
+        /// The relay has not said every kept delta was replayed.
+        Opening,
+        /// Every delta the relay kept is replayed.
+        Ready,
+    }
+
+    /// Whether a `DocumentReady` waits for the last slice of a replay.
+    enum HeldReady {
+        /// No ready waits.
+        Absent,
+        /// A ready landed mid-replay and runs after its last slice.
+        Held,
+    }
 }
 
 /// What a local restore leaves behind.
@@ -725,12 +743,12 @@ impl LiveDoc {
             held_edits: Vec::new(),
             ledger: ambre_crdt::ledger::SeqLedger::default(),
             waiting: waiting::Waiting::default(),
-            ready: false,
+            ready: Readiness::Opening,
             relay: loro::VersionVector::default(),
             earlier: Vec::new(),
             restoring: None,
             replay: std::collections::VecDeque::new(),
-            ready_held: false,
+            ready_held: HeldReady::Absent,
             deck_export: None,
             window: send_window::SendWindow::default(),
             peers_told: Vec::new(),

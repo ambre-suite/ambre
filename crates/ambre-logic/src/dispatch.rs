@@ -777,7 +777,7 @@ impl LogicState {
                 // simply nothing to record.
                 if let Some(doc) = self.docs.get_mut(&document_id) {
                     doc.role = role;
-                    doc.ready = true;
+                    doc.ready = Readiness::Ready;
                 } else {
                     // A document this client created goes up whole first.
                     self.route(|m| m.flush_unsent(document_id));

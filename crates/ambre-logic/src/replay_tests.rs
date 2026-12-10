@@ -60,7 +60,11 @@ fn a_long_replay_lands_in_slices_and_yields_between_them() {
     assert!(queued.is_ok());
     state.drain_pass(&from_ui, &from_sync);
     assert!(state.has_pending_work(), "the loop comes back unasked");
-    assert!(state.docs[&document_id].ready_held, "the end waits");
+    assert_eq!(
+        state.docs[&document_id].ready_held,
+        HeldReady::Held,
+        "the end waits"
+    );
     let mut passes = 1;
     while state.has_pending_work() {
         let left = state.docs[&document_id].replay.len();
@@ -70,7 +74,11 @@ fn a_long_replay_lands_in_slices_and_yields_between_them() {
         passes += 1;
     }
     assert!(passes >= 3, "the replay took {passes} passes");
-    assert!(!state.docs[&document_id].ready_held, "the end ran");
+    assert_eq!(
+        state.docs[&document_id].ready_held,
+        HeldReady::Absent,
+        "the end ran"
+    );
     let ready = ui
         .try_iter()
         .any(|event| matches!(event, UiEvent::DocumentReady { .. }));

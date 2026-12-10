@@ -285,7 +285,10 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        if !doc.ready || doc.identity.is_none() || !doc.held_restores.is_empty() {
+        if doc.ready == Readiness::Opening
+            || doc.identity.is_none()
+            || !doc.held_restores.is_empty()
+        {
             return;
         }
         let held = doc.state.crdt().oplog_vv();

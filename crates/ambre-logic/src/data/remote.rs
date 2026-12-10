@@ -95,7 +95,7 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
         };
-        if !doc.ready || !doc.waiting.stalled(doc.ledger.contiguous_end()) {
+        if doc.ready == Readiness::Opening || !doc.waiting.stalled(doc.ledger.contiguous_end()) {
             return;
         }
         tracing::warn!(
