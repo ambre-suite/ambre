@@ -19,13 +19,21 @@
 //! re-export) resolves flat, and so a submodule's `super::CellStyle` reaches its
 //! sibling value types.
 
+/// The spreadsheet calendar, and the serials a date travels as.
 mod calendar;
+/// The payloads of a copied or cut range.
 mod clipboard;
+/// The commands the UI sends to the Logic thread.
 mod command;
+/// The events the Logic thread sends to the UI.
 mod event;
+/// The payloads of the deferred commands: fill, sort, conditional formats.
 mod features;
+/// The options of a find or a replace.
 mod find;
+/// The cell styles, the filters and the number formats.
 mod style;
+/// The source, stored and display forms of a cell text.
 mod text;
 
 pub use ambre_bus::app::grid::*;

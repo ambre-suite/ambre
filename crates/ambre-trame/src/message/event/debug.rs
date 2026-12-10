@@ -1,0 +1,150 @@
+//! The `Debug` form of an event, which names each variant and redacts the
+//! document content it carries.
+
+use crate::TrameEvent;
+
+// A cell value, a validation message and a protection note are the author's,
+// and print their length alone. A refusal names a sheet through a
+// `SheetName`, whose `Debug` prints its length alone.
+impl std::fmt::Debug for TrameEvent {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use ambre_core::RedactedChars;
+        macro_rules! fields {
+            ($name:literal $(, $field:ident)*) => {
+                f.debug_struct($name)$(.field(stringify!($field), $field))*.finish()
+            };
+        }
+        macro_rules! at_cell {
+            ($name:literal, $version:expr, $row:expr, $col:expr, $label:literal, $text:expr) => {
+                f.debug_struct($name)
+                    .field("version", $version)
+                    .field("row", $row)
+                    .field("col", $col)
+                    .field($label, &RedactedChars::of($text))
+                    .finish()
+            };
+        }
+        match self {
+            Self::ViewportData {
+                version,
+                row_start,
+                col_start,
+                cells,
+                col_widths,
+                row_heights,
+                frozen,
+            } => fields!(
+                "ViewportData",
+                version,
+                row_start,
+                col_start,
+                cells,
+                col_widths,
+                row_heights,
+                frozen
+            ),
+            Self::StyleApplied {
+                style,
+                bold,
+                italic,
+                merged,
+                numeric,
+            } => fields!("StyleApplied", style, bold, italic, merged, numeric),
+            Self::DataReset => f.write_str("DataReset"),
+            Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
+            Self::SelectRange { rect } => fields!("SelectRange", rect),
+            Self::MergeRejected { at } => fields!("MergeRejected", at),
+            Self::MergeConflictDetected {
+                master_row,
+                master_col,
+                covered_row,
+                covered_col,
+            } => fields!(
+                "MergeConflictDetected",
+                master_row,
+                master_col,
+                covered_row,
+                covered_col
+            ),
+            Self::UndoState { undo, redo } => fields!("UndoState", undo, redo),
+            Self::SheetList {
+                sheets,
+                active,
+                page,
+                frozen,
+            } => fields!("SheetList", sheets, active, page, frozen),
+            Self::LocaleState { document, reader } => fields!("LocaleState", document, reader),
+            Self::Error { refusal } => fields!("Error", refusal),
+            Self::EditTargetMoved { session, row, col } => {
+                fields!("EditTargetMoved", session, row, col)
+            }
+            Self::EditTargetGone { session } => fields!("EditTargetGone", session),
+            Self::DocumentRefused { refusal } => fields!("DocumentRefused", refusal),
+            Self::UndecodableRecords => f.write_str("UndecodableRecords"),
+            Self::SortComplete => f.write_str("SortComplete"),
+            Self::SortRange { r1, c1, r2, c2 } => fields!("SortRange", r1, c1, r2, c2),
+            Self::ColumnContent { col, cells } => fields!("ColumnContent", col, cells),
+            Self::FilterApplied {
+                hidden_row_count,
+                col,
+            } => fields!("FilterApplied", hidden_row_count, col),
+            Self::ColumnValues { col, values } => f
+                .debug_struct("ColumnValues")
+                .field("col", col)
+                .field(
+                    "values",
+                    &values
+                        .iter()
+                        .map(|text| RedactedChars::of(text))
+                        .collect::<Vec<_>>(),
+                )
+                .finish(),
+            Self::SelectionStats { count, numbers } => fields!("SelectionStats", count, numbers),
+            Self::FilterCleared => f.write_str("FilterCleared"),
+            Self::FindResult { matches, active } => fields!("FindResult", matches, active),
+            Self::ReplaceDone { replaced } => fields!("ReplaceDone", replaced),
+            Self::PasteRejected => f.write_str("PasteRejected"),
+            Self::Clipboard(payload) => f.debug_tuple("Clipboard").field(payload).finish(),
+            Self::FilterViewSaved { view_id } => fields!("FilterViewSaved", view_id),
+            Self::CondFormatsUpdated { version } => fields!("CondFormatsUpdated", version),
+            Self::ValidationError {
+                version,
+                row,
+                col,
+                message,
+            } => at_cell!("ValidationError", version, row, col, "message", message),
+            Self::ValidationWarning {
+                version,
+                row,
+                col,
+                message,
+            } => at_cell!("ValidationWarning", version, row, col, "message", message),
+            Self::ProtectionDenied {
+                version,
+                row,
+                col,
+                description,
+            } => at_cell!(
+                "ProtectionDenied",
+                version,
+                row,
+                col,
+                "description",
+                description
+            ),
+            Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),
+            Self::ProtectionViolationWarning {
+                row,
+                col,
+                from_user_id,
+                description,
+            } => f
+                .debug_struct("ProtectionViolationWarning")
+                .field("row", row)
+                .field("col", col)
+                .field("from_user_id", from_user_id)
+                .field("description", &RedactedChars::of(description))
+                .finish(),
+        }
+    }
+}
