@@ -76,6 +76,25 @@ impl DocumentLocale {
         self.0.is_none()
     }
 
+    /// The currency symbol of this locale, as CLDR names it: the currency
+    /// its region tenders. A tag with no known region takes the euro
+    /// (`CHROME-381`).
+    #[must_use]
+    pub fn currency_symbol(&self) -> &'static str {
+        self.0
+            .as_ref()
+            .and_then(region_subtag)
+            .and_then(|region| {
+                let found = table::REGION_CURRENCIES
+                    .binary_search_by(|(key, _)| (*key).cmp(region.as_str()))
+                    .ok()?;
+                table::REGION_CURRENCIES
+                    .get(found)
+                    .map(|(_, symbol)| *symbol)
+            })
+            .unwrap_or(EURO)
+    }
+
     /// The forms this locale writes numbers and dates in.
     #[must_use]
     pub fn forms(&self) -> NumberForms {
@@ -273,6 +292,8 @@ struct LocaleData {
     names: CalendarNames,
 }
 
+/// The currency of a workbook whose locale names no region (`CHROME-381`).
+pub const EURO: &str = "\u{20ac}";
 /// The CLDR currency placeholder.
 const SYMBOL: &str = "\u{a4}";
 /// A space a reader types where a locale groups with a no-break one: no
@@ -840,6 +861,19 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_currency_follows_the_region_of_the_locale_and_else_is_the_euro() {
+        assert_eq!(locale("en-US").currency_symbol(), "$");
+        assert_eq!(locale("en-GB").currency_symbol(), "\u{a3}");
+        assert_eq!(locale("fr-CH").currency_symbol(), "CHF");
+        assert_eq!(locale("de-AT").currency_symbol(), EURO);
+        assert_eq!(locale("fr-CA").currency_symbol(), "$");
+        // A language alone names no region, so no currency.
+        assert_eq!(locale("en").currency_symbol(), EURO);
+        assert_eq!(locale("fr").currency_symbol(), EURO);
+        assert_eq!(DocumentLocale::NONE.currency_symbol(), EURO);
     }
 
     #[test]

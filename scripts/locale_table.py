@@ -9,7 +9,7 @@ reader never sees is wrong.
 
 Three steps, each its own mode:
 
-* `--fetch` downloads the two pinned CLDR packages from the npm registry,
+* `--fetch` downloads the three pinned CLDR packages from the npm registry,
   checks each against its pinned integrity, and writes the values Ambre reads
   into `SUBSET`. It is the one step that needs the network.
 * `--write` writes the Rust table `TABLE` from `SUBSET`. `--fetch` writes it
@@ -44,6 +44,7 @@ CLDR_VERSION = "48.0.0"
 PACKAGES = {
     "cldr-numbers-full": "sha512-bPTCfVDc0KRdRCRES155EZX1U0ZjUnc9AgiyKPH7K+mXWgCPLx7CzxvYY0IXGTF8W6ig+2hbG5V7oHMenA8iGQ==",
     "cldr-dates-full": "sha512-RcJk/KQzmL9UlE5rAtS4Vxbi0lPGTXZ+s6ksqKY14HLQh3L3kewYlwK146l46uRS9JOhSlXhGV+V3KrUmKMioQ==",
+    "cldr-core": "sha512-iQnK68eOjEsHEOwCvi2CI7xbjcVlCdaSNTQrkwCgEMnyZUbHCgF0GPw2CXi0D2IGz+9Pj80cmcWzRFcF6zdrYQ==",
 }
 REGISTRY = "https://registry.npmjs.org"
 LOCALES = [
@@ -84,7 +85,34 @@ def member_json(archive: tarfile.TarFile, path: str) -> dict:
     return json.load(member)
 
 
-def extract(numbers: tarfile.TarFile, dates: tarfile.TarFile) -> dict:
+def region_symbols(numbers: tarfile.TarFile, core: tarfile.TarFile) -> dict:
+    """The symbol of the currency each region tenders today, by region.
+
+    The currency of a workbook follows the region of its locale
+    (`TRAME-337`). The symbol is the narrow one of the root locale, else its
+    symbol, else the ISO code: one form per currency, whatever the language.
+    """
+    regions = member_json(core, "supplemental/currencyData.json")["supplemental"]["currencyData"][
+        "region"
+    ]
+    root = member_json(numbers, "main/und/currencies.json")["main"]["und"]["numbers"]["currencies"]
+    symbols = {}
+    for region, entries in sorted(regions.items()):
+        current = [
+            (fields.get("_from", ""), code)
+            for entry in entries
+            for code, fields in entry.items()
+            if "_to" not in fields and fields.get("_tender") != "false"
+        ]
+        if not current:
+            continue
+        code = max(current)[1]
+        names = root.get(code, {})
+        symbols[region] = names.get("symbol-alt-narrow") or names.get("symbol") or code
+    return symbols
+
+
+def extract(numbers: tarfile.TarFile, dates: tarfile.TarFile, core: tarfile.TarFile) -> dict:
     """The values Ambre reads, one record per locale of `LOCALES`."""
     records = {}
     for tag in LOCALES:
@@ -104,7 +132,12 @@ def extract(numbers: tarfile.TarFile, dates: tarfile.TarFile) -> dict:
             "months": [greg["months"]["format"]["wide"][str(m)] for m in range(1, 13)],
             "days": [greg["days"]["format"]["wide"][day] for day in DAYS],
         }
-    return {"cldr": CLDR_VERSION, "packages": PACKAGES, "locales": records}
+    return {
+        "cldr": CLDR_VERSION,
+        "packages": PACKAGES,
+        "locales": records,
+        "currencies": region_symbols(numbers, core),
+    }
 
 
 def rust_str(text: str) -> str:
@@ -230,6 +263,15 @@ def render(subset: dict) -> str:
             "        },",
             "    },",
         ]
+    lines += [
+        "];",
+        "",
+        "/// The symbol of the currency each region tenders, by region, lowercased.",
+        "#[rustfmt::skip]",
+        "pub(super) static REGION_CURRENCIES: &[(&str, &str)] = &[",
+    ]
+    for region, symbol in sorted(subset["currencies"].items(), key=lambda kv: kv[0].lower()):
+        lines.append(f"    ({rust_str(region.lower())}, {rust_str(symbol)}),")
     lines += ["];", ""]
     return "\n".join(lines)
 
@@ -251,7 +293,11 @@ def main(argv: list[str]) -> int:
     mode.add_argument("--write", action="store_true", help="write the table from the subset")
     args = parser.parse_args(argv)
     if args.fetch:
-        subset = extract(fetch_package("cldr-numbers-full"), fetch_package("cldr-dates-full"))
+        subset = extract(
+            fetch_package("cldr-numbers-full"),
+            fetch_package("cldr-dates-full"),
+            fetch_package("cldr-core"),
+        )
         SUBSET.parent.mkdir(parents=True, exist_ok=True)
         SUBSET.write_text(json.dumps(subset, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
     subset = read_subset()

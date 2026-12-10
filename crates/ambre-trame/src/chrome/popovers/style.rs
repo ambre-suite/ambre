@@ -464,11 +464,11 @@ pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &
         CellFormat::Number,
         ambre_commands::words!("Number", "Nombre"),
     ),
-    // The currency format writes the euro sign, so its name carries it, as
-    // the mockup's list reads it (`CHROME-381`).
+    // The list adds the symbol of the workbook's currency after this name
+    // (`CHROME-381`).
     (
         CellFormat::Currency,
-        ambre_commands::words!("Currency \u{b7} \u{20ac}", "Mon\u{e9}taire \u{b7} \u{20ac}"),
+        ambre_commands::words!("Currency", "Mon\u{e9}taire"),
     ),
     (
         CellFormat::Percent,

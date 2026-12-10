@@ -142,10 +142,29 @@ fn a_currency_and_a_date_follow_the_document_locale() {
     assert_eq!(read_cell(&mut state, 0, 0), "1\u{202f}234,50\u{a0}\u{20ac}");
     assert_eq!(read_cell(&mut state, 1, 0), "29/09/2026");
     set_locale(&mut state, "en-US");
-    assert_eq!(read_cell(&mut state, 0, 0), "\u{20ac}1,234.50");
+    assert_eq!(read_cell(&mut state, 0, 0), "$1,234.50");
     assert_eq!(read_cell(&mut state, 1, 0), "9/29/2026");
     set_locale(&mut state, "de");
     assert_eq!(read_cell(&mut state, 1, 0), "29.09.2026");
+}
+
+/// `TRAME-337`: a currency takes the region of the workbook's locale. A
+/// locale with no region keeps the euro. A reader of their own forms keeps
+/// the workbook's currency.
+#[test]
+fn the_currency_follows_the_region_of_the_workbook_and_else_is_the_euro() {
+    let mut state = TrameState::new();
+    type_at(&mut state, 0, 0, "1234.5");
+    style(&mut state, 0, 0, crate::CellFormat::Currency);
+    set_locale(&mut state, "en-GB");
+    assert_eq!(read_cell(&mut state, 0, 0), "\u{a3}1,234.50");
+    set_reader(&mut state, "fr", NumberConvention::AllMine);
+    assert_eq!(read_cell(&mut state, 0, 0), "1\u{202f}234,50\u{a0}\u{a3}");
+    set_reader(&mut state, "fr", NumberConvention::Document);
+    set_locale(&mut state, "fr-CH");
+    assert_eq!(read_cell(&mut state, 0, 0), "1\u{202f}234,50\u{a0}CHF");
+    set_locale(&mut state, "en");
+    assert_eq!(read_cell(&mut state, 0, 0), "\u{20ac}1,234.50");
 }
 
 /// `TRAME-237`, `TRAME-238`, `LOCALE-014`, `LOCALE-016`: a French reader

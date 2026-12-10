@@ -13,7 +13,7 @@
 // `StylePatch` routed as `SetCellStyle` (`trame-cell-styles`).
 // ============================================================================
 
-use crate::message::{DecimalsStep, StylePatch};
+use crate::message::{CellFormat, DecimalsStep, StylePatch};
 use ambre_chrome::Show;
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
@@ -141,17 +141,32 @@ pub(super) fn number_format(
             });
         }
     });
-    view! {
-        <Select
-            label=label(panel::NUMBER_FORMAT)
-            choices=NUMBER_FORMATS.iter().map(|(_, l)| ChoiceView::text(ambre_commands::shown(l))).collect()
-            selected=selected
-            on_pick=pick
-            placeholder=ambre_commands::tr!("Custom", "Personnalis\u{e9}")
-            reach=Reach::Property(panel::NUMBER_FORMAT)
-            caption=caption
-        />
-    }
+    // The currency names the symbol of the workbook's locale, so a new
+    // locale rebuilds the list (`CHROME-381`).
+    (move || {
+        let currency = style.currency.get();
+        let choices = NUMBER_FORMATS
+            .iter()
+            .map(|(f, l)| {
+                let name = ambre_commands::shown(l);
+                ChoiceView::text(match f {
+                    CellFormat::Currency => format!("{name} \u{b7} {currency}"),
+                    _ => name.to_owned(),
+                })
+            })
+            .collect::<Vec<_>>();
+        view! {
+            <Select
+                label=label(panel::NUMBER_FORMAT)
+                choices=choices
+                selected=selected
+                on_pick=pick
+                placeholder=ambre_commands::tr!("Custom", "Personnalis\u{e9}")
+                reach=Reach::Property(panel::NUMBER_FORMAT)
+                caption=caption.clone()
+            />
+        }
+    })
     .into_any()
 }
 

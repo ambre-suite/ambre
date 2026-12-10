@@ -105,6 +105,12 @@ Story: `The owner rules the product choices of the shell a release fixes` Story 
 | shell-panel-toggle-chord | `CHROME-176` | `ambre-spec-shell.md` | Ctrl+. or a click on the rail opens the panel | Which chord shows and hides the context panel? | Ctrl+. (current) / Ctrl+Alt+. / no chord | Keep Ctrl+.: free in the browsers and the suites; no suite binds an inspector toggle alike. |
 | shell-trame-currency-default | `CHROME-381` | `ambre-spec-shell.md` | currency format named Currency with the euro sign | Which currency does the Currency format apply by default? | euro (current) / the currency of the workbook locale | Follow the workbook locale, as Excel and Sheets do; the euro only when the locale has none. |
 
+**Ruled on 2026-12-10.** The owner ruled each question of this table, and each row now cites the
+ruling in section 4 of `ambre-spec-shell.md`. `CHROME-575`: `Ctrl+K` keeps the palette, and Link
+keeps `Ctrl+K` then `K`. `CHROME-175` and `CHROME-176`: `Ctrl+.` stays. `CHROME-381`: the currency
+follows the region of the workbook's locale, and the euro stays where the locale names none. The
+cells and the list changed with it, under the new row `TRAME-337`.
+
 ### 3.2 Trame, MVP
 
 Story: `The owner rules the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP).
@@ -147,6 +153,9 @@ Story: `The owner rules the product choices of Murmure a release fixes` Story (`
 | Question | Row | Document | Choice | Open question | Options | Recommendation |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | murmure-thread-also-send-chord | `MURMURE-534` | `ambre-spec-murmure-composer.md` | Alt+Enter toggles also send to channel | Which chord, if any, toggles also send to channel? | Alt+Enter (current) / no chord / Ctrl+Shift+Enter | Keep Alt+Enter: no browser takes it and it sits beside Enter; no rival product binds one. |
+
+**Ruled on 2026-12-10.** The owner kept Alt+Enter. `MURMURE-534` cites the ruling in section 5 of
+`ambre-spec-murmure-composer.md`.
 
 ### 3.6 The shell, V1
 
@@ -354,6 +363,12 @@ Story: `A study settles the product choices of the shell a release fixes` Story 
 | shell-toile-tool-keys | `CHROME-292` | `ambre-spec-shell.md` | Toile tool keys V, H, R, O, A, P, T, N | Do these keys match what board users know from Miro, FigJam and Excalidraw? | V H R O A P T N (current) / Figma-aligned set | Tabulate the single-key tool bindings of Miro, FigJam, Figma, Excalidraw and tldraw. |
 | shell-trame-chords | `CHROME-457` | `ambre-spec-shell.md` | Trame chords Alt+S, Alt+Shift+S, Ctrl+Shift+F, Ctrl+Shift+M, Shift+F11 | Which chords do sort, filter, merge and new sheet take in a web spreadsheet? | mockup chords (current) / Sheets chords / Excel chords | Tabulate Sheets, Excel web and Calc chords for these five commands, browser conflicts included. |
 
+**Studied on 2026-12-10** in `research/ambre-chord-study.md`. Settled: `CHROME-372` and `CHROME-314`
+(section 2), and `CHROME-292` (section 3); each row cites the study. Open, and sent to the owner:
+`CHROME-345`, whose Lock holds but whose `Ctrl+]` moves one step forward elsewhere (section 4), and
+`CHROME-457`, whose `Shift+F11` holds but whose merge chord meets the profile menu of Chrome and
+Edge (section 5). Each change moves a chord the mockup draws.
+
 ### 4.2 Trame, MVP
 
 Story: `A study settles the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP).
@@ -398,6 +413,11 @@ Story: `A study settles the product choices of Murmure a release fixes` Story (`
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | murmure-call-pin-gesture | `MURMURE-668` | `ambre-spec-murmure-calls.md` | press on a tile pins it, second press unpins | Which gesture pins a tile: a press, a double press, or a menu? | single press (current) / double press, as Zoom / tile menu, as Meet and Teams | Survey Zoom, Meet and Teams pin gestures; count accidental pins in a test with five users. |
 | murmure-composer-mark-set | `MURMURE-194` | `ambre-spec-murmure-composer.md` | mark set: bold, italic, code, code block, link, list, quote, mention | Which marks may a message carry: is strikethrough or a heading needed? | eight marks (current) / plus strikethrough / plus strikethrough and spoiler | Count the marks Slack, Discord and Teams render; measure strikethrough use in imported archives. |
+
+**Studied on 2026-12-10** in `research/ambre-chord-study.md`. Both questions stay open and went to
+the owner. `MURMURE-668`: Zoom, Meet and Teams pin from a menu, and no test with five users ran
+(section 6). `MURMURE-194`: each of seven products renders strikethrough, and a new mark changes
+the persisted form of a body (section 7).
 
 ### 4.6 The shell, V1
 
