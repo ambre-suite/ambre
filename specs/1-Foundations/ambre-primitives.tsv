@@ -1652,6 +1652,7 @@ ambre-primitives | src/allowlist.rs | crate::allowlist | Category::parse(word) |
 ambre-primitives | src/allowlist.rs | crate::allowlist | HEADER | const | &str	generic	the header line the parser matches back against the file: part of the codec of the allowlist
 ambre-primitives | src/allowlist.rs | crate::allowlist | Line::Text.0 | field | String	free-text	a comment or header line, kept byte for byte
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineCount.0 | field | usize	newtype-inner	the inside of LineCount, or its constructor
+ambre-primitives | src/allowlist.rs | crate::allowlist | LineCount::new(n) | param | usize	newtype-inner	the inside of LineCount, or its constructor
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineNo.0 | field | usize	newtype-inner	the inside of SiteKey or LineNo, or its constructor
 ambre-primitives | src/allowlist.rs | crate::allowlist | LineNo::new(number) | param | usize	newtype-inner	the inside of SiteKey or LineNo, or its constructor
 ambre-primitives | src/allowlist.rs | crate::allowlist | Verdict::is_clean() | ret | bool	generic	a predicate or a file read of the scanner
@@ -3682,6 +3683,14 @@ ambre-primitives | src/records.rs | crate::records | SiteKey::FIELDS | const | u
 ambre-primitives | src/records.rs | crate::records | SiteKey::SEPARATOR | const | &'static str	generic	the text a key splits on, which no normalised field can hold
 ambre-primitives | src/records.rs | crate::records | SiteKey::kind() | ret | &str	generic	the kind field of the key, compared with a word
 ambre-primitives | src/records.rs | crate::records | SiteKey::parse(text) | param | &str	newtype-inner	the inside of SiteKey or LineNo, or its constructor
+ambre-primitives | src/rekey.rs | crate::rekey | Rekeyed.ambiguous | field | Vec<String>	free-text	messages printed to the terminal: the identities a hand edit settles
+ambre-primitives | src/rekey.rs | crate::rekey | Rekeyed.text | field | String	generic	the allowlist file rewritten byte for byte, its keys Rust paths and types
+ambre-primitives | src/rekey.rs | crate::rekey | Shape::identity() | ret | Option<String>	generic	Rust source text the scanner parses or prints: a path, a type or an item name
+ambre-primitives | src/rekey.rs | crate::rekey | Shape::identity(key) | param | &str	generic	Rust source text the scanner parses or prints: a path, a type or an item name
+ambre-primitives | src/rekey.rs | crate::rekey | past_modules() | ret | String	generic	Rust source text the scanner parses or prints: a path, a type or an item name
+ambre-primitives | src/rekey.rs | crate::rekey | past_modules(path) | param | &str	generic	Rust source text the scanner parses or prints: a path, a type or an item name
+ambre-primitives | src/rekey.rs | crate::rekey | rekeyed(found) | param | &BTreeSet<String>	generic	the keys the driver found, compared as text with the keys of a file
+ambre-primitives | src/rekey.rs | crate::rekey | rekeyed(text) | param | &str	generic	the allowlist file read byte for byte, its keys Rust paths and types
 ambre-primitives | src/run.rs | crate::run | Artifact.features | field | BTreeSet<String>	generic	the feature names cargo reports for one unit, matched against the manifests
 ambre-primitives | src/run.rs | crate::run | Artifact.name | field | String	free-text	the target name a message prints
 ambre-primitives | src/run.rs | crate::run | Artifact.stems | field | Vec<String>	local	the file stems of one unit, compared with the names of the record files

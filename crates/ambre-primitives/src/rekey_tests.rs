@@ -15,7 +15,7 @@ fn found(keys: &[&str]) -> BTreeSet<String> {
 fn a_moved_site_takes_its_new_key() {
     let text = format!("key\tcategory\tnote\n{OLD}\tlocal\ta counter\n");
     let out = rekeyed(&text, &found(&[NEW]), Shape::Site);
-    assert_eq!(out.moved, 1);
+    assert_eq!(out.moved.to_string(), "1");
     assert_eq!(
         out.text,
         format!("key\tcategory\tnote\n{NEW}\tlocal\ta counter\n")
@@ -28,7 +28,7 @@ fn an_ambiguous_pair_is_reported_and_left() {
     let other = "ambre-demo | src/logic/other.rs | crate::logic::other | State.count | field | u32";
     let text = format!("{OLD}\tlocal\ta counter\n");
     let out = rekeyed(&text, &found(&[NEW, other]), Shape::Site);
-    assert_eq!(out.moved, 0);
+    assert_eq!(out.moved.to_string(), "0");
     assert_eq!(out.ambiguous.len(), 1);
     assert_eq!(out.text, text);
 }
@@ -38,7 +38,12 @@ fn an_ambiguous_pair_is_reported_and_left() {
 fn another_item_is_not_paired() {
     let other = "ambre-demo | src/logic/state.rs | crate::logic::state | State.total | field | u32";
     let text = format!("{OLD}\tlocal\ta counter\n");
-    assert_eq!(rekeyed(&text, &found(&[other]), Shape::Site).moved, 0);
+    assert_eq!(
+        rekeyed(&text, &found(&[other]), Shape::Site)
+            .moved
+            .to_string(),
+        "0"
+    );
 }
 
 // The modules of a function path drop, a type and a free function stay.

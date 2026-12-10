@@ -12,6 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::allowlist::LineCount;
 use crate::records::SiteKey;
 
 /// The part of a key a move keeps, for one of the three allowlists.
@@ -89,12 +90,11 @@ fn past_modules(path: &str) -> String {
 }
 
 /// What one rekey did to one file.
-#[derive(Default)]
 pub struct Rekeyed {
     /// The file, every paired line under its new key.
     pub text: String,
     /// The lines rekeyed.
-    pub moved: usize,
+    pub moved: LineCount,
     /// The identities a hand edit settles: several stale lines or several
     /// unlisted sites share each one.
     pub ambiguous: Vec<String>,
@@ -148,7 +148,7 @@ pub fn rekeyed(text: &str, found: &BTreeSet<String>, shape: Shape) -> Rekeyed {
     }
     Rekeyed {
         text: out,
-        moved: renamed.len(),
+        moved: LineCount::new(renamed.len()),
         ambiguous,
     }
 }

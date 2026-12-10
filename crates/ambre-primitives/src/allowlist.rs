@@ -129,8 +129,7 @@ impl fmt::Display for LineNo {
 pub struct LineCount(usize);
 
 impl LineCount {
-    /// A count of `n` lines, for a test that names one.
-    #[cfg(test)]
+    /// A count of `n` lines: the lines a rekey moved, or a test names.
     pub const fn new(n: usize) -> Self {
         Self(n)
     }
