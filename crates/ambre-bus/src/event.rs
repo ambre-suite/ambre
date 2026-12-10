@@ -13,7 +13,6 @@
 //! [`SyncCommand::Rest`]: crate::SyncCommand::Rest
 
 use serde::{Deserialize, Serialize};
-use std::fmt;
 
 use crate::sync_warning::SyncWarningCode;
 use crate::{
@@ -25,6 +24,11 @@ use ambre_core::id::{
 };
 use ambre_core::{ApiFailure, FixedBytes, Relay, Seq, SessionNonce};
 use ambre_core::{Ms, TimeSpan};
+
+/// The REST call a failure or an answer names: [`ApiRequest`].
+mod api_request;
+
+pub use api_request::ApiRequest;
 
 // -----------------------------------------------------------------------------
 // LogicEvent
@@ -663,82 +667,6 @@ pub struct SignedDelta {
     pub summary: Option<crate::ActivitySummary>,
 }
 
-/// The request an [`LogicEvent::ApiError`] or a [`crate::UiEvent::ApiError`]
-/// reports the failure of. A closed set, so a consumer matches the request
-/// and never its spelling. [`fmt::Display`] writes the name a log reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum ApiRequest {
-    /// Creating a space.
-    CreateSpace,
-    /// Adding a category to a space.
-    AddCategory,
-    /// Creating a public channel.
-    CreatePublicChannel,
-    /// Creating a private channel.
-    CreatePrivateChannel,
-    /// Renaming a channel.
-    NameChannel,
-    /// Inviting a member to a document.
-    InviteToDocument,
-    /// Revoking a member of a document.
-    RevokeFromDocument,
-    /// Leaving a document.
-    LeaveDocument,
-    /// Changing the role of a member of a document.
-    UpdateDocumentMemberRole,
-    /// Fetching the keys of the user an invitation names.
-    FetchInviteeKey,
-    /// Fetching the keys of a member.
-    FetchMemberKey,
-    /// Listing the user's documents.
-    ListDocuments,
-    /// Listing the members of a document.
-    ListDocumentMembers,
-    /// Uploading a media blob.
-    UploadMedia,
-    /// Downloading a media blob.
-    DownloadMedia,
-    /// Erasing a media blob.
-    EraseMedia,
-    /// The socket, for a refusal it carried.
-    Websocket,
-    /// A request of the service plane.
-    Rest,
-}
-
-impl ApiRequest {
-    /// The name a log and a toast read.
-    #[must_use]
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::CreateSpace => "CreateSpace",
-            Self::AddCategory => "AddCategory",
-            Self::CreatePublicChannel => "CreatePublicChannel",
-            Self::CreatePrivateChannel => "CreatePrivateChannel",
-            Self::NameChannel => "NameChannel",
-            Self::InviteToDocument => "InviteToDocument",
-            Self::RevokeFromDocument => "RevokeFromDocument",
-            Self::LeaveDocument => "LeaveDocument",
-            Self::UpdateDocumentMemberRole => "UpdateDocumentMemberRole",
-            Self::FetchInviteeKey => "FetchInviteeKey",
-            Self::FetchMemberKey => "FetchMemberKey",
-            Self::ListDocuments => "ListDocuments",
-            Self::ListDocumentMembers => "ListDocumentMembers",
-            Self::UploadMedia => "UploadMedia",
-            Self::DownloadMedia => "DownloadMedia",
-            Self::EraseMedia => "EraseMedia",
-            Self::Websocket => "websocket",
-            Self::Rest => "rest",
-        }
-    }
-}
-
-impl fmt::Display for ApiRequest {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
 /// Who registered the segment a close moves to.
 ///
 /// The variant that was `false`, when the relay's answer said whether this
@@ -811,39 +739,7 @@ impl KeptLog {
     }
 }
 
+/// The unit tests of this module.
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// `CHROME-136`: a wrong passphrase and each weakness refuse the
-    /// passphrase. No other failure does, so no toast doubles its face.
-    #[test]
-    fn only_a_wrong_or_weak_passphrase_refuses_the_passphrase() {
-        use ambre_core::PassphraseWeakness as Weak;
-        let refusing = [
-            AuthFailure::BadPassphrase,
-            AuthFailure::WeakPassphrase(Weak::CommonPassword),
-            AuthFailure::WeakPassphrase(Weak::Repetition),
-            AuthFailure::WeakPassphrase(Weak::Sequence),
-            AuthFailure::WeakPassphrase(Weak::TooShort),
-        ];
-        assert!(
-            refusing
-                .iter()
-                .all(|cause| cause.passphrase_verdict() == PassphraseVerdict::Refused)
-        );
-        let others = [
-            AuthFailure::CorruptAccount,
-            AuthFailure::SessionEnded,
-            AuthFailure::SeedNotWrapped,
-            AuthFailure::Api(ApiFailure::Local(ambre_core::LocalFailure::NoRelay)),
-            AuthFailure::BadRecoveryWords(ambre_core::RecoveryWordsRefusal::BadChecksum),
-            AuthFailure::ForeignRecoveryWords,
-        ];
-        assert!(
-            others
-                .iter()
-                .all(|cause| cause.passphrase_verdict() == PassphraseVerdict::Other)
-        );
-    }
-}
+#[path = "event_tests.rs"]
+mod tests;

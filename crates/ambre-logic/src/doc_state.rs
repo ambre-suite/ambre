@@ -1,0 +1,496 @@
+//! Per-document state: one variant per application document type, and the
+//! checks of who wrote a delta.
+
+use super::*;
+
+/// Per-document state, one variant per application document type.
+///
+/// A closed sum mirroring [`AppCommand`] / [`AppEvent`]. The dispatcher matches
+/// the `(DocState, AppCommand)` pair to route a typed command to the right
+/// document model: no trait object, no downcast.
+///
+/// `pub` since `ambre-spec-fixtures.md`: the fixture loader hands one back and
+/// the round-trip belt of quantifies over its variants, neither of which a
+/// crate-private enum allows.
+pub enum DocState {
+    // Boxed, because the per-document states differ widely in size (a
+    // `TrameState` is several KB, a `ToileState` far smaller). A bare enum
+    // would size every slot to the largest variant. One heap indirection per
+    // open document is negligible and keeps the registry entry pointer-sized.
+    Trame(Box<TrameState>),
+    Toile(Box<ToileState>),
+    Prose(Box<ProseState>),
+    // Future: Murmure(MurmureState), ...
+}
+
+/// The variant, never the contents. Neither `TrameState` nor `ToileState` is
+/// `Debug`. Both hold a whole `LoroDoc`, and printing one would dump a document
+/// into a log line, which the zero-knowledge posture rules out. What a caller
+/// actually wants here is which engine it is holding, which is what an error
+/// message (`FixtureError`, the dispatcher's mismatch warning) needs.
+impl std::fmt::Debug for DocState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "DocState::{:?}", self.doc_type())
+    }
+}
+
+impl DocState {
+    /// The users with a session open on the document, sorted by id, as its
+    /// presence knows them (`CHROME-264`).
+    pub(super) fn live_peers(&self) -> Vec<Id<User>> {
+        let mut peers = match self {
+            DocState::Trame(state) => state.live_peers(),
+            DocState::Toile(state) => state.live_peers(),
+            DocState::Prose(state) => state.live_peers(),
+        };
+        ambre_core::order::sort_by_id(&mut peers, |peer| *peer);
+        peers
+    }
+
+    /// Build the state for a freshly-opened document of `doc_type`.
+    ///
+    /// Returns `None` for document types whose logic is not yet implemented.
+    pub fn new(doc_type: DocType) -> Option<Self> {
+        match doc_type {
+            DocType::Trame => Some(DocState::Trame(Box::new(TrameState::new()))),
+            DocType::Toile => Some(DocState::Toile(Box::new(ToileState::new()))),
+            // `None` when the CRDT engine refused the scaffolding: the document
+            // is not opened rather than opened empty (`PROSE-027`).
+            DocType::Prose => ProseState::new().map(|state| DocState::Prose(Box::new(state))),
+            // The settings document is held by `settings::SettingsDoc`, and no
+            // view shows it (`ambre-spec-user-settings.md`).
+            DocType::Settings => None,
+            DocType::Murmure => {
+                tracing::warn!(
+                    "Logic: no state implemented for {:?}, document will not render",
+                    doc_type
+                );
+                None
+            }
+        }
+    }
+
+    /// The document's `doc_type`, recovered from the live variant. The inverse of
+    /// [`new`](Self::new), and what the fixture driver writes into a manifest.
+    pub fn doc_type(&self) -> DocType {
+        match self {
+            DocState::Trame(_) => DocType::Trame,
+            DocState::Toile(_) => DocType::Toile,
+            DocState::Prose(_) => DocType::Prose,
+        }
+    }
+
+    /// Load a full Loro snapshot into this state, returning the display events
+    /// the app emits.
+    ///
+    /// **Production code, ungated** (`FIXTURE-007`): `ambre-logic` ships to wasm,
+    /// and this is the enum-level entry point a local restore goes through. Its
+    /// Toile arm is why `ToileState::import_snapshot` is ungated too -- gating
+    /// that would make an ordinary client build fail to compile here.
+    ///
+    /// Lifted to the enum because a loader cannot address two engines that spell
+    /// the same operation differently (`TrameState::import_snapshot` versus, up
+    /// to this phase, `ToileState::apply_remote`).
+    ///
+    /// # Errors
+    /// The schema gate's verdict, unchanged (`ambre-spec-schema-version.md`). It
+    /// is a document written by a newer client, a migration the owning
+    /// application cannot run, or bytes the CRDT engine refuses. On any of them
+    /// the state is untouched (`SCHEMA-012`). That is why this is a `Result` and
+    /// not an event. A caller that ignored it would carry on with a document it
+    /// never loaded.
+    pub fn import_snapshot(
+        &mut self,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Result<Vec<AppEvent>, SchemaError> {
+        match self {
+            DocState::Trame(state) => Ok(state
+                .import_snapshot(payload)?
+                .into_iter()
+                .map(AppEvent::Trame)
+                .collect()),
+            DocState::Toile(state) => Ok(state
+                .import_snapshot(payload)?
+                .into_iter()
+                .map(AppEvent::Toile)
+                .collect()),
+            DocState::Prose(state) => Ok(state
+                .import_snapshot(payload)?
+                .into_iter()
+                .map(AppEvent::Prose)
+                .collect()),
+        }
+    }
+
+    /// Import a batch of deltas, whichever application owns the document, and
+    /// answer its display events.
+    pub fn apply_remote_batch(
+        &mut self,
+        payloads: &[ambre_core::Payload<ambre_core::DeltaBytes>],
+    ) -> Vec<AppEvent> {
+        match self {
+            DocState::Trame(state) => state
+                .apply_remote_batch(payloads)
+                .into_iter()
+                .map(AppEvent::Trame)
+                .collect(),
+            DocState::Toile(state) => state
+                .apply_remote_batch(payloads)
+                .into_iter()
+                .map(AppEvent::Toile)
+                .collect(),
+            DocState::Prose(state) => state
+                .apply_remote_batch(payloads)
+                .into_iter()
+                .map(AppEvent::Prose)
+                .collect(),
+        }
+    }
+
+    /// The schema version this document carries (`SCHEMA-004`), whichever
+    /// application owns it. Each declares its own number, so the value is only
+    /// comparable against that application's own current version.
+    #[must_use]
+    pub fn schema_version(&self) -> ambre_core::Version<ambre_core::Schema> {
+        match self {
+            DocState::Trame(state) => state.schema_version(),
+            DocState::Toile(state) => state.schema_version(),
+            DocState::Prose(state) => state.schema_version(),
+        }
+    }
+
+    /// The refusal, as the display event the owning application surfaces
+    /// (`SCHEMA-008`). The gate is shared; the wording and the toast are the
+    /// app's, so the event is minted here rather than in the dispatcher.
+    pub(super) fn refusal_event(&self, error: &SchemaError) -> AppEvent {
+        tracing::warn!("Logic: the schema gate refused a document: {error}");
+        match self {
+            DocState::Trame(_) => {
+                AppEvent::Trame(ambre_trame::message::TrameEvent::DocumentRefused {
+                    refusal: error.refusal(),
+                })
+            }
+            DocState::Toile(_) => AppEvent::Toile(
+                ambre_toile::message::ToileEvent::DocumentRefused(error.refusal()),
+            ),
+            DocState::Prose(_) => {
+                AppEvent::Prose(ambre_prose::message::ProseEvent::DocumentRefused {
+                    refusal: error.refusal(),
+                })
+            }
+        }
+    }
+
+    /// The whole document as a native `.ambre` file, as the display event the
+    /// owning application surfaces (`DOCFILE-001`, `DOCFILE-007`).
+    ///
+    /// Minted here for the same reason as [`refusal_event`](Self::refusal_event).
+    /// The container is one for every application, and the event that carries its
+    /// bytes to the browser is each application's own. `document_id` comes from
+    /// the registry that keyed this state -- the engine does not know its own
+    /// identity, and the header needs it.
+    ///
+    /// The file name is a constant per application, like every other export in
+    /// the suite (`board.svg`, `deck.pdf`). The document's own name is encrypted
+    /// and lives on the Sync thread, which this one cannot read (`ZK-001`).
+    pub(super) fn ambre_file_event(&self, document_id: Id<Document>) -> AppEvent {
+        match self.ambre_file_bytes(document_id) {
+            Some((filename, data)) => self
+                .export_complete_event(filename, data.into_role::<ambre_client_core::FileBytes>()),
+            // A document the engine could not read becomes no file
+            // (`TOILE-IO-069`). The user is told instead.
+            None => self.export_failed_event(ambre_core::StopCause::DocumentUnreadable),
+        }
+    }
+
+    /// The file name and the plaintext container behind
+    /// [`ambre_file_event`](Self::ambre_file_event), apart from the event.
+    ///
+    /// The sealed export needs exactly these two, and needs them *before*
+    /// there is an event to carry them. The bytes travel to the Sync worker and
+    /// come back changed, while the name waits here (`DOCFILE-014`).
+    /// `None` when the engine could not read the document: no file is written
+    /// at all (`TOILE-IO-069`).
+    pub(super) fn ambre_file_bytes(
+        &self,
+        document_id: Id<Document>,
+    ) -> Option<(
+        ambre_client_core::ExportFilename,
+        ambre_core::Payload<ambre_core::PlaintextContainer>,
+    )> {
+        let (stem, plaintext) = match self {
+            DocState::Trame(state) => ("workbook", state.export_ambre_plaintext(document_id)?),
+            DocState::Toile(state) => ("board", state.export_ambre_plaintext(document_id)?),
+            DocState::Prose(state) => ("document", state.export_ambre_plaintext(document_id)?),
+        };
+        let filename = ambre_client_core::ExportFilename::named(
+            stem,
+            ambre_client_core::ExportExtension::Ambre,
+        );
+        Some((filename, plaintext))
+    }
+
+    /// A finished native export, as the shared display event the owning
+    /// application surfaces (`INTEROP-001`). The bytes are whatever the caller
+    /// has: a plaintext container, or the sealed one the Sync worker returned.
+    /// The surface downloads either the same way, and never tells them apart.
+    pub(super) fn export_complete_event(
+        &self,
+        filename: ambre_client_core::ExportFilename,
+        data: ambre_core::Payload<ambre_client_core::FileBytes>,
+    ) -> AppEvent {
+        let file = ambre_bus::interop::ExportedFile {
+            filename,
+            media_type: ambre_core::MediaType::from("application/octet-stream"),
+            data,
+        };
+
+        match self {
+            DocState::Trame(_) => AppEvent::Trame(ambre_trame::message::TrameEvent::Interop(
+                ambre_bus::interop::InteropAnswer::ExportReady {
+                    file,
+                    report: ambre_bus::interop::ConversionReport::new(
+                        ambre_bus::interop::Direction::Export,
+                        ambre_bus::interop::FileFormat::Ambre,
+                    ),
+                },
+            )),
+            DocState::Toile(_) => AppEvent::Toile(ambre_toile::message::ToileEvent::Interop(
+                ambre_bus::interop::InteropAnswer::ExportReady {
+                    file,
+                    report: ambre_bus::interop::ConversionReport::new(
+                        ambre_bus::interop::Direction::Export,
+                        ambre_bus::interop::FileFormat::Ambre,
+                    ),
+                },
+            )),
+            DocState::Prose(_) => AppEvent::Prose(ambre_prose::message::ProseEvent::Interop(
+                ambre_bus::interop::InteropAnswer::ExportReady {
+                    file,
+                    report: ambre_bus::interop::ConversionReport::new(
+                        ambre_bus::interop::Direction::Export,
+                        ambre_bus::interop::FileFormat::Ambre,
+                    ),
+                },
+            )),
+        }
+    }
+
+    /// An export that produced no file, as the shared display event the owning
+    /// application surfaces (`INTEROP-011`).
+    pub(super) fn export_failed_event(&self, cause: ambre_core::StopCause) -> AppEvent {
+        let error = ambre_bus::interop::InteropError::Stopped(cause);
+        let direction = ambre_bus::interop::Direction::Export;
+        match self {
+            DocState::Trame(_) => AppEvent::Trame(ambre_trame::message::TrameEvent::Interop(
+                ambre_bus::interop::InteropAnswer::failed(direction, error),
+            )),
+            DocState::Toile(_) => AppEvent::Toile(ambre_toile::message::ToileEvent::Interop(
+                ambre_bus::interop::InteropAnswer::failed(direction, error),
+            )),
+            DocState::Prose(_) => AppEvent::Prose(ambre_prose::message::ProseEvent::Interop(
+                ambre_bus::interop::InteropAnswer::failed(direction, error),
+            )),
+        }
+    }
+
+    /// Export this state's full Loro snapshot.
+    ///
+    /// **Production code, ungated** (`FIXTURE-007`), and the other half of the
+    /// round trip asserts on every variant.
+    /// `LogicState::export_covered_snapshot` cannot serve that belt: it takes a
+    /// `Id<Document>` and needs a live registry entry, where the belt quantifies
+    /// over a bare `DocState`.
+    pub fn export_snapshot(&self) -> ambre_core::Payload<ambre_core::SnapshotBytes> {
+        match self {
+            DocState::Trame(state) => state.export_snapshot(),
+            DocState::Toile(state) => state.export_snapshot(),
+            DocState::Prose(state) => state.export_snapshot(),
+        }
+    }
+
+    /// The CRDT document, read-only, whichever application owns it. The
+    /// snapshot check reads it and never writes (`AUTHOR-018`).
+    pub(super) fn crdt(&self) -> &loro::LoroDoc {
+        match self {
+            DocState::Trame(state) => state.crdt(),
+            DocState::Toile(state) => state.crdt(),
+            DocState::Prose(state) => state.crdt(),
+        }
+    }
+
+    /// Seed the canonical `Id<User>` into the underlying app state once the
+    /// session is authenticated. Only apps that key per-user state on it react;
+    /// Trame's own `my_user_id` (`trame-engine`) is a separate slice.
+    pub(super) fn set_user_id(&mut self, user_id: Id<User>) {
+        match self {
+            DocState::Toile(state) => state.set_user_id(user_id),
+            DocState::Prose(state) => state.set_user_id(user_id),
+            DocState::Trame(_) => {}
+        }
+    }
+
+    /// Hand the document the reader's own locale and convention. Only Trame
+    /// formats and parses numbers on the reader's behalf (`LOCALE-015`).
+    pub(super) fn set_reader_locale(&mut self, reader: &ambre_client_core::ReaderLocale) {
+        match self {
+            DocState::Trame(state) => state.adopt_reader_locale(reader.clone()),
+            // The reader's language is the spelling fallback of a document
+            // that names none.
+            DocState::Prose(state) => state.set_spelling_reader(reader.own.tag().cloned()),
+            DocState::Toile(_) => {}
+        }
+    }
+
+    /// The command that writes `locale` into this document's register.
+    pub(super) fn locale_command(&self, locale: ambre_client_core::DocumentLocale) -> AppCommand {
+        match self {
+            DocState::Trame(_) => {
+                AppCommand::Trame(ambre_trame::TrameCommand::SetDocumentLocale { locale })
+            }
+            DocState::Toile(_) => {
+                AppCommand::Toile(ambre_toile::ToileCommand::SetDocumentLocale { locale })
+            }
+            DocState::Prose(_) => {
+                AppCommand::Prose(ambre_prose::ProseCommand::SetDocumentLocale { locale })
+            }
+        }
+    }
+
+    /// The command that writes the text defaults of a new document, for the
+    /// application that has them. Only Prose sets a body face of its own
+    /// (the Prose page rendering spec).
+    pub(super) fn new_document_command(&self) -> Option<AppCommand> {
+        match self {
+            DocState::Prose(_) => Some(AppCommand::Prose(
+                ambre_prose::ProseCommand::SeedNewDocument,
+            )),
+            DocState::Trame(_) | DocState::Toile(_) => None,
+        }
+    }
+
+    /// Hand the document the font faces the application has loaded
+    /// (`CANVAS-067`, `PROSE-115`).
+    ///
+    /// Only Prose measures text on the Logic thread: pagination shapes on a
+    /// sealed context, which holds nothing until these arrive (`PROSE-114`).
+    /// Trame and Toile measure on the UI thread, which owns its own context.
+    pub(super) fn load_faces(&mut self, faces: &[ambre_draw::FontFace]) {
+        match self {
+            DocState::Prose(state) => state.load_faces(faces),
+            DocState::Trame(_) | DocState::Toile(_) => {}
+        }
+    }
+
+    /// The layout the view draws, when it changed since the last one handed
+    /// over (`PROSE-UI-006`). Only Prose lays text out on this thread.
+    pub(super) fn layout_event(&mut self) -> Option<AppEvent> {
+        match self {
+            DocState::Prose(state) => state.layout_event().map(AppEvent::Prose),
+            DocState::Trame(_) | DocState::Toile(_) => None,
+        }
+    }
+
+    /// The events that draw this document whole, for a view that lost one
+    /// (`BUS-042`). Prose answers none: its view keeps a text it reconciles
+    /// change by change, which a resent state does not repair (`BUS-043`).
+    pub(super) fn whole_state(&self) -> Vec<AppEvent> {
+        match self {
+            DocState::Trame(state) => state
+                .whole_state()
+                .into_iter()
+                .map(AppEvent::Trame)
+                .collect(),
+            DocState::Toile(state) => state
+                .whole_state()
+                .into_iter()
+                .map(AppEvent::Toile)
+                .collect(),
+            DocState::Prose(_) => Vec::new(),
+        }
+    }
+
+    /// How many faces this document measures on, zero for an engine that
+    /// measures nothing on this thread (`PROSE-115`).
+    #[cfg(test)]
+    pub(super) fn face_count(&self) -> ambre_core::Count<ambre_prose::logic::Faces> {
+        match self {
+            DocState::Prose(state) => state.face_count(),
+            DocState::Trame(_) | DocState::Toile(_) => {
+                ambre_core::Count::<ambre_prose::logic::Faces>::ZERO
+            }
+        }
+    }
+
+    /// Seed the session's display name beside the `Id<User>`, from the same
+    /// `SessionReady`. Toile stamps it on every outbound presence sample, so a
+    /// collaborator reads a name rather than a hex prefix (`TOILE-UI-076`). It
+    /// is cosmetic and decides nothing (`PRESENCE-004`).
+    pub(super) fn set_display_name(
+        &mut self,
+        name: &ambre_core::Validated<ambre_core::DisplayName>,
+    ) {
+        match self {
+            DocState::Toile(state) => state.set_display_name(name.clone()),
+            DocState::Prose(state) => state.set_display_name(name.clone()),
+            DocState::Trame(_) => {}
+        }
+    }
+
+    /// Write under the session identity Sync issued (`AUTHOR-002`), whichever
+    /// application owns the document. `false` when the engine refused it.
+    pub(super) fn adopt_session(
+        &mut self,
+        peer: ambre_core::PeerId,
+        entry: ambre_core::PeerEntry,
+    ) -> bool {
+        match self {
+            DocState::Trame(state) => state.adopt_session(peer, entry),
+            DocState::Toile(state) => state.adopt_session(peer, entry),
+            DocState::Prose(state) => state.adopt_session(peer, entry),
+        }
+    }
+}
+
+/// Whether every operation `payload` carries was written under `peer`, the
+/// PeerID Sync derived from the delta's signer and nonce (`AUTHOR-012`).
+///
+/// Read before any engine imports the delta, from the change headers alone, so
+/// a refusal leaves the document untouched (`AUTHOR-014`). Only an update blob
+/// passes: a snapshot carries the whole history, every author's included.
+/// Bytes the engine cannot read are refused too, since nothing in them can be
+/// attributed.
+pub(super) fn authored_by(
+    payload: &ambre_core::Payload<ambre_core::DeltaBytes>,
+    peer: ambre_core::PeerId,
+) -> bool {
+    match loro::LoroDoc::decode_import_blob_meta(payload.as_bytes(), false) {
+        Ok(meta) => {
+            meta.mode == loro::EncodedBlobMode::Updates
+                && meta.partial_end_vv.keys().all(|p| *p == peer.get())
+        }
+        Err(_) => false,
+    }
+}
+
+/// Whether the registry of `doc` leaves `peer` free for the session that
+/// opened with `nonce` (`AUTHOR-032`).
+///
+/// A PeerID is 64 bits, so a writer can search a key and a nonce that derive
+/// the PeerID of another member (`ambre-spec-op-authorship.md` section 6).
+/// The first session that registers a PeerID keeps it: an entry that session
+/// wrote under its own PeerID, with another nonce, refuses the delta. An
+/// entry another peer wrote claims nothing, since no session may write the
+/// entry of another (`AUTHOR-011`), so a planted entry stalls no one.
+///
+/// The verdict reads the document as the deltas before this one left it. So
+/// two peers given the same deltas in one order agree (`AUTHOR-007`).
+pub(super) fn peer_unclaimed(
+    doc: &loro::LoroDoc,
+    peer: ambre_core::PeerId,
+    nonce: &FixedBytes<SessionNonce>,
+) -> bool {
+    use ambre_core::crdt::CrdtName as _;
+    let registry = doc.get_map(ambre_core::crdt::FoundationRoot::Peers.as_str());
+    ambre_crdt::session::peer_unclaimed(&registry, peer, nonce)
+}

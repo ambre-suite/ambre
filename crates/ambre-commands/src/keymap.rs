@@ -1,0 +1,80 @@
+//! The chords of a registry, one binding per chord.
+
+use super::*;
+use ambre_core::{Commands, Count, NarrowCount, StaticKey};
+use std::collections::HashMap;
+
+/// The chords a [`Keymap`] binds, one per binding.
+pub enum Bindings {}
+
+impl NarrowCount for Bindings {
+    const NAME: StaticKey<ambre_core::DebugNames> = StaticKey::new("Bindings");
+}
+
+/// Resolves keyboard chords to commands: a `HashMap<KeyBinding, StaticKey<Commands>>`.
+///
+/// Seeded from each command's declared chords; the chrome may later rebind
+/// entries from user preferences via [`Keymap::bind`].
+#[derive(Default)]
+pub struct Keymap {
+    map: HashMap<KeyBinding, StaticKey<Commands>>,
+}
+
+impl Keymap {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Build from one or more command tables. Later tables override earlier
+    /// ones on a chord collision; same-table collisions keep the last seen.
+    pub fn from_commands<'a>(tables: impl IntoIterator<Item = &'a [Command]>) -> Self {
+        let mut km = Self::new();
+        for table in tables {
+            km.bind_table(table);
+        }
+        km
+    }
+
+    /// Register every chord a table declares, except the chords of the
+    /// identities the browser services itself. The table announces those and
+    /// the keymap never resolves them. No path decodes a copy twice
+    /// (`ambre-spec-commands.md`, `UI-THREAD-011`).
+    ///
+    /// The one seeding path an application calls, so the exception holds
+    /// wherever a table is loaded.
+    pub fn bind_table(&mut self, commands: &[Command]) {
+        for cmd in commands
+            .iter()
+            .filter(|c| !shared::BROWSER_SERVICED.contains(&c.id))
+        {
+            for &kb in cmd.keybindings {
+                self.map.insert(kb, cmd.id);
+            }
+        }
+    }
+
+    /// Bind (or rebind) a chord to a command. Returns the command it displaced,
+    /// if any -- useful to surface shortcut conflicts to the user.
+    pub fn bind(&mut self, kb: KeyBinding, id: StaticKey<Commands>) -> Option<StaticKey<Commands>> {
+        self.map.insert(kb, id)
+    }
+
+    /// Remove a binding, returning the command it pointed at.
+    pub fn unbind(&mut self, kb: KeyBinding) -> Option<StaticKey<Commands>> {
+        self.map.remove(&kb)
+    }
+
+    /// Resolve a chord to the command it triggers, if any.
+    pub fn resolve(&self, kb: KeyBinding) -> Option<StaticKey<Commands>> {
+        self.map.get(&kb).copied()
+    }
+
+    /// The chords the keymap binds.
+    pub fn len(&self) -> Count<Bindings> {
+        Count::of(self.map.len())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.map.is_empty()
+    }
+}

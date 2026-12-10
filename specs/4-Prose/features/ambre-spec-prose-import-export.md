@@ -1036,7 +1036,7 @@ The HTML pair sits beside them: `html_read.rs`, the walk a paste shares, then `h
 `interop/html.rs` and `logic/conversion.rs` route each import and export through its module.
 `logic/sliced.rs` runs the half that sees the document one slice per pass. The native pair is
 `crates/ambre-prose/src/logic/docfile.rs`. The dispatcher in
-`crates/ambre-logic/src/data.rs` serves the save, because the header needs the document id the
+`crates/ambre-logic/src/data/export.rs` serves the save, because the header needs the document id the
 registry holds.
 
 ---

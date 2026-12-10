@@ -175,8 +175,10 @@ flowchart TD
 
 **Code.**
 
-* `crates/ambre-commands/src/lib.rs` -- the identity, the description, the state, the chord table,
-  and `shared`: the clipboard identities and the chord lists every application takes;
+* `crates/ambre-commands/src/command.rs` -- the identity, the description and the state;
+* `crates/ambre-commands/src/keymap.rs` -- the chord table;
+* `crates/ambre-commands/src/shared.rs` -- the clipboard identities and the chord lists every
+  application takes;
 * `crates/ambre-commands/src/keybinding.rs` -- the chord, the logical key and the fold;
 * `crates/ambre-chrome/src/command.rs` -- the reactive state store and the browser translation;
 * `crates/ambre-trame/src/ui/commands.rs` -- Trame's descriptions and its context-menu layouts,

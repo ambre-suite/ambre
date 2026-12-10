@@ -192,7 +192,7 @@ one exception to its dependency rule (`CANVAS-025`), and its manifest records it
 
 **Code:** `crates/ambre-draw/src/peer.rs` holds the colour.
 `crates/ambre-toile/src/logic/state/presence.rs` and `ui/presence.rs` are the only implementation of
-the rest. `crates/ambre-logic/src/data.rs` routes an inbound ephemeral to its application, for
+the rest. `crates/ambre-logic/src/data/remote.rs` routes an inbound ephemeral to its application, for
 all three, and drops a sample of the local user there (`PRESENCE-018`).
 
 ---
