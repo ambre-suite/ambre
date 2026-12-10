@@ -146,19 +146,38 @@ struct Rows {
     to_logic: StoredValue<ShellOutbox, LocalStorage>,
 }
 
+/// Whether a row opens while the home shows the offline state
+/// (`CHROME-529`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Reach {
+    /// The link is up, or this device holds a copy of the document.
+    Opens,
+    /// The home is offline, and this device holds no copy of the document.
+    NeedsNetwork,
+}
+
 impl Rows {
-    /// Whether the home shows the offline state: the browser reports no
-    /// network (`CHROME-577`), or the link of the session is down
+    /// The network the home shows: down when the browser reports none
+    /// (`CHROME-577`), or when the link of the session is down
     /// (`CHROME-528`). Before the first report of the link, the browser
     /// alone decides, so a boot shows no offline state it would take back.
-    fn offline(self) -> bool {
-        self.network.get() == Network::Down || self.relay.get() == Some(LinkState::Disconnected)
+    fn link(self) -> Network {
+        if self.network.get() == Network::Down || self.relay.get() == Some(LinkState::Disconnected)
+        {
+            Network::Down
+        } else {
+            Network::Up
+        }
     }
 
-    /// Whether the row of `id` needs the network: the home is offline, and
-    /// this device holds no copy of its document (`CHROME-529`).
-    fn away(self, id: Id<Document>) -> bool {
-        self.offline() && !self.copies.with(|held| held.contains(&id))
+    /// Whether the row of `id` opens: it needs the network while the home is
+    /// offline and this device holds no copy of its document (`CHROME-529`).
+    fn reach(self, id: Id<Document>) -> Reach {
+        if self.link() == Network::Down && !self.copies.with(|held| held.contains(&id)) {
+            Reach::NeedsNetwork
+        } else {
+            Reach::Opens
+        }
     }
 }
 
@@ -336,7 +355,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 </label>
                 <Show when=move || searching.get() == Openness::Closed>
                 <div class="ambre-home-end">
-                    <Show when=move || rows.offline()>
+                    <Show when=move || rows.link() == Network::Down>
                         <span
                             class="ambre-sync ambre-home-offline"
                             title=ambre_chrome::commands::tr!(
@@ -781,7 +800,7 @@ fn main_column(
             <Show when=move || place.get() == Place::Documents && !searching()>
                 {creation_row(create, open_file)}
             </Show>
-            <Show when=move || rows.offline()>
+            <Show when=move || rows.link() == Network::Down>
                 <div class="ambre-home-notice ambre-home-notice-off" role="status">
                     <Icon icon=icondata::LuCloudOff />
                     <div>
@@ -1026,7 +1045,7 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
         let doc = doc.clone();
         move || {
             let mut details = row_details(&doc, owner_name().as_deref(), shared);
-            if rows.away(id) {
+            if rows.reach(id) == Reach::NeedsNetwork {
                 details.push_str(ambre_chrome::commands::tr!(
                     ", needs the network",
                     ", demande le r\u{e9}seau"
@@ -1044,7 +1063,7 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
             ev.button() != 0 || ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key();
         // A row this device holds no copy of opens nothing while the link
         // is down (`CHROME-529`): the open would only fail.
-        let away = untrack(|| rows.away(id));
+        let away = untrack(|| rows.reach(id)) == Reach::NeedsNetwork;
         if !modified || away {
             ev.prevent_default();
         }
@@ -1101,7 +1120,7 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
         <li
             class="ambre-home-row"
             class:ambre-home-hl=menu_open
-            class:ambre-home-away=move || rows.away(id)
+            class:ambre-home-away=move || rows.reach(id) == Reach::NeedsNetwork
             on:contextmenu=move |ev| {
                 ev.prevent_default();
                 open.run(());
@@ -1139,8 +1158,8 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
             <span class="ambre-home-line2">
                 <span class="ambre-home-kindlabel">{kind.generic_label()}</span>
                 <span class="ambre-home-meta ambre-home-sharing">{sharing}</span>
-                <span class="ambre-home-meta ambre-home-edited" class:ambre-home-net=move || rows.away(id)>
-                    {move || if rows.away(id) {
+                <span class="ambre-home-meta ambre-home-edited" class:ambre-home-net=move || rows.reach(id) == Reach::NeedsNetwork>
+                    {move || if rows.reach(id) == Reach::NeedsNetwork {
                         view! {
                             <Icon icon=icondata::LuCloudOff />
                             {ambre_chrome::commands::tr!("Needs the network", "Demande le r\u{e9}seau")}
@@ -1217,7 +1236,7 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
         }
     });
     let close = move || rows.menu_for.set(None);
-    let offline = untrack(|| rows.offline());
+    let offline = untrack(|| rows.link()) == Network::Down;
     let navigate = use_navigate();
     let name = ComposedName::or_placeholder(doc.name.as_ref());
     let head_id = format!("ambre-home-menu-{id}");
