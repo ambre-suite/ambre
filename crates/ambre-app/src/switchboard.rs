@@ -437,7 +437,7 @@ pub(crate) enum Effect<'e> {
         state: &'e Credential<OidcState>,
     },
     /// Replace the landing's document list.
-    ShowDocuments(&'e [DocumentSummary]),
+    ShowDocuments(&'e [DocumentSummary], ambre_bus::InstanceLimits),
     /// Drop one card from the landing's document list.
     DropDocument(Id<Document>),
     /// Leave the document the view is on for the launcher's home.
@@ -799,7 +799,9 @@ impl Switchboard {
             RestEvent::DocFileSealRefused { weakness } => {
                 effects.push(Effect::RefuseSeal(*weakness));
             }
-            RestEvent::DocumentList { documents } => effects.push(Effect::ShowDocuments(documents)),
+            RestEvent::DocumentList { documents, limits } => {
+                effects.push(Effect::ShowDocuments(documents, *limits));
+            }
             // A document was renamed or deleted (possibly from the launcher):
             // re-list so the card reflects the new name / disappears. Delete is
             // also removed optimistically by the card; re-listing reconciles.
@@ -967,6 +969,10 @@ fn sync_warning_notice(code: SyncWarningCode) -> Notice {
             let words = SETTINGS_REFUSED.pick(&ambre_chrome::language());
             return Notice::new(ToastKind::Error, words.into_string());
         }
+        SyncWarningCode::StorageFull => ambre_chrome::commands::tr!(
+            "Storage full: your change stays on this device until space is freed.",
+            "Stockage plein\u{a0}: votre modification reste sur cet appareil jusqu'\u{e0} ce que de l'espace soit lib\u{e9}r\u{e9}."
+        ),
         SyncWarningCode::QuarantineOverflow => {
             ambre_chrome::commands::tr!(
                 "Syncing is catching up - some changes are taking longer to arrive.",
@@ -2460,10 +2466,12 @@ mod tests {
 
         let ev = rest(RestEvent::DocumentList {
             documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits::default(),
         });
         assert!(matches!(
             switchboard.service(&ev, on(None), &nobody()).as_slice(),
-            [Effect::ShowDocuments(documents)] if documents.is_empty()
+            [Effect::ShowDocuments(documents, limits)]
+                if documents.is_empty() && *limits == ambre_bus::InstanceLimits::default()
         ));
         let ev = rest(RestEvent::DocumentMembers {
             document_id: Id::<Document>::mint(),

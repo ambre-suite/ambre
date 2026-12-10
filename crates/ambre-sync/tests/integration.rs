@@ -373,7 +373,7 @@ fn list_documents_includes_created() {
     send_rest(&mut state, list_id, RestCommand::ListDocuments);
 
     match drain_rest(&rx, list_id) {
-        RestEvent::DocumentList { documents } => {
+        RestEvent::DocumentList { documents, .. } => {
             assert_eq!(documents.len(), 1);
             assert_eq!(documents[0].document_id, created_doc_id);
             assert_eq!(
@@ -426,7 +426,7 @@ fn delete_document_removes_from_list() {
     let list_id = next_request();
     send_rest(&mut state, list_id, RestCommand::ListDocuments);
     match drain_rest(&rx, list_id) {
-        RestEvent::DocumentList { documents } => assert!(documents.is_empty()),
+        RestEvent::DocumentList { documents, .. } => assert!(documents.is_empty()),
         other => panic!("expected DocumentList, got {other:?}"),
     }
 }
@@ -470,7 +470,7 @@ fn rename_document_updates_name() {
     let list_id = next_request();
     send_rest(&mut state, list_id, RestCommand::ListDocuments);
     match drain_rest(&rx, list_id) {
-        RestEvent::DocumentList { documents } => {
+        RestEvent::DocumentList { documents, .. } => {
             assert_eq!(documents.len(), 1);
             assert_eq!(
                 documents[0]
@@ -661,7 +661,7 @@ fn full_session_flow_sign_in_create_open_close_logout() {
     let id3 = next_request();
     send_rest(&mut state, id3, RestCommand::ListDocuments);
     match drain_rest(&rx, id3) {
-        RestEvent::DocumentList { documents } => {
+        RestEvent::DocumentList { documents, .. } => {
             assert_eq!(documents.len(), 1);
             assert_eq!(documents[0].document_id, doc_id);
         }

@@ -901,8 +901,17 @@ impl SyncState {
                     address,
                 );
             }
-            SyncEvent::DocumentList { id, documents } => {
-                self.reply(id, RestEvent::DocumentList { documents });
+            SyncEvent::DocumentList {
+                id,
+                documents,
+                limits,
+            } => {
+                // A read that shows room under the cap sends again what the
+                // cap held (`SYNC-339`).
+                if limits.cap.is_some_and(|space| !space.is_full()) {
+                    self.release_capped();
+                }
+                self.reply(id, RestEvent::DocumentList { documents, limits });
             }
             SyncEvent::DocumentCreated {
                 id,

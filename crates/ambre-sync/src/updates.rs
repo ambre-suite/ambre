@@ -1479,6 +1479,16 @@ impl SyncState {
             body.wipe();
             return;
         };
+        // The storage cap holds the document: the edit waits, unsealed, behind
+        // the deltas the relay refused (`SYNC-338`).
+        if let Some(held) = self
+            .documents
+            .get_mut(&document_id)
+            .and_then(|d| d.capped.as_mut())
+        {
+            held.push(body);
+            return;
+        }
         // Lazy server creation: a local-only doc materializes on its first update.
         // Buffer the body and fire the create POST once; the buffer is flushed
         // in order from the `DocumentMaterialized` handler.
@@ -1702,7 +1712,60 @@ impl SyncState {
             ambre_core::RefusalCode::SegmentLocked => {
                 self.handle_delta_locked(document_id, &signature);
             }
+            ambre_core::RefusalCode::StorageFull => {
+                self.handle_delta_capped(document_id, &signature);
+            }
             _ => self.hold_refused(document_id, &signature, HoldCause::Refused(code)),
+        }
+    }
+
+    /// The relay refused our delta signed `signature` on the storage cap of
+    /// the owner of the document (`SRV-384`). It and every later delta stay
+    /// on this device, unsealed and in order, and nothing more leaves until
+    /// the cap has room (`SYNC-338`). The first hold is reported.
+    fn handle_delta_capped(
+        &mut self,
+        document_id: Id<Document>,
+        signature: &FixedBytes<Signature>,
+    ) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        let Some((clock, bodies)) = doc_state.rekey.delta_capped(signature) else {
+            return;
+        };
+        doc_state.local_clock = clock.before();
+        let first = doc_state.capped.is_none();
+        let held = doc_state.capped.get_or_insert_with(Vec::new);
+        // A body the cap held before comes after the ones the relay saw.
+        let earlier = std::mem::replace(held, bodies);
+        held.extend(earlier);
+        crate::log::warning!("[Sync] delta refused on the storage cap doc={document_id}");
+        if first {
+            self.send_to_logic(LogicEvent::SyncWarning {
+                document_id,
+                code: SyncWarningCode::StorageFull,
+            });
+        }
+    }
+
+    /// Sends again, from the first, every delta the storage cap held
+    /// (`SYNC-339`). A read of the limits that shows room under the cap
+    /// calls it, and so does a retry the user asks for.
+    pub(crate) fn release_capped(&mut self) {
+        let held: Vec<(Id<Document>, Vec<pipeline::UpdateFrame>)> = self
+            .documents
+            .iter_mut()
+            .filter_map(|(id, d)| d.capped.take().map(|bodies| (*id, bodies)))
+            .collect();
+        for (document_id, bodies) in held {
+            crate::log::info!(
+                "[Sync] {} delta(s) the cap held leave again doc={document_id}",
+                bodies.len()
+            );
+            for body in bodies {
+                self.send_body(document_id, body);
+            }
         }
     }
 
@@ -5968,6 +6031,65 @@ mod tests {
                     if *document_id == doc
             ),
             "the refusal was told as {told:?}"
+        );
+    }
+
+    /// `SYNC-338`, `SYNC-339`: a delta the relay refused on the cap stays
+    /// on this device with every later one and each new edit, and nothing
+    /// leaves. The hold is told once. A read of the limits with room under
+    /// the cap sends them all again, in order, from the refused clock.
+    #[test]
+    fn a_delta_the_cap_refused_waits_with_every_later_one_until_room() {
+        let (mut state, rx, doc, key, sk, _snap) = setup();
+        state.signing_key = Some(sk);
+        let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+        state.set_mock_ws(ws_tx);
+        state.handle_send_update(doc, b"a".to_vec());
+        state.handle_send_update(doc, b"b".to_vec());
+        let sent = signatures(&drain_ws(&ws_rx));
+        let _ = drain(&rx);
+
+        for signature in [sent[0], sent[1]] {
+            state.handle_ws_message(WsServerMsg::DeltaRefused {
+                document_id: doc,
+                signature,
+                code: ambre_core::RefusalCode::StorageFull,
+            });
+        }
+        state.handle_send_update(doc, b"c".to_vec());
+        assert!(drain_ws(&ws_rx).is_empty(), "a held edit left");
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::SyncWarning { document_id, code: SyncWarningCode::StorageFull, .. }]
+                    if *document_id == doc
+            ),
+            "the hold was told as {told:?}"
+        );
+
+        let listing = |stored: u64| SyncEvent::DocumentList {
+            id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+            documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits {
+                cap: Some(ambre_bus::StorageUse {
+                    cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
+                    stored: ambre_core::Count::<ambre_core::Octets>::new(stored),
+                }),
+                retention: None,
+            },
+        };
+        state.handle_sync_event(listing(1000));
+        assert!(drain_ws(&ws_rx).is_empty(), "a full cap sent a held edit");
+        state.handle_sync_event(listing(900));
+        let resent = opened_updates(drain_ws(&ws_rx), &[&key]);
+        assert_eq!(
+            resent,
+            vec![
+                (1, key.id(), b"a".to_vec()),
+                (2, key.id(), b"b".to_vec()),
+                (3, key.id(), b"c".to_vec())
+            ]
         );
     }
 

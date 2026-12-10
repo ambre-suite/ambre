@@ -59,11 +59,24 @@ impl SyncState {
                                 member_count: e
                                     .member_count
                                     .max(ambre_core::Count::<ambre_core::Members>::ONE),
+                                expires_at: e.expires_at,
                             });
                         }
+                        // The limits ride with the list, so each listing
+                        // refreshes the space and the retention the home
+                        // shows. A relay that answers none, or fails,
+                        // shows no limit (`SRV-378`).
+                        let limits_url =
+                            crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
+                                .route("/limits");
+                        let limits = http::get_json_auth::<http::LimitsResponse>(&limits_url, auth)
+                            .await
+                            .map(http::LimitsResponse::limits)
+                            .unwrap_or_default();
                         let _ = tx.send(SyncEvent::DocumentList {
                             id,
                             documents: docs,
+                            limits,
                         });
                     }
                     Err(e) => {
@@ -83,10 +96,17 @@ impl SyncState {
                     owner: None,
                     updated_at: None,
                     member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+                    expires_at: None,
                 })
                 .collect();
             let count = documents.len();
-            self.reply(id, RestEvent::DocumentList { documents });
+            self.reply(
+                id,
+                RestEvent::DocumentList {
+                    documents,
+                    limits: ambre_bus::InstanceLimits::default(),
+                },
+            );
             crate::log::info!("Sync: ListDocuments ({count} docs)");
         }
     }

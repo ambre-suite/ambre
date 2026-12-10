@@ -76,4 +76,9 @@ pub enum SyncWarningCode {
     /// relay that swaps the settings of a user is a sign of attack
     /// (`SETTINGS-040`, `SETTINGS-050`).
     SettingsRefused = 12,
+    /// Raised by Sync. The relay refused a delta on the storage cap of the
+    /// owner of the document. The delta and every later one stay on this
+    /// device, unsent. They leave once a read of the limits shows room, or
+    /// once the user asks again (`SYNC-338`, `SYNC-339`).
+    StorageFull = 13,
 }

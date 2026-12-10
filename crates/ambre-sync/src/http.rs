@@ -1896,6 +1896,43 @@ pub(crate) struct DocumentEntry {
     /// The relay's clock when it last wrote the document, in Unix
     /// milliseconds (`SYNC-181`).
     pub updated_at: ambre_core::Instant<ambre_core::Relayed>,
+    /// When the relay deletes the document under a retention, on the same
+    /// clock. Absent with no retention (`SRV-379`).
+    #[serde(default)]
+    pub expires_at: Option<ambre_core::Instant<ambre_core::Relayed>>,
+}
+
+/// The cap the relay answers with the bytes it counts for the caller
+/// (`SRV-377`).
+#[derive(Deserialize)]
+pub(crate) struct CapEntry {
+    #[serde(rename = "cap_bytes")]
+    pub cap: ambre_core::Count<ambre_core::Octets>,
+    #[serde(rename = "stored_bytes")]
+    pub stored: ambre_core::Count<ambre_core::Octets>,
+}
+
+/// The answer of `GET /limits`. A limit the instance does not set is absent
+/// (`SRV-378`).
+#[derive(Deserialize)]
+pub(crate) struct LimitsResponse {
+    #[serde(default)]
+    pub cap: Option<CapEntry>,
+    #[serde(default)]
+    pub retention_secs: Option<ambre_core::TimeSpan<ambre_core::Sec>>,
+}
+
+impl LimitsResponse {
+    /// The limits as the threads of the client read them.
+    pub(crate) fn limits(self) -> ambre_bus::InstanceLimits {
+        ambre_bus::InstanceLimits {
+            cap: self.cap.map(|c| ambre_bus::StorageUse {
+                cap: c.cap,
+                stored: c.stored,
+            }),
+            retention: self.retention_secs,
+        }
+    }
 }
 
 #[derive(Serialize)]

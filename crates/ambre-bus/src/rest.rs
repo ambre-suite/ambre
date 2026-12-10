@@ -126,6 +126,47 @@ pub struct DocumentSummary {
     pub updated_at: Option<Instant<ambre_core::Relayed>>,
     /// Total member count (routing metadata, plaintext). `> 1` => shared.
     pub member_count: ambre_core::Count<ambre_core::Members>,
+    /// When the relay deletes the document under the retention of the
+    /// instance, on the clock of `updated_at`. `None` with no retention, and
+    /// for a kind that never expires (`SRV-379`).
+    pub expires_at: Option<Instant<ambre_core::Relayed>>,
+}
+
+/// The limits of the instance, as the relay answers them (`SRV-377`). Both
+/// `None` on an instance with no limit, or a relay that predates the answer
+/// (`SRV-378`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstanceLimits {
+    /// The cap of each account and the bytes it counts for the user.
+    pub cap: Option<StorageUse>,
+    /// How long the instance keeps a Prose, Trame or Toile document after
+    /// its creation.
+    pub retention: Option<ambre_core::TimeSpan<ambre_core::Sec>>,
+}
+
+/// The cap of each account, and the bytes it counts for the user
+/// (`SRV-383`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageUse {
+    /// The bytes each account may store.
+    pub cap: ambre_core::Count<ambre_core::Octets>,
+    /// The bytes the cap counts for the user.
+    pub stored: ambre_core::Count<ambre_core::Octets>,
+}
+
+impl StorageUse {
+    /// The bytes the user may still add, zero once the cap is reached.
+    #[must_use]
+    pub fn left(self) -> ambre_core::Count<ambre_core::Octets> {
+        self.cap.minus(self.stored)
+    }
+
+    /// Whether the user holds the cap or more: each write that adds bytes
+    /// is refused (`SRV-384`).
+    #[must_use]
+    pub fn is_full(self) -> bool {
+        self.stored >= self.cap
+    }
 }
 
 /// Member of a document or channel.
@@ -463,6 +504,8 @@ pub enum RestEvent {
     // -- Document CRUD -----------------------------------------------------------
     DocumentList {
         documents: Vec<DocumentSummary>,
+        /// The limits of the instance, read beside the list (`SRV-377`).
+        limits: InstanceLimits,
     },
     /// A document was created. The Logic thread records its `doc_type` (hook)
     /// until the first snapshot so it can build the matching state.

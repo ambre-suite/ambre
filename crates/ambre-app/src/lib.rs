@@ -1439,7 +1439,7 @@ pub fn main() {
                             }
                         });
                     }
-                    switchboard::Effect::ShowDocuments(documents) => {
+                    switchboard::Effect::ShowDocuments(documents, _limits) => {
                         docs.set(
                             documents
                                 .iter()

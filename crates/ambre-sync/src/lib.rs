@@ -476,6 +476,7 @@ enum SyncEvent {
     DocumentList {
         id: Seq<Request>,
         documents: Vec<DocumentSummary>,
+        limits: ambre_bus::InstanceLimits,
     },
     DocumentCreated {
         id: Seq<Request>,
@@ -933,6 +934,10 @@ impl SyncEvent {
 
 struct SyncDocumentState {
     document_id: Id<Document>,
+    /// The deltas the storage cap held, unsealed and in order: the one the
+    /// relay refused and every later one. `None` while the cap holds nothing
+    /// (`SYNC-338`).
+    capped: Option<Vec<pipeline::UpdateFrame>>,
     doc_key: DocumentKey,
     /// Document kind, used for lazy server creation on the first outbound update.
     doc_type: DocType,
@@ -1306,6 +1311,7 @@ impl SyncDocumentState {
             existence,
             creating: false,
             pending_updates: Vec::new(),
+            capped: None,
             pending_uploads: Vec::new(),
             pending_invites: Vec::new(),
             current_snapshot_id,

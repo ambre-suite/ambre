@@ -208,6 +208,24 @@ impl Rekey {
         !std::mem::replace(&mut self.refused, true)
     }
 
+    /// The relay refused the delta signed `signature` on the storage cap
+    /// (`SYNC-338`). It and every later delta leave the log with their first
+    /// clock, so they take fresh clocks from there once the cap has room.
+    /// Nothing is wiped. `None` for a delta the log no longer holds.
+    pub(crate) fn delta_capped(
+        &mut self,
+        signature: &FixedBytes<Signature>,
+    ) -> Option<(Seq<DeltaAuthor>, Vec<UpdateFrame>)> {
+        if self
+            .failed
+            .as_ref()
+            .is_some_and(|(failed, _)| failed == signature)
+        {
+            self.failed = None;
+        }
+        self.take_from(signature)
+    }
+
     /// The relay refused the delta signed `signature` for the lock of its
     /// segment (`SYNC-165`). It and every later delta leave the log, and
     /// their bodies return in order. Nothing is held: the lock refuses them
