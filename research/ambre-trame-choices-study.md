@@ -8,7 +8,7 @@ says so.
 
 > A working note, and not a specification. It answers the three questions that
 > `specs/audits/product-choices-2026-12-10.md` section 4.2 files under the
-> `A study settles the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP).
+> `A study settles the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 > The rows it settles cite it.
 
 ## 1. METHOD

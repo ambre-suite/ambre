@@ -112,7 +112,11 @@ pub fn keybinding_from_event(ev: &web_sys::KeyboardEvent) -> Option<KeyBinding> 
     let mods = modifiers_of(ev);
     let alt_graph = KeyState::from_bool(ev.get_modifier_state("AltGraph"));
     let held = digit_by_key(mods, alt_graph);
-    let key = digit_of_code(&ev.code(), held).or_else(|| Key::from_dom(&ev.key()))?;
+    let shifted =
+        KeyState::from_bool(mods.contains(ModifierKeys::SHIFT) && alt_graph == KeyState::Released);
+    let key = digit_of_code(&ev.code(), held)
+        .or_else(|| bracket_of_code(&ev.code(), shifted))
+        .or_else(|| Key::from_dom(&ev.key()))?;
     Some(KeyBinding::new(mods, key))
 }
 
@@ -146,6 +150,20 @@ fn digit_of_code(code: &str, held: KeyState) -> Option<Key> {
         .then(|| Key::Char(ambre_commands::KeyChar::new(c)))
 }
 
+/// The bracket of the key `code` names, while Shift is held without AltGr. Shift turns `]` into
+/// `}` on a US keyboard, so `Ctrl+Shift+]` reads the key, as a board binds it (`CHROME-581`).
+fn bracket_of_code(code: &str, shifted: KeyState) -> Option<Key> {
+    if shifted != KeyState::Held {
+        return None;
+    }
+    let c = match code {
+        "BracketLeft" => '[',
+        "BracketRight" => ']',
+        _ => return None,
+    };
+    Some(Key::Char(ambre_commands::KeyChar::new(c)))
+}
+
 /// The modifier set of a DOM keyboard event, the control and the command keys
 /// folded into the primary accelerator (`UI-THREAD-028`).
 pub(crate) fn modifiers_of(ev: &web_sys::KeyboardEvent) -> Flags<ModifierKeys> {
@@ -171,6 +189,19 @@ mod digit_tests {
         assert_eq!(digit_of_code("KeyA", KeyState::Held), None);
         assert_eq!(digit_of_code("Digit", KeyState::Held), None);
         assert_eq!(digit_of_code("Digit12", KeyState::Held), None);
+    }
+
+    /// `CHROME-581`: a shifted bracket reads its key, and an unshifted one its character.
+    #[test]
+    fn a_shifted_bracket_reads_the_key() {
+        let right = Some(Key::Char(ambre_commands::KeyChar::new(']')));
+        assert_eq!(bracket_of_code("BracketRight", KeyState::Held), right);
+        assert_eq!(
+            bracket_of_code("BracketLeft", KeyState::Held),
+            Some(Key::Char(ambre_commands::KeyChar::new('[')))
+        );
+        assert_eq!(bracket_of_code("BracketRight", KeyState::Released), None);
+        assert_eq!(bracket_of_code("KeyA", KeyState::Held), None);
     }
 
     /// `CHROME-387`: Shift alone reads the key, so `Shift+1` answers on a US keyboard, where the

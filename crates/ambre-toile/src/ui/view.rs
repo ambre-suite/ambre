@@ -3413,12 +3413,22 @@ impl ToileView {
                 // Local select-all over every displayed element (connectors are
                 // selected with their endpoints, not directly).
                 Key::Char(KeyChar::A) => self.select_all(),
-                // The chords the arrange rows of the panel name (`CHROME-345`).
+                // The chords the arrange rows of the panel name: Shift moves
+                // to the end of the order, and the bare bracket one step
+                // (`CHROME-345`, `CHROME-582`).
                 Key::Char(c) if c == KeyChar::new(']') && !self.selection.is_empty() => {
-                    self.run_chord(super::menu::BRING_FRONT);
+                    self.run_chord(if shift {
+                        super::menu::BRING_FRONT
+                    } else {
+                        super::menu::FORWARD
+                    });
                 }
                 Key::Char(c) if c == KeyChar::new('[') && !self.selection.is_empty() => {
-                    self.run_chord(super::menu::SEND_BACK);
+                    self.run_chord(if shift {
+                        super::menu::SEND_BACK
+                    } else {
+                        super::menu::BACKWARD
+                    });
                 }
                 Key::Char(KeyChar::L) if shift && !self.selection.is_empty() => {
                     self.run_chord(super::menu::LOCK);

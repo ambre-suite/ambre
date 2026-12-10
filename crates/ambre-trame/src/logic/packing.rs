@@ -96,8 +96,14 @@ pub(crate) fn shown_decimals(text: &str) -> Bounded<Decimals> {
 /// Format a numeric `value` per the number format of `style`: its family, its
 /// decimal count and its grouping. Non-numeric cells keep their text (handled
 /// by the caller); this is the numeric branch. The group mark is the one of
-/// `forms`, never one the style holds (`TRAME-329`).
-pub(crate) fn format_number(value: f64, style: &CellStyle, forms: &NumberForms) -> String {
+/// `forms`, never one the style holds (`TRAME-329`). `currency` is the symbol
+/// of the workbook's locale, never of the reader's (`TRAME-337`).
+pub(crate) fn format_number(
+    value: f64,
+    style: &CellStyle,
+    forms: &NumberForms,
+    currency: &str,
+) -> String {
     let fmt = &style.format;
     let grouping = style.shown_grouping().unwrap_or(Grouping::Ungrouped);
     // Only the four numeric families read the count, and each has a default.
@@ -110,10 +116,10 @@ pub(crate) fn format_number(value: f64, style: &CellStyle, forms: &NumberForms) 
     let marked = |text: String, grouping| forms.localize(&text, grouping);
     match fmt {
         CellFormat::Number => marked(format!("{value:.places$}"), grouping),
-        // The symbol is the format's, and the locale places it: a locale
-        // change never turns one currency into another (`LOCALE-009`).
+        // The workbook's locale names the currency, and the reader's forms
+        // place it: two readers of one cell read one currency (`TRAME-337`).
         CellFormat::Currency => {
-            forms.currency(&marked(format!("{value:.places$}"), grouping), "\u{20AC}")
+            forms.currency(&marked(format!("{value:.places$}"), grouping), currency)
         }
         CellFormat::Percent => marked(format!("{:.places$}", value * 100.0), grouping) + "%",
         CellFormat::Scientific => marked(format!("{value:.places$e}"), Grouping::Ungrouped),
@@ -161,7 +167,7 @@ mod tests {
             format: CellFormat::Fraction,
             ..CellStyle::default()
         };
-        let frac = |v: f64| format_number(v, &fraction, &NumberForms::NEUTRAL);
+        let frac = |v: f64| format_number(v, &fraction, &NumberForms::NEUTRAL, "");
         // A value below 1 has a zero integer part, which cannot carry the sign.
         assert_eq!(frac(-0.5), "-8/16");
         assert_eq!(frac(0.5), "8/16");

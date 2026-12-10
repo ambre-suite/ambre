@@ -89,10 +89,10 @@ const ADD_SHEET_CHORD: KeyBinding = KeyBinding::shift(Key::F(FunctionKey::F11));
 commands! {
     BOLD = StaticKey::<Commands>::new("trame.format.bold"), "Bold", "Gras", Some(StaticKey::<Icons>::new("format-bold")), &[KeyBinding::primary(KeyChar::B)], FORMAT, ContextPanel;
     ITALIC = StaticKey::<Commands>::new("trame.format.italic"), "Italic", "Italique", Some(StaticKey::<Icons>::new("format-italic")), &[KeyBinding::primary(KeyChar::I)], FORMAT, ContextPanel;
-    MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[KeyBinding::primary_shift(KeyChar::M)], STRUCTURE, ContextPanel;
+    MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
     SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort A to Z", "Trier de A \u{e0} Z", Some(StaticKey::<Icons>::new("sort-ascending")), &[SORT_ASC_CHORD], SORT, ContextPanel;
     SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort Z to A", "Trier de Z \u{e0} A", Some(StaticKey::<Icons>::new("sort-descending")), &[SORT_DESC_CHORD], SORT, ContextPanel;
-    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter the column", "Filtrer la colonne", Some(StaticKey::<Icons>::new("filter")), &[KeyBinding::primary_shift(KeyChar::F)], FILTER, ContextPanel;
+    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter the column", "Filtrer la colonne", Some(StaticKey::<Icons>::new("filter")), &[KeyBinding::primary_shift(KeyChar::L)], FILTER, ContextPanel;
     COPY = shared::COPY, "Copy", "Copier", Some(StaticKey::<Icons>::new("content-copy")), shared::COPY_CHORDS, CLIPBOARD, ContextMenu;
     CUT = shared::CUT, "Cut", "Couper", Some(StaticKey::<Icons>::new("content-cut")), shared::CUT_CHORDS, CLIPBOARD, ContextMenu;
     PASTE = shared::PASTE, "Paste", "Coller", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_CHORDS, CLIPBOARD, ContextMenu;
@@ -833,9 +833,9 @@ mod tests {
         }
     }
 
-    /// `CHROME-457`: the five chords of the mockup resolve to their
-    /// commands through the keymap the launcher builds, and each prints as
-    /// the mockup writes it.
+    /// `CHROME-457`: the four chords of the sheet resolve to their commands
+    /// through the keymap the launcher builds, and each prints as the mockup
+    /// writes it. `CHROME-583`: Merge cells takes none.
     #[test]
     fn the_chords_of_the_mockup_resolve_to_their_commands() {
         let mut keymap = Keymap::new();
@@ -843,8 +843,7 @@ mod tests {
         for (id, text) in [
             (SORT_RANGE_ASC, "Alt+S"),
             (SORT_RANGE_DESC, "Alt+Shift+S"),
-            (FILTER_COLUMN, "Ctrl+Shift+F"),
-            (MERGE, "Ctrl+Shift+M"),
+            (FILTER_COLUMN, "Ctrl+Shift+L"),
             (ADD_SHEET, "Shift+F11"),
         ] {
             let chord = ambre_commands::find(COMMANDS, id)
@@ -852,6 +851,16 @@ mod tests {
                 .expect("the command declares a chord");
             assert_eq!(chord.to_string(), text, "{id:?}");
             assert_eq!(keymap.resolve(chord), Some(id), "{id:?}");
+        }
+        // Merge cells takes no chord: Chrome and Edge keep `Ctrl+Shift+M`
+        // for the profile menu (`CHROME-583`).
+        let merge = ambre_commands::find(COMMANDS, MERGE).expect("merge is in the table");
+        assert!(merge.chord().is_none());
+        for (mods, c) in [
+            (ModifierKeys::PRIMARY_SHIFT, KeyChar::M),
+            (ModifierKeys::PRIMARY_SHIFT, KeyChar::F),
+        ] {
+            assert_eq!(keymap.resolve(KeyBinding::new(mods, Key::Char(c))), None);
         }
     }
 

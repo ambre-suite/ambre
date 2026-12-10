@@ -380,7 +380,8 @@ impl TrameState {
     }
 
     /// Apply a cell's number format to its computed display `text`, in
-    /// `forms` (`trame-number-formats`, `TRAME-110`). A `Text` cell and a
+    /// `forms` (`trame-number-formats`, `TRAME-110`). A currency takes the
+    /// symbol of the workbook's locale (`TRAME-337`). A `Text` cell and a
     /// non-numeric value render verbatim. A `General` number keeps its digits
     /// and takes the decimal mark of `forms`.
     pub(super) fn format_display(
@@ -394,7 +395,15 @@ impl TrameState {
             CellFormat::Text => text,
             CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
             _ => match crate::formula::types::finite_number(&text) {
-                Some(v) => format_number(v, style, forms),
+                Some(v) => {
+                    // Only a currency reads the register, so a viewport of
+                    // numbers pays nothing for it.
+                    let currency = match style.format {
+                        CellFormat::Currency => self.document_locale().currency_symbol(),
+                        _ => "",
+                    };
+                    format_number(v, style, forms, currency)
+                }
                 None => text,
             },
         }

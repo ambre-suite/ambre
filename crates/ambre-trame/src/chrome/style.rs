@@ -120,6 +120,9 @@ pub struct StyleState {
     /// Whether the active cell is part of a merge, driving the toolbar's
     /// merge/unmerge toggle pressed state.
     pub merged: RwSignal<crate::message::Merge>,
+    /// The symbol of the workbook's currency, which the format list names
+    /// beside `Currency` (`CHROME-381`).
+    pub currency: RwSignal<&'static str>,
 }
 
 impl Default for StyleState {
@@ -149,16 +152,21 @@ impl StyleState {
             font: RwSignal::new(None),
             size: RwSignal::new(None),
             merged: RwSignal::new(crate::message::Merge::default()),
+            currency: RwSignal::new(ambre_client_core::EURO),
         }
     }
 }
 
-/// Mirror a [`TrameEvent::StyleApplied`] into the toolbar's [`StyleState`]. A
-/// no-op for any other event; the launcher calls it for every event it relays.
+/// Mirror a [`TrameEvent::StyleApplied`] into the toolbar's [`StyleState`],
+/// and the currency of a [`TrameEvent::LocaleState`]. A no-op for any other
+/// event; the launcher calls it for every event it relays.
 pub fn apply_style_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
     s: &StyleState,
     ev: &UiEvent<S, P>,
 ) {
+    if let Some(TrameEvent::LocaleState { document, .. }) = ev.viewport_event() {
+        s.currency.set(document.currency_symbol());
+    }
     if let Some(TrameEvent::StyleApplied {
         style,
         bold,

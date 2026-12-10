@@ -2430,8 +2430,9 @@ fn the_function_of_the_creation_bar_shows_the_sum_glyph() {
     assert!(std::ptr::eq(icon, icondata::LuSigma));
 }
 
-/// `CHROME-381`: the number format list names the currency format with its
-/// euro sign. `CHROME-382`: the font list names the base face of a cell that
+/// `CHROME-381`: the number format list names the currency format with the
+/// sign of the workbook's currency, the euro until a locale names another.
+/// `CHROME-382`: the font list names the base face of a cell that
 /// names no family.
 #[wasm_bindgen_test]
 async fn the_cell_section_names_the_currency_and_the_base_face() {
@@ -2482,6 +2483,10 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
     // The list of every format sits under the four format icons.
     let format = field("All formats");
     assert!(format.contains("Currency \u{b7} \u{20ac}"), "{format}");
+    style.currency.set("\u{a3}");
+    leptos::task::tick().await;
+    let format = field("All formats");
+    assert!(format.contains("Currency \u{b7} \u{a3}"), "{format}");
     let font = field("Font");
     assert!(font.contains("Noto Sans"), "{font}");
     container.remove();

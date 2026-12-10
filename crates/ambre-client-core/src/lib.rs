@@ -39,7 +39,7 @@ pub use docfile::{
 };
 pub use export_file::{ExportExtension, ExportFilename, ExportFilenameError, FileBytes};
 pub use locale::{
-    CalendarNames, DateAmbiguity, DateOrder, DocumentLocale, Grouping, LocaleError, MonthDay,
+    CalendarNames, DateAmbiguity, DateOrder, DocumentLocale, EURO, Grouping, LocaleError, MonthDay,
     NumberConvention, NumberForms, ReaderLocale, TypedDate, resolve,
 };
 pub use settings::{

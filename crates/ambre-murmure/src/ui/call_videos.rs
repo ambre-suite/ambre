@@ -169,6 +169,8 @@ const MUTE_SIDE: Px<View> = Px::<View>::new(22.0);
 
 /// The distance of the mark of a mute from the corner of the tile.
 const MUTE_INSET: Px<View> = Px::<View>::new(7.0);
+/// The side of the pin button a hovered tile shows at its top right (`MURMURE-668`).
+const PIN_SIDE: Px<View> = Px::<View>::new(28.0);
 
 /// The side of the round face of a tile without video, in the band.
 const FACE_BAND: Px<View> = Px::<View>::new(64.0);
@@ -336,7 +338,8 @@ pub enum Axis2 {
 pub enum CallPress {
     /// An arrow: show the page before or after (`MURMURE-654`).
     Turn(Turn),
-    /// The tile of a participant: pin it, or unpin it when it is pinned (`MURMURE-668`).
+    /// The pin button of a participant's tile: pin it, or unpin it when it is pinned
+    /// (`MURMURE-668`).
     Pin(Id<User>),
 }
 
@@ -597,6 +600,21 @@ pub struct Tile {
     pub voice: Voice,
 }
 
+impl Tile {
+    /// The box of the pin button, at the top right of the tile of another participant. The
+    /// member's own tile has none (`MURMURE-668`).
+    #[must_use]
+    pub fn pin_button(&self) -> Option<Rect> {
+        let Who::Member(_) = self.who else {
+            return None;
+        };
+        let inset = surface_px(MUTE_INSET).get();
+        let side = surface_px(PIN_SIDE).get();
+        let (right, top) = (self.frame.x1 - inset, self.frame.y0 + inset);
+        Some(Rect::new(right - side, top, right, top + side))
+    }
+}
+
 /// One arrow that turns the page: its box, and whether a member of the pages it turns to speaks
 /// (`MURMURE-688`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -652,20 +670,30 @@ pub struct Placed {
 }
 
 impl Placed {
-    /// What a press at `at` asks of the page: an arrow turns the page, and the tile of another
-    /// participant pins it (`MURMURE-654`, `MURMURE-668`).
+    /// What a press at `at` asks of the page: an arrow turns the page, and the pin button of
+    /// another participant's tile pins it. A press elsewhere on a tile asks nothing
+    /// (`MURMURE-654`, `MURMURE-668`).
     #[must_use]
     pub fn press_at(&self, at: Point) -> Option<CallPress> {
         if let Some(turn) = self.pager.at(at) {
             return Some(CallPress::Turn(turn));
         }
-        self.tiles
-            .iter()
-            .find(|t| t.frame.contains(at))
-            .and_then(|t| match t.who {
-                Who::Member(member) => Some(CallPress::Pin(member)),
-                Who::Own => None,
-            })
+        self.tiles.iter().find_map(|t| match t.who {
+            Who::Member(member) if t.pin_button().is_some_and(|b| b.contains(at)) => {
+                Some(CallPress::Pin(member))
+            }
+            _ => None,
+        })
+    }
+
+    /// The tile of another participant under `at`, whose pin button shows (`MURMURE-668`).
+    #[must_use]
+    pub fn hovered(&self, at: Option<Point>) -> Option<Id<User>> {
+        let at = at?;
+        self.tiles.iter().find_map(|t| match t.who {
+            Who::Member(member) if t.frame.contains(at) => Some(member),
+            _ => None,
+        })
     }
 }
 
@@ -1632,6 +1660,8 @@ enum Icon {
     MicOff,
     /// A screen.
     Screen,
+    /// A pin.
+    Pin,
     /// The chevron of the arrow to the page before, across a row.
     Left,
     /// The chevron of the arrow to the page after, across a row.
@@ -1651,6 +1681,7 @@ impl Icon {
                 "M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v3a3 3 0 0 0 5.1 2.1M12 19v3"
             ),
             Self::Screen => "M4 4h16v11H4zM8 20h8M12 15v5",
+            Self::Pin => "M12 17v5M9 4h6M10 4v6l-3 4v3h10v-3l-3-4V4",
             Self::Left => "M15 18l-6-6 6-6",
             Self::Right => "M9 18l6-6-6-6",
             Self::Up => "M18 15l-6-6-6 6",
@@ -1789,6 +1820,7 @@ pub fn paint_marks<S: DrawSurface>(
     stage: Option<&CallStage>,
     at: Band,
     name_of: NameOf<'_>,
+    hover: Option<Point>,
 ) {
     let Some(stage) = stage else {
         return;
@@ -1835,6 +1867,26 @@ pub fn paint_marks<S: DrawSurface>(
             surface.stroke_path(&path, &Brush::Solid(soft), &Stroke::new(halo));
             let path = rounded(tile.frame, corner);
             surface.stroke_path(&path, &Brush::Solid(chrome.success), &Stroke::new(ring));
+        }
+    }
+    // The tile under the pointer shows its pin button (`MURMURE-668`).
+    let hovered = placed.hovered(hover);
+    for tile in &placed.tiles {
+        let Who::Member(member) = tile.who else {
+            continue;
+        };
+        if Some(member) != hovered {
+            continue;
+        }
+        if let Some(button) = tile.pin_button() {
+            fill_rounded(surface, button, surface_px(CHIP_CORNER), chip_ground, None);
+            glyph(
+                surface,
+                Icon::Pin,
+                button.center(),
+                Px::<View>::new(16.0),
+                white,
+            );
         }
     }
     let axis = placed.pager.axis;
@@ -2595,8 +2647,39 @@ mod tests {
             chrome: ambre_canvas::Theme::Light.chrome_palette(),
         };
         paint(&mut surface, &mut pen, Some(stage), at, &|_| None);
-        paint_marks(&mut surface, &mut pen, Some(stage), at, &|_| None);
+        paint_marks(&mut surface, &mut pen, Some(stage), at, &|_| None, None);
         surface
+    }
+
+    /// `MURMURE-865`: the tile under the pointer shows its pin button, and no other tile does.
+    #[test]
+    fn a_hovered_tile_shows_its_pin_button_alone() {
+        let shown = stage(3, 3);
+        let at = band(0.0, 180.0, 800.0);
+        let placed = place(at, &shown);
+        let tile = members(&placed)[0];
+        let marks = |hover: Option<Point>| {
+            let mut surface = RecordingSurface::new();
+            let mut font_cx = crate::ui::paint::tests::fonts();
+            let mut cache = TextCache::new();
+            let mut pen = Pen {
+                font_cx: &mut font_cx,
+                cache: &mut cache,
+                palette: ambre_canvas::Theme::Light.palette(),
+                chrome: ambre_canvas::Theme::Light.chrome_palette(),
+            };
+            paint_marks(&mut surface, &mut pen, Some(&shown), at, &|_| None, hover);
+            surface.ops().len()
+        };
+        let Who::Member(member) = tile.who else {
+            panic!("a participant's tile");
+        };
+        assert_eq!(placed.hovered(Some(tile.frame.center())), Some(member));
+        let own_tile = own(&placed).unwrap_or_else(|| panic!("an own tile"));
+        assert_eq!(placed.hovered(Some(own_tile.frame.center())), None);
+        // The button is one fill and one stroked glyph.
+        assert_eq!(marks(Some(tile.frame.center())), marks(None) + 2);
+        assert_eq!(marks(Some(own_tile.frame.center())), marks(None));
     }
 
     /// `MURMURE-684`, `MURMURE-685`: the member's own tile is small and apart from the grid, says "You", and
@@ -2809,8 +2892,9 @@ mod tests {
     }
 
     /// `MURMURE-668`: in the band, a pinned participant takes a tile at the start of the row, on
-    /// every page. That tile is larger than each other tile, and the row beside it holds four. A press on its tile asks
-    /// for the pin again, which unpins it, and a press on the member's own tile asks nothing.
+    /// every page. That tile is larger than each other tile, and the row beside it holds four. A press on
+    /// its pin button asks for the pin again, which unpins it. A press elsewhere on a tile, or on the
+    /// member's own tile, asks nothing.
     #[test]
     fn a_pinned_participant_stays_large_on_every_page() {
         for at in [band(0.0, 180.0, 800.0), band(0.0, 820.0, 1200.0)] {
@@ -2830,11 +2914,13 @@ mod tests {
                     assert!(t.frame.x0 >= pinned.frame.x1, "{t:?} left of {pinned:?}");
                     assert_ne!(t.who, Who::Member(ada));
                 }
-                assert_eq!(
-                    placed.press_at(pinned.frame.center()),
-                    Some(CallPress::Pin(ada))
-                );
+                let button = pinned
+                    .pin_button()
+                    .unwrap_or_else(|| panic!("a pin button"));
+                assert_eq!(placed.press_at(button.center()), Some(CallPress::Pin(ada)));
+                assert_eq!(placed.press_at(pinned.frame.center()), None);
                 let mine = own(&placed).unwrap_or_else(|| panic!("an own tile"));
+                assert!(mine.pin_button().is_none());
                 assert_eq!(placed.press_at(mine.frame.center()), None);
             }
         }
@@ -2994,7 +3080,7 @@ mod tests {
             chrome: ambre_canvas::Theme::Light.chrome_palette(),
         };
         paint(&mut none, &mut pen, None, at, &|_| None);
-        paint_marks(&mut none, &mut pen, None, at, &|_| None);
+        paint_marks(&mut none, &mut pen, None, at, &|_| None, None);
         assert!(none.ops().is_empty(), "no call paints no band");
     }
 
@@ -3013,7 +3099,7 @@ mod tests {
         let name_of = |_: Id<User>| ada.clone();
         match layer {
             Layer::Under => paint(&mut surface, &mut pen, Some(stage), at, &name_of),
-            Layer::Over => paint_marks(&mut surface, &mut pen, Some(stage), at, &name_of),
+            Layer::Over => paint_marks(&mut surface, &mut pen, Some(stage), at, &name_of, None),
         }
         surface
     }

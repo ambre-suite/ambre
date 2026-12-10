@@ -68,16 +68,16 @@ The rows that need a study or a ruling form 235 questions, under 20 stories:
 
 | Story | Questions | Rows |
 | :--- | ---: | ---: |
-| `The owner rules the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP) | 3 | 4 |
+| `The owner rules the product choices of the shell a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 3 | 4 |
 | `The owner rules the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 4 | 7 |
 | `The owner rules the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 3 | 3 |
 | `The owner rules the product choices of Prose a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 4 | 4 |
-| `The owner rules the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP) | 1 | 1 |
-| `A study settles the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP) | 4 | 5 |
+| `The owner rules the product choices of Murmure a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 1 | 1 |
+| `A study settles the product choices of the shell a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 4 | 5 |
 | `A study settles the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 3 | 3 |
 | `A study settles the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 5 | 6 |
 | `A study settles the product choices of Prose a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 5 | 6 |
-| `A study settles the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP) | 2 | 2 |
+| `A study settles the product choices of Murmure a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 2 | 2 |
 | `The owner rules the open product choices of the shell` Story (`ambre-roadmap.md` V1) | 38 | 61 |
 | `The owner rules the open product choices of Trame` Story (`ambre-roadmap.md` V1) | 12 | 16 |
 | `The owner rules the open product choices of Toile` Story (`ambre-roadmap.md` V1) | 20 | 21 |
@@ -96,7 +96,7 @@ decides. A ruling lands as a dated row of the spec that cites it, or as a change
 
 ### 3.1 The shell, MVP
 
-Story: `The owner rules the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `The owner rules the product choices of the shell a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | Recommendation |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -104,6 +104,12 @@ Story: `The owner rules the product choices of the shell a release fixes` Story 
 | shell-panel-toggle-chord | `CHROME-175` | `ambre-spec-shell.md` | Ctrl+. collapses the context panel | Which chord shows and hides the context panel? | Ctrl+. (current) / Ctrl+Alt+. / no chord | Keep Ctrl+.: free in the browsers and the suites; no suite binds an inspector toggle alike. |
 | shell-panel-toggle-chord | `CHROME-176` | `ambre-spec-shell.md` | Ctrl+. or a click on the rail opens the panel | Which chord shows and hides the context panel? | Ctrl+. (current) / Ctrl+Alt+. / no chord | Keep Ctrl+.: free in the browsers and the suites; no suite binds an inspector toggle alike. |
 | shell-trame-currency-default | `CHROME-381` | `ambre-spec-shell.md` | currency format named Currency with the euro sign | Which currency does the Currency format apply by default? | euro (current) / the currency of the workbook locale | Follow the workbook locale, as Excel and Sheets do; the euro only when the locale has none. |
+
+**Ruled on 2026-12-10.** The owner ruled each question of this table, and each row now cites the
+ruling in section 4 of `ambre-spec-shell.md`. `CHROME-575`: `Ctrl+K` keeps the palette, and Link
+keeps `Ctrl+K` then `K`. `CHROME-175` and `CHROME-176`: `Ctrl+.` stays. `CHROME-381`: the currency
+follows the region of the workbook's locale, and the euro stays where the locale names none. The
+cells and the list changed with it, under the new row `TRAME-337`.
 
 ### 3.2 Trame, MVP
 
@@ -142,11 +148,14 @@ Story: `The owner rules the product choices of Prose a release fixes` (`ambre-ro
 
 ### 3.5 Murmure, MVP
 
-Story: `The owner rules the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `The owner rules the product choices of Murmure a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | Recommendation |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | murmure-thread-also-send-chord | `MURMURE-534` | `ambre-spec-murmure-composer.md` | Alt+Enter toggles also send to channel | Which chord, if any, toggles also send to channel? | Alt+Enter (current) / no chord / Ctrl+Shift+Enter | Keep Alt+Enter: no browser takes it and it sits beside Enter; no rival product binds one. |
+
+**Ruled on 2026-12-10.** The owner kept Alt+Enter. `MURMURE-534` cites the ruling in section 5 of
+`ambre-spec-murmure-composer.md`.
 
 ### 3.6 The shell, V1
 
@@ -379,7 +388,7 @@ in `research/`, and each row it answers cites it.
 
 ### 4.1 The shell, MVP
 
-Story: `A study settles the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `A study settles the product choices of the shell a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | What the study reads |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -388,6 +397,12 @@ Story: `A study settles the product choices of the shell a release fixes` Story 
 | shell-toile-arrange-chords | `CHROME-345` | `ambre-spec-shell.md` | Toile Ctrl+], Ctrl+[, Ctrl+Shift+L, Enter | Which chords do bring to front, send to back and lock take on a board? | Ctrl+] Ctrl+[ Ctrl+Shift+L (current) / Ctrl+Shift+] Ctrl+Shift+[ as Figma and PowerPoint | Tabulate the stacking and lock chords of Figma, PowerPoint, Keynote, Miro and FigJam. |
 | shell-toile-tool-keys | `CHROME-292` | `ambre-spec-shell.md` | Toile tool keys V, H, R, O, A, P, T, N | Do these keys match what board users know from Miro, FigJam and Excalidraw? | V H R O A P T N (current) / Figma-aligned set | Tabulate the single-key tool bindings of Miro, FigJam, Figma, Excalidraw and tldraw. |
 | shell-trame-chords | `CHROME-457` | `ambre-spec-shell.md` | Trame chords Alt+S, Alt+Shift+S, Ctrl+Shift+F, Ctrl+Shift+M, Shift+F11 | Which chords do sort, filter, merge and new sheet take in a web spreadsheet? | mockup chords (current) / Sheets chords / Excel chords | Tabulate Sheets, Excel web and Calc chords for these five commands, browser conflicts included. |
+
+**Studied on 2026-12-10** in `research/ambre-chord-study.md`. Settled: `CHROME-372` and `CHROME-314`
+(section 2), and `CHROME-292` (section 3); each row cites the study. The owner then ruled the two
+it left open, on 2026-12-10. `CHROME-345`: to front and to back take `Ctrl+Shift+]` and
+`Ctrl+Shift+[`, and `Ctrl+]` and `Ctrl+[` move one step (`CHROME-582`). `CHROME-457`: Merge cells
+takes no chord (`CHROME-583`), and the filter takes `Ctrl+Shift+L`. The mockup changed with both.
 
 ### 4.2 Trame, MVP
 
@@ -427,12 +442,18 @@ Story: `A study settles the product choices of Prose a release fixes` (`ambre-ro
 
 ### 4.5 Murmure, MVP
 
-Story: `A study settles the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `A study settles the product choices of Murmure a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | What the study reads |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | murmure-call-pin-gesture | `MURMURE-668` | `ambre-spec-murmure-calls.md` | press on a tile pins it, second press unpins | Which gesture pins a tile: a press, a double press, or a menu? | single press (current) / double press, as Zoom / tile menu, as Meet and Teams | Survey Zoom, Meet and Teams pin gestures; count accidental pins in a test with five users. |
 | murmure-composer-mark-set | `MURMURE-194` | `ambre-spec-murmure-composer.md` | mark set: bold, italic, code, code block, link, list, quote, mention | Which marks may a message carry: is strikethrough or a heading needed? | eight marks (current) / plus strikethrough / plus strikethrough and spoiler | Count the marks Slack, Discord and Teams render; measure strikethrough use in imported archives. |
+
+**Studied on 2026-12-10** in `research/ambre-chord-study.md`, then ruled by the owner the same day.
+`MURMURE-668`: a pin button shows on the hovered tile, and a press elsewhere on a tile pins nothing
+(section 6, `MURMURE-865`, `MURMURE-866`). `MURMURE-194`: strikethrough joins the mark set, as each
+of seven products renders it (section 7). `MURMURE-867` lands with the
+`Strikethrough in a message` Story (`ambre-roadmap.md` MVP).
 
 ### 4.6 The shell, V1
 

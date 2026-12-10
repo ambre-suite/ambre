@@ -7,7 +7,7 @@ The network of the session refused the Miro, Adobe and Inkscape help hosts.
 
 > A working note, and not a specification. It answers the five questions that
 > `specs/audits/product-choices-2026-12-10.md` section 4.3 files under the
-> `A study settles the product choices of Toile a release fixes` Story (`ambre-roadmap.md` MVP).
+> `A study settles the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 > Three answers settle their rows, which cite this note. Two found no common practice, and the
 > owner ruled them on 2026-12-10.
 

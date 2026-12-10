@@ -273,3 +273,16 @@ pub(super) static LOCALES: &[LocaleData] = &[
         },
     },
 ];
+
+// The euro is the fallback of a region no record names, so the regions of the euro are
+// left out. Three packed values keep the table small in the Main wasm.
+/// The regions whose currency is not the euro, two lowercase letters each, in order.
+pub(super) static CURRENCY_REGIONS: &str = "acaeafagaialamaoarasauawazbabbbdbfbhbibjbmbnbobqbrbsbtbvbwbybzcacccdcfcgchcickclcmcncocrcucvcwcxczdgdjdkdmdodzecegeheretfjfkfmfogagbgdgeggghgiglgmgngqgsgtgugwgyhkhmhnhthuidiliminioiqirisjejmjojpkekgkhkikmknkpkrkwkykzlalblclilklrlslymamdmgmhmkmlmmmnmompmrmsmumvmwmxmymznancnenfngninonpnrnunzompapepfpgphpkplpnprpspwpyqarorsrurwsasbscsdsesgshsjslsnsosrssstsvsxsysztatctdtgthtjtktltmtntotrtttvtwtzuaugumusuyuzvcvevgvivnvuwfwsyezazmzw";
+
+/// For each region of [`CURRENCY_REGIONS`], the place of its symbol in
+/// [`CURRENCY_SYMBOLS`].
+#[rustfmt::skip]
+pub(super) static CURRENCY_OF: &[u8] = &[85, 1, 88, 0, 0, 2, 87, 36, 0, 0, 0, 3, 105, 34, 0, 89, 26, 5, 6, 26, 0, 0, 9, 0, 57, 0, 7, 82, 51, 8, 0, 0, 0, 11, 23, 23, 14, 26, 0, 0, 23, 86, 0, 92, 0, 15, 16, 0, 37, 0, 17, 82, 0, 0, 18, 0, 22, 42, 20, 21, 0, 85, 0, 82, 23, 85, 0, 107, 85, 27, 85, 82, 28, 24, 23, 85, 54, 0, 26, 0, 0, 0, 38, 0, 25, 61, 95, 85, 103, 0, 29, 30, 82, 85, 0, 31, 86, 33, 108, 91, 0, 12, 0, 94, 94, 35, 0, 102, 97, 41, 0, 14, 62, 0, 39, 40, 42, 43, 4, 0, 44, 26, 32, 98, 45, 0, 46, 0, 62, 47, 48, 0, 59, 49, 0, 13, 26, 0, 93, 10, 82, 62, 0, 0, 0, 50, 0, 52, 13, 53, 99, 62, 84, 0, 0, 31, 0, 100, 55, 83, 60, 106, 58, 63, 0, 64, 65, 82, 0, 85, 82, 66, 26, 67, 0, 85, 19, 0, 16, 85, 68, 85, 0, 23, 26, 90, 70, 0, 0, 71, 72, 69, 104, 0, 0, 0, 73, 101, 74, 0, 0, 0, 75, 0, 76, 0, 0, 96, 77, 13, 78, 79, 56, 80, 81];
+
+/// The currency symbols, each ended by `|`.
+pub(super) static CURRENCY_SYMBOLS: &str = "$|AED|ALL|AWG|Ar|BHD|BIF|BTN|BYN|Bs|C$|CDF|CF|CFPF|CHF|CVE|Cg.|DJF|DZD|Db|ERN|ETB|E\u{a3}|FCFA|FG|Ft|F\u{202f}CFA|GH\u{20b5}|GMD|IQD|IRR|JOD|K|KES|KM|KWD|Kz|K\u{10d}|L|LSL|LYD|L\u{a3}|MAD|MDL|MKD|MOP|MRU|MVR|MWK|MZN|OMR|P|PEN|PGK|Q|QAR|R|R$|RF|RM|RSD|Rp|Rs|SAR|SCR|SDG|SLE|SOS|SZL|T$|TJS|TMT|TND|TZS|UGX|UZS|VES|VUV|WST|YER|ZK|ZWG|kr|lei|z\u{142}|\u{a3}|\u{a5}|\u{58f}|\u{60b}|\u{9f3}|\u{e3f}|\u{17db}|\u{20a1}|\u{20a6}|\u{20a9}|\u{20aa}|\u{20ab}|\u{20ad}|\u{20ae}|\u{20b1}|\u{20b2}|\u{20b4}|\u{20b8}|\u{20b9}|\u{20ba}|\u{20bc}|\u{20bd}|\u{20be}|\u{20c0}|";
