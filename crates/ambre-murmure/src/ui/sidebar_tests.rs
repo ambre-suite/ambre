@@ -1,4 +1,11 @@
+use super::folds::Hidden;
 use super::*;
+use crate::message::{CatalogueEntry, CategoryView};
+use ambre_bus::{
+    ChannelActivity, ChannelName, ChannelPlace, DirectPeers, MemberChannel, Mentions, Unread,
+};
+use ambre_core::StepDirection;
+use ambre_core::id::{Category, Channel, Id, Space, User};
 
 /// `SETTINGS-053`: a word of the Murmure chrome shows in the interface
 /// language of the page: the tabs of the phone bar and the notices.
