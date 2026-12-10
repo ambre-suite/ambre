@@ -117,8 +117,9 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 | total | the numeric flattening, except that the first error met is the answer (`TRAME-056`) | every function that folds a list: `SUM`, `AVERAGE`, `MIN`, `MAX`, `PRODUCT`, `SUMSQ`, `MEDIAN`, `STDEV`, `VAR`, `MODE`, `LARGE`, `SMALL`, `NPV`, `IRR` |
 | whole | every value, errors and blanks included | the counting, information and text functions |
 
-**Code.** `formula/functions/mod.rs` holds the dispatch, the context and the criterion parser for the
-conditional aggregates; `builtins_a.rs`, `builtins_b.rs` and `builtins_c.rs` hold the bodies.
+**Code.** `formula/functions/dispatch.rs` holds the dispatch and the context, and
+`formula/functions/shared.rs` the criterion parser for the conditional aggregates; `builtins_a.rs`,
+`builtins_b.rs` and `builtins_c.rs` hold the bodies.
 
 ---
 

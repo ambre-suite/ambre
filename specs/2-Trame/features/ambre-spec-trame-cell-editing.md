@@ -195,8 +195,8 @@ on the view, so an event about a closed session matches no editor.
   `commit_edit_filled`, `cancel_edit`, `follow_moved_edit`, `drop_lost_edit`;
 * `logic/edit_anchor.rs` -- the pin, `begin_cell_edit`, `commit_cell_edit`, `follow_edit_anchor`;
 * `chrome/commands.rs` -- the toast for a lost edit;
-* `ui/view/interact.rs` -- the whole edit-mode input routing;
-* `ui/grid/mod.rs` -- `CellEditor` and its delegation to the shared core;
+* `ui/view/editing.rs` -- the whole edit-mode input routing;
+* `ui/grid/cell.rs` -- `CellEditor` and its delegation to the shared core;
 * `ui/view/frame.rs` -- the formula-bar mirror and the deferred commit drain.
 
 **The gate**, not built. Two containers declared in `ambre-spec-trame-schema.md section 3`, each

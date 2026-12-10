@@ -123,10 +123,10 @@ So is a column more than the materialization cap past the used range
 **Code:**
 
 * `crates/ambre-trame/src/logic/metrics.rs` -- the two containers, the clamp, the id resolution;
-* `ui/view/input.rs` -- the arming, the guide, the release;
+* `ui/view/nav.rs` -- the arming, the guide, the release;
 * `ui/view/interact.rs` -- the outgoing commands, the band expansion, the auto-fit measurement;
 * `ui/renderer/overlay.rs` -- the guide line;
-* `ui/grid/state.rs` -- the sizes adopted from an answer.
+* `ui/grid/viewport.rs` -- the sizes adopted from an answer.
 
 ---
 
