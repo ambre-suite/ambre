@@ -8,6 +8,8 @@ mod calls;
 mod channels;
 /// The routes of the account, a document row and its members.
 mod documents;
+/// The chain of key links of a document and a rotation with no removal.
+mod key_links;
 /// The routes of the master keys of an account.
 mod keys;
 /// The routes of the media a document holds.

@@ -5,6 +5,7 @@ use std::sync::Arc;
 use ambre_core::Role;
 use ambre_core::id::{Document, Id, User};
 
+pub use super::key_links::*;
 use crate::auth;
 use crate::db;
 use crate::error::{AppError, Resource};
@@ -724,7 +725,7 @@ pub(crate) async fn notify_removed(state: &AppState, doc_id: &Id<Document>, targ
 
 /// Tells every member still on the document to re-read its member list: a new
 /// wrapped copy, or a rotation owed. No user id: it is not a removal signal.
-async fn notify_rotation(state: &AppState, doc_id: &Id<Document>) {
+pub(super) async fn notify_rotation(state: &AppState, doc_id: &Id<Document>) {
     let msg = crate::payload::StoredPayload::server_msg(
         &ambre_protocol::ws::WsServerMsg::KeyRotationRequired {
             document_id: *doc_id,
@@ -738,7 +739,7 @@ async fn notify_rotation(state: &AppState, doc_id: &Id<Document>) {
 ///
 /// The mirror of every document of a channel follows its `meta`, so a
 /// rotation of `meta` clears them all (`SRV-302`).
-async fn restore_debt_mirror(state: &AppState, doc_id: &Id<Document>) {
+pub(super) async fn restore_debt_mirror(state: &AppState, doc_id: &Id<Document>) {
     let documents = db::documents_sharing_members(&state.db, doc_id)
         .await
         .unwrap_or_else(|_| vec![*doc_id]);
@@ -757,7 +758,7 @@ async fn restore_debt_mirror(state: &AppState, doc_id: &Id<Document>) {
 }
 
 /// Decodes the wrapped copies of a rotation payload.
-fn decode_keys(
+pub(super) fn decode_keys(
     entries: &[RotateKeyEntry],
 ) -> Vec<(Id<User>, ambre_core::Encoded<ambre_core::WrappedDocKey>)> {
     entries
@@ -768,7 +769,7 @@ fn decode_keys(
 
 /// Decodes a rotation's link and refuses one the relay must not store: a
 /// malformed one, one past the size bound, one of another document.
-fn decode_link(
+pub(super) fn decode_link(
     sent: &ambre_core::Encoded<ambre_core::EncodedKeyLink>,
     doc_id: Id<Document>,
 ) -> Result<ambre_protocol::KeyLink, AppError> {
@@ -780,99 +781,6 @@ fn decode_link(
         return Err(AppError::BadRequest("link: another document's".into()));
     }
     Ok(link)
-}
-
-/// Every link of a document, oldest first, for a member to walk back from
-/// the key it holds (`SYNC-117`, `SYNC-119`).
-pub async fn list_key_links(
-    State(state): State<Arc<AppState>>,
-    auth: auth::AuthSession,
-    ids: PathId<Id<Document>>,
-) -> Result<impl IntoResponse, AppError> {
-    let doc_id = ids.into_inner();
-    // The admin who re-keys a public channel reads the chain it extends
-    // (`SRV-146`).
-    if db::get_document_member(&state.db, &doc_id, &auth.user_id)
-        .await?
-        .is_none()
-        && !space_admin_of_public_meta(&state, &doc_id, &auth.user_id).await?
-    {
-        return Err(AppError::Forbidden);
-    }
-    let links = db::document_key_links(&state.db, &doc_id).await?;
-    Ok(axum::Json(KeyLinksResponse { links }))
-}
-
-/// Every link of a document, each in URL-safe base64, oldest first.
-#[derive(serde::Serialize)]
-pub struct KeyLinksResponse {
-    pub links: Vec<ambre_core::Encoded<ambre_core::EncodedKeyLink>>,
-}
-
-/// Request to rotate the Document Key after revoking a member.
-/// Contains new `doc_key_enc` values for each remaining member.
-#[derive(serde::Deserialize)]
-pub struct RotateKeyRequest {
-    pub keys: Vec<RotateKeyEntry>,
-    /// Every member the rotation read, wrapped for or not (`SRV-167`).
-    #[serde(with = "ambre_core::serde_id::text::vec")]
-    pub members: Vec<Id<User>>,
-    /// The link back to the key the rotation replaces (`SYNC-118`).
-    pub link: ambre_core::Encoded<ambre_core::EncodedKeyLink>,
-}
-/// One entry in the rotation payload: a user and their re-encrypted DocumentKey.
-#[derive(serde::Deserialize)]
-pub struct RotateKeyEntry {
-    #[serde(with = "ambre_core::serde_id::text")]
-    pub user_id: Id<User>,
-    pub doc_key_enc: ambre_core::Encoded<ambre_core::WrappedDocKey>,
-}
-
-pub async fn rotate_document_key(
-    State(state): State<Arc<AppState>>,
-    auth: auth::AuthSession,
-    ids: PathId<Id<Document>>,
-    body: Json<RotateKeyRequest>,
-) -> Result<impl IntoResponse, AppError> {
-    let doc_id = ids.into_inner();
-    let req = body.into_inner();
-    let s = auth;
-    let m = db::get_document_member(&state.db, &doc_id, &s.user_id).await?;
-    // Owner-only outside a debt. Rotating the document key rewraps EVERY
-    // member's `doc_key_enc`, and makes the caller the wrapper of record. An
-    // editor allowed here could omit members from the payload, leaving their
-    // key stale after rotation -> lockout. While a rotation is owed, every
-    // frame is refused until one lands. So any member with write access may
-    // settle it (`SRV-144`), and that risk is the price of not stalling. An
-    // admin of a space re-keys a public channel of it, member or not
-    // (`SRV-146`).
-    let may_rotate = match m.map(|m| m.role) {
-        Some(Role::Owner) => true,
-        Some(Role::Editor) if db::rotation_owed(&state.db, &doc_id).await? => true,
-        _ => space_admin_of_public_meta(&state, &doc_id, &s.user_id).await?,
-    };
-    if !may_rotate {
-        return Err(AppError::Forbidden);
-    }
-
-    let keys = decode_keys(&req.keys);
-    let members = req.members;
-    let link = decode_link(&req.link, doc_id)?;
-    let rotation = db::Rotation {
-        rotated_by: &s.user_id,
-        keys: &keys,
-        members: &members,
-        link: &link,
-    };
-    db::rotate_document_keys(&state.db, &doc_id, &rotation).await?;
-    tracing::debug!(document_id = %doc_id, by = %s.user_id, members = keys.len(), "document key rotated");
-    // The rotation landed, so the debt is cleared (`SRV-124`).
-    restore_debt_mirror(&state, &doc_id).await;
-    super::channels::lock_retired_segments(&state, &doc_id).await;
-    // Tell every REMAINING member to re-fetch its freshly wrapped key. This is
-    // a re-key signal, not a revocation.
-    notify_rotation(&state, &doc_id).await;
-    Ok(super::keys::RotatedResponse::rotated())
 }
 
 #[cfg(test)]
