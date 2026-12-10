@@ -48,10 +48,7 @@ pub struct DroppedFile {
 #[path = "interop_tests.rs"]
 mod tests;
 
-/// What an import tells the user (`TOILE-IO-022`) is the shared sentence of
-/// its report (`INTEROP-007`). The count is the point: a user who dropped a
-/// drawing wants to know it arrived. A lossy import says so in the same
-/// breath, naming the first few constructs it dropped.
+/// What an import tells the user (`TOILE-IO-022`).
 #[cfg(test)]
 #[path = "interop_message_tests.rs"]
 mod message_tests;

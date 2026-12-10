@@ -713,9 +713,7 @@ impl ToileState {
 #[path = "import_tests.rs"]
 mod tests;
 
-/// A PowerPoint file onto the board (`toile-pptx-import`), through the
-/// Office engine the host links in place, the media round trip answered as
-/// Sync answers it.
+/// A PowerPoint file onto the board (`toile-pptx-import`).
 #[cfg(test)]
 #[path = "import_pptx_tests.rs"]
 mod pptx_tests;

@@ -463,8 +463,7 @@ fn keys_under(change: &ContainerDiff<'_>, root: Root) -> Option<Option<Vec<Strin
     })
 }
 
-/// Geometry a hostile or broken peer can store, which no command of ours
-/// writes.
+/// Geometry a hostile or broken peer can store, which no command writes.
 #[cfg(test)]
 #[path = "caches_peer_geometry_tests.rs"]
 mod peer_geometry_tests;

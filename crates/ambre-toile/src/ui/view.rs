@@ -688,6 +688,7 @@ fn canvas_client_offset() -> ambre_core::Point<ambre_core::Px<ambre_core::Css>> 
         .unwrap_or_default()
 }
 
+/// The board view driven as the host drives it, host-only.
 // Host-only: the view drives a detached text pipe, which the browser build
 // replaces by its DOM input elements.
 #[cfg(test)]

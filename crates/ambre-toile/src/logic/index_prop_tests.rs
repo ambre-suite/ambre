@@ -1,3 +1,7 @@
+//! Index-equivalence property test (mandatory): for a random op sequence,
+//! the incrementally maintained tree must return the same visible set as a
+//! from-scratch bulk rebuild. Host-only (proptest does not build on wasm32).
+
 use super::*;
 use kurbo::Size;
 use proptest::prelude::*;

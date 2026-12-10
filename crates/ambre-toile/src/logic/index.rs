@@ -180,9 +180,7 @@ impl SpatialIndex {
 #[path = "index_tests.rs"]
 mod tests;
 
-/// Index-equivalence property test (mandatory): for a random op sequence,
-/// the incrementally maintained tree must return the same visible set as a
-/// from-scratch bulk rebuild. Host-only (proptest does not build on wasm32).
+/// The index-equivalence property test, host-only.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "index_prop_tests.rs"]

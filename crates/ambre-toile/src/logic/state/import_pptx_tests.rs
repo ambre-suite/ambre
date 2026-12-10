@@ -1,3 +1,7 @@
+//! A PowerPoint file onto the board (`toile-pptx-import`), through the
+//! Office engine the host links in place, the media round trip answered as
+//! Sync answers it.
+
 use ambre_bus::RestEvent;
 use ambre_bus::interop::{InteropAnswer, InteropRequest, Outcome};
 use ambre_core::id::{Document, Element, Id};

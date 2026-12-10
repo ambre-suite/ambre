@@ -1,3 +1,8 @@
+//! What an import tells the user (`TOILE-IO-022`) is the shared sentence of
+//! its report (`INTEROP-007`). The count is the point: a user who dropped a
+//! drawing wants to know it arrived. A lossy import says so in the same
+//! breath, naming the first few constructs it dropped.
+
 use crate::message::{ToileConstruct, ToileReport};
 use ambre_bus::interop::{Direction, FileFormat, Occurrences, Outcome};
 use ambre_core::Count;
