@@ -786,6 +786,7 @@ async fn flush_cycle(state: &crate::state::AppState, kind: Cycle) {
     futures_util::future::join_all(tasks).await;
 
     crate::deletion::finish_deletions(state).await;
+    crate::retention::delete_expired(state).await;
 }
 
 /// How long the per-document flush lock lives. It comfortably exceeds one

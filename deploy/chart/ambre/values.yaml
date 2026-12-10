@@ -42,6 +42,10 @@ relay:
   # Quote the figure, for example "209715200": Helm writes a large unquoted
   # number in exponent form, which the relay refuses at its start.
   storageCapBytes: ""
+  # How many days the relay keeps a Prose, Trame or Toile document after its
+  # creation. Empty keeps each one (`SRV-387`). A value set or shortened on a
+  # running release deletes nothing before seven days have passed (`SRV-388`).
+  documentRetentionDays: ""
   resources: {}
 
 # The SFU. One pod, on the network of its node, so the address it announces

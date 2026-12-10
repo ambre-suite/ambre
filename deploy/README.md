@@ -48,6 +48,12 @@ An instance stores all that its users upload, unless the operator caps it. Set
 document an account owns. A write that takes the owner of its document past the cap is refused
 (`SRV-384`). An empty or absent value sets no cap.
 
+Set `AMBRE_DOCUMENT_RETENTION_DAYS` to the days the instance keeps a Prose, Trame or Toile document
+after its creation. The relay then deletes each expired document with its objects (`SRV-387`). A
+settings document and a Murmure document never expire (`SRV-382`). A retention set or shortened on
+a running instance deletes nothing before seven days have passed, so each user can export a
+document first (`SRV-388`). An empty or absent value keeps every document.
+
 ## How the stack is wired
 
 ```mermaid

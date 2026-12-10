@@ -73,7 +73,8 @@ it renders nothing.
 ## Limits of an instance
 
 `relay.storageCapBytes` caps the bytes each account stores, as `deploy/README.md` states for the
-compose stack. It is empty by default, which sets no cap.
+compose stack. It is empty by default, which sets no cap. `relay.documentRetentionDays` sets how
+many days the instance keeps a document, and is empty by default, which keeps every document.
 
 ## The stores
 

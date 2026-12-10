@@ -91,6 +91,8 @@ services:
       DEV_MODE: ${AMBRE_DEV_MODE:-}
       # The bytes each account may store; empty sets no cap (`SRV-384`).
       STORAGE_CAP_BYTES: ${AMBRE_STORAGE_CAP_BYTES:-}
+      # How many days the relay keeps a document; empty keeps each one (`SRV-387`).
+      DOCUMENT_RETENTION_DAYS: ${AMBRE_DOCUMENT_RETENTION_DAYS:-}
       DATABASE_URL: postgres://ambre:${POSTGRES_PASSWORD}@postgres:5432/ambre
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       S3_ENDPOINT: http://garage:3900

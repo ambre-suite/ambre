@@ -20,6 +20,7 @@ mod oidc;
 mod payload;
 mod redis_keys;
 mod redis_ops;
+mod retention;
 mod routes;
 mod s3;
 mod secrets;
@@ -279,6 +280,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         storage_cap: storage_cap::StorageCap::from_setting(
             std::env::var("STORAGE_CAP_BYTES").ok().as_deref(),
         )?,
+        // A retention the operator mistyped stops the start: it never keeps
+        // nothing, or everything, by mistake (`SRV-389`).
+        retention: retention::Retention::from_setting(
+            std::env::var("DOCUMENT_RETENTION_DAYS").ok().as_deref(),
+        )?,
         call_sfu: std::env::var("CALL_SFU_URL")
             .ok()
             .map(|url| ambre_core::Validated::parse(url.trim()))
@@ -302,6 +308,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         ..Default::default()
     };
+
+    // The register dates the retention of this start, so a retention set or
+    // shortened on a running instance waits out its warning window (`SRV-388`).
+    retention::record(&db, config.retention).await?;
 
     // OIDC is optional (a self-host / dev deployment may run without provider
     // login). But when credentials ARE configured, a discovery failure is a
