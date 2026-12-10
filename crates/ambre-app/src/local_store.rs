@@ -12,6 +12,7 @@
 //! order Logic made them in while their seals are on the way.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use ambre_bus::{DocType, RowPlace, SealedRow};
@@ -22,6 +23,7 @@ use ambre_logic::persistence::{PersistenceStore, Stored};
 use ambre_logic::seal_queue::SealQueue;
 use ambre_logic::store_ledger::{QuotaAttempt, Refusal, RowChange, StoreLedger};
 use ambre_logic::{PersistWrite, SealedWrite};
+use leptos::prelude::{RwSignal, Update as _};
 
 use crate::vault::Vault;
 
@@ -108,6 +110,9 @@ struct Inner {
     /// The documents a write of which did not land since their last answer:
     /// its seal failed, or the browser refused it (`BUS-048`).
     lost: RefCell<std::collections::HashSet<Id<Document>>>,
+    /// The documents whose copy the store holds, which the home reads
+    /// (`CHROME-529`).
+    copies: RwSignal<HashSet<Id<Document>>>,
 }
 
 /// How many writes of the local store the browser has not finished.
@@ -135,13 +140,14 @@ impl LocalStore {
         to_logic: crate::outbox::ShellOutbox,
         vault: Vault,
         boot: Option<(DocType, Id<Document>)>,
+        copies: RwSignal<HashSet<Id<Document>>>,
     ) -> Self {
         PersistenceStore::request_persistent();
         let mut ledger = StoreLedger::default();
         for (id, meta) in store.load_meta().await.unwrap_or_default() {
             ledger.restore(id, meta);
         }
-        Self {
+        let this = Self {
             inner: Rc::new(Inner {
                 store,
                 ledger: RefCell::new(ledger),
@@ -158,8 +164,25 @@ impl LocalStore {
                 reloads: Cell::new(crate::platform::reload),
                 acks: RefCell::new(Vec::new()),
                 lost: RefCell::new(std::collections::HashSet::new()),
+                copies,
             }),
-        }
+        };
+        this.publish_copies();
+        this
+    }
+
+    /// Hand the home the documents whose copy the ledger counts, when they
+    /// changed. A delta at each keystroke leaves the set as it was, so the
+    /// home redraws nothing then.
+    fn publish_copies(&self) {
+        let held: HashSet<Id<Document>> = self.inner.ledger.borrow().copies().collect();
+        self.inner.copies.maybe_update(|now| {
+            let changed = *now != held;
+            if changed {
+                *now = held;
+            }
+            changed
+        });
     }
 
     /// The store itself, for the reads and the trusted keys.
@@ -224,6 +247,7 @@ impl LocalStore {
         for gone in &observed.evict {
             self.inner.store.delete_snapshot(*gone);
         }
+        self.publish_copies();
         if observed.record == RowChange::Changed
             && let Some(meta) = self.inner.ledger.borrow().meta(id)
         {
@@ -355,6 +379,7 @@ impl LocalStore {
     fn forget(&self, id: Id<Document>) {
         self.inner.store.delete_snapshot(id);
         self.inner.ledger.borrow_mut().forget(id);
+        self.publish_copies();
     }
 
     /// Try the held writes again, every [`RETRY_FRAMES`] frames.
@@ -451,6 +476,7 @@ impl LocalStore {
                 for gone in &evict {
                     self.inner.store.delete_snapshot(*gone);
                 }
+                self.publish_copies();
                 self.write(id, write, Attempt::Retry);
             }
             Refusal::Full => {
@@ -493,6 +519,7 @@ mod tests {
     use ambre_bus::{Confidential, Plaintext, Request, RestCommand, RestEvent};
     use ambre_core::Seq;
     use ambre_core::{Payload, SealedRowBytes};
+    use leptos::prelude::WithUntracked as _;
     use wasm_bindgen_test::wasm_bindgen_test;
 
     use super::*;
@@ -574,6 +601,7 @@ mod tests {
             crate::outbox::ShellOutbox::new(logic_tx),
             Vault::new(crate::outbox::ShellOutbox::new(vault_tx.clone())),
             None,
+            RwSignal::new(HashSet::new()),
         )
         .await;
         local.inner.reloads.set(count_reload);
@@ -611,7 +639,8 @@ mod tests {
     /// A copy reaches the store sealed: the bytes the store holds are the
     /// worker's, and the plaintext comes back only through its open. A copy
     /// whose row does not open leaves the store, and Logic receives none
-    /// (`RESID-025`, `RESID-027`).
+    /// (`RESID-025`, `RESID-027`). The home reads the copy from the moment
+    /// it lands until it leaves (`CHROME-529`).
     #[wasm_bindgen_test]
     async fn a_copy_lands_sealed_and_one_that_does_not_open_leaves() {
         let store = PersistenceStore::open().await.unwrap().unwrap();
@@ -624,11 +653,14 @@ mod tests {
             crate::outbox::ShellOutbox::new(logic_tx),
             Vault::new(crate::outbox::ShellOutbox::new(vault_tx.clone())),
             None,
+            RwSignal::new(HashSet::new()),
         )
         .await;
         // The answers reach the vault as the switchboard hands them.
         let vault = local.inner.vault.clone();
+        let copies = local.inner.copies;
         let doc = Id::<Document>::mint();
+        assert!(!copies.with_untracked(|held| held.contains(&doc)));
 
         local.apply(
             doc,
@@ -668,6 +700,10 @@ mod tests {
         assert_eq!(
             store.load_deltas(doc).await.unwrap(),
             [Payload::<SealedRowBytes>::new(b"sealed edit".to_vec())]
+        );
+        assert!(
+            copies.with_untracked(|held| held.contains(&doc)),
+            "the home reads no copy"
         );
 
         // A read back asks the worker to open both rows, in order.
@@ -717,6 +753,10 @@ mod tests {
         assert_eq!(restored(&logic_rx).await, (None, Vec::new()));
         assert_eq!(store.load_snapshot(doc).await.unwrap(), None);
         assert!(store.load_deltas(doc).await.unwrap().is_empty());
+        assert!(
+            !copies.with_untracked(|held| held.contains(&doc)),
+            "the home reads a copy that left"
+        );
         drop(vault_tx);
     }
 }

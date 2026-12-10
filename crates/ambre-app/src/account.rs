@@ -436,7 +436,7 @@ fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl In
                     )}
                 </p>
                 <ol node_ref=list class="ambre-recovery-words" aria-label=ambre_chrome::commands::tr!("Recovery words", "Mots de r\u{e9}cup\u{e9}ration")></ol>
-                <div class="ambre-actions">
+                <div class="ambre-face-actions">
                     <button type="button" class="ambre-btn ambre-words-print" on:click=print>
                         {ambre_chrome::commands::tr!("Print", "Imprimer")}
                     </button>
@@ -474,7 +474,7 @@ fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl In
                         place
                     )).unwrap_or_default()}
                 </p>
-                <div class="ambre-actions">
+                <div class="ambre-face-actions">
                     <button type="button" class="ambre-btn ambre-words-back" on:click=move |_| stage.set(WordsStage::List)>
                         {ambre_chrome::commands::tr!("Back to the words", "Retour aux mots")}
                     </button>
@@ -683,7 +683,7 @@ fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
                     None => keys.refusal.get().map(|cause| ambre_chrome::commands::failure::auth(&cause)).unwrap_or_default(),
                 }}
             </p>
-            <div class="ambre-actions">
+            <div class="ambre-face-actions">
                 <button type="button" class="ambre-btn ambre-keys-cancel" on:click=move |_| keys.close()>
                     {ambre_chrome::commands::tr!("Cancel", "Annuler")}
                 </button>

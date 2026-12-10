@@ -25,7 +25,7 @@ mod tests {
 
         page.open_new("toile").await;
         draw_rect(&page, (300.0, 200.0), (420.0, 300.0)).await;
-        page.command("Export deck as PDF").await;
+        page.export_with_options("Export deck as PDF").await;
         let (name, bytes) = page.download().await;
         assert!(name.ends_with(".pdf"), "{name}");
         assert!(bytes.starts_with(b"%PDF-"), "a PDF header");

@@ -560,6 +560,10 @@ impl SyncState {
         self._onopen = None;
         self._reconnect_timer = None;
         self.lifecycle.reset();
+        // The sign-out closed the link itself, and the page reloads home: a
+        // drop reported after it reaches no Logic thread (`SYNC-066`,
+        // `SYNC-337`).
+        self.relay_link = Some(ambre_core::LinkState::Disconnected);
         // A call of the session ends with it, and the call worker drops its
         // keys (`CALL-029`).
         self.end_call();
