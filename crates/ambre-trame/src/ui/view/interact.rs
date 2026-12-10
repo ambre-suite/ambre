@@ -140,7 +140,7 @@ impl TrameView {
                         font_cx,
                         &data.text,
                         ambre_canvas::Look {
-                            weight: data.bold,
+                            weight: data.bold.into(),
                             slant: data.italic,
                             family: data.font.as_ref(),
                             ..ambre_canvas::Look::body(size, Px::<Doc>::new(f32::MAX))
@@ -896,7 +896,7 @@ pub(crate) fn fit_column_width(
                     font_cx,
                     &cell.text,
                     ambre_canvas::Look {
-                        weight: cell.bold,
+                        weight: cell.bold.into(),
                         slant: cell.italic,
                         family: cell.font.as_ref(),
                         ..ambre_canvas::Look::body(size, Px::<Doc>::new(f32::MAX))

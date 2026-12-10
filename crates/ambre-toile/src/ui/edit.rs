@@ -92,7 +92,7 @@ impl InlineEditor {
         // (`TOILE-UI-188`).
         let base_size = super::walk::sticky_or_style_font_size(host, &elem.style, elem.bounds);
         let style = TextEditorStyle {
-            weight: font.weight,
+            weight: host.editor_weight(font.weight),
             italic: font.italic,
             family: font.face().clone(),
             base_size,

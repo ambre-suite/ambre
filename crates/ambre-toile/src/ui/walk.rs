@@ -32,7 +32,6 @@ use ambre_draw::{
 use crate::logic::animate::AnimatedElement;
 
 use super::label::{LABEL_FONT_SIZE, label_rect};
-use ambre_core::Flag as _;
 
 /// A decoded raster image ready to paint: non-premultiplied RGBA8 pixels
 /// (row-major, `width * height * 4` bytes) plus native dimensions.
@@ -316,6 +315,37 @@ impl TextHost {
             crate::message::ElementKind::Text => Some(Self::Text),
             k if k.carries_body() => Some(Self::Shape),
             _ => None,
+        }
+    }
+
+    /// The face a body draws in (`TOILE-315`). A label draws at the medium
+    /// weight of the mockup, and a note and a text at the regular one. A
+    /// bold body takes the bold face whatever its host.
+    #[must_use]
+    pub fn face_weight(
+        self,
+        weight: ambre_core::Bounded<ambre_core::FontWeight>,
+    ) -> ambre_canvas::FaceWeight {
+        match self {
+            _ if weight.is_bold() => ambre_canvas::FaceWeight::Bold,
+            Self::Shape => ambre_canvas::FaceWeight::Medium,
+            Self::Text | Self::Sticky => ambre_canvas::FaceWeight::Regular,
+        }
+    }
+
+    /// The weight on the CSS scale the inline editor pins for a body of
+    /// `weight`. It is the weight of [`Self::face_weight`], so a body keeps
+    /// its face when an edit opens (`TOILE-315`).
+    #[must_use]
+    pub fn editor_weight(
+        self,
+        weight: ambre_core::Bounded<ambre_core::FontWeight>,
+    ) -> ambre_core::Bounded<ambre_core::FontWeight> {
+        match self.face_weight(weight) {
+            ambre_canvas::FaceWeight::Medium => {
+                ambre_core::Bounded::<ambre_core::FontWeight>::MEDIUM
+            }
+            ambre_canvas::FaceWeight::Regular | ambre_canvas::FaceWeight::Bold => weight,
         }
     }
 
@@ -765,7 +795,7 @@ fn paint_text<S: DrawSurface>(
         walk.font_cx,
         text,
         ambre_canvas::Look {
-            weight: ambre_canvas::Weight::from_bool(e.style.font.weight.is_bold()),
+            weight: host.face_weight(e.style.font.weight),
             slant: e.style.font.italic,
             family: Some(e.style.font.face()),
             align: host.alignment(),

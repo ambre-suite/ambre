@@ -176,11 +176,16 @@ impl ToileState {
                 if let (ShapeKind::Path, InitContent::Path(p)) = (sk, content) {
                     let _ = em.insert(ElementKey::Path, p.to_svg());
                 }
-                // A shape with an area is born with its label, empty, so two
-                // peers typing its first words type into one text
-                // (`TOILE-309`, `TOILE-029`).
-                if kind.carries_body() {
-                    let _ = em.insert_container(ElementKey::Body, LoroText::new());
+                // A shape with an area is born with its label, so two peers
+                // typing its first words type into one text (`TOILE-309`,
+                // `TOILE-029`). The label is empty unless an import seeds it
+                // (`TOILE-IO-203`).
+                if kind.carries_body()
+                    && let Ok(text) = em.insert_container(ElementKey::Body, LoroText::new())
+                    && let InitContent::Text(t) = content
+                    && !t.is_empty()
+                {
+                    let _ = text.insert(0, t);
                 }
             }
             (ElementKind::Image, InitContent::Image(MediaRef::Stored(hash))) => {

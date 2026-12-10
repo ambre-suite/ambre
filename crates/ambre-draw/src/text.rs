@@ -169,11 +169,16 @@ pub enum LazyFont {
     /// asks for it; a run in that style, set in a family the face stands in
     /// for, does (`CANVAS-102`).
     Metric(MetricFace, MetricStyle),
+    /// The medium face of Noto Sans, weight 500, in the subset of the regular
+    /// face. No codepoint asks for it; the first text shaped at the medium
+    /// weight in the sans does, which a shape label is (`CANVAS-106`). Until
+    /// it arrives, the run draws in the regular face.
+    SansMedium,
 }
 
 impl LazyFont {
     /// Every lazy script, in the order [`LazyScripts::iter`] reports them.
-    pub const ALL: [LazyFont; 29] = [
+    pub const ALL: [LazyFont; 30] = [
         LazyFont::Cjk,
         LazyFont::Arabic,
         LazyFont::Devanagari,
@@ -203,6 +208,7 @@ impl LazyFont {
         LazyFont::Metric(MetricFace::Cousine, MetricStyle::Bold),
         LazyFont::Metric(MetricFace::Cousine, MetricStyle::Italic),
         LazyFont::Metric(MetricFace::Cousine, MetricStyle::BoldItalic),
+        LazyFont::SansMedium,
     ];
 
     /// Classify a codepoint into the lazy script covering it.
@@ -260,6 +266,8 @@ impl LazyFont {
             LazyFont::Emoji => "Noto Color Emoji",
             LazyFont::PageSerif => "Noto Serif",
             LazyFont::Metric(face, _) => face.face_name(),
+            // The medium face joins the family of the base sans.
+            LazyFont::SansMedium => "Noto Sans",
         }
     }
 
@@ -270,11 +278,20 @@ impl LazyFont {
         let Some(id) = font_cx.collection.family_id(self.face_name()) else {
             return false;
         };
-        let LazyFont::Metric(_, style) = self else {
-            return true;
-        };
         let Some(family) = font_cx.collection.family(id) else {
             return false;
+        };
+        let style = match self {
+            LazyFont::Metric(_, style) => style,
+            // The base sans holds the family alone: the medium face is held
+            // once a face of weight 500 joins it.
+            LazyFont::SansMedium => {
+                return family
+                    .fonts()
+                    .iter()
+                    .any(|font| font.weight() == parley::fontique::FontWeight::MEDIUM);
+            }
+            _ => return true,
         };
         family.fonts().iter().any(|font| {
             let weight = if font.weight() >= parley::fontique::FontWeight::SEMI_BOLD {
@@ -316,7 +333,7 @@ impl LazyFont {
             LazyFont::Devanagari => &DEVANAGARI,
             LazyFont::Emoji => &EMOJI,
             // A family, not a script: a run reaches it by its family alone.
-            LazyFont::PageSerif | LazyFont::Metric(..) => &[],
+            LazyFont::PageSerif | LazyFont::Metric(..) | LazyFont::SansMedium => &[],
         }
     }
 
@@ -340,12 +357,15 @@ impl LazyFont {
         const DEVANAGARI: [StaticKey<AssetPaths>; 1] =
             [StaticKey::new("/fonts/NotoSansDevanagari-Regular.ttf")];
         const EMOJI: [StaticKey<AssetPaths>; 1] = [StaticKey::new("/fonts/NotoColorEmoji.ttf")];
+        const SANS_MEDIUM: [StaticKey<AssetPaths>; 1] =
+            [StaticKey::new("/fonts/NotoSans-Medium.ttf")];
         match self {
             LazyFont::Cjk => &CJK,
             LazyFont::Arabic => &ARABIC,
             LazyFont::Devanagari => &DEVANAGARI,
             LazyFont::Emoji => &EMOJI,
             LazyFont::PageSerif => &PAGE_SERIF_FILES,
+            LazyFont::SansMedium => &SANS_MEDIUM,
             LazyFont::Metric(face, style) => {
                 let at = style as usize;
                 metric_files(face).get(at..=at).unwrap_or(&[])
@@ -363,6 +383,8 @@ impl LazyFont {
             LazyFont::Devanagari => Flags::of::<4>(),
             LazyFont::Emoji => Flags::of::<8>(),
             LazyFont::PageSerif => Flags::of::<16>(),
+            // Bit 29, after the 24 bits of the metric faces.
+            LazyFont::SansMedium => Flags::of::<{ 1 << 29 }>(),
             // Bits 5 to 28: four per face, one per style, in the order of
             // `MetricFace::ALL` and `MetricStyle::ALL`.
             LazyFont::Metric(face, style) => {
@@ -392,7 +414,7 @@ impl FlagsKind for LazyScripts {
     type Repr = u32;
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("ScriptSet");
-    const ALL: u32 = (1 << 29) - 1;
+    const ALL: u32 = (1 << 30) - 1;
 }
 
 /// The four styles of a metric face, in the order of [`MetricStyle::ALL`],
@@ -794,6 +816,47 @@ pub(crate) mod fallback_tests {
         assert!(
             !greek.is_empty() && !greek.contains(&0),
             "Greek reaches the sans"
+        );
+    }
+
+    /// A run at the medium weight in the sans shapes on the regular face
+    /// until the medium face arrives, then on that face (`CANVAS-106`). The
+    /// medium face joins the family of the sans, and the bold run keeps its
+    /// own face.
+    #[test]
+    fn the_medium_sans_shapes_on_the_regular_face_until_its_face_arrives() {
+        use parley::style::FontWeight;
+        let text = "Wimbledon iiiijjj MMMM";
+        let width = |font_cx: &mut FontContext, weight: FontWeight| {
+            let mut layout_cx: LayoutContext<ParleyBrush> = LayoutContext::new();
+            let mut builder = text_builder(&mut layout_cx, font_cx, text, BundledFamily::Sans);
+            builder.push_default(StyleProperty::FontSize(16.0));
+            builder.push_default(StyleProperty::FontWeight(weight));
+            let mut layout = builder.build();
+            layout.break_all_lines(None);
+            layout.width()
+        };
+        let mut waiting = context_with_all(&[]);
+        assert!(!LazyFont::SansMedium.is_held(&mut waiting));
+        let regular = width(&mut waiting, FontWeight::NORMAL);
+        let bold = width(&mut waiting, FontWeight::BOLD);
+        assert_eq!(
+            width(&mut waiting, FontWeight::MEDIUM),
+            regular,
+            "the regular face stands in"
+        );
+        let mut arrived = context_with(LazyFont::SansMedium);
+        assert!(LazyFont::SansMedium.is_held(&mut arrived), "held");
+        let medium = width(&mut arrived, FontWeight::MEDIUM);
+        assert!(
+            (medium - regular).abs() > 0.5 && (medium - bold).abs() > 0.5,
+            "{medium} against {regular} and {bold}"
+        );
+        assert_eq!(width(&mut arrived, FontWeight::NORMAL), regular);
+        assert_eq!(width(&mut arrived, FontWeight::BOLD), bold);
+        assert!(
+            !glyphs(&mut arrived, text, BundledFamily::Sans).contains(&0),
+            "the medium face draws Latin"
         );
     }
 
