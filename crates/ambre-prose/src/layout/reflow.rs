@@ -12,16 +12,6 @@
 //! gave. Then [`Paginator::settle_toc`] is the bounded pass that brings the two
 //! into step, off the keystroke path (`PROSE-019`, `PROSE-084`).
 
-use crate::logic::Roots;
-use crate::message::{BlockType, Page};
-use ambre_core::Ordinal;
-use ambre_core::id::{Footnote, Id};
-use ambre_core::index::{Len, Pos, Span};
-use ambre_core::{Count, Doc, Px};
-use loro::{LoroDoc, TreeID};
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
-
 use crate::doc;
 use crate::layout::geometry::PageBox;
 use crate::layout::measure::{Block, Measurer, ShapedRuns};
@@ -29,7 +19,16 @@ use crate::layout::pass::{self, PageLayout};
 use crate::layout::place::{self, BlockLayout, MeasuredBlock, Placement};
 use crate::layout::run::LayoutVersion;
 use crate::layout::run::{Flow, RunChar, ShapedLayout, ShapedRun, TextEnds, Window, text_ends};
+use crate::logic::Roots;
+use crate::message::{BlockType, Page};
 use crate::toc;
+use ambre_core::Ordinal;
+use ambre_core::id::{Footnote, Id};
+use ambre_core::index::{Len, Pos, Span};
+use ambre_core::{Count, Doc, Px};
+use loro::{LoroDoc, TreeID};
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 /// The most layouts one settling of the tables of contents runs
 /// (`PROSE-019`).

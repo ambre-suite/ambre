@@ -5,16 +5,14 @@
 //! (`PROSE-078`). A constraint it cannot meet is resolved by moving forward,
 //! and the constraint order of section 2 decides which one gives way.
 
+use crate::layout::measure::{Block, BlockLine, TextMetrics};
+use crate::layout::run::{RunChar, ShapedRun, TableShape};
 use crate::message::{BlockType, FootnoteCall, KeepTogether, KeepWithNext, Page};
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Doc, Ordinal, Px};
-use std::sync::Arc;
-
 use loro::TreeID;
-
-use crate::layout::measure::{Block, BlockLine, TextMetrics};
-use crate::layout::run::{RunChar, ShapedRun, TableShape};
+use std::sync::Arc;
 
 /// The lines a break leaves behind, and the lines it carries over
 /// (`PROSE-072`, `PROSE-073`).

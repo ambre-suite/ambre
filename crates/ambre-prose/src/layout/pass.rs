@@ -6,28 +6,28 @@
 //! what its type is, and the result is the flat sequence placement consumes.
 //! Nothing here writes to the document it reads (`PROSE-079`).
 
-use ambre_core::Ordinal;
-use ambre_core::index::{IdxVec, Len, Pos, Span};
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
-
-use crate::logic::Roots;
-use crate::message::{
-    BlockType, DocChar, FootnoteCall, KeepTogether, KeepWithNext, Page, ParagraphStyle,
-};
-use ambre_core::id::{Footnote, Id};
-use ambre_core::{Doc, Flags, PrintLength, Pt, Px};
-use ambre_draw::LazyScripts;
-use loro::{LoroDoc, LoroTree, LoroValue, TreeID};
-
+pub(crate) use super::band_heights::BandHeights;
+pub use super::note_plan::NOTE_GAP;
+#[cfg(test)]
+pub(crate) use super::note_plan::NoteKey;
+pub(crate) use super::note_plan::NotePlan;
+#[cfg(test)]
+pub(crate) use super::table::{cell_style, column_widths};
+use super::table::{table_calls, table_metrics};
 use crate::doc;
-use crate::events::grid::{CellPos, Col, Row};
 use crate::layout::geometry::PageBox;
-use crate::layout::measure::{BlockLine, EffectiveStyle, Measurer, TextMetrics};
-use crate::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, NoteCall, Placement};
-use crate::layout::run::{CellBorderPx, CellShape, CellStyle, ShapedRun, TableShape};
-use crate::logic::tables::{Grid, surviving_regions};
-use crate::note;
+use crate::layout::measure::{EffectiveStyle, Measurer};
+use crate::layout::place::{self, BlockLayout, FootnoteLayout, MeasuredBlock, Placement};
+use crate::layout::run::ShapedRun;
+use crate::logic::Roots;
+use crate::message::{BlockType, DocChar, KeepTogether, KeepWithNext, Page};
+use ambre_core::Ordinal;
+use ambre_core::index::{Len, Pos, Span};
+use ambre_core::{Doc, Flags, Px};
+use ambre_draw::LazyScripts;
+use loro::{LoroDoc, LoroTree, TreeID};
+use std::collections::HashMap;
+use std::sync::Arc;
 
 /// The height of a horizontal rule: one pixel of the document, per the
 /// measurement table of the pagination spec.
@@ -152,268 +152,6 @@ pub fn lay_out(measurer: &mut Measurer, document: &LoroDoc, roots: &Roots) -> Pa
     layout.fonts = doc::DocFonts::of(&doc::read_defaults(document, roots));
     bands.stamp(&mut layout);
     layout
-}
-
-/// The room between a note's number and its text, in pixels.
-pub const NOTE_GAP: Px<Doc> = Px::<Doc>::new(4.0);
-
-/// One reachable note: its id, its ordinal, its text and the marked spans
-/// of it (`PROSE-UI-207`).
-///
-/// The text is document content, so `Debug` prints its length alone.
-#[derive(Clone, PartialEq)]
-pub(crate) struct NoteKey {
-    id: Id<Footnote>,
-    ordinal: Ordinal<FootnoteCall>,
-    text: String,
-    marks: Vec<crate::layout::measure::MarkedSpan>,
-}
-
-impl std::fmt::Debug for NoteKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("NoteKey")
-            .field("id", &self.id)
-            .field("ordinal", &self.ordinal)
-            .field("text", &ambre_core::Redacted::new(&self.text))
-            .field("marks", &self.marks)
-            .finish()
-    }
-}
-
-/// Every footnote numbered and measured, before any block is placed
-/// (`PROSE-117`).
-///
-/// The ordinals are counted from the calls in document order (`PROSE-068`),
-/// so where placement later puts a note never changes its number
-/// (`PROSE-099`). A note's text is shaped alone, as the run of its block, with
-/// its number beside it. An offset in the run is an offset in the block, so
-/// the caret reads a note like any other text (`PROSE-UI-187`).
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct NotePlan {
-    /// What the plan was read from: each reachable note, its ordinal, its
-    /// text and its marks. A reflow compares it to decide whether the plan
-    /// still holds.
-    pub(crate) key: Vec<NoteKey>,
-    /// The calls of each block: the code-point offset and the note.
-    #[expect(
-        clippy::type_complexity,
-        reason = "the axis argument of the index family lengthens a tuple shape that predates it"
-    )]
-    calls: HashMap<TreeID, Vec<(Pos<DocChar>, Id<Footnote>)>>,
-    /// Each note's ordinal, shaped height and block.
-    notes: HashMap<Id<Footnote>, (Ordinal<FootnoteCall>, Px<Doc>, TreeID)>,
-    /// Each note's number as it was shaped.
-    pub(crate) numbers: HashMap<Id<Footnote>, ShapedRun>,
-    /// Each note's text as it was shaped, under the note's block, indented
-    /// past its number.
-    pub(crate) texts: Vec<(TreeID, ShapedRun)>,
-}
-
-impl NotePlan {
-    /// What the plan of `document` would be read from, without shaping a
-    /// note. The cheap half a reflow runs on every edit (`PROSE-035`).
-    pub(crate) fn key_of(document: &LoroDoc, roots: &Roots) -> Vec<NoteKey> {
-        // A document with no tree holds no call, and reading one would mint
-        // the tree (`PROSE-079`).
-        if doc::blocks_read(document, roots).is_none() {
-            return Vec::new();
-        }
-        note::ordinals(document, roots)
-            .into_iter()
-            .map(|(id, ordinal)| {
-                let (text, marks) = note::body(document, roots, &id)
-                    .map(|body| crate::layout::measure::marked_text(&body))
-                    .unwrap_or_default();
-                NoteKey {
-                    id,
-                    ordinal,
-                    text,
-                    marks,
-                }
-            })
-            .collect()
-    }
-
-    /// Number every note, then shape each one against the content width:
-    /// the number first, then the text in the room left beside it.
-    pub(crate) fn read(
-        measurer: &mut Measurer,
-        document: &LoroDoc,
-        roots: &Roots,
-        content_width: Px<Doc>,
-    ) -> Self {
-        let key = Self::key_of(document, roots);
-        if key.is_empty() {
-            return Self::default();
-        }
-        let defaults = doc::read_defaults(document, roots);
-        let style = EffectiveStyle::from_parts(
-            &defaults,
-            &ParagraphStyle::default(),
-            ambre_core::Weight::Regular,
-        );
-        let width = style.text_width(content_width);
-        let mut numbers = HashMap::with_capacity(key.len());
-        let mut texts = Vec::with_capacity(key.len());
-        let mut notes = HashMap::with_capacity(key.len());
-        for NoteKey {
-            id,
-            ordinal,
-            text,
-            marks,
-        } in &key
-        {
-            let Some(block) = note::block(document, roots, id) else {
-                continue;
-            };
-            let (number_metrics, number) =
-                measurer.measure_run(&ordinal.to_string(), &style, width);
-            let mut hung = style.clone();
-            hung.indent_left += number.data().full_width() + NOTE_GAP;
-            let (metrics, _, run) = measurer.measure_with_lines(
-                (text, marks),
-                &hung,
-                hung.text_width(content_width),
-                &[],
-                None,
-            );
-            let height = metrics.text_height.max(number_metrics.text_height);
-            numbers.insert(*id, number);
-            texts.push((block, run));
-            notes.insert(*id, (*ordinal, height, block));
-        }
-        #[expect(
-            clippy::type_complexity,
-            reason = "the axis argument of the index family lengthens a tuple shape that predates it"
-        )]
-        let mut calls: HashMap<TreeID, Vec<(Pos<DocChar>, Id<Footnote>)>> = HashMap::new();
-        for anchor in note::footnote_calls(document, roots) {
-            let id = anchor.value;
-            if notes.contains_key(&id) {
-                calls
-                    .entry(anchor.block)
-                    .or_default()
-                    .push((anchor.offset, id));
-            }
-        }
-        Self {
-            key,
-            calls,
-            notes,
-            numbers,
-            texts,
-        }
-    }
-
-    /// Whether an edit to `block` may change the plan: the block is a note,
-    /// or holds a call.
-    pub(crate) fn touches(&self, block: &TreeID) -> bool {
-        self.calls.contains_key(block) || self.notes.values().any(|(_, _, id)| id == block)
-    }
-
-    /// The calls of `block`, the line of each still to find.
-    fn calls_of(&self, block: &TreeID) -> &[(Pos<DocChar>, Id<Footnote>)] {
-        self.calls.get(block).map_or(&[], Vec::as_slice)
-    }
-
-    /// One call, placed on `line`.
-    fn call(&self, id: &Id<Footnote>, line: Pos<BlockLine>) -> Option<NoteCall> {
-        let (ordinal, height, block_id) = *self.notes.get(id)?;
-        Some(NoteCall {
-            footnote_id: *id,
-            block_id,
-            ordinal,
-            line,
-            height,
-        })
-    }
-}
-
-/// The four bands measured, and the settings they were measured under.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct BandHeights {
-    pub(crate) bands: doc::Bands,
-    header_height: Px<Doc>,
-    header_first_height: Px<Doc>,
-    footer_height: Px<Doc>,
-    footer_first_height: Px<Doc>,
-    /// The text of each band shown, as it was shaped, for the view to draw.
-    pub(crate) runs: Vec<(TreeID, ShapedRun)>,
-}
-
-/// Two measurements are equal when they leave every page the same body. The
-/// runs are left out: a band edited to a text of the same height moves no
-/// block.
-impl PartialEq for BandHeights {
-    fn eq(&self, other: &Self) -> bool {
-        self.bands == other.bands
-            && self.header_height == other.header_height
-            && self.header_first_height == other.header_first_height
-            && self.footer_height == other.footer_height
-            && self.footer_first_height == other.footer_first_height
-    }
-}
-
-impl BandHeights {
-    /// Measure every band a page may draw. A hidden side measures zero.
-    pub(crate) fn measure(
-        measurer: &mut Measurer,
-        document: &LoroDoc,
-        roots: &Roots,
-        content_width: Px<Doc>,
-    ) -> Self {
-        let bands = doc::read_bands(document, roots);
-        let mut runs = Vec::new();
-        let mut height = |band: doc::Band, shown: bool| match band.block {
-            Some(id) if shown => {
-                let measured = measure_band(measurer, document, roots, &id, content_width);
-                if let Some(run) = measured.run {
-                    runs.push((id, run));
-                }
-                measured.height
-            }
-            _ => Px::<Doc>::ZERO,
-        };
-        let first = bands.different_first_page.has_own();
-        let (header_shown, footer_shown) =
-            (bands.header_enabled.is_on(), bands.footer_enabled.is_on());
-        let header_height = height(bands.header, header_shown);
-        let header_first_height = height(bands.header_first, header_shown && first);
-        let footer_height = height(bands.footer, footer_shown);
-        let footer_first_height = height(bands.footer_first, footer_shown && first);
-        Self {
-            bands,
-            header_height,
-            header_first_height,
-            footer_height,
-            footer_first_height,
-            runs,
-        }
-    }
-
-    /// The body height every page gets, each band capped at a quarter of the
-    /// content height (`PROSE-016`).
-    ///
-    /// One height for every page: the taller of the regular band and the
-    /// first page's own. A page never overflows its bands. The price is
-    /// some room lost after the first page when its own bands are the taller.
-    pub(crate) fn body_height(&self, page_box: &PageBox) -> Px<Doc> {
-        page_box.body_height(
-            self.header_height.max(self.header_first_height),
-            self.footer_height.max(self.footer_first_height),
-        )
-    }
-
-    /// Write the heights, capped, and the settings into a layout.
-    pub(crate) fn stamp(&self, layout: &mut PageLayout) {
-        let cap =
-            (layout.content_height * crate::layout::geometry::BAND_SHARE).max(Px::<Doc>::ZERO);
-        layout.header_height = self.header_height.min(cap);
-        layout.header_first_height = self.header_first_height.min(cap);
-        layout.footer_height = self.footer_height.min(cap);
-        layout.footer_first_height = self.footer_first_height.min(cap);
-        layout.bands = self.bands;
-    }
 }
 
 /// Assemble the result from the page box and what placement returned.
@@ -646,26 +384,26 @@ impl Keep<'_> {
 }
 
 /// What the walk carries from one block to the next.
-struct Walk<'a> {
-    document: &'a LoroDoc,
-    tree: &'a LoroTree,
-    defaults: &'a doc::DocDefaults,
-    content_width: Px<Doc>,
-    cached: &'a HashMap<TreeID, &'a MeasuredBlock>,
-    previous: &'a HashMap<TreeID, &'a MeasuredBlock>,
-    toc_pages: &'a HashMap<TreeID, Ordinal<Page>>,
-    notes: &'a NotePlan,
-    keep: Option<&'a Keep<'a>>,
+pub(super) struct Walk<'a> {
+    pub(super) document: &'a LoroDoc,
+    pub(super) tree: &'a LoroTree,
+    pub(super) defaults: &'a doc::DocDefaults,
+    pub(super) content_width: Px<Doc>,
+    pub(super) cached: &'a HashMap<TreeID, &'a MeasuredBlock>,
+    pub(super) previous: &'a HashMap<TreeID, &'a MeasuredBlock>,
+    pub(super) toc_pages: &'a HashMap<TreeID, Ordinal<Page>>,
+    pub(super) notes: &'a NotePlan,
+    pub(super) keep: Option<&'a Keep<'a>>,
     /// The content measured so far, each block counted at most one body:
     /// a floor on the pages the blocks before take.
-    consumed: std::cell::Cell<Px<Doc>>,
+    pub(super) consumed: std::cell::Cell<Px<Doc>>,
     /// Where the blocks of this walk sit.
-    place: Place,
+    pub(super) place: Place,
 }
 
 /// Where a walk measures its blocks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Place {
+pub(super) enum Place {
     /// The flow of the document.
     Flow,
     /// A cell of a table. A table there breaks the nesting rules, so it
@@ -684,7 +422,12 @@ enum Place {
 /// A peer writes the tree, and nothing bounds its depth. So the walk keeps
 /// the blocks still to measure on a stack of its own, never on the call
 /// stack (`PROSE-140`).
-fn walk(measurer: &mut Measurer, scope: &Walk<'_>, id: &TreeID, out: &mut Vec<MeasuredBlock>) {
+pub(super) fn walk(
+    measurer: &mut Measurer,
+    scope: &Walk<'_>,
+    id: &TreeID,
+    out: &mut Vec<MeasuredBlock>,
+) {
     let mut pending = vec![*id];
     while let Some(id) = pending.pop() {
         // A block measured before keeps its type, so only an edited one is
@@ -816,30 +559,6 @@ fn measure_one(
     }
 }
 
-/// The calls the blocks of a table's cells hold, each on its cell's row. A
-/// row is the line a table breaks at (`PROSE-071`).
-fn table_calls(scope: &Walk<'_>, table: &TreeID) -> Vec<NoteCall> {
-    let mut out = Vec::new();
-    for (row_index, row) in doc::children_of(scope.tree, Some(*table))
-        .iter()
-        .enumerate()
-    {
-        let line = Pos::<BlockLine>::from_usize(row_index);
-        for cell in doc::children_of(scope.tree, Some(*row)) {
-            for block in doc::children_of(scope.tree, Some(cell)) {
-                out.extend(
-                    scope
-                        .notes
-                        .calls_of(&block)
-                        .iter()
-                        .filter_map(|(_, note)| scope.notes.call(note, line)),
-                );
-            }
-        }
-    }
-    out
-}
-
 /// A picture's box, its alternative text and its caption.
 ///
 /// The stored size is a display size in pixels, never the native one
@@ -892,494 +611,7 @@ fn picture_shape(
     }
 }
 
-/// A table, measured per row: the tallest cell of each row decides its height.
-///
-/// The line tops the result carries are the row boundaries, which is what
-/// makes a table break between two rows and never inside one (`PROSE-071`).
-///
-/// A column is as wide as the table's width list says. When the list does not
-/// match the grid, each column takes an equal share of the text width.
-/// A merged region is one cell as wide as its columns. When its text is
-/// taller than the rows it spans, the last of them grows. A covered cell is
-/// neither measured nor placed (`PROSE-FEAT-048`). The padding narrows the
-/// text and adds to the cell's height on both sides (`PROSE-UI-180`).
-fn table_metrics(
-    measurer: &mut Measurer,
-    document: &LoroDoc,
-    tree: &LoroTree,
-    defaults: &doc::DocDefaults,
-    table: &TreeID,
-    content_width: Px<Doc>,
-) -> (TextMetrics, TableShape) {
-    let Some(grid) = Grid::read(tree, table) else {
-        let empty = TextMetrics {
-            text_height: Px::<Doc>::ZERO,
-            line_count: Len::<BlockLine>::ZERO,
-            line_tops: vec![Px::<Doc>::ZERO],
-        };
-        return (empty, TableShape::default());
-    };
-    let cols = grid.cells.iter().map(Vec::len).max().unwrap_or(0);
-    let widths = column_widths(
-        &doc::col_widths(tree, table),
-        Len::<Col>::of(cols),
-        content_width,
-    );
-    let mut col_x = Vec::with_capacity(cols + 1);
-    col_x.push(Px::<Doc>::ZERO);
-    for width in &widths {
-        col_x.push(col_x.last().copied().unwrap_or(Px::<Doc>::ZERO) + *width);
-    }
-    let (regions, _) = surviving_regions(&grid, &doc::regions(tree, table));
-    let covered: HashSet<CellPos> = regions
-        .iter()
-        .flat_map(|(_, rect)| rect.cells().filter(move |at| *at != rect.top_left))
-        .collect();
-
-    let mut cells = Vec::new();
-    let mut heights = Vec::new();
-    for (row, row_cells) in grid.cells.iter().enumerate() {
-        for (col, cell) in row_cells.iter().enumerate() {
-            let at = CellPos::new(Pos::<Row>::from_usize(row), Pos::<Col>::from_usize(col));
-            if covered.contains(&at) {
-                continue;
-            }
-            let last = regions
-                .iter()
-                .find(|(_, rect)| rect.top_left == at)
-                .map_or(at, |(_, rect)| rect.bottom_right);
-            let x = col_x.get(col).copied().unwrap_or(Px::<Doc>::ZERO);
-            let right_x = col_x.get(last.col.next().to_usize()).copied().unwrap_or(x);
-            let width = right_x - x;
-            let style = cell_style(tree, cell);
-            let text_width = (width - style.padding * 2.0).max(Px::<Doc>::ZERO);
-            let stacked = cell_blocks(measurer, document, tree, defaults, cell, text_width);
-            let mut top = Px::<Doc>::ZERO;
-            let mut blocks = Vec::new();
-            for block in stacked {
-                top += block.space_before;
-                if let Some(run) = block.run {
-                    blocks.push((block.block_id, top, run));
-                }
-                top += block.height + block.space_after;
-            }
-            heights.push(top + style.padding * 2.0);
-            cells.push(CellShape {
-                cell: *cell,
-                x,
-                width,
-                rows: Span::<Row>::new(at.row, last.row.next()),
-                blocks: blocks.into(),
-                content_height: top,
-                style,
-            });
-        }
-    }
-
-    // Single-row cells first, then each region takes what it lacks from the
-    // last row it spans.
-    let mut row_heights: IdxVec<Row, Px<Doc>> = vec![Px::<Doc>::ZERO; grid.rows.len()].into();
-    for (cell, height) in cells.iter().zip(&heights) {
-        if cell.rows.len() == Len::<Row>::ONE
-            && let Some(slot) = row_heights.get_mut(cell.rows.start)
-        {
-            *slot = slot.max(*height);
-        }
-    }
-    for (cell, height) in cells.iter().zip(&heights) {
-        if cell.rows.len() > Len::<Row>::ONE {
-            // A span the grid does not hold whole sums to nothing, as the
-            // slice read gave before the rows were typed.
-            let spanned: Px<Doc> = row_heights
-                .as_slice()
-                .get(cell.rows.to_usize_range())
-                .map_or(Px::<Doc>::ZERO, |rows| rows.iter().copied().sum());
-            if let Some(last) = cell.rows.last().and_then(|row| row_heights.get_mut(row)) {
-                *last += (*height - spanned).max(Px::<Doc>::ZERO);
-            }
-        }
-    }
-    let mut row_tops = IdxVec::<Row, _>::from(vec![Px::<Doc>::ZERO]);
-    let mut height = Px::<Doc>::ZERO;
-    for row_height in &row_heights {
-        height += *row_height;
-        row_tops.push(height);
-    }
-    let metrics = TextMetrics {
-        text_height: height,
-        line_count: row_heights.len().as_axis::<BlockLine>(),
-        line_tops: row_tops.as_slice().to_vec(),
-    };
-    (
-        metrics,
-        TableShape {
-            row_tops,
-            cells: cells.into(),
-        },
-    )
-}
-
-/// Each column's width in pixels. The stored widths are points, one per
-/// column. A list that does not match the grid, or holds an unusable width,
-/// gives every column an equal share.
-pub(crate) fn column_widths(
-    stored: &[PrintLength<Pt>],
-    cols: Len<Col>,
-    content_width: Px<Doc>,
-) -> Vec<Px<Doc>> {
-    let usable = Len::<Col>::of(stored.len()) == cols
-        && stored
-            .iter()
-            .all(|width| width.is_finite() && *width > PrintLength::<Pt>::ZERO);
-    if usable {
-        stored.iter().map(|width| width.to_doc_px()).collect()
-    } else {
-        let share = if cols.is_zero() {
-            content_width
-        } else {
-            content_width / cols.get() as f32
-        };
-        vec![share; cols.to_usize()]
-    }
-}
-
-/// The look a cell stores. A value that does not parse, or a width that is
-/// negative or not finite, reads as absent.
-pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
-    let Some(attrs) = doc::attrs_read(tree, cell) else {
-        return CellStyle::default();
-    };
-    let length = |key| {
-        number_at(&attrs, key)
-            .filter(|pt| pt.is_finite() && *pt >= 0.0)
-            .map(|pt| PrintLength::<Pt>::new(pt).to_doc_px())
-    };
-    let colour = |key| string_at(&attrs, key).and_then(|raw| crate::mark::parse_color(&raw).ok());
-    let edges = [
-        length(doc::AttrKey::EdgeTop),
-        length(doc::AttrKey::EdgeBottom),
-        length(doc::AttrKey::EdgeLeft),
-        length(doc::AttrKey::EdgeRight),
-    ];
-    let [top, bottom, left, right] = edges;
-    let border = edges.iter().any(Option::is_some).then(|| CellBorderPx {
-        top: top.unwrap_or(Px::<Doc>::ZERO),
-        bottom: bottom.unwrap_or(Px::<Doc>::ZERO),
-        left: left.unwrap_or(Px::<Doc>::ZERO),
-        right: right.unwrap_or(Px::<Doc>::ZERO),
-        color: colour(doc::AttrKey::EdgeColor),
-    });
-    let valign = number_at(&attrs, doc::AttrKey::VAlign)
-        .and_then(|code| u8::try_from(code as i64).ok())
-        .and_then(crate::message::VAlign::from_code)
-        .unwrap_or(crate::message::VAlign::Top);
-    CellStyle {
-        fill: colour(doc::AttrKey::CellBg),
-        border,
-        padding: length(doc::AttrKey::Padding).unwrap_or(Px::<Doc>::ZERO),
-
-        valign,
-    }
-}
-
-/// One cell: the blocks it holds, measured at its width.
-fn cell_blocks(
-    measurer: &mut Measurer,
-    document: &LoroDoc,
-    tree: &LoroTree,
-    defaults: &doc::DocDefaults,
-    cell: &TreeID,
-    width: Px<Doc>,
-) -> Vec<MeasuredBlock> {
-    let mut stacked = Vec::new();
-    let empty = HashMap::new();
-    let no_pages = HashMap::new();
-    let scope = Walk {
-        document,
-        tree,
-        defaults,
-        content_width: width,
-        cached: &empty,
-        previous: &empty,
-        toc_pages: &no_pages,
-        notes: &NotePlan::default(),
-        keep: None,
-        consumed: std::cell::Cell::new(Px::<Doc>::ZERO),
-        place: Place::Cell,
-    };
-    for child in doc::children_of(tree, Some(*cell)) {
-        walk(measurer, &scope, &child, &mut stacked);
-    }
-    stacked
-}
-
-/// A number an attribute holds, whichever number shape it was written in.
-fn number_at(attrs: &doc::Fields<doc::AttrKey>, key: doc::AttrKey) -> Option<f32> {
-    match attrs.get(key).and_then(|value| value.into_value().ok())? {
-        LoroValue::Double(number) => Some(number as f32),
-        LoroValue::I64(number) => Some(number as f32),
-        _ => None,
-    }
-}
-
-/// A string an attribute holds.
-fn string_at(attrs: &doc::Fields<doc::AttrKey>, key: doc::AttrKey) -> Option<String> {
-    match attrs.get(key).and_then(|value| value.into_value().ok())? {
-        LoroValue::String(text) => Some(text.to_string()),
-        _ => None,
-    }
-}
-
+/// The tests of the pass module.
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_note_key_prints_its_text_by_length_alone() {
-        let key = NoteKey {
-            id: Id::<Footnote>::mint(),
-            ordinal: Ordinal::<FootnoteCall>::FIRST,
-            text: "private note".into(),
-            marks: Vec::new(),
-        };
-        assert!(crate::redact::tests::hides(&key, "private note"));
-    }
-
-    /// A document with one block per type the caller names, all at the root.
-    fn document_of(types: &[BlockType]) -> (LoroDoc, Vec<TreeID>) {
-        let document = LoroDoc::new();
-        let ids = types
-            .iter()
-            .filter_map(|kind| doc::create_block(&document, None, *kind))
-            .collect();
-        (document, ids)
-    }
-
-    fn write_text(document: &LoroDoc, id: &TreeID, text: &str) {
-        let body = doc::get_block_text(document, id);
-        let _ = body.insert(0, text);
-    }
-
-    fn ids_of(blocks: &[MeasuredBlock]) -> Vec<TreeID> {
-        blocks.iter().map(|block| block.block_id).collect()
-    }
-
-    #[test]
-    fn the_walk_visits_the_tree_depth_first() {
-        let document = LoroDoc::new();
-        let Some(first) = doc::create_block(&document, None, BlockType::Paragraph) else {
-            return;
-        };
-        let nested = doc::create_block(&document, Some(first), BlockType::ListItem);
-        let deeper =
-            nested.and_then(|id| doc::create_block(&document, Some(id), BlockType::ListItem));
-        let Some(second) = doc::create_block(&document, None, BlockType::Paragraph) else {
-            return;
-        };
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
-        let mut expected = vec![first];
-        expected.extend(nested);
-        expected.extend(deeper);
-        expected.push(second);
-        assert_eq!(ids_of(&measured), expected);
-    }
-
-    #[test]
-    fn a_page_break_costs_nothing_and_a_rule_costs_one_pixel() {
-        let (document, _) = document_of(&[BlockType::PageBreak, BlockType::HRule]);
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
-        assert_eq!(measured.len(), 2);
-        assert_eq!(measured[0].height, Px::<Doc>::new(0.0));
-        assert_eq!(measured[1].height, Px::<Doc>::new(RULE_HEIGHT.get()));
-    }
-
-    #[test]
-    fn an_image_that_declares_no_size_is_measured_on_what_it_carries() {
-        let (document, _) = document_of(&[BlockType::Image]);
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
-        assert_eq!(measured.len(), 1);
-        // Nothing here decodes the file, so an image with no display height
-        // and no caption takes no room at all.
-        assert_eq!(measured[0].height, Px::<Doc>::new(0.0));
-        assert!(!measured[0].splittable());
-    }
-
-    #[test]
-    fn a_table_is_one_block_and_each_of_its_rows_is_a_break() {
-        let document = LoroDoc::new();
-        let Some(table) = doc::create_block(&document, None, BlockType::Table) else {
-            return;
-        };
-        for _ in 0..3 {
-            let Some(row) = doc::create_block(&document, Some(table), BlockType::TableRow) else {
-                return;
-            };
-            let Some(cell) = doc::create_block(&document, Some(row), BlockType::TableCell) else {
-                return;
-            };
-            let Some(paragraph) = doc::create_block(&document, Some(cell), BlockType::Paragraph)
-            else {
-                return;
-            };
-            write_text(&document, &paragraph, "a cell of one short line");
-        }
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let measured = measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
-        // The rows and the cells are inside the table's own height, so the
-        // walk emits the table and stops there.
-        assert_eq!(ids_of(&measured), vec![table]);
-        let Some(metrics) = measured[0].metrics.as_ref() else {
-            return;
-        };
-        assert_eq!(metrics.line_count.get(), 3);
-        assert_eq!(metrics.line_tops.len(), 4);
-        assert!(metrics.text_height > Px::<Doc>::new(0.0));
-    }
-
-    #[test]
-    fn measuring_the_document_writes_nothing_to_it() {
-        let (document, ids) = document_of(&[BlockType::Paragraph, BlockType::Heading]);
-        for id in &ids {
-            write_text(&document, id, "a line of text long enough to be shaped");
-        }
-        // Every document past its first operation carries its version in `meta`
-        // (`PROSE-028`), and the reader of `meta` takes the root it holds.
-        crate::schema::stamp(&document);
-        let before = format!("{:?}", document.get_deep_value());
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let _ = lay_out(&mut measurer, &document, &roots);
-        // `PROSE-079`: laying out reads, and reading never mints a container.
-        assert_eq!(format!("{:?}", document.get_deep_value()), before);
-    }
-
-    #[test]
-    fn an_empty_document_lays_out_on_one_blank_page() {
-        let document = LoroDoc::new();
-        let before = format!("{:?}", document.get_deep_value());
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let layout = lay_out(&mut measurer, &document, &roots);
-        // A document with no register at all is the case a reader that mints
-        // one would be caught by (`PROSE-079`).
-        assert_eq!(format!("{:?}", document.get_deep_value()), before);
-        assert_eq!(layout.page_count, Len::<crate::events::Page>::new(1));
-        assert_eq!(
-            layout
-                .blocks_on_page(Pos::<crate::events::Page>::new(0))
-                .count(),
-            0
-        );
-        assert!(layout.page_width > Px::<Doc>::new(0.0));
-        assert!(layout.body_height() > Px::<Doc>::new(0.0));
-    }
-
-    #[test]
-    fn a_manual_break_puts_what_follows_it_on_the_next_page() {
-        let (document, ids) = document_of(&[
-            BlockType::Paragraph,
-            BlockType::PageBreak,
-            BlockType::Paragraph,
-        ]);
-        for id in [&ids[0], &ids[2]] {
-            write_text(&document, id, "a paragraph of one line");
-        }
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let layout = lay_out(&mut measurer, &document, &roots);
-        assert_eq!(layout.page_count, Len::<crate::events::Page>::new(2));
-        let Some(last) = layout.blocks.last() else {
-            return;
-        };
-        assert_eq!(last.page_start, Pos::<crate::events::Page>::new(1));
-        assert_eq!(
-            layout
-                .blocks_on_page(Pos::<crate::events::Page>::new(1))
-                .count(),
-            1
-        );
-    }
-
-    #[test]
-    fn a_document_taller_than_a_page_takes_more_than_one() {
-        let paragraphs = vec![BlockType::Paragraph; 60];
-        let (document, ids) = document_of(&paragraphs);
-        for id in &ids {
-            write_text(&document, id, "a paragraph that takes a line of its own");
-        }
-        let mut measurer = crate::layout::measure::shipped_measurer();
-        let roots = crate::logic::Roots::watch(&document);
-        let layout = lay_out(&mut measurer, &document, &roots);
-        assert!(layout.page_count.get() > 1);
-        // Every page the layout reports is one a reader can ask for
-        // (`PROSE-011`).
-        for page in layout.page_count.span() {
-            let _ = layout.blocks_on_page(page).count();
-        }
-    }
-
-    /// Run `work` on a thread whose call stack holds 1 MiB, far less than
-    /// one frame per level of the trees below needs.
-    fn on_small_stack<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> T {
-        std::thread::Builder::new()
-            .stack_size(1024 * 1024)
-            .spawn(work)
-            .expect("a thread")
-            .join()
-            .expect("no stack overflow")
-    }
-
-    /// Ten thousand blocks, each one the child of the block before, measure
-    /// and count on a small stack. The walk recursed once per level and
-    /// overflowed the stack of the Logic thread (`PROSE-140`, audit `P36`).
-    #[test]
-    fn a_chain_of_ten_thousand_nested_blocks_measures_on_a_small_stack() {
-        let (measured, paragraphs) = on_small_stack(|| {
-            let document = LoroDoc::new();
-            let mut parent = None;
-            for _ in 0..10_000 {
-                parent = doc::create_block(&document, parent, BlockType::Paragraph);
-                if let Some(id) = &parent {
-                    write_text(&document, id, "a");
-                }
-            }
-            let mut measurer = crate::layout::measure::shipped_measurer();
-            let roots = crate::logic::Roots::watch(&document);
-            let measured =
-                measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0));
-            let count = crate::count::compute_word_count(&document, &roots);
-            (measured.len(), count.paragraphs)
-        });
-        assert_eq!(measured, 10_000);
-        assert_eq!(paragraphs.get(), 10_000);
-    }
-
-    /// A table inside a cell breaks the nesting rules, and a peer may write
-    /// one anyway, two thousand deep. The outer table still measures on a
-    /// small stack, and each nested table measures as nothing (`PROSE-140`).
-    #[test]
-    fn tables_nested_in_cells_measure_on_a_small_stack() {
-        let measured = on_small_stack(|| {
-            let document = LoroDoc::new();
-            let mut parent = None;
-            for _ in 0..2_000 {
-                let table = doc::create_block(&document, parent, BlockType::Table);
-                let row =
-                    table.and_then(|t| doc::create_block(&document, Some(t), BlockType::TableRow));
-                parent =
-                    row.and_then(|r| doc::create_block(&document, Some(r), BlockType::TableCell));
-            }
-            let mut measurer = crate::layout::measure::shipped_measurer();
-            let roots = crate::logic::Roots::watch(&document);
-            measure_document(&mut measurer, &document, &roots, Px::<Doc>::new(400.0)).len()
-        });
-        assert_eq!(measured, 1, "the outer table is one block of the flow");
-    }
-}
+#[path = "pass_tests.rs"]
+mod tests;

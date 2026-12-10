@@ -5,11 +5,10 @@
 //! no break position and no measured height is stored, so no reader can find a
 //! stale one (`PROSE-033`, `PROSE-065`).
 
+use crate::doc;
 use crate::logic::Roots;
 use ambre_core::{Doc, Px};
 use loro::LoroDoc;
-
-use crate::doc;
 
 /// The share of the content height either band may take (`PROSE-016`).
 pub(crate) const BAND_SHARE: f32 = 0.25;
