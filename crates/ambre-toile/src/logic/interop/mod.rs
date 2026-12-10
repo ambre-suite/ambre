@@ -221,7 +221,9 @@ impl ImportBatch {
 ///
 /// Pure and total: a batch that creates nothing is left alone. The offset is the
 /// same for every slot, so the drawing keeps its internal geometry. The groups,
-/// the connectors and the media all name slots, never coordinates.
+/// the connectors and the media all name slots, never coordinates. A path holds
+/// its outline on the board, so the outline takes the offset of its corner
+/// (`TOILE-IO-197`).
 pub fn place_batch_at(batch: &mut ImportBatch, at: Point) {
     let mut origin: Option<Point> = None;
     for cmd in &batch.commands {
@@ -237,8 +239,11 @@ pub fn place_batch_at(batch: &mut ImportBatch, at: Point) {
     };
     let delta = at - origin;
     for cmd in &mut batch.commands {
-        if let ToileCommand::CreateElement { at: p, .. } = cmd {
+        if let ToileCommand::CreateElement { at: p, content, .. } = cmd {
             *p += delta;
+            if let crate::logic::command::InitContent::Path(path) = content {
+                path.apply_affine(kurbo::Affine::translate(delta));
+            }
         }
     }
 }
@@ -334,7 +339,8 @@ pub struct ExportElement {
     /// For `Shape(Path)`: the vector geometry (`toile-vector-paths` stores it as SVG,
     /// so this round-trips through `BezPath::to_svg`). `None` for other kinds.
     pub path: Option<BezPath>,
-    /// For `Text` / `Sticky`: the plain body.
+    /// For `Text` / `Sticky`: the plain body. For a rectangle, an ellipse
+    /// and a triangle: the label.
     pub text: Option<String>,
     /// For `Image`: the media content hash referencing a `MediaBlob`.
     pub media_hash: Option<ambre_core::Validated<ambre_core::ContentHash>>,

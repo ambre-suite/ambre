@@ -277,11 +277,15 @@ impl Walk<'_> {
             }
         };
         let mut style = self.style(node, ElementKind::Shape(kind));
-        if shape == BoardShape::RoundRect {
-            style.corner = stored(Px::new(
+        // A file draws its corners itself: a rectangle it did not round stays
+        // square, whatever corner a board rectangle is born with.
+        style.corner = if shape == BoardShape::RoundRect {
+            stored(Px::new(
                 rect.width().min(rect.height()) * ROUND_CORNER_SHARE,
-            ));
-        }
+            ))
+        } else {
+            Px::<StoredBoard>::ZERO
+        };
         let slot = self.push(ElementKind::Shape(kind), rect, content, style, node)?;
         self.endpoints.insert(pos, slot);
         let Some(text) = node.text.as_ref().filter(|t| !t.body.as_str().is_empty()) else {

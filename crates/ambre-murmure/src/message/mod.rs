@@ -302,6 +302,10 @@ pub enum MurmureCommand {
     Reply {
         root: Id<Message>,
         draft: MessageDraft,
+        /// The files it carries, as [`MurmureCommand::SendMessage`] names
+        /// them: uploaded under the channel's `meta` (`MURMURE-857`). A copy
+        /// to the channel carries them too (`MURMURE-858`).
+        attachments: Vec<Attachment>,
         /// The reply also goes to the channel, as a copy that names its
         /// thread (`MURMURE-109`).
         also_in_channel: ReplyEcho,
@@ -558,7 +562,7 @@ impl NarrowCount for Segments {
 }
 
 /// What a root shows of its thread (`MURMURE-106`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ThreadHead {
     /// The thread document its `thread` field names.
     pub document: Id<Document>,
@@ -567,6 +571,11 @@ pub struct ThreadHead {
     pub replies: Count<Replies>,
     /// The author of the latest reply, `None` until the document is held.
     pub last_replier: Option<Id<User>>,
+    /// Each member who replied, once, the latest replier first, up to four
+    /// of them (`MURMURE-742`). Empty until the document is held.
+    pub repliers: Vec<Id<User>>,
+    /// When the latest reply was sent, `None` until the document is held.
+    pub last_reply: Option<ambre_bus::Instant<ambre_bus::Authored>>,
 }
 
 /// An event of the channel itself, shown in its message list.
@@ -964,6 +973,8 @@ pub enum SpaceEvent {
     Catalogue {
         /// Absent when the space has no name.
         name: Option<ambre_core::Validated<ambre_core::Name>>,
+        /// Absent until a writer set the mark of the space (`MURMURE-770`).
+        mark: Option<ambre_bus::SpaceMark>,
         /// The role the relay gives this user on the space document. It
         /// decides which controls of the space the sidebar offers.
         role: ambre_bus::Role,

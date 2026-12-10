@@ -30,7 +30,7 @@ use ambre_core::index::Pos;
 
 /// The label of a command, from its description and never a literal
 /// (`UI-THREAD-036`).
-fn command_label(command: &Command) -> String {
+pub(crate) fn command_label(command: &Command) -> String {
     command.title.pick(&crate::language()).into_string()
 }
 
@@ -72,7 +72,7 @@ pub fn CommandButton(
     command: &'static Command,
     #[prop(into)] icon: Option<icondata::Icon>,
     on_command: Callback<StaticKey<Commands>>,
-    #[prop(optional, into)] pressed: Option<Signal<Pressed>>,
+    #[prop(optional_no_strip)] pressed: Option<Signal<Pressed>>,
     /// Show the label beside the icon. A button with no icon always shows it.
     #[prop(optional)]
     labelled: Labelled,
@@ -97,28 +97,68 @@ pub fn CommandButton(
             }
             .into_any()
         }
-        (icon, _) => {
-            let (aria, tip) = (label.clone(), label.clone());
-            view! {
-                <button
-                    class="ambre-kit-command"
-                    data-reach=reach.marker()
-                    aria-label=aria
-                    aria-keyshortcuts=command.chord().map(|c| c.to_string())
-                    title=tip
-                    aria-pressed=move || pressed.map(|p| p.get().aria())
-                    on:mousedown=move |ev| ev.prevent_default()
-                    on:click=move |_| on_command.run(id)
-                >
-                    {icon.map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
-                    <span>{label}</span>
-                    // A labelled row names its chord at its end (`CHROME-250`).
-                    {command.chord().map(|c| view! { <crate::Kbd binding=c /> })}
-                </button>
-            }
-            .into_any()
-        }
+        (icon, _) => labelled_button(LabelledButton {
+            class: "ambre-kit-command",
+            role: None,
+            reach: Some(reach.marker()),
+            title: label.clone(),
+            label,
+            chord: command.chord(),
+            pressed,
+            icon,
+            on_click: Callback::new(move |()| on_command.run(id)),
+        }),
     }
+}
+
+/// What [`labelled_button`] renders.
+pub(crate) struct LabelledButton {
+    pub class: &'static str,
+    /// The ARIA role, `menuitem` for a row of a menu.
+    pub role: Option<&'static str>,
+    pub reach: Option<String>,
+    pub label: String,
+    pub title: String,
+    pub chord: Option<ambre_commands::KeyBinding>,
+    pub pressed: Option<Signal<Pressed>>,
+    pub icon: Option<icondata::Icon>,
+    pub on_click: Callback<()>,
+}
+
+/// A button that shows an icon, a label and, at its end, its chord. It is
+/// the one body of a labelled command, a view toggle and a zoom fit row.
+pub(crate) fn labelled_button(button: LabelledButton) -> AnyView {
+    let LabelledButton {
+        class,
+        role,
+        reach,
+        label,
+        title,
+        chord,
+        pressed,
+        icon,
+        on_click,
+    } = button;
+    let aria = label.clone();
+    view! {
+        <button
+            class=class
+            role=role
+            data-reach=reach
+            aria-label=aria
+            aria-keyshortcuts=chord.map(|c| c.to_string())
+            title=title
+            aria-pressed=move || pressed.map(|p| p.get().aria())
+            on:mousedown=move |ev| ev.prevent_default()
+            on:click=move |_| on_click.run(())
+        >
+            {icon.map(|icon| view! { <leptos_icons::Icon icon=icon /> })}
+            <span>{label}</span>
+            // A labelled row names its chord at its end (`CHROME-250`).
+            {chord.map(|c| view! { <crate::Kbd binding=c /> })}
+        </button>
+    }
+    .into_any()
 }
 
 /// A toggle of a property that holds one of two values, such as the weight
@@ -165,17 +205,39 @@ pub fn ColourField<C: PickedColour>(
     /// Lay out the common colours inline, before the picker.
     #[prop(optional)]
     layout: ColourLayout,
+    /// The colours of the inline row, the shared ones by default. An
+    /// application whose mockup draws its own row hands it here.
+    #[prop(default = &crate::color::INLINE)]
+    palette: &'static [crate::color::InlineColour],
+    /// The face of the button of the picker.
+    #[prop(optional)]
+    face: crate::ColourFace,
 ) -> impl IntoView {
     // The picker edits a signal of its own; a reading seeds it.
     let current = RwSignal::new(value.get_untracked().uniform().flatten());
     Effect::new(move |_| current.set(value.get().uniform().flatten()));
-    let inline = (layout == ColourLayout::Swatches).then(|| {
-        swatch_row(
+    let inline = match layout {
+        ColourLayout::Popover => None,
+        ColourLayout::Swatches => Some(swatch_row(
+            palette,
             reset_label,
             Signal::derive(move || current.get().map(C::as_rgba)),
             Callback::new(move |c: Option<ambre_core::Rgba>| on_write.run(c.map(C::from_rgba))),
-        )
-    });
+        )),
+        // A square of the colour the selection reads, before the picker.
+        ColourLayout::Current => Some(
+            view! {
+                <span
+                    class="ambre-swatch ambre-swatch-current"
+                    aria-hidden="true"
+                    style:background-color=move || {
+                        current.get().unwrap_or(default.get()).as_rgba().to_string()
+                    }
+                ></span>
+            }
+            .into_any(),
+        ),
+    };
     view! {
         <span class="ambre-kit-colour" data-reach=Reach::Property(property.id).marker()>
             {inline}
@@ -186,6 +248,7 @@ pub fn ColourField<C: PickedColour>(
                 default=default
                 reset_label=reset_label
                 on_pick=on_write
+                face=face
             />
             {move || mixed_hint(value.get().is_mixed())}
         </span>
@@ -202,18 +265,22 @@ pub enum ColourLayout {
     /// The common colours as inline swatches, then the picker as the
     /// custom-colour button (`CHROME-252`).
     Swatches,
+    /// A square of the current colour, then the picker, as the mockup's
+    /// text colour draws it.
+    Current,
 }
 
 /// The inline swatches of a colour field: no colour first, then each colour
-/// of [`INLINE`](crate::color::INLINE). One copy of the view serves every
-/// packing, which the caller converts.
+/// of `palette`. One copy of the view serves every packing, which the caller
+/// converts.
 fn swatch_row(
+    palette: &'static [crate::color::InlineColour],
     none_label: &'static str,
     current: Signal<Option<ambre_core::Rgba>>,
     on_pick: Callback<Option<ambre_core::Rgba>>,
 ) -> AnyView {
     let choices = std::iter::once((none_label, None, None)).chain(
-        crate::color::INLINE
+        palette
             .iter()
             .map(|&(name, css, c)| (ambre_commands::shown(&name), Some(css), Some(c))),
     );
@@ -396,10 +463,30 @@ impl FieldLength for Px<Board> {
     }
 }
 
+/// An opacity, which the field shows and reads in percent, as the mockup
+/// writes `100 %`. A typed value past either end reads as that end.
+impl FieldLength for ambre_core::Bounded<ambre_core::Opacity> {
+    const UNIT: &'static LengthUnit = &LengthUnit {
+        suffix: "%",
+        step: 5.0,
+        floor: Some(0.0),
+        scale: 100.0,
+    };
+
+    fn to_field(self) -> f64 {
+        f64::from(self.get())
+    }
+
+    fn of_field(value: f64) -> Self {
+        // An opacity is stored in `f32`; the field computes in `f64`.
+        Self::clamped(value as f32)
+    }
+}
+
 /// A rotation, which the field shows and reads in degrees (`CHROME-247`).
 impl FieldLength for Radians {
     const UNIT: &'static LengthUnit = &LengthUnit {
-        suffix: "deg",
+        suffix: "\u{b0}",
         step: 1.0,
         floor: None,
         scale: 180.0 / std::f64::consts::PI,

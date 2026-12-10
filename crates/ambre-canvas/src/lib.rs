@@ -67,6 +67,10 @@ mod theme_gen;
 #[cfg(feature = "tokens")]
 pub mod tokens;
 
+// The generator of `render/shader_ir.rs`, for `just shaders-write`.
+#[cfg(feature = "shaders")]
+pub mod shaders;
+
 // -- The received videos of a call, which a paint copies into textures -------
 pub mod video;
 
@@ -95,8 +99,8 @@ pub use perf::PerfPublisher;
 pub use render::{ContentRepaint, Layer, LayerRepaint, QuadRenderer, VideosDrawn, WgpuSurface};
 pub use space::{Parley, WholeParley};
 pub use text_cache::{
-    CachedLayouts, GlyphHits, Look, Slant, SpanShape, TextCache, TextLength, Weight, WordBreak,
-    registered_face,
+    CachedLayouts, FaceWeight, GlyphHits, Look, Slant, SpanShape, TextCache, TextLength, Weight,
+    WordBreak, registered_face,
 };
 pub use text_input::{
     Composition, ContentKind, Embedding, FocusRequests, TYPING_ATTR, TextInput, Typing,

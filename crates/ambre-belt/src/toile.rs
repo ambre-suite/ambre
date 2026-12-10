@@ -8,18 +8,29 @@ pub(crate) mod tests {
 
     /// Draws a rectangle with the shape tool from `a` to `b`, in canvas pixels.
     /// Then selects it with the select tool and waits until the board
-    /// announces it. A drawn shape is not selected by its creation.
+    /// announces it. A drawn shape is not selected by its creation. The draw
+    /// starts from an empty selection, as a second draw does.
     ///
     /// The release clears the drag's preview, and the shape shows once the
     /// Logic thread answers with it. A click before that hits an empty board,
     /// as no user could click it. So the click waits for the screen to change
     /// on the top edge: geckodriver sends it within the frame of the release.
-    /// The default fill is the white of the board, so only the stroke shows.
+    ///
+    /// The board opens at 75 % (`TOILE-UI-431`). There the stroke of one
+    /// board pixel is narrower than a screen pixel. A surface of one sample
+    /// may then draw no pixel of it (`ambre-spec-drawing-surface.md`
+    /// section 5). The white default fill on the warm ground of the theme
+    /// then shows the shape.
     pub(crate) async fn draw_rect(page: &Page, a: (f64, f64), b: (f64, f64)) {
         let (ox, oy) = page.canvas_origin().await;
         let centre = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
         let edge = top_edge(a, b);
         page.focus_canvas().await;
+        // A rectangle carries a label, so a key typed over a selected one
+        // opens its editor (`TOILE-UI-060`, `TOILE-309`). `Escape` first
+        // clears the rectangle a previous draw left selected, so `r` arms
+        // the tool.
+        page.browser.perform(json!([key("\u{E00C}")])).await;
         page.browser.perform(json!([key("r")])).await;
         // An armed creation tool shows the crosshair (`toile-tools`).
         page.browser
@@ -35,7 +46,7 @@ pub(crate) mod tests {
         let deadline = std::time::Instant::now() + STEP;
         loop {
             let seen = edge_colors(page, edge).await;
-            if shows_stroke(&seen) {
+            if shows_shape(&seen) {
                 break;
             }
             assert!(
@@ -68,7 +79,7 @@ pub(crate) mod tests {
 
     /// Whether a strip shows the dark grey stroke of a shape (`#333333`),
     /// even spread over two pixels. A grid line (about `#d2d5da`) is too
-    /// light, and the outline of a selection (about `#b06f0a`) is not grey.
+    /// light, and the outline of a selection (about `#b4530b`) is not grey.
     /// A strip read before the draw is no reference: the grid moves once the
     /// board holds an element.
     pub(crate) fn shows_stroke(strip: &[[u8; 3]]) -> bool {
@@ -77,6 +88,13 @@ pub(crate) mod tests {
             lo.zip(hi)
                 .is_some_and(|(lo, hi)| *hi < STROKE_CUT && hi - lo < GREY_SPREAD)
         })
+    }
+
+    /// Whether a strip shows a shape drawn with the default style: its stroke,
+    /// or its white fill. The preview of a drag is an outline in the colour of
+    /// the selection, never white, and the ground of the light theme is warm.
+    pub(crate) fn shows_shape(strip: &[[u8; 3]]) -> bool {
+        shows_stroke(strip) || strip.contains(&[255, 255, 255])
     }
 
     /// The channel value under which a pixel belongs to a stroke: `#333333`
@@ -382,7 +400,8 @@ pub(crate) mod tests {
 
         let (ox, oy) = second.canvas_origin().await;
         second.focus_canvas().await;
-        second.browser.perform(json!([key("c")])).await;
+        // The arrow takes `A`, the letter of the mockup (`CHROME-292`).
+        second.browser.perform(json!([key("a")])).await;
         second
             .browser
             .wait_for(
@@ -513,7 +532,7 @@ pub(crate) mod tests {
         let deadline = std::time::Instant::now() + STEP;
         loop {
             let seen = edge_colors(&page, edge).await;
-            if !shows_stroke(&seen) {
+            if !shows_shape(&seen) {
                 break;
             }
             assert!(

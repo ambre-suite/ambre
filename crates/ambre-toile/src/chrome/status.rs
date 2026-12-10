@@ -5,18 +5,20 @@
 // Built on the app-agnostic `ambre-chrome` status toolkit so the two apps read
 // and behave identically.
 //
-// Left: app label + selection count + combined world bounds. An empty
-//         or single-element selection shows only the count (no meaningful
-//         multi-element bounds); the pure model + formatting live in
+// Left: app label, then a count. With no selection it counts the board
+//         (`TOILE-UI-107`). With one it counts the selection and shows its
+//         combined world bounds. The pure model + formatting live in
 //         `ui::status` and are host-tested there.
-// Right : the start of the presentation, the shared perf chip (fps + a
-//         Toile-specific frame-timing panel) and the shared interactive zoom
-//         chip (board zoom). The start of the presentation lives here: it
-//         changes how the board is seen and writes nothing (`CHROME-149`).
+//
+// Right : the shared perf chip (fps + a Toile-specific frame-timing panel).
+//         The Grid and Snap toggles of this user follow, then the shared
+//         interactive zoom chip. The start of the presentation lives in the
+//         Ambre menu, not here (`TOILE-UI-438`).
 // ============================================================================
 
 use ambre_canvas::PerfSnapshot;
 use ambre_chrome::{PerfChip, PerfDetail, StatusLabel, ZoomChip};
+use ambre_core::Flag as _;
 use ambre_core::{Board, Scale, View};
 use leptos::prelude::*;
 
@@ -32,34 +34,74 @@ pub fn StatusBar(
     perf: RwSignal<PerfSnapshot>,
     zoom: RwSignal<Scale<Board, View>>,
     board: RwSignal<crate::ui::grid::BoardLook>,
-    /// The sink of the board's commands, which the start of the
-    /// presentation and the grid toggle run through. A band with no sink
-    /// offers neither.
+    /// The sink of the board's commands, which the two view toggles and the
+    /// zoom menu run through. A band with no sink offers no toggle.
     #[prop(optional)]
     on_command: Option<Callback<ambre_core::StaticKey<ambre_core::Commands>>>,
 ) -> impl IntoView {
-    let present =
-        ambre_chrome::commands::find(crate::ui::commands::COMMANDS, crate::ui::menu_bar::PRESENT);
-    // The grid of this user, view state alone: the toggle writes nothing
-    // (`CHROME-149`). Its title is the one the command table gives it.
+    // The grid and the snap of this user, view state alone: each toggle
+    // writes nothing (`CHROME-149`). The board keeps its own snap, which the
+    // panel writes (`CHROME-277`, `TOILE-UI-434`).
     let grid = on_command.map(|on_command| {
-        view! {
-            <ambre_chrome::IconButton
-                icon=icondata::MdiDotsGrid
-                label=ambre_commands::tr!("Show grid", "Afficher la grille")
-                pressed=Some(Signal::derive(move || {
-                    ambre_chrome::Pressed::from_bool(
-                        board.with(|b| b.grid == crate::ui::grid::GridShown::Shown),
-                    )
-                }))
-                reach=Some(ambre_chrome::commands::Reach::Command(crate::ui::menu_bar::GRID))
-                on_press=Callback::new(move |()| on_command.run(crate::ui::menu_bar::GRID))
-            />
-        }
-        .into_any()
+        view_toggle(
+            crate::ui::menu_bar::GRID,
+            icondata::LuGrid3x3,
+            ambre_commands::words!("Grid", "Grille"),
+            Signal::derive(move || {
+                ambre_chrome::Pressed::from_bool(
+                    board.with(|b| b.grid == crate::ui::grid::GridShown::Shown),
+                )
+            }),
+            on_command,
+        )
     });
-    // The aggregates line, recomputed whenever the selection stats change. An
-    // absent/empty selection collapses to nothing (only the zoom chip shows).
+    let snap = on_command.map(|on_command| {
+        view_toggle(
+            crate::ui::menu_bar::SNAP,
+            icondata::LuRuler,
+            ambre_commands::words!("Snap", "Aimanter"),
+            // Pressed while the snap applies: the board asks it, and this
+            // user lets it. The toggle then never reads on beside a board
+            // whose snap the panel shows off (`CHROME-502`).
+            Signal::derive(move || {
+                ambre_chrome::Pressed::from_bool(board.with(|b| {
+                    b.user_snap == crate::ui::grid::UserSnap::On
+                        && b.snap == crate::message::GridSnap::Snapped
+                }))
+            }),
+            on_command,
+        )
+    });
+    // The fit to the window, then the zoom to the selection while one is
+    // selected, under the ladder of the zoom menu (`CHROME-271`).
+    let table = crate::ui::commands::COMMANDS;
+    let foot: Vec<ambre_chrome::ZoomFoot> = on_command.map_or_else(Vec::new, |_| {
+        [
+            (
+                crate::ui::menu_bar::ZOOM_FIT,
+                Signal::stored(ambre_core::Availability::Enabled),
+            ),
+            (
+                crate::ui::menu_bar::ZOOM_TO_SELECTION,
+                Signal::derive(move || {
+                    ambre_core::Availability::from_bool(
+                        stats.with(|s| s.is_some_and(|s| s.selected().get() > 0)),
+                    )
+                }),
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(id, availability)| {
+            ambre_chrome::commands::find(table, id).map(|command| ambre_chrome::ZoomFoot {
+                command,
+                availability,
+            })
+        })
+        .collect()
+    });
+    // The aggregates line, recomputed whenever the stats change. It shows the
+    // count of the board with no selection, and the count and the box of a
+    // selection with one. Before the first reply the line is empty.
     let aggregates = move || {
         stats.get().and_then(|s| {
             count_label(&s).map(|count| {
@@ -76,9 +118,6 @@ pub fn StatusBar(
         <StatusLabel label="Toile" />
         <span class="statusbar-stats">{aggregates}</span>
         <span class="spacer"></span>
-        {on_command.zip(present).map(|(on_command, command)| view! {
-            <ambre_chrome::CommandButton command=command icon=None on_command=on_command />
-        })}
         // Shared interactive zoom + fps chips (identical to Trame). Toile uses
         // the default preset ladder; the perf panel shows the board frame timings.
         <PerfChip fps=Signal::derive(move || perf.get().fps)>
@@ -99,8 +138,43 @@ pub fn StatusBar(
             </PerfDetail>
         </PerfChip>
         {grid}
+        {snap}
         // The zoom closes the band, at its right end, in every application
         // that zooms (`CHROME-206`).
-        <ZoomChip zoom=zoom range=crate::message::ZOOM_RANGE title=ambre_commands::tr!("Board zoom", "Zoom du tableau") />
+        <ZoomChip
+            zoom=zoom
+            range=crate::message::ZOOM_RANGE
+            title=ambre_commands::tr!("Board zoom", "Zoom du tableau")
+            app="Toile"
+            foot=foot
+            on_command=on_command.unwrap_or_else(|| Callback::new(|_| {}))
+        />
     }
+}
+
+/// One view toggle of the band: the icon, the short label and the pressed
+/// state of `id`. Its title is the one its command table gives it
+/// (`CHROME-272`).
+/// One function serves both toggles, so the band adds one view type.
+fn view_toggle(
+    id: ambre_core::StaticKey<ambre_core::Commands>,
+    icon: icondata::Icon,
+    label: ambre_commands::TitleWords,
+    pressed: Signal<ambre_chrome::Pressed>,
+    on_command: Callback<ambre_core::StaticKey<ambre_core::Commands>>,
+) -> AnyView {
+    let title = ambre_chrome::commands::find(crate::ui::commands::COMMANDS, id)
+        .map(|c| c.title.pick(&ambre_chrome::language()).into_string())
+        .unwrap_or_default();
+    view! {
+        <ambre_chrome::ViewToggle
+            icon=icon
+            label=ambre_commands::shown(&label)
+            title=title
+            pressed=pressed
+            command=id
+            on_press=Callback::new(move |()| on_command.run(id))
+        />
+    }
+    .into_any()
 }

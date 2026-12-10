@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ambre Sign-in</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;600&display=swap">
+<style>
+/* Layout: control strip, the note of the state, one live mock of the screen (desktop or phone), then the rules it shows.
+   The tokens are those of shared-chrome.html and launcher.html, verbatim, so the three pages read as one product. */
+:root{
+  --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
+  --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
+  --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
+  --ok:#2f8f5b; --danger:#c23a2b;
+  --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-content:"Noto Sans", system-ui, sans-serif;
+  --font-page:"Noto Serif", Georgia, serif;
+  --font-mono:ui-monospace, monospace;
+  --k-prose:var(--role-file); --k-trame:var(--role-modes); --k-toile:var(--role-me);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --ok:#4fbf83; --danger:#ef6a5a;
+  --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
+  --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
+  --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
+  --ok:#4fbf83; --danger:#ef6a5a;
+  --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:18px}
+header.top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+header.top p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.banner{margin:10px 0 6px;padding:10px 14px;background:var(--accent-soft);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;color:var(--ink);font-size:13px;max-width:100ch}
+.banner code,.card code{font-family:var(--font-mono);font-size:12px}
+.banner p{margin:0}.banner p+p{margin-top:6px}
+
+/* control strip: the one of shared-chrome.html */
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--sunken);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 12px;border-radius:7px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px #0002}
+.ctl-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-right:6px}
+.ctl{display:flex;align-items:center}
+.stage{overflow-x:auto;border-radius:12px}
+.stage.phone{display:flex;justify-content:center;padding:8px 0}
+
+/* ---------- shared pieces, as launcher.html draws them ---------- */
+.mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(140deg,#f2a24a,var(--accent));position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:5px;border-radius:50%;border:2px solid #fff9;border-right-color:transparent}
+.mark.big{width:36px;height:36px;border-radius:10px}.mark.big::after{inset:9px;border-width:3px}
+.kbd{font-family:var(--font-mono);font-size:11px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:6px;padding:0 6px;color:var(--muted);background:var(--surface);white-space:nowrap}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:#c9a227;flex:none}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+.btn.primary .spin{border-color:color-mix(in srgb,var(--accent-ink) 35%,transparent);border-top-color:var(--accent-ink)}
+.spin.big{width:22px;height:22px;border-width:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);font-weight:500}
+.btn:hover{background:var(--sunken)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.wide{width:100%}
+.btn[disabled]{cursor:default}
+.btn.primary[disabled]{background:color-mix(in srgb,var(--accent) 55%,var(--surface));border-color:transparent}
+.btn.primary.busy[disabled]{background:var(--accent)}
+.link{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-strong);padding:2px 0}
+.link:hover{text-decoration-color:var(--ink)}
+.status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;background:var(--surface);font-size:13px}
+.notice.bad{border-left-color:var(--danger)}
+.notice.off{border-left-color:var(--faint)}
+.notice svg.i{margin-top:2px;color:var(--muted)}
+.notice b{font-weight:600}
+
+/* ---------- the panel: one column, the same on both screens ---------- */
+.face{display:grid;gap:14px;width:100%}
+.face h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.face .lede{margin:-6px 0 0;color:var(--muted)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}
+.who-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--sunken)}
+.who-row .t{flex:1;min-width:0;display:grid}
+.who-row .t b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-row .t small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-row .link{font-size:12.5px;white-space:nowrap;color:var(--muted)}
+.step{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.step b{color:var(--ink);font-weight:600}
+.step .dots{display:flex;gap:4px}.step .dots i{width:18px;height:4px;border-radius:2px;background:var(--line-strong)}.step .dots i.on{background:var(--accent)}
+.fld{display:grid;gap:6px}
+.fld label,.fld .lbl{font-weight:600;font-size:13px}
+.inp{display:flex;align-items:center;height:44px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);padding:0 4px 0 12px}
+.inp:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel)}
+.inp.bad{border-color:var(--danger)}
+.inp input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;outline:none;letter-spacing:.02em}
+.inp input[readonly]{color:var(--muted)}
+.inp input::placeholder{color:var(--muted)}
+.eye{width:36px;height:36px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
+.eye:hover{background:var(--sunken);color:var(--ink)}
+.eye[aria-pressed="true"]{color:var(--ink)}
+.caps{margin:0;font-size:12.5px;color:var(--ink);display:flex;gap:6px;align-items:center}
+.caps svg.i{width:14px;height:14px;color:var(--accent)}
+.hint{margin:0;font-size:12.5px;color:var(--muted)}
+textarea{width:100%;min-height:104px;resize:vertical;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:14px/1.6 var(--font-mono);padding:10px 12px}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--sel);outline:none}
+textarea.bad{border-color:var(--danger)}
+.alert{margin:0;display:flex;gap:8px;align-items:flex-start;color:var(--danger);font-size:13px;font-weight:500}
+.alert svg.i{margin-top:2px}
+.alert:empty{display:none}
+.actions{display:flex;gap:8px;justify-content:flex-end}
+.actions .btn{min-width:110px}
+.zk{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.zk svg.i{margin-top:1px}
+.dev{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px dashed var(--danger);border-radius:10px;font-size:12.5px;color:var(--ink)}
+.dev svg.i{color:var(--danger);margin-top:1px}
+.center{display:grid;justify-items:center;text-align:center;gap:12px}
+.center p{margin:0;color:var(--muted);max-width:34ch}
+.center svg.i.big{width:28px;height:28px;color:var(--faint)}
+.or{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:12px}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
+
+/* the recovery words: numbered, in the reading order of the list */
+.words{list-style:none;margin:0;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-flow:column;grid-template-rows:repeat(8,auto);gap:6px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);counter-reset:w}
+.words li{display:flex;gap:8px;align-items:baseline;font:500 14.5px/1.7 var(--font-mono);counter-increment:w}
+.words li::before{content:counter(w);width:2ch;text-align:right;color:var(--muted);font-size:12px}
+.check{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.who-row .t input{border:0;background:transparent;padding:0;color:var(--muted);font:inherit;font-size:12.5px;min-width:0;outline:none}
+.who-row .t input:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+/* the recovery words field and its marks: a layer under a transparent field, the same font and padding */
+.marked{position:relative}
+.marked .hl{position:absolute;inset:0;padding:10px 12px;border:1px solid transparent;font:14px/1.6 var(--font-mono);color:transparent;white-space:pre-wrap;word-wrap:break-word;pointer-events:none;overflow:hidden}
+.marked .hl mark{color:transparent;background:color-mix(in srgb,var(--danger) 22%,transparent);border-radius:3px;box-shadow:0 0 0 1px var(--danger)}
+.marked textarea{position:relative;background:transparent}
+.marked::before{content:"";position:absolute;inset:0;border-radius:8px;background:var(--surface)}
+.lang{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.lang select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:6px;padding:3px 6px}
+
+/* ---------- desktop mock: the overlay covers the frozen content surface ---------- */
+.mock{min-width:960px;height:660px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);position:relative;box-shadow:var(--shadow);display:grid;grid-template-rows:56px minmax(0,1fr) 44px}
+.mtop{display:flex;align-items:center;padding:0 20px}
+.mmid{display:grid;place-items:center;overflow:auto;padding:12px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.mock .card{width:420px;padding:26px 28px;box-shadow:var(--shadow)}
+.mock .card.wide{width:560px}
+.mfoot{display:flex;align-items:center;justify-content:center;gap:18px;font-size:12.5px;color:var(--muted)}
+.mfoot a{text-decoration:none}.mfoot a:hover{text-decoration:underline}
+
+/* the home under the modal of the words: the list of the new session, inert */
+.under{position:absolute;inset:0;display:grid;grid-template-rows:48px minmax(0,1fr);background:var(--surface)}
+.under .ut{border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 14px;font-weight:700}
+.under .ub{display:grid;grid-template-columns:232px 1fr}
+.under .us{background:var(--sunken);border-right:1px solid var(--line)}
+.under .um{padding:22px 26px;display:grid;gap:12px;align-content:start}
+.under i{display:block;height:10px;border-radius:5px;background:var(--line)}
+.scrim{position:absolute;inset:0;background:#1f1b1666;z-index:5}
+.dialog{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:600px;max-height:calc(100% - 40px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:24px 28px}
+
+/* ---------- phone mock: the frame of shared-chrome.html ---------- */
+.phone-frame{width:390px;height:780px;border-radius:44px;border:10px solid #1a1814;background:var(--surface);position:relative;overflow:hidden;box-shadow:var(--shadow);flex:none;display:flex;flex-direction:column}
+.os{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12.5px;font-weight:600;flex:none}
+.os .notch{width:110px;height:26px;border-radius:14px;background:#1a1814}
+.pgate{flex:1;overflow:auto;padding:14px 20px 28px;display:flex;flex-direction:column;gap:18px}
+.pgate .face{gap:14px}
+.pgate .face h1{font-size:21px}
+.pgate .btn{height:48px}
+.pgate .inp{height:48px}
+.pgate .grow{flex:1}
+.pgate .pfoot{display:flex;justify-content:center}
+.pmid{flex:1;display:grid;place-items:center}
+.phone-frame .words{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(12,auto);padding:10px}
+.phone-frame .under{grid-template-rows:48px 1fr}.phone-frame .under .ub{grid-template-columns:1fr}.phone-frame .under .us{display:none}
+.sheetp{position:absolute;left:0;right:0;bottom:0;top:46px;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #0002;z-index:8;display:flex;flex-direction:column;overflow:auto;padding:18px 18px 22px}
+
+/* ---------- rules ---------- */
+.rules{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){.rules{grid-template-columns:1fr}}
+.rules .card h2{font-size:15px;margin:0 0 10px}
+.tbl{overflow-x:auto}
+.rules table{border-collapse:collapse;width:100%;font-size:13px}
+.rules th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.rules td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.rules tr:last-child td{border-bottom:0}
+.rules ul{margin:0;padding-left:18px}.rules li{margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Ambre sign-in</h1>
+    <div class="banner" role="note"><b>Non-normative.</b> The launcher spec (<code>specs/1-Foundations/ambre-spec-launcher.md</code>, sections 1.6 and 2) and the session spec (<code>specs/1-Foundations/ambre-spec-session.md</code>) are normative; where this page and a spec disagree, the spec wins. The study <a href="../ambre-signin-study.md"><code>research/ambre-signin-study.md</code></a> gives the reason for each decision.</div>
+    <p>The screens a person sees before the home: the sign-in, the first passphrase, the recovery words, the unlock and the recovery. Pick a state, a screen, a theme and the way in the deployment offers; the note under the strip gives the reason for what the state shows. The address takes the same four choices, for a screenshot: <code>?state=unlock&amp;dev=phone&amp;theme=dark&amp;prov=google</code>.</p>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Mockup settings">
+    <div class="ctl"><span class="ctl-label">State</span>
+      <div class="seg" id="seg-state">
+        <button data-v="boot">Connecting</button>
+        <button data-v="signin">Sign in</button>
+        <button data-v="leaving">To the provider</button>
+        <button data-v="returning">Back from it</button>
+        <button data-v="refused">Did not finish</button>
+        <button data-v="expired">Session ended</button>
+        <button data-v="offline">Relay unreachable</button>
+        <button data-v="setup">First passphrase</button>
+        <button data-v="setup-weak">Weak passphrase</button>
+        <button data-v="words">Recovery words</button>
+        <button data-v="words-check">Check two words</button>
+        <button data-v="words-bad">Check refused</button>
+        <button data-v="unlock">Unlock</button>
+        <button data-v="unlock-busy">Unlocking</button>
+        <button data-v="unlock-wrong">Wrong passphrase</button>
+        <button data-v="recover">Recovery</button>
+        <button data-v="recover-bad">Recovery refused</button>
+      </div></div>
+    <div class="ctl"><span class="ctl-label">Screen</span>
+      <div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
+    <div class="ctl"><span class="ctl-label">Theme</span>
+      <div class="seg" id="seg-theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="ctl"><span class="ctl-label">Way in</span>
+      <div class="seg" id="seg-prov"><button data-v="google">Google</button><button data-v="org">Organization</button><button data-v="dev">Development</button></div></div>
+  </div>
+
+  <div class="banner" role="note" id="note"></div>
+  <div class="stage" id="stage"></div>
+
+  <section class="rules">
+    <div class="card">
+      <h2>What each screen answers</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>Screen</th><th>The question of the person</th><th>The answer on screen</th></tr></thead>
+        <tbody>
+          <tr><td>Sign in</td><td>How do I get in, and do I need an account first?</td><td>one button to the provider; one line says that the first sign-in creates the account</td></tr>
+          <tr><td>First passphrase</td><td>What is this second secret, and what comes after it?</td><td>the step, 1 of 2, and the next one named; why nobody can reset it</td></tr>
+          <tr><td>Recovery words</td><td>What do I do with these words?</td><td>24 numbered words, shown once, with Print; then two of them typed back</td></tr>
+          <tr><td>Unlock</td><td>Am I in the right account, and what do I type?</td><td>the account the provider named, one field, the way out if it is the wrong account</td></tr>
+          <tr><td>Recovery</td><td>I forgot the passphrase: is everything lost?</td><td>the 24 words open the same account under a new passphrase; the documents stay</td></tr>
+          <tr><td>Failures</td><td>What went wrong, and what do I do now?</td><td>one line in the words of the failure, and the one action that follows</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>What the relay learns from these screens</h2>
+      <ul>
+        <li>Who the provider vouched for: the name and the address it gave, which the relay already holds.</li>
+        <li>Never the passphrase: the Sync worker derives the key on the device, and only the sealed seed travels.</li>
+        <li>Never the recovery words: the worker reads them on the device, and re-seals the same seed.</li>
+        <li>Never a keystroke: no field is read before its submission, so no strength meter runs as the person types.</li>
+        <li>Never why a sign-in did not finish: the tab drops a return it did not start, on the device.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- icons: one stroke set, as launcher.html ---------- */
+const P={
+  lock:"M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3", key:"M14 10a4 4 0 1 0-.01 0 M11.5 12.5 4 20 M7 17l2 2",
+  eye:"M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 .01 0", eyeoff:"M3 3l18 18 M10.6 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1 M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6 M9.9 9.9a3 3 0 0 0 4.2 4.2",
+  alert:"M12 4a8 8 0 1 0 .01 0 M12 8v5 M12 16h.01", up:"M12 19V7 M6 12l6-6 6 6 M8 21h8",
+  cloudoff:"M3 3l18 18 M7.5 8.6A5 5 0 0 0 7 18h10.5 M11 6.2A5.5 5.5 0 0 1 17.6 11 3.5 3.5 0 0 1 20 16.6",
+  clock:"M12 4a8 8 0 1 0 .01 0 M12 8v4l3 2", door:"M14 4h4v16h-4 M4 12h10 M10 8l4 4-4 4", building:"M4 21V5l8-2v18 M12 8h8v13 M8 8h.01 M8 12h.01 M8 16h.01 M16 12h.01 M16 16h.01",
+  code:"M8 8l-4 4 4 4 M16 8l4 4-4 4", globe:"M12 3a9 9 0 1 0 .01 0 M3 12h18 M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3", back:"M15 6l-6 6 6 6", x:"M18 6 6 18 M6 6l12 12", help:"M12 4a8 8 0 1 0 .01 0 M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01"
+};
+const ic=(k,cls="i")=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+/* ---------- data ---------- */
+const WHO={name:"Alice Martin",mail:"alice@example.org",i:"AM"};
+const PROV={google:{label:"Sign in with Google",short:"Google",icon:"door"},org:{label:"Sign in with your organization",short:"your organization",icon:"building"}};
+/* sample words, not a real seed */
+const WORDS="orbit maple velvet canyon tumble harbor lizard proud wisdom gentle ocean trophy salad copper engine fringe hollow vivid absorb pulse sketch rural window baby".split(" ");
+const MSG={
+  bad:"Unlock failed: incorrect passphrase",
+  weak:"Choose a stronger passphrase: it is a common password, which a guess tries first. Four or more random words resist one.",
+  word:"Recovery failed: word 6 is not one of the recovery words. Check its spelling.",
+  check:"Word 19 does not match. Go back to the words and check it."
+};
+
+/* ---------- state, from the address first ---------- */
+const S={state:"signin",dev:"desktop",theme:"auto",prov:"google",reveal:false};
+const ALLOWED={state:["boot","signin","leaving","returning","refused","expired","offline","setup","setup-weak","words","words-check","words-bad","unlock","unlock-busy","unlock-wrong","recover","recover-bad"],dev:["desktop","phone"],theme:["auto","light","dark"],prov:["google","org","dev"]};
+try{const u=new URLSearchParams(location.search);for(const k of Object.keys(ALLOWED)){const v=u.get(k);if(v&&ALLOWED[k].includes(v))S[k]=v;}}catch(e){}
+function enter(){S.reveal=false;}
+
+/* ---------- pieces ---------- */
+const brand=()=>`<div class="brand"><span class="mark"></span>Ambre</div>`;
+function who(){
+  return `<div class="who-row"><span class="av" aria-hidden="true">${WHO.i}</span>
+    <span class="t"><b>${WHO.name}</b><input id="acct" type="email" name="username" autocomplete="username" readonly value="${WHO.mail}" aria-label="Account address"></span>
+    <button class="link" data-go="signin">Not you? Sign out</button></div>`;
+}
+function step(n){
+  return `<div class="step"><span class="dots" aria-hidden="true"><i class="on"></i><i${n===2?' class="on"':""}></i></span>
+    <span><b>Step ${n} of 2.</b> ${n===1?"Next: your recovery words.":"Last step."}</span></div>`;
+}
+/* a passphrase field: a visible label, the show control, and the Caps Lock line when it holds */
+function field(id,label,{auto="current-password",val="",bad=false,caps=false,ro=false}={}){
+  const shown=S.reveal&&!ro;
+  return `<div class="fld"><label for="${id}">${label}</label>
+    <div class="inp${bad?" bad":""}"><input id="${id}" type="${shown?"text":"password"}" autocomplete="${auto}" aria-describedby="gate-alert" ${bad?'aria-invalid="true"':""} ${ro?"readonly":""} value="${esc(val)}" spellcheck="false" autocapitalize="off">
+      <button class="eye" data-act="reveal" aria-pressed="${shown}" aria-label="${shown?"Hide":"Show"} the passphrase"${ro?" disabled":""}>${ic(shown?"eyeoff":"eye")}</button></div>
+    ${caps?`<p class="caps">${ic("up")}Caps Lock is on.</p>`:""}</div>`;
+}
+const alertLine=t=>`<p class="alert" id="gate-alert" role="alert">${t?ic("alert")+`<span>${t}</span>`:""}</p>`;
+const zk=()=>`<div class="zk">${ic("lock")}<span>Your documents are encrypted on your devices. The server stores them and can read none of them, and it never receives your passphrase.</span></div>`;
+
+/* ---------- the faces ---------- */
+function signinFace(){
+  const d=S.prov==="dev", p=PROV[S.prov];
+  const st=S.state;
+  let notice="";
+  if(st==="refused")notice=`<div class="notice bad" role="alert">${ic("alert")}<div><b>The sign-in did not finish.</b> Nobody is signed in on this device. Try again.</div></div>`;
+  if(st==="expired")notice=`<div class="notice off" role="status">${ic("clock")}<div><b>Your session on this device ended.</b> Sign in again to open your documents.</div></div>`;
+  let action;
+  if(d){
+    action=`${st==="leaving"||st==="returning"?"":`<div class="fld"><label for="dn">Name</label><div class="inp"><input id="dn" autocomplete="off" value="ada" spellcheck="false"></div></div>`}
+      <button class="btn primary wide${st==="leaving"||st==="returning"?" busy":""}"${st==="leaving"||st==="returning"?" disabled":""}>${st==="leaving"||st==="returning"?`<span class="spin"></span>Signing in...`:"Sign in"}</button>
+      <div class="dev">${ic("code")}<span><b>Development build.</b> A name alone signs in, with no secret: whoever types this name opens its documents. A release holds no such field.</span></div>`;
+  }else if(st==="leaving"){
+    action=`<button class="btn primary wide busy" disabled><span class="spin"></span>Opening ${p.short}...</button>`;
+  }else{
+    action=`<button class="btn primary wide">${ic(p.icon)}${p.label}</button>`;
+  }
+  return `<div class="face">
+    ${brand()}
+    <h1>Sign in</h1>
+    <p class="lede">A private office suite for your team: documents, spreadsheets, whiteboards and channels.</p>
+    ${notice}
+    ${action}
+    ${d?"":`<p class="hint">New to Ambre? Your first sign-in creates your account. You then choose a passphrase that opens it on each new device.</p>`}
+    ${zk()}
+  </div>`;
+}
+function returningFace(){
+  const p=S.prov==="dev"?"the relay":PROV[S.prov].short;
+  return `<div class="face center" role="status">${brand()}<span class="spin big" aria-hidden="true"></span>
+    <h1 style="font-size:18px">Signing you in...</h1><p>${S.prov==="dev"?"The relay answers the name.":`${p[0].toUpperCase()+p.slice(1)} confirmed who you are. Ambre now finds your account.`}</p></div>`;
+}
+function bootFace(){
+  return `<div class="face center" role="status" aria-label="Connecting">${`<span class="mark big"></span>`}<span class="spin" aria-hidden="true"></span><p>Connecting...</p></div>`;
+}
+function offlineFace(){
+  return `<div class="face">${brand()}
+    <div class="center" style="justify-items:start;text-align:left">${ic("cloudoff","i big")}
+      <h1>Cannot reach the server</h1>
+      <p style="max-width:none">Your session is still on this device. Ambre tries again in 12 s, then on its own every minute.</p></div>
+    <p class="status" role="status">Cannot reach the server. Next try in 12 seconds.</p>
+    <button class="btn primary wide">Try now</button>
+    <p class="hint">Check the connection of this device. Nothing you wrote is lost: it waits on the device.</p></div>`;
+}
+function setupFace(){
+  const weak=S.state==="setup-weak";
+  return `<div class="face">${brand()}${who()}${step(1)}
+    <h1>Choose your passphrase</h1>
+    <p class="lede">It opens your account on each new device. Nobody can reset it, Ambre included: your recovery words, shown next, are the only other way in.</p>
+    ${field("pp1","Passphrase",{auto:"new-password",val:weak?"password123":"",bad:weak})}
+    ${field("pp2","Passphrase again",{auto:"new-password",val:weak?"password123":""})}
+    <p class="hint">Four or more random words resist a guess. Ambre checks the strength on this device when you continue.</p>
+    ${alertLine(weak?MSG.weak:"")}
+    <button class="btn primary wide">Continue</button></div>`;
+}
+function unlockFace(){
+  const busy=S.state==="unlock-busy", wrong=S.state==="unlock-wrong";
+  return `<div class="face">${brand()}${who()}
+    <h1>Unlock your account</h1>
+    <p class="lede">Type your passphrase. It opens your keys on this device, and never leaves it.</p>
+    ${field("pp","Passphrase",{val:busy?"anchovy glider tundra":"",bad:wrong,caps:wrong,ro:busy})}
+    ${alertLine(wrong?MSG.bad:"")}
+    <button class="btn primary wide${busy?" busy":""}"${busy?" disabled":""}>${busy?`<span class="spin"></span>Unlocking...`:"Unlock"}</button>
+    ${busy?`<p class="hint" role="status">This takes a second or two. The key is slow to derive on purpose, so a guess is slow too.</p>`:""}
+    <button class="link" style="justify-self:start" data-go="recover">Forgot your passphrase? Use your recovery words</button></div>`;
+}
+function recoverFace(){
+  const bad=S.state==="recover-bad";
+  const typed="orbit maple velvet canyon tumble harbour lizard proud wisdom gentle ocean trophy salad copper engine fringe hollow vivid absorb pulse sketch rural window baby";
+  return `<div class="face">${brand()}
+    <h1>Recover your account</h1>
+    <p class="lede">Type your 24 recovery words in order, then choose a new passphrase. Your documents and your keys stay as they are.</p>
+    <div class="fld"><label for="rw">Recovery words</label>
+      <div class="marked">${bad?`<div class="hl" aria-hidden="true">${typed.replace("harbour","<mark>harbour</mark>")}</div>`:""}<textarea id="rw" class="${bad?"bad":""}" aria-describedby="gate-alert" ${bad?'aria-invalid="true"':""} autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="24 words, separated by spaces">${bad?typed:""}</textarea></div></div>
+    ${field("np1","New passphrase",{auto:"new-password"})}
+    ${field("np2","New passphrase again",{auto:"new-password"})}
+    ${alertLine(bad?MSG.word:"")}
+    <div class="actions"><button class="btn" data-go="unlock">Cancel</button><button class="btn primary">Recover the account</button></div></div>`;
+}
+function wordsPanel(){
+  return `<div class="face" role="dialog" aria-modal="true" aria-labelledby="wh">${step(2)}
+    <h1 id="wh">Write down your recovery words</h1>
+    <p class="lede">These 24 words are the only way back into your account if you forget your passphrase. Write them on paper, in order, and keep them offline. Ambre shows them once, and cannot show them again.</p>
+    <ol class="words" aria-label="Recovery words">${WORDS.map(w=>`<li>${w}</li>`).join("")}</ol>
+    <div class="actions"><button class="btn">Print</button><button class="btn primary" data-go="words-check">Continue</button></div></div>`;
+}
+/* the check: two places drawn at random, typed back; the list stays out of sight */
+function checkPanel(){
+  const bad=S.state==="words-bad";
+  const w=(id,n,val,b)=>`<div class="fld"><label for="${id}">Word ${n}</label><div class="inp${b?" bad":""}"><input id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${val}" aria-describedby="gate-alert"${b?' aria-invalid="true"':""}></div></div>`;
+  return `<div class="face" role="dialog" aria-modal="true" aria-labelledby="ch">${step(2)}
+    <h1 id="ch">Check two of your words</h1>
+    <p class="lede">Type word 7 and word 19 from what you wrote down. This proves the copy can bring you back in.</p>
+    <div class="check">${w("c7",7,bad?"lizard":"",false)}${w("c19",19,bad?"absorp":"",bad)}</div>
+    ${alertLine(bad?MSG.check:"")}
+    <div class="actions"><button class="btn" data-go="words">Back to the words</button><button class="btn primary">Done</button></div></div>`;
+}
+function face(){
+  switch(S.state){
+    case "boot":return bootFace();
+    case "returning":return returningFace();
+    case "offline":return offlineFace();
+    case "setup":case "setup-weak":return setupFace();
+    case "unlock":case "unlock-busy":case "unlock-wrong":return unlockFace();
+    case "recover":case "recover-bad":return recoverFace();
+    default:return signinFace();
+  }
+}
+
+/* ---------- desktop and phone ---------- */
+function underHome(){
+  return `<div class="under" aria-hidden="true"><div class="ut"><span class="mark"></span>Ambre</div><div class="ub"><div class="us"></div><div class="um">
+    <i style="width:180px;height:16px"></i><i style="width:420px;height:36px;border-radius:10px"></i>
+    <p style="margin:8px 0 0;color:var(--muted);font-size:13px">No document yet.</p></div></div></div>`;
+}
+const isWords=()=>S.state.startsWith("words");
+const wordsFace=()=>S.state==="words"?wordsPanel():checkPanel();
+/* the language picker: the foot of each panel before the home; a first visit takes the browser language */
+const NOLANG=["boot","returning"];
+const lang=()=>`<label class="lang">${ic("globe")}<span>Language</span><select aria-label="Language"><option selected>English</option><option>Francais</option></select></label>`;
+function desktop(){
+  if(isWords())return `<div class="mock" id="mock">${underHome()}<div class="scrim"></div><div class="dialog">${wordsFace()}</div></div>`;
+  const wide=S.state==="recover"||S.state==="recover-bad";
+  return `<div class="mock" id="mock"><div class="mtop"></div>
+    <main class="mmid">${S.state==="boot"?face():`<div class="card${wide?" wide":""}">${face()}</div>`}</main>
+    <footer class="mfoot">${NOLANG.includes(S.state)?"":lang()}</footer></div>`;
+}
+function phone(){
+  const os=`<div class="os"><span>9:41</span><span class="notch"></span><span>5G</span></div>`;
+  if(isWords())return `<div class="phone-frame" id="mock">${os}${underHome()}<div class="scrim"></div><div class="sheetp">${wordsFace()}</div></div>`;
+  const centred=S.state==="boot"||S.state==="returning";
+  return `<div class="phone-frame" id="mock">${os}<main class="pgate">
+    ${centred?`<div class="pmid">${face()}</div>`:face()}
+    ${centred?"":`<span class="grow"></span><div class="pfoot">${lang()}</div>`}</main></div>`;
+}
+
+/* ---------- the note of each state: the reason for what it shows ---------- */
+const NOTES={
+  boot:"<b>Connecting.</b> The page waits for two answers: which way in the server offers, and whether the device keeps a session. Until both arrive, it shows the mark and a spinner, and no sign-in button (<code>CHROME-045</code>). A device that keeps a session goes on to the home with no click: a sign-in button that flashes for half a second, then vanishes, reads as a bug.",
+  signin:"<b>Sign in.</b> One column, the same on a desktop and a phone, under the Ambre mark. No header, no avatar menu and no navigation: nothing of a session exists yet, so none of its places shows. The provider button is the one primary action, on the accent. One line answers the question of a new person: the first sign-in creates the account, and no sign-up form exists, because the relay creates no account a provider does not vouch for (<code>SRV-319</code>). The last line states the guarantee where a person meets it first. The foot of each panel offers the language: a first visit takes the language of the browser, and a pick joins the settings of the user once the session opens them.",
+  leaving:"<b>To the provider.</b> A press asks the Sync worker for the address of the provider, then the browser leaves. The button names the wait and takes no second press, so a slow answer does not start two sign-ins.",
+  returning:"<b>Back from the provider.</b> The page reads the code from its address, clears the address and hands the code to the Sync worker, which exchanges it (<code>CHROME-096</code>). The screen says what happens, in one line, so the page does not look stuck while the exchange runs.",
+  refused:"<b>The sign-in did not finish.</b> A return this tab did not start is dropped (<code>CHROME-101</code>), and so is a return that carries an error, a cancel at the provider included. Today the panel shows again with no word, and the person presses the same button not knowing why they are back. The line says what happened and what holds: nobody is signed in. It names no cause: the tab cannot tell a cancel from a forged link, and the reassurance matters more than the reason.",
+  expired:"<b>Session ended.</b> The device kept a session, and the relay refused its renewal at boot: the session was signed out on another device or ran past its life (<code>SRV-326</code>). The kept record is erased, and the panel says so, in grey: it is information, not a fault of the person.",
+  offline:"<b>Relay unreachable.</b> The renewal at boot failed for another reason than a refusal: the network or the relay is down. The device keeps its session and tries again after a delay (<code>SRV-331</code>). The screen says so, counts down to the next try and offers Try now. It offers no sign-in button: the session is not lost, and a new sign-in needs the same relay.",
+  setup:"<b>First passphrase.</b> The first sign-in of an account ends here. The account comes from the provider, which named the person, so the face shows that name and that address, and asks for neither (<code>CHROME-144</code>). The address sits in a read-only field marked as the user name, beside a passphrase field marked as a new password, so a password manager files the passphrase under this account. The field sends nothing: the setup carries the passphrase alone. Not you? Sign out is the way out of a wrong account (<code>CHROME-142</code>). The step line says that a second step follows, so the recovery words do not come as a surprise. Each field has a visible label and a Show control, which reveals the text in the field and copies it nowhere. The field is read once, at Continue (<code>CHROME-100</code>): no strength meter runs as the person types, because the estimator lives in the Sync worker.",
+  "setup-weak":"<b>Weak passphrase.</b> The Sync worker refused the passphrase under the strength floor, and its words name the reason and the way out (<code>ZK-036</code>, <code>CHROME-131</code>). The line sits under the fields, in the danger colour, and each field names it as its description, so a screen reader reads it from the field too. Both fields are empty again and the focus returns to the first one.",
+  words:"<b>Recovery words.</b> Step 2 of 2. The words show once, in the shared modal over the list of the new account (<code>CHROME-099</code>, <code>CHROME-137</code>). Each word carries its number, because the order is part of the secret. Print prints the words alone: paper is offline. No Copy and no Download: a clipboard syncs to other devices, and a download lands in a folder a backup sweeps. Continue leads to a check of two words; Escape and the backdrop close nothing.",
+  "words-check":"<b>Check two words.</b> The face asks for two places drawn at random among the 24, here 7 and 19, and hides the list, so the person reads them from the copy they made. Done checks both at the press, on the device, against the words the face holds: no field is read before its submission. Only a match closes the modal (<code>CHROME-137</code>). Back to the words shows the list again. The check replaces the tick, which proved nothing.",
+  "words-bad":"<b>Check refused.</b> One word does not match its place. The line names the place, never the word, since a screen reader speaks the line aloud. The field marks itself invalid and takes the focus. The modal stays, and Back to the words shows the list to correct the copy on paper.",
+  unlock:"<b>Unlock.</b> A new device, or a device after a sign-out: the account holds its keys, so the passphrase opens them (<code>CHROME-097</code>). A reload of a device that keeps its session does not come here. The face names the account and offers the sign-out, as the setup does. The address is the read-only user name field, and the passphrase field is marked as the current password, so a password manager fills the right entry. The recovery link sits under the action, worded as the question a person asks.",
+  "unlock-busy":"<b>Unlocking.</b> The key derivation takes about one second on a laptop and up to two on a phone, by design (<code>ambre-spec-budgets.md</code>). The button names the wait and takes no second press; the field turns read-only. One line, read once to a screen reader, says why it is slow, so the wait reads as a guarantee and not as a fault.",
+  "unlock-wrong":"<b>Wrong passphrase.</b> The refusal of the Sync worker reads under the field, and names the passphrase alone: a corrupt account has a refusal of its own. The field marks itself invalid. The focus returns to the empty field for another try. Caps Lock is on, so the field says so: the line reads the state of the key, never the text. A refusal also raises the error toast of <code>CHROME-136</code>, which this page does not draw.",
+  recover:"<b>Recovery.</b> Opened from the unlock face, it covers the gate (<code>CHROME-133</code>). One field takes the 24 words, so a paste works and the keyboard crosses one Tab stop, not 24. The words leave with the submission and nothing reads them before, as the passphrase. The lede answers the fear first: the documents stay. Cancel returns to the unlock face.",
+  "recover-bad":"<b>Recovery refused.</b> The Sync worker refused the words before it derived any key (<code>ZK-043</code>), and the refusal reads on the form, not on the hidden gate (<code>CHROME-130</code>, <code>CHROME-134</code>). The refusal names the place of the unknown word, and the field marks that word: the check runs on the device, and the relay never sees a word. The line names the place, never the word, since a screen reader speaks it. The words stay in their field, so the person corrects one word and does not type 24 again. The focus returns to that field. The passphrase fields are empty again (<code>CHROME-129</code>)."
+};
+const PROV_NOTES={
+  org:"<b>Organization.</b> A deployment whose client build names an OpenID Connect issuer offers that issuer in place of Google (<code>ambre-spec-session.md</code> section 3). One button still: a deployment offers one way in.",
+  dev:"<b>Development.</b> A build with the development sign-in shows a name field in place of the provider button (<code>ZK-045</code>). A band in the danger colour says what the field is: a name alone signs in, with no secret. A release holds neither the field nor the band. The development sign-in reaches the first passphrase as a provider account that owes its keys does."
+};
+
+/* ---------- render ---------- */
+const stage=document.getElementById("stage");
+function render(){
+  document.querySelectorAll(".seg").forEach(seg=>{const key=seg.id.replace("seg-","");
+    seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S[key])));});
+  document.documentElement.toggleAttribute("data-theme",S.theme!=="auto");
+  if(S.theme!=="auto")document.documentElement.dataset.theme=S.theme;
+  stage.className="stage"+(S.dev==="phone"?" phone":"");
+  stage.innerHTML=S.dev==="phone"?phone():desktop();
+  const signinLike=["signin","leaving","returning","refused","expired"].includes(S.state);
+  const prov=S.prov!=="google"&&signinLike?`<p>${PROV_NOTES[S.prov]}</p>`:"";
+  document.getElementById("note").innerHTML=`<p>${NOTES[S.state]}</p>${prov}`;
+}
+function seg(id,key){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S[key]=b.dataset.v;if(key==="state")enter();render();});}
+seg("seg-state","state");seg("seg-dev","dev");seg("seg-theme","theme");seg("seg-prov","prov");
+
+stage.addEventListener("click",e=>{
+  const t=e.target;
+  const a=t.closest("[data-act]");
+  if(a){const act=a.dataset.act;
+    if(act==="reveal"){e.preventDefault();S.reveal=!S.reveal;render();return;}
+    }
+  const g=t.closest("[data-go]");
+  if(g){e.preventDefault();S.state=g.dataset.go;enter();render();return;}
+  if(t.closest("a,.btn"))e.preventDefault();
+});
+render();
+</script>

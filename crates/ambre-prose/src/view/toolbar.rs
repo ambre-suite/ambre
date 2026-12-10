@@ -50,7 +50,7 @@ impl BarPrompt {
     pub fn of(id: StaticKey<Commands>) -> Option<Self> {
         if id == crate::commands::LINK {
             Some(Self::Link)
-        } else if id == crate::commands::COMMENT {
+        } else if id == crate::commands::COMMENT || id == crate::commands::COMMENT_SELECTION {
             Some(Self::Comment)
         } else {
             None
@@ -75,11 +75,12 @@ pub fn state_of(marks: &ActiveMarks, key: MarkRoot) -> TriState {
 
 impl ProseUiState {
     /// The bar as it stands: shown over a non-empty selection alone
-    /// (`PROSE-UI-053`, `PROSE-UI-100`). It sits at the selection's place on
-    /// the canvas as it scrolls and zooms (`PROSE-UI-055`).
+    /// (`PROSE-UI-053`, `PROSE-UI-100`), unless an Escape dismissed it over
+    /// that very selection (`PROSE-UI-164`). It sits at the selection's place
+    /// on the canvas as it scrolls and zooms (`PROSE-UI-055`).
     #[must_use]
     pub fn toolbar(&self) -> ToolbarState {
-        let Some(selection) = self.selection() else {
+        let Some(selection) = self.selection().filter(|s| Some(*s) != self.bar_dismissed) else {
             return ToolbarState::default();
         };
         let active = self
@@ -91,6 +92,18 @@ impl ProseUiState {
             anchor: self.selection_top(selection),
             active,
         }
+    }
+
+    /// The block of a caret with no selection, in the flow, which the head
+    /// of the context panel names (`PROSE-UI-319`). `None` over a selection,
+    /// and with nothing in focus (`PROSE-UI-327`).
+    #[must_use]
+    pub fn caret_paragraph(&self) -> Option<ambre_core::index::Pos<crate::layout::run::Flow>> {
+        if self.selection().is_some() {
+            return None;
+        }
+        let cursor = self.cursor.as_ref()?;
+        self.flow_index(&crate::events::tree_id(cursor.block_id))
     }
 
     /// The words of the selected text, counted as the word count counts
@@ -178,6 +191,23 @@ impl ProseUiState {
             // A command of the creation bar lands after the block the caret
             // sits in, as the slash menu's item does (`CHROME-254`).
             return Some(item.resolve(self.cursor.as_ref()?.block_id));
+        }
+        if let Some(align) = crate::commands::paragraph_align(id) {
+            // An alignment needs no range: the caret aligns its own
+            // paragraph, as in Google Docs (`CHROME-455`).
+            let (anchor, focus) = self.selection().or_else(|| {
+                let cursor = self.cursor.as_ref()?;
+                let spot = (cursor.block_id, cursor.offset);
+                Some((spot, spot))
+            })?;
+            return Some(ProseCommand::SetSelectionParagraph {
+                anchor,
+                focus,
+                style: crate::message::ParagraphStyle {
+                    align: Some(align),
+                    ..crate::message::ParagraphStyle::default()
+                },
+            });
         }
         let (anchor, focus) = self.selection()?;
         if id == crate::commands::CLEAR_FORMATTING {
@@ -271,6 +301,30 @@ impl ProseUiState {
             }),
             TextValue::DefaultFont(..) => None,
         }
+    }
+
+    /// Where a key opens the page menu beside the selection (`CHROME-357`).
+    /// The point lies past the right end of the first line it covers, by the
+    /// gap of the mockup, at the top of that line. `None` when the layout
+    /// holds no line of the selection.
+    pub(crate) fn selection_side(&self) -> Option<Point<Px<View>>> {
+        let ((start, start_off), (end, end_off)) = self.selection()?;
+        let run = self.run_of(start)?;
+        let from = self.to_laid(start, start_off);
+        let to = if start == end {
+            self.to_laid(end, end_off)
+        } else {
+            run.len().as_end()
+        };
+        let first = run
+            .range_boxes(Span::<RunChar>::new(from, to.max(from)))
+            .into_iter()
+            .next()?;
+        let top = Px::<Doc>::new(first.y0 as f32);
+        let (page, piece) = self.fragment_at(start, top)?;
+        let corner = Point::new(Px::<Doc>::new(first.x1 as f32), top);
+        let at = self.to_screen(start, page, piece, corner);
+        Some(Point::new(at.x + ambre_commands::shared::MENU_GAP, at.y))
     }
 
     /// The top-centre of the selection's first line, on the canvas.

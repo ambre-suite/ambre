@@ -11,16 +11,16 @@
 //! #[derive(PartialEq, Eq)]
 //! enum Keys {}
 //! impl FlagsKind for Keys {
-//!     type Repr = u8;
+//!     type Repr = u32;
 //!     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> = ambre_core::StaticKey::new("Modifiers");
-//!     const ALL: u8 = 0b111;
+//!     const ALL: u32 = 0b111;
 //! }
 //! #[derive(PartialEq, Eq)]
 //! enum Scripts {}
 //! impl FlagsKind for Scripts {
-//!     type Repr = u8;
+//!     type Repr = u32;
 //!     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> = ambre_core::StaticKey::new("ScriptSet");
-//!     const ALL: u8 = 0b1111;
+//!     const ALL: u32 = 0b1111;
 //! }
 //! let _ = Flags::<Keys>::EMPTY.with(Flags::<Scripts>::EMPTY);
 //! ```
@@ -34,16 +34,18 @@ use std::hash::{Hash, Hasher};
 use std::marker::PhantomData;
 
 mod sealed {
-    /// Closes [`super::FlagsRepr`]: a set is a `u8`.
+    /// Closes [`super::FlagsRepr`]: a set is a `u32`.
     pub trait Sealed {}
 }
 
-/// The integer a set holds its bits in. Sealed: a `u8`, the one width a set
-/// needs today. A wider set adds a width here and an `impl` block for it.
+/// The integer a set holds its bits in. Sealed: a `u32`, the one width a set
+/// needs today. Inherent `impl` blocks over two widths would overlap, since
+/// coherence does not tell two associated types apart, so every set shares
+/// one width.
 pub trait FlagsRepr: sealed::Sealed + Copy + Ord + Hash + fmt::Debug + 'static {}
 
-impl sealed::Sealed for u8 {}
-impl FlagsRepr for u8 {}
+impl sealed::Sealed for u32 {}
+impl FlagsRepr for u32 {}
 
 /// The marker of one kind of bit set.
 ///
@@ -76,7 +78,7 @@ pub struct Flags<K: FlagsKind> {
     kind: PhantomData<fn() -> K>,
 }
 
-impl<K: FlagsKind<Repr = u8>> Flags<K> {
+impl<K: FlagsKind<Repr = u32>> Flags<K> {
     /// The set that holds no member.
     pub const EMPTY: Self = Self::admitted(0);
 
@@ -92,9 +94,9 @@ impl<K: FlagsKind<Repr = u8>> Flags<K> {
     /// #[derive(PartialEq, Eq)]
     /// enum Keys {}
     /// impl FlagsKind for Keys {
-    ///     type Repr = u8;
+    ///     type Repr = u32;
     ///     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> = ambre_core::StaticKey::new("Modifiers");
-    ///     const ALL: u8 = 0b11;
+    ///     const ALL: u32 = 0b11;
     /// }
     /// const SHIFT: Flags<Keys> = Flags::of::<0b10>();
     /// assert_eq!(SHIFT.get(), 2);
@@ -107,9 +109,9 @@ impl<K: FlagsKind<Repr = u8>> Flags<K> {
     /// #[derive(PartialEq, Eq)]
     /// enum Keys {}
     /// impl FlagsKind for Keys {
-    ///     type Repr = u8;
+    ///     type Repr = u32;
     ///     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> = ambre_core::StaticKey::new("Modifiers");
-    ///     const ALL: u8 = 0b11;
+    ///     const ALL: u32 = 0b11;
     /// }
     /// const META: Flags<Keys> = Flags::of::<0b100>();
     /// ```
@@ -119,7 +121,7 @@ impl<K: FlagsKind<Repr = u8>> Flags<K> {
     /// Never at run time. The check is a `const` assertion, so a bit outside
     /// the set is a compile error.
     #[must_use]
-    pub const fn of<const BITS: u8>() -> Self {
+    pub const fn of<const BITS: u32>() -> Self {
         const { assert!(BITS & !K::ALL == 0, "a bit outside FlagsKind::ALL") };
         Self::admitted(BITS)
     }
@@ -127,7 +129,7 @@ impl<K: FlagsKind<Repr = u8>> Flags<K> {
     /// The set whose bits are `bits`, or `None` when one lies outside
     /// [`FlagsKind::ALL`]: the door for bits read at run time.
     #[must_use]
-    pub const fn new(bits: u8) -> Option<Self> {
+    pub const fn new(bits: u32) -> Option<Self> {
         if bits & !K::ALL == 0 {
             Some(Self::admitted(bits))
         } else {
@@ -137,7 +139,7 @@ impl<K: FlagsKind<Repr = u8>> Flags<K> {
 
     /// The set of `bits`, which a caller has checked against
     /// [`FlagsKind::ALL`] or built from two sets that hold.
-    const fn admitted(bits: u8) -> Self {
+    const fn admitted(bits: u32) -> Self {
         Self {
             bits,
             kind: PhantomData,
@@ -146,7 +148,7 @@ impl<K: FlagsKind<Repr = u8>> Flags<K> {
 
     /// The bits of the set.
     #[must_use]
-    pub const fn get(self) -> u8 {
+    pub const fn get(self) -> u32 {
         self.bits
     }
 
@@ -209,7 +211,7 @@ impl<K: FlagsKind> Hash for Flags<K> {
 }
 
 /// The empty set.
-impl<K: FlagsKind<Repr = u8>> Default for Flags<K> {
+impl<K: FlagsKind<Repr = u32>> Default for Flags<K> {
     fn default() -> Self {
         Self::EMPTY
     }
@@ -229,9 +231,9 @@ mod tests {
     #[derive(PartialEq, Eq)]
     enum Keys {}
     impl FlagsKind for Keys {
-        type Repr = u8;
+        type Repr = u32;
         const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("Modifiers");
-        const ALL: u8 = 0b11;
+        const ALL: u32 = 0b11;
     }
 
     const A: Flags<Keys> = Flags::of::<1>();
@@ -264,6 +266,24 @@ mod tests {
     fn a_member_constant_stands_in_a_pattern() {
         assert!(matches!(A.with(B), AB));
         assert!(!matches!(A, Flags::<Keys>::EMPTY | B));
+    }
+
+    #[derive(PartialEq, Eq)]
+    enum Wide {}
+    impl FlagsKind for Wide {
+        type Repr = u32;
+        const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("Wide");
+        const ALL: u32 = (1 << 28) | 1;
+    }
+
+    #[test]
+    fn a_set_holds_a_bit_past_the_sixteenth() {
+        const LOW: Flags<Wide> = Flags::of::<1>();
+        const HIGH: Flags<Wide> = Flags::of::<{ 1 << 28 }>();
+        let both = LOW.with(HIGH);
+        assert!(both.contains(HIGH) && !LOW.contains(HIGH));
+        assert_eq!(both.without(LOW), HIGH);
+        assert_eq!(Flags::<Wide>::new(0b10), None);
     }
 
     #[test]

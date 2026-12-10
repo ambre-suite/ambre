@@ -132,7 +132,8 @@ crate, the file, the module, the item, the kind and the type as written, and no 
   `.rs` file under the root that no compile
   reads fails, test builds included. The check leaves out the `.git/`, `target/` and `vendor/` of
   the root, and the nested workspaces `fuzz/` and the driver. It refuses any other manifest that
-  declares a workspace.
+  declares a workspace. It also leaves out each directory under the root that holds a `.git`
+  entry. A nested clone or `git worktree` is another checkout, and no build of the root reads it.
 
   Each feature a workspace manifest declares is on in a shipped build of these compiles, as cargo
   reports it. Otherwise a line of `specs/1-Foundations/ambre-features.tsv` excludes it with its
@@ -227,7 +228,7 @@ claims a gap that cannot close. That claim is a fact about the tooling, and
 tooling moves. So the row's `Gap` opens on `` unheld -- `<obstacle>` -- ``, one obstacle of the
 table below. A rule a mechanism holds in part is two rows, and only the half left names an obstacle.
 
-**The five obstacles.** Read on 2026-11-08 with `just contracts`, the first two hold one row each:
+**The six obstacles.** Read on 2026-11-08 with `just contracts`, the first two hold one row each:
 the frame on the phone and the page a deployment serves. The third holds three rows that a reader
 decides by meaning: `ARCH-035`, `ARCH-063` and `ARCH-076`. On 2026-11-10 it gains `INTEROP-025`
 and `INTEROP-026`: whether an input fixture is a real document, and whether its licence is true.
@@ -239,13 +240,21 @@ On 2026-11-12 the fifth obstacle holds `CANVAS-096`: a present that fails.
 
 On 2026-11-14 the second obstacle also holds `ZK-040`: the files a deployment serves.
 
+On 2026-12-08 the sixth obstacle holds `CHROME-168` and `CHROME-212`: what the system of a phone
+draws over the page.
+
+On 2026-12-10 the first obstacle also holds `CHROME-534`: one key of the home search over a long
+list, timed on the phone.
+On 2026-12-10 the third obstacle also holds `ARCH-134`: whether a product choice row cites its reason.
+
 | Obstacle | What no mechanism reaches | Who checks, and when | Lifted by |
 | :--- | :--- | :--- | :--- |
-| `reference-device` | a figure taken on the reference phone. CI runs no phone and no GPU, so a frame's tessellation, upload and GPU time are timed by hand on the device | the author of a change to a frame phase, on the reference phone, before the merge; the release owner, on a busy board, before each milestone release | -- |
+| `reference-device` | a figure taken on the reference phone. CI runs no phone and no GPU, so a frame's tessellation, upload and GPU time are timed by hand on the device | the author of a change to a frame phase or to the list of the home, on the reference phone, before the merge; the release owner, on a busy board, before each milestone release | -- |
 | `deployment` | what a deployment serves. Its hosting, its headers and the files it serves live outside this repository, so only loading the deployed page reads them | the operator of each deployment, in the console of its page, after each deploy that changes its hosting or its headers | -- |
-| `domain-meaning` | whether a primitive is right for its site. Whether a `u32` counts rows or names one is a fact about the domain, not about the tokens, so only a reader decides it. So is which type a foreign macro takes from the source, and which it writes from its own signatures. So is what a file a test reads says, and which licence its upstream carries | the reviewer of a pull request that adds an allowlist line or an input fixture, before the merge | -- |
+| `domain-meaning` | whether a primitive is right for its site. Whether a `u32` counts rows or names one is a fact about the domain, not about the tokens, so only a reader decides it. So is which type a foreign macro takes from the source, and which it writes from its own signatures. So is what a file a test reads says, and which licence its upstream carries. So is whether a row fixes a product choice, and whether its source says why | the reviewer of a pull request that adds an allowlist line, an input fixture or a product choice row, before the merge | -- |
 | `type-resolution` | what the compiles of the lint do not settle: which `fn` a call through a value reaches, which signature takes a closure, which value a function hands back, which files a build the gate does not run reads, how clippy scores a type written out at a use, and what a committer hides from the gate on purpose. The primitive gate reads each compile of the lint through rustc, with types, and nothing else | the reviewer of a pull request that changes a generic signature, a public trait or a line of `specs/1-Foundations/ambre-primitives.tsv`, before the merge | -- |
 | `gpu-failure` | a failure of the GPU that a page cannot cause. wgpu over WebGL2 hands a frame a swapchain texture even after the context is lost, so no tier makes a present fail | the reviewer of a pull request that changes the present path of `crates/ambre-app/src/host`, before the merge | -- |
+| `system-ui` | what the system of a phone draws over the page: its on-screen keyboard and the menu it raises over a selection. Headless Chrome under a phone profile raises neither, so no tier sees the keyboard close or the menu show whole. A page holds its own half: the focus it gives up and the boxes it lays out | the author of a change to a phone surface of the shell, on a phone, before the merge | -- |
 
 * **`Lifted by` names the Story that brings the mechanism, or `--`.** A row citing a lifted obstacle
   fails `contracts.py`, the day the Story is written, not the day it ships. Its gap can close, so
@@ -481,7 +490,7 @@ merge when the change touches what they hold.
 | `test-db` | postgres and redis as services, garage started by `just garage-up`, with `--features db`, then `just write-cost` alone on the same services: the WAL bytes per delta of a short run under the ceiling of `ambre-spec-budgets.md section 3` |
 | `test-db-cluster` | the db tier again, postgres as a service and a Redis cluster of three primaries started by `just cluster-up` in place of the one server (`SRV-252` to `SRV-255`) |
 | `test-wasm` | `just lint-wasm`, clippy under `-D warnings` on the wasm target, then `just test-wasm`: `cargo test` on the wasm target under `wasm-bindgen-test-runner`, in headless Chrome |
-| `test-browser` | the db-tier services, the Trunk build and the relay, then `just test-browser` and `just test-browser-firefox`, a matrix over two engines and two parts of the belt. One part is the Murmure module, and the other skips it, so the two parts run each test once. On Chrome, `just stdio` reads the debug Main wasm of that build for a caller of a print function (`ARCH-119`). Firefox runs under `xvfb-run`, since headless Firefox makes its WebGL2 context through an X display. Firefox also needs an audio server: without one, its audio context stays `suspended`, and the meter and the gain of a call read zeros. The job starts `pulseaudio` with a null sink, which plays nothing. A capture of the screen reads the X display, which `xsetroot` moves |
+| `test-browser` | the db-tier services, the Trunk build and the relay, then `just test-browser` and `just test-browser-firefox`, a matrix over two engines and parts of the belt, cut by libtest filters. Firefox runs two parts, the Murmure module and every other test. Chrome runs each test about twice as slowly, so it runs four: the media tests of Murmure, the rest of Murmure, the document applications, and every other test. The last part of a cut skips what the others name, so the parts of an engine run each test once. On Chrome, `just stdio` reads the debug Main wasm of that build for a caller of a print function (`ARCH-119`). Firefox runs under `xvfb-run`, since headless Firefox makes its WebGL2 context through an X display. Firefox also needs an audio server: without one, its audio context stays `suspended`, and the meter and the gain of a call read zeros. The job starts `pulseaudio` with a null sink, which plays nothing. A capture of the screen reads the X display, which `xsetroot` moves |
 | `instructions` | the instruction counts against their ceilings, four shards, each on its own runner |
 | `fuzz` | one minute of libFuzzer on each untrusted reader |
 | `size` | the release Trunk build against the download budgets and the raw ceiling of Main, then the change of each artefact against the last measure of `main` (`ARCH-115`). It joined the fast lane on 2026-11-15: it fails on the product budgets alone, so every push can read its change in the run summary for one more parallel runner of about 5 min |
@@ -525,7 +534,7 @@ whether it blocks the current MVP.
 | `cargo-mutants` | wired, host tier | `ambre-sync`, `ambre-crypto` and the Murmure channel module, measured 2026-11-05: 2862 mutants, and 183 survivors left after triage. A second reading the same day covered `ambre-sync` and the fold, relocation and thread modules, through `cargo mutants -F` in four slice shards: 1904 mutants, 162 survivors and 1 timeout. Each survivor then got a test seen killing it in a targeted rerun, or an exclusion with its reason. No full run has measured the scope since. The wasm and browser tiers run per mutation nowhere |
 | `cargo-llvm-cov` | wired, non-blocking, host tier alone | an `lcov` baseline only. No diff-mode gate on added lines. The wasm tier has none: `-C instrument-coverage` needs `-Zno-profiler-runtime` on wasm32, a flag of the nightly that no line of the CI sets |
 | `criterion` | benches in `ambre-crypto`, `ambre-toile` and `ambre-murmure` | a desktop figure only. **The mobile measurement the targets are written against has never been taken** |
-| `callgrind` | wired, five budgets | the CI `instructions` job holds the Toile body commit, the content walk of a busy Toile board, the Prose text layout of a paragraph, the Trame re-anchor walk and the Trame remote batch under their ceilings, and the bound the Toile diff cap allows. A slice of a Prose PDF export is counted call by call, and the dearest call holds its ceiling. Every other budget row has no ceiling yet |
+| `callgrind` | wired, five budgets | the CI `instructions` job holds the Toile body commit, the content walk of a busy Toile board, the Prose text layout of a paragraph, the Trame re-anchor walk, the Trame remote batch and the arrangement of the home search under their ceilings, and the bound the Toile diff cap allows. A slice of a Prose PDF export is counted call by call, and the dearest call holds its ceiling. Every other budget row has no ceiling yet |
 | `insta` | absent | candidates: `RecordingSurface` op sequences, wire encodings, and the `KrillaSurface` primitives |
 | `loom`, `miri` | **not adopted, by decision** | zero `unsafe`, and atomics are flags and counters. Re-check with `rg 'unsafe\|Ordering::' --stats` before revisiting |
 

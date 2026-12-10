@@ -224,6 +224,7 @@ fn sync_variant(cmd: &SyncCommand) -> &'static str {
         SyncCommand::CallMeta { .. } => "CallMeta",
         SyncCommand::CallDescription(_) => "CallDescription",
         SyncCommand::ShareStarted => "ShareStarted",
+        SyncCommand::ShareStopped => "ShareStopped",
         SyncCommand::ChooseVideos(_) => "ChooseVideos",
         SyncCommand::Shutdown => "Shutdown",
     }
@@ -253,6 +254,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::DocumentReread { .. } => "DocumentReread",
         LogicEvent::DocumentReady { .. } => "DocumentReady",
         LogicEvent::ConnectionStatus { .. } => "ConnectionStatus",
+        LogicEvent::RelayLink { .. } => "RelayLink",
         LogicEvent::Activity { .. } => "Activity",
         LogicEvent::CallCue { .. } => "CallCue",
         LogicEvent::Released { .. } => "Released",
@@ -304,8 +306,8 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
 }
 
 /// The number of arms of `sync_variant` and of `event_variant`.
-const SYNC_VARIANTS: usize = 54;
-const EVENT_VARIANTS: usize = 68;
+const SYNC_VARIANTS: usize = 55;
+const EVENT_VARIANTS: usize = 69;
 
 /// `BUS-003`: every variant of both envelopes survives the hop, field for
 /// field. Each arm of the two name functions needs a sample here, and the
@@ -550,6 +552,7 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         },
         SyncCommand::LeaveCall,
         SyncCommand::ShareStarted,
+        SyncCommand::ShareStopped,
         SyncCommand::ChooseVideos(
             ambre_protocol::signaling::VideoChoice::new(
                 vec![Seq::<ambre_core::SenderIndex>::new(4)],
@@ -671,6 +674,9 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         LogicEvent::ConnectionStatus {
             document_id: doc,
             connected: ambre_core::LinkState::Disconnected,
+        },
+        LogicEvent::RelayLink {
+            connected: ambre_core::LinkState::Connected,
         },
         LogicEvent::Activity {
             document_id: doc,
@@ -1062,6 +1068,7 @@ fn kept_log() -> ambre_bus::KeptLog {
             },
             sealed: ambre_core::Payload::new(vec![15; 40]),
         }],
+        writers: vec![ambre_core::FixedBytes::from_array([16; 32])],
     }
 }
 
@@ -1072,6 +1079,35 @@ struct KeptLogBeforeTheChain {
     anchor: ambre_core::FixedBytes<ambre_core::EntryDigest>,
     head: ambre_bus::LogHead,
     key: ambre_core::FixedBytes<ambre_core::KeyId>,
+}
+
+/// The fields of a kept log as the store wrote them before it kept the
+/// writers.
+#[derive(serde::Serialize)]
+struct KeptLogBeforeTheWriters {
+    anchor: ambre_core::FixedBytes<ambre_core::EntryDigest>,
+    head: ambre_bus::LogHead,
+    key: ambre_core::FixedBytes<ambre_core::KeyId>,
+    links: Vec<ambre_protocol::KeyLink>,
+}
+
+/// `SYNC-335`: the row keeps the writers of the walk, so a reload reads
+/// them back. A row of the form before the writers reads as none, and the
+/// next open walks the log again.
+#[test]
+fn the_writers_of_a_kept_log_read_back_and_an_older_row_reads_as_none() {
+    let kept = kept_log();
+    let read = ambre_bus::KeptLog::from_row(&kept.to_row().unwrap()).unwrap();
+    assert_eq!(read.writers, kept.writers);
+    let older = KeptLogBeforeTheWriters {
+        anchor: kept.anchor,
+        head: kept.head,
+        key: kept.key,
+        links: kept.links.clone(),
+    };
+    let older =
+        ambre_core::Payload::<ambre_bus::KeptLogRow>::new(postcard::to_allocvec(&older).unwrap());
+    assert_eq!(ambre_bus::KeptLog::from_row(&older), None);
 }
 
 /// `SYNC-290`: a kept log reads back from the row the local store keeps,

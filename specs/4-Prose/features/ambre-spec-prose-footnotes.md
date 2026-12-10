@@ -112,7 +112,9 @@ peers converge on the text and then agree on the numbers (`PROSE-FEAT-097`).
 | `DeleteFootnote { footnote_id }` | removes the note and every call to it |
 
 **Where a note is placed.** A note is placed at the foot of the page its call falls on, and follows
-that call through any later reflow. The separator is drawn once per page. An edit that adds or
+that call through any later reflow. The separator is drawn once per page. A flow has no page, so
+it shows the note after the block that calls it (`features/ambre-spec-prose-page-rendering.md`,
+`PROSE-UI-362`). An edit that adds or
 removes a call forces a full recomputation. All three are
 `features/ambre-spec-prose-pagination.md`, `PROSE-015` and `PROSE-035`.
 

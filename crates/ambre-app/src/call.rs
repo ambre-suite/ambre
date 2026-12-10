@@ -413,7 +413,8 @@ pub(crate) fn toggle_share() {
 
 /// Stops the share of the page, and leaves the share button in `next`: off, or taken over by
 /// the screen of another member (`CALL-107`, `CALL-108`). The sender gives up its track by a
-/// replace, then the capture stops.
+/// replace, then the capture stops, then the SFU hears of the stop. It tells the others of the
+/// room that the screen ended, so none keeps the last picture of a stopped screen.
 fn stop_share(next: Share) {
     let gone = SESSION.with(|slot| {
         let mut slot = slot.borrow_mut();
@@ -434,6 +435,9 @@ fn stop_share(next: Share) {
         if let Some(sender) = sender {
             let _ = JsFuture::from(sender.replace_track(None)).await;
             activate(&sender, Encoding::Inactive).await;
+            // The last packet of the screen left before the mark: the SFU drops nothing a
+            // receiver still decodes. A share the SFU already took over reads as no share.
+            to_sync(&SyncCommand::ShareStopped, None);
         }
         if let Some(track) = track {
             track.stop();
@@ -1722,6 +1726,9 @@ async fn drive(worker: web_sys::Worker, rx: ambre_bus::conduit::Receiver<Drive>)
             // A later share took the screen of the room: the share of this page stops
             // (`CALL-107`).
             (CallSignal::ShareTakenOver, _) => another_screen(),
+            // The share that held the screen of the room stopped: the screen slot keeps its last
+            // picture, and no longer counts it as live.
+            (CallSignal::ScreenEnded, _) => ambre_canvas::video::ended(SCREEN_SLOT),
             // A signal out of turn: the SFU sends none.
             (CallSignal::Offer(_) | CallSignal::Answer(_), None) => {}
         }

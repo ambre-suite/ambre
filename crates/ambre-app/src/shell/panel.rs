@@ -9,7 +9,9 @@
 
 use ambre_bus::DocType;
 use ambre_chrome::{DockSide, Fold, PanelPrefs, PanelWidth};
-use ambre_client_core::{PanelApplication, PanelFold, PanelSide, SettingChange, UserSettings};
+use ambre_client_core::{
+    PanelApplication, PanelFold, PanelSide, SettingChange, SidebarFold, UserSettings,
+};
 use ambre_core::{StaticKey, StorageKeys};
 use leptos::prelude::*;
 
@@ -104,6 +106,59 @@ pub(crate) fn panel_prefs(
     });
     Effect::new(move |_| keep(WIDTH_KEY, &width.get().to_stored()));
     prefs
+}
+
+/// The fold of the Murmure sidebar, as the account keeps it (the Murmure layout spec). It opens
+/// until the account answers, then follows it on every device. A press of the fold control
+/// reaches the account through `outbox`, and a value of the account is never written back.
+/// Called once per page, inside the reactive owner of the shell.
+pub(crate) fn sidebar_fold(
+    account: RwSignal<Option<UserSettings>>,
+    outbox: crate::outbox::ShellOutbox,
+) -> RwSignal<ambre_chrome::Openness> {
+    let open = RwSignal::new(ambre_chrome::Openness::Open);
+    // What the account holds, as the sidebar last applied it.
+    let applied = StoredValue::new(None::<ambre_chrome::Openness>);
+    Effect::new(move |_| {
+        let Some(settings) = account.get() else {
+            return;
+        };
+        let held = sidebar_openness(settings.sidebar_fold);
+        applied.set_value(Some(held));
+        open.set(held);
+    });
+    let outbox = StoredValue::new_local(outbox);
+    Effect::new(move |_| {
+        let now = open.get();
+        let Some(held) = applied.get_value() else {
+            return;
+        };
+        if now == held {
+            return;
+        }
+        applied.set_value(Some(now));
+        let change = SettingChange::SidebarFold(sidebar_fold_of(now));
+        outbox.with_value(|outbox| {
+            outbox.send(ambre_logic::app::LogicCommand::ChangeSetting { change });
+        });
+    });
+    open
+}
+
+/// Whether the sidebar shows its body for the fold the account holds.
+const fn sidebar_openness(fold: SidebarFold) -> ambre_chrome::Openness {
+    match fold {
+        SidebarFold::Open => ambre_chrome::Openness::Open,
+        SidebarFold::Folded => ambre_chrome::Openness::Closed,
+    }
+}
+
+/// The fold the account holds for whether the sidebar shows its body.
+const fn sidebar_fold_of(open: ambre_chrome::Openness) -> SidebarFold {
+    match open {
+        ambre_chrome::Openness::Open => SidebarFold::Open,
+        ambre_chrome::Openness::Closed => SidebarFold::Folded,
+    }
 }
 
 /// The application whose fold the account keeps, or `None` for a page that
@@ -224,6 +279,45 @@ mod tests {
                 PanelApplication::Trame,
                 PanelFold::Open
             )]
+        );
+    }
+
+    /// The fold of the Murmure sidebar follows the account once it answers (the Murmure layout
+    /// spec). A
+    /// press of the person reaches the account, and a value of the account is never written
+    /// back.
+    #[wasm_bindgen_test]
+    async fn the_sidebar_fold_follows_the_account() {
+        let (tx, rx) = ambre_bus::conduit::local(ambre_core::Bounded::<
+            ambre_bus::conduit::ChannelSlots,
+        >::of::<8>());
+        let account = RwSignal::new(None);
+        let outbox = crate::outbox::ShellOutbox::new(tx);
+        let open = owned(move || sidebar_fold(account, outbox)).await;
+        let changes = || -> Vec<SettingChange> {
+            rx.try_iter()
+                .filter_map(|command| match command {
+                    ambre_logic::app::LogicCommand::ChangeSetting { change } => Some(change),
+                    _ => None,
+                })
+                .collect()
+        };
+        assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
+        open.set(ambre_chrome::Openness::Closed);
+        leptos::task::tick().await;
+        assert!(changes().is_empty(), "no account answered yet");
+        account.set(Some(UserSettings {
+            sidebar_fold: SidebarFold::Folded,
+            ..UserSettings::default()
+        }));
+        leptos::task::tick().await;
+        assert_eq!(open.get_untracked(), ambre_chrome::Openness::Closed);
+        assert!(changes().is_empty(), "the account is not written back");
+        open.set(ambre_chrome::Openness::Open);
+        leptos::task::tick().await;
+        assert_eq!(
+            changes(),
+            vec![SettingChange::SidebarFold(SidebarFold::Open)]
         );
     }
 

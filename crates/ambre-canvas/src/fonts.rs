@@ -187,6 +187,15 @@ impl LazyFontLoader {
         }
     }
 
+    /// Start the fetch of `font` unless one started already. The page serif
+    /// arrives through here, since no codepoint asks for it. The first open
+    /// of a Prose page asks, and Main embeds none of its bytes.
+    pub fn require(&mut self, font: LazyFont) {
+        if self.requested.insert(font) {
+            self.request(font);
+        }
+    }
+
     /// Register any fetched faces into `font_cx` and return their bytes. An
     /// empty return means nothing arrived. A non-empty one means coverage
     /// changed: the caller drops the stale layouts, which shaped as tofu, and
@@ -219,17 +228,18 @@ impl LazyFontLoader {
     /// logged and leave the tofu boxes in place.
     #[cfg(target_arch = "wasm32")]
     fn request(&self, font: LazyFont) {
-        let inbox = self.inbox.clone();
-        let url = font.asset_url();
-        wasm_bindgen_futures::spawn_local(async move {
-            match crate::host::fetch_bytes(url).await {
-                Some(bytes) => {
-                    tracing::info!("lazy font {url} loaded ({} bytes)", bytes.len());
-                    inbox.borrow_mut().pending.push(Payload::new(bytes));
+        for &url in font.asset_urls() {
+            let inbox = self.inbox.clone();
+            wasm_bindgen_futures::spawn_local(async move {
+                match crate::host::fetch_bytes(url).await {
+                    Some(bytes) => {
+                        tracing::info!("lazy font {url} loaded ({} bytes)", bytes.len());
+                        inbox.borrow_mut().pending.push(Payload::new(bytes));
+                    }
+                    None => tracing::warn!("lazy font {url} fetch failed -- glyphs render as tofu"),
                 }
-                None => tracing::warn!("lazy font {url} fetch failed -- glyphs render as tofu"),
-            }
-        });
+            });
+        }
     }
 
     /// Native builds have no `fetch`; detection is still exercised (the request
@@ -237,7 +247,7 @@ impl LazyFontLoader {
     /// the host-side tests browser-free.
     #[cfg(not(target_arch = "wasm32"))]
     fn request(&self, font: LazyFont) {
-        let _ = font.asset_url();
+        let _ = font.asset_urls();
         ARMED.with(|armed| armed.set(armed.get().incremented()));
     }
 
@@ -292,6 +302,41 @@ mod tests {
         assert_eq!(loader.requested_count().get(), 2);
     }
 
+    /// The page serif is fetched once, on demand, from its three files, and
+    /// never at boot.
+    #[test]
+    #[cfg(not(target_arch = "wasm32"))]
+    fn the_page_serif_is_required_once_and_fetched_outside_the_boot() {
+        let mut loader = LazyFontLoader::new();
+        loader.observe("Dear members, the autumn workshop");
+        assert_eq!(loader.requested_count().get(), 0, "no text asks for it");
+        let before = fetches_armed_on_this_thread();
+        loader.require(LazyFont::PageSerif);
+        loader.require(LazyFont::PageSerif);
+        assert_eq!(
+            loader.requested_count().get(),
+            1,
+            "latched on the first ask"
+        );
+        assert_eq!(fetches_armed_on_this_thread().get(), before.get() + 1);
+        let files: Vec<&str> = LazyFont::PageSerif
+            .asset_urls()
+            .iter()
+            .map(|url| url.as_str())
+            .collect();
+        assert_eq!(
+            files,
+            [
+                "/fonts/NotoSerif-Regular.ttf",
+                "/fonts/NotoSerif-Bold.ttf",
+                "/fonts/NotoSerif-Italic.ttf"
+            ]
+        );
+        for url in BASE_FONTS {
+            assert!(!url.as_str().contains("NotoSerif"), "a boot face");
+        }
+    }
+
     /// A drained face comes back to the caller, which owes it to the threads
     /// that keep a `FontContext` of their own (`CANVAS-073`).
     ///
@@ -340,7 +385,9 @@ mod tests {
     #[test]
     fn every_face_is_fetched_from_the_page_origin() {
         let base = BASE_FONTS.iter().copied();
-        let lazy = LazyFont::ALL.iter().map(|font| font.asset_url());
+        let lazy = LazyFont::ALL
+            .iter()
+            .flat_map(|font| font.asset_urls().iter().copied());
         for url in base.chain(lazy) {
             let path = url.as_str();
             assert!(path.starts_with("/fonts/"), "`{url}` leaves the origin");

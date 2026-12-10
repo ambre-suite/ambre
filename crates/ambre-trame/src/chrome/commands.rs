@@ -23,10 +23,11 @@ use super::icons;
 use crate::ui::commands as registry;
 
 pub use crate::ui::commands::{
-    BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, DELETE_COLS, DELETE_ROWS, EXPORT_CSV, FILTER_COLUMN,
-    FIND, IMPORT_CSV, IMPORT_ODS, IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION,
-    INSERT_ROW_ABOVE, INSERT_ROW_BELOW, ITALIC, MERGE, PALETTE, PASTE, REDO, REPLACE, SAVE_FILE,
-    SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, SORT_SHEET_ASC,
+    ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, DELETE_COLS, DELETE_ROWS, EXPORT_CSV,
+    FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
+    IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE,
+    INSERT_ROW_BELOW, ITALIC, MERGE, MERGE_ACROSS, MERGE_DOWN, PALETTE, PASTE, REDO, REPLACE,
+    SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, SORT_SHEET_ASC,
     SORT_SHEET_DESC, UNDO, UNMERGE, ZOOM_TO_SELECTION, command_to_app,
 };
 pub use crate::ui::grid::{CtxScope, MenuScope};
@@ -75,6 +76,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::UndecodableRecords
             | TrameEvent::SortComplete
             | TrameEvent::SortRange { .. }
+            | TrameEvent::UsedRange { .. }
             | TrameEvent::ColumnContent { .. }
             | TrameEvent::FilterApplied { .. }
             | TrameEvent::ColumnValues { .. }
@@ -228,6 +230,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::EditTargetMoved { .. }
         | TrameEvent::ColumnValues { .. }
         | TrameEvent::SortRange { .. }
+        | TrameEvent::UsedRange { .. }
         | TrameEvent::ColumnContent { .. }
         | TrameEvent::SelectionStats { .. }
         | TrameEvent::FindResult { .. }
@@ -253,8 +256,8 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
         registry::MenuRow::Command(id) => id,
     };
     let cmd = ambre_chrome::commands::find(COMMANDS, id)?;
-    let entry = MenuEntry::command(cmd, &ambre_chrome::language());
-    Some(match cmd.icon.and_then(icons::resolve) {
+    let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language());
+    Some(match icons::of(cmd) {
         Some(icon) => entry.icon(icon),
         None => entry,
     })
@@ -262,11 +265,13 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
 
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
 /// separated (`trame-context-menu`). `scope` and `filter` select the
-/// layout; see [`registry::context_layout`].
+/// layout; see [`registry::context_layout`]. A cell or a header is always
+/// selected, so the menu ends on the note of a selection (`CHROME-355`).
 pub fn context_entries_for(scope: CtxScope, filter: super::SheetFilter) -> Vec<MenuEntry> {
     registry::context_layout(scope, filter)
         .into_iter()
         .filter_map(entry)
+        .chain([MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard)])
         .collect()
 }
 

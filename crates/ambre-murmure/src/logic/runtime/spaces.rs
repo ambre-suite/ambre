@@ -67,12 +67,13 @@ impl<D> Runtime<D> {
         &mut self,
         space_id: Id<Space>,
         name: &Validated<Name>,
+        mark: &ambre_bus::SpaceMark,
         now: Instant<Authored>,
     ) {
         if self.spaces.contains_key(&space_id) || self.space_opening.contains_key(&space_id) {
             return;
         }
-        let state = match SpaceState::create(space_id, name, now) {
+        let state = match SpaceState::create_marked(space_id, name, Some(mark), now) {
             Ok(state) => state,
             Err(error) => return self.space_open_failed(space_id, &error),
         };
@@ -119,6 +120,7 @@ impl<D> Runtime<D> {
                 document_id: space_id.document_id(),
             });
         }
+        self.fail_unlisted();
     }
 
     /// Send the whole content of a document this client created, once the
@@ -183,6 +185,8 @@ impl<D> Runtime<D> {
                 self.settle_murmure_session(document_id);
                 self.show_catalogue(space_id);
                 self.mark_listed_channels(space_id);
+                self.reopen_listed(space_id);
+                self.fail_unlisted();
                 self.space_live(space_id);
                 if let Some(members) = opening.members {
                     self.set_space_rows(space_id, members);
@@ -192,6 +196,7 @@ impl<D> Runtime<D> {
                 self.forget_murmure_session(document_id);
                 self.ask(SyncCommand::CloseDocument { document_id });
                 self.space_open_failed(space_id, &error);
+                self.fail_unlisted();
             }
         }
         true
@@ -210,6 +215,7 @@ impl<D> Runtime<D> {
         }
         self.forget_murmure_session(document_id);
         self.space_open_failed(space_id, cause);
+        self.fail_unlisted();
         true
     }
 
@@ -285,6 +291,7 @@ impl<D> Runtime<D> {
         }
         self.show_catalogue(space_id);
         self.mark_listed_channels(space_id);
+        self.reopen_listed(space_id);
         true
     }
 
@@ -365,6 +372,7 @@ impl<D> Runtime<D> {
             space_id,
             event: SpaceEvent::Catalogue {
                 name: space.state.name(),
+                mark: space.state.mark(),
                 role: space.role,
                 categories: space.state.categories(),
                 channels,

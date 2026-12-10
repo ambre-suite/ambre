@@ -96,6 +96,13 @@ impl Axis for ChoiceRow {
 /// The arrows wrap in an open list: past the last choice comes the first.
 impl Circular for ChoiceRow {}
 
+/// The rows of a list of choices count the choices of one question of an
+/// options dialog, in their order (`CHROME-454`).
+impl ambre_core::index::MeasuresAs<ambre_commands::options::Choices> for ChoiceRow {}
+
+/// A row and a choice start at the first choice of the question.
+impl ambre_core::index::MapsTo<ambre_commands::options::Choices> for ChoiceRow {}
+
 /// One choice a [`Select`] or a [`SegmentBar`] shows: a label, and an icon
 /// a segment shows in place of its label.
 #[derive(Clone)]
@@ -323,6 +330,13 @@ pub fn IconButton(
         (None, None) => String::new(),
     };
     let chord_now = move || tip.map_or(chord, |tip| tip.with(crate::CommandTip::chord));
+    // The chip the tooltip shows and a screen reader hears: a two-step chord
+    // or a slash word too, which `aria-keyshortcuts` cannot name.
+    let chip_now = move || {
+        tip.map_or(chord.map(ambre_commands::Chip::Chord), |tip| {
+            tip.with(crate::CommandTip::chip)
+        })
+    };
     let description = StoredValue::new(description);
     let line = move || match tip {
         Some(tip) => tip.with(|t| t.description().map(|d| d.as_str().to_owned())),
@@ -330,7 +344,7 @@ pub fn IconButton(
     };
     let reach_now = move || tip.map_or(reach, |tip| Some(tip.with(crate::CommandTip::reach)));
     let spoken = move || {
-        let parts: Vec<String> = chord_now()
+        let parts: Vec<String> = chip_now()
             .map(|c| c.to_string())
             .into_iter()
             .chain(line())
@@ -400,7 +414,7 @@ pub fn IconButton(
             >
                 <span class="ambre-tip-head">
                     <span class="ambre-tip-name">{name}</span>
-                    {move || chord_now().map(|c| view! { <crate::Kbd binding=c /> })}
+                    {move || chip_now().map(|c| view! { <crate::Kbd binding=c /> })}
                 </span>
                 {move || line().map(|l| view! { <span class="ambre-tip-description">{l}</span> })}
             </span>
@@ -450,6 +464,11 @@ pub fn Select(
     #[prop(into, default = Signal::stored("Mixed".to_owned()))] placeholder: Signal<String>,
     #[prop(optional)] reach: Option<Reach>,
     #[prop(optional)] size: ControlSize,
+    /// A trigger that names the list instead of its current choice, as a
+    /// menu button of a floating bar does, with its glyph. The list still
+    /// marks the current choice (`CHROME-246`).
+    #[prop(default = None)]
+    caption: Option<(icondata::Icon, String)>,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
     let at = RwSignal::new(None::<Point<Px<Css>>>);
@@ -563,8 +582,14 @@ pub fn Select(
         }
     };
     let current_face = current.clone();
-    let shown = move || current().map_or_else(|| placeholder.get(), |c| c.label);
+    let caption_text = caption.as_ref().map(|(_, text)| text.clone());
+    let shown = move || {
+        caption_text
+            .clone()
+            .unwrap_or_else(|| current().map_or_else(|| placeholder.get(), |c| c.label))
+    };
     let shown_face = move || current_face().and_then(|c| c.face);
+    let caption_icon = caption.map(|(icon, _)| view! { <Icon icon=icon /> });
     let rows = choices
         .into_iter()
         .enumerate()
@@ -608,6 +633,7 @@ pub fn Select(
                 }
                 on:keydown=on_trigger_key
             >
+                {caption_icon}
                 <span class="ambre-select-value" style:font-family=shown_face>
                     {shown}
                 </span>

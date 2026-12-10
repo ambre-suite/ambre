@@ -23,6 +23,17 @@ pub(crate) enum KeptSettings {
     Read,
 }
 
+/// Whether a change of the interface language waits for a local copy that
+/// holds it before the page reloads (`SETTINGS-062`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum SettingsReload {
+    /// No reload waits.
+    #[default]
+    NotOwed,
+    /// The page reloads after the first copy that holds every change.
+    Owed,
+}
+
 impl LogicState {
     /// The relay named the settings document of the account. It waits until
     /// the store answers which one the device kept (`SETTINGS-031`).
@@ -66,7 +77,14 @@ impl LogicState {
             }
             return;
         }
-        self.settings = Some(SettingsSession::new(document_id));
+        let now = self.clock.now();
+        let mut session = SettingsSession::new(document_id);
+        // What the view changed before the name lands first, in its order
+        // (`SETTINGS-058`).
+        for change in self.held_settings.take() {
+            session.change(change, now);
+        }
+        self.settings = Some(session);
         // Shown for the whole session: the copy never leaves (`SETTINGS-005`).
         self.send_to_persist(document_id, PersistWrite::Shown);
         self.send_to_persist(document_id, PersistWrite::KeepSettings);
@@ -168,8 +186,11 @@ impl LogicState {
     }
 
     /// Signing out deletes the local copy of the settings document
-    /// (`SETTINGS-014`). The name the device kept stays: it holds no setting.
+    /// (`SETTINGS-014`), and drops the changes still held (`SETTINGS-061`).
+    /// The name the device kept stays: it holds no setting.
     pub(crate) fn settings_signed_out(&mut self) {
+        self.held_settings.clear();
+        self.settings_reload = SettingsReload::NotOwed;
         if let Some(session) = self.settings.take() {
             self.send_to_persist(session.document_id(), PersistWrite::Erase);
         }
@@ -207,23 +228,24 @@ impl LogicState {
         self.settings_changed();
     }
 
-    /// One change of the view (`SETTINGS-012`). After a change of the
-    /// interface language, the page reloads once the local copy holds it
-    /// (`SETTINGS-048`).
+    /// One change of the view (`SETTINGS-012`). Before the relay names the
+    /// document, the change is held until it opens (`SETTINGS-058`). After a
+    /// change of the interface language, the page reloads once the local
+    /// copy holds it (`SETTINGS-048`, `SETTINGS-062`).
     pub(crate) fn change_setting(&mut self, change: ambre_client_core::SettingChange) {
         let now = self.clock.now();
-        let language = matches!(
+        if matches!(
             change,
             ambre_client_core::SettingChange::InterfaceLanguage(_)
-        );
-        if let Some(session) = self.settings.as_mut() {
-            session.change(change, now);
+        ) {
+            self.settings_reload = SettingsReload::Owed;
+        }
+        match self.settings.as_mut() {
+            Some(session) => session.change(change, now),
+            None => self.held_settings.push(change),
         }
         self.release_settings(now);
         self.settings_changed();
-        if language && let Some(session) = &self.settings {
-            self.send_to_persist(session.document_id(), PersistWrite::Reload);
-        }
     }
 
     /// Sends the coalesced writes once their delay ended (`SETTINGS-036`).
@@ -241,16 +263,27 @@ impl LogicState {
         }
     }
 
-    /// Hands the view every setting (`SETTINGS-012`, `SETTINGS-029`), and
-    /// the local store the whole document (`SETTINGS-035`).
+    /// Hands the view every setting once the document is loaded
+    /// (`SETTINGS-012`, `SETTINGS-029`, `SETTINGS-055`), and the local store
+    /// the whole document (`SETTINGS-035`). An empty document would hand the
+    /// view the defaults, and the view would write them over the boot hint.
+    /// An owed reload follows the first copy that holds every change
+    /// (`SETTINGS-062`).
     fn settings_changed(&mut self) {
         if let Some(session) = &self.settings {
-            let settings = session.settings();
+            let settings = session.loaded_settings();
             let copy = session.copy();
             let document_id = session.document_id();
-            self.send_to_ui(UiEvent::SettingsChanged { settings });
+            let holds_every_change = session.holds_every_change();
+            if let Some(settings) = settings {
+                self.send_to_ui(UiEvent::SettingsChanged { settings });
+            }
             if let Some(snapshot) = copy {
                 self.send_to_persist(document_id, PersistWrite::Snapshot(snapshot));
+                if self.settings_reload == SettingsReload::Owed && holds_every_change {
+                    self.settings_reload = SettingsReload::NotOwed;
+                    self.send_to_persist(document_id, PersistWrite::Reload);
+                }
             }
         }
     }
@@ -389,11 +422,12 @@ mod tests {
     }
 
     /// `SETTINGS-007`, `SETTINGS-010`: the named document opens like any
-    /// document, the view reads the defaults until it loads, and no view
-    /// receives its name.
+    /// document, and no view receives its name. The view reads the defaults
+    /// once the store answers it kept no copy.
     #[test]
     fn the_named_settings_document_opens_and_the_view_reads_the_defaults() {
-        let rig = rig(0.0);
+        let mut rig = rig(0.0);
+        restore(&mut rig, None, Vec::new());
         let opens: Vec<_> = rig
             .sync
             .try_iter()
@@ -418,6 +452,39 @@ mod tests {
             event,
             UiEvent::SettingsChanged { settings } if *settings == Default::default()
         )));
+    }
+
+    /// `SETTINGS-055`: after a reload, the view receives no setting until the
+    /// local copy lands. The defaults of the empty document never move the
+    /// theme of the boot hint, nor rewrite the hint.
+    #[test]
+    fn the_view_keeps_the_boot_hint_until_the_local_copy_lands() {
+        let mut page = rig(0.0);
+        restore(&mut page, None, Vec::new());
+        identify(&mut page, FixedBytes::from_array([7; 16]));
+        page.state
+            .handle_logic_command(LogicCommand::ChangeSetting {
+                change: SettingChange::Theme(ThemeChoice::Dark),
+            });
+        let copy = last_copy(&page).expect("the copy holds the dark theme");
+
+        let mut next = bare(0.0);
+        next.document_id = page.document_id;
+        next.state.handle_logic_command(LogicCommand::KeptSettings {
+            document_id: Some(page.document_id),
+        });
+        named(&mut next.state, next.document_id);
+        assert_eq!(
+            last_settings(&next.ui),
+            None,
+            "the empty document hands the view no default"
+        );
+        restore(&mut next, Some(copy), Vec::new());
+        assert_eq!(
+            last_settings(&next.ui).map(|settings| settings.theme),
+            Some(ThemeChoice::Dark),
+            "the copy shows once it lands"
+        );
     }
 
     /// `SETTINGS-036`, `SETTINGS-018`: a burst of changes leaves as one delta
@@ -459,6 +526,7 @@ mod tests {
     #[test]
     fn a_change_before_the_identity_shows_at_once_and_lands_after() {
         let mut rig = rig(0.0);
+        restore(&mut rig, None, Vec::new());
         rig.ui.try_iter().for_each(drop);
         rig.state.handle_logic_command(LogicCommand::ChangeSetting {
             change: SettingChange::Theme(ThemeChoice::Dark),
@@ -474,11 +542,159 @@ mod tests {
         assert_eq!(updates(&rig.sync).len(), 1);
     }
 
+    /// `SETTINGS-058`, `SETTINGS-060`: changes made before the relay names
+    /// the settings document reach neither Sync nor the store. Once it
+    /// opens, the view shows them over the local copy. They leave in the
+    /// first delta after the identity, a setting changed twice at its later
+    /// value.
+    #[test]
+    fn a_change_before_the_name_leaves_in_the_first_delta_after() {
+        // An earlier page left the dark theme in the local copy.
+        let mut page = rig(0.0);
+        restore(&mut page, None, Vec::new());
+        let first = identify(&mut page, FixedBytes::from_array([2; 16]));
+        page.state
+            .handle_logic_command(LogicCommand::ChangeSetting {
+                change: SettingChange::Theme(ThemeChoice::Dark),
+            });
+        let copy = last_copy(&page).expect("the copy holds the dark theme");
+        later(&mut page, 1500.0);
+        let earlier = updates(&page.sync);
+        assert_eq!(earlier.len(), 1, "the earlier page sent the dark theme");
+
+        let mut rig = bare(0.0);
+        rig.document_id = page.document_id;
+        for change in [
+            SettingChange::Theme(ThemeChoice::System),
+            SettingChange::PanelSide(PanelSide::Left),
+            SettingChange::Theme(ThemeChoice::Light),
+        ] {
+            rig.state
+                .handle_logic_command(LogicCommand::ChangeSetting { change });
+        }
+        assert_eq!(
+            rig.sync.try_iter().count(),
+            0,
+            "nothing leaves before the name"
+        );
+        assert_eq!(
+            rig.persist.try_iter().count(),
+            0,
+            "nothing reaches the store before the name"
+        );
+        assert_eq!(last_settings(&rig.ui), None, "the view keeps its own state");
+
+        rig.state
+            .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
+        named(&mut rig.state, rig.document_id);
+        restore(&mut rig, Some(copy), Vec::new());
+        let shown = last_settings(&rig.ui).expect("the copy landed");
+        assert_eq!(
+            shown.theme,
+            ThemeChoice::Light,
+            "the held change shows over the copy"
+        );
+        assert_eq!(shown.panel_side, PanelSide::Left);
+
+        let peer = identify(&mut rig, FixedBytes::from_array([3; 16]));
+        later(&mut rig, 1500.0);
+        let sent = updates(&rig.sync);
+        assert_eq!(sent.len(), 1, "the held changes leave as one delta");
+        // The second device holds what the earlier page sent, as the relay
+        // served it.
+        let mut phone = crate::settings::SettingsDoc::opened();
+        phone_takes(&mut phone, &earlier[0], first);
+        assert_eq!(phone.settings().theme, ThemeChoice::Dark);
+        phone_takes(&mut phone, &sent[0], peer);
+        assert_eq!(phone.settings().theme, ThemeChoice::Light);
+        assert_eq!(phone.settings().panel_side, PanelSide::Left);
+    }
+
+    /// `SETTINGS-061`: signing out drops the changes still held, so the next
+    /// session opens the settings without them.
+    #[test]
+    fn signing_out_drops_the_changes_still_held() {
+        let mut rig = bare(0.0);
+        rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+            change: SettingChange::Theme(ThemeChoice::Dark),
+        });
+        rig.state.handle_logic_command(LogicCommand::Rest {
+            id: ambre_bus::next_request(),
+            cmd: ambre_bus::RestCommand::Logout,
+        });
+        rig.state
+            .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
+        named(&mut rig.state, rig.document_id);
+        restore(&mut rig, None, Vec::new());
+        assert_eq!(
+            last_settings(&rig.ui).map(|settings| settings.theme),
+            Some(ThemeChoice::System),
+            "the dropped change shows nowhere"
+        );
+        let peer = identify(&mut rig, FixedBytes::from_array([4; 16]));
+        later(&mut rig, 1500.0);
+        let mut phone = crate::settings::SettingsDoc::opened();
+        for delta in updates(&rig.sync) {
+            phone_takes(&mut phone, &delta, peer);
+        }
+        assert_eq!(phone.settings().theme, ThemeChoice::System);
+    }
+
+    /// `SETTINGS-062`: a change of the interface language made before the
+    /// name asks for no reload until the local copy holds it. That copy
+    /// follows the identity, and the reload is asked once.
+    #[test]
+    fn a_held_language_change_reloads_once_the_copy_holds_it() {
+        let reloads = |writes: &[PersistWrite]| {
+            writes
+                .iter()
+                .filter(|write| matches!(write, PersistWrite::Reload))
+                .count()
+        };
+        let mut rig = bare(0.0);
+        let french = ambre_client_core::DocumentLocale::parse("fr").expect("a tag");
+        rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+            change: SettingChange::InterfaceLanguage(french.clone()),
+        });
+        rig.state
+            .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
+        named(&mut rig.state, rig.document_id);
+        restore(&mut rig, None, Vec::new());
+        let before: Vec<PersistWrite> = rig.persist.try_iter().map(|(_, write)| write).collect();
+        assert_eq!(reloads(&before), 0, "no copy holds the change yet");
+
+        identify(&mut rig, FixedBytes::from_array([5; 16]));
+        let writes: Vec<PersistWrite> = rig.persist.try_iter().map(|(_, write)| write).collect();
+        assert_eq!(reloads(&writes), 1, "{writes:?}");
+        let reload = writes
+            .iter()
+            .position(|write| matches!(write, PersistWrite::Reload))
+            .expect("the reload");
+        let copy = writes[..reload]
+            .iter()
+            .rev()
+            .find_map(|write| match write {
+                PersistWrite::Snapshot(snapshot) => Some(snapshot.clone()),
+                _ => None,
+            })
+            .expect("a copy before the reload");
+        let mut reread = crate::settings::SettingsDoc::opened();
+        reread.restore(Some(&copy), &[]);
+        assert_eq!(reread.settings().interface_language, french);
+
+        rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+            change: SettingChange::Theme(ThemeChoice::Dark),
+        });
+        let after: Vec<PersistWrite> = rig.persist.try_iter().map(|(_, write)| write).collect();
+        assert_eq!(reloads(&after), 0, "the reload is asked once");
+    }
+
     /// `SETTINGS-001`: a delta of another device of the
     /// user moves the view; a delta signed by another user changes nothing.
     #[test]
     fn a_delta_of_the_user_moves_the_view_and_another_users_does_not() {
         let mut rig = rig(0.0);
+        restore(&mut rig, None, Vec::new());
         let mut laptop = crate::settings::SettingsDoc::opened();
         let laptop_peer = ambre_core::PeerId::new(0x1A);
         assert!(

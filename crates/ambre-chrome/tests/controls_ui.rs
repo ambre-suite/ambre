@@ -36,6 +36,7 @@ static BOLD: Command = Command {
         fr: "Bold",
     },
     icon: None,
+    trigger: ambre_commands::Trigger::Chords,
     keybindings: &[KeyBinding::primary(KeyChar::B)],
     category: StaticKey::<Categories>::new("format"),
     home: Home::ContextPanel,
@@ -49,6 +50,7 @@ static HAND: Command = Command {
         fr: "Hand",
     },
     icon: None,
+    trigger: ambre_commands::Trigger::Chords,
     keybindings: &[KeyBinding::primary(KeyChar::H)],
     category: StaticKey::<Categories>::new("tool"),
     home: Home::CreationBar,
@@ -791,6 +793,22 @@ fn computed(el: &web_sys::Element, property: &str) -> String {
 }
 
 #[wasm_bindgen_test]
+async fn an_unlisted_family_shows_its_name_and_the_face_that_draws_it() {
+    let current = RwSignal::new(Some(FontFamily::from_label("Georgia")));
+    let root = mount_in_container(move || {
+        view! { <FontPicker current=current.into() on_pick=Callback::new(|_| {}) /> }
+    });
+    leptos::task::tick().await;
+    let value = q(&root, ".ambre-select-value");
+    assert_eq!(value.text_content().unwrap().trim(), "Georgia (Gelasio)");
+    // A family no face stands in for shows its own name alone.
+    current.set(Some(FontFamily::from_label("Comic Sans MS")));
+    leptos::task::tick().await;
+    let value = q(&root, ".ambre-select-value");
+    assert_eq!(value.text_content().unwrap().trim(), "Comic Sans MS");
+}
+
+#[wasm_bindgen_test]
 async fn the_font_list_is_the_shared_select_and_shows_each_family_in_its_own_face() {
     with_styles();
     let current = RwSignal::new(Some(FontFamily::Sans));
@@ -872,10 +890,11 @@ async fn the_font_list_is_the_shared_select_and_shows_each_family_in_its_own_fac
     leptos::task::tick().await;
     assert_eq!(picked.get_untracked(), Some(None));
 
-    // A family the list does not offer shows its own name, no entry selected.
+    // A family the list does not offer shows its own name, then the face that
+    // draws it (`CANVAS-104`), no entry selected.
     current.set(Some(FontFamily::Other("Calibri".to_owned())));
     leptos::task::tick().await;
-    assert_eq!(value.text_content().unwrap().trim(), "Calibri");
+    assert_eq!(value.text_content().unwrap().trim(), "Calibri (Carlito)");
     assert!(
         options
             .iter()

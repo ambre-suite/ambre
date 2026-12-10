@@ -93,6 +93,32 @@ pub struct SpaceHead {
     /// The role of the user on the space document. Absent until the space
     /// opens, so no control shows before the role is known.
     pub role: Option<Role>,
+    /// The mark the space document holds, absent until a writer set it
+    /// (`MURMURE-770`).
+    pub mark: Option<ambre_bus::SpaceMark>,
+    /// Whether a channel of the space the user joined has activity
+    /// (`MURMURE-755`).
+    pub activity: SpaceActivity,
+}
+
+/// Whether a space holds activity past the read cursors of the user: the dot
+/// of its row in the switcher (`MURMURE-755`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpaceActivity {
+    /// No joined channel of the space has activity.
+    Quiet,
+    /// At least one joined channel of the space has activity.
+    Active,
+}
+
+/// The mark a row of the switcher draws: the initials, and the colour of the
+/// tile under them (`MURMURE-754`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownMark {
+    /// One or two capitals, none for a space whose name gives none: the tile shows a
+    /// question mark.
+    pub initials: Option<ambre_core::Validated<ambre_bus::SpaceInitials>>,
+    pub colour: ambre_bus::SpaceColour,
 }
 
 impl SpaceHead {
@@ -106,6 +132,25 @@ impl SpaceHead {
     pub fn is_owner(&self) -> bool {
         self.role == Some(Role::Owner)
     }
+
+    /// The mark to draw: the one the space document holds. Else the initials of
+    /// the name, on the colour the identifier gives on every device.
+    #[must_use]
+    pub fn shown_mark(&self) -> ShownMark {
+        match &self.mark {
+            Some(mark) => ShownMark {
+                initials: Some(mark.initials.clone()),
+                colour: mark.colour,
+            },
+            None => ShownMark {
+                initials: self
+                    .name
+                    .as_ref()
+                    .and_then(ambre_bus::SpaceInitials::of_name),
+                colour: ambre_bus::SpaceColour::of_space(self.space),
+            },
+        }
+    }
 }
 
 /// The catalogue of one open space.
@@ -116,6 +161,8 @@ struct Catalogue {
     channels: Vec<CatalogueEntry>,
     /// The role of the user on the space document.
     role: Option<Role>,
+    /// The mark of the space document, absent until a writer set it.
+    mark: Option<ambre_bus::SpaceMark>,
 }
 
 /// The state the sidebar is drawn from.
@@ -209,8 +256,10 @@ impl Sidebar {
         if !self.spaces.contains(&space) {
             self.spaces.push(space);
         }
-        // A catalogue changes without its role: the role stays.
-        let role = self.catalogues.get(&space).and_then(|c| c.role);
+        // A catalogue changes without its role and its mark: both stay.
+        let kept = self.catalogues.get(&space);
+        let role = kept.and_then(|c| c.role);
+        let mark = kept.and_then(|c| c.mark.clone());
         self.catalogues.insert(
             space,
             Catalogue {
@@ -218,8 +267,34 @@ impl Sidebar {
                 categories,
                 channels,
                 role,
+                mark,
             },
         );
+    }
+
+    /// Take the mark the space document holds. A space with no catalogue yet
+    /// takes it with its catalogue.
+    pub fn set_mark(&mut self, space: Id<Space>, mark: Option<ambre_bus::SpaceMark>) {
+        if let Some(catalogue) = self.catalogues.get_mut(&space) {
+            catalogue.mark = mark;
+        }
+    }
+
+    /// Whether a channel of `space` the user joined has activity: a direct
+    /// message belongs to no space, so it lights none.
+    fn space_activity(&self, space: Id<Space>) -> SpaceActivity {
+        let active = self.members.iter().any(|m| {
+            matches!(m.place, ChannelPlace::Public(s) | ChannelPlace::Private(s) if s == space)
+                && self
+                    .activity
+                    .get(&m.channel_id)
+                    .is_some_and(|a| *a != Activity::None)
+        });
+        if active {
+            SpaceActivity::Active
+        } else {
+            SpaceActivity::Quiet
+        }
     }
 
     /// Take the role of the user on an open space. A space with no catalogue
@@ -241,6 +316,8 @@ impl Sidebar {
                     space,
                     name: catalogue.and_then(|c| c.name.clone()),
                     role: catalogue.and_then(|c| c.role),
+                    mark: catalogue.and_then(|c| c.mark.clone()),
+                    activity: self.space_activity(space),
                 }
             })
             .collect()
@@ -364,6 +441,19 @@ impl Sidebar {
         })
     }
 
+    /// The topic the catalogue of a space lists for a public channel, if any
+    /// (`MURMURE-778`).
+    pub fn topic_of(
+        &self,
+        channel: Id<Channel>,
+    ) -> Option<ambre_core::Validated<ambre_bus::ChannelTopic>> {
+        self.catalogues
+            .values()
+            .flat_map(|c| &c.channels)
+            .find(|e| e.channel_id == channel)
+            .and_then(|e| e.topic.clone())
+    }
+
     /// The space whose members a public channel shows: the place the listing
     /// gave a joined one, else the catalogue that lists it. A private channel
     /// or a direct message has members of its own, so it shows none.
@@ -382,6 +472,16 @@ impl Sidebar {
             .iter()
             .find(|m| m.channel_id == channel)
             .map(|m| m.place)
+    }
+
+    /// The spaces whose catalogue the page holds: those that opened. A join
+    /// notes them before its reload (`MURMURE-772`).
+    pub fn opened_spaces(&self) -> Vec<Id<Space>> {
+        self.spaces
+            .iter()
+            .copied()
+            .filter(|space| self.catalogues.contains_key(space))
+            .collect()
     }
 
     /// The spaces of the user, in the order the sidebar draws them.
@@ -660,6 +760,80 @@ impl PhoneTab {
             Self::Direct => group == SidebarGroup::Direct,
         }
     }
+}
+
+/// Whether the channel list shows every channel, or the channels with unread messages alone:
+/// the view of the `Unread` shortcut (`MURMURE-820`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Narrowing {
+    /// Every channel of the space shown.
+    #[default]
+    Whole,
+    /// The channels with unread messages, and the channel the view shows.
+    Unread,
+}
+
+impl Narrowing {
+    /// The other view: a press on the shortcut.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::Whole => Self::Unread,
+            Self::Unread => Self::Whole,
+        }
+    }
+
+    /// The value of `aria-pressed` on the shortcut.
+    #[must_use]
+    pub const fn pressed(self) -> &'static str {
+        match self {
+            Self::Whole => "false",
+            Self::Unread => "true",
+        }
+    }
+
+    /// The sections this view draws. The unread view keeps each channel with activity and the
+    /// channel `shown`, and leaves out a section it empties (`MURMURE-820`).
+    #[must_use]
+    pub fn narrow(
+        self,
+        sections: Vec<SidebarSection>,
+        shown: Option<Id<Channel>>,
+    ) -> Vec<SidebarSection> {
+        if self == Self::Whole {
+            return sections;
+        }
+        sections
+            .into_iter()
+            .filter_map(|mut section| {
+                section
+                    .entries
+                    .retain(|e| e.activity != Activity::None || Some(e.channel) == shown);
+                (!section.entries.is_empty()).then_some(section)
+            })
+            .collect()
+    }
+}
+
+/// A count of the channels with unread messages, which the `Unread` shortcut shows:
+/// `Count<UnreadChannels>` (`MURMURE-819`).
+pub enum UnreadChannels {}
+
+impl ambre_core::NarrowCount for UnreadChannels {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("UnreadChannels");
+}
+
+/// The channels of `sections` with activity past the read cursor of the user (`MURMURE-819`).
+#[must_use]
+pub fn unread_channels(sections: &[SidebarSection]) -> ambre_core::Count<UnreadChannels> {
+    ambre_core::Count::<UnreadChannels>::of(
+        sections
+            .iter()
+            .flat_map(|s| &s.entries)
+            .filter(|e| e.activity != Activity::None)
+            .count(),
+    )
 }
 
 /// A count of the channels a folded group hides: `Count<Hidden>`.
@@ -1717,5 +1891,139 @@ mod tests {
         assert!(PhoneTab::Channels.keeps(SidebarGroup::ToJoin));
         let labels: Vec<&str> = PhoneTab::ALL.iter().map(|t| t.label()).collect();
         assert_eq!(labels, ["Channels", "Direct messages", "Search"]);
+    }
+
+    /// `MURMURE-819`, `MURMURE-820`: the count reads the channels with activity, and the
+    /// unread view keeps them and the channel shown. It leaves out a section it empties, and
+    /// the whole view keeps every channel.
+    #[test]
+    fn the_unread_view_keeps_the_channels_it_counts_and_the_one_shown() {
+        let entry = |activity| SidebarEntry {
+            channel: Id::<Channel>::mint(),
+            name: None,
+            activity,
+        };
+        let counted = Activity::Count {
+            messages: ambre_core::Count::<Unread>::new(3),
+            mentions: ambre_core::Count::<Mentions>::ZERO,
+        };
+        let (read, some, count, shown, quiet) = (
+            entry(Activity::None),
+            entry(Activity::Some),
+            entry(counted),
+            entry(Activity::None),
+            entry(Activity::None),
+        );
+        let sections = vec![
+            SidebarSection {
+                group: SidebarGroup::Private,
+                title: None,
+                entries: vec![read.clone(), some.clone(), shown.clone()],
+            },
+            SidebarSection {
+                group: SidebarGroup::Direct,
+                title: None,
+                entries: vec![count.clone()],
+            },
+            SidebarSection {
+                group: SidebarGroup::ToJoin,
+                title: None,
+                entries: vec![quiet],
+            },
+        ];
+        assert_eq!(
+            unread_channels(&sections),
+            ambre_core::Count::<UnreadChannels>::of(2)
+        );
+        let narrowed = Narrowing::Unread.narrow(sections.clone(), Some(shown.channel));
+        let kept: Vec<(SidebarGroup, Vec<Id<Channel>>)> = narrowed
+            .iter()
+            .map(|s| (s.group, s.entries.iter().map(|e| e.channel).collect()))
+            .collect();
+        assert_eq!(
+            kept,
+            [
+                (SidebarGroup::Private, vec![some.channel, shown.channel]),
+                (SidebarGroup::Direct, vec![count.channel]),
+            ]
+        );
+        assert_eq!(Narrowing::Whole.narrow(sections.clone(), None), sections);
+        assert_eq!(Narrowing::Whole.toggled(), Narrowing::Unread);
+        assert_eq!(Narrowing::Unread.toggled().pressed(), "false");
+    }
+
+    /// `MURMURE-754`, `MURMURE-755`: a head shows the mark its space document holds. Else it
+    /// shows the initials of its name, on the colour of its identifier. A space whose joined
+    /// channel has activity lights its dot; a direct message lights none.
+    #[test]
+    fn a_space_head_shows_its_mark_and_a_dot_while_a_channel_of_it_has_activity() {
+        let (mut sidebar, [north, south], [n_pub, _, _, _, direct, _]) = two_spaces();
+        sidebar.set_catalogue(
+            north,
+            Some(crate::logic::fit_name("North Studio")),
+            Vec::new(),
+            vec![listed(n_pub, "north", None, 0)],
+        );
+        let mark = ambre_bus::SpaceMark {
+            initials: ambre_core::Validated::<ambre_bus::SpaceInitials>::parse("ns")
+                .expect("initials"),
+            colour: ambre_bus::SpaceColour::Amber,
+        };
+        sidebar.set_mark(north, Some(mark));
+        let head = |sidebar: &Sidebar, space| {
+            sidebar
+                .space_heads()
+                .into_iter()
+                .find(|h| h.space == space)
+                .expect("a head")
+        };
+        assert_eq!(
+            head(&sidebar, north).shown_mark(),
+            ShownMark {
+                initials: ambre_core::Validated::<ambre_bus::SpaceInitials>::parse("NS").ok(),
+                colour: ambre_bus::SpaceColour::Amber
+            }
+        );
+        assert_eq!(
+            head(&sidebar, south).shown_mark(),
+            ShownMark {
+                initials: None,
+                colour: ambre_bus::SpaceColour::of_space(south)
+            },
+            "a space with no name and no mark"
+        );
+        sidebar.set_catalogue(
+            south,
+            Some(crate::logic::fit_name("Family")),
+            Vec::new(),
+            Vec::new(),
+        );
+        assert_eq!(
+            head(&sidebar, south)
+                .shown_mark()
+                .initials
+                .map(|i| i.as_str().to_owned())
+                .as_deref(),
+            Some("FA")
+        );
+        let answer = |channel_id, active| ChannelActivity {
+            channel_id,
+            active,
+            unread: None,
+            mentions: None,
+        };
+        sidebar.set_activity(&[answer(direct, ambre_bus::Activity::Active)]);
+        assert_eq!(head(&sidebar, north).activity, SpaceActivity::Quiet);
+        assert_eq!(head(&sidebar, south).activity, SpaceActivity::Quiet);
+        sidebar.set_activity(&[answer(n_pub, ambre_bus::Activity::Active)]);
+        assert_eq!(head(&sidebar, north).activity, SpaceActivity::Active);
+        assert_eq!(head(&sidebar, south).activity, SpaceActivity::Quiet);
+        sidebar.set_catalogue(north, None, Vec::new(), Vec::new());
+        assert_eq!(
+            head(&sidebar, north).mark,
+            sidebar.space_heads()[0].mark.clone(),
+            "a new catalogue keeps the mark"
+        );
+        assert!(head(&sidebar, north).mark.is_some());
     }
 }

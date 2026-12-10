@@ -1518,6 +1518,16 @@ pub enum ProseCommand {
     ShowBlock {
         block_id: BlockId,
     },
+    /// Lay the view out as one flow `width` wide, or as the pages for
+    /// `None` (`PROSE-UI-354`). The view sends it when its canvas crosses
+    /// the width of the page, or when a narrow canvas changes width
+    /// (`PROSE-UI-359`). `anchor` is the block at the top of the canvas,
+    /// whose pages the next layout carries. It writes nothing
+    /// (`PROSE-UI-357`).
+    FlowWidth {
+        width: Option<ambre_core::Px<ambre_core::Doc>>,
+        anchor: Option<BlockId>,
+    },
 
     // -- Word count (`features/ambre-spec-prose-word-count.md`) --
     /// Recount the four text counts. The view sends it once a run of changes
@@ -1661,6 +1671,12 @@ pub enum ProseCommand {
     SetDefaultFont {
         font: DefaultFont,
     },
+    /// Write the defaults of a new document (`PROSE-UI-285`, `PROSE-UI-304`).
+    /// Only the client that created the document sends it (`PROSE-UI-306`).
+    /// The body takes Noto Serif with 12 CSS pixels after each paragraph, and
+    /// the headings Noto Sans. The margins read 2.5 cm. An undo never
+    /// retracts it.
+    SeedNewDocument,
 
     // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --
     /// Open a search, or replace the one open. It writes nothing
@@ -1982,6 +1998,7 @@ impl fmt::Debug for ProseCommand {
             } => fields!("UpdateTocConfig", block_id, max_level, numbered),
             Self::ShowPages { first, last } => fields!("ShowPages", first, last),
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
+            Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyRange { anchor, focus } => fields!("CopyRange", anchor, focus),
@@ -2045,6 +2062,7 @@ impl fmt::Debug for ProseCommand {
                 step,
             } => fields!("IndentSelection", anchor, focus, step),
             Self::SetDefaultFont { font } => fields!("SetDefaultFont", font),
+            Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::FindStart { query } => fields!("FindStart", query),
             Self::FindNext => f.write_str("FindNext"),
             Self::FindPrev => f.write_str("FindPrev"),
@@ -2131,6 +2149,22 @@ pub enum ImportFormat {
     /// An HTML document, read in the markup converter module by the walk a
     /// rich paste runs (`PROSE-IO-025`).
     Html,
+}
+
+impl ImportFormat {
+    /// The reader for a file whose bytes carry `sniffed`, for the one picker
+    /// of Import... (`CHROME-299`). Bytes of no known package read as
+    /// Markdown, the plain text format of Prose.
+    #[must_use]
+    pub const fn of(sniffed: Option<ambre_client_core::interop::FileFormat>) -> Self {
+        use ambre_client_core::interop::FileFormat;
+        match sniffed {
+            Some(FileFormat::Docx) => Self::Word,
+            Some(FileFormat::Odt) => Self::OpenDocument,
+            Some(FileFormat::Html) => Self::Html,
+            _ => Self::Markdown,
+        }
+    }
 }
 
 /// The formats a document leaves the editor in
@@ -2681,6 +2715,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::RetryImageLoad { .. }
             | Self::ShowPages { .. }
             | Self::ShowBlock { .. }
+            | Self::FlowWidth { .. }
             | Self::CopyRange { .. }
             | Self::Paste { .. }
             | Self::FormatSelection { .. }
@@ -2699,6 +2734,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionKind { .. }
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
+            | Self::SeedNewDocument
             | Self::FindStart { .. }
             | Self::FindNext
             | Self::FindPrev
@@ -2749,6 +2785,7 @@ impl ProseCommand {
                 | Self::CountWords
                 | Self::ShowPages { .. }
                 | Self::ShowBlock { .. }
+                | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
                 | Self::FindStart { .. }
                 | Self::FindNext
@@ -2825,6 +2862,7 @@ impl ProseCommand {
             Self::CountWords => "counting the words",
             Self::ShowPages { .. } => "showing the pages",
             Self::ShowBlock { .. } => "showing the block",
+            Self::FlowWidth { .. } => "reflowing the view",
             Self::ReadMarks { .. } => "reading the styles",
             Self::FormatSelection { .. } => "formatting the selection",
             Self::SetHeaderEnabled { .. } => "showing or hiding the header",
@@ -2842,6 +2880,7 @@ impl ProseCommand {
             Self::SetSelectionKind { .. } => "setting the paragraph style",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
+            Self::SeedNewDocument => "setting the defaults of a new document",
             Self::FindStart { .. } => "searching",
             Self::FindNext => "going to the next match",
             Self::FindPrev => "going to the previous match",

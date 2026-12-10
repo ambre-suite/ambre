@@ -136,7 +136,7 @@
       wall: Date.now(),
       agent: navigator.userAgent,
       renderer,
-      home: !!document.querySelector('.ambre-doc-list'),
+      home: !!document.querySelector('.ambre-home'),
       visible: document.visibilityState,
       paints,
       worker: proof.worker,

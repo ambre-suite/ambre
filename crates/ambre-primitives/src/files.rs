@@ -4,7 +4,9 @@
 //! * A `.rs` file under the workspace root fails when no compile of the gate
 //!   reads it, test builds included. No file sits in the tree that no build
 //!   checks. The check leaves out the `.git/` and `target/` of the root, the
-//!   vendored crates and the nested workspaces of [`NESTED_WORKSPACES`]. Any
+//!   vendored crates and the nested workspaces of [`NESTED_WORKSPACES`]. It
+//!   also leaves out each directory under the root that holds a `.git` entry:
+//!   a nested repository or worktree is another checkout. Any
 //!   other manifest that declares a workspace of its own fails, so a nested
 //!   workspace is named here or refused.
 //! * A manifest that renames the `zeroize` crate fails (`ARCH-046`). The
@@ -41,6 +43,12 @@ pub const THREAD_LAYOUTS: &[(&str, &[&str])] = &[(
 const SKIPPED: &[&str] = &[".git", "target"];
 
 /// Every file under `dir`, links to a directory left out.
+///
+/// A directory under `dir` that holds a `.git` file or directory is left out
+/// with its whole subtree. A `git worktree` or a nested clone under the root
+/// is another checkout: its files belong to no build of this workspace. The
+/// marker is the one git itself writes, so the rule holds for any path a
+/// tool picks, hidden or not.
 pub fn listing(dir: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
     let mut pending = vec![dir.to_path_buf()];
@@ -58,7 +66,8 @@ pub fn listing(dir: &Path) -> Vec<PathBuf> {
                     .file_name()
                     .to_str()
                     .is_some_and(|name| SKIPPED.contains(&name));
-                if !skipped {
+                let checkout = path.join(".git").symlink_metadata().is_ok();
+                if !skipped && !checkout {
                     pending.push(path);
                 }
             } else if kind.is_file() {

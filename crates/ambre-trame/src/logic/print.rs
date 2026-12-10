@@ -375,11 +375,13 @@ impl TrameState {
             row_heights: &self.row_heights,
             hidden_rows: &hidden_rows,
         };
-        // The override of the gesture, or the format the sheet stores
-        // (`TRAME-IO-022`). Neither is written anywhere (`TRAME-IO-031`).
-        let setup = options
-            .page
-            .map_or_else(|| self.page_setup(&self.active_sheet), PageSetup::printable);
+        // The format the sheet stores, each field the gesture overrides in
+        // its place (`TRAME-IO-022`, `TRAME-IO-100`). Neither is written
+        // anywhere (`TRAME-IO-031`).
+        let setup = self
+            .page_setup(&self.active_sheet)
+            .patched(options.page)
+            .printable();
         let paper = setup.sheet();
         let Pagination { zoom, pages } = paginate(range, &axes, PrintArea::of(setup), options);
         let total = Count::<Steps>::of(pages.len());
@@ -446,6 +448,7 @@ impl TrameState {
                 },
                 palette,
                 text_pass: TextPass::WithText,
+                gridlines: crate::render::Gridlines::Shown,
             };
             let mut walk = SheetWalk {
                 font_cx: &mut *font_cx,
@@ -562,6 +565,7 @@ pub(super) fn pdf_written(
 #[cfg(not(target_arch = "wasm32"))]
 mod tests {
     use super::*;
+    use crate::message::PageSetupPatch;
     use ambre_convert::Converter;
     use ambre_core::index::Len;
     use ambre_draw::list::DrawOp as Op;
@@ -590,16 +594,18 @@ mod tests {
         CellRect::spanning(CellPos::ORIGIN, CellPos::new(row(rows - 1), col(cols - 1)))
     }
 
-    /// The axes of a sheet with default sizes, but for `widths`, `heights`
-    /// and `hidden`.
+    /// The axes of a sheet whose columns default to 80 px and rows to 20 px,
+    /// but for `widths`, `heights` and `hidden`. The cases below derive their
+    /// breaks from these figures. The pagination reads the defaults it is
+    /// handed, so the cases hold whatever the grid draws.
     fn axes<'a>(
         widths: &'a HashMap<Pos<Col>, Px<Doc>>,
         heights: &'a HashMap<Pos<Row>, Px<Doc>>,
         hidden: &'a [Pos<Row>],
     ) -> SheetAxes<'a> {
         SheetAxes {
-            col_width: COL_WIDTH,
-            row_height: ROW_HEIGHT,
+            col_width: Px::<Doc>::new(80.0),
+            row_height: Px::<Doc>::new(20.0),
             col_widths: widths,
             row_heights: heights,
             hidden_rows: hidden,
@@ -615,7 +621,7 @@ mod tests {
             range: PrintRange::UsedRange,
             fit,
             title_row,
-            page: None,
+            page: PageSetupPatch::default(),
         }
     }
 
@@ -831,7 +837,7 @@ mod tests {
     /// over once, and a module that did not run fails the export.
     #[test]
     fn the_last_page_owes_its_write_to_the_converter_thread() {
-        let mut state = sheet(120, 1, |r, _| format!("r{r}"));
+        let mut state = sheet(100, 1, |r, _| format!("r{r}"));
         let mut font_cx = shipped_font_context();
         let converter = converter();
         state
@@ -886,12 +892,13 @@ mod tests {
         ));
     }
 
-    /// `TRAME-IO-074`, `TRAME-IO-076`: a column of 120 labels prints on three
+    /// `TRAME-IO-074`, `TRAME-IO-076`: a column of 100 labels prints on three
     /// pages, one slice each. The second and the third page start with the
-    /// repeated first row, then their own first row.
+    /// repeated first row, then their own first row. A page holds 39 rows of
+    /// the default height, and 38 under the repeated row.
     #[test]
     fn the_repeated_row_heads_each_printed_page() {
-        let mut state = sheet(120, 1, |r, _| format!("r{r}"));
+        let mut state = sheet(100, 1, |r, _| format!("r{r}"));
         let mut font_cx = shipped_font_context();
         let (outcomes, file) = export(
             &mut state,
@@ -901,12 +908,12 @@ mod tests {
         assert_eq!(outcomes.len(), 3, "one page per slice");
         let pages = page_words(&file);
         let heads: Vec<&[String]> = pages.iter().map(|p| &p[..2]).collect();
-        assert_eq!(heads, [["r0", "r1"], ["r0", "r51"], ["r0", "r101"]]);
-        assert_eq!(pages[2].last().map(String::as_str), Some("r119"));
+        assert_eq!(heads, [["r0", "r1"], ["r0", "r39"], ["r0", "r77"]]);
+        assert_eq!(pages[2].last().map(String::as_str), Some("r99"));
     }
 
     /// `TRAME-IO-072`, `TRAME-IO-077`: twelve labelled columns print on two
-    /// pages at their size, the break after the eighth column. Each label
+    /// pages at their size, the break after the seventh column. Each label
     /// reads back whole, on one page.
     #[test]
     fn a_wide_row_breaks_at_a_column_edge() {
@@ -921,7 +928,7 @@ mod tests {
         let label = |range: std::ops::Range<u32>| -> Vec<String> {
             range.map(|c| format!("c{c}")).collect()
         };
-        assert_eq!(pages, [label(0..8), label(8..12)]);
+        assert_eq!(pages, [label(0..7), label(7..12)]);
         // Fit to width puts the twelve columns on one page.
         let (_, fitted) = export(
             &mut state,
@@ -939,8 +946,8 @@ mod tests {
         state.handle_command(TrameCommand::SetActiveCell {
             row: row(1),
             col: col(1),
-            anchor_row: row(9),
-            anchor_col: col(2),
+            corner_row: row(9),
+            corner_col: col(2),
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         });
@@ -1011,8 +1018,8 @@ mod tests {
         state.handle_command(TrameCommand::SetActiveCell {
             row: row(2),
             col: col(1),
-            anchor_row: row(4),
-            anchor_col: col(2),
+            corner_row: row(4),
+            corner_col: col(2),
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         });
@@ -1116,6 +1123,7 @@ mod tests {
                     axes,
                     palette: Theme::Light.palette(),
                     text_pass: TextPass::WithText,
+                    gridlines: crate::render::Gridlines::Shown,
                 };
                 let mut surface = RecordingSurface::new();
                 paint_page(
@@ -1163,8 +1171,9 @@ mod tests {
 
     /// `PDF-001`, `TRAME-IO-023`: a page draws the screen's own sheet walk
     /// over its region, call for call. A label too wide for its column stops
-    /// at its non-empty neighbour. Its whole run lands inside a clip that
-    /// ends at the column edge, so no glyph is cut for an ellipsis.
+    /// at its non-empty neighbour. Its run lands inside a clip that ends at
+    /// the column edge. The run holds fewer glyphs than the label: its head,
+    /// then the ellipsis the screen draws.
     #[test]
     fn a_page_draws_the_walk_the_screen_draws() {
         let long = "a label far too wide for its column";
@@ -1184,6 +1193,7 @@ mod tests {
             axes: axes(&state.col_widths, &state.row_heights, &hidden),
             palette: Theme::Light.palette(),
             text_pass: TextPass::WithText,
+            gridlines: crate::render::Gridlines::Shown,
         };
         let mut font_cx = shipped_font_context();
         let mut cache = TextCache::new();
@@ -1223,16 +1233,20 @@ mod tests {
                 pair,
                 [Rec::PushClip { rect }, Rec::Glyphs { glyph_count, .. }]
                     if rect.x0 == 0.0 && rect.x1 == edge
-                        && glyph_count.get() as usize == long.chars().count()
+                        && glyph_count.get() > 1
+                        && (glyph_count.get() as usize) < long.chars().count()
             )
         });
-        assert!(clipped, "the long label is cut at its column edge");
+        assert!(
+            clipped,
+            "the long label ends on an ellipsis at its column edge"
+        );
     }
 
     // -- The stored page setup (`TRAME-IO-022`, `TRAME-IO-031`,
     // `TRAME-IO-084` to `TRAME-IO-087`).
 
-    use crate::message::{PageMargins, PageOrientation, PageSetupPatch, PaperSize};
+    use crate::message::{PageMargins, PageOrientation, PaperSize};
 
     /// The size of each page of `file` in points, read from its `MediaBox`.
     /// The parser of the extractor reads it, and shares no code with the writer.
@@ -1313,6 +1327,41 @@ mod tests {
         assert!(sizes.iter().all(|s| is_size(*s, 595.3, 841.9)), "{sizes:?}");
     }
 
+    /// `TRAME-IO-084`: a sheet that stores no paper prints on Letter under a
+    /// locale whose region prints on it, and on A4 under any other. A paper
+    /// the sheet stores wins over the locale.
+    #[test]
+    fn a_sheet_with_no_stored_paper_prints_on_the_paper_of_its_locale() {
+        let mut state = sheet(1, 12, |_, c| format!("c{c}"));
+        let at = state.active_sheet.clone();
+        let _ =
+            state.set_document_locale(&ambre_client_core::DocumentLocale::parse("en-US").unwrap());
+        assert_eq!(state.page_setup(&at).paper, PaperSize::Letter);
+        assert_eq!(state.stored_page_setup(&at).paper, PaperSize::Letter);
+        let (_, file) = export(
+            &mut state,
+            &mut shipped_font_context(),
+            options(PrintFit::ActualSize, TitleRow::Off),
+        );
+        let sizes = page_sizes(&file);
+        assert!(sizes.iter().all(|s| is_size(*s, 612.0, 792.0)), "{sizes:?}");
+
+        let _ =
+            state.set_document_locale(&ambre_client_core::DocumentLocale::parse("fr-FR").unwrap());
+        assert_eq!(state.page_setup(&at).paper, PaperSize::A4);
+
+        let _ =
+            state.set_document_locale(&ambre_client_core::DocumentLocale::parse("en-US").unwrap());
+        let _ = set_page(
+            &mut state,
+            PageSetupPatch {
+                paper: Some(PaperSize::A3),
+                ..PageSetupPatch::default()
+            },
+        );
+        assert_eq!(state.page_setup(&at).paper, PaperSize::A3);
+    }
+
     /// `TRAME-IO-022`: Alice sets A3 landscape on her sheet, and Bob, who
     /// was told nothing, exports it on A3 landscape. The twelve columns then
     /// fit one page at their size. The other sheet keeps A4.
@@ -1355,6 +1404,29 @@ mod tests {
         assert_eq!(bob.page_setup(&two), PageSetup::default());
     }
 
+    /// `TRAME-IO-100`: the sheet stores A3, and an export that overrides
+    /// the orientation alone prints A3 landscape. The paper it left unset
+    /// comes from the stored setup, and the stored setup stays portrait.
+    #[test]
+    fn an_override_of_one_field_keeps_the_stored_others() {
+        let mut state = sheet(1, 12, |_, c| format!("c{c}"));
+        let _ = set_page(&mut state, paper(PaperSize::A3));
+        let landscape = PdfExport {
+            page: orientation(PageOrientation::Landscape),
+            ..options(PrintFit::ActualSize, TitleRow::Off)
+        };
+        let (_, file) = export(&mut state, &mut shipped_font_context(), landscape);
+        let sizes = page_sizes(&file);
+        assert!(!sizes.is_empty());
+        assert!(
+            sizes.iter().all(|s| is_size(*s, 1190.6, 841.9)),
+            "{sizes:?}"
+        );
+        let stored = state.page_setup(&state.active_sheet.clone());
+        assert_eq!(stored.paper, PaperSize::A3);
+        assert_eq!(stored.orientation, PageOrientation::Portrait);
+    }
+
     /// `TRAME-IO-031`: an export with a one-off landscape override prints
     /// landscape, answers no delta, leaves the oplog as it was and the stored
     /// setup portrait.
@@ -1363,10 +1435,10 @@ mod tests {
         let mut state = sheet(1, 12, |_, c| format!("c{c}"));
         let before = state.doc.oplog_vv();
         let landscape = PdfExport {
-            page: Some(PageSetup {
-                orientation: PageOrientation::Landscape,
-                ..PageSetup::default()
-            }),
+            page: PageSetupPatch {
+                orientation: Some(PageOrientation::Landscape),
+                ..PageSetupPatch::default()
+            },
             ..options(PrintFit::ActualSize, TitleRow::Off)
         };
         let (outcomes, file) = export(&mut state, &mut shipped_font_context(), landscape);

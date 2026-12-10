@@ -26,15 +26,18 @@ pub enum Surface {
     ContextPanel,
     /// The call bubble, away from the channel of the call.
     CallBubble,
+    /// The follow banner over the content, while the member follows a presenter.
+    FollowBanner,
 }
 
 impl Surface {
     /// Every surface, in declaration order.
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::CreationBar,
         Self::ContextBar,
         Self::ContextPanel,
         Self::CallBubble,
+        Self::FollowBanner,
     ];
 }
 
@@ -104,6 +107,7 @@ pub struct Cover {
     context_bar: Option<Covered>,
     context_panel: Option<Covered>,
     call_bubble: Option<Covered>,
+    follow_banner: Option<Covered>,
 }
 
 impl Cover {
@@ -115,6 +119,7 @@ impl Cover {
             Surface::ContextBar => self.context_bar,
             Surface::ContextPanel => self.context_panel,
             Surface::CallBubble => self.call_bubble,
+            Surface::FollowBanner => self.follow_banner,
         }
     }
 
@@ -125,6 +130,7 @@ impl Cover {
             Surface::ContextBar => &mut self.context_bar,
             Surface::ContextPanel => &mut self.context_panel,
             Surface::CallBubble => &mut self.call_bubble,
+            Surface::FollowBanner => &mut self.follow_banner,
         };
         *slot = covered;
     }

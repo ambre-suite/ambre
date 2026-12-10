@@ -110,14 +110,41 @@ impl GridShown {
     }
 }
 
+/// Whether this user lets the snap of the board apply. View state alone: the
+/// Snap toggle of the status bar sets it, and no peer sees it (`CHROME-149`,
+/// `CHROME-277`). The board keeps its own snap, which the panel writes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum UserSnap {
+    /// The snap of the board applies to this user's gestures.
+    #[default]
+    On,
+    /// This user's gestures commit where they end, whatever the board asks.
+    Off,
+}
+
+impl UserSnap {
+    /// The other state, which the toggle of the status bar picks.
+    #[must_use]
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::On => Self::Off,
+            Self::Off => Self::On,
+        }
+    }
+}
+
 /// The snap of the board and the grid of this user, which the panel and the
 /// status bar read.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoardLook {
+    /// The unit of the board's grid, which the Grid row names.
+    pub unit: Px<Board>,
     /// Whether the board asks its gestures to land on the grid.
     pub snap: crate::message::GridSnap,
     /// Whether this user shows the grid.
     pub grid: GridShown,
+    /// Whether this user lets the snap of the board apply.
+    pub user_snap: UserSnap,
     /// What the board lies on.
     pub ground: crate::message::BoardGround,
     /// A write of the board section the view has not sent yet. One signal
@@ -125,47 +152,71 @@ pub struct BoardLook {
     pub asked: Option<crate::message::BoardEdit>,
 }
 
-/// The light tints the board section offers after the ground of the theme
-/// (`TOILE-UI-430`). Each one is light, so dark content reads on it in both
-/// themes.
-pub const TINTS: [(ambre_commands::TitleWords, ambre_core::Rgba); 6] = [
-    (
-        ambre_commands::words!("Ivory", "Ivoire"),
-        ambre_core::Rgba::from_bits(0xFFFD_F5FF),
-    ),
-    (
-        ambre_commands::words!("Lemon", "Citron"),
-        ambre_core::Rgba::from_bits(0xFDF8_DCFF),
-    ),
-    (
-        ambre_commands::words!("Mint", "Menthe"),
-        ambre_core::Rgba::from_bits(0xE6F4_EAFF),
-    ),
-    (
-        ambre_commands::words!("Sky", "Ciel"),
-        ambre_core::Rgba::from_bits(0xE8F1_FBFF),
-    ),
-    (
-        ambre_commands::words!("Lavender", "Lavande"),
-        ambre_core::Rgba::from_bits(0xEFEA_F8FF),
-    ),
-    (
-        ambre_commands::words!("Blush", "Rose poudr\u{e9}"),
-        ambre_core::Rgba::from_bits(0xFBEA_EAFF),
-    ),
+impl Default for BoardLook {
+    fn default() -> Self {
+        Self {
+            unit: BASE_GRID,
+            snap: crate::message::GridSnap::default(),
+            grid: GridShown::default(),
+            user_snap: UserSnap::default(),
+            ground: crate::message::BoardGround::default(),
+            asked: None,
+        }
+    }
+}
+
+/// The grounds the board section offers, as the mockup draws them
+/// (`CHROME-334`): the warm ground of the theme, then white, then a dark
+/// ink. Each swatch shows the colour the light theme draws.
+pub const GROUNDS: [Ground; 3] = [
+    Ground {
+        name: ambre_commands::words!("Default", "Par d\u{e9}faut"),
+        ground: crate::message::BoardGround::Theme,
+        swatch: ambre_core::Rgba::from_bits(0xEFEC_E6FF),
+    },
+    Ground {
+        name: ambre_commands::words!("White", "Blanc"),
+        ground: crate::message::BoardGround::Tint(WHITE),
+        swatch: WHITE,
+    },
+    Ground {
+        name: ambre_commands::words!("Ink", "Encre"),
+        ground: crate::message::BoardGround::Tint(INK),
+        swatch: INK,
+    },
 ];
+
+/// The white ground.
+const WHITE: ambre_core::Rgba = ambre_core::Rgba::from_bits(0xFFFF_FFFF);
+/// The dark ground of the mockup.
+const INK: ambre_core::Rgba = ambre_core::Rgba::from_bits(0x1D1A_16FF);
+
+/// One ground of the board section: its name, what it writes, and the
+/// colour of its swatch.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Ground {
+    /// The name a person reads.
+    pub name: ambre_commands::TitleWords,
+    /// What a press writes to the board.
+    pub ground: crate::message::BoardGround,
+    /// The colour the swatch shows.
+    pub swatch: ambre_core::Rgba,
+}
 
 /// The step a drag, a resize and a nudge land on, `None` when they land
 /// free. It is the step the grid draws at `zoom`, so the dots a user sees
-/// are the points a gesture lands on (`TOILE-UI-025`).
+/// are the points a gesture lands on (`TOILE-UI-025`). The board must ask
+/// for the snap, and this user must show the grid and keep the snap on
+/// (`TOILE-UI-434`).
 #[must_use]
 pub fn snap_step(
     snap: crate::message::GridSnap,
     shown: GridShown,
+    user: UserSnap,
     zoom: ambre_core::Scale<Board, ambre_core::View>,
     unit: Px<Board>,
 ) -> Option<Px<Board>> {
-    (snap == crate::message::GridSnap::Snapped && shown == GridShown::Shown)
+    (snap == crate::message::GridSnap::Snapped && shown == GridShown::Shown && user == UserSnap::On)
         .then(|| grid_step(zoom, GridUnit::of_register(unit)))
 }
 
@@ -549,19 +600,45 @@ mod tests {
         for z in [0.1, 0.5, 1.0, 3.0, 10.0] {
             let zoom = ambre_core::Scale::<Board, ambre_core::View>::positive(z);
             let drawn = grid_step(zoom, GridUnit::of_register(unit));
+            let on = UserSnap::On;
             assert_eq!(
-                snap_step(GridSnap::Snapped, GridShown::Shown, zoom, unit),
+                snap_step(GridSnap::Snapped, GridShown::Shown, on, zoom, unit),
                 Some(drawn)
             );
             assert_eq!(
-                snap_step(GridSnap::Free, GridShown::Shown, zoom, unit),
+                snap_step(GridSnap::Free, GridShown::Shown, on, zoom, unit),
                 None
             );
             assert_eq!(
-                snap_step(GridSnap::Snapped, GridShown::Hidden, zoom, unit),
+                snap_step(GridSnap::Snapped, GridShown::Hidden, on, zoom, unit),
                 None
             );
         }
+    }
+
+    /// `TOILE-UI-434`: a user who turns the snap off lands free on a board
+    /// that snaps. Turned back on, the gesture lands on the drawn step.
+    #[test]
+    fn a_user_snap_off_holds_back_the_snap_of_the_board() {
+        use crate::message::GridSnap;
+        let unit = Px::<Board>::new(32.0);
+        let zoom = ambre_core::Scale::<Board, ambre_core::View>::positive(1.0);
+        let off = UserSnap::On.toggled();
+        assert_eq!(off, UserSnap::Off);
+        assert_eq!(
+            snap_step(GridSnap::Snapped, GridShown::Shown, off, zoom, unit),
+            None
+        );
+        assert_eq!(
+            snap_step(
+                GridSnap::Snapped,
+                GridShown::Shown,
+                off.toggled(),
+                zoom,
+                unit
+            ),
+            Some(grid_step(zoom, GridUnit::of_register(unit)))
+        );
     }
 
     /// `TOILE-UI-425`, `TOILE-UI-426`: a moved corner lands on a crossing. A
@@ -613,19 +690,14 @@ mod tests {
             let [r, g, b, _] = c.to_rgba8().to_u8_array();
             u32::from(r) + u32::from(g) + u32::from(b)
         };
-        for (_, tint) in TINTS {
-            let light = GroundColours::of(&LIGHT, BoardGround::Tint(tint));
-            assert_eq!(light, GroundColours::of(&DARK, BoardGround::Tint(tint)));
-            assert_eq!(ambre_draw::list::rgba_of(light.ground), tint);
-            assert!(
-                luma(light.dot) < luma(light.ground),
-                "a light tint takes darker dots"
-            );
-        }
-        let night = GroundColours::of(
-            &LIGHT,
-            BoardGround::Tint(ambre_core::Rgba::from_bits(0x2020_30FF)),
+        let white = GroundColours::of(&LIGHT, BoardGround::Tint(WHITE));
+        assert_eq!(white, GroundColours::of(&DARK, BoardGround::Tint(WHITE)));
+        assert_eq!(ambre_draw::list::rgba_of(white.ground), WHITE);
+        assert!(
+            luma(white.dot) < luma(white.ground),
+            "a light tint takes darker dots"
         );
+        let night = GroundColours::of(&LIGHT, BoardGround::Tint(INK));
         assert!(
             luma(night.dot) > luma(night.ground),
             "a dark tint takes lighter dots"

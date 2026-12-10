@@ -41,6 +41,9 @@ pub enum ShellAction<C> {
     RefreshDocuments,
     /// Let the user pick a file, and send the command its bytes become.
     PickFile(FilePick<C>),
+    /// Ask the options of an export in the shell's dialog, and send the
+    /// command the answers become on Export (`CHROME-303`).
+    AskOptions(ambre_commands::options::OptionsAsk<C>),
     /// Join this call of this channel (the Murmure calls spec). The page holds the microphone
     /// and the peer connection of a call, so the shell joins it.
     JoinCall {
@@ -66,6 +69,7 @@ impl<C: 'static> ShellAction<C> {
             Self::Paste(form) => ShellAction::Paste(form),
             Self::RefreshDocuments => ShellAction::RefreshDocuments,
             Self::PickFile(pick) => ShellAction::PickFile(pick.map(f)),
+            Self::AskOptions(ask) => ShellAction::AskOptions(ask.map(f)),
             Self::JoinCall { call, channel } => ShellAction::JoinCall { call, channel },
             Self::Call(verb) => ShellAction::Call(verb),
         }
@@ -118,6 +122,12 @@ pub enum FileAccept {
     Html,
     /// A picture this client decodes: PNG or JPEG.
     Picture,
+    /// Every text document Prose reads: Markdown, Word, OpenDocument text and
+    /// HTML, for the one picker of Import... (`CHROME-298`).
+    TextDocument,
+    /// Every sheet Trame reads: CSV, Excel and OpenDocument spreadsheet, for
+    /// the one picker of Import... (`CHROME-298`).
+    Spreadsheet,
 }
 
 impl FileAccept {
@@ -138,6 +148,17 @@ impl FileAccept {
             Self::OpenDocumentText => ".odt,application/vnd.oasis.opendocument.text",
             Self::Html => ".html,.htm,text/html",
             Self::Picture => ".png,.jpg,.jpeg,image/png,image/jpeg",
+            Self::TextDocument => concat!(
+                ".md,.markdown,text/markdown,",
+                ".docx,.docm,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,",
+                ".odt,application/vnd.oasis.opendocument.text,",
+                ".html,.htm,text/html"
+            ),
+            Self::Spreadsheet => concat!(
+                ".csv,text/csv,",
+                ".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,",
+                ".ods,application/vnd.oasis.opendocument.spreadsheet"
+            ),
         }
     }
 }
@@ -194,4 +215,40 @@ pub trait CommandHandler {
         &self,
         passphrase: ambre_core::Confidential<ambre_core::Passphrase>,
     ) -> Option<Self::Command>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FileAccept;
+
+    /// The parts of an `accept` attribute, in order.
+    fn parts(accept: FileAccept) -> Vec<&'static str> {
+        accept.as_attr().split(',').collect()
+    }
+
+    /// `CHROME-298`: the one picker of each application offers every format
+    /// the application reads, and no other.
+    #[test]
+    fn the_one_picker_offers_every_format_its_application_reads() {
+        let union = |kinds: &[FileAccept]| -> Vec<&'static str> {
+            kinds.iter().flat_map(|k| parts(*k)).collect()
+        };
+        assert_eq!(
+            parts(FileAccept::TextDocument),
+            union(&[
+                FileAccept::Markdown,
+                FileAccept::Word,
+                FileAccept::OpenDocumentText,
+                FileAccept::Html
+            ])
+        );
+        assert_eq!(
+            parts(FileAccept::Spreadsheet),
+            union(&[
+                FileAccept::Csv,
+                FileAccept::Excel,
+                FileAccept::OpenDocumentSpreadsheet
+            ])
+        );
+    }
 }

@@ -219,7 +219,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
             strikethrough: ambre_core::Strikethrough::Struck,
             h_align: HAlign::Right,
             v_align: VAlign::Bottom,
-            wrap: ambre_core::WordBreak::Anywhere,
+            wrap: ambre_core::Wrapping::Clip,
             fg: Some(Rgb::from_bits(0x01_02_03)),
             bg: Some(Rgb::from_bits(0x04_05_06)),
             font: Some(ambre_core::FontFamily::Other("f".to_owned())),
@@ -238,6 +238,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
                 }),
                 left: None,
             },
+            grouping: Some(ambre_core::Grouping::Grouped),
         },
     };
     // A fixed uid, so the layout holds the column's key part bytes.
@@ -361,16 +362,19 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: Vec::new(),
         kind: SelectionKind::Cells,
     });
     state.handle_command(TrameCommand::SetCellStyle {
         // A size and a colour beside the bold, so the reading belt has a
-        // measure and a colour to resolve (`SCHEMA-017`).
+        // measure and a colour to resolve (`SCHEMA-017`). A grouped number
+        // format, so it reads the grouping too (`TRAME-334`).
         patch: StylePatch {
             bold: Some(ambre_core::Weight::Bold),
+            format: Some(CellFormat::Number),
+            grouping: Some(ambre_core::Grouping::Grouped),
             size: Some(Some(ambre_core::FontSize::from_whole_points(14))),
             fg: Some(Some(Rgb::from_bits(0x33_66_99))),
             ..Default::default()
@@ -425,6 +429,13 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale::parse("fr").expect("a well-formed tag"),
     });
+    // No command writes the defaults: the step to version 9 does
+    // (`TRAME-328`). The scenario writes the middle as the step writes it.
+    let _ = state
+        .doc
+        .get_map(super::schema::Root::Defaults.as_str())
+        .insert(super::schema::DefaultsKey::VAlign.as_str(), 1_i64);
+    state.doc.commit();
     // A block delete hides its two rows under one register (`TRAME-302`).
     state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(7),
@@ -434,8 +445,8 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(7),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(6),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(6),
+        corner_col: Pos::<Col>::new(0),
         extra: Vec::new(),
         kind: SelectionKind::Cells,
     });
@@ -460,8 +471,8 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::new(1),
         col: Pos::new(0),
-        anchor_row: Pos::new(1),
-        anchor_col: Pos::new(0),
+        corner_row: Pos::new(1),
+        corner_col: Pos::new(0),
         extra: vec![],
         kind: SelectionKind::Cells,
     });
@@ -610,6 +621,65 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
                 .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
                 .expect("a cell");
+            doc.commit();
+            doc
+        }
+        // Version 7: a workbook with one cell and no clip. The step to 8
+        // rewrites none of it.
+        7 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 7_i64);
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
+                .expect("a cell");
+            doc.commit();
+            doc
+        }
+        // Version 8: a workbook with one cell and no defaults map. The step
+        // to 9 writes the middle alignment its cells drew (`TRAME-328`).
+        8 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 8_i64);
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
+                .expect("a cell");
+            doc.commit();
+            doc
+        }
+        // Version 9: one cell under a style record with no grouping byte,
+        // as a version-9 build writes it. The step to 10 rewrites none of it,
+        // and the reader takes the record as no grouping (`TRAME-334`).
+        9 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let sheet = default_sheet();
+            let key = "0000000000000001_00000000:0000000000000001_00000001";
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 9_i64);
+            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
+                .insert(key, "1234.5")
+                .expect("a cell");
+            let mut record = postcard::to_allocvec(&StyleRecord {
+                style: CellStyle {
+                    format: CellFormat::Currency,
+                    ..CellStyle::default()
+                },
+                ..StyleRecord::default()
+            })
+            .expect("encodes");
+            record.pop();
+            doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &sheet).as_str())
+                .insert(key, record)
+                .expect("a style");
             doc.commit();
             doc
         }

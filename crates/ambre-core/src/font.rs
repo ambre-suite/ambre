@@ -152,6 +152,8 @@ impl Defaulted for FontWeight {
 impl Bounded<FontWeight> {
     /// The regular weight, 400.
     pub const REGULAR: Self = Self::at(400);
+    /// The medium weight, 500.
+    pub const MEDIUM: Self = Self::at(500);
     /// The bold weight, 700.
     pub const BOLD: Self = Self::at(700);
 
@@ -212,6 +214,34 @@ crate::define_flag! {
         Plain,
         /// A line through the middle of the glyphs.
         Struck,
+    }
+}
+
+/// How a line of text wider than its box is laid out: overflow, wrap or
+/// clip.
+///
+/// The serde form is the variant index. [`Overflow`](Self::Overflow) encodes
+/// as a [`WordBreak`] flag set to `false`, and [`Wrap`](Self::Wrap) as one
+/// set to `true`. A record that holds a word break decodes as its wrapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum Wrapping {
+    /// One line, which runs past the box where nothing stops it.
+    #[default]
+    Overflow,
+    /// Lines broken inside the box, within a word where a word is too long.
+    Wrap,
+    /// One line, cut at the edge of the box.
+    Clip,
+}
+
+impl Wrapping {
+    /// Where the layout may break a line: inside a word for a wrap, between
+    /// words alone otherwise.
+    pub const fn word_break(self) -> WordBreak {
+        match self {
+            Self::Wrap => WordBreak::Anywhere,
+            Self::Overflow | Self::Clip => WordBreak::Whole,
+        }
     }
 }
 
@@ -300,6 +330,102 @@ impl FontFamily {
             Self::Other(_) => None,
         }
     }
+    /// The face that stands in for this family with its metrics, or `None`
+    /// for a family no such face ships for (`CANVAS-101`).
+    #[must_use]
+    pub fn metric_face(&self) -> Option<MetricFace> {
+        match self {
+            Self::Other(name) => MetricFace::for_label(name),
+            Self::Sans | Self::Serif | Self::Mono => None,
+        }
+    }
+
+    /// The label the panel shows for the family: its own name, then the face
+    /// that draws it when a metric face stands in (`CANVAS-104`).
+    #[must_use]
+    pub fn shown_label(&self) -> String {
+        match self.metric_face() {
+            Some(face) if !face.face_name().eq_ignore_ascii_case(self.label()) => {
+                format!("{} ({})", self.label(), face.face_name())
+            }
+            _ => self.label().to_owned(),
+        }
+    }
+}
+
+/// A face that ships under a free licence with the advance widths of a
+/// family Ambre cannot ship (`CANVAS-101`).
+///
+/// An imported document names the family its author's machine held. Each
+/// face here has the same advance widths as that family, so a line of the
+/// document breaks where it broke on that machine. The faces are lazy: a
+/// peer fetches one from its own origin when a document names its family.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum MetricFace {
+    /// Gelasio, for Georgia.
+    Gelasio,
+    /// Carlito, for Calibri.
+    Carlito,
+    /// Caladea, for Cambria.
+    Caladea,
+    /// Arimo, for Arial.
+    Arimo,
+    /// Tinos, for Times New Roman.
+    Tinos,
+    /// Cousine, for Courier New.
+    Cousine,
+}
+
+impl MetricFace {
+    /// Every metric face, in a fixed order.
+    pub const ALL: [MetricFace; 6] = [
+        MetricFace::Gelasio,
+        MetricFace::Carlito,
+        MetricFace::Caladea,
+        MetricFace::Arimo,
+        MetricFace::Tinos,
+        MetricFace::Cousine,
+    ];
+
+    /// The family name the face registers under, read from its name table.
+    #[must_use]
+    pub fn face_name(self) -> &'static str {
+        match self {
+            MetricFace::Gelasio => "Gelasio",
+            MetricFace::Carlito => "Carlito",
+            MetricFace::Caladea => "Caladea",
+            MetricFace::Arimo => "Arimo",
+            MetricFace::Tinos => "Tinos",
+            MetricFace::Cousine => "Cousine",
+        }
+    }
+
+    /// The families this face stands in for, as a document spells them.
+    #[must_use]
+    pub fn families(self) -> &'static [&'static str] {
+        match self {
+            MetricFace::Gelasio => &["Georgia"],
+            MetricFace::Carlito => &["Calibri"],
+            MetricFace::Caladea => &["Cambria"],
+            MetricFace::Arimo => &["Arial"],
+            MetricFace::Tinos => &["Times New Roman", "Times"],
+            MetricFace::Cousine => &["Courier New", "Courier"],
+        }
+    }
+
+    /// The face a family label names, ignoring ASCII case: one of the
+    /// families it stands in for, or its own name.
+    #[must_use]
+    pub fn for_label(label: &str) -> Option<Self> {
+        let label = label.trim();
+        Self::ALL.into_iter().find(|face| {
+            face.face_name().eq_ignore_ascii_case(label)
+                || face
+                    .families()
+                    .iter()
+                    .any(|family| family.eq_ignore_ascii_case(label))
+        })
+    }
 }
 
 impl From<String> for FontFamily {
@@ -319,7 +445,53 @@ impl From<FontFamily> for String {
 
 #[cfg(test)]
 mod tests {
-    use super::{FontFamily, FontSize, FontWeight, Weight};
+    use super::{FontFamily, FontSize, FontWeight, MetricFace, Weight, WordBreak, Wrapping};
+
+    #[test]
+    fn each_named_family_maps_to_its_metric_face() {
+        let map = [
+            ("Georgia", MetricFace::Gelasio),
+            ("Calibri", MetricFace::Carlito),
+            ("Cambria", MetricFace::Caladea),
+            ("Arial", MetricFace::Arimo),
+            ("Times New Roman", MetricFace::Tinos),
+            ("Times", MetricFace::Tinos),
+            ("Courier New", MetricFace::Cousine),
+            ("Courier", MetricFace::Cousine),
+        ];
+        for (label, face) in map {
+            assert_eq!(
+                FontFamily::from_label(label).metric_face(),
+                Some(face),
+                "{label}"
+            );
+            // A spelling that differs in ASCII case names the same family.
+            let upper = FontFamily::from_label(&label.to_ascii_uppercase());
+            assert_eq!(upper.metric_face(), Some(face), "{label}");
+            // The face name reads as its own face, so the map is idempotent.
+            let own = FontFamily::from_label(face.face_name());
+            assert_eq!(own.metric_face(), Some(face), "{label}");
+        }
+        for label in ["Comic Sans MS", "Helvetica Neue", "Georgian", ""] {
+            assert_eq!(
+                FontFamily::from_label(label).metric_face(),
+                None,
+                "{label:?}"
+            );
+        }
+        for family in [FontFamily::Sans, FontFamily::Serif, FontFamily::Mono] {
+            assert_eq!(family.metric_face(), None);
+        }
+    }
+
+    #[test]
+    fn the_shown_label_names_the_family_and_its_face() {
+        let shown = |label: &str| FontFamily::from_label(label).shown_label();
+        assert_eq!(shown("Georgia"), "Georgia (Gelasio)");
+        assert_eq!(shown("Times New Roman"), "Times New Roman (Tinos)");
+        assert_eq!(shown("Gelasio"), "Gelasio");
+        assert_eq!(shown("Comic Sans MS"), "Comic Sans MS");
+    }
     use crate::{Bounded, Doc, Px};
 
     /// A weight lies on the CSS scale, and bold starts at 700.
@@ -429,5 +601,29 @@ mod tests {
             let bytes = postcard::to_allocvec(&family).unwrap();
             assert_eq!(postcard::from_bytes::<FontFamily>(&bytes).unwrap(), family);
         }
+    }
+
+    /// A wrapping encodes overflow and wrap as the bytes of a word break,
+    /// and a word break decodes as the matching wrapping.
+    #[test]
+    fn a_word_break_record_reads_as_its_wrapping() {
+        for (flag, wrapping) in [
+            (WordBreak::Whole, Wrapping::Overflow),
+            (WordBreak::Anywhere, Wrapping::Wrap),
+        ] {
+            let bytes = postcard::to_allocvec(&flag).expect("encodes");
+            assert_eq!(postcard::to_allocvec(&wrapping).expect("encodes"), bytes);
+            assert_eq!(
+                postcard::from_bytes::<Wrapping>(&bytes).expect("decodes"),
+                wrapping
+            );
+            assert_eq!(wrapping.word_break(), flag);
+        }
+        let clip = postcard::to_allocvec(&Wrapping::Clip).expect("encodes");
+        assert_eq!(
+            postcard::from_bytes::<Wrapping>(&clip).expect("decodes"),
+            Wrapping::Clip
+        );
+        assert_eq!(Wrapping::Clip.word_break(), WordBreak::Whole);
     }
 }

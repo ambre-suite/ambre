@@ -151,9 +151,17 @@ pub struct Runtime<D> {
     /// The live call of each channel this thread holds no state of (`MURMURE-691`). A sealed
     /// cue or the ask of the live calls names it. Removed at its end, and on logout.
     unheld_calls: HashMap<Id<Channel>, Id<Call>>,
-    /// The declines of a ring whose channel was not open, each held until the
-    /// channel opens (the Murmure calls spec, the ring).
-    declines: HashMap<Id<Channel>, Vec<crate::message::MurmureCommand>>,
+    /// The commands of a channel not yet open, each held until the channel opens. A decline
+    /// of a ring opens its channel (the Murmure calls spec, the ring). Any other command waits
+    /// on an open already asked (`MURMURE-838`).
+    held_for_open: HashMap<Id<Channel>, Vec<crate::message::MurmureCommand>>,
+    /// Channels whose open went out before any catalogue listed them, so
+    /// their log walked under the rule of a document (`SYNC-230`).
+    opened_unlisted: HashSet<Id<Channel>>,
+    /// Channels whose unlisted open the relay's log refused. Each waits
+    /// for a catalogue that lists it, then opens again under its rule. It
+    /// fails once no space is left to list it (`SYNC-230`).
+    awaiting_listing: HashSet<Id<Channel>>,
     /// The asks of a join for the `meta` of a channel still opening, each answered once the
     /// open ends (`CALL-149`).
     meta_asks: Vec<(Id<Call>, Id<Channel>)>,
@@ -247,7 +255,9 @@ impl<D> Runtime<D> {
             channel_watchers: HashMap::new(),
             call_asks: HashMap::new(),
             unheld_calls: HashMap::new(),
-            declines: HashMap::new(),
+            held_for_open: HashMap::new(),
+            opened_unlisted: HashSet::new(),
+            awaiting_listing: HashSet::new(),
             meta_asks: Vec::new(),
             channel_members: HashMap::new(),
             spaces: HashMap::new(),
@@ -321,7 +331,9 @@ impl<D> Runtime<D> {
         self.erase_owed.clear();
         self.call_asks.clear();
         self.unheld_calls.clear();
-        self.declines.clear();
+        self.held_for_open.clear();
+        self.opened_unlisted.clear();
+        self.awaiting_listing.clear();
         self.handing_off.clear();
         self.direct.clear();
         self.unsent.clear();

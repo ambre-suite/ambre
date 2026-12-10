@@ -36,14 +36,15 @@ pub mod hit;
 pub use hit::HitTest;
 
 pub mod peer;
-pub use peer::{peer_color, peer_rgb};
+pub use peer::{IDENTITY_COLOURS, peer_color, peer_rgb};
 
 pub mod face;
 pub use face::{FaceRegistry, FontFace, faces_of};
 
 pub mod text;
 pub use text::{
-    BundledFamily, LazyFont, LazyScripts, register_face, resolve_family, sealed_font_context,
+    BundledFamily, LazyFont, LazyScripts, MetricStyle, register_face, resolve_family,
+    sealed_font_context,
 };
 
 pub mod shaping;

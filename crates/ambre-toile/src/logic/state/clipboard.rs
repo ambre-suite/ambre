@@ -19,7 +19,7 @@ use ambre_core::id::{Connector, Element, Id};
 use crate::logic::model::NodeId;
 
 use super::ToileState;
-use super::codec::{capture_scalars, map_str, write_clip_fields};
+use super::codec::{capture_scalars, kind_of, map_str, write_clip_fields};
 use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root};
 
 impl ToileState {
@@ -192,6 +192,11 @@ impl ToileState {
             // read, like a dangling slot.
             let fields = clip.fields.iter().map(|(key, value)| (*key, value));
             write_clip_fields(&em, fields, offset);
+            // A copy is a birth: a kind that carries a body is born with one,
+            // even when the copied map held none (`TOILE-313`).
+            if kind_of(&em).carries_body() && em.get(ElementKey::Body).is_none() {
+                let _ = em.insert_container(ElementKey::Body, LoroText::new());
+            }
             // A frame is born with its two containers, here as at every other
             // birth. The membership list makes the copy a frame an element can
             // be added to (`TOILE-138`). The notes text is the container every

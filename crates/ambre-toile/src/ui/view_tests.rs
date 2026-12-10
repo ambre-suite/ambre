@@ -64,6 +64,11 @@ impl Rig {
                 theme_ctl: ThemeControl::default(),
             },
         );
+        // The tests place their points about the world origin, at the centre
+        // of the canvas and at 1x. So the rig sets that camera in place of
+        // the opening one (`TOILE-UI-431`).
+        let mut view = view;
+        view.cam = ViewportTransform::new(view.cam.size);
         Self {
             view,
             to_logic,
@@ -1490,11 +1495,29 @@ fn editing(rig: &Rig) -> Option<Id<Element>> {
         .and_then(|ed| ed.target().element().cloned())
 }
 
-/// A rectangle shape: an element that carries no body.
+/// A picture: an element that carries no body.
+fn picture(id: &str, bounds: Rect) -> DisplayElement {
+    DisplayElement {
+        kind: ElementKind::Image,
+        geom: crate::message::DisplayGeom::Image(None),
+        ..sticky(id, bounds)
+    }
+}
+
+/// A rectangle that holds `label`, its body (`TOILE-309`).
+fn labelled(id: &str, bounds: Rect, label: &str) -> DisplayElement {
+    DisplayElement {
+        kind: ElementKind::Shape(crate::message::ShapeKind::Rect),
+        geom: crate::message::DisplayGeom::Rect(label.to_owned()),
+        ..sticky(id, bounds)
+    }
+}
+
+/// A rectangle shape that holds no label.
 fn shape(id: &str, bounds: Rect) -> DisplayElement {
     DisplayElement {
         kind: ElementKind::Shape(crate::message::ShapeKind::Rect),
-        geom: crate::message::DisplayGeom::Rect,
+        geom: crate::message::DisplayGeom::Rect(String::new()),
         ..sticky(id, bounds)
     }
 }
@@ -1576,7 +1599,7 @@ fn an_open_editor_is_the_whole_selection() {
 #[test]
 fn an_element_without_a_body_opens_no_editor() {
     let mut rig = Rig::new();
-    rig.show(vec![DisplayNode::Element(shape("s", A))]);
+    rig.show(vec![DisplayNode::Element(picture("s", A))]);
     rig.click(50.0, 50.0);
     assert_eq!(rig.view.selection, [eid("s")]);
     rig.click(50.0, 50.0);
@@ -1628,7 +1651,7 @@ fn a_key_over_anything_but_one_note_opens_no_editor() {
     rig.show(vec![
         DisplayNode::Element(sticky("a", A)),
         DisplayNode::Element(sticky("b", B)),
-        DisplayNode::Element(shape("s", Rect::new(0.0, 200.0, 100.0, 260.0))),
+        DisplayNode::Element(picture("s", Rect::new(0.0, 200.0, 100.0, 260.0))),
     ]);
     rig.key(Key::Char(KeyChar::X), ModifierKeys::NONE);
     assert!(rig.view.editor.is_none(), "nothing selected");
@@ -1639,7 +1662,44 @@ fn a_key_over_anything_but_one_note_opens_no_editor() {
     rig.click(50.0, 230.0);
     assert_eq!(rig.view.selection, [eid("s")]);
     rig.key(Key::Char(KeyChar::X), ModifierKeys::NONE);
-    assert!(rig.view.editor.is_none(), "a shape");
+    assert!(rig.view.editor.is_none(), "a picture");
+}
+
+/// `TOILE-UI-184`, `TOILE-UI-061`: a rectangle carries a label. A
+/// double-click, `Enter` and a typed key each open its editor, and a close
+/// writes the label once.
+#[test]
+fn a_shape_opens_its_label_like_a_note() {
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(labelled("r", A, "Discovery"))]);
+    rig.sent();
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    assert_eq!(editing(&rig), Some(eid("r")), "a double-click");
+    assert_eq!(
+        rig.view
+            .editor
+            .as_ref()
+            .map(|ed| ed.opened_text().to_owned()),
+        Some("Discovery".to_owned()),
+        "the label is kept"
+    );
+    rig.type_text("!");
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(matches!(
+        writes(rig.sent()).as_slice(),
+        [ToileCommand::SetText { id, base, text }]
+            if id == &eid("r") && base == "Discovery" && text == "Discovery!"
+    ));
+    assert_eq!(rig.view.selection, [eid("r")]);
+    assert!(rig.key(Key::Enter, ModifierKeys::NONE), "Enter opens it");
+    assert_eq!(editing(&rig), Some(eid("r")));
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    rig.sent();
+    assert!(!rig.key(Key::Char(KeyChar::X), ModifierKeys::NONE));
+    assert_eq!(editing(&rig), Some(eid("r")), "a typed key");
 }
 
 /// `TOILE-UI-206`, `TOILE-UI-064`, `TOILE-UI-208`: an edit of many keystrokes
@@ -1707,6 +1767,133 @@ fn the_body_under_edit_replaces_the_committed_one_in_place() {
     rig.double_click(50.0, 50.0);
     let edited = glyph_runs(&rig.paint());
     assert_eq!(edited, committed, "one body, at the same origin");
+}
+
+/// `TOILE-310`, `TOILE-UI-443`: a label sits centred in its shape, both
+/// ways, and the editor paints it where the board did, within half a pixel.
+#[test]
+fn a_label_under_edit_stays_centred_in_its_shape() {
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(labelled("r", A, "Discovery"))]);
+    let committed = glyph_runs(&rig.paint());
+    let [run] = committed.as_slice() else {
+        panic!("one line of label, read {committed:?}");
+    };
+    // The run starts well right of the left edge, and its baseline sits
+    // halfway down: the label is centred, not set at the top-left corner.
+    let (x, y) = (run[4] as f64 / 1000.0, run[5] as f64 / 1000.0);
+    let ((x0, y0), (_, y1)) = (rig.screen(A.x0, A.y0), rig.screen(A.x1, A.y1));
+    assert!(
+        x > x0 + 40.0,
+        "centred across, read x {x} in a box from {x0}"
+    );
+    assert!(
+        y > y0 + 50.0 && y < y1 - 20.0,
+        "centred down, read y {y} in a box from {y0} to {y1}"
+    );
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    assert_eq!(editing(&rig), Some(eid("r")));
+    let edited = glyph_runs(&rig.paint());
+    assert_eq!(
+        edited.len(),
+        committed.len(),
+        "one label on screen, not two"
+    );
+    for (e, c) in edited.iter().zip(&committed) {
+        assert!(
+            e.iter().zip(c).all(|(a, b)| (a - b).abs() <= 500),
+            "the label moved under edit: {e:?} against {c:?}"
+        );
+    }
+}
+
+/// `TOILE-311`, `TOILE-312`: a label draws in the mockup's ink for its fill.
+/// An automatic size draws at 14 pixels, and the editor keeps both. A fill
+/// off the panel takes a dark shade of its hue, and a dark fill the light
+/// ink.
+#[test]
+fn a_label_draws_in_the_ink_and_size_of_the_mockup() {
+    use crate::ui::walk::{TextHost, resolved_text_ink, sticky_or_style_font_size};
+    let apricot = Rgba::from_bits(0xFBE7_D2FF);
+    let mut rect = labelled("r", A, "Discovery");
+    rect.style = ElementStyle {
+        fill: Some(apricot),
+        ..ElementStyle::for_kind(ElementKind::Shape(ShapeKind::Rect))
+    };
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(rect.clone())]);
+    let inks: Vec<[u8; 4]> = rig
+        .paint()
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            ambre_draw::testing::DrawOp::Glyphs { color, .. } => {
+                color.map(|c| c.to_rgba8().to_u8_array())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(inks, vec![[0x5B, 0x34, 0x12, 0xFF]], "the mockup's ink");
+    let size = sticky_or_style_font_size(TextHost::Shape, &rect.style, A);
+    assert_eq!(size, Px::<ambre_core::Doc>::new(14.0), "the mockup's size");
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    let pinned = rig
+        .view
+        .editor
+        .as_ref()
+        .map(|ed| ed.style().clone())
+        .expect("an editor");
+    assert_eq!(pinned.base_size, size, "the size under edit");
+    assert_eq!(
+        pinned.color.to_rgba8().to_u8_array(),
+        [0x5B, 0x34, 0x12, 0xFF]
+    );
+    // A fill off the panel: a dark shade of its hue, which reads.
+    let coral = Rgba::from_bits(0xF4A0_90FF);
+    let shade = resolved_text_ink(TextHost::Shape, None, Some(coral)).expect("an ink");
+    let [r, g, b, _] = shade.channels();
+    assert!(r > g && r > b && r < 0x80, "a dark red shade, read {shade}");
+    assert!(crate::ui::walk::contrast(shade, coral) >= 4.5);
+    // A dark fill: the light ink a note takes.
+    assert_eq!(
+        resolved_text_ink(TextHost::Shape, None, Some(Rgba::from_bits(0x2020_20FF))),
+        Some(crate::ui::walk::STICKY_INK_ON_DARK)
+    );
+}
+
+/// `TOILE-315`: a label draws at the medium weight of the mockup, and keeps
+/// it under edit. A note keeps the regular weight, and a bold label the bold
+/// one.
+#[test]
+fn a_label_draws_at_the_medium_weight_of_the_mockup() {
+    use crate::ui::walk::TextHost;
+    use ambre_canvas::FaceWeight;
+    use ambre_core::{Bounded, FontWeight};
+    let regular = Bounded::<FontWeight>::REGULAR;
+    let bold = Bounded::<FontWeight>::BOLD;
+    assert_eq!(TextHost::Shape.face_weight(regular), FaceWeight::Medium);
+    assert_eq!(TextHost::Shape.face_weight(bold), FaceWeight::Bold);
+    assert_eq!(TextHost::Sticky.face_weight(regular), FaceWeight::Regular);
+    assert_eq!(TextHost::Text.face_weight(regular), FaceWeight::Regular);
+    assert_eq!(TextHost::Shape.editor_weight(bold), bold);
+    let rect = labelled("r", A, "Discovery");
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(rect)]);
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    let pinned = rig
+        .view
+        .editor
+        .as_ref()
+        .map(|ed| ed.style().weight)
+        .expect("an editor");
+    assert_eq!(
+        pinned,
+        Bounded::<FontWeight>::MEDIUM,
+        "the weight under edit"
+    );
 }
 
 /// `TOILE-UI-192`: the caret shows for one half of the cycle and hides for
@@ -1987,10 +2174,12 @@ fn a_finger_pans_only_the_empty_board() {
 
     let (x0, y0) = rig.screen(A.x0, A.y0);
     let (x1, y1) = rig.screen(A.x1, A.y1);
-    let knob = crate::ui::tool::rotate_handle_point(Rect::new(x0, y0, x1, y1));
-    let _ = rig
-        .view
-        .touch_down(pointer(knob.x, knob.y), Instant::<PageLoad>::new(200.0));
+    // A corner square, a handle a note offers.
+    let corner = Rect::new(x0, y0, x1, y1);
+    let _ = rig.view.touch_down(
+        pointer(corner.x1, corner.y1),
+        Instant::<PageLoad>::new(200.0),
+    );
     assert_eq!(
         rig.view.finger,
         Some(FingerRole::ActsAsMouse),
@@ -2081,9 +2270,21 @@ fn stats_requests(sent: &[ToileCommand]) -> Vec<Vec<Id<Element>>> {
         .collect()
 }
 
+fn board_count_requests(sent: &[ToileCommand]) -> usize {
+    sent.iter()
+        .filter(|c| {
+            matches!(c, ToileCommand::RequestSelectionStats {
+                ids,
+                kind: StatsRequestKind::BoardCount,
+            } if ids.is_empty())
+        })
+        .count()
+}
+
 /// `TOILE-UI-055`, `TOILE-UI-109`, `TOILE-UI-110`: a new selection asks for
-/// its aggregates once. A frame with the same selection asks for nothing,
-/// and an emptied selection clears the band and asks for nothing.
+/// its aggregates once. A frame with the same selection asks for nothing.
+/// An emptied selection clears the band. It asks once for the count of the
+/// board, its ids empty.
 #[test]
 fn the_band_asks_once_per_selection_change() {
     let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
@@ -2097,13 +2298,48 @@ fn the_band_asks_once_per_selection_change() {
     assert_eq!(stats_requests(&rig.sent()), vec![vec![eid("a"), eid("b")]]);
     rig.click(900.0, 600.0);
     rig.frame();
+    let sent = rig.sent();
     assert!(
-        stats_requests(&rig.sent()).is_empty(),
-        "an empty one asks nothing"
+        stats_requests(&sent).is_empty(),
+        "an empty one asks for no aggregate of a selection"
+    );
+    assert_eq!(
+        board_count_requests(&sent),
+        1,
+        "it asks for the board count"
     );
     assert!(
         rig.view.selection_data.is_empty(),
         "and the band data is cleared"
+    );
+    rig.frame();
+    assert!(
+        rig.sent().is_empty(),
+        "the same empty selection asks nothing"
+    );
+}
+
+/// `TOILE-UI-435`: a board change while nothing is selected asks for the
+/// count of the board once, whatever number of changes landed. A board change
+/// under a selection asks for no count of the board.
+#[test]
+fn a_board_change_with_nothing_selected_asks_for_the_board_count_once() {
+    let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
+    rig.answer(ToileEvent::BoardChanged);
+    rig.answer(ToileEvent::BoardChanged);
+    rig.frame();
+    assert_eq!(board_count_requests(&rig.sent()), 1);
+    rig.frame();
+    assert_eq!(board_count_requests(&rig.sent()), 0, "one change, one ask");
+    rig.click(50.0, 50.0);
+    rig.frame();
+    rig.sent();
+    rig.answer(ToileEvent::BoardChanged);
+    rig.frame();
+    assert_eq!(
+        board_count_requests(&rig.sent()),
+        0,
+        "a selection shows its own count"
     );
 }
 
@@ -2191,6 +2427,10 @@ fn a_double_click_enters_one_nesting_level() {
     rig.double_click(50.0, 50.0);
     assert_eq!(rig.view.group_scope, Some(eid("inner")));
     assert_eq!(rig.view.selection, [eid("a")]);
+    // `TOILE-UI-444`: the shape's label opens once the scope holds it.
+    assert!(rig.view.editor.is_none(), "no label opened on the way in");
+    rig.double_click(50.0, 50.0);
+    assert_eq!(editing(&rig), Some(eid("a")));
 }
 
 /// `TOILE-UI-240`: a double-click on an element in no group leaves the scope
@@ -2396,16 +2636,18 @@ fn menu_opened_at() -> Option<(f64, f64)> {
         .map(|at| (f64::from(at.x.get()), f64::from(at.y.get())))
 }
 
-/// `TOILE-UI-422`, `TOILE-UI-423`: the context-menu key and `Shift+F10`
-/// open the menu at the lower-left corner of the selection's box. The
+/// `TOILE-UI-422`, `TOILE-UI-423`, `CHROME-357`: the context-menu key and
+/// `Shift+F10` open the menu beside the selection's box. It lies past the
+/// right edge by the gap of the mockup, at the top. The
 /// selection, the queue and the camera stay as they were. A plain `F10`
 /// and a key under `Ctrl` stay the browser's.
 #[test]
-fn the_menu_keys_open_the_menu_under_the_selection() {
+fn the_menu_keys_open_the_menu_beside_the_selection() {
     let mut rig = Rig::with_stickies(&[("a", A), ("b", B)]);
     rig.view.selection = vec![eid("a"), eid("b")];
     let cam = rig.view.cam;
-    let corner = rig.screen(A.x0, B.y1);
+    let (right, top) = rig.screen(A.x1.max(B.x1), A.y0.min(B.y0));
+    let corner = (right + 10.0, top);
     menu_opened_at();
 
     assert!(rig.key(Key::ContextMenu, ModifierKeys::NONE));
@@ -3279,10 +3521,10 @@ fn a_zoom_chord_steps_the_camera_and_sends_only_a_cull() {
     let _ = rig.to_logic.try_iter().count();
     let center = rig.view.cam.center;
     assert!(rig.key(Key::Char(KeyChar::new('=')), ctrl));
-    assert_eq!(rig.view.cam.zoom.get(), 1.25);
+    assert_eq!(rig.view.cam.zoom.get(), 1.1);
     assert!(rig.key(Key::Char(KeyChar::new('-')), ctrl));
     assert!(rig.key(Key::Char(KeyChar::new('-')), ctrl));
-    assert_eq!(rig.view.cam.zoom.get(), 0.75);
+    assert_eq!(rig.view.cam.zoom.get(), 0.9);
     assert!(rig.key(Key::Char(KeyChar::new('0')), ctrl));
     assert_eq!(rig.view.cam.zoom.get(), 1.0);
     assert!(
@@ -3377,9 +3619,34 @@ impl Wired {
     }
 }
 
+/// `CHROME-213`: a restyle of the context panel writes to a real Logic
+/// state. Sent from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
+    use crate::ui::floatbar::StyleEdit;
+    let mut wired = Wired::selecting(3);
+    let zoom = wired.rig.view.cam.zoom;
+    let selection = wired.rig.view.selection.clone();
+    let mut style = crate::ui::style::style_scope_for(
+        &wired.rig.view.selection,
+        &wired.rig.view.selection_data,
+    )
+    .map(|model| model.base)
+    .unwrap_or_default();
+    StyleEdit::Fill(Some(Rgba::from_bits(0x1122_33ff))).apply_to(&mut style);
+    wired.rig.view.apply_restyle(style);
+    assert!(wired.pump(), "the restyle wrote nothing");
+    assert_eq!(wired.rig.view.cam.zoom, zoom, "the restyle moved the zoom");
+    assert_eq!(
+        wired.rig.view.selection, selection,
+        "the restyle moved the selection"
+    );
+}
+
 /// `TOILE-UI-426`, `TOILE-UI-428`: on a snapping board an arrow moves the
-/// selection to the next grid line. Shift keeps the fine step of one unit.
-/// A user who hides the grid nudges free.
+/// selection to the next grid line. `Shift` moves it ten lines, and `Ctrl`
+/// the fine step of one unit. A user who hides the grid nudges free: one unit, or ten
+/// with `Shift`.
 #[test]
 fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     use crate::message::{BoardEdit, GridSnap};
@@ -3402,9 +3669,17 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     let snapped = corner(&mut wired).expect("the selection is on the board");
     assert!(on_line(snapped.x) && snapped.x > start.x && snapped.x - start.x <= step);
     assert_eq!(snapped.y, start.y);
-    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::SHIFT));
+    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::PRIMARY));
     let fine = corner(&mut wired).expect("the selection is on the board");
     assert_eq!(fine.x, snapped.x + 1.0);
+    assert_eq!(fine.y, snapped.y);
+    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::SHIFT));
+    let large = corner(&mut wired).expect("the selection is on the board");
+    assert!(
+        (large.x - (snapped.x + 10.0 * step)).abs() < 1e-9,
+        "{large:?}"
+    );
+    assert!(on_line(large.x));
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::GRID);
     assert!(!wired.pump(), "the grid of a user writes nothing");
     assert_eq!(
@@ -3414,7 +3689,35 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     );
     assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::NONE));
     let free = corner(&mut wired).expect("the selection is on the board");
-    assert_eq!(free.x, fine.x + 1.0);
+    assert_eq!(free.x, large.x + 1.0);
+    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::SHIFT));
+    let free_large = corner(&mut wired).expect("the selection is on the board");
+    assert_eq!(free_large.x, free.x + 10.0);
+}
+
+/// `TOILE-UI-434`, `CHROME-277`: the Snap toggle of the status bar turns
+/// the snap off for this user and writes nothing; the board still snaps.
+/// A second press turns it back on.
+#[test]
+fn the_snap_toggle_holds_back_the_snap_for_this_user_alone() {
+    use crate::message::{BoardEdit, GridSnap};
+    use crate::ui::grid::UserSnap;
+    let mut wired = Wired::selecting(1);
+    let out = wired
+        .state
+        .handle_command(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)));
+    assert!(out.update.is_some(), "the snap is a write of the board");
+    wired.rig.view.queue_viewport();
+    wired.pump();
+    let step = wired.rig.view.snap_step().expect("the board snaps");
+    wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
+    assert!(!wired.pump(), "the snap of a user writes nothing");
+    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::Off);
+    assert_eq!(wired.rig.view.display.snap, GridSnap::Snapped);
+    assert_eq!(wired.rig.view.snap_step(), None, "this user lands free");
+    wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
+    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::On);
+    assert_eq!(wired.rig.view.snap_step(), Some(step));
 }
 
 /// The document with each empty map and empty list left out. A command may
@@ -3493,6 +3796,7 @@ fn each_command_keeps_the_rules_of_its_home() {
         crate::ui::menu_bar::IMPORT_FILE,
         crate::ui::menu_bar::EMBED_WEB,
         crate::ui::menu_bar::EMBED_DOC,
+        crate::ui::menu_bar::INSERT_PICTURE,
         crate::ui::menu_bar::LINK_SET,
         crate::ui::menu_bar::SAVE_SEALED_FILE,
     ] {
@@ -3600,4 +3904,33 @@ fn a_set_link_keeps_the_zoom_and_is_one_undo_item() {
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::UNDO);
     wired.pump();
     assert_eq!(settled(wired.state.deep_value()), before);
+}
+
+/// `CHROME-345`: the chords of the arrange rows run their rows on the
+/// selection. Enter opens the text of a lone note and keeps its body.
+#[test]
+fn the_chords_of_the_panel_run_their_rows() {
+    use crate::message::{LockState, NodeId, ZTarget};
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.sent();
+    assert!(rig.key(Key::Char(KeyChar::new(']')), ModifierKeys::PRIMARY));
+    assert!(rig.key(Key::Char(KeyChar::new('[')), ModifierKeys::PRIMARY));
+    assert!(rig.key(Key::Char(KeyChar::L), ModifierKeys::PRIMARY_SHIFT));
+    let a = || vec![NodeId::Element(eid("a"))];
+    assert!(
+        matches!(
+            rig.sent().as_slice(),
+            [
+                ToileCommand::ReorderAll { nodes: front, to: ZTarget::Front },
+                ToileCommand::ReorderAll { nodes: back, to: ZTarget::Back },
+                ToileCommand::LockElements { ids, lock: LockState::Locked },
+            ] if *front == a() && *back == a() && ids == &[eid("a")]
+        ),
+        "front, back, then the lock"
+    );
+    assert!(rig.view.editor.is_none());
+    assert!(rig.key(Key::Enter, ModifierKeys::NONE));
+    assert!(rig.view.editor.is_some(), "Enter opens the text");
+    assert!(rig.sent().is_empty(), "and writes nothing");
 }

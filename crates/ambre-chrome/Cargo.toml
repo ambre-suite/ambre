@@ -22,6 +22,8 @@ leptos         = { workspace = true }
 # `trame-context-menu`). Same crates the app chrome already uses.
 leptos_icons   = { workspace = true }
 icondata       = { workspace = true }
+# The `IconData` of the local glyphs `stroke_glyph!` writes.
+icondata_core  = { workspace = true }
 # DOM keyboard event -> KeyBinding translation, native <dialog> control.
 web-sys        = { workspace = true }
 wasm-bindgen   = { workspace = true }

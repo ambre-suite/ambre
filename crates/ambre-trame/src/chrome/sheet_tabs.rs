@@ -14,6 +14,7 @@
 // ============================================================================
 
 use crate::message::{SheetName, SheetTab, TabStrip};
+use ambre_chrome::Show;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
 use leptos::prelude::*;
@@ -271,7 +272,7 @@ pub fn SheetTabs(
             aria-label=ambre_commands::tr!("Add sheet", "Ajouter une feuille")
             on:click=move |_| on_create.run(())
         >
-            "+"
+            <leptos_icons::Icon icon=icondata::LuPlus />
         </button>
         {context_menu}
     }

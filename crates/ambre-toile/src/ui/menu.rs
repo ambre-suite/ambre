@@ -107,6 +107,9 @@ pub const DISTRIBUTE_V: StaticKey<Commands> =
 pub const ADD_TO_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.frame.add");
 /// Remove the selection from its containing frame.
 pub const REMOVE_FROM_FRAME: StaticKey<Commands> = StaticKey::<Commands>::new("toile.frame.remove");
+/// Open the text of the lone selected note or text (`CHROME-338`). A view
+/// intent: the inline editor is the view's.
+pub const EDIT_TEXT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.edit.text");
 /// Select every element on the board (local, never synced).
 pub const SELECT_ALL: StaticKey<Commands> = StaticKey::<Commands>::new("toile.selection.all");
 /// Take the one selected frame out as a PNG image, clipped to its rect
@@ -165,6 +168,7 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
     REMOVE_FROM_FRAME,
     EXPORT_FRAME_PNG,
     SELECT_ALL,
+    EDIT_TEXT,
     REACT_THUMBSUP,
     REACT_HEART,
     REACT_CHECK,
@@ -179,8 +183,8 @@ pub const COMMANDS: &[StaticKey<Commands>] = &[
 /// Select-All).
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct CtxScope {
-    /// Where the right-click landed. On empty canvas only Paste + Select-All
-    /// apply.
+    /// Where the right-click landed. On empty canvas only the clipboard
+    /// applies.
     pub site: ClickSite,
     /// Number of selected elements. Two or more -> Group applies.
     pub count: Count<Elements>,
@@ -363,13 +367,16 @@ fn containing_frame(
 /// The context-menu rows for `scope`, as an ordered id list. A `None` is a
 /// separator. Pure and host-tested; the wasm entry builder maps each id to an
 /// iconed `MenuEntry`. A locked selection omits the entries that would move or
-/// remove it (`TOILE-UI-126`): cut, delete, duplicate and the four z-order moves.
+/// remove it (`TOILE-UI-126`): cut, delete, duplicate and the two z-order moves.
+/// Past the clipboard, the rows are those of the mockup (`CHROME-216`).
 pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     let mut ids: Vec<Option<StaticKey<Commands>>> = Vec::new();
 
     if scope.site == ClickSite::Canvas {
-        // Empty canvas: Paste + Select-All only.
-        ids.extend([Some(PASTE), Some(SELECT_ALL)]);
+        // Empty canvas: the clipboard alone, as the mockup draws it with
+        // nothing selected. The entry builder shows cut and copy disabled
+        // (`CHROME-216`).
+        ids.extend([Some(CUT), Some(COPY), Some(PASTE)]);
         return ids;
     }
     let multi = scope.multi();
@@ -377,61 +384,38 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     let framed = scope.framed == FrameHeld::Framed;
     let (any_locked, any_unlocked) = (scope.locks.any_locked(), scope.locks.any_unlocked());
 
-    // Clipboard: a locked selection keeps copy and paste, and drops the three
-    // that move or remove (`TOILE-UI-126`).
+    // Clipboard: a locked selection keeps copy and paste, and drops the cut
+    // that removes it (`TOILE-UI-126`).
     if any_locked {
         ids.extend([Some(COPY), Some(PASTE)]);
     } else {
-        ids.extend([
-            Some(CUT),
-            Some(COPY),
-            Some(PASTE),
-            Some(DUPLICATE),
-            Some(DELETE),
-        ]);
+        ids.extend([Some(CUT), Some(COPY), Some(PASTE)]);
+        // Duplicate and delete, the first group of the mockup.
+        ids.push(None);
+        ids.extend([Some(DUPLICATE), Some(DELETE)]);
     }
 
-    // Reactions.
+    // The arrangement, in the order of the mockup: the order, the grouping
+    // and the lock. A locked selection omits the order (`TOILE-UI-126`), and
+    // the grouping and the lock show the side that applies.
     ids.push(None);
-    ids.extend([
-        Some(REACT_THUMBSUP),
-        Some(REACT_HEART),
-        Some(REACT_CHECK),
-        Some(REACT_PARTY),
-        Some(REACT_CLEAR),
-    ]);
-
-    // Grouping (only the applicable side).
-    if multi || group {
-        ids.push(None);
-        if multi {
-            ids.push(Some(GROUP));
-        }
-        if group {
-            ids.push(Some(UNGROUP));
-        }
-    }
-
-    // Z-order: a locked selection omits all four (`TOILE-UI-126`).
     if !any_locked {
-        ids.push(None);
-        ids.extend([
-            Some(BRING_FRONT),
-            Some(FORWARD),
-            Some(BACKWARD),
-            Some(SEND_BACK),
-        ]);
+        ids.extend([Some(BRING_FRONT), Some(SEND_BACK)]);
     }
-
-    // Lock / unlock (only the applicable side).
-    if any_unlocked || any_locked {
-        ids.push(None);
-        if any_unlocked {
-            ids.push(Some(LOCK));
-        }
-        if any_locked {
-            ids.push(Some(UNLOCK));
-        }
+    // Group shows over any selection but a lone group, as the mockup draws
+    // it. The entry builder disables it for one element, which forms no group
+    // (`TOILE-UI-441`).
+    if multi || !group {
+        ids.push(Some(GROUP));
+    }
+    if group {
+        ids.push(Some(UNGROUP));
+    }
+    if any_unlocked {
+        ids.push(Some(LOCK));
+    }
+    if any_locked {
+        ids.push(Some(UNLOCK));
     }
 
     // Align and distribute: below two boxes there is no reference edge, below
@@ -514,6 +498,9 @@ pub fn resolve_menu_command(
             ids: ids(),
             delta: duplicate_delta(),
         }],
+        // One element forms no group: the entry is disabled, and its chord
+        // sends nothing (`TOILE-UI-441`).
+        GROUP if selection.len() < 2 => Vec::new(),
         GROUP => vec![ToileCommand::GroupElements { ids: ids() }],
         // One ungroup over every selected group node, so one undo item
         // (`TOILE-094`). A non-group id is skipped here, not left for Logic to
@@ -591,7 +578,7 @@ pub fn resolve_menu_command(
             )
         }
         // UI-only intents handled in the view.
-        PASTE | SELECT_ALL => Vec::new(),
+        PASTE | SELECT_ALL | EDIT_TEXT => Vec::new(),
         // An id the resolver does not know is refused (`TOILE-UI-152`).
         _ => return None,
     })
@@ -683,7 +670,7 @@ mod tests {
             geom: match kind {
                 ElementKind::Group => DisplayGeom::Group,
                 ElementKind::Frame => DisplayGeom::Frame(String::new()),
-                _ => DisplayGeom::Rect,
+                _ => DisplayGeom::Rect(String::new()),
             },
             link: None,
             group: None,
@@ -783,7 +770,65 @@ mod tests {
             .into_iter()
             .flatten()
             .collect();
-        assert_eq!(empty, [PASTE, SELECT_ALL]);
+        assert_eq!(empty, [CUT, COPY, PASTE], "the clipboard alone");
+    }
+
+    /// `CHROME-216`: over a lone unlocked element, the menu lists the rows of
+    /// the mockup in its groups. The clipboard comes first, then duplicate and
+    /// delete, then the order, the group and the lock. Group joins two
+    /// elements or more, so the entry builder disables it for a lone shape
+    /// (`TOILE-UI-441`). No reaction and no single step shows.
+    #[test]
+    fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
+        let dv = viewport(vec![elem(
+            "a",
+            ElementKind::Sticky,
+            r(0.0, 0.0, 10.0, 10.0),
+            crate::message::LockState::Unlocked,
+        )]);
+        let scope = ctx_scope_for(&[eid("a")], None, &els(&dv), &[], &dv);
+        assert_eq!(
+            context_menu_ids(&scope),
+            [
+                Some(CUT),
+                Some(COPY),
+                Some(PASTE),
+                None,
+                Some(DUPLICATE),
+                Some(DELETE),
+                None,
+                Some(BRING_FRONT),
+                Some(SEND_BACK),
+                Some(GROUP),
+                Some(LOCK),
+            ]
+        );
+        assert!(
+            resolve_menu_command(GROUP, &[eid("a")], None, &els(&dv), &dv)
+                .is_some_and(|commands| commands.is_empty()),
+            "one element forms no group, and the entry sends nothing"
+        );
+        let dv = viewport(vec![
+            elem(
+                "a",
+                ElementKind::Sticky,
+                r(0.0, 0.0, 10.0, 10.0),
+                crate::message::LockState::Unlocked,
+            ),
+            elem(
+                "b",
+                ElementKind::Sticky,
+                r(20.0, 0.0, 30.0, 10.0),
+                crate::message::LockState::Unlocked,
+            ),
+        ]);
+        let scope = ctx_scope_for(&[eid("a"), eid("b")], None, &els(&dv), &[], &dv);
+        let ids: Vec<Option<StaticKey<Commands>>> = context_menu_ids(&scope);
+        assert_eq!(
+            ids.get(7..11),
+            Some(&[Some(BRING_FRONT), Some(SEND_BACK), Some(GROUP), Some(LOCK)][..]),
+            "a pair keeps group between the order and the lock"
+        );
     }
 
     /// `TOILE-UI-150`: where two frames hold the selection, the entries
@@ -1411,17 +1456,7 @@ mod tests {
         let scope = ctx_scope_for(&[eid("a")], None, &els(&dv), &[], &dv);
         let ids: Vec<StaticKey<Commands>> =
             context_menu_ids(&scope).into_iter().flatten().collect();
-        for kept in [
-            CUT,
-            COPY,
-            PASTE,
-            DUPLICATE,
-            DELETE,
-            BRING_FRONT,
-            FORWARD,
-            BACKWARD,
-            SEND_BACK,
-        ] {
+        for kept in [CUT, COPY, PASTE, DUPLICATE, DELETE, BRING_FRONT, SEND_BACK] {
             assert!(ids.contains(&kept), "{kept:?} must stay when unlocked");
         }
     }

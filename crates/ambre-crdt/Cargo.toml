@@ -22,3 +22,6 @@ workspace = true
 # application crates do.
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 proptest = { workspace = true }
+# A counter stands for a commit the history cannot replay. The shipped build
+# drops the container, so the tests alone switch it on.
+loro = { workspace = true, features = ["counter"] }

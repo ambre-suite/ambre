@@ -92,7 +92,9 @@ impl ProseKey {
             Key::Enter => Self::Enter,
             Key::Escape => Self::Escape,
             Key::Char(KeyChar::A) if ctrl => Self::SelectAll,
-            Key::Char(KeyChar::Z) if ctrl => Self::Undo,
+            // `Ctrl+Alt+Shift+Z` is the chord of suggestion mode, never a
+            // history step (`PROSE-UI-332`).
+            Key::Char(KeyChar::Z) if ctrl && !mods.contains(ModifierKeys::ALT) => Self::Undo,
             Key::Char(KeyChar::Y) if ctrl => Self::Redo,
             _ => return None,
         })
@@ -490,9 +492,33 @@ impl ProseUiState {
                         Consumed::Yes
                     }
                     None => {
-                        // A press on the canvas is outside the menu.
-                        self.slash = None;
-                        self.press(*at, SelectionMode::from_mods(*mods), *now, send)
+                        // A press with the modifier on a reference or a
+                        // contents entry follows it, as a link does. A plain
+                        // press places the caret (`PROSE-UI-085`,
+                        // `PROSE-UI-082`).
+                        let internal = mods
+                            .contains(ModifierKeys::PRIMARY)
+                            .then(|| self.internal_target_at(*at))
+                            .flatten();
+                        match internal {
+                            Some(crate::view::annotate::InternalTarget::Reference(
+                                block_id,
+                                pos,
+                            )) => {
+                                // Following writes nothing (`PROSE-UI-086`).
+                                let _ = send(ProseCommand::FollowCrossRef { block_id, pos });
+                                Consumed::Yes
+                            }
+                            Some(crate::view::annotate::InternalTarget::Entry(entry)) => {
+                                self.follow_toc_entry(&entry);
+                                Consumed::Yes
+                            }
+                            None => {
+                                // A press on the canvas is outside the menu.
+                                self.slash = None;
+                                self.press(*at, SelectionMode::from_mods(*mods), *now, send)
+                            }
+                        }
                     }
                 }
             }
@@ -642,7 +668,19 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let text: String = text.chars().filter(|c| !c.is_control()).collect();
-        if self.slash.is_some() && text.chars().any(char::is_whitespace) {
+        // A space stays in a query while an item still holds it, so
+        // `/heading 1` reaches its item. A space right after the slash
+        // closes the menu: the writer typed a slash, not a command
+        // (`PROSE-UI-061`).
+        let keeps = |menu: &crate::view::slash::SlashMenu| {
+            !menu.query.is_empty()
+                && !crate::view::slash::filter(&format!("{}{text}", menu.query)).is_empty()
+        };
+        if self
+            .slash
+            .as_ref()
+            .is_some_and(|menu| text.chars().any(char::is_whitespace) && !keeps(menu))
+        {
             self.slash = None;
         }
         let at = self.cursor.map(|c| (c.block_id, c.offset));
@@ -680,11 +718,19 @@ impl ProseUiState {
     }
 
     /// Where a menu key opens the page menu, on the canvas
-    /// (`PROSE-UI-238`). It is the lower-left corner of the caret the last
-    /// paint drew, held inside the canvas, so the menu reads under the
+    /// (`PROSE-UI-238`). Over a selection, it is beside the selection, as
+    /// the mockup places it (`CHROME-357`). Otherwise it is the lower-left
+    /// corner of the caret the last paint drew, so the menu reads under the
     /// caret. With no caret on the screen, it is the centre of the canvas.
+    /// The point is held inside the canvas.
     pub(crate) fn keyboard_menu_anchor(&self) -> Point<Px<View>> {
         let (width, height) = (self.viewport.width.get(), self.viewport.height.get());
+        if let Some(side) = self.selection_side() {
+            return Point::new(
+                Px::<View>::new(side.x.get().clamp(0.0, width.max(0.0))),
+                Px::<View>::new(side.y.get().clamp(0.0, height.max(0.0))),
+            );
+        }
         self.caret_drawn.map_or(
             Point::new(Px::<View>::new(width / 2.0), Px::<View>::new(height / 2.0)),
             // A canvas pixel is an `f32` on the page.
@@ -1035,6 +1081,14 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         self.picture_selected = picture.map(|(block, _)| block);
+        // A press outside every sheet leaves nothing in focus and writes
+        // nothing. The context panel then shows the page (`PROSE-UI-327`,
+        // `PROSE-UI-328`).
+        if !self.column.on_sheet(&self.viewport, at) {
+            self.cursor = None;
+            self.last_press = None;
+            return Consumed::Yes;
+        }
         let Some(spot) = self.place_at(at) else {
             return Consumed::No;
         };

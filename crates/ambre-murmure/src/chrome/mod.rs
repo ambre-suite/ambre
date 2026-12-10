@@ -32,10 +32,11 @@ use crate::ui::mention_list::{MentionEntry, MentionList};
 use crate::ui::uploads::PickedFile;
 use crate::{
     Activity, DrawnSection, Folding, Folds, HiddenMark, Kept, LiveCalls, MessageRef, MurmurePane,
-    PhoneTab, Region, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceHead,
+    Narrowing, PhoneTab, Region, Sidebar, SidebarEntry, SidebarGroup, SidebarSection, SpaceHead,
 };
 use ambre_bus::MentionState;
 use ambre_bus::{Authored, ChannelPlace, Instant, RestCommand, RestEvent};
+use ambre_chrome::Show;
 use ambre_chrome::{
     CommandHandler, FormatBar, FormatControl, KeyRoute, MenuEntry, PaletteEntry, PaletteKey,
     Pressed, ShellAction, ShellRegion, Toasts,
@@ -48,6 +49,9 @@ pub use crate::ui::notices::{
     CHANNEL_NOT_CHANGED, CHANNEL_NOT_OPENED, DIRECT_MESSAGE_NOT_OPENED, ROOT_LOST, SPACE_NOT_OPENED,
 };
 use ambre_core::Flag as _;
+
+mod spaces;
+pub use spaces::{SpaceList, SpaceReady, SpaceScreen, head_name};
 
 /// Surface a root the seek could not reach as a toast (the Murmure threads
 /// spec). A channel or a space that could not open is told the same way
@@ -88,25 +92,29 @@ pub fn panel_label(pane: MurmurePane) -> &'static str {
 }
 
 /// The header of the current channel, in the command bar of the shell
-/// (`MURMURE-428`). Its back control goes to the pane before, and touches
-/// nothing but the pane (`MURMURE-168`, `MURMURE-169`). A public channel of
-/// a space shows a control that opens the member list of that space beside it.
+/// (`MURMURE-428`). It reads `#` and the name in bold, then the topic the
+/// space lists (`MURMURE-777`, `MURMURE-778`). The controls close it: the
+/// call controls the page passes, then the members and the search
+/// (`MURMURE-782`). Its back control goes to the pane before, and touches
+/// nothing but the pane (`MURMURE-168`, `MURMURE-169`). The stylesheet hides
+/// it for a channel beside the sidebar (`MURMURE-786`).
 #[component]
 pub fn ChannelHeader(
     /// The pane the user is in.
     pane: RwSignal<MurmurePane>,
-    /// The name of the current channel, once its engine has read it.
-    #[prop(into)]
-    name: Signal<Option<Validated<Name>>>,
-    /// Whether the current channel shows the members of its space.
-    #[prop(into)]
-    has_members: Signal<bool>,
+    /// The name, the topic and the search box of the current channel.
+    relay: MurmureRelay,
     /// The controls the header holds beside the name: the call controls of the page.
     #[prop(optional)]
     children: Option<Children>,
 ) -> impl IntoView {
+    let (name, topic) = (relay.channel_name(), relay.channel_topic());
+    let (has_members, hashed) = (relay.has_members(), relay.shows_space_channel());
+    // A space that waits for its first channel names itself in place of the channel
+    // (`MURMURE-824`).
+    let ready = relay.ready_space();
     let members_open = move || matches!(pane.get(), MurmurePane::Members { .. });
-    let toggle_members = move |_| {
+    let toggle_members = move |()| {
         pane.update(|p| {
             *p = match *p {
                 MurmurePane::Members { channel } => MurmurePane::channel(channel),
@@ -117,28 +125,110 @@ pub fn ChannelHeader(
             }
         })
     };
+    // The pane names what the header shows, so the stylesheet hides the back
+    // control of a channel beside the sidebar.
+    let shown = move || match pane.get() {
+        MurmurePane::Channel { .. } => "channel",
+        MurmurePane::ChannelList => "list",
+        MurmurePane::Thread { .. } | MurmurePane::Members { .. } => "panel",
+    };
+    let search_open = Signal::derive(move || relay.search.with(|s| s.open));
+    let search_tip = crate::ui::commands::COMMANDS
+        .iter()
+        .find(|c| c.id == crate::ui::commands::SEARCH)
+        .map(|command| Signal::stored(ambre_chrome::CommandTip::of(command)));
     view! {
-        <div class="murmure-channel-header">
+        <div class="murmure-channel-header" data-pane=shown>
             <Show when=move || pane.get() != MurmurePane::ChannelList>
-                <button
-                    class="icon murmure-back"
-                    aria-label=ambre_commands::tr!("Back", "Retour")
-                    on:click=move |_| pane.update(|p| *p = p.back())
-                >
-                    "\u{2039}"
-                </button>
+                <ambre_chrome::IconButton
+                    icon=icondata::LuChevronLeft
+                    label=Signal::stored(ambre_commands::tr!("Back", "Retour").to_owned())
+                    look=ambre_chrome::IconLook::Ghost
+                    size=ambre_chrome::ControlSize::Large
+                    class="murmure-back"
+                    on_press=Callback::new(move |()| pane.update(|p| *p = p.back()))
+                />
             </Show>
-            <span class="murmure-channel-name">{move || name.get().map(Validated::into_string).unwrap_or_default()}</span>
-            <Show when=move || has_members.get()>
-                <button
-                    class="murmure-members-toggle"
-                    aria-pressed=move || ambre_chrome::Pressed::from_bool(members_open()).aria()
-                    on:click=toggle_members
-                >
-                    {ambre_commands::tr!("Members", "Membres")}
-                </button>
-            </Show>
-            {children.map(|children| children())}
+            <h2 class="murmure-channel-title">
+                <Show when=move || hashed.get() && ready.with(Option::is_none)>
+                    <span class="murmure-channel-hash" aria-hidden="true">"#"</span>
+                </Show>
+                <span class="murmure-channel-name">{move || match ready.get() {
+                    Some(head) => spaces::head_name(&head),
+                    None => name.get().map(Validated::into_string).unwrap_or_default(),
+                }}</span>
+            </h2>
+            {move || {
+                let topic = if ready.with(Option::is_some) {
+                    Some(ambre_commands::tr!("Only you, for now", "Vous seul, pour l'instant").to_owned())
+                } else {
+                    topic.get().map(Validated::into_string)
+                };
+                topic.map(|topic| view! { <span class="murmure-channel-topic">{topic}</span> })
+            }}
+            <div class="murmure-channel-tools" hidden=move || ready.with(Option::is_some)>
+                {children.map(|children| children())}
+                <span class="murmure-channel-sep" aria-hidden="true"></span>
+                <Show when=move || has_members.get()>
+                    <ambre_chrome::IconButton
+                        icon=icondata::LuUsers
+                        label=Signal::stored(ambre_commands::tr!("Members", "Membres").to_owned())
+                        look=ambre_chrome::IconLook::Ghost
+                        size=ambre_chrome::ControlSize::Large
+                        class="murmure-members-toggle"
+                        pressed=Some(Signal::derive(move || ambre_chrome::Pressed::from_bool(members_open())))
+                        on_press=Callback::new(toggle_members)
+                    />
+                </Show>
+                {search_tip.map(|tip| view! {
+                    <ambre_chrome::IconButton
+                        icon=icondata::LuSearch
+                        tip=tip
+                        look=ambre_chrome::IconLook::Ghost
+                        size=ambre_chrome::ControlSize::Large
+                        class="murmure-search-toggle"
+                        expanded=Some(search_open)
+                        on_press=Callback::new(move |()| relay.toggle_search())
+                    />
+                })}
+            </div>
+        </div>
+    }
+}
+
+/// The header of the thread pane, over its canvas (`MURMURE-804`). It reads
+/// `Thread` in bold, then a middle dot and `#name` of its channel in a
+/// faint ink. A close at its right end goes back to the channel at the
+/// root, as Escape in the thread does (`MURMURE-805`, `MURMURE-168`). The stylesheet shows it over
+/// the desktop width alone, where the thread docks beside the channel.
+#[component]
+pub fn ThreadHeader(
+    /// The pane the user is in.
+    pane: RwSignal<MurmurePane>,
+    /// The name of the thread's channel.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    let name = relay.channel_name();
+    view! {
+        <div class="murmure-thread-header">
+            <h2 class="murmure-thread-title">
+                {ambre_commands::tr!("Thread", "Fil")}
+                <span class="murmure-thread-channel">
+                    {move || {
+                        name.get()
+                            .map(|name| format!("\u{b7} #{}", name.as_str()))
+                            .unwrap_or_default()
+                    }}
+                </span>
+            </h2>
+            <ambre_chrome::IconButton
+                icon=icondata::LuX
+                label=Signal::stored(ambre_commands::tr!("Close the thread", "Fermer le fil").to_owned())
+                look=ambre_chrome::IconLook::Ghost
+                size=ambre_chrome::ControlSize::Large
+                class="murmure-thread-close"
+                on_press=Callback::new(move |()| pane.update(|p| *p = p.back()))
+            />
         </div>
     }
 }
@@ -392,6 +482,9 @@ pub struct MurmureRelay {
     /// The style a press on the format bar asked for, until its region takes
     /// it.
     pressed_mark: RwSignal<Option<(Region, TextStyle)>>,
+    /// What a press on a control of a composer asked, until its region takes
+    /// it (`MURMURE-792`, `MURMURE-793`).
+    pressed_bar: RwSignal<Option<(Region, crate::ui::composer::BarPress)>>,
     /// The other members who watch each open channel, as the Logic thread
     /// last heard them (`MURMURE-126`). A channel nobody watches has no entry.
     watching: RwSignal<HashMap<Id<Channel>, HashSet<Id<User>>>>,
@@ -423,9 +516,10 @@ pub struct MurmureRelay {
     /// The emoji the picker picked for a composer, until its region takes
     /// it (`MURMURE-139`).
     picked_emoji: RwSignal<Option<(Region, ambre_bus::Emoji)>>,
-    /// The files dropped on the channel's canvas, until its region takes
-    /// them to upload (`MURMURE-132`).
-    dropped_files: RwSignal<Vec<PickedFile>>,
+    /// The files dropped on the channel's canvas or picked by an attach, each
+    /// for the region whose composer takes it. Each waits until that region
+    /// takes it to upload (`MURMURE-132`, `MURMURE-856`).
+    dropped_files: RwSignal<Vec<(Region, PickedFile)>>,
     /// The groups of the sidebar the user folded (`MURMURE-720`).
     pub folds: RwSignal<Folds>,
     /// The live calls the page knows, by channel, which the sidebar marks (`MURMURE-689`).
@@ -434,6 +528,17 @@ pub struct MurmureRelay {
     pub space: RwSignal<Option<Id<Space>>>,
     /// The tab of the bar of the phone (`MURMURE-717`).
     pub tab: RwSignal<PhoneTab>,
+    /// The view of the `Unread` shortcut: every channel, or the unread ones (`MURMURE-820`).
+    pub narrowing: RwSignal<Narrowing>,
+    /// When the open call message of each channel was written, which the line under the entry
+    /// of the channel shown counts from (`MURMURE-763`).
+    pub call_starts: RwSignal<HashMap<Id<Channel>, Instant<Authored>>>,
+    /// The screen that creates or joins a space shows (`MURMURE-756`).
+    pub space_screen: RwSignal<ambre_chrome::Openness>,
+    /// What that screen holds while it is open (`MURMURE-764`).
+    pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
+    /// A join the page followed, until a new space opens or none does (`MURMURE-772`).
+    pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
 }
 
 /// The search box: whether it is open, the query typed, and the last answer
@@ -569,6 +674,7 @@ impl MurmureRelay {
             picked: RwSignal::new(None),
             mark_bar: RwSignal::new(None),
             pressed_mark: RwSignal::new(None),
+            pressed_bar: RwSignal::new(None),
             watching: RwSignal::new(HashMap::new()),
             target: RwSignal::new(None),
             deleting: RwSignal::new(None),
@@ -585,6 +691,11 @@ impl MurmureRelay {
             calls: RwSignal::new(LiveCalls::default()),
             space: RwSignal::new(None),
             tab: RwSignal::new(PhoneTab::Channels),
+            narrowing: RwSignal::new(Narrowing::Whole),
+            call_starts: RwSignal::new(HashMap::new()),
+            space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
+            space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
+            pending_join: RwSignal::new(None),
         }
     }
 
@@ -621,16 +732,47 @@ impl MurmureRelay {
         }
     }
 
-    /// The page read `file`, dropped on the channel's canvas.
-    pub fn drop_file(&self, file: PickedFile) {
-        self.dropped_files.update(|files| files.push(file));
+    /// The page read `file`, dropped on the channel's canvas or picked by the
+    /// attach of the composer of `region`.
+    pub fn drop_file(&self, region: Region, file: PickedFile) {
+        self.dropped_files
+            .update(|files| files.push((region, file)));
     }
 
-    /// The files dropped since the last call, taken once.
-    pub fn take_files(&self) -> Vec<PickedFile> {
+    /// The files handed to `region` since the last call, taken once. The
+    /// files of the other region wait for it (`MURMURE-856`).
+    pub fn take_files(&self, region: Region) -> Vec<PickedFile> {
         self.dropped_files
-            .try_update_untracked(std::mem::take)
+            .try_update_untracked(|files| {
+                let (taken, kept) = std::mem::take(files)
+                    .into_iter()
+                    .partition::<Vec<_>, _>(|(of, _)| *of == region);
+                *files = kept;
+                taken.into_iter().map(|(_, file)| file).collect()
+            })
             .unwrap_or_default()
+    }
+
+    /// A press on mention or send in the composer of `region`, which the
+    /// region takes on its next frame (`MURMURE-792`, `MURMURE-793`).
+    pub fn press_bar(&self, region: Region, press: crate::ui::composer::BarPress) {
+        self.pressed_bar.set(Some((region, press)));
+    }
+
+    /// The press on a control of the composer of `region`, taken once.
+    pub fn take_bar(&self, region: Region) -> Option<crate::ui::composer::BarPress> {
+        let (pressed, press) = self.pressed_bar.get_untracked()?;
+        if pressed != region {
+            return None;
+        }
+        self.pressed_bar.set(None);
+        Some(press)
+    }
+
+    /// The name the sidebar shows for `channel`, read once: the composer
+    /// names its channel while empty (`MURMURE-787`).
+    pub fn name_of(&self, channel: Id<Channel>) -> Option<Validated<Name>> {
+        self.sidebar.with_untracked(|s| s.name_of(channel))
     }
 
     /// Open the emoji picker on the composer of `region` (`MURMURE-139`).
@@ -783,6 +925,19 @@ impl MurmureRelay {
     /// Close the search box, and forget its query and its answer.
     pub fn close_search(&self) {
         self.search.set(SearchBox::default());
+    }
+
+    /// The search control of the channel header: an open box closes, a closed
+    /// one opens (`MURMURE-783`).
+    pub fn toggle_search(&self) {
+        if self
+            .search
+            .with_untracked(|s| s.open == ambre_chrome::Openness::Open)
+        {
+            self.close_search();
+        } else {
+            self.open_search();
+        }
     }
 
     /// Type `query` in the search box, and return the search it calls for.
@@ -999,6 +1154,27 @@ impl MurmureRelay {
         })
     }
 
+    /// The topic the space lists for the channel the pane shows, if any
+    /// (`MURMURE-778`).
+    pub fn channel_topic(&self) -> Signal<Option<Validated<ambre_bus::ChannelTopic>>> {
+        let (sidebar, pane) = (self.sidebar, self.pane);
+        Signal::derive(move || {
+            let channel = pane.get().shown_channel()?;
+            sidebar.with(|s| s.topic_of(channel))
+        })
+    }
+
+    /// Whether the channel the pane shows is a channel of a space, which the
+    /// header names after a `#`. A direct message is named by its members.
+    pub fn shows_space_channel(&self) -> Signal<bool> {
+        let (sidebar, pane) = (self.sidebar, self.pane);
+        Signal::derive(move || {
+            pane.get()
+                .shown_channel()
+                .is_some_and(|channel| sidebar.with(|s| !s.is_direct(channel)))
+        })
+    }
+
     /// Take one event, and return the commands it calls for: a space to
     /// open for its catalogue, the channels to list again after a join.
     pub fn absorb<S>(
@@ -1042,17 +1218,22 @@ impl MurmureRelay {
                 spaces,
                 names,
                 peers,
-            } => self
-                .sidebar
-                .try_update(|s| {
-                    s.set_hints(names);
-                    s.set_peers(peers);
-                    s.set_member_channels(channels.clone(), spaces)
-                })
-                .unwrap_or_default()
-                .into_iter()
-                .map(|space_id| LogicCommand::OpenSpace { space_id })
-                .collect(),
+            } => {
+                let opens: Vec<LogicCommand> = self
+                    .sidebar
+                    .try_update(|s| {
+                        s.set_hints(names);
+                        s.set_peers(peers);
+                        s.set_member_channels(channels.clone(), spaces)
+                    })
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|space_id| LogicCommand::OpenSpace { space_id })
+                    .collect();
+                let listed = self.sidebar.with_untracked(|s| s.spaces().to_vec());
+                self.settle_join(|join| join.listed(&listed));
+                opens
+            }
             UiEvent::ChannelActivity { channels } => {
                 self.sidebar.update(|s| s.set_activity(channels));
                 Vec::new()
@@ -1145,6 +1326,25 @@ impl MurmureRelay {
                 self.forget_drafts(&[*channel_id]);
                 Vec::new()
             }
+            // The call message of a live call: the sidebar reads since when it runs
+            // (`MURMURE-763`).
+            UiEvent::Channel {
+                channel_id,
+                event: MurmureEvent::Messages { messages, .. },
+            } => {
+                let open = messages.iter().rev().find_map(|m| {
+                    m.call
+                        .as_ref()
+                        .filter(|call| !call.has_ended())
+                        .map(|_| m.ts)
+                });
+                if let Some(at) = open {
+                    self.call_starts.update(|starts| {
+                        starts.insert(*channel_id, at);
+                    });
+                }
+                Vec::new()
+            }
             // Who is in the live call of a channel: the sidebar counts it (`MURMURE-689`).
             UiEvent::Channel {
                 channel_id,
@@ -1172,6 +1372,7 @@ impl MurmureRelay {
         match event {
             SpaceEvent::Catalogue {
                 name,
+                mark,
                 role,
                 categories,
                 channels,
@@ -1179,7 +1380,9 @@ impl MurmureRelay {
                 self.sidebar.update(|s| {
                     s.set_catalogue(space, name.clone(), categories.clone(), channels.clone());
                     s.set_role(space, *role);
+                    s.set_mark(space, mark.clone());
                 });
+                self.settle_join(|join| join.opened(space));
                 Vec::new()
             }
             // The channel this page created opens at once (`MURMURE-584`).
@@ -1213,6 +1416,7 @@ impl MurmureRelay {
             // next listing opens it anew (`MURMURE-550`).
             SpaceEvent::OpenFailed => {
                 self.sidebar.update(|s| s.space_failed(space));
+                self.settle_join(|join| join.failed(space));
                 Vec::new()
             }
             // The space leaves with every channel of it (`MURMURE-488`).
@@ -1322,6 +1526,19 @@ impl MurmureRelay {
                 })
             }
         }
+    }
+
+    /// The identity colour of the member whose display name is `name`, read in the members of
+    /// the open spaces. A direct message names its members by display name alone, so a name
+    /// the page cannot match takes none (`MURMURE-759`).
+    pub fn colour_of_name(&self, name: &Validated<Name>) -> Option<ambre_core::Rgb> {
+        self.members.with(|spaces| {
+            spaces
+                .values()
+                .flatten()
+                .find(|member| member.display_name.as_str() == name.as_str())
+                .map(|member| ambre_draw::peer_rgb(&member.user_id))
+        })
     }
 
     /// The display name of `user` in an open space, if they are a member.
@@ -1507,18 +1724,6 @@ impl MurmureRelay {
     pub fn space_heads(&self) -> Memo<Vec<SpaceHead>> {
         let sidebar = self.sidebar;
         Memo::new(move |_| sidebar.with(Sidebar::space_heads))
-    }
-
-    /// Create a space named `name`, with the user as its owner. The Logic
-    /// thread shows it at once, so the sidebar lists it (`MURMURE-583`). A
-    /// blank name, or one past the cap, creates nothing.
-    pub fn create_space(&self, name: String, now: Instant<Authored>) -> Option<LogicCommand> {
-        let name = name_typed(&name)?;
-        Some(LogicCommand::CreateSpace {
-            space_id: Id::<Space>::mint(),
-            name,
-            now,
-        })
     }
 
     /// Create a public channel named `name` in `space`, last in its
@@ -1716,20 +1921,31 @@ impl CommandHandler for MurmureHandler {
 /// The channel list of the sidebar, one section per group (`MURMURE-163`,
 /// `MURMURE-164`). An entry shows the mark of its channel, or its counts
 /// once known (`MURMURE-165`). Selecting one goes through the relay, and
-/// `send` carries what the relay answers.
+/// `send` carries what the relay answers. `in_call` names the channel of the
+/// call the page is in, whose entry shows no line under it (`MURMURE-763`).
 #[component]
-pub fn ChannelList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoView {
+pub fn ChannelList(
+    relay: MurmureRelay,
+    send: Callback<LogicCommand>,
+    #[prop(optional, into)] in_call: Option<Signal<Option<Id<Channel>>>>,
+    /// Stamps a channel the `+` of a category head creates. With none, a head offers no `+`.
+    #[prop(optional)]
+    now: Option<Callback<(), Instant<Authored>>>,
+) -> impl IntoView {
+    let in_call = in_call.unwrap_or_else(|| Signal::stored(None));
+    let heads = relay.space_heads();
     let shown_space = relay.shown_space();
     let sections = Memo::new(move |_| {
         let space = shown_space.get();
         let tab = relay.tab.get();
+        let shown = relay.pane.get().shown_channel();
         let sections: Vec<SidebarSection> = relay
-            .sidebar
-            .with(|s| s.sections_in(space))
+            .narrowing
+            .get()
+            .narrow(relay.sidebar.with(|s| s.sections_in(space)), shown)
             .into_iter()
             .filter(|section| tab.keeps(section.group))
             .collect();
-        let shown = relay.pane.get().shown_channel();
         relay.folds.with(|folds| {
             relay
                 .calls
@@ -1742,108 +1958,70 @@ pub fn ChannelList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl In
                 sections
                     .get()
                     .into_iter()
-                    .map(|section| section_view(relay, send, section))
+                    .map(|section| {
+                        // The `+` of a category head, for the owner and the editors of its space
+                        // (`MURMURE-847`).
+                        // The channels to join are public channels of the space shown, so their
+                        // head offers it too: a member who joined none still creates one.
+                        let space = match section.section.group {
+                            SidebarGroup::Category { space, .. } => Some(space),
+                            SidebarGroup::ToJoin => shown_space.get_untracked(),
+                            SidebarGroup::Private | SidebarGroup::Direct => None,
+                        };
+                        let adds = space
+                            .filter(|space| {
+                                heads.with(|h| h.iter().any(|head| head.space == *space && head.is_admin()))
+                            })
+                            .zip(now)
+                            .map(|(space, now)| SectionAdd { space, now });
+                        section_view(relay, send, section, in_call, adds)
+                    })
                     .collect_view()
             }}
         </nav>
     }
 }
 
-/// The space switcher at the top of the sidebar, then the controls of the space shown (the
-/// Murmure spaces spec, the Murmure layout spec). The switcher names the space shown and lists
-/// every space of the user (`MURMURE-711`). A choice shows that space and opens nothing
-/// (`MURMURE-712`). A signed-in user creates a space here (`MURMURE-583`). An owner or an
-/// editor creates a public channel in the space shown (`MURMURE-584`), and its owner invites
-/// another user (`MURMURE-585`). `now` stamps a creation, and `send` carries what the relay
-/// answers.
+/// The three shortcuts that head the channel list (`MURMURE-818`). `Unread` counts the channels
+/// of the space shown with unread messages (`MURMURE-819`), and a press narrows the list to them
+/// (`MURMURE-820`). `Followed threads` and `Bookmarks` open no view yet (`MURMURE-821`). No press
+/// sends anything (`MURMURE-822`).
 #[component]
-pub fn SpaceList(
-    relay: MurmureRelay,
-    send: Callback<LogicCommand>,
-    now: Callback<(), Instant<Authored>>,
-) -> impl IntoView {
-    let heads = relay.space_heads();
-    let shown = relay.shown_space();
-    let new_space = Callback::new(move |name: String| relay.create_space(name, now.run(())));
-    let head_shown = move || {
-        let shown = shown.get();
-        heads.get().into_iter().find(|h| Some(h.space) == shown)
-    };
-    // The list rebuilds when the spaces change, never on a choice. So a pick keeps the focus
-    // on the switcher, which shows the space it picked.
-    let switcher = move || {
-        // Each of the first nine carries its chord, as the command table states it, so a
-        // rebinding moves no view (`ambre-spec-murmure-keyboard.md`).
-        let choices: Vec<ambre_chrome::ChoiceView> = heads
-            .get()
-            .into_iter()
-            .enumerate()
-            .map(|(rank, h)| {
-                let name = h.name.map_or_else(
-                    || ambre_commands::shown(&UNNAMED_SPACE).to_owned(),
-                    Validated::into_string,
-                );
-                let choice = ambre_chrome::ChoiceView::text(name);
-                match SHOW_SPACE
-                    .get(rank)
-                    .and_then(|id| crate::ui::commands::chord_of(*id))
-                {
-                    Some(chord) => choice.hinted(chord.to_string()),
-                    None => choice,
-                }
-            })
-            .collect();
-        let selected = Signal::derive(move || {
-            let shown = shown.get();
-            heads
-                .with(|heads| heads.iter().position(|h| Some(h.space) == shown))
-                .map(Pos::<ambre_chrome::ChoiceRow>::from_usize)
-        });
-        let on_pick = Callback::new(move |p: Pos<ambre_chrome::ChoiceRow>| {
-            if let Some(rank) = p.to_index().and_then(Pos::<SpaceRanks>::from_index) {
-                relay.show_space(rank);
-            }
-        });
+pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
+    let shown_space = relay.shown_space();
+    let count = Memo::new(move |_| {
+        let space = shown_space.get();
+        relay
+            .sidebar
+            .with(|s| crate::unread_channels(&s.sections_in(space)))
+    });
+    let waiting = |class: &'static str, words: &'static str| {
         view! {
-            <ambre_chrome::Select
-                label=ambre_commands::tr!("Switch space", "Changer d'espace")
-                choices=choices
-                selected=selected
-                on_pick=on_pick
-                placeholder=ambre_commands::tr!("No space yet", "Aucun espace pour l'instant")
-            />
+            <button r#type="button" class=format!("murmure-shortcut {class}") aria-disabled="true">
+                <span class="murmure-shortcut-icon" aria-hidden="true"></span>
+                <span class="murmure-shortcut-name">{words}</span>
+            </button>
         }
     };
     view! {
-        <section class="murmure-spaces" aria-label="Spaces">
-            <div class="murmure-space-switch">{switcher}</div>
-            {move || head_shown().map(|head| space_view(relay, send, now, head))}
-            <PromptControl words=NEW_SPACE send=send on_submit=new_space />
-        </section>
-    }
-}
-
-/// The controls of the space shown, as its role allows.
-fn space_view(
-    relay: MurmureRelay,
-    send: Callback<LogicCommand>,
-    now: Callback<(), Instant<Authored>>,
-    head: SpaceHead,
-) -> impl IntoView {
-    let space = head.space;
-    let new_channel = head.is_admin().then(|| {
-        let on_submit =
-            Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
-        view! { <PromptControl words=NEW_CHANNEL send=send on_submit=on_submit /> }
-    });
-    let invite = head.is_owner().then(|| {
-        let on_submit = Callback::new(move |email: String| relay.invite_to_space(space, email));
-        view! { <PromptControl words=INVITE_TO_SPACE send=send on_submit=on_submit /> }
-    });
-    view! {
-        <div class="murmure-space">
-            {new_channel}
-            {invite}
+        <div class="murmure-shortcuts">
+            {waiting("murmure-shortcut-threads", ambre_commands::tr!("Followed threads", "Fils suivis"))}
+            <button
+                r#type="button"
+                class="murmure-shortcut murmure-shortcut-unread"
+                aria-pressed=move || relay.narrowing.get().pressed()
+                on:click=move |_| relay.narrowing.update(|n| *n = n.toggled())
+            >
+                <span class="murmure-shortcut-icon" aria-hidden="true"></span>
+                <span class="murmure-shortcut-name">{ambre_commands::tr!("Unread", "Non lus")}</span>
+                {move || {
+                    let count = count.get();
+                    (!count.is_zero()).then(|| view! {
+                        <span class="murmure-count" aria-label=ambre_commands::tr!("Channels with unread messages", "Canaux avec des messages non lus")>{count.get()}</span>
+                    })
+                }}
+            </button>
+            {waiting("murmure-shortcut-bookmarks", ambre_commands::tr!("Bookmarks", "Signets"))}
         </div>
     }
 }
@@ -1904,23 +2082,28 @@ struct PromptWords {
     submit: ambre_commands::TitleWords,
 }
 
-const NEW_SPACE: PromptWords = PromptWords {
-    class: StaticKey::new("murmure-new-space"),
-    toggle: ambre_commands::words!("New space", "Nouvel espace"),
-    label: ambre_commands::words!("Name of the new space", "Nom du nouvel espace"),
-    submit: ambre_commands::words!("Create", "Cr\u{e9}er"),
-};
-
 const NEW_CHANNEL: PromptWords = PromptWords {
     class: StaticKey::new("murmure-new-channel"),
-    toggle: ambre_commands::words!("New channel", "Nouveau canal"),
+    toggle: ambre_commands::words!("Create a channel", "Cr\u{e9}er un canal"),
     label: ambre_commands::words!("Name of the new channel", "Nom du nouveau canal"),
     submit: ambre_commands::words!("Create", "Cr\u{e9}er"),
 };
 
+/// The form the `+` of a category head opens (`MURMURE-847`).
+const SECTION_NEW_CHANNEL: PromptWords = PromptWords {
+    class: StaticKey::new("murmure-section-new-channel"),
+    ..NEW_CHANNEL
+};
+
+/// The form `Invite people` of the space switcher opens (`MURMURE-848`).
+const SWITCHER_INVITE: PromptWords = PromptWords {
+    class: StaticKey::new("murmure-switch-invite"),
+    ..INVITE_TO_SPACE
+};
+
 const INVITE_TO_SPACE: PromptWords = PromptWords {
     class: StaticKey::new("murmure-space-invite"),
-    toggle: ambre_commands::words!("Invite", "Inviter"),
+    toggle: ambre_commands::words!("Invite people", "Inviter des personnes"),
     label: ambre_commands::words!(
         "Email of the user to invite",
         "Adresse e-mail de la personne \u{e0} inviter"
@@ -1939,6 +2122,31 @@ fn PromptControl(
     on_submit: Callback<String, Option<LogicCommand>>,
 ) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
+    let class = words.class.as_str();
+    view! {
+        <button
+            r#type="button"
+            class=format!("{class}-toggle")
+            aria-expanded=move || open.get().aria()
+            on:click=move |_| open.update(|o| *o = o.toggled())
+        >
+            <span class="murmure-toggle-icon" aria-hidden="true"></span>
+            {ambre_commands::shown(&words.toggle)}
+        </button>
+        <PromptForm words=words send=send on_submit=on_submit open=open />
+    }
+}
+
+/// The form of one field that a control opens, while `open` holds it open. A submit hands the
+/// words typed to `on_submit`, and sends the command it answers. A command sent closes the form
+/// and clears the field; no command keeps both. Escape closes it and sends nothing.
+#[component]
+fn PromptForm(
+    words: PromptWords,
+    send: Callback<LogicCommand>,
+    on_submit: Callback<String, Option<LogicCommand>>,
+    open: RwSignal<ambre_chrome::Openness>,
+) -> impl IntoView {
     let text = RwSignal::new(String::new());
     let class = words.class.as_str();
     let submit = move |ev: leptos::ev::SubmitEvent| {
@@ -1949,17 +2157,14 @@ fn PromptControl(
             open.set(ambre_chrome::Openness::Closed);
         }
     };
+    let on_keydown = move |ev: leptos::ev::KeyboardEvent| {
+        if ev.key() == "Escape" {
+            open.set(ambre_chrome::Openness::Closed);
+        }
+    };
     view! {
-        <button
-            r#type="button"
-            class=format!("{class}-toggle")
-            aria-expanded=move || open.get().aria()
-            on:click=move |_| open.update(|o| *o = o.toggled())
-        >
-            {ambre_commands::shown(&words.toggle)}
-        </button>
         <Show when=move || open.get() == ambre_chrome::Openness::Open>
-            <form class=class on:submit=submit>
+            <form class=class on:submit=submit on:keydown=on_keydown>
                 <input
                     class=format!("{class}-field")
                     r#type="text"
@@ -2225,7 +2430,7 @@ pub fn MentionPanel(relay: MurmureRelay) -> impl IntoView {
                 .collect_view();
             view! {
                 <ul
-                    class="murmure-mentions"
+                    class="murmure-mention-list"
                     role="listbox"
                     aria-label=ambre_commands::tr!("Mention a member", "Mentionner un membre")
                     style:left=format!("{x}px")
@@ -2479,7 +2684,7 @@ impl GroupWords {
             ),
             SidebarGroup::Private => (
                 "private",
-                ambre_commands::tr!("Private channels", "Canaux priv\u{e9}s"),
+                ambre_commands::tr!("Private", "Priv\u{e9}s"),
                 ambre_commands::tr!("Private channel", "Canal priv\u{e9}"),
             ),
             SidebarGroup::Direct => (
@@ -2489,7 +2694,7 @@ impl GroupWords {
             ),
             SidebarGroup::ToJoin => (
                 "to-join",
-                ambre_commands::tr!("Channels to join", "Canaux \u{e0} rejoindre"),
+                ambre_commands::tr!("To join", "\u{c0} rejoindre"),
                 ambre_commands::tr!("To join", "\u{c0} rejoindre"),
             ),
         };
@@ -2506,10 +2711,49 @@ impl GroupWords {
     }
 }
 
+/// What starts an entry: a hash, a lock, or the avatar of the other member
+/// (`MURMURE-759`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EntryKind {
+    Public,
+    Private,
+    Direct,
+}
+
+impl EntryKind {
+    fn of(group: SidebarGroup) -> Self {
+        match group {
+            SidebarGroup::Category { .. } | SidebarGroup::ToJoin => Self::Public,
+            SidebarGroup::Private => Self::Private,
+            SidebarGroup::Direct => Self::Direct,
+        }
+    }
+
+    /// The word the stylesheet draws the icon of.
+    fn word(self) -> &'static str {
+        match self {
+            Self::Public => "public",
+            Self::Private => "private",
+            Self::Direct => "direct",
+        }
+    }
+}
+
+/// What the `+` of a category head creates in: its space, and the clock that stamps the channel.
+#[derive(Clone, Copy)]
+struct SectionAdd {
+    /// The space of the category.
+    space: Id<Space>,
+    /// Stamps the channel created.
+    now: Callback<(), Instant<Authored>>,
+}
+
 fn section_view(
     relay: MurmureRelay,
     send: Callback<LogicCommand>,
     drawn: DrawnSection,
+    in_call: Signal<Option<Id<Channel>>>,
+    adds: Option<SectionAdd>,
 ) -> impl IntoView {
     let DrawnSection {
         section,
@@ -2527,6 +2771,7 @@ fn section_view(
         .title
         .map_or_else(|| fallback.to_owned(), Validated::into_string);
     let group = section.group;
+    let adding = RwSignal::new(ambre_chrome::Openness::Closed);
     // A folded group says how many channels it hides, and marks one with activity
     // (`MURMURE-722`).
     let summary = (folding == Folding::Folded && !hidden.is_zero()).then(|| {
@@ -2550,15 +2795,56 @@ fn section_view(
                     <span class="murmure-section-name">{title}</span>
                     {summary}
                 </button>
+                {adds.map(|_| {
+                    let label = ambre_commands::shown(&NEW_CHANNEL.toggle);
+                    view! {
+                        <button
+                            r#type="button"
+                            class="murmure-section-add"
+                            aria-label=label
+                            title=label
+                            aria-expanded=move || adding.get().aria()
+                            on:click=move |_| adding.update(|o| *o = o.toggled())
+                        >
+                            <span class="murmure-i-plus" aria-hidden="true"></span>
+                        </button>
+                    }
+                })}
             </h3>
+            {adds.map(|SectionAdd { space, now }| {
+                let on_submit = Callback::new(move |name: String| relay.create_channel(space, name, now.run(())));
+                view! { <PromptForm words=SECTION_NEW_CHANNEL send=send on_submit=on_submit open=adding /> }
+            })}
             <ul>
                 {section
                     .entries
                     .into_iter()
-                    .map(|entry| entry_view(relay, send, entry, unnamed))
+                    .map(|entry| entry_view(relay, send, entry, unnamed, EntryKind::of(group), in_call))
                     .collect_view()}
             </ul>
         </section>
+    }
+}
+
+/// The avatar of a member: the initials on the identity colour (`MURMURE-759`,
+/// `MURMURE-690`). A direct message reads the colour of the member of that name.
+fn avatar_view<F>(
+    name: &str,
+    colour: F,
+    class: StaticKey<ambre_core::CssClasses>,
+) -> impl IntoView + use<F>
+where
+    F: Fn() -> Option<ambre_core::Rgb> + Send + Sync + 'static,
+{
+    let initials = ambre_chrome::avatar_initials(name);
+    view! {
+        <span
+            class=format!("ambre-avatar {}", class.as_str())
+            aria-hidden="true"
+            style:background=move || colour().map(|c| c.to_string())
+        >
+            {initials}
+        </span>
     }
 }
 
@@ -2567,42 +2853,77 @@ fn entry_view(
     send: Callback<LogicCommand>,
     entry: SidebarEntry,
     unnamed: &'static str,
+    kind: EntryKind,
+    in_call: Signal<Option<Id<Channel>>>,
 ) -> impl IntoView {
     let channel = entry.channel;
     let current = move || (relay.pane.get().shown_channel() == Some(channel)).then_some("page");
+    let named = entry.name.clone();
+    let name = entry
+        .name
+        .map_or_else(|| unnamed.to_owned(), Validated::into_string);
+    // An entry with activity sets its name in bold (`MURMURE-760`).
+    let active = if entry.activity == Activity::None {
+        "false"
+    } else {
+        "true"
+    };
     let badge = match entry.activity {
         Activity::None => None,
         Activity::Some => {
             Some(view! { <span class="murmure-mark" aria-label="New messages"></span> }.into_any())
         }
+        // The mentions take the badge of the mention colour, the rest a plain count
+        // (`MURMURE-761`).
         Activity::Count { messages, mentions } => Some(
             view! {
                 {(mentions.get() > 0).then(|| view! {
-                    <span class="murmure-mentions" aria-label="Mentions">{mentions.get()}</span>
+                    <span class="murmure-mention-badge" aria-label="Mentions">{mentions.get()}</span>
                 })}
-                {(messages.get() > 0).then(|| view! {
-                    <span class="murmure-count" aria-label="Unread messages">{messages.get()}</span>
+                {(messages.get() > mentions.get()).then(|| view! {
+                    <span class="murmure-count" aria-label="Unread messages">{messages.get() - mentions.get()}</span>
                 })}
             }
             .into_any(),
         ),
     };
+    let start = match kind {
+        EntryKind::Direct => {
+            let peer = named;
+            avatar_view(
+                &name,
+                move || peer.as_ref().and_then(|peer| relay.colour_of_name(peer)),
+                StaticKey::new("murmure-entry-avatar"),
+            )
+            .into_any()
+        }
+        EntryKind::Public | EntryKind::Private => view! {
+            <span class="murmure-entry-icon" data-kind=kind.word() aria-hidden="true"></span>
+        }
+        .into_any(),
+    };
     // A live call shows a mark and the count of its participants, and no name. The entry of the
-    // channel shown adds their initials (`MURMURE-689`, `MURMURE-690`).
+    // channel shown adds their faces (`MURMURE-689`, `MURMURE-690`).
     let call = move || {
         let seated = relay.calls.with(|c| c.of(channel).cloned())?;
         let count = seated.count().get();
         let shown = relay.pane.get().shown_channel() == Some(channel);
         let faces = shown.then(|| {
-            seated
+            let faces = seated
                 .members
                 .iter()
                 .map(|member| {
                     let name = relay.member_name(*member);
-                    let initials = crate::ui::call_videos::initials(name.as_ref());
-                    view! { <span class="murmure-call-face" aria-hidden="true">{initials}</span> }
+                    let text = name.as_ref().map_or("", Validated::as_str).to_owned();
+                    let colour = ambre_draw::peer_rgb(member);
+                    avatar_view(
+                        &text,
+                        move || Some(colour),
+                        StaticKey::new("murmure-call-face"),
+                    )
                 })
-                .collect_view()
+                .collect_view();
+            view! { <span class="murmure-call-faces">{faces}</span> }
         });
         Some(view! {
             <span class="murmure-call-live" aria-label=ambre_commands::trf!("Call in progress, {count} in it", "Appel en cours, {count} participants")>
@@ -2612,10 +2933,19 @@ fn entry_view(
             </span>
         })
     };
+    // Under the entry of the channel shown, a live call the page is not in reads since
+    // when it runs (`MURMURE-763`).
+    let since = move || {
+        let shown = relay.pane.get().shown_channel() == Some(channel);
+        let live = relay.calls.with(|c| c.of(channel).is_some());
+        let at = relay.call_starts.with(|s| s.get(&channel).copied())?;
+        (shown && live && in_call.get() != Some(channel)).then(|| view! { <CallSince at=at /> })
+    };
     view! {
         <li>
             <button
                 class="murmure-entry"
+                data-activity=active
                 aria-current=current
                 on:click=move |_| {
                     if let Some(command) = relay.select(channel) {
@@ -2623,12 +2953,54 @@ fn entry_view(
                     }
                 }
             >
-                <span class="murmure-entry-name">
-                    {entry.name.map_or_else(|| unnamed.to_owned(), Validated::into_string)}
-                </span>
+                {start}
+                <span class="murmure-entry-name">{name}</span>
                 {call}
                 {badge}
             </button>
+            {since}
         </li>
     }
+}
+
+/// The line under the entry of the channel shown while a call runs there (`MURMURE-763`).
+/// It counts the time since the call message, and ticks each second.
+#[component]
+fn CallSince(at: Instant<Authored>) -> impl IntoView {
+    let now = RwSignal::new(js_now());
+    if let Ok(handle) =
+        set_interval_with_handle(move || now.set(js_now()), std::time::Duration::from_secs(1))
+    {
+        on_cleanup(move || handle.clear());
+    }
+    let clock = move || {
+        let elapsed = ambre_core::TimeSpan::<ambre_core::Ms>::new(
+            now.get()
+                .since_epoch()
+                .get()
+                .saturating_sub(at.since_epoch().get()),
+        );
+        crate::ui::call_float::clock(elapsed.to_fractional())
+    };
+    view! {
+        <p class="murmure-call-since">
+            {ambre_commands::tr!("Call in progress", "Appel en cours")}
+            " "
+            <span class="murmure-call-since-clock">{clock}</span>
+        </p>
+    }
+}
+
+/// The instant of the page clock, as the view stamps a creation.
+fn js_now() -> Instant<Authored> {
+    let ms = leptos::web_sys::window()
+        .and_then(|w| w.performance())
+        .map_or(0.0, |p| p.time_origin() + p.now());
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the page clock counts whole milliseconds since 1970, far under the bound of a u64"
+    )]
+    let ms = ms as u64;
+    Instant::<Authored>::new(ms)
 }

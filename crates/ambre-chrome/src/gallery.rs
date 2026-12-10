@@ -41,6 +41,7 @@ static ACTION: ambre_commands::Command = ambre_commands::Command {
         fr: "Insert row above",
     },
     icon: None,
+    trigger: ambre_commands::Trigger::Chords,
     keybindings: &[],
     category: ambre_core::StaticKey::<ambre_core::Categories>::new("gallery"),
     home: ambre_commands::Home::ContextPanel,
@@ -185,7 +186,7 @@ pub fn Gallery() -> impl IntoView {
                     command=&ACTION
                     icon=icondata::MdiTableRowPlusBefore
                     on_command=no_command
-                    pressed=Signal::stored(Pressed::On)
+                    pressed=Some(Signal::stored(Pressed::On))
                     labelled=crate::Labelled::Text
                 />
             </Specimen>

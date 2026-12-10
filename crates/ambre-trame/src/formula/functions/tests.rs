@@ -688,7 +688,7 @@ fn mid_reads_a_blank_count_as_zero() {
     ));
 }
 
-/// MID given a count that is no number answers `#TYPE!`: a text that spells
+/// MID given a count that is no number answers `#VALUE!`: a text that spells
 /// none, or a range. A range used to give its first number (`TRAME-258`).
 #[test]
 fn mid_refuses_a_count_that_is_no_number() {
@@ -707,7 +707,7 @@ fn mid_refuses_a_count_that_is_no_number() {
 }
 
 /// MID answers an error given as a count unchanged, as Excel does
-/// (`TRAME-251`). It used to answer `#TYPE!` in its place.
+/// (`TRAME-251`). It used to answer `#VALUE!` in its place.
 #[test]
 fn mid_passes_an_error_count_through() {
     let div = CellValue::Error(FormulaError::DivisionByZero);

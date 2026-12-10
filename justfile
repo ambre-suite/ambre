@@ -29,7 +29,7 @@ default:
 # Lint (native): fmt + clippy with warnings denied.
 lint:
     cargo fmt --all --check
-    cargo clippy --workspace --all-targets --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-server/db,ambre-server/test-helpers,ambre-canvas/tokens,ambre-sync/fuzz,ambre-prose/fuzz,ambre-belt/browser -- -D warnings
+    cargo clippy --workspace --all-targets --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-server/db,ambre-server/test-helpers,ambre-canvas/tokens,ambre-canvas/shaders,ambre-sync/fuzz,ambre-prose/fuzz,ambre-belt/browser -- -D warnings
     cargo clippy -p ambre-belt --all-targets --features ambre-belt/firefox -- -D warnings
     # The development sign-in, on its own line: the line above reads the
     # refusal a build without it compiles instead (`ZK-045`).
@@ -45,7 +45,7 @@ lint:
 lint-wasm:
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown --workspace --exclude ambre-server --exclude ambre-sfu --lib
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-trame -p ambre-toile --tests
-    RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui
+    RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-sync --lib --tests
     # Each converter module as `scripts/converter_build.py` builds it: one
@@ -122,6 +122,8 @@ lint-wasm:
 #
 # `--features ambre-canvas/tokens` reaches the generator and its tests, and
 # `just tokens-check` then holds the committed theme files to `tokens.ron`.
+# `--features ambre-canvas/shaders` does the same for the shader IR, which
+# `just shaders-check` holds to the WGSL shaders.
 #
 # No feature of the union is read negatively -- no `cfg(not(feature = ...))`
 # names one -- so enabling all four changes no test's outcome. The other
@@ -139,10 +141,11 @@ lint-wasm:
 # native tier: the whole workspace, fixture belts and PDF export included, on
 # native x86_64, in one build.
 test-native:
-    cargo test --workspace --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-canvas/tokens
+    cargo test --workspace --features ambre-logic/fixtures,ambre-toile/pdf,ambre-logic/toile-pdf,ambre-pptx/codec,ambre-canvas/tokens,ambre-canvas/shaders
     cargo test -p ambre-crypto -p ambre-sync --tests --features ambre-sync/dev-login
     just fixtures-check
     just tokens-check
+    just shaders-check
     just locale-table-check
 
 # Regenerate `fixtures/current/` in place and drop any artifact whose generator
@@ -176,6 +179,20 @@ tokens-write:
 # token drift: fail when a generated theme file is not what `tokens.ron` gives.
 tokens-check:
     cargo run -q -p ambre-canvas --features tokens --bin ambre-tokens
+
+# The shader IR (`ambre-spec-budgets.md` section 5). The WGSL shaders of
+# `ambre-canvas/src/render` are the one source. The generator parses them on the
+# host and writes the committed `src/render/shader_ir.rs`, which builds the same
+# naga IR, so Main links no WGSL front end. The fix for a red check is always
+# the rewrite, never a hand edit.
+
+# Rewrite the generated shader IR from the WGSL shaders.
+shaders-write:
+    cargo run -q -p ambre-canvas --features shaders --bin ambre-shaders -- --write
+
+# shader drift: fail when the generated shader IR is not what the shaders give.
+shaders-check:
+    cargo run -q -p ambre-canvas --features shaders --bin ambre-shaders
 
 # The number and date forms of each locale (`ambre-spec-locale.md`), from a
 # pinned CLDR. `locale-table-fetch` is the one step that reads the network: it
@@ -317,8 +334,9 @@ stdio:
 # starts the SFU binary instead, and two browsers on fake capture devices. The
 # TURN test also starts coturn (`BELT_TURNSERVER`) behind a TCP front on port
 # 443 (`BELT_TURN_PORT`). `filter` goes to libtest as written: CI runs the
-# belt in two parts, `murmure::` and `--skip murmure::`. The print gate reads
-# the debug Main wasm the build just wrote, so it costs no build of its own.
+# belt in parts, each a set of filters in `.github/workflows/ci.yml`. The print
+# gate reads the debug Main wasm the build just wrote, so it costs no build of
+# its own.
 # The belt signs in by a bare name, so the build turns on the development
 # sign-in, which no release carries (`ZK-045`), and the gallery page of the
 # visual system, which no release carries either.
@@ -420,6 +438,19 @@ murmure-shots:
     docker compose exec -T postgres psql -q -U ambre -d ambre_dev -c 'DROP DATABASE IF EXISTS ambre_shots WITH (FORCE)' -c 'CREATE DATABASE ambre_shots'
     SHOTS_DATABASE_URL="postgres://ambre:ambre@localhost:5432/ambre_shots" S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture murmure_shots::tests::write_the_murmure_shots
 
+# The shared chrome screenshots beside the mockup (`crates/ambre-belt/src/chrome_shots.rs`). No
+# CI job runs them. Three members seed the Prose letter, the Trame workbook and the Toile board of
+# `research/mockups/shared-chrome.html` through the belt relay, and the two peers stay in each
+# document while the user shoots it. The relay writes to `ambre_chrome_shots`, a database this
+# recipe empties first in the Postgres of `just services-up`: the names of the mockup are the same
+# on every run. Each application, state, device and theme writes the app shot, the mockup render,
+# the two side by side and the measures of both into `target/chrome-shots`.
+chrome-shots:
+    trunk build --features dev-login,chrome-gallery
+    cargo build -p ambre-server
+    docker compose exec -T postgres psql -q -U ambre -d ambre_dev -c 'DROP DATABASE IF EXISTS ambre_chrome_shots WITH (FORCE)' -c 'CREATE DATABASE ambre_chrome_shots'
+    SHOTS_DATABASE_URL="postgres://ambre:ambre@localhost:5432/ambre_chrome_shots" S3_ENDPOINT="${S3_ENDPOINT:-http://localhost:9000}" cargo test -p ambre-belt -- --ignored --exact --nocapture chrome_shots::tests::write_the_chrome_shots
+
 # The seed of the phone stack (`ambre-spec-murmure-phone-measures.md section 3.2`). No CI
 # job runs it. A headless Chrome opens the stack at `SEED_ORIGIN`, by default
 # `https://localhost:8443`, and signs in as `user`. It fills a new channel with `count`
@@ -479,7 +510,7 @@ test-wasm:
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-chrome
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-toile
     # The Prose unit tests are host-only (proptest, shaped fixtures): the chrome tests alone.
-    {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui
+    {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys
     # The Murmure unit tests are host-only too: the chrome relay test alone,
     # and the smoke of the phone page (`ambre-spec-murmure-phone-measures.md`).
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay --test phone_bench
@@ -497,7 +528,9 @@ test-wasm:
     # product too.
     {{wasm_threaded_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-logic
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-app
-    # The converter loader, on modules written by hand (`ARCH-079`).
+    # The converter loader, on modules written by hand (`ARCH-079`), and on
+    # the built boards module, which reads the Miro fixture (`ARCH-133`).
+    python3 scripts/converter_build.py boards
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-convert --features loader --lib
 
 # Host only: the wasm tier is `-Z build-std`-heavy and Chrome-bound, while
@@ -747,6 +780,13 @@ freeze-provenance:
 crate-boundaries:
     python3 scripts/crate_boundaries.py
     python3 scripts/crate_table.py
+    python3 scripts/vendor_naga.py
+
+# The vendored naga is naga 28.0.0 from crates.io plus `vendor/naga/ambre.patch`,
+# byte for byte. Offline: the gate reads pinned figures of the published crate,
+# and the cargo cache when it holds the tarball (`vendor/naga/PATCH.md`).
+vendor-naga:
+    python3 scripts/vendor_naga.py
 
 # No format converter in the Main instance or the Sync worker: each lives in
 # the converter module, fetched on the first conversion (`ARCH-078`). Read from

@@ -108,6 +108,20 @@ pub struct SheetView<'v> {
     pub palette: &'v Palette,
     /// Whether the cell text is drawn, or only the fills, lines and borders.
     pub text_pass: TextPass,
+    /// Whether the separators between the cells are drawn.
+    pub gridlines: Gridlines,
+}
+
+/// Whether a paint of the sheet strokes the separators between the cells. A
+/// user hides them from the status bar, for their own view alone
+/// (`CHROME-276`). A border a cell style writes is drawn either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Gridlines {
+    /// No separator lands.
+    Hidden,
+    /// The separators land over the fills.
+    #[default]
+    Shown,
 }
 
 /// Whether a paint of the sheet draws its text (the debug HUD toggles it).
@@ -225,8 +239,10 @@ impl DocumentWalk for SheetWalk<'_> {
             is_empty,
         );
 
-        // Grid lines over the fills.
-        draw_grid_lines_on(surface, &layout, palette.grid_line, region);
+        // Grid lines over the fills, unless the reader hid them.
+        if view.gridlines == Gridlines::Shown {
+            draw_grid_lines_on(surface, &layout, palette.grid_line, region);
+        }
 
         // Merge masters over the separators of the cells they cover. A master
         // outside the region still draws the part of its span inside it.

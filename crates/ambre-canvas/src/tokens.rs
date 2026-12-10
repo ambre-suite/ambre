@@ -236,11 +236,41 @@ struct ChromeColors {
     info: OpaqueColour,
     /// Text and icons drawn on an accent ground.
     on_accent: OpaqueColour,
+    /// The initials drawn on the colour of a person, and the ring of the
+    /// mark: white in both themes.
+    on_identity: OpaqueColour,
+    /// The light end of the gradient of the Ambre mark, which ends on the
+    /// accent.
+    brand_glow: OpaqueColour,
+    /// The ink of a mention: its chip, its badge and the unread separator of
+    /// a message list.
+    mention: OpaqueColour,
+    /// The ground of the video region of a call, under its tiles: a shade
+    /// apart from the sunken ground of a tile.
+    stage: OpaqueColour,
+    /// The grounds of the mark of a space, one per colour of the switcher
+    /// palette (the Murmure layout spec). White initials read on each, in both themes.
+    mark_amber: OpaqueColour,
+    mark_brick: OpaqueColour,
+    mark_rose: OpaqueColour,
+    mark_violet: OpaqueColour,
+    mark_blue: OpaqueColour,
+    mark_ocean: OpaqueColour,
+    mark_teal: OpaqueColour,
+    mark_green: OpaqueColour,
+    mark_ochre: OpaqueColour,
+    mark_slate: OpaqueColour,
+    /// The tag of each home region in the command palette (`CHROME-282`).
+    home_status_bar: OpaqueColour,
+    home_creation_bar: OpaqueColour,
+    home_context_menu: OpaqueColour,
+    home_ambre_menu: OpaqueColour,
+    home_avatar_menu: OpaqueColour,
 }
 
 impl ChromeColors {
     /// The CSS variable name of each colour, in declaration order.
-    fn vars(&self) -> [(&'static str, OpaqueColour); 16] {
+    fn vars(&self) -> [(&'static str, OpaqueColour); 35] {
         [
             ("bg", self.bg),
             ("surface", self.surface),
@@ -258,6 +288,25 @@ impl ChromeColors {
             ("error", self.error),
             ("info", self.info),
             ("on-accent", self.on_accent),
+            ("on-identity", self.on_identity),
+            ("brand-glow", self.brand_glow),
+            ("mention", self.mention),
+            ("stage", self.stage),
+            ("mark-amber", self.mark_amber),
+            ("mark-brick", self.mark_brick),
+            ("mark-rose", self.mark_rose),
+            ("mark-violet", self.mark_violet),
+            ("mark-blue", self.mark_blue),
+            ("mark-ocean", self.mark_ocean),
+            ("mark-teal", self.mark_teal),
+            ("mark-green", self.mark_green),
+            ("mark-ochre", self.mark_ochre),
+            ("mark-slate", self.mark_slate),
+            ("home-status-bar", self.home_status_bar),
+            ("home-creation-bar", self.home_creation_bar),
+            ("home-context-menu", self.home_context_menu),
+            ("home-ambre-menu", self.home_ambre_menu),
+            ("home-avatar-menu", self.home_avatar_menu),
         ]
     }
 }
@@ -277,24 +326,27 @@ impl fmt::Display for Shadow {
     }
 }
 
-/// The chrome's shadows and the scrim behind a modal, for one theme.
+/// The chrome's shadows, the scrim behind a modal and the lighter scrim
+/// behind the command palette, for one theme.
 #[derive(Deserialize)]
 struct Effects {
     shadow_low: Shadow,
     shadow_mid: Shadow,
     shadow_high: Shadow,
     scrim: TokenColour,
+    scrim_soft: TokenColour,
 }
 
 impl Effects {
     /// The CSS variable name of each effect, with its CSS value, in
     /// declaration order.
-    fn vars(&self) -> [(&'static str, &dyn fmt::Display); 4] {
+    fn vars(&self) -> [(&'static str, &dyn fmt::Display); 5] {
         [
             ("shadow-low", &self.shadow_low),
             ("shadow-mid", &self.shadow_mid),
             ("shadow-high", &self.shadow_high),
             ("scrim", &self.scrim),
+            ("scrim-soft", &self.scrim_soft),
         ]
     }
 }
@@ -592,7 +644,7 @@ mod tests {
     #[test]
     fn a_token_changed_without_a_rewrite_makes_both_files_stale() {
         assert!(stale(&generate(&source()).unwrap()).is_empty());
-        let changed = source().replace("\"#f2a93d\"", "\"#f2a93e\"");
+        let changed = source().replace("\"#ec8a3c\"", "\"#ec8a3d\"");
         assert_ne!(changed, source());
         assert_eq!(
             stale(&generate(&changed).unwrap()),
@@ -602,7 +654,7 @@ mod tests {
 
     #[test]
     fn a_malformed_colour_is_refused() {
-        let broken = source().replace("\"#f2a93d\"", "\"#f2a93\"");
+        let broken = source().replace("\"#ec8a3c\"", "\"#ec8a3\"");
         assert!(generate(&broken).is_err());
     }
 
@@ -612,9 +664,9 @@ mod tests {
     fn a_malformed_colour_fails_the_deserialization() {
         assert!(parsed(&source()).is_ok());
         for (from, to) in [
-            ("\"#f2a93d\"", "\"#f2a93\""),
-            ("\"#f2a93d\"", "\"#f2a9zz\""),
-            ("\"#f2a93d\"", "\"f2a93d00\""),
+            ("\"#ec8a3c\"", "\"#ec8a3\""),
+            ("\"#ec8a3c\"", "\"#ec8azz\""),
+            ("\"#ec8a3c\"", "\"ec8a3c00\""),
             ("\"#0a0a1473\"", "\"#0a0a147\""),
             ("\"#000000bf\"", "\"#000000bfff\""),
         ] {
@@ -634,7 +686,7 @@ mod tests {
     // colour with an alpha below full is refused there, and nowhere else.
     #[test]
     fn a_translucent_canvas_or_chrome_colour_fails_the_deserialization() {
-        for from in ["\"#f2a93d\"", "\"#141414\""] {
+        for from in ["\"#ec8a3c\"", "\"#141414\""] {
             let broken = source().replace(from, "\"#14141480\"");
             assert_ne!(broken, source());
             let refused = parsed(&broken).err().map(|e| e.to_string());
@@ -647,7 +699,7 @@ mod tests {
         }
         let opaque_photo = source().replace("\"#000000bf\"", "\"#000000ff\"");
         assert!(parsed(&opaque_photo).is_ok());
-        let full_alpha = source().replace("\"#f2a93d\"", "\"#f2a93dff\"");
+        let full_alpha = source().replace("\"#ec8a3c\"", "\"#ec8a3cff\"");
         assert_ne!(full_alpha, source());
         assert!(parsed(&full_alpha).is_ok());
     }

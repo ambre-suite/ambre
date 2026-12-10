@@ -2555,6 +2555,72 @@ mod pptx_tests {
             .expect("the export answers a file")
     }
 
+    /// `TOILE-IO-202`, `TOILE-IO-203`, `TOILE-314`. A board whose rectangle
+    /// holds a label leaves as a file whose shape holds that text. The file
+    /// opens back as a rectangle with the same label, in the ink and at the
+    /// size the board drew. No text element lands over it, and Find
+    /// reaches the label on the board that opened the file.
+    #[test]
+    fn a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label() {
+        use crate::logic::command::InitContent;
+        use crate::logic::model::{ElementKind, NodeId, ShapeKind};
+        let mut first = ToileState::new();
+        let out = first.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(ShapeKind::Rect),
+            at: Point::ZERO,
+            size: kurbo::Size::new(200.0, 100.0),
+            content: InitContent::None,
+            fill: Some(ambre_core::Rgba::from_bits(0xFBE7_D2FF)),
+            correlate: None,
+        });
+        let id = out
+            .display
+            .iter()
+            .find_map(|e| match e {
+                ToileEvent::ElementCreated { id, .. } => Some(id.clone()),
+                _ => None,
+            })
+            .expect("the rectangle is created");
+        first.handle_command(ToileCommand::SetText {
+            id,
+            base: String::new(),
+            text: "Launch plan".to_owned(),
+        });
+        let (file, _) = exported_pptx(&mut first);
+        let (mut second, _) = imported_bytes(file);
+        let landed: Vec<_> = second
+            .layer_order()
+            .iter()
+            .filter_map(|node| match node {
+                NodeId::Element(e) => second.export_element(e).map(|el| (e.clone(), el)),
+                NodeId::Connector(_) => None,
+            })
+            .filter(|(_, el)| el.kind != ElementKind::Frame)
+            .collect();
+        let [(rect, el)] = landed.as_slice() else {
+            panic!("the rectangle alone lands: {landed:?}");
+        };
+        assert_eq!(el.kind, ElementKind::Shape(ShapeKind::Rect));
+        assert_eq!(el.text.as_deref(), Some("Launch plan"));
+        assert_eq!(
+            el.style.text_color,
+            Some(ambre_core::Rgba::from_bits(0x5B34_12FF)),
+            "the ink the board drew on the apricot fill"
+        );
+        assert_eq!(el.style.font.size.or_default().to_px().get(), 14.0);
+        let out = second.handle_command(ToileCommand::Find {
+            query: ambre_bus::app::find::FindText::new("launch".to_owned())
+                .map(|text| ambre_bus::app::find::FindQuery::new(text, Default::default())),
+            from: None,
+            direction: ambre_core::StepDirection::Forward,
+        });
+        let hits = out.display.into_iter().find_map(|e| match e {
+            ToileEvent::FindResults(r) => Some(r.hits),
+            _ => None,
+        });
+        assert_eq!(hits, Some(vec![rect.clone()]));
+    }
+
     /// `TOILE-IO-172`: each PowerPoint input fixture, imported, exported and
     /// imported again, lands as the same deck the board stored the first
     /// time, compared as stored data.

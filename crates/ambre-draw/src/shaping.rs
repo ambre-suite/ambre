@@ -19,8 +19,8 @@
 // driver of `ambre-primitives` refuses a parley builder called anywhere else.
 // ============================================================================
 
-use ambre_core::Byte;
 use ambre_core::index::Span;
+use ambre_core::{Byte, MetricFace};
 use parley::{
     Brush, FontContext, FontFamily, FontFamilyName, GenericFamily, InlineBox, Layout,
     LayoutContext, RangedBuilder, StyleProperty,
@@ -125,9 +125,30 @@ impl<B: Brush> TextBuilder<'_, B> {
     }
 }
 
-/// The family property that names `family` alone.
+/// The family property that names `family`. A lazy family, the page serif
+/// or a metric face, names the sans after it. Until its face arrives, a run
+/// in it shapes on the sans, never into nothing (`CANVAS-103`). A script it
+/// lacks reaches the sans too.
 fn single(family: BundledFamily) -> FontFamily<'static> {
-    FontFamily::Single(FontFamilyName::Named(family.face_name().into()))
+    macro_rules! stand_in {
+        ($name:literal) => {{
+            const STACK: [FontFamilyName<'static>; 2] = [
+                FontFamilyName::Named(std::borrow::Cow::Borrowed($name)),
+                FontFamilyName::Named(std::borrow::Cow::Borrowed("Noto Sans")),
+            ];
+            FontFamily::List(std::borrow::Cow::Borrowed(&STACK))
+        }};
+    }
+    match family {
+        BundledFamily::PageSerif => stand_in!("Noto Serif"),
+        BundledFamily::Metric(MetricFace::Gelasio) => stand_in!("Gelasio"),
+        BundledFamily::Metric(MetricFace::Carlito) => stand_in!("Carlito"),
+        BundledFamily::Metric(MetricFace::Caladea) => stand_in!("Caladea"),
+        BundledFamily::Metric(MetricFace::Arimo) => stand_in!("Arimo"),
+        BundledFamily::Metric(MetricFace::Tinos) => stand_in!("Tinos"),
+        BundledFamily::Metric(MetricFace::Cousine) => stand_in!("Cousine"),
+        other => FontFamily::Single(FontFamilyName::Named(other.face_name().into())),
+    }
 }
 
 /// Whether `text` holds an emoji sequence closed by a presentation selector.

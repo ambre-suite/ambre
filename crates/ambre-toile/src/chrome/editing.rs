@@ -7,6 +7,7 @@
 // ============================================================================
 
 use crate::message::PresentMode;
+use ambre_chrome::Show;
 use leptos::prelude::*;
 
 /// Mount `children` while the board is not presenting. The launcher wraps

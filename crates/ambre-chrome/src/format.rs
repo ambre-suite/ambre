@@ -54,15 +54,26 @@ pub fn FontSizeSelect(
     current: Signal<Option<FontSize>>,
     on_pick: Callback<Option<FontSize>>,
     #[prop(default = "Auto")] auto_label: &'static str,
+    /// The unit each size names after its number, as `14.5 pt`. `None`
+    /// shows the number alone.
+    #[prop(optional)]
+    unit: Option<&'static str>,
 ) -> impl IntoView {
     // The unset entry comes first, then each preset in order.
     let choices: Vec<crate::ChoiceView> = std::iter::once(crate::ChoiceView::text(auto_label))
         .chain(
             FONT_SIZES
                 .iter()
-                .map(|s| crate::ChoiceView::text(s.whole_points().to_string())),
+                .map(|s| crate::ChoiceView::text(size_label(*s, unit))),
         )
         .collect();
+    // A size the list does not hold names itself, never `Custom`.
+    let unlisted = Signal::derive(move || {
+        current.get().map_or_else(
+            || ambre_commands::tr!("Custom", "Personnalis\u{e9}").to_owned(),
+            |size| size_label(size, unit),
+        )
+    });
     let selected = Signal::derive(move || {
         let place = match current.get() {
             None => Some(0),
@@ -86,11 +97,23 @@ pub fn FontSizeSelect(
                 choices=choices
                 selected=selected
                 on_pick=pick
-                placeholder=ambre_commands::tr!("Custom", "Personnalis\u{e9}")
+                placeholder=unlisted
             />
         </span>
     }
     .into_any()
+}
+
+/// The words of `size` in a size list: its points to one decimal, `14.5`,
+/// and no decimal when whole, then `unit` when one is given.
+#[must_use]
+pub fn size_label(size: FontSize, unit: Option<&str>) -> String {
+    let text = format!("{:.1}", size.points());
+    let number = text.strip_suffix(".0").unwrap_or(&text);
+    match unit {
+        Some(unit) => format!("{number} {unit}"),
+        None => number.to_owned(),
+    }
 }
 
 /// A single pressed-state format toggle button (bold / italic / underline /
@@ -274,4 +297,22 @@ pub fn FormatBar(
         </div>
     }
     .into_any()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A size names its points to one decimal, with no decimal when whole,
+    /// then the unit it is given (`CHROME-505`).
+    #[test]
+    fn a_size_names_its_points_then_its_unit() {
+        let half = FontSize::new(14.5).expect("a size");
+        assert_eq!(size_label(half, Some("pt")), "14.5 pt");
+        assert_eq!(
+            size_label(FontSize::from_whole_points(11), Some("pt")),
+            "11 pt"
+        );
+        assert_eq!(size_label(FontSize::from_whole_points(11), None), "11");
+    }
 }

@@ -119,7 +119,7 @@ fn a_scroll_keeps_the_active_cell_and_the_selection() {
     let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
     state.selection = Selection {
         anchor: CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)),
-        active: CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(3)),
+        corner: CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(3)),
         extra: Vec::new(),
         kind: SelKind::Cells,
     };
@@ -130,7 +130,7 @@ fn a_scroll_keeps_the_active_cell_and_the_selection() {
     assert_eq!(state.selection, before);
     assert_eq!(
         (state.active_row(), state.active_col()),
-        (Pos::<Row>::new(4), Pos::<Col>::new(3))
+        (Pos::<Row>::new(2), Pos::<Col>::new(1))
     );
 }
 
@@ -364,6 +364,38 @@ fn a_zoom_to_the_selection_shows_it_whole_and_keeps_it() {
     }
 }
 
+/// `CHROME-278`, `ZOOM-010`: Fit to window shows the used range whole from
+/// the first cell, inside the grid's range. A selection elsewhere stays as
+/// it was, and the view starts at the first cell whatever it showed before.
+#[test]
+fn fit_to_window_shows_the_used_range_from_the_first_cell() {
+    for last in [(4, 2), (60, 9), (12, 40)] {
+        let mut grid = laptop();
+        grid.select(at(500, 30));
+        grid.top_row = Pos::<Row>::new(480);
+        grid.left_col = Pos::<Col>::new(25);
+        let selection = grid.selection.clone();
+        let used = CellRect::spanning(at(2, 1), at(last.0, last.1));
+        grid.fit_to_window(used, Clearance::default());
+        assert_eq!(grid.selection, selection, "the selection stays");
+        let range = TrameUiState::ZOOM_RANGE;
+        assert!(grid.zoom >= range.floor() && grid.zoom <= range.ceiling());
+        assert_eq!((grid.top_row.get(), grid.left_col.get()), (0, 0));
+        // At the floor, a range too large for the screen runs past it, and
+        // its last cell can lie off screen.
+        let corner = at(last.0, last.1);
+        let shown = grid.cell_pixel_rect(corner);
+        let whole = shown.is_some_and(|shown| {
+            shown.x1 <= 1200.0 + 1e-6 && shown.y1 <= grid.grid_bottom().get() + 1e-6
+        });
+        assert!(
+            whole || grid.zoom == range.floor(),
+            "{corner:?} shows whole: {shown:?} at {:?}",
+            grid.zoom
+        );
+    }
+}
+
 /// `ZOOM-011`: a zoom to the selection lands it whole inside the part of
 /// the canvas that the floating surfaces leave clear. The phone sheet takes
 /// the bottom strip, and the call bubble may take any edge.
@@ -439,4 +471,23 @@ fn a_zoom_to_the_selection_clamps_to_the_grid_range() {
     grid.select(at(3, 3));
     grid.zoom_to_selection(Clearance::default());
     assert_eq!(grid.zoom, TrameUiState::ZOOM_RANGE.ceiling());
+}
+
+/// `TRAME-UI-196` to `TRAME-UI-199`: the grid of the shared chrome mockup.
+/// At zoom 1, a column never resized takes 92 px and a row 26 px. The row
+/// strip takes 40 px and the column strip 26 px. B2 starts one strip and one
+/// cell in.
+#[test]
+fn the_grid_lays_the_cells_and_strips_of_the_mockup() {
+    let state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    assert_eq!((COL_WIDTH.get(), ROW_HEIGHT.get()), (92.0, 26.0));
+    assert_eq!(
+        (state.header_w().get(), state.header_h().get()),
+        (40.0, 26.0)
+    );
+    let b2 = state
+        .cell_pixel_rect(crate::CellPos::new(Pos::new(1), Pos::new(1)))
+        .expect("B2 is on screen");
+    assert_eq!((b2.x0, b2.y0), (40.0 + 92.0, 26.0 + 26.0));
+    assert_eq!((b2.width(), b2.height()), (92.0, 26.0));
 }

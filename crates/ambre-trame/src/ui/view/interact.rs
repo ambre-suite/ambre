@@ -140,7 +140,7 @@ impl TrameView {
                         font_cx,
                         &data.text,
                         ambre_canvas::Look {
-                            weight: data.bold,
+                            weight: data.bold.into(),
                             slant: data.italic,
                             family: data.font.as_ref(),
                             ..ambre_canvas::Look::body(size, Px::<Doc>::new(f32::MAX))
@@ -260,10 +260,10 @@ impl TrameView {
             self.announce_active();
             return;
         }
-        // Grow the selection to the whole filled rectangle (anchor top-left,
-        // active bottom-right), matching Sheets after a fill-handle drag.
+        // Grow the selection to the whole filled rectangle, the active cell on
+        // its top-left, matching Sheets after a fill-handle drag.
         self.state.selection.anchor = dest.top_left;
-        self.state.selection.active = dest.bottom_right;
+        self.state.selection.corner = dest.bottom_right;
         self.state.selection.extra.clear();
         self.viewport_changed = true;
         if let Err(SendError::Refused) = self.send_command_lossless(self.set_active_cmd()) {
@@ -274,7 +274,10 @@ impl TrameView {
 
     /// Select a cell directly (pointer hit), keeping Logic and the pipe in sync.
     pub(crate) fn select_cell(&mut self, at: CellPos) {
-        if at == self.state.active_cell() {
+        // The active cell is the anchor of a range (`TRAME-UI-030`). A press on
+        // it collapses the range, and only a lone cell stays as it is.
+        let sel = &self.state.selection;
+        if at == self.state.active_cell() && !sel.is_multi() && sel.kind == SelKind::Cells {
             self.park_input_on(at);
             return;
         }
@@ -748,7 +751,29 @@ impl TrameView {
                     }
                     return Consumed::No;
                 }
+                // Enter mode: a bare arrow commits and moves, as Excel and Calc
+                // do after a typed entry (`TRAME-UI-214`).
+                if self.edit_mode == EditMode::Enter && *mods == ambre_commands::ModifierKeys::NONE
+                {
+                    let step = match *key {
+                        Key::ArrowUp => Some((Delta::<Row>::new(-1), Delta::<Col>::ZERO)),
+                        Key::ArrowDown => Some((Delta::<Row>::new(1), Delta::<Col>::ZERO)),
+                        Key::ArrowLeft => Some((Delta::<Row>::ZERO, Delta::<Col>::new(-1))),
+                        Key::ArrowRight => Some((Delta::<Row>::ZERO, Delta::<Col>::new(1))),
+                        _ => None,
+                    };
+                    if let Some((rows, cols)) = step {
+                        self.pending_commit = Some(PendingCommit::Nav(rows, cols));
+                        self.edit_dirty = true;
+                        return Consumed::Yes;
+                    }
+                }
                 match *key {
+                    // F2 turns Enter mode into Edit mode and back (`TRAME-UI-214`).
+                    Key::F(ambre_commands::FunctionKey::F2) => {
+                        self.edit_mode = self.edit_mode.toggled();
+                        Consumed::Yes
+                    }
                     // Alt+Enter inserts a newline (multi-line cell); a bare Enter
                     // commits and moves down (spreadsheet convention).
                     Key::Enter if mods.contains(ambre_commands::ModifierKeys::ALT) => {
@@ -893,7 +918,7 @@ pub(crate) fn fit_column_width(
                     font_cx,
                     &cell.text,
                     ambre_canvas::Look {
-                        weight: cell.bold,
+                        weight: cell.bold.into(),
                         slant: cell.italic,
                         family: cell.font.as_ref(),
                         ..ambre_canvas::Look::body(size, Px::<Doc>::new(f32::MAX))

@@ -373,6 +373,41 @@ thread_local! {
 }
 
 /// Trame's view: a virtual-scroll spreadsheet grid (an `AppView::Trame`).
+/// What a bare arrow does while a session is open (`TRAME-UI-214`), as the
+/// Enter and Edit modes of Excel and Calc.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum EditMode {
+    /// The session opened on a typed character: an arrow commits and moves.
+    Enter,
+    /// The session opened on `F2`, a double-click, the formula bar or a
+    /// formula: an arrow moves the caret.
+    #[default]
+    Edit,
+}
+
+impl EditMode {
+    /// The mode a session opened by typing `first` starts in. A formula
+    /// starts in Edit mode: an arrow there would commit a half-typed formula,
+    /// where Excel enters a reference, which Trame does not build.
+    #[must_use]
+    pub(crate) fn typed(first: &str) -> Self {
+        if first.starts_with('=') {
+            Self::Edit
+        } else {
+            Self::Enter
+        }
+    }
+
+    /// The other mode: `F2` inside a session toggles it.
+    #[must_use]
+    pub(crate) const fn toggled(self) -> Self {
+        match self {
+            Self::Enter => Self::Edit,
+            Self::Edit => Self::Enter,
+        }
+    }
+}
+
 /// A deferred cell-edit commit (applied at the next paint, after the editor
 /// flushes its queued intents). Set by grid keys / clicks that finish an edit.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -392,7 +427,9 @@ pub enum PendingCommit {
 #[cfg(target_arch = "wasm32")]
 #[derive(Clone, Copy)]
 pub struct TrameSignals {
-    /// The reference of the active cell, shown in the formula bar.
+    /// The reference of the selection, shown in the name box of the formula
+    /// bar: the range, such as `B2:D5`, or the active cell alone
+    /// (`TRAME-UI-091`).
     pub formula_ref: RwSignal<String>,
     /// The reference of the whole selection, such as `B2:D5`, which the
     /// header of the context panel shows.
@@ -413,6 +450,8 @@ pub struct TrameSignals {
     pub ctx_scope: RwSignal<super::grid::MenuScope>,
     /// The grid zoom the status bar selects.
     pub zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, ambre_core::View>>,
+    /// The separators and the header strips the status bar shows or hides.
+    pub look: RwSignal<crate::ui::grid::GridLook>,
     /// The active sheet.
     pub active_sheet: RwSignal<Id<ambre_core::id::Sheet>>,
     /// Whether a filter is active on the sheet.
@@ -538,6 +577,10 @@ pub struct TrameView {
     /// formula signals; pure local view state, never synced.
     #[cfg(target_arch = "wasm32")]
     zoom_sig: RwSignal<ambre_core::Scale<ambre_core::Doc, ambre_core::View>>,
+    /// The look the two toggles of the status bar write, which the view polls
+    /// each frame, as it polls the zoom (`CHROME-276`).
+    #[cfg(target_arch = "wasm32")]
+    look_sig: RwSignal<crate::ui::grid::GridLook>,
     #[cfg(target_arch = "wasm32")]
     view_cmd: RwSignal<Option<ambre_core::StaticKey<ambre_core::Commands>>>,
     /// What the floating surfaces cover, as the chrome last measured it.
@@ -569,6 +612,9 @@ pub struct TrameView {
     /// True while the pointer is dragging out a text selection inside the open
     /// editor (between a press in the cell and its release).
     editor_text_drag: bool,
+    /// What an arrow does in the open session: commit and move, or move the
+    /// caret (`TRAME-UI-214`). `F2` turns one into the other.
+    edit_mode: EditMode,
     /// True while the pointer is dragging out a grid cell-range selection in
     /// navigation mode (between a press on a cell and its release). Pointer
     /// moves while set extend the live selection rectangle.
@@ -743,7 +789,8 @@ pub(crate) enum FormulaBarSync {
 /// the result back out. A host test sets the fields itself.
 #[derive(Default)]
 pub(crate) struct FormulaBar {
-    /// The reference of the cell an edit will reach (`TRAME-UI-091`).
+    /// The reference the name box shows: the selected range, whose anchor
+    /// is the cell an edit will reach (`TRAME-UI-091`).
     pub(crate) reference: String,
     /// The text the bar holds.
     pub(crate) text: String,

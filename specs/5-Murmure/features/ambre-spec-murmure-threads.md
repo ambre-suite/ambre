@@ -29,6 +29,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-107` | `POST` | The first reply to a message whose `thread` field is absent MUST set it to the thread document. | this spec section 3 | `ambre_murmure::logic::thread_tests::the_link_sets_the_root_thread_field_and_nothing_else` -- the link writes the field, and a second link writes nothing | none | verified |
 | `MURMURE-109` | `POST` | A reply also sent to the channel MUST write a copy in the active segment that names its thread. | this spec section 3 | `ambre_murmure::logic::thread_tests::a_reply_also_sent_to_the_channel_writes_a_copy_naming_its_thread` -- the copy reads the reply's text and its thread; `ambre_logic::channels::tests::a_first_reply_waits_for_the_thread_it_creates` -- the copy leaves under the active segment; `ambre_murmure::logic::thread_tests::a_reply_to_its_thread_alone_needs_no_active_session` -- before the active segment's PeerID lands, a thread-only reply leaves and a copy waits | none | verified |
+| `MURMURE-858` | `POST` | A reply also sent to the channel MUST carry its files in its copy. | this spec section 3; `MURMURE-109`; `features/ambre-spec-murmure-attachments.md`, `MURMURE-857` | `ambre_murmure::logic::attachment_tests::a_reply_and_its_copy_carry_their_files_by_their_address` -- the copy names its thread and holds the reply's files; `ambre_logic::channels::tests::a_reply_carries_its_file_and_its_delete_erases_it` -- the copy the Logic thread writes carries the file; `ambre_murmure::ui::view::tests::a_file_handed_to_the_thread_uploads_and_its_reply_carries_it` -- a reply with the box checked asks the copy with its file | none | verified |
 | `MURMURE-588` | `POST` | A reply one member sends in a thread MUST reach the thread of every other member who opens it. | this spec section 3; `MURMURE-106` | `ambre_belt::murmure::tests::a_thread_reply_reaches_the_other_member` -- in the browser tier, the other member's thread reads the reply with its author; `ambre_logic::channels::tests::a_root_names_its_own_thread_once_the_thread_went_up` -- the root names the thread only after the thread and its reply leave | none | verified |
 | `MURMURE-110` | `FRAME` | Replying MUST NOT change the root message beyond its `thread` field and the link receipt beside it (`MURMURE-732`). | this spec section 3 | `ambre_murmure::logic::thread_tests::the_link_sets_the_root_thread_field_and_nothing_else` -- the delta of the link holds one operation, on that field | none | verified |
 | `MURMURE-484` | `POST` | The first reply to a message of a locked segment MUST record its thread in the amendments of that segment. | this spec section 3; `MURMURE-013` | `ambre_murmure::logic::amending_tests::a_thread_of_a_locked_root_is_recorded_in_its_amendments` -- the reply waits for the amendments, which record the thread; `::another_member_finds_the_thread_of_a_locked_root` -- a second member reads the record and opens the thread; `::a_thread_record_outside_the_rule_is_refused` -- the check refuses a foreign key, a second thread, a bad value and a removal; `::a_fold_carries_the_thread_of_a_locked_root` -- the fold writes the root's field; `ambre_logic::channels::tests::a_reply_to_a_locked_root_waits_for_its_amendments` -- the link leaves under the amendments | none | verified |
@@ -70,15 +71,23 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-415` | `FAIL` | Given a followed thread whose document expired, the client MUST drop it from the Threads view and from the user settings. | this spec section 3; `SRV-156` | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-295` | `FRAME` | Following a thread MUST NOT subscribe the client to it. | this spec section 3; `MURMURE-112` | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` E5) | unimplemented |
 
+### 1.5 Read a thread
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-806` | `OBS` | An open thread MUST show its root at the head of its replies: its header, its body and its files, with no reaction and no summary of the thread. | this spec section 3, the pane; `features/ambre-spec-murmure-layout.md section 3`, the thread pane | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- the root above the replies, no count in the accent, one avatar for the reply's author, and a thread with no reply listed showing its root alone | none | verified |
+| `MURMURE-807` | `OBS` | Under the root, a divider MUST count the replies of the thread, in place of the day divider of the first reply. | this spec section 3, the pane; `MURMURE-106`; `MURMURE-749` | `ambre_murmure::ui::paint::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- one faint label, `2 replies`, between the root and the first reply, and no day | none | verified |
+
 * **Budget.** a thread head is a small read per visible root, inside the memory rows of
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** a thread is a document of its channel, sealed like the others (`ZK-001`). The relay
   learns that a document is a thread of the channel, the identifier of its root, and when it
   changes (`ZK-015`, `SRV-162`).
-* **Verification.** 32 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
+* **Verification.** 35 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
   link, the count, the changes on a reply, a locked root and the mentions. The Logic tests hold the
   waits, the race, the watch and the read cursor. The Sync tests hold the signal, the light thread
   and the number a read reaches. The view's host tests hold the read a thread shown sends.
+
 
 ---
 
@@ -102,6 +111,12 @@ names the root and its segment, and its `messages` list holds the replies.
 canvas of its own (`MURMURE-420`, `MURMURE-421`). Reactions, attachments, edits and selection work
 there as in the channel, with no second renderer (`MURMURE-485`).
 
+**The pane.** The root heads the replies, as the channel draws it but bare: no reaction, and no
+summary of the thread the pane already shows (`MURMURE-806`). A divider under it counts the replies
+in the words of that summary, in place of the day of the first reply (`MURMURE-807`). The count is
+the one the root reads from its thread, else the replies the pane lists. A thread with no reply
+yet shows its root alone, so the member sees what they answer.
+
 **The first reply.** The client creates a thread document, and the relay registers it for the
 root (`SRV-213`). The reply waits until the document went up whole. The link then sets the
 `thread` field of the root, so a member who opens it finds the thread on the relay (`MURMURE-107`,
@@ -119,7 +134,8 @@ A seek with no root says so once; replying again seeks anew (`MURMURE-548`).
 
 **A copy follows its reply.** Its identifier is the reply's, the last bit turned. An edit of the
 reply reaches the copy (`MURMURE-538`), and so does a delete (`MURMURE-539`), as an amendment once
-its segment is locked. A copy lies after its root, so a held root leaves it held.
+its segment is locked. A copy lies after its root, so a held root leaves it held. A copy
+carries the files of its reply (`MURMURE-858`).
 
 **A locked root.** No delta may set its `thread` field. The first reply waits for the amendments
 of its segment, and the link records the thread there, under the root's identifier
@@ -159,9 +175,10 @@ watches it from its read cursor, and reads the sealed summaries alone (`MURMURE-
 `MURMURE-112`). A channel never opened in the session watches none of its threads.
 
 **What a reply counts.** A mention in a reply counts on the channel of its thread, and can notify
-(`MURMURE-261`). A reply counts in no unread count of the channel, as in Slack. Its unread
-replies belong to the Threads view. The thread pane marks its thread read once its last reply
-shows, as the channel does for its latest message (`MURMURE-497`).
+(`MURMURE-261`). A reply counts in no unread count of the channel, as in Slack. It lights no mark
+of the channel or of its space (`MURMURE-864`). Its unread replies belong to the Threads view. The
+thread pane marks its thread read once its last reply shows, as the channel does for its latest
+message (`MURMURE-497`).
 
 **Followed threads.** The `followed` map of the user settings names each thread the user follows
 (`MURMURE-291`). A followed thread is not subscribed: its activity signals and their summaries

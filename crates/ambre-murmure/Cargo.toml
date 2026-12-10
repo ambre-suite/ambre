@@ -39,6 +39,9 @@ ambre-crdt = { path = "../ambre-crdt" }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 ambre-chrome = { path = "../ambre-chrome" }
 leptos       = { workspace = true }
+# The icons of the channel header and of the composer controls, drawn by the
+# `IconButton` of `ambre-chrome`, which takes an `icondata` constant.
+icondata     = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }

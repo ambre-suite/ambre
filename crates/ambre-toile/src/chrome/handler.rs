@@ -13,7 +13,7 @@
 // ============================================================================
 
 use crate::message::ToileCommand;
-use ambre_chrome::{CommandHandler, KeyRoute, Openness, ShellAction, Toasts};
+use ambre_chrome::{CommandHandler, FileAccept, KeyRoute, Openness, ShellAction, Toasts};
 use ambre_core::{Commands, StaticKey};
 use ambre_draw::Point;
 use leptos::prelude::*;
@@ -23,9 +23,13 @@ use wasm_bindgen::prelude::Closure;
 use super::find::FindPanelState;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
+use crate::ui::menu_bar::PRESENT;
 use crate::ui::palette::tool_for_command;
 
-use super::{EMBED_DOC, EMBED_WEB, FIND, IMPORT_FILE, LINK_SET, PALETTE, SAVE_SEALED_FILE};
+use super::{
+    EMBED_DOC, EMBED_WEB, FIND, IMPORT_FILE, INSERT_PICTURE, LINK_SET, PALETTE, SAVE_SEALED_FILE,
+};
+use crate::ui::menu_bar::{ZOOM_FIT, ZOOM_TO_SELECTION};
 
 /// The open state and the typed text of Toile's three choosers: a web embed,
 /// a document embed and a link (`TOILE-087`, `TOILE-086`, `toile-links`).
@@ -84,6 +88,9 @@ pub struct ToileHandler {
     pub toasts: Toasts,
     /// The three choosers.
     pub dialogs: ToileDialogs,
+    /// The scope of the selection the view publishes. The PNG export reads
+    /// whether it is one lone frame (`TOILE-IO-201`).
+    pub scope: RwSignal<crate::ui::menu::CtxScope>,
 }
 
 impl CommandHandler for ToileHandler {
@@ -97,7 +104,10 @@ impl CommandHandler for ToileHandler {
             FIND => self.find.set(FindPanelState::Open),
             // The file dialog is the board's (`TOILE-IO-020`): the board learns
             // of the file only once its bytes are read.
-            IMPORT_FILE => open_import_picker(self.dropped, self.toasts),
+            IMPORT_FILE => open_picker(Picker::Import, self.dropped, self.toasts),
+            // The picture lands as an import does, in the middle of the
+            // viewport (`CHROME-290`).
+            INSERT_PICTURE => open_picker(Picker::Picture, self.dropped, self.toasts),
             EMBED_WEB => {
                 dialogs.embed_web_text.set(String::new());
                 dialogs.embed_web_error.set(None);
@@ -121,6 +131,25 @@ impl CommandHandler for ToileHandler {
                     ShellAction::RefreshDocuments,
                 ];
             }
+            // The rows ask their options first (`CHROME-303`).
+            crate::ui::menu_bar::EXPORT_PDF => {
+                return vec![ShellAction::AskOptions(crate::ui::menu_bar::pdf_options())];
+            }
+            crate::ui::menu_bar::EXPORT_PNG => {
+                // The view resolves the frame against its selection, as the
+                // frame's own entry does (`TOILE-IO-200`). With no lone frame
+                // selected, the dialog offers the board alone (`TOILE-IO-201`).
+                let menu_cmd = self.menu_cmd;
+                let frame = self.scope.with_untracked(|s| s.frame.is_some()).then(|| {
+                    Box::new(move || {
+                        menu_cmd.set(Some(crate::ui::menu::EXPORT_FRAME_PNG));
+                        None
+                    }) as Box<dyn Fn() -> Option<ToileCommand>>
+                });
+                return vec![ShellAction::AskOptions(crate::ui::menu_bar::png_options(
+                    frame,
+                ))];
+            }
             _ => self.menu_cmd.set(Some(id)),
         }
         Vec::new()
@@ -141,6 +170,19 @@ impl CommandHandler for ToileHandler {
         }
         match id {
             PALETTE => return KeyRoute::Run(vec![ShellAction::OpenPalette]),
+            // The chord of Import... opens its picker, as the entry does
+            // (`CHROME-304`).
+            IMPORT_FILE => return KeyRoute::Run(self.on_command(id)),
+            // `Shift+1` typed into a text field is a character. Elsewhere the
+            // chord takes the path of the zoom row (`CHROME-387`).
+            // `Shift+2` of the zoom to the selection likewise (`CHROME-279`).
+            ZOOM_FIT | ZOOM_TO_SELECTION if target == ambre_chrome::KeyTarget::TextField => {
+                return KeyRoute::Yield;
+            }
+            ZOOM_FIT | ZOOM_TO_SELECTION => return KeyRoute::Run(self.on_command(id)),
+            // F5 starts the presentation, as the entry of the Ambre menu does,
+            // and keeps the browser from reloading the page (`TOILE-UI-437`).
+            PRESENT => return KeyRoute::Run(self.on_command(id)),
             FIND => self.find.set(FindPanelState::Open),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}
@@ -174,10 +216,30 @@ pub fn import_dropped_file(
     read_file_into(file, Some(at), dropped, toasts);
 }
 
+/// The two file pickers of the board: every format it imports, or the
+/// pictures alone that the creation bar asks for (`CHROME-290`).
+#[derive(Clone, Copy)]
+enum Picker {
+    Import,
+    Picture,
+}
+
+impl Picker {
+    /// The `accept` attribute of the picker, for the call into the DOM. The
+    /// picture filter is the one Prose offers, so the two pickers agree.
+    const fn accept(self) -> &'static str {
+        match self {
+            Self::Import => IMPORT_ACCEPT,
+            Self::Picture => FileAccept::Picture.as_attr(),
+        }
+    }
+}
+
 /// Open a transient `<input type="file">` for a board import (`TOILE-IO-020`).
-/// The picker offers what the board reads and nothing else. A file picked this
-/// way has no drop point, so the view lands it in the middle of the viewport.
-fn open_import_picker(dropped: RwSignal<Option<DroppedFile>>, toasts: Toasts) {
+/// The picker offers what `picker` names, each one a type the board reads. A
+/// file picked this way has no drop point, so the view lands it in the middle
+/// of the viewport.
+fn open_picker(picker: Picker, dropped: RwSignal<Option<DroppedFile>>, toasts: Toasts) {
     let Some(input) = document()
         .create_element("input")
         .ok()
@@ -186,10 +248,10 @@ fn open_import_picker(dropped: RwSignal<Option<DroppedFile>>, toasts: Toasts) {
         return;
     };
     input.set_type("file");
-    let _ = input.set_attribute("accept", IMPORT_ACCEPT);
-    let picker = input.clone();
+    let _ = input.set_attribute("accept", picker.accept());
+    let chooser = input.clone();
     let onchange = Closure::<dyn FnMut()>::new(move || {
-        if let Some(file) = picker.files().and_then(|fs| fs.get(0)) {
+        if let Some(file) = chooser.files().and_then(|fs| fs.get(0)) {
             read_file_into(file, None, dropped, toasts);
         }
     });

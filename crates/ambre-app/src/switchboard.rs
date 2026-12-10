@@ -380,6 +380,17 @@ pub(crate) struct Notice {
     pub(crate) voice: ToastVoice,
 }
 
+/// The error of a create that failed, which a person reads (`BUS-048`).
+pub(crate) fn create_failure() -> Notice {
+    Notice::new(
+        ToastKind::Error,
+        ambre_chrome::commands::tr!(
+            "The new document could not be saved on this device, so it did not open.",
+            "Le nouveau document n'a pas pu \u{ea}tre enregistr\u{e9} sur cet appareil, il ne s'est donc pas ouvert."
+        ),
+    )
+}
+
 impl Notice {
     fn new(kind: ToastKind, text: impl Into<String>) -> Self {
         Self {
@@ -431,6 +442,15 @@ pub(crate) enum Effect<'e> {
     DropDocument(Id<Document>),
     /// Leave the document the view is on for the launcher's home.
     GoHome,
+    /// Open the document the launcher asked for: the local store holds its
+    /// first state (`BUS-047`).
+    OpenCreated {
+        doc_type: ambre_bus::DocType,
+        document_id: Id<Document>,
+    },
+    /// The document the launcher asked for was not stored: the launcher
+    /// waits for it no more and opens nothing (`BUS-048`).
+    ForgetCreate,
     /// Replace the share dialog's member list.
     ShowMembers(&'e [MemberInfo]),
     /// Show the share dialog of `document_id` the invite link pinned to this
@@ -445,6 +465,14 @@ pub(crate) enum Effect<'e> {
     Classify(TofuPrompt),
     /// Replace the header status.
     Status(ChromeStatus),
+    /// Show the link of the session on the home, which opens no document
+    /// (`CHROME-528`).
+    RelayLink(ambre_core::LinkState),
+    /// Show the collaborators of `document_id` in the header (`CHROME-264`).
+    ShowPeers {
+        document_id: Id<Document>,
+        users: &'e [Id<User>],
+    },
     /// Show the keys gate on this face: the account's keys are still to open
     /// or to set up (`CHROME-097`, `CHROME-098`).
     AskKeys(KeysFace),
@@ -454,6 +482,12 @@ pub(crate) enum Effect<'e> {
         display_name: &'e Validated<DisplayName>,
         email: &'e Email,
     },
+    /// Say on the sign-in panel what the boot came to (`CHROME-561`,
+    /// `CHROME-562`).
+    Arrive(crate::keys_gate::Arrival),
+    /// A sign-in with no face shown was refused: a provider return did not
+    /// finish (`CHROME-560`).
+    SignInRefused,
     /// Say on the keys gate why the worker refused its passphrase
     /// (`CHROME-131`).
     RefuseKeys(AuthFailure),
@@ -530,6 +564,17 @@ impl Switchboard {
             ))),
             UiEvent::Rest { evt, .. } => self.rest(evt, shown, roster, &mut effects),
             UiEvent::SettingsChanged { settings } => effects.push(Effect::ApplySettings(settings)),
+            UiEvent::Created {
+                document_id,
+                doc_type,
+            } => effects.push(Effect::OpenCreated {
+                doc_type: *doc_type,
+                document_id: *document_id,
+            }),
+            UiEvent::CreateFailed { .. } => {
+                effects.push(Effect::ForgetCreate);
+                effects.push(Effect::Notice(create_failure()));
+            }
             // An unlock, a request or the socket met a key setup still owed:
             // the setup, never an error (`CHROME-098`, `SYNC-134`).
             UiEvent::SetupRequired => effects.push(Effect::AskKeys(KeysFace::SetUp)),
@@ -554,8 +599,14 @@ impl Switchboard {
                     (Some(_), true) => Some(Notice::visual(ToastKind::Error, ambre_chrome::commands::failure::auth(cause))),
                     (Some(_), false) => None,
                 };
+                // With no face shown, a sign-in on its way in was refused: a
+                // provider return did not finish (`CHROME-560`).
+                let unfaced = face.is_none();
                 effects.extend(face);
                 effects.extend(toast.map(Effect::Notice));
+                if unfaced {
+                    effects.push(Effect::SignInRefused);
+                }
             }
             // Chrome status indicator (`-chrome.md` 2.G): mirror the link
             // into the header label (`CHROME-257`). A document page ignores a
@@ -569,14 +620,32 @@ impl Switchboard {
                     ..shown.status
                 }));
             }
+            // The home reads the link of the session, since it opens no
+            // document (`CHROME-528`, `SYNC-337`).
+            UiEvent::RelayLink { connected } => effects.push(Effect::RelayLink(*connected)),
+            // The collaborators of the document on screen (`CHROME-264`). A
+            // newcomer is named from the member list, so the list is read
+            // again whenever a collaborator shows.
+            UiEvent::Peers { document_id, peers } if shown.current == Some(*document_id) => {
+                effects.push(Effect::ShowPeers {
+                    document_id: *document_id,
+                    users: peers,
+                });
+                if !peers.is_empty() {
+                    effects.push(Effect::Send(list_members(*document_id)));
+                }
+            }
             // Initial hydration finished: dismiss the loading overlay. Guarded
             // on the active document so a late ready for a doc we already left
-            // does not clear the new doc's overlay.
+            // does not clear the new doc's overlay. The open walked the log,
+            // so the list is read again: the header then shows the name that
+            // walk admits (`CHROME-363`).
             UiEvent::DocumentReady { document_id, .. } if shown.current == Some(*document_id) => {
                 effects.push(Effect::Status(ChromeStatus {
                     hydrating: false,
                     ..shown.status
                 }));
+                effects.push(Effect::Send(list_documents()));
             }
             // The open failed: lower the loading overlay and say why the
             // canvas stays empty (`CHROME-104`).
@@ -671,9 +740,18 @@ impl Switchboard {
             // (`ambre-spec-murmure-composer.md`). Once that write has landed, the page boots
             // home afresh and holds nothing of the session (`CHROME-108`).
             RestEvent::LoggedOut => effects.push(Effect::LeaveSession),
-            // The device keeps no session that opens: the page stays on the
-            // sign-in screen it shows already (`SRV-326`).
-            RestEvent::NoKeptSession => {}
+            // The device keeps no session that opens: the sign-in panel shows
+            // (`SRV-323`). A session the relay refused ended on this device
+            // (`CHROME-561`); a relay out of reach keeps it (`CHROME-562`).
+            RestEvent::NoKeptSession => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::SignedOut));
+            }
+            RestEvent::KeptSessionEnded => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::Ended));
+            }
+            RestEvent::KeptSessionUnreachable => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::Unreachable));
+            }
             // The Logic thread opens the settings document; no view awaits
             // its name (`SETTINGS-007`).
             RestEvent::SettingsDocumentFound { .. } => {}
@@ -1990,6 +2068,24 @@ mod tests {
         );
     }
 
+    /// `CHROME-528`: the link of the session reaches the home as the worker
+    /// reported it, on a document page and a Murmure page alike. It changes
+    /// no header status: the routed document's own link does that.
+    #[test]
+    fn the_link_of_the_session_reaches_the_home() {
+        for page in [Page::Document, Page::Murmure] {
+            let mut switchboard = Switchboard::new(page);
+            for link in [LinkState::Disconnected, LinkState::Connected] {
+                let reported = UiEvent::RelayLink { connected: link };
+                let effects = switchboard.service(&reported, on(None), &nobody());
+                assert!(
+                    matches!(effects.as_slice(), [Effect::RelayLink(shown)] if *shown == link),
+                    "the link did not reach the home alone"
+                );
+            }
+        }
+    }
+
     /// A Murmure page asks its channels once signed in, after the document
     /// list. A second session event shows the user again and asks nothing.
     #[test]
@@ -2029,6 +2125,40 @@ mod tests {
                 .iter()
                 .any(|effect| matches!(effect, Effect::BootMurmure)),
             "a document page booted Murmure"
+        );
+    }
+
+    /// The collaborators of the routed document reach the header, and the
+    /// member list that names them is read again. Those of another document
+    /// reach nothing (`CHROME-264`).
+    #[test]
+    fn the_collaborators_of_the_routed_document_reach_the_header() {
+        let routed = Id::<Document>::mint();
+        let other = Id::<Document>::mint();
+        let bruno = Id::<User>::mint();
+        let mut switchboard = Switchboard::new(Page::Document);
+        let peers = |document_id| UiEvent::Peers {
+            document_id,
+            peers: vec![bruno],
+        };
+        let ev = peers(routed);
+        let effects = switchboard.service(&ev, on(Some(routed)), &nobody());
+        assert!(matches!(
+            effects.first(),
+            Some(Effect::ShowPeers { document_id, users }) if *document_id == routed && *users == [bruno]
+        ));
+        assert!(matches!(
+            effects.get(1),
+            Some(Effect::Send(LogicCommand::Rest {
+                cmd: RestCommand::ListDocumentMembers { document_id },
+                ..
+            })) if *document_id == routed
+        ));
+        let ev = peers(other);
+        assert!(
+            switchboard
+                .service(&ev, on(Some(routed)), &nobody())
+                .is_empty()
         );
     }
 
@@ -2097,6 +2227,24 @@ mod tests {
             effects.get(1).and_then(notice),
             Some((Tone::Warning, "The document could not open."))
         );
+    }
+
+    /// `CHROME-363`: the open of the routed document walked its log. The
+    /// document list is read again, so the header shows the name that walk
+    /// admits. The ready event of another document reads nothing.
+    #[test]
+    fn the_document_list_is_read_again_once_the_routed_document_is_ready() {
+        let routed = Id::<Document>::mint();
+        let mut switchboard = Switchboard::new(Page::Document);
+        let ready = |document_id| UiEvent::DocumentReady {
+            document_id,
+            role: Role::Editor,
+        };
+        let (mine, other) = (ready(routed), ready(Id::<Document>::mint()));
+        let effects = switchboard.service(&mine, on(Some(routed)), &nobody());
+        assert!(effects.iter().any(asks_documents), "the list is read again");
+        let effects = switchboard.service(&other, on(Some(routed)), &nobody());
+        assert!(!effects.iter().any(asks_documents));
     }
 
     /// `CHROME-257`: a Murmure page routes no document, so its header
@@ -2180,6 +2328,35 @@ mod tests {
         ));
         let elsewhere = switchboard.service(&ev, on(Some(Id::<Document>::mint())), &nobody());
         assert!(matches!(elsewhere.as_slice(), [Effect::DropDocument(_)]));
+    }
+
+    /// `BUS-047`, `BUS-048`: a stored create opens its document, and a lost
+    /// one forgets the create and shows the failure.
+    #[test]
+    fn a_stored_create_opens_its_document_and_a_lost_one_shows_the_failure() {
+        let mut switchboard = Switchboard::new(Page::Document);
+        let created = Id::<Document>::mint();
+        let stored = UiEvent::Created {
+            document_id: created,
+            doc_type: ambre_bus::DocType::Prose,
+        };
+        assert!(matches!(
+            switchboard.service(&stored, on(None), &nobody()).as_slice(),
+            [Effect::OpenCreated { doc_type: ambre_bus::DocType::Prose, document_id }]
+                if *document_id == created
+        ));
+        let lost = UiEvent::CreateFailed {
+            doc_type: ambre_bus::DocType::Prose,
+        };
+        let effects = switchboard.service(&lost, on(None), &nobody());
+        assert!(matches!(effects.first(), Some(Effect::ForgetCreate)));
+        assert!(matches!(
+            effects.get(1),
+            Some(Effect::Notice(Notice {
+                kind: ToastKind::Error,
+                ..
+            }))
+        ));
     }
 
     /// Holds `SYNC-208` at the switchboard: a landed invite hands the share
@@ -2621,11 +2798,42 @@ mod tests {
         ));
         let words = ambre_chrome::commands::failure::auth(&cause);
         let shown = switchboard.service(&ev, on(None), &nobody());
-        assert_eq!(shown.len(), 1, "one toast with no gate shown");
+        let toasts: Vec<_> = shown.iter().filter_map(notice).collect();
         assert_eq!(
-            shown.first().and_then(notice),
-            Some((Tone::Error, words.as_str()))
+            toasts,
+            [(Tone::Error, words.as_str())],
+            "one toast with no gate shown"
         );
+        // A sign-in on its way in was refused (`CHROME-560`).
+        assert!(matches!(shown.last(), Some(Effect::SignInRefused)));
+    }
+
+    /// `CHROME-560` to `CHROME-562`: why the boot opened no session reaches
+    /// the sign-in panel. No kept session shows the plain panel, a refused
+    /// one ended, and a relay out of reach keeps it.
+    #[test]
+    fn the_boot_says_why_it_opened_no_session() {
+        use crate::keys_gate::Arrival;
+        let mut switchboard = Switchboard::new(Page::Document);
+        for (evt, arrived) in [
+            (RestEvent::NoKeptSession, Arrival::SignedOut),
+            (RestEvent::KeptSessionEnded, Arrival::Ended),
+            (RestEvent::KeptSessionUnreachable, Arrival::Unreachable),
+        ] {
+            let ev = rest(evt);
+            assert!(
+                matches!(
+                    switchboard.service(&ev, on(None), &nobody()).as_slice(),
+                    [Effect::Arrive(shown)] if *shown == arrived
+                ),
+                "{arrived:?}"
+            );
+        }
+        // A refused return did not finish; a refused boot sign-in shows the
+        // panel; a refusal past the boot moves nothing.
+        assert_eq!(Arrival::Returning.refused(), Arrival::Unfinished);
+        assert_eq!(Arrival::Waiting.refused(), Arrival::SignedOut);
+        assert_eq!(Arrival::Ended.refused(), Arrival::Ended);
     }
 
     /// `CHROME-136`: a refused passphrase raises an error toast in the words

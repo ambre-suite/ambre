@@ -167,6 +167,11 @@ impl EffectiveStyle {
         {
             style.font_family = family.clone();
         }
+        // A heading is measured at the size of its level, as the cascade
+        // draws it (`PROSE-UI-287`).
+        if let Some(level) = doc::heading_level_of(tree, id) {
+            style.font_size = crate::style::heading_size(level.clamped(), defaults).to_px();
+        }
         // The built-in quote: italic, and set in from the left unless the
         // paragraph names its own indent (`PROSE-UI-263`).
         if doc::style_of(tree, id).and_then(|s| doc::BuiltInStyle::of(&s))
@@ -432,6 +437,10 @@ impl Measurer {
         self.shaped = self.shaped.incremented();
         let absent = fonts::missing_scripts(&mut self.font_cx, text);
         self.missing.insert(absent);
+        self.missing.insert(fonts::missing_family(
+            &mut self.font_cx,
+            families_of(style, marks),
+        ));
         shape_paragraph(
             &mut self.font_cx,
             &mut self.layout_cx,
@@ -523,6 +532,7 @@ impl Measurer {
             width,
             &mut |part, spans, style| {
                 missing.insert(fonts::missing_scripts(font_cx, part));
+                missing.insert(fonts::missing_family(font_cx, families_of(style, spans)));
                 shape_paragraph(font_cx, layout_cx, (part, spans), style, width)
             },
         )?;
@@ -545,6 +555,32 @@ impl Measurer {
         let metrics = self.measure(&text, &style, style.text_width(content_width));
         (style, metrics)
     }
+}
+
+/// The faces a run asks for: its own family in its own style, and each span
+/// in its family and style. A span inherits what it does not set, as the
+/// shaper applies it.
+fn families_of<'a>(
+    style: &EffectiveStyle,
+    marks: &'a [MarkedSpan],
+) -> impl Iterator<Item = (BundledFamily, ambre_draw::MetricStyle)> + 'a {
+    let family = fonts::resolve(&style.font_family);
+    let (weight, slant) = (style.weight, style.slant);
+    let spans = marks.iter().map(move |span| {
+        let bold = if span.bold == Weight::Bold {
+            Weight::Bold
+        } else {
+            weight
+        };
+        let italic = if span.italic == ambre_core::Slant::Italic {
+            ambre_core::Slant::Italic
+        } else {
+            slant
+        };
+        let face = span.family.unwrap_or(family);
+        (face, ambre_draw::MetricStyle::of(bold, italic))
+    });
+    std::iter::once((family, ambre_draw::MetricStyle::of(weight, slant))).chain(spans)
 }
 
 /// Shape a paragraph broken to `width`, as the Logic thread lays it out

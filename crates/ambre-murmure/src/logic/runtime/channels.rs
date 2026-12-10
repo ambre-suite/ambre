@@ -325,6 +325,7 @@ impl<D> Runtime<D> {
         if self.channels.contains_key(&channel_id) || self.opening.contains_key(&channel_id) {
             return;
         }
+        self.awaiting_listing.remove(&channel_id);
         // A channel closed earlier keeps its light subscriptions while it
         // opens: each document reopens from its local copy (the Murmure
         // engine spec). Its read cursors stay where they were (`RESID-013`).
@@ -335,6 +336,11 @@ impl<D> Runtime<D> {
         // Its catalogue entry names the channel key every open trusts
         // (`SYNC-299`).
         let listing = self.listing(channel_id);
+        if listing.is_none() {
+            self.opened_unlisted.insert(channel_id);
+        } else {
+            self.opened_unlisted.remove(&channel_id);
+        }
         self.ask(SyncCommand::OpenChannel {
             channel_id,
             listed_in: listing.as_ref().map(|(space_id, _)| *space_id),
@@ -637,6 +643,8 @@ impl<D> Runtime<D> {
     /// End a channel, open, opening or closed: the session or the light
     /// subscription of each of its documents ends, so Sync forgets its key.
     pub fn end_channel(&mut self, channel_id: Id<Channel>) {
+        self.awaiting_listing.remove(&channel_id);
+        self.opened_unlisted.remove(&channel_id);
         self.end_light_channel(channel_id);
         self.end_watched_threads(channel_id);
         self.channel_watchers.remove(&channel_id);
@@ -644,6 +652,7 @@ impl<D> Runtime<D> {
         self.close_successors.remove(&channel_id);
         self.drop_replays(channel_id);
         self.channel_members.remove(&channel_id);
+        self.held_for_open.remove(&channel_id);
         let documents = match (
             self.channels.remove(&channel_id),
             self.opening.remove(&channel_id),
@@ -920,8 +929,8 @@ impl<D> Runtime<D> {
                 self.open_amendments(channel_id);
                 self.open_threads(channel_id);
                 self.emit_count(channel_id);
-                for decline in self.declines.remove(&channel_id).unwrap_or_default() {
-                    self.handle_channel_command(channel_id, decline);
+                for held in self.held_for_open.remove(&channel_id).unwrap_or_default() {
+                    self.handle_channel_command(channel_id, held);
                 }
                 self.release_removals(channel_id);
             }
@@ -1030,7 +1039,11 @@ impl<D> Runtime<D> {
             _ => None,
         };
         let Some((asked, result)) = given_up else {
-            self.end_opening(channel_id, &cause);
+            if cause == OpenFailure::KeyUnsigned && self.opened_unlisted.remove(&channel_id) {
+                self.await_listing(channel_id);
+            } else {
+                self.end_opening(channel_id, &cause);
+            }
             return true;
         };
         tracing::warn!("Logic: closing segment {document_id} given up: {cause:?}");
@@ -1160,17 +1173,82 @@ impl<D> Runtime<D> {
     /// Drop an opening that failed, end the session of each document it asked
     /// for, and tell the view.
     fn end_opening(&mut self, channel_id: Id<Channel>, cause: &dyn std::fmt::Debug) {
+        self.drop_opening(channel_id);
+        self.end_light_channel(channel_id);
+        // A command that waited on the open writes nothing: a ring ends at its timeout.
+        self.held_for_open.remove(&channel_id);
+        self.fail_removals(channel_id);
+        self.channel_open_failed(channel_id, cause);
+    }
+
+    /// Close the documents an opening of `channel_id` asked for, and forget
+    /// the opening.
+    fn drop_opening(&mut self, channel_id: Id<Channel>) {
         if let Some(Some(opening)) = self.opening.remove(&channel_id) {
             for document_id in opening.document_ids() {
                 self.forget_murmure_session(document_id);
                 self.ask(SyncCommand::CloseDocument { document_id });
             }
         }
-        self.end_light_channel(channel_id);
-        // A decline that waited on the open writes nothing: the ring ends at its timeout.
-        self.declines.remove(&channel_id);
-        self.fail_removals(channel_id);
-        self.channel_open_failed(channel_id, cause);
+    }
+
+    /// An open sent before any catalogue listed `channel_id` walked its log
+    /// under the rule of a document, which admits no self-join. The log did
+    /// not extend the footing this client kept (`SYNC-230`). A catalogue
+    /// read since then opens it again under the rule of its space. A space
+    /// still to be read holds it until then. With every space read and none
+    /// listing it, the open fails. The held open trusts no key and lands no
+    /// delta: only the strict walk of a later open does.
+    fn await_listing(&mut self, channel_id: Id<Channel>) {
+        self.drop_opening(channel_id);
+        if self.listing(channel_id).is_some() {
+            return self.open_channel(channel_id);
+        }
+        if self.no_space_left() {
+            return self.end_opening(channel_id, &OpenFailure::KeyUnsigned);
+        }
+        tracing::info!("Logic: channel {channel_id} waits for a catalogue that lists it");
+        self.awaiting_listing.insert(channel_id);
+    }
+
+    /// The catalogue of `space_id` changed: each channel it lists that
+    /// waited for a listing opens again, under the rule of the space.
+    pub(crate) fn reopen_listed(&mut self, space_id: Id<Space>) {
+        let Some(space) = self.spaces.get(&space_id) else {
+            return;
+        };
+        let listed: Vec<Id<Channel>> = space
+            .state
+            .catalogue()
+            .iter()
+            .map(|entry| entry.channel_id)
+            .filter(|channel_id| self.awaiting_listing.contains(channel_id))
+            .filter(|channel_id| space.state.sealed_key(*channel_id).is_ok())
+            .collect();
+        for channel_id in listed {
+            self.open_channel(channel_id);
+        }
+    }
+
+    /// Whether no space is left that could list a channel waiting for a
+    /// listing. None is opening, and either one is open or the relay's
+    /// listing names none still to read. With neither, a space may yet
+    /// open, after a reload, and the channel waits for it.
+    pub(crate) fn no_space_left(&self) -> bool {
+        self.space_opening.is_empty()
+            && (!self.spaces.is_empty() || self.listed_channels.every_space_in(&self.spaces))
+    }
+
+    /// Once no space is left opening, a channel still waiting for a
+    /// listing has none to wait for, and its open fails.
+    pub(crate) fn fail_unlisted(&mut self) {
+        if !self.space_opening.is_empty() {
+            return;
+        }
+        let waiting: Vec<Id<Channel>> = self.awaiting_listing.drain().collect();
+        for channel_id in waiting {
+            self.end_opening(channel_id, &OpenFailure::KeyUnsigned);
+        }
     }
 
     /// The snapshot of a channel document, for the relay's compaction, with
@@ -1286,6 +1364,7 @@ impl<D> Runtime<D> {
             MurmureCommand::Reply {
                 root,
                 draft,
+                attachments,
                 also_in_channel,
                 confirmed: crate::message::Confirmation::Unconfirmed,
                 ..
@@ -1294,7 +1373,7 @@ impl<D> Runtime<D> {
                     root: *root,
                     also_in_channel: *also_in_channel,
                 };
-                (draft, Vec::new(), Some(reply))
+                (draft, attachments.clone(), Some(reply))
             }
             _ => return None,
         };
@@ -1346,8 +1425,20 @@ impl<D> Runtime<D> {
         if matches!(command, MurmureCommand::DeclineCall { .. })
             && !self.channels.contains_key(&channel_id)
         {
-            self.declines.entry(channel_id).or_default().push(command);
+            self.held_for_open
+                .entry(channel_id)
+                .or_default()
+                .push(command);
             return self.open_channel(channel_id);
+        }
+        // A join shows its channel before the open ends, and the composer takes a message
+        // at once. The command waits for the open (`MURMURE-838`).
+        if self.opening.contains_key(&channel_id) {
+            self.held_for_open
+                .entry(channel_id)
+                .or_default()
+                .push(command);
+            return;
         }
         let Some(channel) = self.channels.get_mut(&channel_id) else {
             tracing::warn!("Logic: command for channel {channel_id}, which is not open; dropped");
@@ -1802,12 +1893,10 @@ impl<D> Runtime<D> {
                     tracing::warn!("Logic: delete on {channel_id} before the session; dropped");
                     return;
                 };
-                // The files the message alone carried, read before the
-                // delete takes them off it (`ambre-spec-murmure-attachments.md`).
-                let files = match at {
-                    MessageAt::Segment(segment) => channel.erasable(segment, message, user),
-                    MessageAt::Thread(_) => Vec::new(),
-                };
+                // The files the message or the reply alone carried, read
+                // before the delete takes them off it (`MURMURE-240`,
+                // `MURMURE-859`).
+                let files = channel.erasable(at, message, user);
                 let meta = channel.meta_id().document_id();
                 let deleted = channel.delete(at, message, user);
                 if deleted.is_ok() {
@@ -1842,6 +1931,7 @@ impl<D> Runtime<D> {
             MurmureCommand::Reply {
                 root,
                 draft,
+                attachments,
                 also_in_channel,
                 now,
                 ..
@@ -1857,7 +1947,14 @@ impl<D> Runtime<D> {
                     tracing::warn!("Logic: reply on {channel_id} before the session; dropped");
                     return;
                 };
-                match channel.reply(root, &draft, author, now, also_in_channel) {
+                match channel.reply_attached(
+                    root,
+                    &draft,
+                    &attachments,
+                    author,
+                    now,
+                    also_in_channel,
+                ) {
                     Ok(replied) => self.send_reply(channel_id, replied, now),
                     Err(error) => {
                         tracing::warn!("Logic: reply on channel {channel_id} refused: {error}");
@@ -2113,12 +2210,12 @@ impl<D> Runtime<D> {
     }
 
     /// Hand the view the relay's activity answer, one mark per channel: a
-    /// channel is active when any of its documents is (the Murmure
-    /// unread spec).
+    /// channel is active when any of its segments is (`MURMURE-864`).
     ///
     /// Opens nothing: the answer is a yes or no per document, with this
     /// user's own cursor on it. An open channel counts its unread messages
-    /// from those cursors.
+    /// from those cursors. A thread keeps its own cursor and activity, which
+    /// its signal reads; its replies light no mark of the channel.
     pub fn channel_activity(&mut self, documents: &[DocumentActivity]) {
         let mut channels: Vec<ChannelActivity> = Vec::new();
         let mut index: HashMap<Id<Channel>, usize> = HashMap::new();
@@ -2132,17 +2229,23 @@ impl<D> Runtime<D> {
                     active: document.active,
                 },
             );
+            let lights = match document.kind {
+                ChannelDocumentKind::Segment => document.active,
+                ChannelDocumentKind::Meta
+                | ChannelDocumentKind::Amendments
+                | ChannelDocumentKind::Thread => ambre_bus::Activity::Quiet,
+            };
             match index.get(&document.channel_id) {
                 Some(&i) => {
                     if let Some(channel) = channels.get_mut(i) {
-                        channel.active = channel.active.max(document.active);
+                        channel.active = channel.active.max(lights);
                     }
                 }
                 None => {
                     index.insert(document.channel_id, channels.len());
                     channels.push(ChannelActivity {
                         channel_id: document.channel_id,
-                        active: document.active,
+                        active: lights,
                         unread: None,
                         mentions: None,
                     });

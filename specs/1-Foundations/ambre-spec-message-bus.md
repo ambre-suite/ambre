@@ -48,6 +48,8 @@ is what a full queue means.
 | `BUS-036` | `POST` | A launcher command its outbox refused MUST reach the user as a notice. | this spec section 2; `BUS-018` | `ambre_app::outbox::tests::a_refusal_past_the_bound_is_kept_for_the_relay_to_tell` -- wasm tier: the refusal waits for the switchboard, and is told once; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, records each `take_refusal` on a `ShellOutbox`, and the judge refuses a relay in `lib.rs` that never takes that refusal (`ambre_primitives::boundaries::tests::a_second_start_or_a_missing_fact_of_the_wiring_is_refused`) | none | verified |
 | `BUS-023` | `FRAME` | A command that changes the document MUST NOT travel on the lossy class. | this spec section 2; derived | `ambre_bus::lossy::tests::a_command_that_changes_the_document_never_reaches_the_channel` -- one insert, one move and one resize, and the queue stays empty; `::a_command_of_another_plane_is_refused_with_the_mutations`; `::a_mutation_named_lossy_is_still_refused`; `::an_open_channel_takes_a_request_that_changes_nothing` -- the other side of the gate | none | verified |
 | `BUS-034` | `FRAME` | A command its application does not name lossy MUST NOT travel on the lossy class. | this spec section 2; derived | `ambre_bus::lossy::tests::a_command_that_changes_nothing_but_is_not_named_lossy_is_refused` -- a selection changes nothing and still stays off the class; `::a_channel_command_takes_the_class_its_application_names`; `ambre_prose::ui::tests::a_lossless_command_never_leaves_as_a_request`; exhaustive-match -- `Mutation::traffic` has no default body, and `MurmureCommand` answers it with a `match` that names every command | none | verified |
+| `BUS-047` | `POST` | A document the launcher creates MUST be opened only once the local store holds its first state. | this spec section 2; `PROSE-UI-306`; `LOCALE-019` | `ambre_logic::dispatch::tests::the_launcher_opens_a_created_document_only_once_the_store_answers` -- no open before the identity writes the first state, nor before the store answers; `ambre_logic::dispatch::tests::a_created_prose_document_holds_the_defaults_in_its_first_stored_state` -- the request for an answer follows the first state; `ambre_app::switchboard::tests::a_stored_create_opens_its_document_and_a_lost_one_shows_the_failure` | none | verified |
+| `BUS-048` | `FAIL` | A create whose first state the local store did not take MUST reach the user as an error, and MUST NOT open the document. | this spec section 2; `BUS-047` | `ambre_logic::dispatch::tests::the_launcher_opens_a_created_document_only_once_the_store_answers` -- a lost write answers a failure and no open; `ambre_app::switchboard::tests::a_stored_create_opens_its_document_and_a_lost_one_shows_the_failure` -- the failure forgets the create and raises an error | none | verified |
 
 ### 1.3 Logic routes a content command
 
@@ -104,7 +106,7 @@ is what a full queue means.
 * **Boundary.** none of its own. The bus carries plaintext and reaches no relay: every byte that
   leaves does so through the Sync worker, sealed. `ZK-002` is what forbids a key type here, and the
   worker hop itself is the accepted internal boundary of `ambre-spec-zero-knowledge.md`.
-* **Verification.** 45 `verified`, 1 `unimplemented`. Host tests drive the Logic dispatcher: a role,
+* **Verification.** 47 `verified`, 1 `unimplemented`. Host tests drive the Logic dispatcher: a role,
   a service round trip, the lossy gate, a full queue and a resend. Native views drive the input gate
   and the re-offer. A gate refuses a handler that sends on a queue, and the browser tier reads the
   busy notice. The native tier drives the view fan-out past its bound, and the Prose resend is not
@@ -129,8 +131,8 @@ travels towards the downstream worker and an `Event` always flows back.
 
 | Flow | Type | Module | Variants |
 |---|---|---|---|
-| UI to Logic | `LogicCommand` | `logic.rs` | 20 |
-| Logic to UI | `UiEvent` | `ui.rs` | 24 |
+| UI to Logic | `LogicCommand` | `logic.rs` | 22 |
+| Logic to UI | `UiEvent` | `ui.rs` | 26 |
 | Logic to Sync | `SyncCommand` | `command.rs` | 39 |
 | Sync to Logic | `LogicEvent` | `event.rs` | 55 |
 | shared service plane | `RestCommand` / `RestEvent` / `Request` | `rest.rs` | 31 / 34 |
@@ -304,6 +306,11 @@ These forms replaced older ones with no version bump and no migration, since not
 A key, a nonce or a signature once carried a length prefix, and a salt once travelled as base64.
 So the update blobs, the snapshots and the membership log a development database stored before the
 change do not read after it. The break is deliberate, not a defect.
+
+**A create waits for the store.** `LogicCommand::CreateDocument` makes the Logic thread mint the
+id and write the first state. A `PersistWrite::Ack` follows the copy, and Main answers
+`LogicCommand::Stored` once no write is in flight. `UiEvent::Created` then opens the document
+(`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`).
 
 **Code.** `crates/ambre-bus/src/` for the contract, `crates/ambre-logic/src/dispatch.rs` for the
 routing, `crates/ambre-logic/src/data.rs` for the role gate.

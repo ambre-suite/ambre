@@ -93,6 +93,10 @@ mod account;
 /// The selection anchor, mirrored from the canvas into the chrome.
 #[cfg(target_arch = "wasm32")]
 mod anchor;
+/// The screens before the home: the sign-in panel, the passphrase field and
+/// the language picker of each panel.
+#[cfg(target_arch = "wasm32")]
+mod before_home;
 #[cfg(target_arch = "wasm32")]
 mod call;
 /// The devices of a call: the device list, the stored choice and the routing.
@@ -114,6 +118,9 @@ mod chrome_mirror;
 /// The log subscriber, whose decisions the host tier tests.
 #[cfg(any(target_arch = "wasm32", test))]
 mod console_trace;
+/// The create the launcher asked the Logic thread for.
+#[cfg(target_arch = "wasm32")]
+mod creating;
 /// The order, the groups and the search of the launcher's list, which the host
 /// tier tests.
 // The development sign-in, behind the `dev-login` feature (`ZK-045`).
@@ -124,6 +131,9 @@ mod dev_login;
 mod doc_list;
 #[cfg(all(feature = "chrome-gallery", target_arch = "wasm32"))]
 mod gallery;
+/// The home screen once a session holds.
+#[cfg(target_arch = "wasm32")]
+mod home;
 #[cfg(target_arch = "wasm32")]
 mod host;
 /// The inviters earlier opens proved, which the route sends ahead of an open.
@@ -262,8 +272,13 @@ struct Wiring {
     /// The signed-in user, set on `SessionReady`. The share dialog reads it to
     /// tell the user's own row from the others (`SYNC-141`).
     me: RwSignal<Option<Id<User>>>,
+    /// The collaborators with a session open on a document, and that
+    /// document, which the header shows left of Share (`CHROME-264`).
+    peers: RwSignal<Option<crate::shell::DocPeers>>,
     /// The keys gate of the home screen (`CHROME-097`, `CHROME-098`).
     gate: keys_gate::KeysGate,
+    /// What the home keeps for the session: the first listing, the owners.
+    home: home::HomeState,
     /// Whether the server enables dev login; `None` until `/api/auth/config` answers.
     dev_mode: RwSignal<Option<landing::SignInMode>>,
     /// The currently routed document, or `None` on the landing route. Read by
@@ -405,6 +420,10 @@ struct Wiring {
     /// Grid zoom factor (`1.0` = 100%, `trame-status-bar`): the status-bar menu
     /// writes it, the canvas view polls it each frame. Local view state, not synced.
     zoom: RwSignal<Scale<Doc, View>>,
+    /// The separators and the header strips of the grid (`CHROME-276`). The
+    /// two toggles of the status bar write it, and the canvas view polls it
+    /// each frame. Local view state, not synced.
+    grid_look: RwSignal<ambre_trame::ui::grid::GridLook>,
     /// Board zoom factor (`1.0` = 100%, `toile-status-bar`): the Toile twin of
     /// `zoom`, a scale of board units. Local view state, not synced.
     board_zoom: RwSignal<Scale<Board, View>>,
@@ -670,7 +689,9 @@ pub fn main() {
     let invite_role = RwSignal::new(Role::Editor);
     let invite_link = RwSignal::new(None::<shell::InviteLink>);
     let me = RwSignal::new(None::<Id<User>>);
+    let peers = RwSignal::new(None::<shell::DocPeers>);
     let gate = keys_gate::KeysGate::new();
+    let home_state = home::HomeState::new();
 
     // Status-bar signals (`trame-status-bar`): selection aggregates, set from the
     // `SelectionStats` event and cleared by the view on a single cell. Also the
@@ -707,6 +728,9 @@ pub fn main() {
     // Grid zoom factor selected in the status-bar menu (`trame-status-bar`),
     // polled by the canvas view each frame. Defaults to 100%.
     let zoom = RwSignal::new(Scale::<Doc, View>::ONE);
+    // The gridlines and the headers of the grid, both shown at first
+    // (`CHROME-276`), polled by the canvas view like the zoom.
+    let grid_look = RwSignal::new(ambre_trame::ui::grid::GridLook::default());
     // Board zoom factor of the Toile camera (`toile-status-bar`). Defaults to 100%.
     let board_zoom = RwSignal::new(Scale::<Board, View>::ONE);
 
@@ -787,6 +811,7 @@ pub fn main() {
         sel_stats,
         ctx_scope,
         zoom,
+        look: grid_look,
         active_sheet,
         filter_active,
         find_result,
@@ -935,23 +960,32 @@ pub fn main() {
     // A return from the identity provider comes first: the page booted on it,
     // and the Sync worker exchanges it for the session (`CHROME-096`). It is
     // read once, and only if this tab started it (`CHROME-101`).
-    if let Some(ret) = signin::take_boot_return() {
-        tracing::info!("Provider return for '{}'", ret.provider);
-        shell_outbox.send(LogicCommand::Rest {
-            id: ambre_bus::next_request(),
-            cmd: RestCommand::ProviderReturn {
-                provider: ret.provider,
-                code: ret.code,
-                state: ret.state,
-            },
-        });
-    } else if dev_login::sign_in_at_boot(&shell_outbox) == dev_login::BootSignIn::None {
-        // No other sign-in: the Sync worker resumes the session this device
-        // kept, or answers that it keeps none (`SRV-323`).
-        shell_outbox.send(LogicCommand::Rest {
-            id: ambre_bus::next_request(),
-            cmd: RestCommand::ResumeSession,
-        });
+    match signin::take_boot_return() {
+        signin::BootReturn::Accepted(ret) => {
+            tracing::info!("Provider return for '{}'", ret.provider);
+            gate.arrival.set(keys_gate::Arrival::Returning);
+            shell_outbox.send(LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: RestCommand::ProviderReturn {
+                    provider: ret.provider,
+                    code: ret.code,
+                    state: ret.state,
+                },
+            });
+        }
+        // The panel says that the sign-in did not finish (`CHROME-560`).
+        signin::BootReturn::Dropped => gate.arrival.set(keys_gate::Arrival::Unfinished),
+        signin::BootReturn::None => {
+            if dev_login::sign_in_at_boot(&shell_outbox) == dev_login::BootSignIn::None {
+                // No other sign-in: the Sync worker resumes the session this
+                // device kept, or answers why it opened none (`SRV-323`).
+                // The placeholder stands until it answers (`CHROME-563`).
+                shell_outbox.send(LogicCommand::Rest {
+                    id: ambre_bus::next_request(),
+                    cmd: RestCommand::ResumeSession,
+                });
+            }
+        }
     }
 
     // Spawn the Sync worker: a SEPARATE wasm instance in its own Web Worker. Its
@@ -1029,7 +1063,9 @@ pub fn main() {
         invite_role,
         invite_link,
         me,
+        peers,
         gate,
+        home: home_state,
         presenter_slide,
         presenter_notes,
         presenter_frame,
@@ -1117,6 +1153,7 @@ pub fn main() {
         vault.clone(),
         boot_doc_typed,
         logic_to_persist_rx,
+        home_state.copies,
     );
 
     // The single UI-thread dispatcher, pumped once per frame regardless of route.
@@ -1154,7 +1191,15 @@ pub fn main() {
     if boot_is_murmure {
         murmure_mirror.keep_presence();
         murmure_mirror.ring_here();
+        // A space of the home opens Murmure on that space (`CHROME-524`).
+        if let Some(space) = route::chosen_space(&route::current()) {
+            murmure_relay.space.set(Some(space));
+        }
     }
+    // The home lists the spaces of the user and marks them from the activity
+    // answer, as a Murmure page does at its boot. It asks once per page, the
+    // first time it shows (`CHROME-524`, `CHROME-541`).
+    let mut home_spaces_asked = boot_is_murmure;
     // The switchboard's handle on the view fan-out: it routes every view's
     // events, and prunes a child sender whose receiver has been dropped.
     let view_fan_out_relay = Rc::clone(&view_fan_out);
@@ -1171,12 +1216,21 @@ pub fn main() {
     );
     let mut tab_title = tab_title::TabTitle::new(docs);
 
+    // The outbox a language picked before the session leaves through.
+    let pick_outbox = shell_outbox.clone();
     let pre_frame = move || {
         // What the launcher's outbox held on an earlier turn leaves first, so
         // nothing this turn sends overtakes it (`BUS-011`). The relay runs on
         // the hidden page's timer too, so the flush does as well (`CANVAS-075`).
         relay_tx.flush();
         let cur_doc = route_binding.poll();
+        if !home_spaces_asked && cur_doc.is_none() && me.get_untracked().is_some() {
+            home_spaces_asked = true;
+            route_binding.after_kept_pins(
+                ambre_murmure::chrome::MurmureRelay::boot()
+                    .map(|command| command.map(AppCommand::embed)),
+            );
+        }
 
         // Browser tab title, recomputed each frame and written on a change.
         tab_title.show(cur_doc);
@@ -1341,6 +1395,9 @@ pub fn main() {
                         me.set(Some(user_id));
                         // The session is ready: the list replaces the gate.
                         gate.open();
+                        // A language picked before the session joins its
+                        // settings (`CHROME-571`).
+                        before_home::join_pick(&pick_outbox);
                         draft_keeper.signed_in(user_id);
                         persist.signed_in(user_id);
                     }
@@ -1367,6 +1424,10 @@ pub fn main() {
                         email,
                     } => gate.identify(display_name.clone(), email.clone()),
                     switchboard::Effect::RefuseSeal(weakness) => commands.refuse_seal(weakness),
+                    switchboard::Effect::Arrive(arrived) => gate.arrival.set(arrived),
+                    switchboard::Effect::SignInRefused => {
+                        gate.arrival.update(|arrival| *arrival = arrival.refused());
+                    }
                     switchboard::Effect::RefuseKeys(cause) => {
                         gate.refusal
                             .set(Some(keys_gate::GateRefusal::Worker(cause)));
@@ -1378,18 +1439,23 @@ pub fn main() {
                             }
                         });
                     }
-                    switchboard::Effect::ShowDocuments(documents) => docs.set(
-                        documents
-                            .iter()
-                            .map(|d| DocItem {
-                                document_id: d.document_id,
-                                doc_type: d.doc_type,
-                                name: d.name.clone(),
-                                updated_at: d.updated_at,
-                                member_count: d.member_count,
-                            })
-                            .collect(),
-                    ),
+                    switchboard::Effect::ShowDocuments(documents) => {
+                        docs.set(
+                            documents
+                                .iter()
+                                .map(|d| DocItem {
+                                    document_id: d.document_id,
+                                    doc_type: d.doc_type,
+                                    name: d.name.clone(),
+                                    updated_at: d.updated_at,
+                                    member_count: d.member_count,
+                                    role: d.role,
+                                    owner: d.owner,
+                                })
+                                .collect(),
+                        );
+                        home_state.listed.set(home::Listing::Arrived);
+                    }
                     switchboard::Effect::DropDocument(document_id) => {
                         docs.update(|list| list.retain(|d| d.document_id != document_id));
                     }
@@ -1398,7 +1464,17 @@ pub fn main() {
                             let _ = window.location().set_href("/");
                         }
                     }
-                    switchboard::Effect::ShowMembers(list) => members.set(list.to_vec()),
+                    switchboard::Effect::OpenCreated {
+                        doc_type,
+                        document_id,
+                    } => creating::created(doc_type, document_id),
+                    switchboard::Effect::ForgetCreate => creating::failed(),
+                    switchboard::Effect::ShowMembers(list) => {
+                        members.set(list.to_vec());
+                        // A member list names the owner the home asked for
+                        // (`CHROME-538`).
+                        home_state.owners.update(|owners| owners.learn(list));
+                    }
                     // The share dialog shows the link and copies it on a
                     // click, never here: a browser refuses a write outside a
                     // gesture (`SYNC-245`).
@@ -1411,6 +1487,13 @@ pub fn main() {
                     })),
                     switchboard::Effect::Classify(prompt) => classify_against_pin(prompt),
                     switchboard::Effect::Status(status) => chrome_status.set(status),
+                    switchboard::Effect::RelayLink(link) => home_state.relay.set(Some(link)),
+                    switchboard::Effect::ShowPeers { document_id, users } => {
+                        peers.set(Some(shell::DocPeers {
+                            document_id,
+                            users: users.to_vec(),
+                        }));
+                    }
                     switchboard::Effect::ShowWords(words) => keys.show_words(words.clone()),
                     switchboard::Effect::Refused(cause) => keys.refuse(cause),
                     switchboard::Effect::CloseKeys => keys.close(),
@@ -1623,6 +1706,7 @@ pub fn main() {
                         sel_stats: ch_tr_sel_stats,
                         ctx_scope: ch_tr_ctx_scope,
                         zoom: ch_tr_zoom,
+                        look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
                         active_sheet: ch_tr_active_sheet,
                         filter_active: ch_tr_filter_active,
                         find_result: ch_tr_find_result,

@@ -101,6 +101,16 @@ impl ProseState {
         self.live.contains(user_id)
     }
 
+    /// Note that `user_id` has a session open on this document. A sample of
+    /// the local user comes here alone and paints no caret (`PRESENCE-018`).
+    /// The sweep still keeps what that session can undo.
+    pub fn note_live(&mut self, user_id: Id<User>) {
+        // A session this one has not met has not heard of it either.
+        if self.live.insert(user_id) {
+            self.owe_greeting = super::Greeting::Owed;
+        }
+    }
+
     /// Apply a remote presence sample.
     ///
     /// The author is the Sync-resolved `from_user_id`, never read from the
@@ -121,10 +131,7 @@ impl ProseState {
                 return Vec::new();
             }
         };
-        // A session this one has not met has not heard of it either.
-        if self.live.insert(from_user_id) {
-            self.owe_greeting = super::Greeting::Owed;
-        }
+        self.note_live(from_user_id);
         let Some(position) = self.resolve(&frame) else {
             // Dropped, not raised: the peer keeps the caret it last had until a
             // frame this document can resolve arrives.
@@ -136,6 +143,14 @@ impl ProseState {
         let label = ambre_core::attributed_label(&from_user_id, frame.display_name.as_ref());
         self.presence.insert(from_user_id, (position, Some(label)));
         vec![self.live_presence_event()]
+    }
+
+    /// The users with a session open on this document, as far as this peer
+    /// knows: the collaborators the header shows
+    /// (`CHROME-264`).
+    #[must_use]
+    pub fn live_peers(&self) -> Vec<Id<User>> {
+        self.live.iter().copied().collect()
     }
 
     /// Forget a peer's caret, when the session says they left.

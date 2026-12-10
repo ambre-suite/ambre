@@ -15,7 +15,6 @@
 // only over `AppView`.
 // ============================================================================
 
-use ambre_core::Flag as _;
 use leptos::prelude::*;
 
 /// Header region: title, sync state, avatar (app-provided content).
@@ -190,13 +189,18 @@ pub fn AppShell(
     /// The optional rows the application lays out. Every row when unset.
     #[prop(optional)]
     rows: Option<ShellRows>,
+    /// Whether the sidebar shows its body or folds to a strip. The application keeps it, as a
+    /// setting of the account; open and kept for the page when unset.
+    #[prop(optional)]
+    sidebar_open: Option<RwSignal<crate::Openness>>,
 ) -> impl IntoView {
     let canvas_id = canvas_id.unwrap_or(ambre_core::StaticKey::<ambre_core::Canvases>::CONTENT);
     let focus = focus.unwrap_or_else(|| Signal::stored(ShellRegion::Content));
     let panel_open = panel_open.unwrap_or_else(|| Signal::stored(crate::Openness::Open));
     let rows = rows.unwrap_or(ShellRows::ALL);
     let shown = |row: RowShown| row == RowShown::Shown;
-    let folded = RwSignal::new(false);
+    let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(crate::Openness::Open));
+    let folded = move || sidebar_open.get() == crate::Openness::Closed;
     view! {
         <div class="ambre-shell">
             <header class="ambre-header">{(header.children)()}</header>
@@ -210,15 +214,15 @@ pub fn AppShell(
                         <nav
                             class="ambre-sidebar"
                             aria-label=sidebar.label
-                            data-expanded=move || crate::Openness::from_bool(!folded.get()).aria()
+                            data-expanded=move || sidebar_open.get().aria()
                         >
                             <button
                                 class="icon ambre-sidebar-fold"
                                 aria-label=ambre_commands::tr!("Fold the sidebar", "Replier la barre lat\u{e9}rale")
-                                aria-expanded=move || crate::Openness::from_bool(!folded.get()).aria()
-                                on:click=move |_| folded.update(|f| *f = !*f)
+                                aria-expanded=move || sidebar_open.get().aria()
+                                on:click=move |_| sidebar_open.update(|o| *o = o.toggled())
                             >
-                                {move || if folded.get() { "\u{203a}" } else { "\u{2039}" }}
+                                {move || if folded() { "\u{203a}" } else { "\u{2039}" }}
                             </button>
                             <div class="ambre-sidebar-body">{(sidebar.children)()}</div>
                         </nav>

@@ -11,11 +11,10 @@
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Byte, Count};
 use ambre_core::{Px, Surface};
-use ambre_draw::{Affine, DocumentWalk, DrawSurface, Point, Rect};
+use ambre_draw::{Affine, DocumentWalk, DrawSurface, Line, Point, Rect};
 
 use crate::events::{BlockId, CursorPosition, block_id};
 use crate::layout::measure::{EffectiveStyle, shape_draft};
-use crate::layout::place::NOTE_SEPARATOR;
 use crate::layout::run::{ParleyRunData, RunChar, RunLine, ShapedRun, TableShape};
 use crate::ui::ProseUiState;
 use crate::view::cache::RunKey;
@@ -25,7 +24,7 @@ use crate::view::walk::{
     BlockPaint, CellPaint, Highlights, Insertion, PageItem, PagePaint, PageView, PageWalk,
     PicturePaint, Placed, Underlays, draw_shape, fill_cells, fill_marks, to_rect,
 };
-pub use crate::view::walk::{PAPER, PagePalette, Paper, ThemeInks};
+pub use crate::view::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
 /// How far the shadow falls below the sheet.
 const SHADOW_DROP: Px<Surface> = Px::<Surface>::new(2.0);
@@ -294,6 +293,11 @@ impl ProseUiState {
     /// (`PROSE-UI-118`).
     pub fn paint<S: DrawSurface>(&mut self, surface: &mut S, palette: &PagePalette) {
         self.caret_drawn = None;
+        // A canvas that waits for its flow draws nothing of the pages it
+        // will not show (`PROSE-UI-354`).
+        if self.shaped.layout.flow.is_none() && self.wanted_flow().is_some() {
+            return;
+        }
         let Some(pages) = self.column.built_pages(&self.viewport) else {
             return;
         };
@@ -307,8 +311,15 @@ impl ProseUiState {
         }
 
         surface.push_transform(camera);
+        let margins = margin_box(&self.shaped.layout);
+        let flow = self.shaped.layout.flow.is_some();
         for page in &frame.pages {
-            paint_sheet(surface, palette, page.top, width, height);
+            if flow {
+                paint_flow_slice(surface, palette, page.top, width, height);
+            } else {
+                paint_sheet(surface, palette, page.top, width, height);
+                paint_margins(surface, palette, page.top, margins);
+            }
         }
         // The cell fills go under the selections, so an opaque fill never
         // hides them (`PROSE-UI-283`).
@@ -529,19 +540,25 @@ impl ProseUiState {
                 (local, RemoteCarets::Hidden),
             )));
         }
-        // The footnote band at the foot of the body: a separator, then each
-        // note by ordinal, its number then its text (`PROSE-UI-187`).
-        let slots = self.note_slots(page);
-        if let Some(first) = slots.first() {
-            items.push(PageItem::Rule {
-                x0: Px::<Surface>::new(left),
-                x1: Px::<Surface>::new(left + content_width / 3.0),
-                y: Px::<Surface>::new(f64::from((first.top - NOTE_SEPARATOR / 2.0).get())),
-            });
-        }
-        for slot in slots {
+        // The footnotes: a separator, then each note by ordinal, its number
+        // then its text (`PROSE-UI-187`). A page stacks them at the foot of
+        // its body. A flow draws them under the block that calls them, each
+        // clipped to its slice (`PROSE-UI-362`).
+        let sheet_bottom = f64::from(layout.page_height.get());
+        for slot in self.note_slots(page) {
+            if let Some(rule) = slot.rule {
+                items.push(PageItem::Rule {
+                    x0: Px::<Surface>::new(left),
+                    x1: Px::<Surface>::new(left + content_width / 3.0),
+                    y: Px::<Surface>::new(f64::from(rule.get())),
+                });
+            }
             let (from, to) = (f64::from(slot.top.get()), f64::from(slot.bottom.get()));
-            let clip = Rect::new(left, from, right, to);
+            if from >= sheet_bottom {
+                // The rule closes this slice, and the note opens the next.
+                continue;
+            }
+            let clip = Rect::new(left, from.max(0.0), right, to.min(sheet_bottom));
             if let Some(number) = self.shaped.notes.get(&slot.footnote_id).cloned() {
                 items.push(PageItem::Block(BlockPaint {
                     key: RunKey::Note(slot.footnote_id),
@@ -800,6 +817,75 @@ impl ProseUiState {
     }
 }
 
+/// The length of one dash of the margin box, and of the gap after it.
+const MARGIN_DASH: Px<Surface> = Px::<Surface>::new(4.0);
+const MARGIN_GAP: Px<Surface> = Px::<Surface>::new(3.0);
+
+/// The content box of a sheet, from its top-left corner: what the four
+/// margins leave.
+fn margin_box(layout: &crate::layout::pass::PageLayout) -> Rect {
+    let x0 = f64::from(layout.margin_left.get());
+    let y0 = f64::from(layout.margin_top.get());
+    Rect::new(
+        x0,
+        y0,
+        x0 + f64::from(layout.content_width.get()),
+        y0 + f64::from(layout.content_height.get()),
+    )
+}
+
+/// The colour of the margin box: the accent, at a third.
+pub(crate) fn margin_ink(palette: &PagePalette) -> ambre_draw::Color {
+    palette.accent.multiply_alpha(0.33)
+}
+
+/// The dashed outline of the margins on a sheet, at `top` down the column
+/// (`PROSE-UI-288`). The screen alone draws it: a print walks no sheet of
+/// this pass, so the paper never carries it.
+fn paint_margins<S: DrawSurface>(
+    surface: &mut S,
+    palette: &PagePalette,
+    top: Px<Surface>,
+    margins: Rect,
+) {
+    if margins.width() <= 0.0 || margins.height() <= 0.0 {
+        return;
+    }
+    let ink = margin_ink(palette);
+    let hair = Px::<Surface>::new(1.0);
+    surface.push_transform(Affine::translate((0.0, top.get())));
+    let edges = [
+        (margins.origin(), (1.0, 0.0), margins.width()),
+        (
+            Point::new(margins.x0, margins.y1),
+            (1.0, 0.0),
+            margins.width(),
+        ),
+        (margins.origin(), (0.0, 1.0), margins.height()),
+        (
+            Point::new(margins.x1, margins.y0),
+            (0.0, 1.0),
+            margins.height(),
+        ),
+    ];
+    for (from, (dx, dy), length) in edges {
+        let mut at = 0.0;
+        while at < length {
+            let end = (at + MARGIN_DASH.get()).min(length);
+            surface.stroke_line(
+                Line::new(
+                    (from.x + dx * at, from.y + dy * at),
+                    (from.x + dx * end, from.y + dy * end),
+                ),
+                ink,
+                hair,
+            );
+            at = end + MARGIN_GAP.get();
+        }
+    }
+    surface.pop_transform();
+}
+
 /// The colour of one ring of a sheet's shadow.
 pub(crate) fn shadow_ring(palette: &PagePalette) -> ambre_draw::Color {
     // One ring at three hundredths: six of them reach about a sixth.
@@ -834,6 +920,33 @@ fn paint_sheet<S: DrawSurface>(
         spread += 1.0;
     }
     surface.fill_rect(sheet, palette.sheet);
+    surface.pop_transform();
+}
+
+/// One slice of the sheet of a flow, at `top` down the column
+/// (`PROSE-UI-354`). The slices touch, so the sheet reads as one: the shadow
+/// falls on its two sides alone, and no margin is outlined.
+fn paint_flow_slice<S: DrawSurface>(
+    surface: &mut S,
+    palette: &PagePalette,
+    top: Px<Surface>,
+    width: Px<Surface>,
+    height: Px<Surface>,
+) {
+    surface.push_transform(Affine::translate((0.0, top.get())));
+    let ring = shadow_ring(palette);
+    let mut spread = 1.0;
+    while spread <= SHADOW_SPREAD.get() {
+        surface.fill_rect(
+            Rect::new(-spread, 0.0, width.get() + spread, height.get()),
+            ring,
+        );
+        spread += 1.0;
+    }
+    surface.fill_rect(
+        Rect::new(0.0, 0.0, width.get(), height.get()),
+        palette.sheet,
+    );
     surface.pop_transform();
 }
 
@@ -1067,6 +1180,36 @@ mod tests {
         }
     }
 
+    /// Each sheet on screen carries the dashed outline of its margins, on
+    /// the content box and in the accent (`PROSE-UI-288`).
+    #[test]
+    fn each_sheet_shows_its_margins_as_a_dashed_box() {
+        let (_, shaped) = laid_out(6, 30);
+        let mut ui = ProseUiState::default();
+        ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+        ui.apply_layout(shaped);
+        let surface = paint(&mut ui);
+        let ink = super::margin_ink(&palette());
+        let layout = &ui.shaped.layout;
+        let left = f64::from(layout.margin_left.get());
+        let right = left + f64::from(layout.content_width.get());
+        let dashes: Vec<_> = surface
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::StrokeLine { line, color, .. } if *color == ink => Some(*line),
+                _ => None,
+            })
+            .collect();
+        assert!(dashes.len() > 40, "{} dashes", dashes.len());
+        for dash in &dashes {
+            for x in [dash.p0.x, dash.p1.x] {
+                assert!(x >= left - 0.01 && x <= right + 0.01, "{x} off the box");
+            }
+            assert!(dash.length() <= 4.0 + 1e-6, "a dash, not a rule");
+        }
+    }
+
     #[test]
     fn a_run_is_built_on_its_first_paint_and_reused_after() {
         let (_, shaped) = laid_out(6, 30);
@@ -1216,6 +1359,7 @@ mod tests {
             pal.error,
             pal.success,
             pal.accent.multiply_alpha(0.2),
+            super::margin_ink(&pal),
             peer,
             peer.multiply_alpha(0.8),
             peer.multiply_alpha(1.0 / 6.0),
@@ -2488,8 +2632,11 @@ mod tests {
     proptest::proptest! {
         #![proptest_config(proptest::prelude::ProptestConfig::with_cases(32))]
 
-        /// The screen draws the pages' walk unchanged among its own layers,
-        /// whatever the zoom, scroll and canvas (`CANVAS-074`).
+        /// The screen draws the walk unchanged among its own layers,
+        /// whatever the zoom, scroll and canvas (`CANVAS-074`). Every request
+        /// of the view is answered, as the host does. A canvas narrower than
+        /// the page then draws its flow (`PROSE-UI-354`), a wider one the
+        /// pages.
         #[test]
         fn the_screen_draws_the_walk_at_any_camera(
             zoom in 0.25f32..4.0,
@@ -2497,11 +2644,13 @@ mod tests {
             width in 320.0f32..2400.0,
             height in 240.0f32..1600.0,
         ) {
-            let (_, shaped) = laid_out(1, 20);
+            let (mut state, _) = laid_out(1, 20);
             let mut ui = ProseUiState::default();
             ui.resize(Px::<View>::new(width), Px::<View>::new(height));
-            ui.apply_layout(shaped);
+            ui.apply_event(&state.layout_event().expect("a first layout"));
             ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(f64::from(zoom));
+            crate::view::tests::follow(&mut ui, &mut state);
+            proptest::prop_assert_eq!(ui.shown_flow(), ui.wanted_flow());
             let bottom = ui.column.page_top_y(Pos::<crate::events::Page>::new(1)).get();
             ui.viewport.scroll_y = ui.column.clamp_scroll(&ui.viewport, Px::<Doc>::new(scroll * bottom));
             let id = first_block(&ui);

@@ -12,7 +12,7 @@
 
 use ambre_core::index::{Delta, IdxVec, Pos};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
 use std::rc::Rc;
 
@@ -39,7 +39,9 @@ use crate::ui::commands::{
     AskedAll, EDIT, EMOJI_KEY, FromThread, MessageAction, MessageTarget, PendingEdit, Writer,
     message_action,
 };
-use crate::ui::composer::{Composer, Composition, DraftOf, EDITING_LINE, also_said, typing_line};
+use crate::ui::composer::{
+    BarPress, Composer, Composition, DraftOf, EDITING_LINE, also_said, typing_line,
+};
 use crate::ui::drafts::DraftShelf;
 use crate::ui::list::{
     Conversations, JUMP_HINT, ListRow, MessageList, OnScreen, ReadMarks, Row, RowKey, UnreadLine,
@@ -70,6 +72,9 @@ pub struct PageReads {
     pub name_of: Rc<dyn Fn(Id<User>) -> Option<ambre_core::Validated<ambre_core::DisplayName>>>,
     /// A time, in the reader's language and zone (`MURMURE-418`).
     pub time_of: Rc<dyn Fn(Instant<Authored>) -> String>,
+    /// The day of an instant in the reader's zone, which a day divider
+    /// names (`MURMURE-749`).
+    pub day_of: Rc<dyn Fn(Instant<Authored>) -> crate::ui::paint::Day>,
     /// The page's monotonic clock: the wheel and the pictures read it.
     pub now: Rc<dyn Fn() -> Instant<PageLoad>>,
     /// The user's wall clock: it dates a message, an edit, a reaction and a
@@ -135,9 +140,16 @@ pub struct PageReads {
     /// Take the emoji the picker picked for the composer. Given `true`, it
     /// takes a pick for the thread's composer alone (`MURMURE-139`).
     pub take_emoji: Rc<dyn Fn(Region) -> Option<ambre_bus::Emoji>>,
-    /// Take the files the member dropped on the channel's canvas since the
-    /// last frame. The channel's composer uploads them (`MURMURE-132`).
-    pub take_files: Rc<dyn Fn() -> Vec<PickedFile>>,
+    /// Take the files the member dropped on the channel's canvas, or picked
+    /// by the attach of the region's composer, since the last frame. The
+    /// composer of that region uploads them (`MURMURE-132`, `MURMURE-856`).
+    pub take_files: Rc<dyn Fn(Region) -> Vec<PickedFile>>,
+    /// Take what a press on a control of the composer asked of the region:
+    /// a mention or a send (`MURMURE-792`, `MURMURE-793`).
+    pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,
+    /// The name of a channel, `None` when the page knows none. An empty
+    /// composer names its channel (`MURMURE-787`).
+    pub channel_name: Rc<dyn Fn(Id<Channel>) -> Option<ambre_core::Validated<ambre_core::Name>>>,
     /// Hand the page a file a click on its chip fetched: an image opens at
     /// full size, any other file is saved.
     pub save_file: SaveFile,
@@ -149,6 +161,9 @@ pub struct PageReads {
     /// Hand the page a press on the video region. An arrow turns the page of the grid, and the
     /// tile of a participant pins it (`MURMURE-654`, `MURMURE-668`).
     pub press_call: Rc<dyn Fn(crate::ui::call_videos::CallPress)>,
+    /// Join the call of a call card whose `Join` a click or a tap pressed,
+    /// in its channel, as the `Join call` action does (`MURMURE-746`).
+    pub join_call: Rc<dyn Fn(Id<ambre_core::id::Call>, Id<Channel>)>,
 }
 
 /// What the page does with a file fetched, and its bytes.
@@ -267,6 +282,15 @@ enum Drag {
     Moved,
 }
 
+/// The uploads of the thread's composer. The channel's region alone reads
+/// the page's queue. It hands each answer to one of these uploads on to the
+/// thread's region, whose composer holds it (`MURMURE-856`).
+#[derive(Default)]
+struct ThreadUploads {
+    asked: HashSet<Seq<Request>>,
+    answered: Vec<UiEvent>,
+}
+
 /// The canvas view of a Murmure message region.
 pub struct MurmureView {
     /// The events of the Logic thread. The content canvas holds the page's
@@ -335,6 +359,9 @@ pub struct MurmureView {
     /// The files a click asked for, by the request that fetches each. Both
     /// regions share it, and the content canvas reads the answers.
     fetching: Rc<RefCell<HashMap<Seq<Request>, Attachment>>>,
+    /// The uploads of the thread's composer and their answers, shared by
+    /// the two regions.
+    thread_uploads: Rc<RefCell<ThreadUploads>>,
     /// The pictures the previews show. Both regions share it, and the
     /// content canvas takes the answers.
     pictures: Rc<RefCell<Pictures>>,
@@ -449,6 +476,7 @@ impl MurmureView {
             composer: Composer::default(),
             parked: Rc::default(),
             fetching: Rc::default(),
+            thread_uploads: Rc::default(),
             pictures: Rc::default(),
             next_frame: None,
             ticked: None,
@@ -471,6 +499,7 @@ impl MurmureView {
         view.region = Region::Thread;
         view.parked = Rc::clone(&self.parked);
         view.fetching = Rc::clone(&self.fetching);
+        view.thread_uploads = Rc::clone(&self.thread_uploads);
         view.pictures = Rc::clone(&self.pictures);
         if let Some(composer) = view.parked.borrow_mut().take() {
             view.composer = composer;
@@ -483,13 +512,51 @@ impl MurmureView {
         self.size
     }
 
-    /// The height the list lays out in: the region, less the composer.
+    /// The height the list lays out in: the region, less the video region and the composer.
     fn list_height(&self) -> Px<View> {
-        (self.size.height - self.composer.band() - self.video_band()).max(Px::<View>::ZERO)
+        (self.below().height - self.composer.band()).max(Px::<View>::ZERO)
     }
 
-    /// The height of the video region, between the list and the composer: none while no video
-    /// arrives (`MURMURE-620`, `MURMURE-621`).
+    /// The size the list and the composer lay out in, under the video region. Each of them
+    /// reads its own coordinates from the top of it.
+    fn below(&self) -> Size<Px<View>> {
+        Size::new(
+            self.size.width,
+            (self.size.height - self.video_band()).max(Px::<View>::ZERO),
+        )
+    }
+
+    /// `at` of the region, in the coordinates of the list and the composer under the video
+    /// region.
+    fn lifted(&self, at: ambre_core::Point<Px<View>>) -> ambre_core::Point<Px<View>> {
+        ambre_core::Point::new(at.x, at.y - self.video_band())
+    }
+
+    /// `ev` in the coordinates of the list and the composer under the video region.
+    fn lift(&self, ev: &InputEvent) -> InputEvent {
+        match *ev {
+            InputEvent::PointerDown { at, button, mods } => InputEvent::PointerDown {
+                at: self.lifted(at),
+                button,
+                mods,
+            },
+            InputEvent::PointerMove { at } => InputEvent::PointerMove {
+                at: self.lifted(at),
+            },
+            InputEvent::PointerUp { at, button, mods } => InputEvent::PointerUp {
+                at: self.lifted(at),
+                button,
+                mods,
+            },
+            InputEvent::DoubleClick { at } => InputEvent::DoubleClick {
+                at: self.lifted(at),
+            },
+            ref other => other.clone(),
+        }
+    }
+
+    /// The height of the video region, at the top of the channel region, above the list. Out of
+    /// a call it takes none (`MURMURE-620`, `MURMURE-621`).
     fn video_band(&self) -> Px<View> {
         crate::ui::call_videos::region_height(self.size, self.composer.band(), self.stage.as_ref())
     }
@@ -503,9 +570,19 @@ impl MurmureView {
     }
 
     /// The draft the composer of this region shows: the channel's, or the
-    /// thread's in the panel. `None` with nothing on screen.
+    /// thread's in the panel. `None` with nothing on screen. `None` too in a
+    /// call that fills the channel region of a phone, where the round call
+    /// controls take the place of the composer (`MURMURE-832`).
     fn writes_in(&self) -> Option<DraftOf> {
         match self.list_of((self.reads.pane)())? {
+            ListOf::Channel(_)
+                if self
+                    .stage
+                    .as_ref()
+                    .is_some_and(crate::ui::call_videos::covers_composer) =>
+            {
+                None
+            }
             ListOf::Channel(channel) => Some(DraftOf::Channel(channel)),
             ListOf::Thread(channel, root) => Some(DraftOf::Thread(channel, root)),
         }
@@ -513,7 +590,7 @@ impl MurmureView {
 
     /// Whether the height `y` falls in the composer's band.
     fn in_composer(&self, y: Px<View>) -> bool {
-        self.composer.band() > Px::<View>::ZERO && y >= self.list_height() + self.video_band()
+        self.composer.band() > Px::<View>::ZERO && y >= self.list_height()
     }
 
     /// The composer, for the page and for tests.
@@ -534,6 +611,12 @@ impl MurmureView {
     /// Drain the inbound queue into the lists, so a full queue never stalls
     /// the Logic thread.
     pub fn update(&mut self) {
+        if self.region == Region::Thread {
+            let answered = std::mem::take(&mut self.thread_uploads.borrow_mut().answered);
+            for ev in answered {
+                self.answer_file(ev);
+            }
+        }
         let Some(from_logic) = &self.from_logic else {
             return;
         };
@@ -557,6 +640,21 @@ impl MurmureView {
     /// failed one adds nothing, and the page told the user of the error
     /// (`MURMURE-133`).
     fn answer_file(&mut self, ev: UiEvent) -> Option<UiEvent> {
+        if self.region == Region::Channel {
+            let answers = match &ev {
+                UiEvent::Rest {
+                    id: Some(id),
+                    evt: RestEvent::MediaUploaded { .. },
+                }
+                | UiEvent::ApiError { id: Some(id), .. } => Some(*id),
+                _ => None,
+            };
+            let mut thread = self.thread_uploads.borrow_mut();
+            if answers.is_some_and(|id| thread.asked.remove(&id)) {
+                thread.answered.push(ev);
+                return None;
+            }
+        }
         match ev {
             UiEvent::Rest {
                 id: Some(id),
@@ -747,25 +845,27 @@ impl MurmureView {
     }
 
     /// Ask the Logic thread to upload each file the page took for this
-    /// region's draft. A thread's draft takes none (`MURMURE-128`).
+    /// region's draft: the channel's, or the thread's (`MURMURE-856`). Each
+    /// one goes under the channel's `meta`, so a reply's file is sealed as a
+    /// message's is (`MURMURE-128`).
     fn upload_files(&mut self) {
-        if self.region != Region::Channel {
-            return;
-        }
-        let files = (self.reads.take_files)();
-        let Some(DraftOf::Channel(channel_id)) = self.writes_in() else {
+        let files = (self.reads.take_files)(self.region);
+        let Some(of) = self.writes_in() else {
             return;
         };
+        let channel_id = of.channel();
         for file in files {
             let id = ambre_bus::next_request();
             let (media_type, size) = (file.media_type(), file.data.len());
-            let of = DraftOf::Channel(channel_id);
             if !self
                 .composer
                 .uploads_mut()
                 .begin(id, of, file.name, media_type, size)
             {
                 continue;
+            }
+            if self.region == Region::Thread {
+                self.thread_uploads.borrow_mut().asked.insert(id);
             }
             self.send(LogicCommand::Channel {
                 channel_id,
@@ -854,7 +954,12 @@ impl MurmureView {
         let rows = list.rows();
         rows.iter()
             .filter_map(|row| row.message())
-            .find(|message| message.thread.is_some_and(|t| t.document == thread))
+            .find(|message| {
+                message
+                    .thread
+                    .as_ref()
+                    .is_some_and(|t| t.document == thread)
+            })
             .and_then(|root| {
                 let segment = list.segment_of(root.id)?;
                 Some(FromThread::Root(MessageRef {
@@ -1092,12 +1197,14 @@ impl MurmureView {
 
     /// A finger went down: it stops any motion left.
     pub fn touch_down(&mut self, at: ambre_core::Point<Px<View>>, now: Instant<PageLoad>) {
+        let at = self.lifted(at);
         self.kinetic.press(at, now);
     }
 
     /// A finger moved: past the tap slop the list follows it. Answers
     /// whether the list moved.
     pub fn touch_move(&mut self, at: ambre_core::Point<Px<View>>, now: Instant<PageLoad>) -> bool {
+        let at = self.lifted(at);
         let Some(step) = self.kinetic.sample(at, now) else {
             return false;
         };
@@ -1120,7 +1227,7 @@ impl MurmureView {
                 self.rest_at_latest();
                 None
             }
-            Some(at) if self.composer.on_also(at.y) => {
+            Some(at) if self.composer.on_also(at) => {
                 if let Some(of) = self.writes_in() {
                     self.composer.toggle_also(of);
                     self.dirty = Repaint::Due;
@@ -1306,6 +1413,21 @@ impl MurmureView {
             self.typed();
             self.dirty = Repaint::Due;
         }
+        // A press on mention types `@` and gives the composer the keys; one
+        // on send sends as Enter does (`MURMURE-792`, `MURMURE-793`).
+        if let Some(press) = (self.reads.take_bar)(self.region)
+            && let Some(of) = self.writes_in()
+        {
+            match press {
+                BarPress::Mention => {
+                    self.composer.text(of, "@");
+                    self.reads.pipe.focus();
+                    self.typed();
+                }
+                BarPress::Send => self.composer.ask_send(of),
+            }
+            self.dirty = Repaint::Due;
+        }
         // A press on the format bar toggles its style as its chord does, and
         // the keys stay in the composer (`MURMURE-432`).
         if let Some(style) = (self.reads.take_press)(self.region)
@@ -1362,7 +1484,7 @@ impl MurmureView {
     ) {
         let pane = (self.reads.pane)();
         let writes_in = self.writes_in();
-        let (size, palette) = (self.size, self.theme.palette());
+        let (size, palette) = (self.below(), self.theme.palette());
         // A draft kept on the device comes back on its paint, and the draft
         // painted is kept (`MURMURE-210`, `MURMURE-212`).
         self.composer.unshelve(writes_in, &self.reads.drafts);
@@ -1380,10 +1502,23 @@ impl MurmureView {
             (self.reads.announce)(&text);
         }
         let list_size = Size::new(self.size.width, self.list_height());
+        // The list and the composer lie under the video region (`MURMURE-620`).
+        surface.push_transform(ambre_draw::Affine::translate((
+            0.0,
+            f64::from(self.video_band().get()),
+        )));
         let lists = Rc::clone(&self.lists);
         let lists = lists.borrow();
         let empty = MessageList::default();
         let list = self.shown(&lists.conversations, pane).unwrap_or(&empty);
+        // A thread shows its root at the head of its replies (`MURMURE-806`).
+        let root = match (self.region, pane) {
+            (Region::Thread, MurmurePane::Thread { channel, root }) => lists
+                .conversations
+                .channel(channel)
+                .and_then(|list| list.message(root.message)),
+            _ => None,
+        };
         let on_screen = match self.region {
             Region::Channel => pane.shown_channel(),
             Region::Thread => None,
@@ -1427,6 +1562,12 @@ impl MurmureView {
                     now: (self.reads.now)(),
                     motion: (self.reads.motion)(),
                 }),
+                theme: self.theme,
+                calendar: Some(crate::ui::paint::Calendar {
+                    now: self.now(),
+                    day_of: &*self.reads.day_of,
+                }),
+                root,
             },
             list_size,
             &*self.reads.name_of,
@@ -1444,6 +1585,11 @@ impl MurmureView {
         if let Some(file) = painted.file.clone() {
             self.fetch_file(pane, file);
         }
+        if let Some((i, call)) = painted.join
+            && let Some(target) = self.target_of_row(i)
+        {
+            (self.reads.join_call)(call, target.channel);
+        }
         // A selection moves no read cursor: only what the paint shows does
         // (`MURMURE-427`).
         self.selecting = Selecting {
@@ -1455,7 +1601,8 @@ impl MurmureView {
             self.reveal_focus(&painted, focus, &keys);
         }
         let latest_shown = painted.latest_shown == OnScreen::Shown;
-        let higher_up = !latest_shown && !list.is_empty();
+        // A filled call leaves the list no height, and so no control back to its latest message.
+        let higher_up = !latest_shown && !list.is_empty() && list_size.height > Px::<View>::ZERO;
         let palette = self.theme.palette();
         let shown_before = self.jump.is_some();
         self.jump = higher_up.then(|| paint_jump(surface, font_cx, text_cache, list_size, palette));
@@ -1482,9 +1629,32 @@ impl MurmureView {
             cache: text_cache,
             palette,
         };
+        // An empty composer of a channel names it (`MURMURE-787`), and the
+        // box of a thread names its channel (`MURMURE-801`).
+        let name = match writes_in {
+            Some(DraftOf::Channel(channel) | DraftOf::Thread(channel, _)) => {
+                (self.reads.channel_name)(channel)
+            }
+            None => None,
+        };
+        let words = crate::ui::composer::channel_hint(name.as_ref());
+        let also = crate::ui::composer::also_words(name.as_ref());
+        let hint = crate::ui::composer::Hint {
+            words: &words,
+            also: &also,
+            ink: self.theme.chrome_palette().text_faint,
+        };
         let caret = self
             .composer
-            .paint(pen, writes_in, typing.as_deref(), self.size);
+            .paint(pen, writes_in, typing.as_deref(), hint, size);
+        surface.pop_transform();
+        // The caret, the mention list and the format bar sit in the region, under the video
+        // region.
+        let top = self.video_band();
+        let caret = caret.map(|mut caret| {
+            caret.at = ambre_core::Point::new(caret.at.x, caret.at.y + top);
+            caret
+        });
         if let Some(caret) = caret {
             // The input method opens where the caret is (`MURMURE-430`).
             self.reads
@@ -1759,11 +1929,12 @@ impl MurmureView {
         text_cache: &mut TextCache,
         _stats: &FrameStats,
     ) {
-        // The band of the call, which the list gave up (`MURMURE-620`).
+        // The video region of the call, which the list gave up (`MURMURE-620`).
         let mut pen = crate::ui::call_videos::Pen {
             font_cx,
             cache: text_cache,
             palette: self.theme.palette(),
+            chrome: self.theme.chrome_palette(),
         };
         crate::ui::call_videos::paint(
             surface,
@@ -1774,10 +1945,34 @@ impl MurmureView {
         );
     }
 
-    /// Where the video region lies: in the height the list gave up, above the composer.
+    /// Paint the marks of the video region over the pictures the render runtime drew. They are
+    /// the name chips, the mark of a mute, the ring of a speaker and the arrows of the pages
+    /// (`MURMURE-651`, `CALL-015`).
+    pub fn paint_marks<S: DrawSurface>(
+        &mut self,
+        surface: &mut S,
+        font_cx: &mut FontContext,
+        text_cache: &mut TextCache,
+    ) {
+        let mut pen = crate::ui::call_videos::Pen {
+            font_cx,
+            cache: text_cache,
+            palette: self.theme.palette(),
+            chrome: self.theme.chrome_palette(),
+        };
+        crate::ui::call_videos::paint_marks(
+            surface,
+            &mut pen,
+            self.stage.as_ref(),
+            self.band(),
+            &*self.reads.name_of,
+        );
+    }
+
+    /// Where the video region lies: at the top of the channel region, above the list.
     fn band(&self) -> crate::ui::call_videos::Band {
         crate::ui::call_videos::Band {
-            top: self.list_height(),
+            top: Px::<View>::ZERO,
             height: self.video_band(),
             width: self.size.width,
         }
@@ -1817,6 +2012,14 @@ impl MurmureView {
         }
     }
 
+    /// The stylesheet sets the margins of a channel's frame at this width
+    /// (`MURMURE-788`).
+    pub fn set_margins(&mut self, margins: crate::ui::composer::FrameMargins) {
+        if self.composer.set_margins(margins) {
+            self.dirty = Repaint::Due;
+        }
+    }
+
     /// The region follows the pointer, and the wheel scrolls it. A trackpad
     /// glide that pauses coasts on; a notch never does (`KINETIC-002`). The
     /// pinch chord is the page's zoom, so the list leaves it. Page Up, Page
@@ -1844,6 +2047,19 @@ impl MurmureView {
         if self.busy() {
             return Consumed::Yes;
         }
+        // The video region lies at the top of the region, in its own coordinates.
+        if let InputEvent::PointerDown {
+            at,
+            button: PointerButton::Primary,
+            ..
+        } = *ev
+            && let Some(press) = self.call_press(on_screen(at))
+        {
+            // The page turns or pins, and writes nothing into the channel (`MURMURE-670`).
+            (self.reads.press_call)(press);
+            return Consumed::Yes;
+        }
+        let ev = &self.lift(ev);
         if let Some(consumed) = self.composer_input(ev) {
             self.typed();
             self.dirty = Repaint::Due;
@@ -1861,13 +2077,6 @@ impl MurmureView {
                 if self.composer.focused() {
                     self.composer.blur();
                     self.dirty = Repaint::Due;
-                }
-                if button == PointerButton::Primary
-                    && let Some(press) = self.call_press(at)
-                {
-                    // The page turns or pins, and writes nothing into the channel (`MURMURE-670`).
-                    (self.reads.press_call)(press);
-                    return Consumed::Yes;
                 }
                 if button == PointerButton::Secondary {
                     // The page's menu event follows, and opens the actions of
@@ -1970,11 +2179,11 @@ impl MurmureView {
             // A press on the box under a thread's field checks it, and
             // leaves the keys where they were (`MURMURE-531`).
             InputEvent::PointerDown { at, button, .. }
-                if button == PointerButton::Primary && self.composer.on_also(at.y) =>
+                if button == PointerButton::Primary && self.composer.on_also(at) =>
             {
                 self.composer.toggle_also(channel);
             }
-            InputEvent::DoubleClick { at } if self.composer.on_also(at.y) => {}
+            InputEvent::DoubleClick { at } if self.composer.on_also(at) => {}
             // A press on a file of the draft takes it off (`MURMURE-132`).
             InputEvent::PointerDown { at, button, .. }
                 if button == PointerButton::Primary && self.composer.file_at(at).is_some() =>
@@ -2112,7 +2321,6 @@ mod tests {
     const SPACE_2: f32 = theme::SPACE_2.get();
     const SPACE_4: f32 = theme::SPACE_4.get();
     const SPACE_8: f32 = theme::SPACE_8.get();
-    const ALSO_PX: f32 = crate::ui::composer::ALSO_HEIGHT.get();
 
     /// Each row of a paint as its index, its top and its bottom.
     fn spans(rows: &[crate::ui::paint::PaintedRow]) -> Vec<(u32, f32, f32)> {
@@ -2182,8 +2390,9 @@ mod tests {
         asked_emoji: Rc<RefCell<Vec<Region>>>,
         /// The emoji the picker picked, for the region it names.
         emoji: Rc<RefCell<Option<(Region, ambre_bus::Emoji)>>>,
-        /// The files dropped on the canvas, for the view to take.
-        dropped: Rc<RefCell<Vec<PickedFile>>>,
+        /// The files dropped on the canvas or picked by an attach, each for
+        /// the region it names, for the view to take.
+        dropped: Rc<RefCell<Vec<(Region, PickedFile)>>>,
         /// Each file the view opened or saved, and its bytes, oldest first.
         saved: Rc<RefCell<Vec<Saved>>>,
         /// Each warning the view gave the user, oldest first.
@@ -2193,6 +2402,12 @@ mod tests {
         /// Each press the view handed the page on its video region, oldest first
         /// (`MURMURE-654`, `MURMURE-668`).
         presses: Rc<RefCell<Vec<crate::ui::call_videos::CallPress>>>,
+        /// A press on a control of the composer, for the region it names
+        /// (`MURMURE-792`, `MURMURE-793`).
+        bar: Rc<RefCell<Option<(Region, BarPress)>>>,
+        /// Each call a card's `Join` joined, with its channel, oldest first.
+        #[expect(clippy::type_complexity, reason = "each `Id<_>` names its kind")]
+        joined: Rc<RefCell<Vec<(Id<ambre_core::id::Call>, Id<Channel>)>>>,
     }
 
     /// A file the view handed the page, and its bytes.
@@ -2263,12 +2478,21 @@ mod tests {
         let received = Rc::clone(&call);
         let presses = Rc::new(RefCell::new(Vec::new()));
         let call_pressed = Rc::clone(&presses);
+        let bar = Rc::new(RefCell::new(None::<(Region, BarPress)>));
+        let bar_pressed = Rc::clone(&bar);
+        let joined = Rc::new(RefCell::new(Vec::new()));
+        let joins = Rc::clone(&joined);
         let reads = PageReads {
             pane: Rc::new(move || shown.get()),
             name_of: Rc::new(|_| {
                 ambre_core::Validated::<ambre_core::DisplayName>::parse("Ada").ok()
             }),
             time_of: Rc::new(|_| "t".to_owned()),
+            // One day holds every message of a test.
+            day_of: Rc::new(|_| crate::ui::paint::Day {
+                start: Instant::<Authored>::new(0),
+                written: "d".to_owned(),
+            }),
             now: Rc::new(move || now.get()),
             // The wall clock follows the page's unless a test sets it, so a
             // step dates what it sends.
@@ -2332,13 +2556,31 @@ mod tests {
                     None
                 }
             }),
-            take_files: Rc::new(move || std::mem::take(&mut *taken.borrow_mut())),
+            take_files: Rc::new(move |region| {
+                let (mine, others) = std::mem::take(&mut *taken.borrow_mut())
+                    .into_iter()
+                    .partition::<Vec<_>, _>(|(of, _)| *of == region);
+                *taken.borrow_mut() = others;
+                mine.into_iter().map(|(_, file)| file).collect()
+            }),
+            take_bar: Rc::new(move |region| {
+                let mut pressed = bar_pressed.borrow_mut();
+                if pressed.as_ref()?.0 == region {
+                    pressed.take().map(|(_, press)| press)
+                } else {
+                    None
+                }
+            }),
+            channel_name: Rc::new(|_| {
+                ambre_core::Validated::<ambre_core::Name>::parse("design").ok()
+            }),
             save_file: Rc::new(move |file: &Attachment, data| {
                 saves.borrow_mut().push((file.clone(), data));
             }),
             warn: Rc::new(move |text: &str| warns.borrow_mut().push(text.to_owned())),
             call: Rc::new(move || received.borrow().clone()),
             press_call: Rc::new(move |press| call_pressed.borrow_mut().push(press)),
+            join_call: Rc::new(move |call, channel| joins.borrow_mut().push((call, channel))),
         };
         let size = ambre_core::Size::new(ambre_core::Px::new(300), ambre_core::Px::new(400));
         let view = MurmureView::new(
@@ -2375,6 +2617,8 @@ mod tests {
             warned,
             call,
             presses,
+            bar,
+            joined,
         }
     }
 
@@ -2670,11 +2914,12 @@ mod tests {
                 Px::<View>::new(284.0),
                 ambre_canvas::Weight::Regular,
             );
-            f64::from(SPACE_8 + width.width())
+            f64::from(crate::ui::paint::TEXT_LEFT.get() + width.width())
         };
-        let on_link = (x_after("see si"), f64::from(second - SPACE_2 - 6.0));
+        let pad = crate::ui::paint::ROW_PAD.get();
+        let on_link = (x_after("see si"), f64::from(second - pad - 6.0));
         let beside = (x_after("s"), on_link.1);
-        let on_bad = (x_after("b"), f64::from(first - SPACE_2 - 6.0));
+        let on_bad = (x_after("b"), f64::from(first - pad - 6.0));
 
         for at in [beside, on_bad] {
             mouse(&mut page.view, at, at);
@@ -2702,6 +2947,48 @@ mod tests {
             ]
         );
         assert!(page.commands.try_recv().is_err(), "the opens sent nothing");
+    }
+
+    /// `MURMURE-746`: a click on `Join` of a call card hands the page its
+    /// call and its channel, once.
+    #[test]
+    fn a_click_on_join_hands_the_page_the_call_and_its_channel() {
+        let mut page = page();
+        let (me, lea) = (Id::<User>::mint(), Id::<User>::mint());
+        page.me.set(Some(me));
+        let channel = Id::<Channel>::mint();
+        let call = Id::<ambre_core::id::Call>::mint();
+        let mut card = message(lea, Instant::<Authored>::new(1), "");
+        card.call = Some(crate::message::CallView {
+            call,
+            end: crate::message::CallEnd::Open,
+            members: Some(ambre_bus::CallMembers::Live(vec![lea])),
+        });
+        let segment = Id::<Segment>::mint();
+        send(
+            &page,
+            channel,
+            MurmureEvent::Messages {
+                segment,
+                messages: vec![card],
+            },
+        );
+        page.pane.set(MurmurePane::Channel { channel, at: None });
+        frame_with_fonts(&mut page.view);
+        let rows = spans(&page.view.last_painted().expect("painted").rows);
+        let [(_, _, bottom)] = rows.as_slice() else {
+            panic!("one row: {rows:?}");
+        };
+        // The button sits at the right of the card, half a card above the
+        // foot of the row. The scan walks left until a click lands on it.
+        let y = f64::from(bottom - crate::ui::paint::ROW_PAD.get() - 28.0);
+        let mut x = 296.0;
+        while page.joined.borrow().is_empty() && x > 0.0 {
+            mouse(&mut page.view, (x, y), (x, y));
+            frame_with_fonts(&mut page.view);
+            x -= 6.0;
+        }
+        assert_eq!(page.joined.borrow().as_slice(), [(call, channel)]);
     }
 
     /// A click on a reaction chip adds the member's reaction when theirs is
@@ -2741,11 +3028,15 @@ mod tests {
             "\u{1F44D} 1",
             FONT_UI,
             Px::<View>::new(284.0),
-            ambre_canvas::Weight::Regular,
+            ambre_canvas::Weight::Bold,
         );
-        let y = f64::from(bottom - 2.0 * SPACE_2 - 2.0);
-        let on_first = (f64::from(SPACE_8 + 2.0), y);
-        let on_second = (f64::from(SPACE_8 + first.width() + 4.0 * SPACE_4), y);
+        use crate::ui::paint::{PILL_GAP, ROW_PAD, TEXT_LEFT};
+        let y = f64::from(bottom - ROW_PAD.get() - 2.0);
+        let on_first = (f64::from(TEXT_LEFT.get() + 2.0), y);
+        let on_second = (
+            f64::from(TEXT_LEFT.get() + first.width() + 2.0 * SPACE_4 + PILL_GAP.get() + 2.0),
+            y,
+        );
         let mut clicked = Vec::new();
         for at in [on_first, on_second] {
             mouse(&mut page.view, at, at);
@@ -3736,14 +4027,20 @@ mod tests {
             call: None,
         };
         assert_eq!(page.acted.borrow().as_slice(), [Some(target)]);
-        // The list rests on its latest row: the top of the region is empty.
-        let above = shown(&page.view)
+        // A short list starts at the top: the foot of the region is empty
+        // (`MURMURE-747`).
+        let below = shown(&page.view)
             .rows
-            .first()
-            .map_or(0.0, |r| r.bounds.top.get())
-            - 1.0;
-        assert!(above > 0.0, "room above the first row");
-        button(&mut page, PointerButton::Secondary, above);
+            .last()
+            .map_or(0.0, |r| r.bounds.bottom.get())
+            + 1.0;
+        assert!(
+            shown(&page.view)
+                .rows
+                .first()
+                .is_some_and(|r| r.bounds.top.get() == 0.0)
+        );
+        button(&mut page, PointerButton::Secondary, below);
         assert_eq!(page.acted.borrow().last(), Some(&None), "off any message");
         button(&mut page, PointerButton::Primary, y);
         assert_eq!(page.acted.borrow().len(), 2, "a left click opens nothing");
@@ -3981,15 +4278,15 @@ mod tests {
         page
     }
 
-    /// A primary press in the composer's field, near the region's bottom,
-    /// above the box of a thread.
+    /// A primary press in the composer's band, under its frame and clear of
+    /// the box of a thread.
     fn press_composer(page: &mut Page) -> bool {
-        let y = if page.view.composer().on_also(Px::<View>::new(395.0)) {
-            395.0 - ALSO_PX
-        } else {
-            395.0
-        };
-        press_at(page, y)
+        press_at(page, 395.0)
+    }
+
+    /// The middle of the box of the thread's composer at the last paint.
+    fn box_at(page: &Page) -> ambre_core::Point<Px<View>> {
+        page.view.composer().also_at().expect("the thread's box")
     }
 
     /// A primary press and its release in the composer's band at `y`.
@@ -4089,11 +4386,25 @@ mod tests {
 
     /// Drop `name` on the canvas, paint, and return the upload it asked.
     fn drop_file(page: &mut Page, channel: Id<Channel>, name: &str) -> Seq<Request> {
-        page.dropped.borrow_mut().push(PickedFile {
-            name: name.to_owned(),
-            media_type: MediaType::new(String::new()),
-            data: vec![7; 3].into(),
-        });
+        hand_file(page, Region::Channel, channel, name)
+    }
+
+    /// Hand `name` to the composer of `region`, as a drop or an attach does,
+    /// paint the page's view, and return the upload it asked.
+    fn hand_file(
+        page: &mut Page,
+        region: Region,
+        channel: Id<Channel>,
+        name: &str,
+    ) -> Seq<Request> {
+        page.dropped.borrow_mut().push((
+            region,
+            PickedFile {
+                name: name.to_owned(),
+                media_type: MediaType::new(String::new()),
+                data: vec![7; 3].into(),
+            },
+        ));
         frame_with_fonts(&mut page.view);
         let mut uploads = Vec::new();
         while let Ok(command) = page.commands.try_recv() {
@@ -4512,6 +4823,7 @@ mod tests {
             page: Pos::<crate::ui::call_videos::GridPages>::new(0),
             pinned: None,
             screen: None,
+            sharer: None,
             own: Own {
                 member: None,
                 video: None,
@@ -4536,6 +4848,10 @@ mod tests {
         let (full, _, drawn) = painted_videos(&mut page);
         assert!(full, "the list gives up its height");
         assert_eq!(page.view.list_height().get(), 0.0);
+        assert!(
+            page.view.jump.is_none(),
+            "no control back to the latest message over the composer"
+        );
         for tile in drawn.iter().map(|p| p.dest) {
             assert!(
                 tile.y1 <= f64::from(400.0 - composer),
@@ -4553,11 +4869,39 @@ mod tests {
         assert!(page.view.list_height().get() > 0.0);
     }
 
-    /// `MURMURE-620`: while the page receives videos, the channel region draws each one in a
-    /// band between its list and its composer. Its overlay repaints at each frame. The list
-    /// gives up the height of the band, and a press in the band reaches no composer.
+    /// `MURMURE-832`: under the phone width, a filled call takes the place of the composer. The
+    /// composer keeps no band and takes no draft, and the region gives the call its whole
+    /// height. A band gives the composer back.
     #[test]
-    fn a_received_video_draws_in_a_band_above_the_composer() {
+    fn a_filled_phone_call_takes_the_place_of_the_composer() {
+        use crate::ui::call_videos::{Fill, Width};
+        let channel = Id::<Channel>::mint();
+        let mut page = composing(channel);
+        assert!(page.view.composer().band().get() > 0.0);
+        let mut stage = in_call(3, 1);
+        (stage.fill, stage.width) = (Fill::Region, Width::Phone);
+        *page.call.borrow_mut() = Some(stage.clone());
+        let _ = painted_videos(&mut page);
+        assert_eq!(page.view.writes_in(), None, "no draft under the call");
+        assert_eq!(page.view.composer().band().get(), 0.0);
+        assert_eq!(page.view.list_height().get(), 0.0);
+        assert_eq!(
+            page.view.video_band().get(),
+            400.0,
+            "the call takes the whole height"
+        );
+        stage.fill = Fill::Band;
+        *page.call.borrow_mut() = Some(stage);
+        let _ = painted_videos(&mut page);
+        assert_eq!(page.view.writes_in(), Some(DraftOf::Channel(channel)));
+        assert!(page.view.composer().band().get() > 0.0);
+    }
+
+    /// `MURMURE-620`: while the page receives videos, the channel region draws each one in a
+    /// band at its top, above the list. Its overlay repaints at each frame. The list gives up the
+    /// height of the band and lays out under it, with the composer at the foot of the region.
+    #[test]
+    fn a_received_video_draws_in_a_band_above_the_list() {
         let channel = Id::<Channel>::mint();
         let mut page = composing(channel);
         let composer = page.view.composer().band().get();
@@ -4568,17 +4912,13 @@ mod tests {
         let band = crate::ui::call_videos::band_height(page.view.size(), Some(&stage)).get();
         assert!(band > 0.0);
         assert_eq!(page.view.list_height().get(), 400.0 - composer - band);
-        let (top, bottom) = (
-            f64::from(400.0 - composer - band),
-            f64::from(400.0 - composer),
-        );
         assert_eq!(
             drawn.iter().map(|p| p.slot).collect::<Vec<_>>(),
             [Pos::new(0), Pos::new(1)]
         );
         for tile in drawn.iter().map(|p| p.dest) {
             assert!(
-                tile.y0 >= top && tile.y1 <= bottom,
+                tile.y0 >= 0.0 && tile.y1 <= f64::from(band),
                 "{tile:?} outside the band"
             );
         }
@@ -4586,16 +4926,34 @@ mod tests {
         let (full, overlay, again) = painted_videos(&mut page);
         assert!(overlay && !full, "the overlay repaints alone");
         assert_eq!(again, drawn);
-        assert!(
-            !page
-                .view
-                .in_composer(Px::<View>::new(400.0 - composer - band / 2.0)),
-            "the band is no composer"
+        // The list and the composer paint under the band.
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        page.view
+            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        assert_eq!(
+            surface.ops().first(),
+            Some(&ambre_draw::testing::DrawOp::PushTransform {
+                transform: ambre_draw::Affine::translate((0.0, f64::from(band))),
+            }),
+            "the content lies under the band"
         );
-        assert!(
-            page.view
-                .in_composer(Px::<View>::new(400.0 - composer / 2.0))
-        );
+        // A press at the foot of the region reaches the composer; one in the band does not.
+        let lifted = |y: f32| {
+            page.view.lift(&InputEvent::PointerDown {
+                at: ambre_core::Point::new(Px::<View>::new(10.0), Px::<View>::new(y)),
+                button: PointerButton::Primary,
+                mods: ModifierKeys::NONE,
+            })
+        };
+        let InputEvent::PointerDown { at, .. } = lifted(400.0 - composer / 2.0) else {
+            panic!("a press");
+        };
+        assert!(page.view.in_composer(at.y), "the foot is the composer");
+        let InputEvent::PointerDown { at, .. } = lifted(band / 2.0) else {
+            panic!("a press");
+        };
+        assert!(!page.view.in_composer(at.y), "the band is no composer");
         // The thread region shows no video region.
         page.pane.set(MurmurePane::ChannelList);
         assert!(
@@ -4691,10 +5049,14 @@ mod tests {
         );
     }
 
-    /// The band holds a field and its text, no toolbar, and the list
-    /// stands above it (`MURMURE-196`).
+    /// `MURMURE-196`, `MURMURE-787`: the band paints its fill, then one
+    /// rounded frame. The frame lies on the surface ink, under the strong
+    /// line. No other shape shows: no button and no toolbar. The frame stops over the margin under
+    /// it, and its foot holds no shape, for the controls the page lays there.
+    /// The empty draft reads in the faint ink of the chrome.
     #[test]
-    fn the_band_holds_a_field_and_no_toolbar() {
+    fn the_band_holds_a_rounded_frame_and_no_toolbar() {
+        use ambre_draw::testing::DrawOp;
         let channel = Id::<Channel>::mint();
         let mut page = composing(channel);
         let band = page.view.composer().band().get();
@@ -4707,14 +5069,46 @@ mod tests {
         let mut surface = RecordingSurface::new();
         page.view
             .paint_content(&mut surface, &mut font_cx, &mut cache, None);
-        let top = 400.0 - band;
-        let in_band = surface.ops().iter().filter(|op| match op {
-            ambre_draw::testing::DrawOp::FillRect { rect, .. }
-            | ambre_draw::testing::DrawOp::StrokeRect { rect, .. } => rect.y0 >= f64::from(top),
-            _ => false,
-        });
-        // The band's fill, the field's fill and the field's outline.
-        assert_eq!(in_band.count(), 3, "no button and no toolbar");
+        let top = f64::from(400.0 - band);
+        let ops = surface.ops();
+        let at = ops
+            .iter()
+            .position(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.y0 >= top))
+            .expect("the band's fill");
+        let band_ops = &ops[at..];
+        let rects = band_ops
+            .iter()
+            .filter(|op| matches!(op, DrawOp::FillRect { .. } | DrawOp::StrokeRect { .. }));
+        assert_eq!(rects.count(), 1, "the band's fill, and no box");
+        let palette = ambre_canvas::Theme::default().palette();
+        let fills: Vec<_> = band_ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::FillPath { color } => *color,
+                _ => None,
+            })
+            .collect();
+        assert_eq!(fills, [palette.content_bg], "one frame, on the surface ink");
+        let frames: Vec<_> = band_ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::StrokePath { color, bounds, .. } => Some((*color, *bounds)),
+                _ => None,
+            })
+            .collect();
+        let [(color, frame)] = frames[..] else {
+            panic!("one outline: {frames:?}");
+        };
+        assert_eq!(color, Some(palette.header_border), "the strong line");
+        assert_eq!((frame.x0, frame.x1), (16.0, 300.0 - 16.0));
+        assert_eq!(frame.y1, 400.0 - 14.0, "the margin under the frame");
+        let faint = ambre_canvas::Theme::default().chrome_palette().text_faint;
+        assert!(
+            band_ops
+                .iter()
+                .any(|op| matches!(op, DrawOp::Glyphs { color, .. } if *color == Some(faint))),
+            "the hint, in the faint ink"
+        );
 
         page.pane.set(MurmurePane::ChannelList);
         frame_with_fonts(&mut page.view);
@@ -4722,6 +5116,82 @@ mod tests {
             page.view.composer().band().get(),
             0.0,
             "no channel, no composer"
+        );
+    }
+
+    /// `MURMURE-800`, `MURMURE-801`: a thread's composer draws the frame of a
+    /// channel's, on the surface ink under the strong line. Its empty draft
+    /// reads `Reply` and an ellipsis in the faint ink. A box opens the row of the
+    /// controls, under the same line, and its words name the channel:
+    /// `Also send to #design`.
+    #[test]
+    fn the_threads_composer_frames_its_draft_and_names_its_channel() {
+        use ambre_draw::testing::DrawOp;
+        let channel = Id::<Channel>::mint();
+        let (mut page, _channel_view, _, _) = threaded(channel);
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(600),
+            ambre_core::Px::new(400),
+        ));
+        frame_with_fonts(&mut page.view);
+        let band = page.view.composer().band().get();
+        page.view.update();
+        page.view
+            .plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        page.view
+            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        let top = f64::from(400.0 - band);
+        let ops = surface.ops();
+        let at = ops
+            .iter()
+            .position(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.y0 >= top))
+            .expect("the band's fill");
+        let band_ops = &ops[at..];
+        let palette = ambre_canvas::Theme::default().palette();
+        let outlines: Vec<_> = band_ops
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::StrokePath { color, bounds, .. } => Some((*color, *bounds)),
+                _ => None,
+            })
+            .collect();
+        let [(frame_ink, frame), (box_ink, square)] = outlines[..] else {
+            panic!("the frame, then the box: {outlines:?}");
+        };
+        assert_eq!(frame_ink, Some(palette.header_border), "the strong line");
+        assert_eq!(box_ink, Some(palette.header_border));
+        assert_eq!((frame.x0, frame.x1), (16.0, 600.0 - 16.0));
+        assert_eq!(frame.y1, 400.0 - 14.0, "the margin under the frame");
+        assert!((square.width() - 14.0).abs() < 2.0, "{square:?}");
+        assert!(
+            square.y0 > frame.y0 && square.y1 < frame.y1,
+            "inside the frame"
+        );
+        let glyphs = |ink: ambre_draw::Color| -> Vec<usize> {
+            band_ops
+                .iter()
+                .filter_map(|op| match op {
+                    DrawOp::Glyphs {
+                        color: Some(c),
+                        glyph_count,
+                        ..
+                    } if *c == ink => Some(glyph_count.get() as usize),
+                    _ => None,
+                })
+                .collect()
+        };
+        let faint = ambre_canvas::Theme::default().chrome_palette().text_faint;
+        assert_eq!(glyphs(faint), ["Reply\u{2026}".chars().count()]);
+        assert_eq!(
+            glyphs(palette.header_text),
+            ["Also send to #design".chars().count()]
+        );
+        assert_eq!(
+            crate::ui::composer::also_words(None),
+            "Also send to the channel",
+            "a channel the page has no name for"
         );
     }
 
@@ -5536,8 +6006,19 @@ mod tests {
         let mut surface = RecordingSurface::new();
         page.view
             .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        // A channel names who types in the row of its controls, and a
+        // thread in the strip over its field. Both use the muted ink, above
+        // the box of a thread.
         let top = f64::from(400.0 - page.view.composer().band().get());
-        let field = top + f64::from(FONT_UI.get() + SPACE_4);
+        let under = match (page.pane.get(), page.view.composer().also_at()) {
+            // The box of a thread shares the row of the controls: the line
+            // of who types ends at the frame.
+            (MurmurePane::Thread { .. }, Some(_)) => {
+                top + f64::from(crate::ui::composer::TYPING_HEIGHT.get())
+            }
+            _ => f64::from(400.0 - (theme::FONT_UI.get() + SPACE_8)),
+        };
+        let ink = page.view.theme.palette().header_text;
         surface
             .ops()
             .iter()
@@ -5545,10 +6026,11 @@ mod tests {
                 ambre_draw::testing::DrawOp::Glyphs {
                     glyph_count,
                     transform,
-                    ..
+                    color,
                 } => {
                     let y = transform.translation().y;
-                    (y >= top && y < field).then_some(glyph_count.get() as usize)
+                    (y >= top && y < under && *color == Some(ink))
+                        .then_some(glyph_count.get() as usize)
                 }
                 _ => None,
             })
@@ -5684,6 +6166,7 @@ mod tests {
                 MurmureCommand::Reply {
                     root,
                     draft,
+                    attachments: _,
                     also_in_channel,
                     now,
                     confirmed,
@@ -5961,9 +6444,18 @@ mod tests {
         let channel = Id::<Channel>::mint();
         let (mut page, channel_view, root, _) = threaded(channel);
         let of = DraftOf::Thread(channel, root);
-        let bottom = page.view.size().height.get() - ALSO_PX / 2.0;
         assert!(press_composer(&mut page));
-        assert!(press_at(&mut page, bottom), "the press on the box is taken");
+        let at = box_at(&page);
+        let press = InputEvent::PointerDown {
+            at,
+            button: PointerButton::Primary,
+            mods: ModifierKeys::NONE,
+        };
+        assert!(
+            page.view.handle_input(&press).is_yes(),
+            "the press on the box is taken"
+        );
+        frame(&mut page.view);
         assert!(page.view.composer().also_in_channel(of) == ReplyEcho::AlsoInChannel);
         assert!(page.view.composer().focused(), "the field keeps the keys");
         type_slowly(&mut page, "ok");
@@ -5988,10 +6480,7 @@ mod tests {
         );
         frame_with_fonts(&mut page.view);
         assert_eq!(copies(&page), [false], "the next reply stays");
-        assert!(
-            !channel_view.composer().on_also(Px::<View>::new(bottom)),
-            "no box there"
-        );
+        assert!(!channel_view.composer().on_also(at), "no box there");
     }
 
     /// A tap on the box checks it too, and a second one unchecks it
@@ -6001,10 +6490,9 @@ mod tests {
         let channel = Id::<Channel>::mint();
         let (mut page, _channel_view, root, _) = threaded(channel);
         let of = DraftOf::Thread(channel, root);
-        let bottom = page.view.size().height.get() - ALSO_PX / 2.0;
+        let at = box_at(&page);
         for checked in [true, false] {
-            page.view
-                .touch_down(pointer(10.0, bottom), Instant::<PageLoad>::new(0.0));
+            page.view.touch_down(at, Instant::<PageLoad>::new(0.0));
             assert_eq!(
                 page.view.touch_up(Instant::<PageLoad>::new(20.0)),
                 None,
@@ -6075,13 +6563,22 @@ mod tests {
             .collect()
     }
 
-    /// The box under a thread's composer names Alt+Enter at the desktop
-    /// width only, and drops it again below (`MURMURE-544`).
+    /// The box of a thread's composer names Alt+Enter at the desktop width
+    /// only, and drops it again below. A row with no room past the words
+    /// drops it too (`MURMURE-544`).
     #[test]
     fn the_box_names_its_chord_at_the_desktop_width_only() {
         let channel = Id::<Channel>::mint();
         let (mut page, _channel_view, _, _) = threaded(channel);
         assert!(press_composer(&mut page));
+        let cramped = glyph_runs(&mut page);
+        page.view.set_width(WindowWidth::Desktop);
+        assert_eq!(glyph_runs(&mut page), cramped, "no room for the chord");
+        page.view.set_width(WindowWidth::Narrow);
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(600),
+            ambre_core::Px::new(400),
+        ));
         let narrow = glyph_runs(&mut page);
         page.view.set_width(WindowWidth::Desktop);
         let mut wide = glyph_runs(&mut page);
@@ -6096,6 +6593,274 @@ mod tests {
         assert_eq!(wide, narrow, "only the chord is added");
         page.view.set_width(WindowWidth::Narrow);
         assert_eq!(glyph_runs(&mut page), narrow);
+    }
+
+    /// What the band draws in a page `height` pixels tall. That is the runs of
+    /// glyphs in the muted ink, and the keycaps it fills in the strong line.
+    fn box_row(page: &mut Page, height: f32) -> (Vec<usize>, usize) {
+        use ambre_draw::testing::DrawOp;
+        frame_with_fonts(&mut page.view);
+        let band = page.view.composer().band().get();
+        page.view.update();
+        page.view
+            .plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
+        let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+        let mut surface = RecordingSurface::new();
+        page.view
+            .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+        let top = f64::from(height - band);
+        let ops = surface.ops();
+        let at = ops
+            .iter()
+            .position(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.y0 >= top))
+            .expect("the band's fill");
+        let palette = ambre_canvas::Theme::default().palette();
+        let runs = ops[at..]
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::Glyphs {
+                    color: Some(c),
+                    glyph_count,
+                    ..
+                } if *c == palette.header_text => Some(glyph_count.get() as usize),
+                _ => None,
+            })
+            .collect();
+        let caps = ops[at..]
+            .iter()
+            .filter(|op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == palette.header_border))
+            .count();
+        (runs, caps)
+    }
+
+    /// In a region 359 pixels wide, the words of the box take two lines. So
+    /// the chord keeps its room past attach, emoji, mention and send. A
+    /// region too narrow for two lines drops the chord (`MURMURE-853`).
+    #[test]
+    fn the_box_wraps_its_words_before_it_drops_its_chord() {
+        let channel = Id::<Channel>::mint();
+        let (mut page, _channel_view, _, _) = threaded(channel);
+        let words = "Also send to #design".chars().count();
+        let chord = crate::ui::composer::ALSO_CHORD.to_string().chars().count();
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(359),
+            ambre_core::Px::new(400),
+        ));
+        page.view.set_width(WindowWidth::Narrow);
+        assert_eq!(
+            box_row(&mut page, 400.0),
+            (vec![words], 0),
+            "one line, no chord"
+        );
+        page.view.set_width(WindowWidth::Desktop);
+        let (mut runs, caps) = box_row(&mut page, 400.0);
+        assert_eq!(caps, 1, "the chord's keycap");
+        assert_eq!(runs.pop(), Some(chord), "the chord after the words");
+        assert_eq!(runs.len(), 2, "the words on two lines: {runs:?}");
+        let shown: usize = runs.iter().sum();
+        assert!(
+            shown == words || shown + 1 == words,
+            "every glyph of the words, less the space a wrap may end on: {runs:?}"
+        );
+
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(310),
+            ambre_core::Px::new(400),
+        ));
+        let (_, caps) = box_row(&mut page, 400.0);
+        assert_eq!(caps, 0, "no room for two lines and the chord");
+    }
+
+    /// The chord reads in a keycap: one fill under the strong line, the
+    /// letters in the muted ink of the words beside it (`MURMURE-854`).
+    #[test]
+    fn the_chord_reads_in_a_keycap() {
+        let channel = Id::<Channel>::mint();
+        let (mut page, _channel_view, _, _) = threaded(channel);
+        page.view.resize(ambre_core::Size::new(
+            ambre_core::Px::new(600),
+            ambre_core::Px::new(400),
+        ));
+        page.view.set_width(WindowWidth::Desktop);
+        let (runs, caps) = box_row(&mut page, 400.0);
+        assert_eq!(caps, 1);
+        assert_eq!(
+            runs,
+            [
+                "Also send to #design".chars().count(),
+                "Alt+Enter".chars().count()
+            ],
+            "the words, then the chord, in one ink"
+        );
+        page.view.set_width(WindowWidth::Narrow);
+        assert_eq!(
+            box_row(&mut page, 400.0).1,
+            0,
+            "no keycap below the desktop width"
+        );
+    }
+
+    /// The files of each reply sent since the last call, with the copy it
+    /// asks for. A message sent to the channel fails the test.
+    fn replied_files(page: &Page) -> Vec<(Vec<Attachment>, ReplyEcho)> {
+        std::iter::from_fn(|| page.commands.try_recv().ok())
+            .filter_map(|command| match command {
+                LogicCommand::Channel {
+                    command:
+                        MurmureCommand::Reply {
+                            attachments,
+                            also_in_channel,
+                            ..
+                        },
+                    ..
+                } => Some((attachments, also_in_channel)),
+                LogicCommand::Channel {
+                    command: MurmureCommand::SendMessage { .. },
+                    ..
+                } => panic!("a message in the channel"),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// `MURMURE-856`, `MURMURE-857`, `MURMURE-858`: a file handed to the
+    /// thread's composer uploads for the thread's draft alone, and the
+    /// channel's region takes none of it. The reply waits for the upload,
+    /// then carries the file, and the box asks for the copy that carries it.
+    #[test]
+    fn a_file_handed_to_the_thread_uploads_and_its_reply_carries_it() {
+        let channel = Id::<Channel>::mint();
+        let (mut page, mut channel_view, _root, _) = threaded(channel);
+        while page.commands.try_recv().is_ok() {}
+        page.dropped.borrow_mut().push((
+            Region::Thread,
+            PickedFile {
+                name: "a.png".to_owned(),
+                media_type: MediaType::new(String::new()),
+                data: vec![7; 3].into(),
+            },
+        ));
+        frame_with_fonts(&mut channel_view);
+        assert!(
+            !std::iter::from_fn(|| page.commands.try_recv().ok()).any(|command| matches!(
+                command,
+                LogicCommand::Channel {
+                    command: MurmureCommand::UploadFile { .. },
+                    ..
+                }
+            )),
+            "the channel's region takes no file of the thread"
+        );
+        assert_eq!(
+            page.dropped.borrow().len(),
+            1,
+            "the file waits for the thread"
+        );
+        page.dropped.borrow_mut().clear();
+        let id = hand_file(&mut page, Region::Thread, channel, "a.png");
+        assert!(press_composer(&mut page));
+        assert!(type_text(&mut page, "see"));
+        assert!(alt_enter(&mut page), "the box takes the copy");
+        key(
+            &mut page,
+            Key::Enter,
+            ModifierKeys::NONE,
+            Instant::<PageLoad>::new(0.0),
+        );
+        frame_with_fonts(&mut page.view);
+        assert!(
+            replied_files(&page).is_empty(),
+            "the upload holds the reply"
+        );
+
+        let evt = RestEvent::MediaUploaded {
+            document_id: Id::<Document>::mint(),
+            content_hash: Validated::<ContentHash>::parse(HASH).expect("an address"),
+        };
+        page.events
+            .try_send(UiEvent::Rest { id: Some(id), evt })
+            .expect("room");
+        // The channel's region reads the page's queue, and hands the answer
+        // on to the thread's region.
+        frame_with_fonts(&mut channel_view);
+        frame_with_fonts(&mut page.view);
+        assert!(
+            page.view
+                .composer()
+                .uploads()
+                .ready(DraftOf::Channel(channel))
+                .is_empty(),
+            "the channel's draft carries nothing of the thread's"
+        );
+        key(
+            &mut page,
+            Key::Enter,
+            ModifierKeys::NONE,
+            Instant::<PageLoad>::new(0.0),
+        );
+        frame_with_fonts(&mut page.view);
+        let replied = replied_files(&page);
+        let [(files, echo)] = replied.as_slice() else {
+            panic!("one reply, got {replied:?}");
+        };
+        assert_eq!(*echo, ReplyEcho::AlsoInChannel, "the copy carries them too");
+        let [file] = files.as_slice() else {
+            panic!("one file, got {files:?}");
+        };
+        assert_eq!(
+            (file.name.as_str(), file.size, file.media_ref.as_str()),
+            ("a.png", Count::<Octets>::new(3), HASH)
+        );
+    }
+
+    /// `MURMURE-860`: a reply shows its image as a message does. The thread's
+    /// region asks its preview once, and paints it.
+    #[test]
+    fn a_reply_shows_its_files_as_a_message_does() {
+        let channel = Id::<Channel>::mint();
+        let mut page = page();
+        let (me, ada) = (Id::<User>::mint(), Id::<User>::mint());
+        page.me.set(Some(me));
+        let root = message(me, Instant::<Authored>::new(0), "root");
+        let segment = Id::<Segment>::mint();
+        let messages = vec![root.clone()];
+        send(&page, channel, MurmureEvent::Messages { segment, messages });
+        let file = Attachment {
+            media_ref: Validated::<ContentHash>::parse(HASH).expect("an address"),
+            name: "a.png".to_owned(),
+            media_type: MediaType::new("image/png".to_owned()),
+            size: Count::<Octets>::new(3),
+        };
+        let mut reply = message(ada, Instant::<Authored>::new(1), "see");
+        reply.attachments = vec![file.clone()];
+        let ev = MurmureEvent::ThreadMessages {
+            root: root.id,
+            thread: Id::<Document>::mint(),
+            messages: vec![reply],
+        };
+        send(&page, channel, ev);
+        let at = MessageRef {
+            segment,
+            message: root.id,
+        };
+        page.pane.set(MurmurePane::Thread { channel, root: at });
+        let thread = page.view.region(ambre_core::Size::new(
+            ambre_core::Px::new(300),
+            ambre_core::Px::new(400),
+        ));
+        let mut channel_view = std::mem::replace(&mut page.view, thread);
+        frame_with_fonts(&mut channel_view);
+        while page.commands.try_recv().is_ok() {}
+        frame_with_fonts(&mut page.view);
+        assert_eq!(pictures_asked(&page), 1, "the reply's preview");
+        assert!(
+            page.view
+                .last_painted()
+                .is_some_and(|painted| painted.pictures.contains(&file.media_ref)),
+            "the thread paints it"
+        );
+        frame_with_fonts(&mut page.view);
+        assert_eq!(pictures_asked(&page), 0, "asked once");
     }
 
     /// Alt+Enter in a channel's composer sends, as Enter does, since a
@@ -6142,6 +6907,8 @@ mod tests {
                 document: thread,
                 replies: ambre_core::Count::<crate::message::Replies>::new(1),
                 last_replier: Some(ada),
+                repliers: vec![ada],
+                last_reply: None,
             }),
             ..message(ada, Instant::<Authored>::new(0), "root")
         };
@@ -6193,6 +6960,57 @@ mod tests {
         ];
         assert!(press_composer(&mut page));
         (page, bob, carol)
+    }
+
+    /// `MURMURE-792`, `MURMURE-793`, `MURMURE-795`: a press on mention types
+    /// `@` at the caret, gives the composer the keys and opens the `@` list,
+    /// and sends nothing. A press on send then sends the draft as Enter does,
+    /// and a second one on the empty draft sends nothing.
+    #[test]
+    fn mention_types_an_at_and_send_sends_as_enter_does() {
+        let channel = Id::<Channel>::mint();
+        let mut page = composing(channel);
+        *page.members.borrow_mut() = vec![(
+            Id::<User>::mint(),
+            ambre_core::Validated::<ambre_core::DisplayName>::parse("Bob").unwrap(),
+        )];
+        assert!(!page.view.composer().focused());
+        *page.bar.borrow_mut() = Some((Region::Channel, BarPress::Mention));
+        frame_with_fonts(&mut page.view);
+        assert!(
+            page.view.composer().focused(),
+            "the composer takes the keys"
+        );
+        assert_eq!(page.view.composer().draft(channel).as_deref(), Some("@"));
+        assert_eq!(
+            listed(&page),
+            Some(vec!["@channel".to_owned(), "@Bob".to_owned()])
+        );
+        assert!(sent(&page).is_empty(), "a mention sends nothing");
+
+        // A press for the thread's region leaves the channel's draft.
+        *page.bar.borrow_mut() = Some((Region::Thread, BarPress::Send));
+        frame_with_fonts(&mut page.view);
+        assert!(
+            sent(&page).is_empty(),
+            "the thread's press is not the channel's"
+        );
+        page.bar.borrow_mut().take();
+
+        page.wall
+            .set(Some(Instant::<Authored>::new(1_700_000_000_000)));
+        *page.bar.borrow_mut() = Some((Region::Channel, BarPress::Send));
+        frame_with_fonts(&mut page.view);
+        assert_eq!(sent(&page), vec![("@".to_owned(), 1_700_000_000_000)]);
+        assert_eq!(
+            page.view.composer().draft(channel),
+            None,
+            "the draft is gone"
+        );
+
+        *page.bar.borrow_mut() = Some((Region::Channel, BarPress::Send));
+        frame_with_fonts(&mut page.view);
+        assert!(sent(&page).is_empty(), "an empty draft sends nothing");
     }
 
     /// The entries of the `@` list the page holds now, `None` when closed.
@@ -6560,12 +7378,13 @@ mod tests {
             .paint_content(&mut surface, &mut font_cx, &mut cache, None);
         let ink = crate::ui::look::margin_ink(page.view.theme.palette());
         let top = f64::from(400.0 - page.view.composer().band().get());
-        let indent = f64::from(SPACE_8) + f64::from(crate::ui::look::BLOCK_INDENT.get());
+        let edge = f64::from(page.view.composer().field_left().get());
+        let indent = edge + f64::from(crate::ui::look::BLOCK_INDENT.get());
         surface
             .count(|op| {
                 matches!(op, ambre_draw::testing::DrawOp::FillRect { rect, color }
                 if *color == ink && rect.y0 >= top
-                    && rect.x0 >= f64::from(SPACE_8) && rect.x1 <= indent)
+                    && rect.x0 >= edge && rect.x1 <= indent)
             })
             .get()
     }
@@ -6674,7 +7493,7 @@ mod tests {
         let [block @ .., (_, after)] = lines.as_slice() else {
             panic!("the draft's lines, got {lines:?}");
         };
-        let edge = f64::from(SPACE_8);
+        let edge = f64::from(page.view.composer().field_left().get());
         let indent = edge + f64::from(crate::ui::look::BLOCK_INDENT.get());
         assert!(block.len() >= 2, "the quote wraps, got {block:?}");
         assert!(

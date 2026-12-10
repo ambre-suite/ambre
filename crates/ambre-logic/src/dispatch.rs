@@ -304,6 +304,7 @@ impl LogicState {
                         self.store_full.clear();
                         self.route(|m| m.logout());
                         self.locale_seeds.clear();
+                        self.creating.clear();
                         // A preview fetch the relay has not answered belongs
                         // to this user (the Murmure engine spec).
                         self.picturing.clear();
@@ -388,6 +389,13 @@ impl LogicState {
                 // shows it before anything arrives (the Prose pagination spec).
                 self.owe_layout(document_id);
             }
+            // The launcher's create path: the one place a document takes
+            // the defaults of a new document (the Prose page rendering spec).
+            LogicCommand::CreateDocument { doc_type } => self.create_document(doc_type),
+            LogicCommand::Stored {
+                document_id,
+                outcome,
+            } => self.created(document_id, outcome),
             LogicCommand::CloseDocument { document_id } => {
                 // The last edits of the pass are saved before the state goes,
                 // so closing a document never loses them (`ARCH-017`). It then
@@ -429,8 +437,9 @@ impl LogicState {
             LogicCommand::CreateSpace {
                 space_id,
                 name,
+                mark,
                 now,
-            } => self.route(|m| m.create_space(space_id, &name, now)),
+            } => self.route(|m| m.create_space(space_id, &name, &mark, now)),
             LogicCommand::OpenSpace { space_id } => self.route(|m| m.open_space(space_id)),
             LogicCommand::CloseSpace { space_id } => self.route(|m| m.close_space(space_id)),
             LogicCommand::Space { space_id, command } => {
@@ -637,6 +646,9 @@ impl LogicState {
                     return;
                 }
                 self.adopt_session(document_id, peer, entry, nonce);
+                // A document the launcher asked for now holds its first
+                // state, which goes to the store (`BUS-047`).
+                self.store_created(document_id);
             }
 
             LogicEvent::RemoteEphemeral {
@@ -707,6 +719,12 @@ impl LogicState {
                     document_id,
                     connected,
                 });
+            }
+
+            // The home opens no document, so it reads the session's own link
+            // (`SYNC-337`, `CHROME-528`).
+            LogicEvent::RelayLink { connected } => {
+                self.send_to_ui(UiEvent::RelayLink { connected });
             }
 
             // Counted by Sync from the summaries alone, for a document this
@@ -966,13 +984,14 @@ impl LogicState {
             } => {
                 self.send_to_ui(UiEvent::MemberChannels {
                     channels,
-                    spaces,
+                    spaces: spaces.clone(),
                     names: names.clone(),
                     peers,
                 });
                 // The names stay hints: an open channel seals what its
-                // `meta` reads when they differ.
-                self.route(|m| m.channels_listed(&metas, &names));
+                // `meta` reads when they differ. The spaces tell a channel
+                // waiting for a listing whether one is left to read.
+                self.route(|m| m.channels_listed(&metas, &names, &spaces));
             }
 
             // -- Meetings (participant push) -----------------------------------
@@ -1120,6 +1139,125 @@ mod tests {
             })
             .collect();
         (events, sync.try_recv().is_ok())
+    }
+
+    /// The collaborators of a document reach the header as one set, sent
+    /// once per change (`CHROME-264`). A sample adds its sender, a repeat
+    /// sends nothing, and a departure sends the set that remains.
+    #[test]
+    fn the_collaborators_of_a_document_reach_the_header_on_each_change() {
+        let (mut state, ui, _sync) = harness();
+        let document_id = Id::<Document>::mint();
+        state.open_with_identity(document_id, DocType::Trame);
+        ui.try_iter().for_each(drop);
+        let peers_sent = |ui: &Receiver<UiEvent>| {
+            ui.try_iter()
+                .filter_map(|ev| match ev {
+                    UiEvent::Peers {
+                        document_id: id,
+                        peers,
+                    } if id == document_id => Some(peers),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let bruno = Id::<User>::mint();
+        let sample = || LogicEvent::RemoteEphemeral {
+            document_id,
+            from_user_id: bruno,
+            payload: ambre_core::Payload::new(Vec::new()),
+        };
+        state.handle_logic_event(sample());
+        assert_eq!(peers_sent(&ui), [vec![bruno]]);
+        state.handle_logic_event(sample());
+        assert!(
+            peers_sent(&ui).is_empty(),
+            "an unchanged set is not sent again"
+        );
+        state.handle_logic_event(LogicEvent::PeerLeft {
+            document_id,
+            user_id: bruno,
+        });
+        assert_eq!(peers_sent(&ui), [Vec::<Id<User>>::new()]);
+    }
+
+    /// `PRESENCE-018`: the local user's own sample, the relay's echo or
+    /// another device of theirs, reaches the presence of no application and
+    /// sends the view nothing. The same sample from another user does, so the
+    /// absence is the filter's and not a malformed sample's.
+    #[test]
+    fn the_local_users_own_sample_reaches_no_application() {
+        use ambre_core::{Instant, PageLoad};
+        use ambre_toile::message::PresencePayload;
+        let (mut state, ui, sync) = harness();
+        let me = Id::<User>::mint();
+        let other = Id::<User>::mint();
+        state.set_user(me);
+        let toile = Id::<Document>::mint();
+        let prose = Id::<Document>::mint();
+        state.open_with_identity(toile, DocType::Toile);
+        state.open_with_identity(prose, DocType::Prose);
+        let toile_sample = match state.docs.get_mut(&toile).map(|d| &mut d.state) {
+            Some(DocState::Toile(board)) => board
+                .handle_command(ToileCommand::Presence {
+                    payload: PresencePayload::default(),
+                    now: Instant::<PageLoad>::new(0.0),
+                })
+                .ephemeral
+                .expect("a presence command broadcasts a sample"),
+            other => panic!("the board opened as {other:?}"),
+        };
+        let prose_sample = match state.docs.get_mut(&prose).map(|d| &mut d.state) {
+            Some(DocState::Prose(text)) => text.announce().expect("a ready text announces itself"),
+            other => panic!("the text opened as {other:?}"),
+        };
+        ui.try_iter().for_each(drop);
+        sync.try_iter().for_each(drop);
+        let presence_sent = |ui: &Receiver<UiEvent>| {
+            ui.try_iter()
+                .filter(|ev| matches!(ev, UiEvent::Presence { .. }))
+                .count()
+        };
+        let hold = |state: &LogicState, user: Id<User>| {
+            let board = match state.docs.get(&toile).map(|d| &d.state) {
+                Some(DocState::Toile(board)) => board.live_peers().contains(&user),
+                _ => false,
+            };
+            let text = match state.docs.get(&prose).map(|d| &d.state) {
+                Some(DocState::Prose(text)) => text.presence_of(user).is_some(),
+                _ => false,
+            };
+            (board, text)
+        };
+        let send = |state: &mut LogicState, from_user_id: Id<User>| {
+            for (document_id, payload) in [(toile, &toile_sample), (prose, &prose_sample)] {
+                state.handle_logic_event(LogicEvent::RemoteEphemeral {
+                    document_id,
+                    from_user_id,
+                    payload: payload.clone(),
+                });
+            }
+        };
+
+        send(&mut state, me);
+        assert_eq!(
+            presence_sent(&ui),
+            0,
+            "the user's own sample reached a view"
+        );
+        assert_eq!(
+            hold(&state, me),
+            (false, false),
+            "an application holds the user"
+        );
+
+        send(&mut state, other);
+        assert_eq!(
+            presence_sent(&ui),
+            2,
+            "another user's sample reaches each view"
+        );
+        assert_eq!(hold(&state, other), (true, true));
     }
 
     /// `BUS-042`, `BUS-045`: a resend hands a Trame view what draws it whole.
@@ -1934,6 +2072,7 @@ mod tests {
             },
             key: ambre_core::FixedBytes::from_array([3; 16]),
             links: Vec::new(),
+            writers: Vec::new(),
         };
         state.handle_logic_event(LogicEvent::LogKept {
             document_id,
@@ -2267,8 +2406,8 @@ mod tests {
         other.handle_command(TrameCommand::SetActiveCell {
             row: ambre_core::index::Pos::new(2),
             col: ambre_core::index::Pos::new(0),
-            anchor_row: ambre_core::index::Pos::new(1),
-            anchor_col: ambre_core::index::Pos::new(0),
+            corner_row: ambre_core::index::Pos::new(1),
+            corner_col: ambre_core::index::Pos::new(0),
             extra: Vec::new(),
             kind: ambre_trame::SelectionKind::Cells,
         });
@@ -2362,6 +2501,260 @@ mod tests {
         );
         // A second open of the created document seeds nothing again.
         assert!(state.locale_seeds.is_empty());
+    }
+
+    /// The body font of the open Prose document `id`.
+    fn body_font(state: &LogicState, id: Id<Document>) -> ambre_core::FontFamily {
+        match state.docs.get(&id).map(|doc| &doc.state) {
+            Some(DocState::Prose(prose)) => prose.defaults().font_family,
+            other => panic!("expected an open Prose doc, got {other:?}"),
+        }
+    }
+
+    /// A client that opens a Prose document it did not create writes no
+    /// defaults in it (the Prose page rendering spec). The document looks empty, as one whose author
+    /// wrote offline does, and it is ready for a writer.
+    #[test]
+    fn a_prose_document_this_client_did_not_create_takes_no_seed() {
+        let (mut state, _ui, _sync) = harness();
+        let opened = Id::<Document>::mint();
+        state.handle_logic_command(LogicCommand::OpenDocument {
+            document_id: opened,
+            doc_type: DocType::Prose,
+        });
+        state.grant_identity(opened);
+        state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id: opened,
+            role: Role::Owner,
+        });
+        assert_eq!(
+            body_font(&state, opened),
+            ambre_prose::doc::DocDefaults::default().font_family
+        );
+    }
+
+    /// A board the launcher creates takes the grid unit of the mockup. A board
+    /// this client did not create keeps the unit of the scaffold (the Toile
+    /// viewport spec).
+    #[test]
+    fn a_created_board_takes_the_grid_unit_and_an_opened_one_does_not() {
+        let unit = |state: &LogicState, id: Id<Document>| match state
+            .docs
+            .get(&id)
+            .map(|doc| &doc.state)
+        {
+            Some(DocState::Toile(toile)) => toile.debug_viewport().grid_unit.get(),
+            other => panic!("expected an open Toile doc, got {other:?}"),
+        };
+        // The created board leaves memory once its first state is stored
+        // (the message bus spec): the unit is read from that state, reopened.
+        let (mut state, _ui, sync, store) = harness_with_store();
+        let created = create(&mut state, &sync, DocType::Toile);
+        state.grant_identity(created);
+        let mut snapshot = None;
+        let mut deltas = Vec::new();
+        for (document_id, write) in store.try_iter() {
+            if document_id != created {
+                continue;
+            }
+            match write {
+                PersistWrite::Snapshot(bytes) => {
+                    snapshot = Some(bytes);
+                    deltas.clear();
+                }
+                PersistWrite::Delta(bytes) => deltas.push(bytes),
+                _ => {}
+            }
+        }
+        let (mut reopened, _ui, _sync) = harness();
+        reopened.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: created,
+            doc_type: DocType::Toile,
+            snapshot,
+            deltas,
+            sessions: Vec::new(),
+        });
+        reopened.grant_identity(created);
+        assert_eq!(unit(&reopened, created), 20.0);
+        let opened = Id::<Document>::mint();
+        state.handle_logic_command(LogicCommand::OpenDocument {
+            document_id: opened,
+            doc_type: DocType::Toile,
+        });
+        state.grant_identity(opened);
+        state.handle_logic_event(LogicEvent::DocumentReady {
+            document_id: opened,
+            role: Role::Owner,
+        });
+        assert_eq!(unit(&state, opened), 32.0);
+    }
+
+    /// What Logic hands the local store.
+    ///
+    /// Written out at its uses, the type fails `clippy::type_complexity`.
+    type StoreRx = Receiver<(Id<Document>, PersistWrite)>;
+
+    /// The harness, with the writes Logic hands the local store.
+    fn harness_with_store() -> (
+        LogicState,
+        Receiver<UiEvent>,
+        Receiver<SyncCommand>,
+        StoreRx,
+    ) {
+        let (to_ui, ui_rx) = test_link();
+        let (to_sync, sync_rx) = test_link();
+        let (to_persist, persist_rx) = test_link();
+        (
+            LogicState::new(to_ui, to_sync, to_persist),
+            ui_rx,
+            sync_rx,
+            persist_rx,
+        )
+    }
+
+    /// Asks Logic for a document of `doc_type`, as the launcher does. Answers
+    /// the id it minted, read off the open it sends the Sync worker.
+    fn create(
+        state: &mut LogicState,
+        sync: &Receiver<SyncCommand>,
+        doc_type: DocType,
+    ) -> Id<Document> {
+        state.handle_logic_command(LogicCommand::CreateDocument { doc_type });
+        sync.try_iter()
+            .find_map(|cmd| match cmd {
+                SyncCommand::OpenDocument { document_id, .. } => Some(document_id),
+                _ => None,
+            })
+            .expect("the create opens the document on the Sync worker")
+    }
+
+    /// The Prose document the launcher created holds the defaults of a new
+    /// document in its first stored state (the Prose page rendering spec).
+    /// The request for an answer follows that state (`BUS-047`).
+    #[test]
+    fn a_created_prose_document_holds_the_defaults_in_its_first_stored_state() {
+        let (mut state, _ui, sync, store) = harness_with_store();
+        let created = create(&mut state, &sync, DocType::Prose);
+        state.grant_identity(created);
+        let writes: Vec<PersistWrite> = store
+            .try_iter()
+            .filter(|(document_id, _)| *document_id == created)
+            .map(|(_, write)| write)
+            .collect();
+        let ack = writes
+            .iter()
+            .position(|write| matches!(write, PersistWrite::Ack))
+            .expect("the create asks the store for an answer");
+        let copy = writes
+            .iter()
+            .position(|write| matches!(write, PersistWrite::Snapshot(_)))
+            .expect("the first state goes to the store");
+        assert!(copy < ack, "the answer follows the copy: {writes:?}");
+        let mut snapshot = None;
+        let mut deltas = Vec::new();
+        for write in writes {
+            match write {
+                PersistWrite::Snapshot(bytes) => {
+                    snapshot = Some(bytes);
+                    deltas.clear();
+                }
+                PersistWrite::Delta(bytes) => deltas.push(bytes),
+                _ => {}
+            }
+        }
+        let (mut reopened, _ui, _sync) = harness();
+        reopened.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: created,
+            doc_type: DocType::Prose,
+            snapshot,
+            deltas,
+            sessions: Vec::new(),
+        });
+        reopened.grant_identity(created);
+        assert_eq!(
+            body_font(&reopened, created),
+            ambre_core::FontFamily::Other("Noto Serif".to_owned())
+        );
+    }
+
+    /// `LOCALE-019`: a document the launcher creates holds its creator's
+    /// locale in the first state the local store takes.
+    #[test]
+    fn a_document_the_launcher_creates_takes_its_creators_locale() {
+        let (mut state, _ui, sync, store) = harness_with_store();
+        state.handle_logic_command(LogicCommand::SetReaderLocale {
+            reader: reader("fr-CA"),
+        });
+        let created = create(&mut state, &sync, DocType::Trame);
+        state.grant_identity(created);
+        let snapshot = store
+            .try_iter()
+            .find_map(|(document_id, write)| match write {
+                PersistWrite::Snapshot(bytes) if document_id == created => Some(bytes),
+                _ => None,
+            });
+        assert!(snapshot.is_some(), "the first state goes to the store");
+        let (mut reopened, _ui, _sync) = harness();
+        reopened.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: created,
+            doc_type: DocType::Trame,
+            snapshot,
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+        });
+        reopened.grant_identity(created);
+        assert_eq!(
+            trame_of(&reopened, created).document_locale(),
+            ambre_client_core::DocumentLocale::parse("fr-CA").unwrap()
+        );
+    }
+
+    /// The launcher opens a created document only once the local store holds
+    /// its first state. A lost write shows the failure and opens nothing
+    /// (`BUS-047`, `BUS-048`).
+    #[test]
+    fn the_launcher_opens_a_created_document_only_once_the_store_answers() {
+        let (mut state, ui, sync, _store) = harness_with_store();
+        let created = create(&mut state, &sync, DocType::Prose);
+        let opens = |ui: &Receiver<UiEvent>| {
+            ui.try_iter()
+                .filter(|event| {
+                    matches!(
+                        event,
+                        UiEvent::Created { .. } | UiEvent::CreateFailed { .. }
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        // An answer before the first state is written is no answer for it.
+        state.handle_logic_command(LogicCommand::Stored {
+            document_id: created,
+            outcome: ambre_bus::StoreOutcome::Landed,
+        });
+        assert!(opens(&ui).is_empty(), "no state was stored yet");
+        state.grant_identity(created);
+        assert!(opens(&ui).is_empty(), "the launcher waits for the store");
+        state.handle_logic_command(LogicCommand::Stored {
+            document_id: created,
+            outcome: ambre_bus::StoreOutcome::Landed,
+        });
+        assert!(matches!(
+            opens(&ui)[..],
+            [UiEvent::Created { document_id, doc_type: DocType::Prose }] if document_id == created
+        ));
+
+        let lost = create(&mut state, &sync, DocType::Prose);
+        state.grant_identity(lost);
+        state.handle_logic_command(LogicCommand::Stored {
+            document_id: lost,
+            outcome: ambre_bus::StoreOutcome::Lost,
+        });
+        assert!(matches!(
+            opens(&ui)[..],
+            [UiEvent::CreateFailed {
+                doc_type: DocType::Prose
+            }]
+        ));
     }
 
     /// `LOCALE-017`: the reader's half reaches every open document and one
@@ -3771,15 +4164,15 @@ mod tests {
         assert_eq!(file.map(|d| d.as_bytes().to_vec()), Some(b"42\n".to_vec()));
     }
 
-    /// A workbook of 150 labels down column A, with the shipped faces
-    /// delivered, so a PDF export of it walks three pages.
+    /// A workbook of 100 labels down column A, with the shipped faces
+    /// delivered. A PDF export of it walks three pages of 39 rows at most.
     #[cfg(not(target_arch = "wasm32"))]
     fn printable_trame(state: &mut LogicState) -> Id<Document> {
         state.handle_logic_command(LogicCommand::LoadFonts {
             faces: shipped_faces(),
         });
         let doc_id = live_trame(state, Role::Editor);
-        let cells = (0..150)
+        let cells = (0..100)
             .map(|r| {
                 (
                     ambre_trame::CellPos::new(Pos::<Row>::new(r), Pos::<Col>::new(0)),

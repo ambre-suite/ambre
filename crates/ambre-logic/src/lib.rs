@@ -146,6 +146,18 @@ impl std::fmt::Debug for DocState {
 }
 
 impl DocState {
+    /// The users with a session open on the document, sorted by id, as its
+    /// presence knows them (`CHROME-264`).
+    fn live_peers(&self) -> Vec<Id<User>> {
+        let mut peers = match self {
+            DocState::Trame(state) => state.live_peers(),
+            DocState::Toile(state) => state.live_peers(),
+            DocState::Prose(state) => state.live_peers(),
+        };
+        ambre_core::order::sort_by_id(&mut peers, |peer| *peer);
+        peers
+    }
+
     /// Build the state for a freshly-opened document of `doc_type`.
     ///
     /// Returns `None` for document types whose logic is not yet implemented.
@@ -456,6 +468,21 @@ impl DocState {
         }
     }
 
+    /// The command that writes the defaults of a new document, for the
+    /// application that has them. Prose sets a body face of its own (the
+    /// Prose page rendering spec), and Toile a grid unit (the Toile viewport spec).
+    fn new_document_command(&self) -> Option<AppCommand> {
+        match self {
+            DocState::Prose(_) => Some(AppCommand::Prose(
+                ambre_prose::ProseCommand::SeedNewDocument,
+            )),
+            DocState::Toile(_) => Some(AppCommand::Toile(
+                ambre_toile::ToileCommand::SeedNewDocument,
+            )),
+            DocState::Trame(_) => None,
+        }
+    }
+
     /// Hand the document the font faces the application has loaded
     /// (`CANVAS-067`, `PROSE-115`).
     ///
@@ -669,6 +696,9 @@ struct LiveDoc {
     deck_export: Option<Box<deck_export::Recording>>,
     /// The deltas that wait to leave for the relay as one (`SYNC-192`).
     window: send_window::SendWindow,
+    /// The collaborators the view last heard of (`CHROME-264`), so an
+    /// unchanged set is not sent again.
+    peers_told: Vec<Id<User>>,
 }
 
 /// What a local restore leaves behind.
@@ -706,6 +736,7 @@ impl LiveDoc {
             ready_held: false,
             deck_export: None,
             window: send_window::SendWindow::default(),
+            peers_told: Vec::new(),
         }
     }
 
@@ -909,6 +940,21 @@ pub enum PersistWrite<
     /// every write queued before this one landed, so the copy it reopens
     /// holds the change (`SETTINGS-048`).
     Reload,
+    /// Not a write: the Main thread answers [`LogicCommand::Stored`] once
+    /// every write queued before this one landed, or one of the document's
+    /// was lost (`BUS-048`). A create waits on it before the launcher opens
+    /// the document (`BUS-047`).
+    Ack,
+}
+
+/// Where a create the launcher asked for stands (`BUS-047`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Creation {
+    /// The document waits for its session identity, which its first state
+    /// is written under.
+    Opening(DocType),
+    /// The first state left for the local store, which has yet to answer.
+    Storing(DocType),
 }
 
 /// A [`PersistWrite`] as the store receives it: its snapshot or delta is a
@@ -1005,9 +1051,18 @@ struct LogicState {
     /// Whether the store answered which settings document this device kept
     /// (`SETTINGS-031`).
     kept_settings: settings_flow::KeptSettings,
+    /// The changes of the view made before the relay named the settings
+    /// document, in memory alone (`SETTINGS-058`, `SETTINGS-060`).
+    held_settings: settings::HeldChanges,
+    /// Whether a change of the interface language waits for the local copy
+    /// to hold it before the page reloads (`SETTINGS-062`).
+    settings_reload: settings_flow::SettingsReload,
     /// The locale each document this reader created waits to be seeded with,
     /// until it opens (`LOCALE-019`).
     locale_seeds: HashMap<Id<Document>, ambre_client_core::DocumentLocale>,
+    /// The documents the launcher asked this thread to create, until the
+    /// local store answers for their first state (`BUS-047`).
+    creating: HashMap<Id<Document>, Creation>,
     /// Base fonts for PDF export (`toile-pdf-export`), seeded once by
     /// [`LogicCommand::LoadFonts`]. `None` until the Main thread's boot-time
     /// fetch lands; a fresh `FontContext` here would have zero faces and emit no
@@ -1122,7 +1177,10 @@ impl LogicState {
             reader_locale: ambre_client_core::ReaderLocale::default(),
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
+            held_settings: settings::HeldChanges::default(),
+            settings_reload: settings_flow::SettingsReload::NotOwed,
             locale_seeds: HashMap::new(),
+            creating: HashMap::new(),
             export_cx: None,
             converters: converting::Converters::default(),
             offload: converter_thread::Offload::default(),
@@ -1575,6 +1633,38 @@ fn a_logic_thread_that_cannot_wait_emits_a_fatal_event() {
     );
 }
 
+/// `SYNC-337`: the link of the session reaches the view as Sync reported
+/// it, with no document open.
+#[cfg(test)]
+#[test]
+fn the_link_of_the_session_reaches_the_view() {
+    let (to_ui, ui) = test_link();
+    let (to_sync, _sync) = test_link();
+    let (to_persist, _persist) = test_link();
+    let mut state = LogicState::new(to_ui, to_sync, to_persist);
+    for connected in [
+        ambre_core::LinkState::Disconnected,
+        ambre_core::LinkState::Connected,
+    ] {
+        state.handle_logic_event(LogicEvent::RelayLink { connected });
+    }
+    let told: Vec<_> = ui.try_iter().collect();
+    assert!(
+        matches!(
+            told.as_slice(),
+            [
+                UiEvent::RelayLink {
+                    connected: ambre_core::LinkState::Disconnected
+                },
+                UiEvent::RelayLink {
+                    connected: ambre_core::LinkState::Connected
+                },
+            ]
+        ),
+        "{told:?}"
+    );
+}
+
 #[cfg(test)]
 mod pass_tests {
     use super::*;
@@ -1699,7 +1789,8 @@ mod pass_tests {
                 | PersistWrite::KeepInviter(_)
                 | PersistWrite::KeepSettings
                 | PersistWrite::KeepLog(_)
-                | PersistWrite::Reload => {}
+                | PersistWrite::Reload
+                | PersistWrite::Ack => {}
             }
         }
         let (to_persist, _persist) = test_link();

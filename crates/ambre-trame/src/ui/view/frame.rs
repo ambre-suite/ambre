@@ -236,6 +236,13 @@ impl TrameView {
             // DataReset already re-fetches the populated region, so this is purely
             // informational here (the chrome relay may toast it).
             TrameEvent::Interop(_) => {}
+            // The reply to Fit to window: the grid frames the used range, and
+            // an empty sheet moves nothing (`CHROME-278`, `ZOOM-009`).
+            TrameEvent::UsedRange { range } => {
+                if let Some(used) = range {
+                    self.fit_to_window(used);
+                }
+            }
             // Chrome-only variants: surfaced as toasts / toolbar state / undo-redo
             // enablement by the switchboard (`ambre-app`). No canvas state
             // changes -- the cache is refreshed by the DataReset that accompanies
@@ -301,6 +308,12 @@ impl TrameView {
         if let Some(id) = self.view_cmd.get_untracked() {
             self.view_cmd.set(None);
             self.run_view_command(id);
+        }
+        // The look the two toggles of the status bar ask for (`CHROME-276`).
+        #[cfg(target_arch = "wasm32")]
+        {
+            let look = self.look_sig.get_untracked();
+            self.set_look(look);
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -673,6 +686,21 @@ impl TrameView {
         true
     }
 
+    /// Show or hide the separators and the header strips (`CHROME-276`). A
+    /// no-op when unchanged. A change of the strips moves every cell, so the
+    /// view repaints whole and asks for the viewport again. View state alone:
+    /// no command reaches the Logic thread for it.
+    pub fn set_look(&mut self, look: crate::ui::grid::GridLook) -> bool {
+        if !self.state.set_look(look) {
+            return false;
+        }
+        self.needs_full = true;
+        self.viewport_changed = true;
+        self.pending_viewport
+            .coalesce(self.state.scroll_viewport_cmd());
+        true
+    }
+
     /// Step the zoom along the one ladder, or back to one (`ZOOM-004`,
     /// `ZOOM-005`). The chip's signal takes the new factor too, so the next
     /// frame does not pull the grid back to the factor the chip held.
@@ -733,6 +761,26 @@ impl TrameView {
         self.pending_viewport
             .coalesce(self.state.scroll_viewport_cmd());
         true
+    }
+
+    /// Zoom so the used range shows whole from the first cell (`CHROME-278`),
+    /// clear of the floating surfaces of the shell (`ZOOM-011`). The
+    /// selection stays (`ZOOM-010`), and the chip's signal takes the new
+    /// factor.
+    pub fn fit_to_window(&mut self, used: crate::CellRect) {
+        #[cfg(target_arch = "wasm32")]
+        let clear = ambre_chrome::cover::canvas_clearance(&self.cover.get_untracked());
+        #[cfg(not(target_arch = "wasm32"))]
+        let clear = ambre_client_core::cover::Clearance::default();
+        if !self.state.fit_to_window(used, clear) {
+            return;
+        }
+        #[cfg(target_arch = "wasm32")]
+        self.zoom_sig.set(self.state.zoom);
+        self.needs_full = true;
+        self.viewport_changed = true;
+        self.pending_viewport
+            .coalesce(self.state.scroll_viewport_cmd());
     }
 
     /// The current grid zoom factor (`1.0` = 100%), for the status-bar readout.

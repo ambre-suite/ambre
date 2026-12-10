@@ -24,13 +24,16 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-102` | `INV` | A format MUST NOT change what a cell holds. | this spec section 2 | type-level -- `format_display` takes `&self` and returns a `String`, and its one call site is the viewport packing loop, so no formatted text can reach `cells_{sheet}` | none | verified |
 | `TRAME-157` | `OBS` | A formatted cell MUST show the text its family renders for the value it holds. | this spec section 2 | `ambre_trame::logic::tests::group1::set_cell_style_round_trips_and_formats_numbers` -- it reads `314.2%` off the packed viewport for a cell holding `3.14159` under Percent with one decimal, one family of the nine and the only test that reaches `format_display` at all | none | verified |
 | `TRAME-103` | `OBS` | A value that is not a number MUST be shown unchanged, whatever format the cell carries. | this spec section 2 | `ambre_trame::logic::tests::group13::a_word_ignores_its_number_format` | none | verified |
-| `TRAME-104` | `OBS` | A decimal count MUST be offered only for a family that renders decimal places. | this spec section 3 | `ambre_trame::message::has_decimals_is_true_only_for_numeric_families` -- exhaustive over the ten families, the predicate's one use being the `disabled` attribute of the two buttons, so it guards the control and never the write (section 5) | none | verified |
+| `TRAME-104` | `OBS` | A decimal count MUST be offered only for a family that renders decimal places, or for a number in General. | this spec section 3; `TRAME-332` | `ambre_trame::message::has_decimals_is_true_only_for_numeric_families` -- exhaustive over the ten families; `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number, the predicate's one use being the `disabled` attribute of the two buttons, so it guards the control and never the write (section 5); `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the step off on a word in General and on on a number | none | verified |
 | `TRAME-106` | `OBS` | A fraction MUST keep the sign of a value below one. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the sign half. It calls the renderer directly, not through a packed cell | none | verified |
 | `TRAME-223` | `OBS` | A fraction MUST NOT print a whole as sixteenths. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the carry half, on the same direct call | none | verified |
 | `TRAME-107` | `OBS` | A date-formatted cell MUST show a calendar date, never the day serial behind it. | this spec section 5 | `ambre_trame::logic::tests::group1::date_and_time_cells_show_the_calendar`; `ambre_trame::logic::number_format::tests::date_and_time_render_the_calendar` | none | verified |
 | `TRAME-108` | `OBS` | A formatted value MUST read the same everywhere it is shown as text. | this spec section 5 | `ambre_trame::logic::tests::group7::find_matches_the_formatted_value`; `ambre_trame::logic::tests::group7::csv_export_writes_the_formatted_value` | none | verified |
 | `TRAME-109` | `OBS` | A cell carrying a custom pattern MUST show that pattern applied. | this spec section 5 | `ambre_trame::logic::tests::group1::custom_pattern_is_applied`; `ambre_trame::logic::number_format::tests::custom_numeric_patterns`; `::custom_literals_and_interleaved_digits`; `::custom_sections_choose_by_sign`; `::custom_date_and_time_tokens` | none | verified |
 | `TRAME-110` | `OBS` | A currency and a date MUST follow the document's locale, not the machine's. | this spec section 5; `1-Foundations/ambre-spec-locale.md` section 3 | `ambre_trame::logic::tests::group15::a_currency_and_a_date_follow_the_document_locale`; `ambre_trame::logic::number_format::tests::a_pattern_prints_the_marks_and_names_of_its_locale` -- the forms come from the CLDR table `just locale-table-check` holds | none | verified |
+| `TRAME-329` | `OBS` | A grouped number MUST show its whole part grouped by the group mark of the forms the reader sees it in. | this spec section 2; `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-015` | `ambre_trame::logic::tests::group17::a_grouped_number_takes_the_group_mark_of_the_readers_forms` -- a comma in English, a narrow no-break space in French, the reader's own mark under `AllMine`, and the stored text unchanged; `::each_grouping_family_honours_its_grouping`; `ambre_trame::message::has_grouping_is_true_only_for_the_grouping_families` | none | verified |
+| `TRAME-333` | `OBS` | The grouping toggle MUST be offered only for a family that groups, or for a number in General. | this spec section 3 | `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number; `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the toggle off on a word and on a date, and on on a number in General | none | verified |
+| `TRAME-336` | `OBS` | The grouping toggle MUST read pressed while the active cell groups. | this spec section 3 | `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, unpressed on a number in General, pressed on a grouped Number | none | verified |
 
 ### 1.2 Change the decimal count
 
@@ -48,22 +51,35 @@ A reader types a number into a cell. The reader convention picks the separators 
 | `TRAME-237` | `POST` | Typed input MUST be parsed under the reader's convention: a French reader typing `3,5`, under the default convention, stores 3.5. | `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-016` | `ambre_trame::logic::tests::group15::a_number_typed_in_the_readers_locale_is_stored_in_none`; `ambre_client_core::locale::tests::a_typed_number_reads_back_canonical` | none | verified |
 | `TRAME-238` | `FRAME` | A typed number MUST be stored without the locale it was typed in. | `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-014` | `ambre_trame::logic::tests::group15::a_number_typed_in_the_readers_locale_is_stored_in_none`; `ambre_client_core::locale::tests::a_localized_number_reads_back_as_the_canonical_one` | none | verified |
 
+### 1.4 Group the thousands
+
+A reader presses `1 000` beside the decimal steps. The whole part of each number takes the group
+mark of the forms the reader sees it in, and the cell keeps the same value.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-330` | `FRAME` | Grouping a number MUST NOT change what a cell holds, nor a computed value. | this spec section 2; `TRAME-102` | `ambre_trame::logic::tests::group17::grouping_keeps_the_computed_value` -- the engine result and the cells map compared across the toggle | none | verified |
+| `TRAME-331` | `POST` | The grouping toggle MUST set the grouping of each selected cell whose family groups, and leave every other cell alone. | this spec section 3 | `ambre_trame::logic::tests::group17::the_grouping_sets_each_cell_whose_family_groups` -- a number groups, a date, a text and a word keep their text, and a second press ungroups | none | verified |
+| `TRAME-332` | `POST` | A decimal step or the grouping toggle on a number in General MUST turn the cell to Number, with the decimal places its value shows. | this spec section 3 | `ambre_trame::logic::tests::group17::a_step_on_a_number_in_general_turns_it_to_number` -- `3.14159` steps to `3.141590` and to `3.1416`, and `1234.5` groups to `1,234.5`; `::a_step_on_no_number_in_general_leaves_it_alone` | none | verified |
+
 * **Budget.** none of its own. A format is a pure function of a value and a pattern, applied per
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 14 `verified`. What holds is the pair at the root of the area. A type-level
-  argument gives what a cell holds (`TRAME-102`), and one test that packs a formatted cell gives
-  what it shows (`TRAME-157`). The decimal step, the calendar, the custom pattern and the reach past
-  the grid each have their test. What is loose is the surface: no control lets a user type a
-  pattern, so `TRAME-109` holds for patterns only a document carries.
+* **Verification.** 20 `verified` on 2026-12-09, counted from the rows above. What holds is the
+  pair at the root of the area. A type-level argument gives what a cell holds (`TRAME-102`), and
+  one test that packs a formatted cell gives what it shows (`TRAME-157`). The decimal step, the
+  grouping, the calendar, the custom pattern and the reach past the grid each have their test. What
+  is loose is the surface: no control lets a user type a pattern, so `TRAME-109` holds for patterns
+  only a document carries.
 
 ---
 
 ## 2. MODEL
 
-**Containers.** None of its own. The family and the decimal count are two fields of `CellStyle`, in
-`cellstyle_{sheet}` (`features/ambre-spec-trame-cell-styles.md section 3`).
+**Containers.** None of its own. The family, the decimal count and the grouping are three fields of
+`CellStyle`, in `cellstyle_{sheet}` (`features/ambre-spec-trame-cell-styles.md section 3`). The
+grouping is the last field, and a record of schema version 9 lacks it (`TRAME-334`).
 
 **Shapes** (`ambre-bus`):
 
@@ -77,19 +93,38 @@ pub enum CellFormat {
 }
 ```
 
-**The families, and what each renders.** `decimals` is the cell's count when it carries one.
+**The families, and what each renders.** `decimals` is the cell's count when it carries one, and
+`grouping` its grouping when it carries one.
 
-| Family | A numeric value renders as | Default decimals |
-|---|---|---|
-| `General` | the computed text, verbatim | -- |
-| `Number` | a fixed-point decimal | 2 |
-| `Currency` | a fixed-point decimal, then a space and the euro sign | 2 |
-| `Percent` | the value times a hundred, then `%` | 0 |
-| `Scientific` | exponent notation | 2 |
-| `Fraction` | a whole part and sixteenths, both signed together (`TRAME-106`) | -- |
-| `Date`, `Time` | the calendar date `2026-09-29`, the time of day `14:05:09` (`TRAME-107`) | -- |
-| `Text` | the text, verbatim | -- |
-| `Custom` | the value through the pattern (`TRAME-109`), in the language below | -- |
+| Family | A numeric value renders as | Default decimals | Default grouping |
+|---|---|---|---|
+| `General` | the computed text, verbatim | -- | -- |
+| `Number` | a fixed-point decimal | 2 | ungrouped |
+| `Currency` | a fixed-point decimal, then a space and the euro sign | 2 | grouped |
+| `Percent` | the value times a hundred, then `%` | 0 | ungrouped |
+| `Scientific` | exponent notation | 2 | -- |
+| `Fraction` | a whole part and sixteenths, both signed together (`TRAME-106`) | -- | -- |
+| `Date`, `Time` | the calendar date `2026-09-29`, the time of day `14:05:09` (`TRAME-107`) | -- | -- |
+| `Text` | the text, verbatim | -- | -- |
+| `Custom` | the value through the pattern (`TRAME-109`), in the language below | -- | -- |
+
+**The grouping.** A cell stores whether it groups, never a mark (`TRAME-330`). The mark comes
+from the forms the reader sees the cell in (`TRAME-329`, `LOCALE-015`). Those are the document's
+locale, or the reader's own under `AllMine`. English groups with a comma, and French with a narrow
+no-break space. The neutral forms group with nothing, so a document with no locale shows `1234.5`
+grouped or not (`LOCALE-013`).
+
+A currency groups unless told otherwise, as it drew before the grouping existed. So a record that
+names no grouping reads as version 9 drew it (`TRAME-334`).
+
+**A step on a number in General.** General carries no decimal count. A decimal step or the
+grouping on a number in General first turns the cell to Number, with the places its value shows
+(`TRAME-332`). `3.14159` steps up to `3.141590`, and down to `3.1416`. Excel and LibreOffice do
+the same.
+
+The reason: the reader asked for one place more than they see, never for the two places of the
+Number default. A word or an empty cell in General shows no number to count, so it stays in
+General.
 
 **Where it happens**, per cell, once:
 
@@ -113,7 +148,7 @@ Find, replace and CSV export read the same rendered text, never the computed one
 | anything else | itself: no pattern is refused |
 
 **Code.** `logic/styles.rs` -- `format_display`, `displayed_text`; `logic/packing.rs` --
-`format_number`; `logic/number_format.rs` -- the calendar and the pattern language;
+`format_number`, `promote_general`; `logic/number_format.rs` -- the calendar and the pattern language;
 `logic/commands.rs` -- the viewport packing loop that calls it.
 
 ---
@@ -125,7 +160,12 @@ Find, replace and CSV export read the same rendered text, never the computed one
 | the format button | a popover listing the families, a check on the active one |
 | decrease decimals | removes one place from each selected cell's count, down to zero (`TRAME-105`) |
 | increase decimals | adds one place to each selected cell's count, from its family default (`TRAME-105`) |
-| both decimal buttons | disabled unless the active cell's family renders decimals (`TRAME-104`) |
+| both decimal buttons | disabled unless the active cell's family renders decimals, or it holds a number in General (`TRAME-104`) |
+| `1 000`, beside the decimal buttons | sets the opposite of the grouping the active cell shows on each selected cell whose family groups (`TRAME-331`); pressed while the active cell groups (`TRAME-336`), and disabled unless its family groups or it holds a number in General (`TRAME-333`) |
+| a step or `1 000` on a number in General | turns the cell to Number with the places it shows first (`TRAME-332`) |
+
+The grouping is the command `trame.format.grouping`, homed in the context panel. The palette lists
+it from the registry. The range bar of the mockup carries no grouping, so it has none.
 
 The controls read the active cell, like the rest of the toolbar, and write the whole selection. A
 format edit is a restyle -- one undo item, one delta, whole-cell last-writer-wins -- and answers with
@@ -139,6 +179,9 @@ format edit is a restyle -- one undo item, one delta, whole-cell last-writer-win
 | :--- | :--- | :--- |
 | The format is applied at pack time | storing the formatted text beside the raw text | the document must hold one value for two readers on different locales; a formatted string in the CRDT would be a second source of truth, and would break every formula reading the cell. |
 | A non-numeric value ignores its format | rendering a type mismatch as an error value | a column formatted as Currency also holds its header and, after a broken reference, `#REF!`. Blanking those, or erroring on them, loses more than it explains. |
+| The cell stores whether it groups, never the mark | storing the group mark, or the grouped text | two readers in two locales read one cell. A stored comma is a wrong mark for the French reader, and the same defect the locale register exists to close (`ambre-spec-locale.md section 5`). |
+| A step on a number in General turns it to Number with the places it shows | refusing the step, or turning it to Number with the default of two | a disabled step on a number is the defect this rule closes. The default of two rounds `3.14159` to `3.14` on a request for one more place. |
+| A currency groups when it names no grouping | one default for every family | Trame drew every currency grouped before the grouping existed. One default would ungroup each currency of an older workbook (`SCHEMA-017`). |
 | The family and the decimal count are two fields | folding the count into each numeric variant | the count is meaningful for four families and meaningless for six, and folding it in loses the precision a user chose the moment they change family. |
 | `General` is the default and does nothing | defaulting to a fixed decimal count | a spreadsheet must show what was typed until asked otherwise; a default that rounds would make an untouched document lie about its own contents. |
 | A country-specific family is expressed as a pattern | a `Special` family, as Excel carries | a zip code, a phone number and a national identifier are one country's shapes, and one family per country is a list with no end. `Custom` carries an arbitrary pattern, so the shape is expressible without a family the rest of the world never selects. |
@@ -146,6 +189,10 @@ format edit is a restyle -- one undo item, one delta, whole-cell last-writer-win
 ---
 
 ## 5. NOT BUILT, AND NOT YET RULED
+
+* **An imported currency reads as a pattern.** The xlsx and OpenDocument readers know no currency
+  code, so a currency of a file lands as `Custom`. Its grouping then rides in its pattern. The
+  writers spell an ungrouped currency `0.00 [$\u{a4}]`, which no reader turns back into the family.
 
 * **The currency is the euro, in the code.** There is no currency choice. The workbook's locale
   places the symbol and writes the marks (`TRAME-110`). It never picks the currency, so a locale

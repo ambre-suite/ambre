@@ -406,7 +406,7 @@ impl QuadRenderer {
         //    -- both are the same here, so a single pipeline works). --
         let quad_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("solid"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("solid.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::solid())),
         });
         let quad_pl_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("quad_pl"),
@@ -449,7 +449,7 @@ impl QuadRenderer {
         // -- Glyph pipeline --
         let glyph_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("glyph"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("glyph.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::glyph())),
         });
         let atlas_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("atlas_bgl"),
@@ -520,7 +520,9 @@ impl QuadRenderer {
         // sampled RGBA texel directly instead of tinting a coverage mask).
         let color_glyph_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("color_glyph"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("color_glyph.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(
+                super::shader_ir::color_glyph(),
+            )),
         });
         let color_glyph_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("color_glyph"),
@@ -562,7 +564,7 @@ impl QuadRenderer {
         // -- Blit pipeline (samples persistent cells offscreen onto swapchain) --
         let blit_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("blit"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("blit.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::blit())),
         });
         let blit_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("blit_bgl"),
@@ -666,7 +668,7 @@ impl QuadRenderer {
         // trilinear here because a picture is minified and a glyph never is.
         let image_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("image"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("image.wgsl").into()),
+            source: wgpu::ShaderSource::Naga(std::borrow::Cow::Owned(super::shader_ir::image())),
         });
         let image_pl_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("image_pl"),
@@ -994,7 +996,7 @@ impl QuadRenderer {
             };
             self.images.insert(image.key, uploaded);
         }
-        self.push_textured(Binding::Picture(image.key), corners);
+        self.push_textured(Binding::Picture(image.key), corners, UvBox::WHOLE);
     }
 
     /// Whether the frame being built drew a video.
@@ -1013,6 +1015,7 @@ impl QuadRenderer {
         slot: Pos<VideoSlots>,
         picture: (&web_sys::HtmlVideoElement, Size<Px<Image>>),
         corners: [Point<Px<View>>; 4],
+        uv: UvBox,
     ) {
         let (element, size) = picture;
         if size.width == Px::ZERO || size.height == Px::ZERO {
@@ -1091,7 +1094,7 @@ impl QuadRenderer {
         // never reads the error back.
         drop(scope.pop());
         self.videos_drawn = VideosDrawn::Some;
-        self.push_textured(Binding::Video(slot), corners);
+        self.push_textured(Binding::Video(slot), corners, uv);
     }
 
     /// The bind group a run of the image batch draws with, while its texture is resident.
@@ -1102,14 +1105,19 @@ impl QuadRenderer {
         }
     }
 
-    /// Append one textured quad at `corners`, drawn with the texture `key` binds.
-    fn push_textured(&mut self, key: Binding, corners: [Point<Px<View>>; 4]) {
+    /// Append one textured quad at `corners`, drawn with the part `uv` of the texture `key`
+    /// binds.
+    fn push_textured(&mut self, key: Binding, corners: [Point<Px<View>>; 4], uv: UvBox) {
         let b = match self.active_layer {
             Layer::Content => &mut self.cells,
             Layer::Overlay => &mut self.overlay,
         };
+        // The quads pushed so far paint under the pictures; the later ones over them.
+        if b.quads_under_images.is_none() {
+            b.quads_under_images = Some(indices_len(&b.quad_indices));
+        }
         let base = b.image_vertices.len() as u32;
-        for (pos, uv) in corners.into_iter().zip(UvBox::WHOLE.corners()) {
+        for (pos, uv) in corners.into_iter().zip(uv.corners()) {
             b.image_vertices.push(ImageVertex::new(pos, uv));
         }
         let quad = [base, base + 1, base + 2, base, base + 2, base + 3];
@@ -1455,11 +1463,18 @@ impl QuadRenderer {
                 ..Default::default()
             });
             pass.set_bind_group(0, &self.uniform_bg, &[]);
-            if drawn(overlay_q) {
+            // The quads pushed before the first picture paint under the pictures, and the
+            // others over them, in the order of the calls.
+            let under = self
+                .overlay
+                .drawn_quads_under_images
+                .unwrap_or(overlay_q)
+                .min(overlay_q);
+            if drawn(under) {
                 pass.set_pipeline(&self.quad_pipeline);
                 pass.set_vertex_buffer(0, self.overlay.quad_vb.slice(..));
                 pass.set_index_buffer(self.overlay.quad_ib.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(0..overlay_q.get(), 0, 0..1);
+                pass.draw_indexed(0..under.get(), 0, 0..1);
             }
             for run in &self.overlay.drawn_image_runs {
                 if let Some(bg) = self.bound(run.key) {
@@ -1472,6 +1487,12 @@ impl QuadRenderer {
                     );
                     pass.draw_indexed(run.indices.start.get()..run.indices.end.get(), 0, 0..1);
                 }
+            }
+            if under < overlay_q {
+                pass.set_pipeline(&self.quad_pipeline);
+                pass.set_vertex_buffer(0, self.overlay.quad_vb.slice(..));
+                pass.set_index_buffer(self.overlay.quad_ib.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(under.get()..overlay_q.get(), 0, 0..1);
             }
             if drawn(overlay_g) {
                 pass.set_pipeline(&self.glyph_pipeline);

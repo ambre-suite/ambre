@@ -106,7 +106,7 @@ impl DocType {
     /// there (no engine yet), and creating one would yield a document that
     /// never renders.
     pub const fn creatable() -> &'static [DocType] {
-        &[Self::Trame, Self::Toile, Self::Prose]
+        &[Self::Prose, Self::Trame, Self::Toile]
     }
 
     /// Returns a short description of the document type.
@@ -199,7 +199,7 @@ mod tests {
         // Murmure is excluded until its Logic state exists.
         assert_eq!(
             DocType::creatable(),
-            &[DocType::Trame, DocType::Toile, DocType::Prose]
+            &[DocType::Prose, DocType::Trame, DocType::Toile]
         );
         assert!(!DocType::creatable().contains(&DocType::Murmure));
     }

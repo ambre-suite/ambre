@@ -58,6 +58,26 @@ fn a_rust_file_no_compile_reads_is_refused() {
     );
 }
 
+// A `git worktree` under the root is a whole stale copy of the tree: its
+// orphans, its manifests and its features are none of this workspace's.
+#[test]
+fn a_nested_worktree_is_not_scanned() {
+    let mut files = NESTED.to_vec();
+    files.extend([
+        ("Cargo.toml", "[workspace]\n"),
+        ("crates/demo/src/lib.rs", ""),
+        (".claude/worktrees/agent/.git", "gitdir: /elsewhere\n"),
+        (".claude/worktrees/agent/Cargo.toml", "[workspace]\n"),
+        (".claude/worktrees/agent/crates/demo/src/orphan.rs", ""),
+        ("nested/.git/HEAD", "ref: refs/heads/main\n"),
+        ("nested/src/orphan.rs", ""),
+    ]);
+    let tree = tree(&files);
+    let read: BTreeSet<PathBuf> = [tree.0.join("crates/demo/src/lib.rs")].into();
+    let refusals = check(&tree.0, &read);
+    assert!(refusals.is_empty(), "{refusals:?}");
+}
+
 #[test]
 fn a_stray_workspace_and_a_named_one_that_declares_none_are_refused() {
     let tree = tree(&[

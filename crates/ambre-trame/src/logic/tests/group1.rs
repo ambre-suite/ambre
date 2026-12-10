@@ -19,8 +19,8 @@ fn bold_stays_on_the_cell_not_the_selection() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -40,8 +40,8 @@ fn bold_stays_on_the_cell_not_the_selection() {
     let evts = state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(1),
         col: Pos::<Col>::new(1),
-        anchor_row: Pos::<Row>::new(1),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(1),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -88,8 +88,8 @@ fn formatting_survives_snapshot_roundtrip() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -152,8 +152,8 @@ fn set_cell_style_round_trips_and_formats_numbers() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -860,8 +860,8 @@ fn selection_style_is_a_single_undo() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(2),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -906,8 +906,8 @@ fn formatted_a1(value: &str, format: CellFormat) -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -1017,8 +1017,8 @@ fn select(state: &mut TrameState, (r1, c1): (u32, u32), (r2, c2): (u32, u32)) {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(r1),
         col: Pos::<Col>::new(c1),
-        anchor_row: Pos::<Row>::new(r2),
-        anchor_col: Pos::<Col>::new(c2),
+        corner_row: Pos::<Row>::new(r2),
+        corner_col: Pos::<Col>::new(c2),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -1101,8 +1101,8 @@ fn a_cell_size_outside_the_range_is_refused_at_the_command() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

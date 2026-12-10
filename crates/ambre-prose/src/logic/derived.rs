@@ -133,6 +133,9 @@ impl ProseState {
     /// a layout (`PROSE-FEAT-125`). Nothing is written, so no delta leaves.
     pub(super) fn count_words(&mut self) -> ProseOutcome {
         let pages = self.word_count.pages;
+        // The pause is when the paged layout a flow left behind catches up,
+        // so the references below read current pages (`PROSE-UI-363`).
+        self.settle_pages();
         self.word_count = count::compute_word_count(&self.doc, &self.roots);
         self.word_count.pages = pages;
         let mut display = vec![ProseEvent::WordCountUpdated {
@@ -218,6 +221,26 @@ mod tests {
     fn heading(state: &mut ProseState, level: u8, text: &str) -> BlockId {
         let level = HeadingLevel::new(level).expect("a level of one to six");
         append(state, BlockInit::Heading { level }, text)
+    }
+
+    /// A level-two heading is measured at one and a half times the body
+    /// size, the scale the cascade draws it at (`PROSE-UI-287`).
+    #[test]
+    fn a_heading_is_measured_at_the_size_of_its_level() {
+        let mut state = fresh();
+        let title = heading(&mut state, 2, "Meeting of 12 December");
+        let body = append(&mut state, BlockInit::Paragraph, "Meeting of 12 December");
+        let layout = state.paginate(&[]).clone();
+        let height = |id: BlockId| {
+            layout
+                .blocks
+                .iter()
+                .find(|block| block.block_id == tree_id(id))
+                .map(|block| block.height.get())
+                .expect("the block is laid out")
+        };
+        let ratio = height(title) / height(body);
+        assert!((ratio - 1.5).abs() < 0.1, "a heading of level 2 at {ratio}");
     }
 
     /// A table of contents after the first block, answering its id and the

@@ -44,8 +44,9 @@ pub struct PagePalette {
 ///
 /// They belong to the document, not to the theme. A page is the same paper
 /// in either theme, and the print lays down the same ink. A theme switch
-/// then reaches neither a page nor an export (`PROSE-UI-255`). The ink is black, a
-/// print's one plate; on this paper it reads at more than 19 to 1.
+/// then reaches neither a page nor an export (`PROSE-UI-255`). The ink is the
+/// warm black of the chrome mockup (`PROSE-UI-289`); on this paper it reads at
+/// more than 14 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Paper {
     pub sheet: Color,
@@ -56,9 +57,24 @@ pub struct Paper {
 /// The paper every page is drawn on, on screen and in print.
 pub const PAPER: Paper = Paper {
     sheet: Color::from_rgba8(0xff, 0xfd, 0xf9, 0xff),
-    ink: Color::from_rgba8(0x00, 0x00, 0x00, 0xff),
+    ink: Color::from_rgba8(0x29, 0x24, 0x1e, 0xff),
     rule: Color::from_rgba8(0xa0, 0xa0, 0xa0, 0xff),
 };
+
+/// The sheet a page shows on the dark ground: the cream the chrome mockup
+/// draws there, a shade under [`PAPER`]. The screen alone shows it: a print
+/// and an export read [`PAPER`] whatever the theme (`PROSE-UI-302`).
+pub const DARK_GROUND_SHEET: Color = Color::from_rgba8(0xfb, 0xf8, 0xf2, 0xff);
+
+/// The ground a page lies on, on screen. It picks the shade of the sheet,
+/// never its ink or its rules (`PROSE-UI-302`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ground {
+    /// The light chrome: the sheet is [`PAPER`].
+    Light,
+    /// The dark chrome: the sheet is [`DARK_GROUND_SHEET`].
+    Dark,
+}
 
 /// The colours a page takes from the theme: the shadow it casts on the
 /// ground, and the accent and statuses it shares with the chrome.
@@ -86,6 +102,21 @@ impl PagePalette {
             warning: inks.warning,
             success: inks.success,
             error: inks.error,
+        }
+    }
+
+    /// A page on screen, on `ground`: the paper of [`Self::on_paper`], its
+    /// sheet a shade darker on the dark ground (`PROSE-UI-302`). The ink and
+    /// the rules stay the paper's.
+    #[must_use]
+    pub const fn on_screen(inks: ThemeInks, ground: Ground) -> Self {
+        let paper = Self::on_paper(inks);
+        match ground {
+            Ground::Light => paper,
+            Ground::Dark => Self {
+                sheet: DARK_GROUND_SHEET,
+                ..paper
+            },
         }
     }
 
@@ -718,7 +749,7 @@ fn paint_cell_box<S: DrawSurface>(
 
 #[cfg(test)]
 mod tests {
-    use super::{PAPER, PagePalette, ThemeInks};
+    use super::{Ground, PAPER, PagePalette, ThemeInks};
     use crate::view::print::PRINT_PALETTE;
     use ambre_draw::Color;
 
@@ -772,5 +803,44 @@ mod tests {
         assert!(ratio >= 4.5, "ink on paper reads at {ratio:.2}:1");
         let rule = contrast(PAPER.rule, PAPER.sheet);
         assert!(rule >= 2.0, "a rule reads on the paper at {rule:.2}:1");
+    }
+
+    /// `PROSE-UI-302`: on the dark ground the sheet shows the cream of the
+    /// mockup, `#fbf8f2`, with the ink and the rules of the paper. The light
+    /// ground and the print keep the paper, whatever the theme lent.
+    #[test]
+    fn the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it() {
+        let inks = ThemeInks {
+            shadow: Color::from_rgba8(1, 2, 3, 255),
+            accent: Color::from_rgba8(4, 5, 6, 255),
+            warning: Color::from_rgba8(7, 8, 9, 255),
+            success: Color::from_rgba8(10, 11, 12, 255),
+            error: Color::from_rgba8(13, 14, 15, 255),
+        };
+        let dark = PagePalette::on_screen(inks, Ground::Dark);
+        assert_eq!(dark.sheet, Color::from_rgba8(0xfb, 0xf8, 0xf2, 0xff));
+        assert_eq!(dark.text, PAPER.ink);
+        assert_eq!(dark.sheet_border, PAPER.rule);
+        assert_eq!(dark.accent, inks.accent);
+        assert_eq!(
+            PagePalette::on_screen(inks, Ground::Light),
+            PagePalette::on_paper(inks)
+        );
+        assert_eq!(PRINT_PALETTE.sheet, PAPER.sheet);
+        let ratio = contrast(PAPER.ink, dark.sheet);
+        assert!(
+            ratio >= 14.0,
+            "ink on the dark-ground sheet reads at {ratio:.2}:1"
+        );
+    }
+
+    /// The page is the cream paper and the warm black ink of the chrome
+    /// mockup, `#fffdf9` and `#29241e` (`PROSE-UI-289`).
+    #[test]
+    fn the_page_takes_the_paper_and_the_ink_of_the_mockup() {
+        assert_eq!(PAPER.sheet, Color::from_rgba8(0xff, 0xfd, 0xf9, 0xff));
+        assert_eq!(PAPER.ink, Color::from_rgba8(0x29, 0x24, 0x1e, 0xff));
+        let ratio = contrast(PAPER.ink, PAPER.sheet);
+        assert!(ratio >= 14.0, "ink on paper reads at {ratio:.2}:1");
     }
 }

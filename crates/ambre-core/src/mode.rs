@@ -169,6 +169,16 @@ impl ThreadState {
 }
 
 crate::define_flag! {
+    /// Whether a number groups the digits of its whole part. The group mark
+    /// is the reader's forms', never the record's, so a record stores the
+    /// choice alone. The variant that was `false` comes first.
+    pub enum Grouping {
+        /// `1234.5`.
+        Ungrouped,
+        /// `1,234.5`, when the forms group.
+        Grouped,
+    }
+
     /// Whether a toggle command is on, as the Logic thread reports it.
     pub enum Toggle {
         /// The command's effect is off.

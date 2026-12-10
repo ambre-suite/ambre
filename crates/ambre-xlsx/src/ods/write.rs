@@ -30,6 +30,7 @@ const NAMESPACES: &str = "xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:o
      xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" \
      xmlns:of=\"urn:oasis:names:tc:opendocument:xmlns:of:1.2\" \
      xmlns:calcext=\"urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0\" \
+     xmlns:ambre=\"urn:ambre:spreadsheet:1.0\" \
      office:version=\"1.3\"";
 
 /// Write `workbook` as an OpenDocument spreadsheet.

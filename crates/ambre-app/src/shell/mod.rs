@@ -15,17 +15,29 @@ use ambre_core::id::Id;
 mod app_root;
 mod call_bar;
 mod commands;
+mod composer_bar;
 mod header;
 #[cfg(test)]
 mod murmure_regions;
 #[cfg(test)]
 mod narrow;
+#[cfg(test)]
+mod no_referrer;
 mod panel;
+#[cfg(test)]
+mod phone_sheets;
+#[cfg(test)]
+mod prose_phone;
 pub(crate) mod prose_status;
+mod settings_dialog;
 mod share;
 mod sync_badge;
+#[cfg(test)]
+mod test_mount;
 use app_root::AppRoot;
+pub(crate) use app_root::{AccountMenu, AccountWiring};
 pub(crate) use commands::{AppHandler, CommandPath};
+pub(crate) use header::ShortcutsDialog;
 pub(crate) use share::InviteLink;
 
 /// Each application's relay, read back by the per-frame loop (`ARCH-018`).
@@ -53,6 +65,14 @@ pub(crate) struct ShellSlots {
     pub(crate) commands: Slot<CommandPath>,
 }
 
+/// The collaborators with a session open on `document_id`, as its presence
+/// last named them (`CHROME-264`).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct DocPeers {
+    pub(crate) document_id: Id<Document>,
+    pub(crate) users: Vec<Id<User>>,
+}
+
 /// The wiring of the shell: each channel, slot and signal the launcher
 /// builds and the mount hands to the widget that reads it. The signals the
 /// shell shares with a view travel as that view's own set.
@@ -75,7 +95,10 @@ pub(crate) struct ShellWiring {
     pub(crate) invite_role: RwSignal<Role>,
     pub(crate) invite_link: RwSignal<Option<InviteLink>>,
     pub(crate) me: RwSignal<Option<Id<User>>>,
+    pub(crate) peers: RwSignal<Option<crate::shell::DocPeers>>,
     pub(crate) gate: crate::keys_gate::KeysGate,
+    /// What the home keeps for the session (`ambre-spec-launcher.md`).
+    pub(crate) home: crate::home::HomeState,
     pub(crate) presenter_slide: RwSignal<SlidePosition>,
     pub(crate) presenter_notes: RwSignal<String>,
     pub(crate) presenter_frame: RwSignal<Option<Id<Frame>>>,
@@ -114,7 +137,9 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         invite_role,
         invite_link,
         me,
+        peers,
         gate,
+        home,
         presenter_slide,
         presenter_notes,
         presenter_frame,
@@ -151,6 +176,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         sel_stats,
         ctx_scope,
         zoom,
+        look: grid_look,
         active_sheet,
         filter_active,
         find_result,
@@ -261,12 +287,14 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 dropped: toile_dropped_file,
                 toasts,
                 dialogs: toile_dialogs,
+                scope: toile_ctx_scope,
             })
         } else if booted == ambre_bus::DocType::Prose {
             AppHandler::Prose(ambre_prose::chrome::ProseHandler {
                 format: prose_signals.format,
                 at_caret: prose_signals.at_caret,
                 intent: prose_signals.intent,
+                page_setup: prose_signals.page_setup,
                 now: || ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64),
                 // The session's zone, by its IANA name, as the browser
                 // resolves it. A name the browser does not give reads as UTC.
@@ -295,6 +323,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 style: style_state,
                 anchor: anchor_pos,
                 view_cmd: trame_view_cmd,
+                sheets,
             })
         };
         let commands = CommandPath {
@@ -306,6 +335,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             palette_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_refusal: RwSignal::new(None),
+            options: RwSignal::new_local(None),
         };
         *commands_slot.borrow_mut() = Some(commands.clone());
 
@@ -322,6 +352,10 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         // Provide the wiring via context rather than as a prop: `<Router>`'s
         // children must be `Fn` (re-runnable), so the children closure cannot
         // consume a moved `wiring`. `AppRoot` clones it back out of context.
+        provide_context(crate::creating::Creator {
+            to_logic: to_logic.clone(),
+            toasts,
+        });
         provide_context(Wiring {
             to_logic,
             theme_ctl,
@@ -357,7 +391,9 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             invite_role,
             invite_link,
             me,
+            peers,
             gate,
+            home,
             sel_stats,
             trame_locale,
             sel_stats_toile,
@@ -369,6 +405,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             presenter_peer_toile,
             perf_snap,
             zoom,
+            grid_look,
             board_zoom,
             ctx_scope,
             filter_active,

@@ -132,9 +132,18 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         }
     });
     let grid = root
-        .query_selector("[aria-label=\"Show grid\"]")
+        .query_selector(".statusbar-toggle[title=\"Show grid\"]")
         .unwrap()
         .expect("the status bar shows the grid toggle");
+    assert_eq!(
+        grid.text_content().as_deref().map(str::trim),
+        Some("Grid"),
+        "the toggle is labelled"
+    );
+    assert!(
+        grid.query_selector("svg").unwrap().is_some(),
+        "the toggle has an icon"
+    );
     assert_eq!(grid.get_attribute("aria-pressed").as_deref(), Some("true"));
     leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&grid)
         .unwrap()
@@ -154,14 +163,45 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         panel_deck(),
         RwSignal::new(None),
         board,
+        Callback::new(move |id| ran.set(Some(id))),
     );
     leptos::task::tick().await;
+    // `CHROME-334`: the Grid row names the dots and the unit, and a pick of
+    // None runs the grid command of the status bar.
+    let grid_marker =
+        ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::GRID).marker();
+    let grid_row = panel
+        .query_selector(&format!("[data-reach=\"{grid_marker}\"]"))
+        .unwrap()
+        .expect("the board section shows the grid");
+    assert!(
+        grid_row.text_content().unwrap_or_default().contains("None"),
+        "a hidden grid reads None"
+    );
+    ran.set(None);
+    let dots = grid_row.query_selector_all(".ambre-select-option").unwrap();
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&dots.item(0).unwrap())
+        .unwrap()
+        .click();
+    assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::GRID));
+    // `CHROME-334`: the Snap row reads Off, and a pick of On writes the
+    // snap of the board.
+    let snap_marker =
+        ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::SNAP).marker();
     let snap = panel
-        .query_selector("[aria-label=\"Snap to grid\"]")
+        .query_selector(&format!(
+            "[data-reach=\"{snap_marker}\"] .ambre-select-trigger"
+        ))
         .unwrap()
         .expect("the board section shows the snap");
-    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
-    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&snap)
+    assert!(snap.text_content().unwrap_or_default().contains("Off"));
+    let options = panel
+        .query_selector(&format!("[data-reach=\"{snap_marker}\"]"))
+        .unwrap()
+        .unwrap()
+        .query_selector_all(".ambre-select-option")
+        .unwrap();
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&options.item(0).unwrap())
         .unwrap()
         .click();
     assert_eq!(
@@ -173,35 +213,244 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         ..BoardLook::default()
     });
     leptos::task::tick().await;
-    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
-    // `TOILE-UI-430`: the ground of the theme, then the six tints, in the
-    // shared list. The board's own is selected, and a pick writes another.
-    let rows = panel.query_selector_all(".ambre-select-option").unwrap();
-    assert_eq!(rows.length(), 7);
-    let selected = |i| {
-        rows.item(i)
+    assert!(snap.text_content().unwrap_or_default().contains("On"));
+    // `CHROME-334`, `TOILE-UI-430`: three swatches, the ground of the theme,
+    // white and the ink. The board's own is pressed, and a press writes another.
+    let ground_marker =
+        ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::BACKGROUND).marker();
+    let swatches = panel
+        .query_selector(&format!("[data-reach=\"{ground_marker}\"]"))
+        .unwrap()
+        .expect("the background row")
+        .query_selector_all(".ambre-swatch")
+        .unwrap();
+    assert_eq!(swatches.length(), 3);
+    let pressed = |i| {
+        swatches
+            .item(i)
             .and_then(|n| leptos::wasm_bindgen::JsCast::dyn_into::<web_sys::Element>(n).ok())
-            .and_then(|e| e.get_attribute("aria-selected"))
+            .and_then(|e| e.get_attribute("aria-pressed"))
     };
     assert_eq!(
-        selected(0).as_deref(),
+        pressed(0).as_deref(),
         Some("true"),
         "a new board lies on the theme"
     );
-    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&rows.item(3).unwrap())
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&swatches.item(2).unwrap())
         .unwrap()
         .click();
-    let (_, tint) = ambre_toile::ui::grid::TINTS[2];
-    let ground = ambre_toile::message::BoardGround::Tint(tint);
+    let ground = ambre_toile::ui::grid::GROUNDS[2].ground;
     assert_eq!(board.get_untracked().asked, Some(BoardEdit::Ground(ground)));
     board.set(BoardLook {
         ground,
         ..BoardLook::default()
     });
     leptos::task::tick().await;
-    assert_eq!(selected(0).as_deref(), Some("false"));
-    assert_eq!(selected(3).as_deref(), Some("true"));
+    assert_eq!(pressed(0).as_deref(), Some("false"));
+    assert_eq!(pressed(2).as_deref(), Some("true"));
     panel.remove();
+}
+
+/// `CHROME-277`: the band offers a Snap toggle of its own beside the grid
+/// toggle. It reads pressed while this user keeps the snap on, and a press
+/// runs the snap command of the view.
+#[wasm_bindgen_test]
+async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
+    use ambre_toile::ui::grid::{BoardLook, UserSnap};
+    let owner = Owner::new();
+    owner.set();
+    let board = RwSignal::new(BoardLook::default());
+    let ran = RwSignal::new(None);
+    let root = mount_in_container(move || {
+        view! {
+            <StatusBar
+                stats=RwSignal::new(None)
+                perf=RwSignal::new(PerfSnapshot::default())
+                zoom=RwSignal::new(Scale::<Board, View>::within(1.0, 0.1, 10.0))
+                board=board
+                on_command=Callback::new(move |id| ran.set(Some(id)))
+            />
+        }
+    });
+    let snap = root
+        .query_selector(".statusbar-toggle[title=\"Snap to the grid\"]")
+        .unwrap()
+        .expect("the status bar shows the snap toggle");
+    assert_eq!(snap.text_content().as_deref().map(str::trim), Some("Snap"));
+    assert!(snap.query_selector("svg").unwrap().is_some());
+    let before = snap
+        .previous_element_sibling()
+        .expect("a toggle before the snap");
+    assert_eq!(before.get_attribute("title").as_deref(), Some("Show grid"));
+    // `CHROME-502`: a board that asks no snap reads the toggle off.
+    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
+    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&snap)
+        .unwrap()
+        .click();
+    assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::SNAP));
+    board.set(BoardLook {
+        snap: ambre_toile::message::GridSnap::Snapped,
+        ..BoardLook::default()
+    });
+    leptos::task::tick().await;
+    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
+    board.set(BoardLook {
+        snap: ambre_toile::message::GridSnap::Snapped,
+        user_snap: UserSnap::Off,
+        ..BoardLook::default()
+    });
+    leptos::task::tick().await;
+    assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
+    root.remove();
+}
+
+/// `CHROME-365`: the Grid row names the unit the board holds now. The panel
+/// mounts before the first frame, and the frame then brings the unit.
+#[wasm_bindgen_test]
+async fn the_grid_row_names_the_unit_the_board_holds_now() {
+    use ambre_core::Px;
+    use ambre_toile::ui::grid::BoardLook;
+    let owner = Owner::new();
+    owner.set();
+    let board = RwSignal::new(BoardLook::default());
+    let panel = mount_toile_panel_full(
+        None,
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+        board,
+        Callback::new(|_| {}),
+    );
+    leptos::task::tick().await;
+    let marker = ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::GRID).marker();
+    let row = || {
+        panel
+            .query_selector(&format!("[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .expect("the board section shows the grid")
+            .text_content()
+            .unwrap_or_default()
+    };
+    assert!(row().contains("20 px"), "the base unit: {}", row());
+    board.update(|b| b.unit = Px::<Board>::new(32.0));
+    leptos::task::tick().await;
+    assert!(row().contains("32 px"), "the unit of the frame: {}", row());
+    // A register a peer emptied paints on the base unit, and says so.
+    board.update(|b| b.unit = Px::<Board>::ZERO);
+    leptos::task::tick().await;
+    assert!(row().contains("20 px"), "the base unit again: {}", row());
+    panel.remove();
+}
+
+/// `CHROME-434`, `CHROME-464`: the grid row is a list. Its button previews
+/// the grid this user shows, and each row previews its own grid.
+#[wasm_bindgen_test]
+async fn the_grid_list_previews_the_grid_on_its_button() {
+    use ambre_toile::ui::grid::{BoardLook, GridShown};
+    let owner = Owner::new();
+    owner.set();
+    let board = RwSignal::new(BoardLook::default());
+    let panel = mount_toile_panel_full(
+        None,
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+        board,
+        Callback::new(|_| {}),
+    );
+    leptos::task::tick().await;
+    let marker = ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::GRID).marker();
+    let list = || {
+        panel
+            .query_selector(&format!(".ambre-select[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .expect("the grid row is a list")
+    };
+    let button = || {
+        let trigger = list()
+            .query_selector(".ambre-select-trigger")
+            .unwrap()
+            .expect("the button of the list");
+        let glyph = trigger
+            .query_selector("svg")
+            .unwrap()
+            .expect("a preview on the button")
+            .inner_html();
+        let face = trigger
+            .query_selector(".ambre-select-value")
+            .unwrap()
+            .and_then(|v| v.text_content())
+            .unwrap_or_default();
+        (glyph, face)
+    };
+    let rows = list()
+        .query_selector_all(".ambre-select-option svg")
+        .unwrap();
+    assert_eq!(rows.length(), 2, "each row previews its grid");
+    let row_glyph = |i| {
+        rows.item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+            .inner_html()
+    };
+    let (dots, face) = button();
+    assert_eq!(face, "Dots \u{b7} 20 px");
+    assert_eq!(
+        dots,
+        row_glyph(0),
+        "the button shows the preview of its row"
+    );
+    board.update(|b| b.grid = GridShown::Hidden);
+    leptos::task::tick().await;
+    let (none, face) = button();
+    assert_eq!(face, "None");
+    assert_eq!(none, row_glyph(1));
+    assert_ne!(dots, none, "the two grids preview apart");
+    panel.remove();
+}
+
+/// `CHROME-366`: under the shell stylesheet, each swatch of the background
+/// and of the fill is the 18 px square of the mockup.
+#[wasm_bindgen_test]
+async fn the_board_swatches_keep_the_square_of_the_mockup() {
+    let sheet = with_shell_stylesheet();
+    let board =
+        mount_toile_panel_with(None, CtxScope::default(), panel_deck(), RwSignal::new(None));
+    let shape = mount_toile_panel_with(
+        Some(styled(ambre_toile::ui::style::Styled::Elements)),
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+    );
+    settle().await;
+    for (root, count) in [(&board, 3), (&shape, 4)] {
+        let swatches = root
+            .query_selector_all(".toile-swatches > .ambre-swatch")
+            .unwrap();
+        assert_eq!(swatches.length(), count);
+        for i in 0..count {
+            let rect = swatches
+                .item(i)
+                .unwrap()
+                .dyn_into::<web_sys::Element>()
+                .unwrap()
+                .get_bounding_client_rect();
+            assert!(
+                (rect.width() - 18.0).abs() < 0.5,
+                "swatch {i}: {}",
+                rect.width()
+            );
+            assert!(
+                (rect.height() - 18.0).abs() < 0.5,
+                "swatch {i}: {}",
+                rect.height()
+            );
+        }
+    }
+    board.remove();
+    shape.remove();
+    sheet.remove();
 }
 
 /// `CHROME-206`: the zoom chip closes the status bar, at its right end.
@@ -219,24 +468,55 @@ fn the_zoom_chip_closes_the_status_bar() {
     root.remove();
 }
 
-/// `TOILE-UI-087`: the status bar offers the start of the presentation, its
-/// home, and a click on it reports the command the board resolves.
+/// `CHROME-206`: under the shell stylesheet, the zoom chip is the rightmost
+/// control of the band, the toggles before it.
 #[wasm_bindgen_test]
-fn the_status_bar_starts_the_presentation() {
+async fn the_zoom_chip_ends_the_band_under_the_shell_stylesheet() {
     let owner = Owner::new();
     owner.set();
-    let fired = RwSignal::new(None::<StaticKey<Commands>>);
-    let on_command = Callback::new(move |id: StaticKey<Commands>| fired.set(Some(id)));
-    let stats = RwSignal::new(None);
-    let zoom = RwSignal::new(Scale::<Board, View>::within(1.0, 0.1, 10.0));
-    let perf = RwSignal::new(PerfSnapshot::default());
-    let root = mount_in_container(move || {
-        view! { <StatusBar stats=stats perf=perf zoom=zoom board=RwSignal::new(Default::default()) on_command=on_command /> }
-    });
-    assert!(click_by_aria(&root, "Start presentation"));
-    assert_eq!(
-        fired.get_untracked(),
-        Some(ambre_toile::ui::menu_bar::PRESENT)
+    let sheet = with_shell_stylesheet();
+    let (root, _zoom) = mount_bar(None, 1.0, ambre_core::FrameRate::new(60.0));
+    root.set_class_name("ambre-statusbar");
+    settle().await;
+    let right = |selector: &str| {
+        root.query_selector(selector)
+            .unwrap()
+            .expect("the band shows the control")
+            .get_bounding_client_rect()
+            .right()
+    };
+    let zoom = right(".statusbar-zoom");
+    assert!(
+        right(".statusbar-toggle") < zoom,
+        "the toggles sit before the zoom"
+    );
+    root.remove();
+    sheet.remove();
+}
+
+/// `TOILE-UI-438`: the status bar offers no start of the presentation. Its
+/// home is the Ambre menu.
+#[wasm_bindgen_test]
+fn the_status_bar_offers_no_start_of_the_presentation() {
+    let owner = Owner::new();
+    owner.set();
+    let (root, _zoom) = mount_bar(None, 1.0, ambre_core::FrameRate::new(60.0));
+    let marker = ambre_commands::Reach::Command(ambre_toile::ui::menu_bar::PRESENT).marker();
+    assert!(
+        root.query_selector(&format!("[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        root.query_selector("[aria-label=\"Start presentation\"]")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        !root
+            .text_content()
+            .unwrap_or_default()
+            .contains("Start presentation")
     );
     root.remove();
 }
@@ -246,10 +526,10 @@ fn the_status_bar_starts_the_presentation() {
 fn multi_selection_shows_count_bounds_and_chips() {
     let owner = Owner::new();
     owner.set();
-    let stats = SelStats {
-        count: ambre_core::Count::<ambre_toile::message::Elements>::new(3),
-        bounds: Some(Rect::new(10.0, 20.0, 50.0, 80.0)),
-    };
+    let stats = SelStats::from_reply(
+        ambre_core::Count::<ambre_toile::message::Elements>::new(3),
+        Some(Rect::new(10.0, 20.0, 50.0, 80.0)),
+    );
     let (root, _zoom) = mount_bar(Some(stats), 1.5, ambre_core::FrameRate::new(60.0));
 
     // Left side: the app label, the count and the combined-bounds captions.
@@ -259,26 +539,52 @@ fn multi_selection_shows_count_bounds_and_chips() {
         .unwrap()
         .text_content()
         .unwrap();
-    assert!(text.contains("3 elements"), "count caption: {text}");
-    assert!(text.contains("x 10"), "bounds caption: {text}");
-    assert!(text.contains("w 40"), "bounds caption: {text}");
+    assert!(text.contains("3 selected"), "count caption: {text}");
+    assert!(
+        text.contains("x 10 \u{b7} y 20 \u{b7} 40 \u{d7} 60"),
+        "bounds caption: {text}"
+    );
 
     // Right side: the shared interactive zoom + fps chips read their signals.
     let zoom_btn = root.query_selector(".statusbar-zoom-btn").unwrap().unwrap();
-    assert_eq!(zoom_btn.text_content().as_deref(), Some("150 %"));
+    assert_eq!(zoom_btn.text_content().as_deref(), Some("150%"));
     let fps_btn = root.query_selector(".statusbar-fps").unwrap().unwrap();
     assert_eq!(fps_btn.text_content().as_deref(), Some("60 fps"));
 
     root.remove();
 }
 
-/// `TOILE-UI-107`: an empty selection leaves the mounted band empty.
+/// `TOILE-UI-107`: with no selection the mounted band counts the board, as
+/// `N items`, and shows no box; the zoom and frame-rate chips still show.
+#[wasm_bindgen_test]
+fn no_selection_counts_the_items_of_the_board() {
+    let owner = Owner::new();
+    owner.set();
+    let mut board = SelStats::board(ambre_core::Count::<ambre_toile::message::Elements>::new(12));
+    board.bounds = Some(Rect::new(0.0, 0.0, 900.0, 400.0));
+    let (root, _zoom) = mount_bar(Some(board), 1.0, ambre_core::FrameRate::new(30.0));
+    let shown: Vec<String> = (0..root.query_selector_all(".stat").unwrap().length())
+        .filter_map(|i| root.query_selector_all(".stat").unwrap().item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    assert_eq!(shown, ["12 items"]);
+    assert!(
+        root.query_selector(".statusbar-zoom-btn")
+            .unwrap()
+            .is_some()
+    );
+    assert!(root.query_selector(".statusbar-fps").unwrap().is_some());
+    root.remove();
+}
+
+/// Before the first reply the count area is empty: the band never shows a
+/// stale or invented count.
 #[wasm_bindgen_test]
 fn empty_selection_shows_only_the_chips() {
     let owner = Owner::new();
     owner.set();
-    // No selection reply yet: the aggregates area is empty, but the zoom chip
-    // (and fps chip) still render.
+    // No reply yet: the aggregates area is empty, but the zoom chip (and fps
+    // chip) still render.
     let (root, _zoom) = mount_bar(None, 1.0, ambre_core::FrameRate::new(30.0));
 
     let stats = root.query_selector(".statusbar-stats").unwrap().unwrap();
@@ -297,28 +603,164 @@ fn empty_selection_shows_only_the_chips() {
     root.remove();
 }
 
-/// `TOILE-UI-106`: a lone element shows its count and no bounds in the mounted band.
+/// `TOILE-UI-106`: a lone element shows its count and its own box in the
+/// mounted band.
 #[wasm_bindgen_test]
-fn single_selection_shows_count_without_bounds() {
+fn single_selection_shows_count_and_bounds() {
     let owner = Owner::new();
     owner.set();
-    // A lone element: the count shows, but no combined-bounds caption.
-    let stats = SelStats {
-        count: ambre_core::Count::<ambre_toile::message::Elements>::new(1),
-        bounds: Some(Rect::new(0.0, 0.0, 10.0, 10.0)),
-    };
+    let stats = SelStats::from_reply(
+        ambre_core::Count::<ambre_toile::message::Elements>::new(1),
+        Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
+    );
     let (root, _zoom) = mount_bar(Some(stats), 1.0, ambre_core::FrameRate::new(60.0));
 
-    let text = root
-        .query_selector(".statusbar-stats")
-        .unwrap()
-        .unwrap()
-        .text_content()
-        .unwrap();
-    assert!(text.contains("1 element"), "count caption: {text}");
-    assert!(!text.contains("w "), "no bounds for a lone element: {text}");
+    let shown: Vec<String> = (0..root.query_selector_all(".stat").unwrap().length())
+        .filter_map(|i| root.query_selector_all(".stat").unwrap().item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    assert_eq!(
+        shown,
+        ["1 selected", "x 240 \u{b7} y 120 \u{b7} 220 \u{d7} 120"]
+    );
 
     root.remove();
+}
+
+/// `CHROME-273`: under the shell stylesheet the band is 32 pixels tall. It
+/// lays its controls on one line. `CHROME-270`: the chip reads `75%` and a chevron. `CHROME-274`: its
+/// menu opens above the chip at the right edge. `CHROME-271`: the menu lists
+/// the ladder, then Fit to window, Zoom to selection while something is
+/// selected, and the note naming the range.
+#[wasm_bindgen_test]
+async fn the_band_holds_one_line_and_its_zoom_menu_ends_on_the_fits_and_a_note() {
+    let owner = Owner::new();
+    owner.set();
+    let sheet = with_shell_stylesheet();
+    let stats = RwSignal::new(Some(SelStats::from_reply(
+        ambre_core::Count::<ambre_toile::message::Elements>::new(1),
+        Some(Rect::new(240.0, 120.0, 460.0, 240.0)),
+    )));
+    let ran = RwSignal::new(None);
+    let root = mount_in_container(move || {
+        view! {
+            <div class="ambre-statusbar" style="width: 1100px">
+                <StatusBar
+                    stats=stats
+                    perf=RwSignal::new(PerfSnapshot::default())
+                    zoom=RwSignal::new(Scale::<Board, View>::within(0.75, 0.1, 10.0))
+                    board=RwSignal::new(Default::default())
+                    on_command=Callback::new(move |id| ran.set(Some(id)))
+                />
+            </div>
+        }
+    });
+    settle().await;
+    let band = root.query_selector(".ambre-statusbar").unwrap().unwrap();
+    let rect = band.get_bounding_client_rect();
+    assert!(
+        (rect.height() - 32.0).abs() < 0.5,
+        "the band is {} tall",
+        rect.height()
+    );
+    let children = band.children();
+    for i in 0..children.length() {
+        let child = children.item(i).unwrap();
+        let r = child.get_bounding_client_rect();
+        if r.height() == 0.0 {
+            continue;
+        }
+        assert!(
+            r.top() >= rect.top() - 0.5 && r.bottom() <= rect.bottom() + 0.5,
+            "`{}` leaves the line: {} to {}",
+            child.class_name(),
+            r.top(),
+            r.bottom()
+        );
+    }
+
+    let chip: web_sys::HtmlElement = band
+        .query_selector(".statusbar-zoom-btn")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    assert_eq!(chip.text_content().as_deref(), Some("75%"));
+    assert!(
+        chip.query_selector("svg").unwrap().is_some(),
+        "the chip has a chevron"
+    );
+    chip.click();
+    settle().await;
+    let menu = band
+        .query_selector(".statusbar-zoom-menu")
+        .unwrap()
+        .unwrap();
+    let (m, c) = (
+        menu.get_bounding_client_rect(),
+        chip.get_bounding_client_rect(),
+    );
+    assert!(m.bottom() <= c.top() + 0.5, "the menu opens above the chip");
+    assert!(
+        (m.right() - c.right()).abs() < 1.0,
+        "the menu ends at the chip's right"
+    );
+    let rows: Vec<String> = (0..menu.query_selector_all("button").unwrap().length())
+        .filter_map(|i| menu.query_selector_all("button").unwrap().item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    let ladder: Vec<String> = [
+        "1000", "400", "200", "150", "125", "110", "100", "90", "75", "67", "50", "25", "10",
+    ]
+    .iter()
+    .map(|pct| format!("{pct}%"))
+    // A fit row names its chord at its end (`CHROME-250`, `CHROME-387`).
+    .chain([
+        "Fit to windowCtrl+Alt+0".to_owned(),
+        "Zoom to selectionShift+2".to_owned(),
+    ])
+    .collect();
+    assert_eq!(rows, ladder);
+    let note = menu
+        .query_selector(".statusbar-zoom-note")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        note.text_content().as_deref(),
+        Some("The same ladder of steps everywhere; Toile shows only 10% to 1000%.")
+    );
+    let fit: web_sys::HtmlElement = menu
+        .query_selector(".statusbar-zoom-fit")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    assert_eq!(
+        fit.get_attribute("aria-keyshortcuts").as_deref(),
+        Some("Ctrl+Alt+0")
+    );
+    fit.click();
+    assert_eq!(
+        ran.get_untracked(),
+        Some(ambre_toile::ui::menu_bar::ZOOM_FIT)
+    );
+
+    // With nothing selected, the zoom to the selection leaves the menu.
+    stats.set(None);
+    chip.click();
+    settle().await;
+    let menu = band
+        .query_selector(".statusbar-zoom-menu")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        menu.query_selector_all(".statusbar-zoom-fit")
+            .unwrap()
+            .length(),
+        1
+    );
+    root.remove();
+    sheet.remove();
 }
 
 // -- Context menu -----------------------------------------------------
@@ -393,22 +835,36 @@ fn click_by_aria(root: &web_sys::Element, aria: &str) -> bool {
     }
 }
 
-/// `TOILE-UI-047`: the empty-canvas menu shows only the Paste and Select all rows.
+/// `TOILE-UI-047`, `CHROME-355`, `CHROME-358`: the empty-canvas menu shows
+/// the clipboard alone, cut and copy disabled, and ends on the note that only
+/// the clipboard applies. A disabled row runs nothing, and paste runs.
 #[wasm_bindgen_test]
-fn context_menu_empty_canvas_shows_only_paste_and_select_all() {
+fn context_menu_empty_canvas_shows_the_clipboard_alone() {
     let owner = Owner::new();
     owner.set();
-    // The empty-canvas scope offers exactly Paste + Select all.
     let (root, fired) = mount_ctx_menu(CtxScope::default());
-    assert_eq!(ctx_item_labels(&root), vec!["Paste", "Select all"]);
+    assert_eq!(ctx_item_labels(&root), vec!["Cut", "Copy", "Paste"]);
+    let disabled = root.query_selector_all(".ambre-ctx-disabled").unwrap();
+    assert_eq!(disabled.length(), 2, "cut and copy show disabled");
+    let note = root
+        .query_selector(".ambre-ctx-note")
+        .unwrap()
+        .expect("a note");
+    assert_eq!(
+        note.text_content().unwrap(),
+        "Nothing selected: only the clipboard applies."
+    );
 
-    assert!(click_ctx_item(&root, "Select all"));
-    assert_eq!(fired.get_untracked(), Some(menu::SELECT_ALL));
+    assert!(click_ctx_item(&root, "Copy"));
+    assert_eq!(fired.get_untracked(), None, "a disabled row runs nothing");
+    assert!(click_ctx_item(&root, "Paste"));
+    assert_eq!(fired.get_untracked(), Some(menu::PASTE));
 
     root.remove();
 }
 
-/// `TOILE-UI-047`: a single unlocked element shows no Group row and no Unlock row.
+/// `TOILE-UI-047`, `TOILE-UI-441`: a single unlocked element shows Group
+/// disabled, as the mockup does, and no Unlock row.
 #[wasm_bindgen_test]
 fn context_menu_copy_row_fires_copy_command() {
     let owner = Owner::new();
@@ -425,14 +881,105 @@ fn context_menu_copy_row_fires_copy_command() {
     let labels = ctx_item_labels(&root);
     assert!(labels.contains(&"Copy".to_owned()), "labels: {labels:?}");
     assert!(labels.contains(&"Delete".to_owned()), "labels: {labels:?}");
-    // A single-element, unlocked, group-less selection offers neither grouping
-    // side nor Unlock (the omission-when-inapplicable rule of).
-    assert!(!labels.contains(&"Group".to_owned()), "labels: {labels:?}");
+    // A single-element, unlocked selection shows Group disabled and no
+    // Unlock: a press on Group runs nothing.
+    assert!(labels.contains(&"Group".to_owned()), "labels: {labels:?}");
     assert!(!labels.contains(&"Unlock".to_owned()), "labels: {labels:?}");
+    assert!(click_ctx_item(&root, "Group"));
+    assert_eq!(fired.get_untracked(), None, "a disabled Group runs nothing");
 
     assert!(click_ctx_item(&root, "Copy"));
     assert_eq!(fired.get_untracked(), Some(menu::COPY));
 
+    root.remove();
+}
+
+/// `CHROME-216`, `CHROME-353`, `CHROME-355`: over a lone shape, the menu
+/// lists the rows of the mockup, each with its icon. A row shows the first
+/// chord its command declares. The note of a selection ends the menu.
+#[wasm_bindgen_test]
+fn context_menu_of_a_lone_shape_lists_the_rows_of_the_mockup() {
+    let owner = Owner::new();
+    owner.set();
+    let scope = CtxScope {
+        site: ClickSite::Selection,
+        count: Count::<Elements>::new(1),
+        locks: LockMix::Unlocked,
+        ..CtxScope::default()
+    };
+    let (root, _) = mount_ctx_menu(scope);
+    assert_eq!(
+        ctx_item_labels(&root),
+        vec![
+            "Cut",
+            "Copy",
+            "Paste",
+            "Duplicate",
+            "Delete",
+            "Bring to front",
+            "Send to back",
+            "Group",
+            "Lock"
+        ]
+    );
+    let items = root.query_selector_all(".ambre-ctx-item").unwrap();
+    // `TOILE-UI-441`: one element forms no group, so its row is disabled.
+    let group = (0..items.length())
+        .filter_map(|i| items.item(i))
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .find(|el| el.text_content().unwrap_or_default().contains("Group"))
+        .expect("a Group row");
+    assert_eq!(
+        group.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
+    for i in 0..items.length() {
+        let item: web_sys::Element = items.item(i).unwrap().dyn_into().unwrap();
+        assert!(
+            item.query_selector(".ambre-ctx-icon svg")
+                .unwrap()
+                .is_some(),
+            "row {i} has an icon"
+        );
+    }
+    let chords: Vec<String> = (0..items.length())
+        .filter_map(|i| items.item(i))
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .map(|el| {
+            el.query_selector(".ambre-ctx-kbd")
+                .unwrap()
+                .and_then(|k| k.text_content())
+                .unwrap_or_default()
+        })
+        .collect();
+    let declared: Vec<String> = [
+        menu::CUT,
+        menu::COPY,
+        menu::PASTE,
+        menu::DUPLICATE,
+        menu::DELETE,
+        menu::BRING_FRONT,
+        menu::SEND_BACK,
+        menu::GROUP,
+        menu::LOCK,
+    ]
+    .into_iter()
+    .map(|id| {
+        ambre_chrome::commands::find(ambre_toile::ui::commands::COMMANDS, id)
+            .and_then(|c| c.keybindings.first())
+            .map(ToString::to_string)
+            .unwrap_or_default()
+    })
+    .collect();
+    assert_eq!(chords, declared);
+    let note = root
+        .query_selector(".ambre-ctx-note")
+        .unwrap()
+        .expect("a note");
+    assert_eq!(
+        note.text_content().unwrap(),
+        "After the clipboard, each row is also in the context panel."
+    );
     root.remove();
 }
 
@@ -502,16 +1049,30 @@ fn tool_palette_click_switches_active_tool() {
         Some("true")
     );
 
-    // Clicking Pen writes the shared active-tool signal the canvas view reads.
-    assert!(click_by_aria(&root, "Pen"));
+    // Pen sits in the Draw menu (`CHROME-389`): choosing it writes the shared
+    // active-tool signal the canvas view reads.
+    assert!(click_by_aria(&root, "Draw"));
+    assert!(click_by_reach(&root, ambre_toile::ui::palette::TOOL_PEN));
     assert!(matches!(active.get_untracked(), Tool::Pen));
 
     root.remove();
 }
 
+/// `CHROME-364`: the Select and the Hand of the creation bar resolve to the
+/// outlined arrow and the outlined hand, as the mockup strokes them.
+#[wasm_bindgen_test]
+fn select_and_hand_draw_the_outlined_glyphs() {
+    use ambre_toile::chrome::{TOOL_HAND, TOOL_SELECT, icon_of};
+    let glyph = |id| {
+        ambre_chrome::commands::find(ambre_toile::ui::commands::COMMANDS, id).and_then(icon_of)
+    };
+    assert_eq!(glyph(TOOL_SELECT), Some(icondata::LuMousePointer2));
+    assert_eq!(glyph(TOOL_HAND), Some(icondata::LuHand));
+}
+
 /// `CHROME-152`: the board's creation bar holds every command its table
-/// homes there, tools and embeds, and no other. A press on an embed runs its
-/// command and arms no tool.
+/// homes there, tools, the picture and the embeds, and no other. A press on
+/// an embed runs its command and arms no tool.
 #[wasm_bindgen_test]
 fn the_board_creation_bar_holds_its_tools_and_its_embeds_alone() {
     use ambre_toile::ui::menu_bar::{EMBED_DOC, EMBED_WEB};
@@ -538,12 +1099,318 @@ fn the_board_creation_bar_holds_its_tools_and_its_embeds_alone() {
         );
     }
     assert!(homed.iter().any(|c| c.id == EMBED_WEB) && homed.iter().any(|c| c.id == EMBED_DOC));
-    assert!(click_by_aria(&root, "Embed a web page..."));
+    assert!(click_by_aria(&root, "Insert"));
+    assert!(click_by_reach(&root, EMBED_WEB));
     assert_eq!(fired.get_untracked(), Some(EMBED_WEB));
     assert!(
         matches!(active.get_untracked(), Tool::Pen),
         "an embed arms no tool"
     );
+    root.remove();
+}
+
+/// Click the element that names `id` in its `data-reach` mark.
+fn click_by_reach(root: &web_sys::Element, id: StaticKey<Commands>) -> bool {
+    let marker = ambre_commands::Reach::Command(id).marker();
+    match root
+        .query_selector(&format!("[data-reach=\"{marker}\"]"))
+        .unwrap()
+    {
+        Some(el) => {
+            el.dyn_into::<web_sys::HtmlElement>().unwrap().click();
+            true
+        }
+        None => false,
+    }
+}
+
+/// The list of the creation menu whose button reads `label`.
+fn creation_menu_list(root: &web_sys::Element, label: &str) -> web_sys::Element {
+    root.query_selector(&format!(
+        ".ambre-creation-menu-list[aria-label=\"{label}\"]"
+    ))
+    .unwrap()
+    .expect("the menu list")
+}
+
+/// `CHROME-288`, `CHROME-289`, `CHROME-389`, `CHROME-390`: after the eight
+/// modes the bar draws Insert, then the rule, Draw and Comment. No folded
+/// command has a button of its own. Draw opens a menu of
+/// the pen and the highlighter, each with its chord; a choice arms that tool,
+/// closes the menu and presses Draw. Insert opens a menu of the picture and
+/// the two embeds, and reads no pressed state.
+#[wasm_bindgen_test]
+async fn draw_and_insert_fold_their_members_into_a_menu() {
+    use ambre_toile::ui::menu_bar::{EMBED_DOC, INSERT_PICTURE};
+    use ambre_toile::ui::palette::{TOOL_LASER, TOOL_PEN};
+    let owner = Owner::new();
+    owner.set();
+    let active = RwSignal::new(Tool::Select);
+    let fired = RwSignal::new(None::<StaticKey<Commands>>);
+    let on_command = Callback::new(move |id| fired.set(Some(id)));
+    let root = mount_in_container(move || {
+        view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
+    });
+    // The bar's own buttons: the eight modes, Insert, then Draw and Comment.
+    let bar = root.query_selector(".ambre-creation-bar").unwrap().unwrap();
+    let names: Vec<String> = (0..bar
+        .query_selector_all(".ambre-icon-button")
+        .unwrap()
+        .length())
+        .filter_map(|i| {
+            bar.query_selector_all(".ambre-icon-button")
+                .unwrap()
+                .item(i)
+        })
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .filter_map(|el| el.get_attribute("aria-label"))
+        .collect();
+    assert_eq!(
+        names.get(8..),
+        Some(&["Insert", "Draw", "Comment"].map(String::from)[..]),
+        "{names:?}"
+    );
+    // The one rule of the bar sits between Insert and Draw.
+    let children = bar.children();
+    let kinds: Vec<String> = (0..children.length())
+        .filter_map(|i| children.item(i))
+        .map(|el| {
+            if el.class_list().contains("sep") {
+                "|".to_owned()
+            } else {
+                el.query_selector(".ambre-icon-button")
+                    .ok()
+                    .flatten()
+                    .or_else(|| Some(el.clone()))
+                    .and_then(|b| b.get_attribute("aria-label"))
+                    .unwrap_or_default()
+            }
+        })
+        .filter(|k| !k.is_empty())
+        .collect();
+    assert_eq!(
+        kinds.get(8..),
+        Some(&["Insert", "|", "Draw", "Comment"].map(String::from)[..]),
+        "{kinds:?}"
+    );
+    let insert = root
+        .query_selector("[aria-label=\"Insert\"]")
+        .unwrap()
+        .unwrap();
+    assert!(
+        !insert.has_attribute("aria-pressed"),
+        "Insert opens a menu and is no mode"
+    );
+
+    // Both menus start closed.
+    let draw_list = creation_menu_list(&root, "Draw");
+    let insert_list = creation_menu_list(&root, "Insert");
+    assert!(draw_list.has_attribute("hidden"));
+    assert!(insert_list.has_attribute("hidden"));
+
+    // Draw lists the pen then the highlighter, each with its chord.
+    assert!(click_by_aria(&root, "Draw"));
+    settle().await;
+    assert!(!draw_list.has_attribute("hidden"), "Draw opens its menu");
+    let items = draw_list.query_selector_all("[role=\"menuitem\"]").unwrap();
+    let rows: Vec<(String, Option<String>)> = (0..items.length())
+        .filter_map(|i| items.item(i))
+        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+        .map(|el| {
+            (
+                el.text_content().unwrap_or_default().trim().to_owned(),
+                el.get_attribute("aria-keyshortcuts"),
+            )
+        })
+        .collect();
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    let shown: Vec<(bool, Option<&str>)> = rows
+        .iter()
+        .zip(["Pen", "Highlighter"])
+        .map(|((text, key), name)| (text.starts_with(name), key.as_deref()))
+        .collect();
+    assert_eq!(shown, [(true, Some("B")), (true, Some("L"))], "{rows:?}");
+
+    // A choice arms the tool, closes the menu, and presses Draw.
+    assert!(click_by_reach(&root, TOOL_LASER));
+    settle().await;
+    assert!(matches!(active.get_untracked(), Tool::Laser));
+    assert!(
+        draw_list.has_attribute("hidden"),
+        "a choice closes the menu"
+    );
+    let draw = root
+        .query_selector("[aria-label=\"Draw\"]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(draw.get_attribute("aria-pressed").as_deref(), Some("true"));
+    active.set(Tool::Pen);
+    settle().await;
+    assert_eq!(draw.get_attribute("aria-pressed").as_deref(), Some("true"));
+    active.set(Tool::Select);
+    settle().await;
+    assert_eq!(draw.get_attribute("aria-pressed").as_deref(), Some("false"));
+    assert!(
+        root.query_selector(&format!(
+            "[aria-label=\"Pen\"].ambre-icon-button, [data-reach=\"{}\"].ambre-icon-button",
+            ambre_commands::Reach::Command(TOOL_PEN).marker()
+        ))
+        .unwrap()
+        .is_none(),
+        "the pen has no button of its own"
+    );
+
+    // Insert lists the picture and the two embeds, and runs the one chosen.
+    assert!(click_by_aria(&root, "Insert"));
+    settle().await;
+    assert!(!insert_list.has_attribute("hidden"));
+    let inserts = insert_list
+        .query_selector_all("[role=\"menuitem\"]")
+        .unwrap();
+    let names: Vec<String> = (0..inserts.length())
+        .filter_map(|i| inserts.item(i))
+        .filter_map(|n| n.text_content())
+        .map(|t| t.trim().to_owned())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Insert a picture",
+            "Embed a web page...",
+            "Embed a document..."
+        ]
+        .map(String::from),
+    );
+    assert!(
+        root.query_selector(&format!(
+            "[data-reach=\"{}\"].ambre-icon-button",
+            ambre_commands::Reach::Command(INSERT_PICTURE).marker()
+        ))
+        .unwrap()
+        .is_none(),
+        "the picture has no button of its own"
+    );
+    assert!(click_by_reach(&root, EMBED_DOC));
+    assert_eq!(fired.get_untracked(), Some(EMBED_DOC));
+    assert!(
+        matches!(active.get_untracked(), Tool::Select),
+        "an embed arms no tool"
+    );
+    root.remove();
+}
+
+/// `CHROME-290`, `CHROME-291`: a press on the picture runs its command and
+/// arms no tool. The handler opens a picker of the pictures Prose offers, each
+/// one a type the board reads. A
+/// press on the ellipse arms the shape tool on an ellipse, and presses the
+/// ellipse alone.
+#[wasm_bindgen_test]
+async fn the_board_bar_inserts_a_picture_and_arms_an_ellipse() {
+    use ambre_chrome::CommandHandler;
+    use ambre_toile::chrome::{INSERT_PICTURE, ToileDialogs, ToileHandler};
+    use ambre_toile::message::ShapeKind;
+    let owner = Owner::new();
+    owner.set();
+    let active = RwSignal::new(Tool::Select);
+    let fired = RwSignal::new(None::<StaticKey<Commands>>);
+    let on_command = Callback::new(move |id| fired.set(Some(id)));
+    let root = mount_in_container(move || {
+        view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) on_command=on_command /> }
+    });
+    // The picture sits in the Insert menu (`CHROME-390`).
+    assert!(click_by_aria(&root, "Insert"));
+    assert!(click_by_reach(&root, INSERT_PICTURE));
+    assert_eq!(fired.get_untracked(), Some(INSERT_PICTURE));
+    assert_eq!(
+        active.get_untracked(),
+        Tool::Select,
+        "a picture arms no tool"
+    );
+
+    assert!(click_by_aria(&root, "Ellipse"));
+    assert_eq!(active.get_untracked(), Tool::Shape(ShapeKind::Ellipse));
+    leptos::task::tick().await;
+    let pressed = |label: &str| {
+        root.query_selector(&format!("[aria-label=\"{label}\"]"))
+            .unwrap()
+            .and_then(|el| el.get_attribute("aria-pressed"))
+    };
+    assert_eq!(pressed("Ellipse").as_deref(), Some("true"));
+    assert_eq!(pressed("Rectangle").as_deref(), Some("false"));
+    root.remove();
+
+    // The picker never reaches the page: a stand-in for its `click` records
+    // what it offers.
+    js_sys::Function::new_no_args(
+        "window.__ambrePicked = null; \
+         HTMLInputElement.prototype.click = function () { window.__ambrePicked = this.accept; };",
+    )
+    .call0(&wasm_bindgen::JsValue::NULL)
+    .unwrap();
+    let menu_cmd = RwSignal::new(None);
+    let handler = ToileHandler {
+        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        tool: RwSignal::new(Tool::Select),
+        menu_cmd,
+        dropped: RwSignal::new(None),
+        toasts: Toasts::new(),
+        dialogs: ToileDialogs::new(),
+        scope: RwSignal::new(Default::default()),
+    };
+    assert!(handler.on_command(INSERT_PICTURE).is_empty());
+    assert_eq!(menu_cmd.get_untracked(), None, "the view runs nothing");
+    let picked = js_sys::Reflect::get(&web_sys::window().unwrap(), &"__ambrePicked".into())
+        .unwrap()
+        .as_string();
+    let filter = ambre_chrome::FileAccept::Picture.as_attr();
+    assert_eq!(picked.as_deref(), Some(filter));
+    // Each type the filter names is one the drop gate reads.
+    for entry in filter.split(',').filter(|e| !e.starts_with('.')) {
+        assert!(ambre_toile::chrome::accepts_file(&entry.into()), "{entry}");
+    }
+}
+
+/// `CHROME-294`: the note of the board bar opens the note swatches. A pick
+/// arms the note in that colour and presses the note, whose button keeps the
+/// glyph of the mockup and no strip.
+#[wasm_bindgen_test]
+async fn the_note_of_the_board_bar_opens_its_swatches() {
+    use ambre_toile::ui::palette::STICKY_SWATCHES;
+    let owner = Owner::new();
+    owner.set();
+    let active = RwSignal::new(Tool::Select);
+    let root = mount_in_container(move || {
+        view! { <ToolPalette active=active cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    assert!(click_by_aria(&root, "Note"));
+    leptos::task::tick().await;
+    let swatches = root
+        .query_selector_all(".ambre-color-popover button")
+        .unwrap();
+    assert_eq!(swatches.length() as usize, STICKY_SWATCHES.len());
+    let pick = *STICKY_SWATCHES.get(1).expect("a second swatch");
+    swatches
+        .item(1)
+        .unwrap()
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    leptos::task::tick().await;
+    assert_eq!(active.get_untracked(), Tool::Sticky(pick));
+    let note = root
+        .query_selector("[aria-label=\"Note\"]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(note.get_attribute("aria-pressed").as_deref(), Some("true"));
+    // The button draws the glyph of the mockup, a card with a folded corner,
+    // and no colour strip under it.
+    assert!(note.query_selector(".swatch-strip").unwrap().is_none());
+    let glyph = note
+        .query_selector("svg")
+        .unwrap()
+        .expect("the glyph")
+        .inner_html();
+    assert!(glyph.contains("h9l7-7"), "the folded corner: {glyph}");
     root.remove();
 }
 
@@ -676,6 +1543,7 @@ fn assert_registry_labels(root: &web_sys::Element, ids: &[StaticKey<Commands>]) 
 /// command's description carries (`UI-THREAD-036`).
 #[wasm_bindgen_test]
 fn the_button_bars_announce_the_registry_labels() {
+    use ambre_toile::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE};
     use ambre_toile::ui::palette::{
         TOOL_COMMENT, TOOL_CONNECTOR, TOOL_DRAW, TOOL_HAND, TOOL_LASER, TOOL_PEN, TOOL_SELECT,
         TOOL_SHAPE, TOOL_STICKY, TOOL_TEXT,
@@ -691,17 +1559,34 @@ fn the_button_bars_announce_the_registry_labels() {
         &palette,
         &[
             TOOL_SELECT,
-            TOOL_PEN,
             TOOL_STICKY,
             TOOL_SHAPE,
             TOOL_CONNECTOR,
             TOOL_DRAW,
             TOOL_TEXT,
             TOOL_COMMENT,
-            TOOL_LASER,
             TOOL_HAND,
         ],
     );
+    // The members of the Draw and Insert menus (`CHROME-389`, `CHROME-390`)
+    // are rows that show the registry title as their text.
+    for id in [TOOL_PEN, TOOL_LASER, INSERT_PICTURE, EMBED_WEB, EMBED_DOC] {
+        let expected = ambre_toile::ui::commands::title(id, &ambre_commands::Locale::En)
+            .expect("the command is described")
+            .to_string();
+        let row = palette
+            .query_selector(&format!(
+                "[role=\"menuitem\"][data-reach=\"{}\"]",
+                ambre_commands::Reach::Command(id).marker()
+            ))
+            .unwrap();
+        let text = row.and_then(|row| row.text_content()).unwrap_or_default();
+        let text = text.trim();
+        assert!(
+            text.starts_with(&expected),
+            "{id:?}: the row reads {text:?}, not {expected:?}"
+        );
+    }
     palette.remove();
 
     let on_command = Callback::new(|_: StaticKey<Commands>| {});
@@ -751,8 +1636,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[role=\"tooltip\"]")
             .unwrap()
             .length(),
-        12,
-        "one tooltip for each tool and each embed"
+        11,
+        "one tooltip for each button of the bar: eight modes, Insert, Draw and Comment"
     );
     let hand: web_sys::HtmlElement = palette
         .query_selector("[aria-label=\"Hand\"]")
@@ -800,8 +1685,8 @@ async fn each_icon_of_the_button_bars_names_itself_and_its_chord_in_a_tooltip() 
             .query_selector_all("[data-reach^=\"command:\"] > [role=\"tooltip\"]")
             .unwrap()
             .length(),
-        4,
-        "duplicate, delete, lock and unlock each name themselves"
+        5,
+        "duplicate, bring to front, lock, unlock and delete each name themselves: a bar of two elements shows no text entry (CHROME-451)"
     );
     toolbar.remove();
 }
@@ -1725,7 +2610,22 @@ fn styled(kind: ambre_toile::ui::style::Styled) -> StyleModel {
         mixed: Default::default(),
         kind,
         placement: None,
+        lone: None,
+        kinds: Vec::new(),
     }
+}
+
+/// A style model of one element the user cannot move, such as a locked
+/// shape: the panel shows a shape's sections and no position.
+fn styled_lone() -> StyleModel {
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
+    model.lone = Some(ambre_toile::ui::panel::Lone {
+        kind: rect,
+        text: String::new(),
+    });
+    model.kinds = vec![rect];
+    model
 }
 
 /// Mount the board's context panel on `model`. The scope holds a locked and
@@ -1772,6 +2672,7 @@ fn mount_toile_panel_with(
         deck,
         place,
         RwSignal::new(ambre_toile::ui::grid::BoardLook::default()),
+        Callback::new(|_| {}),
     )
 }
 
@@ -1782,25 +2683,28 @@ fn mount_toile_panel_full(
     deck: ambre_toile::chrome::DeckSignals,
     place: RwSignal<Option<ambre_toile::ui::panel::PlaceEdit>>,
     board: RwSignal<ambre_toile::ui::grid::BoardLook>,
+    on_command: Callback<StaticKey<Commands>>,
 ) -> web_sys::Element {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     let model = RwSignal::new(model);
     let scope = RwSignal::new(scope);
-    let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
-        model,
-        scope,
-        on_command: Callback::new(|_| {}),
-        restyle: RwSignal::new(None),
-        place,
-        board,
-        deck,
-        stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
-            ambre_core::Count::new(3),
-            None,
-        ))),
-    });
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    // The panel is built inside the mount, where leptos has started the
+    // executor its effects spawn on, so the test runs alone as well.
     mount_in_container(move || {
+        let content = ambre_toile::chrome::toile_panel(ambre_toile::chrome::ToilePanelSignals {
+            model,
+            scope,
+            on_command,
+            restyle: RwSignal::new(None),
+            place,
+            board,
+            deck,
+            stats: RwSignal::new(Some(ambre_toile::ui::status::SelStats::from_reply(
+                ambre_core::Count::new(3),
+                None,
+            ))),
+        });
         view! {
             <ContextPanel
                 prefs=prefs
@@ -1900,43 +2804,680 @@ async fn the_position_section_shows_a_lone_shape_and_writes_one_field() {
         PlaceField::Width(ambre_core::Px::<ambre_core::Board>::new(40.0))
     );
 
-    // `CHROME-252`: the fill and the stroke lay out inline swatches, then the
-    // custom-colour button.
-    for id in [panel::FILL, panel::STROKE] {
-        let marker = ambre_chrome::commands::Reach::Property(id).marker();
-        let field = root
-            .query_selector(&format!(".ambre-kit-colour[data-reach=\"{marker}\"]"))
+    root.remove();
+}
+
+/// `CHROME-336`: under the shell stylesheet, the place and the size take
+/// four columns on one line. Each is a label over a field with no step.
+#[wasm_bindgen_test]
+async fn the_position_section_lays_out_four_columns() {
+    use ambre_toile::ui::panel::Placement;
+    let sheet = with_shell_stylesheet();
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.placement = Some(Placement {
+        id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
+        frame: kurbo::Rect::new(240.0, 120.0, 460.0, 240.0),
+        rotation: ambre_core::Radians::ZERO,
+    });
+    let root = mount_toile_panel_with(
+        Some(model),
+        CtxScope::default(),
+        panel_deck(),
+        RwSignal::new(None),
+    );
+    leptos::task::tick().await;
+    // The section starts folded (`CHROME-429`): a press on its head opens it.
+    root.query_selector(&format!(
+        "{} .ambre-ctx-section-head",
+        section(ambre_toile::ui::panel::POSITION)
+    ))
+    .unwrap()
+    .expect("the head of the position section")
+    .dyn_into::<web_sys::HtmlElement>()
+    .unwrap()
+    .click();
+    settle().await;
+    let columns = root
+        .query_selector_all(".toile-place > .toile-mini")
+        .unwrap();
+    assert_eq!(columns.length(), 4);
+    let el = |i| {
+        columns
+            .item(i)
             .unwrap()
-            .expect("the colour field");
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+    };
+    let top = el(0).get_bounding_client_rect().top();
+    let mut left = f64::MIN;
+    for i in 0..4 {
+        let rect = el(i).get_bounding_client_rect();
+        assert!((rect.top() - top).abs() < 0.5, "column {i} on the line");
+        assert!(rect.left() > left, "column {i} after the last");
+        left = rect.left();
+        let label = el(i)
+            .query_selector("span")
+            .unwrap()
+            .unwrap()
+            .get_bounding_client_rect();
+        let field = el(i)
+            .query_selector(".ambre-stepper")
+            .unwrap()
+            .unwrap()
+            .get_bounding_client_rect();
         assert!(
-            field.query_selector_all(".ambre-swatch").unwrap().length() >= 2,
-            "{id:?}"
-        );
-        assert!(
-            field
-                .query_selector("button[aria-haspopup], .ambre-icon-button, button")
-                .unwrap()
-                .is_some()
+            label.bottom() <= field.top() + 0.5,
+            "the label over the field"
         );
     }
-    // `CHROME-250`: an arrange row names its command and its chord, and the
-    // link is one compact row of icon buttons.
-    let duplicate = ambre_chrome::commands::Reach::Command(menu::DUPLICATE).marker();
+    assert_eq!(
+        columns
+            .item(0)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+            .query_selector("input")
+            .unwrap()
+            .unwrap()
+            .dyn_into::<web_sys::HtmlInputElement>()
+            .unwrap()
+            .value(),
+        "240"
+    );
+    let steps = root
+        .query_selector_all(".toile-place .ambre-stepper-step, .toile-place .ambre-stepper-unit")
+        .unwrap();
+    for i in 0..steps.length() {
+        let step = steps
+            .item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap();
+        assert_eq!(
+            step.get_bounding_client_rect().width(),
+            0.0,
+            "no step and no unit"
+        );
+    }
+    root.remove();
+    sheet.remove();
+}
+
+/// The markers of the controls under `selector`, in document order.
+fn markers_in(root: &web_sys::Element, selector: &str) -> Vec<String> {
+    root.query_selector(selector)
+        .unwrap()
+        .map(|el| ambre_chrome::reach_markers(&el))
+        .unwrap_or_default()
+}
+
+/// The index of the first marker that names `reach`, if any.
+fn place_of(markers: &[String], reach: ambre_chrome::commands::Reach) -> Option<usize> {
+    markers.iter().position(|m| reach.matches_marker(m))
+}
+
+/// The panel of a lone rectangle, or of `count` rectangles.
+fn mount_rectangle(count: u32) -> web_sys::Element {
+    use ambre_toile::ui::panel::{Lone, Placement};
+    let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.kinds = (0..count).map(|_| rect).collect();
+    if count == 1 {
+        model.placement = Some(Placement {
+            id: Id::<ambre_core::id::Element>::from_text("e".to_owned()),
+            frame: kurbo::Rect::new(240.0, 120.0, 460.0, 240.0),
+            rotation: ambre_core::Radians::ZERO,
+        });
+        model.lone = Some(Lone {
+            kind: ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect),
+            text: String::new(),
+        });
+    }
+    mount_toile_panel_on(
+        Some(model),
+        CtxScope {
+            site: ClickSite::Selection,
+            count: Count::<Elements>::new(count),
+            locks: LockMix::Unlocked,
+            ..Default::default()
+        },
+    )
+}
+
+/// The selector of the section of `key`.
+fn section(key: StaticKey<ambre_core::PanelSections>) -> String {
+    format!(".ambre-ctx-section[data-section=\"{}\"]", key.as_str())
+}
+
+/// The keys of the sections the panel shows, in order.
+fn section_keys(root: &web_sys::Element) -> Vec<String> {
+    let list = root.query_selector_all(".ambre-ctx-section").unwrap();
+    (0..list.length())
+        .filter_map(|i| list.item(i)?.dyn_into::<web_sys::Element>().ok())
+        .map(|e| e.get_attribute("data-section").unwrap_or_default())
+        .collect()
+}
+
+/// The labels of the heads of the sections the panel shows, in order.
+fn section_heads(root: &web_sys::Element) -> Vec<String> {
+    let list = root.query_selector_all(".ambre-ctx-section-head").unwrap();
+    (0..list.length())
+        .map(|i| {
+            list.item(i)
+                .unwrap()
+                .text_content()
+                .unwrap_or_default()
+                .trim()
+                .to_owned()
+        })
+        .collect()
+}
+
+/// Whether the section of `key` shows folded.
+fn is_folded(root: &web_sys::Element, key: StaticKey<ambre_core::PanelSections>) -> bool {
+    root.query_selector(&section(key))
+        .unwrap()
+        .and_then(|e| e.get_attribute("data-folded"))
+        .is_some_and(|f| f == "true")
+}
+
+/// Whether the control that reaches `id` in `root` is an icon button that
+/// shows no label on its face.
+fn is_icon(root: &web_sys::Element, id: StaticKey<Commands>) -> bool {
+    let marker = ambre_chrome::commands::Reach::Command(id).marker();
+    root.query_selector(&format!(".ambre-icon-button[data-reach=\"{marker}\"]"))
+        .unwrap()
+        .is_some_and(|b| b.query_selector(".ambre-action-label").unwrap().is_none())
+}
+
+/// The label a person reads on the face of the text action that reaches `id`
+/// in `root`, empty for an icon alone.
+fn face_of(root: &web_sys::Element, id: StaticKey<Commands>) -> String {
+    let marker = ambre_chrome::commands::Reach::Command(id).marker();
+    root.query_selector(&format!(
+        ".ambre-action-text[data-reach=\"{marker}\"] .ambre-action-label"
+    ))
+    .unwrap()
+    .and_then(|e| e.text_content())
+    .unwrap_or_default()
+}
+
+/// `CHROME-428`, `CHROME-250`, `CHROME-429`: a lone shape reads
+/// Appearance, Text, Arrange and Position, the last two folded on their
+/// first showing. `CHROME-438`, `CHROME-426`, `CHROME-427`: the arrange
+/// section opens on the four stacking icons, then the lock and delete as
+/// icons, then Duplicate as a text action.
+#[wasm_bindgen_test]
+async fn a_lone_shape_reads_the_four_sections_and_folds_the_last_two() {
+    use ambre_chrome::commands::Reach;
+    use ambre_toile::ui::panel;
+    let root = mount_rectangle(1);
+    leptos::task::tick().await;
+    let keys: Vec<&str> = [panel::SHAPE, panel::TEXT, panel::ARRANGE, panel::POSITION]
+        .iter()
+        .map(|k| k.as_str())
+        .collect();
+    assert_eq!(section_keys(&root), keys);
+    assert_eq!(
+        section_heads(&root),
+        ["Appearance", "Text", "Arrange", "Position"]
+    );
+    assert!(!is_folded(&root, panel::SHAPE) && !is_folded(&root, panel::TEXT));
+    assert!(is_folded(&root, panel::ARRANGE), "CHROME-250");
+    assert!(is_folded(&root, panel::POSITION), "CHROME-429");
+
+    let arrange = markers_in(&root, &section(panel::ARRANGE));
+    let at = |id| place_of(&arrange, Reach::Command(id));
+    let order: Vec<Option<usize>> = panel::ORDER.into_iter().map(at).collect();
+    assert_eq!(order, [Some(0), Some(1), Some(2), Some(3)], "{arrange:?}");
+    let host = root
+        .query_selector(&section(panel::ARRANGE))
+        .unwrap()
+        .unwrap();
+    for id in panel::ORDER {
+        assert!(is_icon(&host, id), "{id:?} is an icon");
+    }
+    let bar = host
+        .query_selector("[role=\"group\"]")
+        .unwrap()
+        .expect("one bar");
+    assert_eq!(
+        ambre_chrome::reach_markers(&bar).len(),
+        4,
+        "the bar holds the four"
+    );
     assert!(
+        bar.class_list()
+            .contains(ambre_chrome::JOINED_CLASS.as_str()),
+        "CHROME-462: the four orders are one joined group"
+    );
+    assert_eq!(at(menu::LOCK), Some(4));
+    assert_eq!(at(menu::DELETE), Some(5));
+    assert!(
+        is_icon(&host, menu::LOCK) && is_icon(&host, menu::DELETE),
+        "CHROME-426"
+    );
+    assert_eq!(at(menu::UNLOCK), None, "an unlocked shape locks");
+    assert_eq!(at(menu::DUPLICATE), Some(6));
+    assert_eq!(face_of(&host, menu::DUPLICATE), "Duplicate", "CHROME-427");
+    assert_eq!(at(menu::GROUP), None, "one shape forms no group");
+    root.remove();
+}
+
+/// `CHROME-430` to `CHROME-433`, `CHROME-435`: two shapes read the count
+/// over their kinds. They add the Align section after Text, and drop the
+/// position and the row that opens the text. Arrange ends on Duplicate,
+/// then Group.
+#[wasm_bindgen_test]
+async fn two_shapes_align_and_drop_the_position_and_the_text_row() {
+    use ambre_chrome::commands::Reach;
+    use ambre_toile::ui::panel;
+    let root = mount_rectangle(2);
+    leptos::task::tick().await;
+    let text = |sel: &str| {
+        root.query_selector(sel)
+            .unwrap()
+            .and_then(|e| e.text_content())
+            .unwrap_or_default()
+    };
+    assert_eq!(text(".ambre-ctx-title"), "2 elements");
+    assert_eq!(text(".ambre-ctx-subtitle"), "Rectangle, Rectangle");
+    let keys: Vec<&str> = [panel::SHAPE, panel::TEXT, panel::ALIGN, panel::ARRANGE]
+        .iter()
+        .map(|k| k.as_str())
+        .collect();
+    assert_eq!(section_keys(&root), keys, "no position");
+    assert!(!is_folded(&root, panel::ALIGN));
+
+    let txt = markers_in(&root, &section(panel::TEXT));
+    assert_eq!(
+        place_of(&txt, Reach::Command(menu::EDIT_TEXT)),
+        None,
+        "CHROME-433"
+    );
+
+    let host = root
+        .query_selector(&section(panel::ALIGN))
+        .unwrap()
+        .unwrap();
+    let labels = host.query_selector_all(".ambre-kit-label").unwrap();
+    let labels: Vec<String> = (0..labels.length())
+        .map(|i| labels.item(i).unwrap().text_content().unwrap_or_default())
+        .collect();
+    assert_eq!(labels, ["Horizontal", "Vertical", "Distribute"]);
+    let bars = host.query_selector_all("[role=\"group\"]").unwrap();
+    assert_eq!(bars.length(), 3, "three bars");
+    for (i, ids) in panel::ALIGNED.iter().enumerate() {
+        let bar = bars
+            .item(u32::try_from(i).unwrap())
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap();
+        let shown = ambre_chrome::reach_markers(&bar);
+        assert_eq!(shown.len(), ids.len(), "{shown:?}");
+        assert!(
+            bar.class_list()
+                .contains(ambre_chrome::JOINED_CLASS.as_str()),
+            "CHROME-462: each bar of the alignments is one joined group"
+        );
+        for (marker, id) in shown.iter().zip(ids.iter()) {
+            assert!(
+                Reach::Command(*id).matches_marker(marker),
+                "{marker} is {id:?}"
+            );
+            assert!(is_icon(&bar, *id), "{id:?} is an icon");
+        }
+    }
+
+    let arrange = markers_in(&root, &section(panel::ARRANGE));
+    let dup = place_of(&arrange, Reach::Command(menu::DUPLICATE)).expect("duplicate");
+    let group = place_of(&arrange, Reach::Command(menu::GROUP)).expect("group");
+    assert_eq!(group, dup + 1, "{arrange:?}");
+    let host = root
+        .query_selector(&section(panel::ARRANGE))
+        .unwrap()
+        .unwrap();
+    assert_eq!(face_of(&host, menu::GROUP), "Group", "CHROME-427");
+    root.remove();
+}
+
+/// Whether the list that reaches `marker` in `root` names its choices in
+/// text. Its button and its rows draw no preview, beside the arrow.
+fn is_text_list(root: &web_sys::Element, marker: &str) -> bool {
+    let Some(host) = root
+        .query_selector(&format!("[data-reach=\"{marker}\"]"))
+        .unwrap()
+    else {
+        return false;
+    };
+    let list = if host.class_list().contains("ambre-select") {
+        host
+    } else {
+        host.query_selector(".ambre-select")
+            .unwrap()
+            .expect("a list")
+    };
+    let glyphs = list
+        .query_selector_all(".ambre-select-trigger svg")
+        .unwrap()
+        .length();
+    let rows = list
+        .query_selector_all(".ambre-select-option svg")
+        .unwrap()
+        .length();
+    let face = list
+        .query_selector(".ambre-select-value")
+        .unwrap()
+        .and_then(|v| v.text_content())
+        .unwrap_or_default();
+    glyphs == 1 && rows == 0 && !face.trim().is_empty()
+}
+
+/// `CHROME-444`: the snap of the board and the font of a shape name
+/// concepts with no established icon. Each is a list in text.
+#[wasm_bindgen_test]
+async fn the_named_choices_of_the_board_are_lists_in_text() {
+    use ambre_chrome::commands::Reach;
+    use ambre_toile::ui::panel;
+    let board = mount_toile_panel_on(None, CtxScope::default());
+    leptos::task::tick().await;
+    assert!(is_text_list(&board, &Reach::Property(panel::SNAP).marker()));
+    board.remove();
+    let shape = mount_rectangle(1);
+    leptos::task::tick().await;
+    assert!(is_text_list(&shape, &Reach::Property(panel::FONT).marker()));
+    shape.remove();
+}
+
+/// `CHROME-446`: the frame rows the context menu adds differ by a direction
+/// alone, so each shows as a text action that leads with its icon.
+#[wasm_bindgen_test]
+async fn the_frame_rows_show_as_text_actions_that_lead_with_their_icon() {
+    let rect = ambre_toile::message::ElementKind::Shape(ambre_toile::message::ShapeKind::Rect);
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.kinds = vec![rect, rect];
+    let root = mount_toile_panel_on(
+        Some(model),
+        CtxScope {
+            site: ClickSite::Selection,
+            count: Count::<Elements>::new(2),
+            locks: LockMix::Unlocked,
+            framed: ambre_toile::ui::menu::FrameHeld::Framed,
+            containing_frame: Some(Id::<ambre_core::id::Element>::from_text("f1".to_owned())),
+            ..Default::default()
+        },
+    );
+    leptos::task::tick().await;
+    for id in [menu::ADD_TO_FRAME, menu::REMOVE_FROM_FRAME] {
+        let marker = ambre_chrome::commands::Reach::Command(id).marker();
+        let button = root
+            .query_selector(&format!(".ambre-action-text[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .expect("a frame row is a text action");
+        let first = button.first_element_child().expect("a face");
+        assert_eq!(
+            first.tag_name().to_lowercase(),
+            "svg",
+            "{id:?} leads with its icon"
+        );
+        assert!(!face_of(&root, id).is_empty(), "{id:?} names itself");
+    }
+    root.remove();
+}
+
+/// `CHROME-450`: each command the panel shares with the context bar and the
+/// context menu draws one glyph in the three.
+#[wasm_bindgen_test]
+async fn a_board_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
+    use ambre_toile::chrome::context_entries_for;
+    let scope = CtxScope {
+        site: ClickSite::Selection,
+        count: Count::<Elements>::new(1),
+        locks: LockMix::Unlocked,
+        ..Default::default()
+    };
+    let root = mount_rectangle(1);
+    let bar = RwSignal::new(Some(FloatBar {
+        at: css_point(40.0, 20.0),
+        count: Count::<Elements>::new(1),
+        groups: GroupHeld::Group,
+        locks: LockMix::Unlocked,
+        fill: None,
+        mixed: Default::default(),
+    }));
+    let model = RwSignal::new(Some(styled_lone()));
+    let toolbar = mount_in_container(move || {
+        view! {
+            <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) on_style=Callback::new(|_| {}) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+        }
+    });
+    leptos::task::tick().await;
+    let glyph = |host: &web_sys::Element, marker: &str| {
+        host.query_selector(&format!("[data-reach=\"{marker}\"] svg"))
+            .unwrap()
+            .map(|svg| svg.inner_html())
+    };
+    let mut shared = 0;
+    for entry in context_entries_for(&scope) {
+        let ambre_chrome::MenuEntry::Item(item) = entry else {
+            continue;
+        };
+        let marker = ambre_chrome::commands::Reach::Command(item.command()).marker();
+        let Some(in_panel) = glyph(&root, &marker) else {
+            continue;
+        };
+        let menu = item
+            .icon()
+            .expect("a menu row the panel shares draws an icon");
+        // The panel draws the glyph inside its own groups, so the paths of
+        // the glyph are compared, not the markup around them.
+        let paths = |svg: &str| -> Vec<String> {
+            svg.split("d=\"")
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+                .map(str::to_owned)
+                .collect()
+        };
+        assert_eq!(
+            paths(&in_panel),
+            paths(menu.data),
+            "{:?}: the panel and the menu",
+            item.command()
+        );
+        if let Some(in_bar) = glyph(&toolbar, &marker) {
+            assert_eq!(
+                paths(&in_bar),
+                paths(menu.data),
+                "{:?}: the bar and the menu",
+                item.command()
+            );
+        }
+        shared += 1;
+    }
+    assert!(
+        shared >= 5,
+        "duplicate, delete, the orders and the lock: {shared}"
+    );
+    root.remove();
+    toolbar.remove();
+}
+
+/// `CHROME-335`, `CHROME-337`, `CHROME-339`, `CHROME-340`, `CHROME-342` to
+/// `CHROME-344`: the sections of a rectangle follow the mockup, and keep the
+/// differences their rows name.
+#[wasm_bindgen_test]
+async fn the_shape_sections_follow_the_mockup() {
+    use ambre_chrome::commands::Reach;
+    use ambre_toile::ui::panel;
+    let root = mount_rectangle(1);
+    leptos::task::tick().await;
+    assert_eq!(
+        root.query_selector(".ambre-ctx-title")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap(),
+        "Rectangle"
+    );
+    let labels = |key| {
+        let host = root
+            .query_selector(&section(key))
+            .unwrap()
+            .expect("the section");
+        let list = host.query_selector_all(".ambre-kit-label").unwrap();
+        (0..list.length())
+            .map(|i| list.item(i).unwrap().text_content().unwrap_or_default())
+            .collect::<Vec<_>>()
+    };
+    // The appearance: four swatches of the fill and no picker, then the
+    // width and the colour of the stroke, then the corners.
+    assert_eq!(
+        labels(panel::SHAPE),
+        ["Fill", "Stroke", "Corners", "Opacity"]
+    );
+    let fill = Reach::Property(panel::FILL).marker();
+    let fill = root
+        .query_selector(&format!("[data-reach=\"{fill}\"]"))
+        .unwrap()
+        .expect("the fill");
+    assert_eq!(
+        fill.query_selector_all(".ambre-swatch").unwrap().length(),
+        4
+    );
+    assert_eq!(
+        fill.query_selector_all("button").unwrap().length(),
+        4,
+        "no picker"
+    );
+    let shape = markers_in(&root, &section(panel::SHAPE));
+    let width = place_of(&shape, Reach::Property(panel::STROKE_WIDTH)).expect("the width");
+    let stroke = place_of(&shape, Reach::Property(panel::STROKE)).expect("the stroke colour");
+    let corners = place_of(&shape, Reach::Property(panel::CORNERS)).expect("the corners");
+    assert!(width < stroke && stroke < corners, "{shape:?}");
+    assert!(place_of(&shape, Reach::Property(panel::OPACITY)).is_some());
+    // The text: the family and the size, the colour, the style, then the
+    // row that opens the text. No control aligns.
+    let text = markers_in(&root, &section(panel::TEXT));
+    for id in [
+        panel::FONT,
+        panel::SIZE,
+        panel::TEXT_COLOUR,
+        panel::BOLD,
+        panel::ITALIC,
+        panel::UNDERLINE,
+        panel::STRIKETHROUGH,
+    ] {
+        assert!(place_of(&text, Reach::Property(id)).is_some(), "{id:?}");
+    }
+    assert!(
+        text.last()
+            .is_some_and(|m| Reach::Command(menu::EDIT_TEXT).matches_marker(m)),
+        "{text:?}"
+    );
+    assert_eq!(labels(panel::TEXT), ["Font", "Colour", "Style"]);
+    // `CHROME-499`: the row that opens the text reads `Edit the text`.
+    let edit = Reach::Command(menu::EDIT_TEXT).marker();
+    assert_eq!(
         root.query_selector(&format!(
-            ".ambre-kit-command[data-reach=\"{duplicate}\"] .ambre-kbd"
+            "{} [data-reach=\"{edit}\"] .ambre-action-label",
+            section(panel::TEXT)
         ))
         .unwrap()
-        .is_some(),
-        "duplicate names its chord"
+        .expect("the row that opens the text")
+        .text_content()
+        .unwrap_or_default()
+        .trim(),
+        "Edit the text"
     );
-    let link = ambre_chrome::commands::Reach::Command(ambre_toile::ui::menu_bar::LINK_SET).marker();
+    // `CHROME-500`: the opacity is a number field in percent.
+    let opacity = Reach::Property(panel::OPACITY).marker();
+    let opacity = root
+        .query_selector(&format!("[data-reach=\"{opacity}\"]"))
+        .unwrap()
+        .expect("the opacity");
     assert!(
-        root.query_selector(&format!(".ambre-kit-command[data-reach=\"{link}\"]"))
+        opacity
+            .query_selector("input[type=\"text\"]")
             .unwrap()
-            .is_none(),
-        "the link is no full-width row"
+            .is_some()
     );
+    assert_eq!(
+        opacity
+            .query_selector(".ambre-stepper-unit")
+            .unwrap()
+            .and_then(|u| u.text_content())
+            .as_deref(),
+        Some("%")
+    );
+    // `CHROME-337`: the arrangement reaches Duplicate, Delete, Bring to
+    // front, Send to back and Lock. A lone shape shows no Group.
+    let arrange = markers_in(&root, &section(panel::ARRANGE));
+    for id in [
+        menu::DUPLICATE,
+        menu::DELETE,
+        menu::BRING_FRONT,
+        menu::SEND_BACK,
+        menu::LOCK,
+    ] {
+        assert!(place_of(&arrange, Reach::Command(id)).is_some(), "{id:?}");
+    }
+    assert_eq!(place_of(&arrange, Reach::Command(menu::GROUP)), None);
+    root.remove();
+
+    // `CHROME-344`: two elements or more reach Group.
+    let pair = mount_rectangle(2);
+    leptos::task::tick().await;
+    let arrange = markers_in(&pair, &section(panel::ARRANGE));
+    assert!(
+        place_of(&arrange, Reach::Command(menu::GROUP)).is_some(),
+        "{arrange:?}"
+    );
+    pair.remove();
+}
+
+/// `CHROME-332`: with nothing selected the panel reads the board of the
+/// mockup: its head, the board section of three rows, then the frames.
+#[wasm_bindgen_test]
+async fn the_board_panel_reads_the_board_of_the_mockup() {
+    let root = mount_toile_panel_on(None, CtxScope::default());
+    leptos::task::tick().await;
+    let text = |sel: &str| {
+        root.query_selector(sel)
+            .unwrap()
+            .and_then(|e| e.text_content())
+            .unwrap_or_default()
+    };
+    assert_eq!(text(".ambre-ctx-title"), "Board");
+    assert_eq!(text(".ambre-ctx-subtitle"), "nothing selected");
+    let sections = root.query_selector_all(".ambre-ctx-section").unwrap();
+    let keys: Vec<String> = (0..sections.length())
+        .map(|i| {
+            sections
+                .item(i)
+                .unwrap()
+                .dyn_into::<web_sys::Element>()
+                .unwrap()
+                .get_attribute("data-section")
+                .unwrap_or_default()
+        })
+        .collect();
+    assert_eq!(keys, ["toile.board", "toile.frames"]);
+    // `CHROME-346`: the header repeats the label of the board section.
+    assert_eq!(
+        ambre_chrome::repeated_title(&root).as_deref(),
+        Some("Board")
+    );
+    let labels = root
+        .query_selector(".ambre-ctx-section[data-section=\"toile.board\"]")
+        .unwrap()
+        .unwrap()
+        .query_selector_all(".ambre-kit-label")
+        .unwrap();
+    let labels: Vec<String> = (0..labels.length())
+        .map(|i| labels.item(i).unwrap().text_content().unwrap_or_default())
+        .collect();
+    assert_eq!(labels, ["Background", "Grid", "Snap"]);
+    assert!(text(".ambre-ctx-section[data-section=\"toile.board\"]").contains("Dots \u{b7} 20 px"));
     root.remove();
 }
 
@@ -1955,7 +3496,7 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
             .unwrap()
             .text_content()
             .unwrap(),
-        "Document"
+        "Board"
     );
     // The subtitle reads the view state: nothing selected (`CHROME-241`).
     let subtitle = |root: &web_sys::Element| {
@@ -1965,13 +3506,15 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
             .unwrap_or_default()
     };
     assert_eq!(subtitle(&board), "nothing selected");
-    assert_eq!(ambre_chrome::repeated_title(&board), None);
     assert_eq!(ambre_chrome::native_controls(&board), Vec::<String>::new());
     let markers = ambre_chrome::reach_markers(&board);
     assert!(
-        markers.first().is_some_and(
-            |m| ambre_chrome::commands::Reach::Command(menu::SELECT_ALL).matches_marker(m)
-        ),
+        markers
+            .first()
+            .is_some_and(|m| ambre_chrome::commands::Reach::Property(
+                ambre_toile::ui::panel::BACKGROUND
+            )
+            .matches_marker(m)),
         "{markers:?}"
     );
     // Find has no control in the board section: the palette and its chord
@@ -1983,29 +3526,15 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
     );
     board.remove();
 
-    // The link of an element sits in its shape section, out of the arrangement.
     let shape = mount_toile_panel(Some(styled(Styled::Elements)));
     leptos::task::tick().await;
     assert_eq!(subtitle(&shape), "3 elements");
-    for (id, section) in [
-        (ambre_toile::ui::menu_bar::LINK_SET, panel::SHAPE),
-        (ambre_toile::ui::menu_bar::LINK_CLEAR, panel::SHAPE),
-    ] {
-        let reach = ambre_chrome::commands::Reach::Command(id).marker();
-        let host = shape
-            .query_selector(&format!("[data-reach=\"{reach}\"]"))
-            .unwrap()
-            .expect("the link control")
-            .closest(".ambre-ctx-section")
-            .unwrap()
-            .expect("in a section")
-            .get_attribute("data-section");
-        assert_eq!(host.as_deref(), Some(section.as_str()), "{id:?}");
-    }
+    assert_eq!(ambre_chrome::repeated_title(&shape), None);
     shape.remove();
 
     for (kind, model) in [
-        (PanelKind::Shape, styled(Styled::Elements)),
+        (PanelKind::Shape, styled_lone()),
+        (PanelKind::Several, styled(Styled::Elements)),
         (PanelKind::Connector, styled(Styled::Arrow)),
     ] {
         let root = mount_toile_panel(Some(model));
@@ -2052,17 +3581,28 @@ async fn the_board_panel_shows_the_board_then_what_applies_to_the_selection() {
 async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
     use ambre_toile::ui::panel::PanelKind;
     use ambre_toile::ui::style::Styled;
-    let root = mount_toile_panel(Some(styled(Styled::Elements)));
-    leptos::task::tick().await;
-    let panel = ambre_chrome::reach_markers(&root);
-    for entry in PanelKind::Shape.bar() {
-        assert!(
-            panel.iter().any(|m| entry.matches_marker(m)),
-            "{entry:?} is in the panel: {panel:?}"
-        );
+    for (kind, model) in [
+        (PanelKind::Shape, styled_lone()),
+        (PanelKind::Several, styled(Styled::Elements)),
+    ] {
+        let root = mount_toile_panel(Some(model.clone()));
+        leptos::task::tick().await;
+        let panel = ambre_chrome::reach_markers(&root);
+        for entry in kind.bar() {
+            assert!(
+                panel.iter().any(|m| entry.matches_marker(m)),
+                "{kind:?}: {entry:?} is in the panel: {panel:?}"
+            );
+        }
+        root.remove();
+        each_bar_entry_shows_alone(kind, model);
     }
-    root.remove();
+}
 
+/// The floating bar over `model` shows the entries `kind` declares alone, in
+/// order, and its separator after the entries that style
+/// (`CHROME-338`, `CHROME-451`).
+fn each_bar_entry_shows_alone(kind: ambre_toile::ui::panel::PanelKind, model: StyleModel) {
     let bar = RwSignal::new(Some(FloatBar {
         at: css_point(40.0, 20.0),
         count: Count::<Elements>::new(2),
@@ -2071,25 +3611,43 @@ async fn each_entry_of_the_board_bar_is_a_control_of_the_panel() {
         fill: None,
         mixed: Default::default(),
     }));
-    let model = RwSignal::new(Some(styled(Styled::Elements)));
+    let model = RwSignal::new(Some(model));
     let toolbar = mount_in_container(move || {
         view! {
             <SelectionToolbar bar=bar model=model on_command=Callback::new(|_| {}) on_style=Callback::new(|_| {}) cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
         }
     });
     let shown = ambre_chrome::reach_markers(&toolbar);
-    assert_eq!(shown.len(), PanelKind::Shape.bar().len());
-    for (marker, entry) in shown.iter().zip(PanelKind::Shape.bar()) {
+    assert_eq!(shown.len(), kind.bar().len(), "{kind:?}: {shown:?}");
+    for (marker, entry) in shown.iter().zip(kind.bar()) {
         assert!(entry.matches_marker(marker), "{marker} is {entry:?}");
     }
+    // `CHROME-338`: the separator falls between the text and duplicate.
+    let bar = toolbar
+        .query_selector(".ambre-selbar")
+        .unwrap()
+        .expect("the bar");
+    let children = bar.children();
+    let sep = (0..children.length())
+        .find(|&i| {
+            children
+                .item(i)
+                .is_some_and(|c| c.class_list().contains("ambre-selbar-sep"))
+        })
+        .expect("a separator");
+    let before = (0..sep)
+        .filter_map(|i| children.item(i))
+        .map(|c| ambre_chrome::reach_markers(&c).len() + usize::from(c.has_attribute("data-reach")))
+        .sum::<usize>();
+    assert_eq!(before, kind.bar_style(), "{kind:?}: {shown:?}");
     toolbar.remove();
 }
 
-/// `CHROME-186`: the Fill and Text colour triggers of the board bar take
+/// `CHROME-186`: the Fill and Stroke triggers of the board bar take
 /// their names from the property registry, as the context panel does.
 #[wasm_bindgen_test]
 async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry() {
-    use ambre_toile::ui::panel::{FILL, TEXT_COLOUR, property};
+    use ambre_toile::ui::panel::{FILL, STROKE, property};
     use ambre_toile::ui::style::Styled;
     let bar = RwSignal::new(Some(FloatBar {
         at: css_point(40.0, 20.0),
@@ -2106,7 +3664,7 @@ async fn the_colour_triggers_of_the_board_bar_take_their_names_from_the_registry
         }
     });
     leptos::task::tick().await;
-    for id in [FILL, TEXT_COLOUR] {
+    for id in [FILL, STROKE] {
         let marker = ambre_commands::Reach::Property(id).marker();
         let trigger = toolbar
             .query_selector(&format!("[data-reach=\"{marker}\"] button"))
@@ -2169,4 +3727,42 @@ async fn each_entry_of_the_board_menu_is_a_control_of_the_panel() {
         }
         root.remove();
     }
+}
+
+/// `CHROME-304`: the chord of Import... opens the one picker of the board, as
+/// the entry does. A hook on the click of an input reads what the board
+/// opens, so no file dialog of the browser shows.
+#[wasm_bindgen_test]
+fn the_chord_of_import_opens_the_one_picker_of_the_board() {
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
+    let hook = "window.__ambrePicked = []; \
+        window.__ambreClick = HTMLInputElement.prototype.click; \
+        HTMLInputElement.prototype.click = function () { \
+          window.__ambrePicked.push(this.type + ' ' + this.accept); };";
+    js_sys::eval(hook).expect("the hook");
+    let handler = ambre_toile::chrome::ToileHandler {
+        find: RwSignal::new(ambre_toile::chrome::FindPanelState::Closed),
+        tool: RwSignal::new(ambre_toile::ui::Tool::Select),
+        menu_cmd: RwSignal::new(None),
+        dropped: RwSignal::new(None),
+        toasts: Toasts::new(),
+        dialogs: ambre_toile::chrome::ToileDialogs::new(),
+        scope: RwSignal::new(Default::default()),
+    };
+    let route = handler.on_key(ambre_toile::ui::menu_bar::IMPORT_FILE, KeyTarget::Canvas);
+    let picked = js_sys::eval(
+        "const p = window.__ambrePicked; \
+        HTMLInputElement.prototype.click = window.__ambreClick; p.join('|')",
+    )
+    .expect("the record")
+    .as_string()
+    .unwrap_or_default();
+    assert!(
+        matches!(route, KeyRoute::Run(_)),
+        "the chord is the board's"
+    );
+    assert_eq!(
+        picked,
+        format!("file {}", ambre_toile::ui::interop::IMPORT_ACCEPT)
+    );
 }

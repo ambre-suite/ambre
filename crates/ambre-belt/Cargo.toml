@@ -53,6 +53,9 @@ uuid              = { workspace = true, features = ["v4"] }
 openidconnect     = { workspace = true }
 rsa               = { version = "0.9", features = ["getrandom"] }
 chrono            = { workspace = true }
+# The chrome screenshots seed the workbook of the mockup as an Excel file, which the
+# page imports as a person does (`src/chrome_shots.rs`).
+ambre-xlsx        = { path = "../ambre-xlsx" }
 
 [lints]
 workspace = true

@@ -3,8 +3,8 @@
 //!
 //! `page_setup_{sheet}` holds one key per field. A key that is absent, or
 //! that holds a value no build writes, reads as the default of its field. A
-//! sheet that stores nothing therefore prints on A4, portrait, 12.7 mm on
-//! each edge (`TRAME-IO-084`). A command writes the fields it changes alone,
+//! sheet that stores nothing therefore prints in portrait, 12.7 mm on each
+//! edge, on the paper of the document locale (`TRAME-IO-084`). A command writes the fields it changes alone,
 //! so two peers that change two fields at once keep both (`TRAME-IO-086`).
 
 use ambre_core::{Mm, PrintLength};
@@ -57,6 +57,16 @@ impl PageSetup {
                 width: upright.height,
                 height: upright.width,
             },
+        }
+    }
+
+    /// The setup with each field `patch` sets in place of its own.
+    #[must_use]
+    pub(crate) fn patched(self, patch: PageSetupPatch) -> Self {
+        Self {
+            paper: patch.paper.unwrap_or(self.paper),
+            orientation: patch.orientation.unwrap_or(self.orientation),
+            margins: patch.margins.unwrap_or(self.margins),
         }
     }
 
@@ -147,7 +157,7 @@ impl TrameState {
     #[must_use]
     pub(crate) fn page_setup(&self, sheet: &Id<Sheet>) -> PageSetup {
         let fields = self.page_setup_fields(sheet);
-        let fallback = PageSetup::default();
+        let fallback = self.default_page_setup();
         let margin = |key: PageSetupKey, default: PrintLength<Mm>| {
             read_margin(fields.value(key)).unwrap_or(default)
         };
@@ -174,7 +184,17 @@ impl TrameState {
         if self.doc.get_by_str_path(name.as_str()).is_some() {
             self.page_setup(sheet)
         } else {
-            PageSetup::default()
+            self.default_page_setup()
+        }
+    }
+
+    /// The page setup of a sheet that stores none: portrait, the default
+    /// margins, and the paper of the document locale (`TRAME-IO-084`).
+    #[must_use]
+    pub(crate) fn default_page_setup(&self) -> PageSetup {
+        PageSetup {
+            paper: PaperSize::of_locale(&self.document_locale()),
+            ..PageSetup::default()
         }
     }
 
@@ -193,11 +213,7 @@ impl TrameState {
             return TrameOutcome::display_only(vec![]);
         }
         let stored = self.page_setup(&sheet);
-        let next = PageSetup {
-            paper: patch.paper.unwrap_or(stored.paper),
-            orientation: patch.orientation.unwrap_or(stored.orientation),
-            margins: patch.margins.unwrap_or(stored.margins),
-        };
+        let next = stored.patched(patch);
         if !next.is_printable() {
             return TrameOutcome::display_only(vec![TrameEvent::Error {
                 refusal: TrameRefusal::NoPrintableArea,

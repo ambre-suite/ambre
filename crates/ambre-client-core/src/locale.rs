@@ -76,6 +76,17 @@ impl DocumentLocale {
         self.0.is_none()
     }
 
+    /// Whether the region of this locale prints on US Letter rather than A4.
+    /// The regions are those CLDR's `paperSize` data names `US-Letter`. A tag
+    /// with no region, or no language, prints on A4, the ISO 216 paper.
+    #[must_use]
+    pub fn uses_letter_paper(&self) -> bool {
+        self.0
+            .as_ref()
+            .and_then(region_subtag)
+            .is_some_and(|region| LETTER_REGIONS.contains(&region.as_str()))
+    }
+
     /// The forms this locale writes numbers and dates in.
     #[must_use]
     pub fn forms(&self) -> NumberForms {
@@ -531,14 +542,9 @@ fn is_group_mark(data: &LocaleData, c: char) -> bool {
     }
 }
 
-/// Whether a number groups the digits of its whole part.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Grouping {
-    /// `1234.5`.
-    Ungrouped,
-    /// `1,234.5`, when the forms group.
-    Grouped,
-}
+/// Whether a number groups the digits of its whole part. The type is
+/// `ambre-core`'s, so a stored cell style and an office codec name it too.
+pub use ambre_core::mode::Grouping;
 
 /// Whether a typed numeric date could read as another one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -649,6 +655,13 @@ fn group_digits(digits: &str, mark: char) -> String {
     out
 }
 
+/// The regions that print on US Letter, lowercased: the `US-Letter`
+/// territories of the supplemental `measurementData` of CLDR. Every other
+/// region prints on A4.
+const LETTER_REGIONS: [&str; 14] = [
+    "bz", "ca", "cl", "co", "cr", "gt", "mx", "ni", "pa", "ph", "pr", "sv", "us", "ve",
+];
+
 /// The region subtag of `tag`, lowercased: `ca` for `fr-CA`. A script
 /// subtag of four letters is skipped, and a subtag past it is no region.
 fn region_subtag(tag: &Validated<LangTag>) -> Option<String> {
@@ -693,6 +706,19 @@ mod tests {
         );
         assert_eq!(DocumentLocale::from_register(None), DocumentLocale::NONE);
         assert_eq!(DocumentLocale::from_register(Some("de")), locale("de"));
+    }
+
+    /// A region CLDR prints on Letter takes Letter, and any
+    /// other tag, a bare language or no language takes A4.
+    #[test]
+    fn a_letter_region_prints_on_letter_and_any_other_on_a4() {
+        for tag in ["en-US", "fr-CA", "es-MX", "en-PH"] {
+            assert!(locale(tag).uses_letter_paper(), "{tag}");
+        }
+        for tag in ["en", "en-GB", "fr-FR", "de", "zh-Hant-TW", "es-419"] {
+            assert!(!locale(tag).uses_letter_paper(), "{tag}");
+        }
+        assert!(!DocumentLocale::NONE.uses_letter_paper());
     }
 
     /// `LOCALE-011`, `LOCALE-013`: the request wins, then the document, then

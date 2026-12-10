@@ -123,8 +123,8 @@ fn mutating_command_reports_undo_state() {
     let evts = state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(1),
         col: Pos::<Col>::new(1),
-        anchor_row: Pos::<Row>::new(1),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(1),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -165,8 +165,8 @@ fn a_command_that_changes_nothing_reports_no_undo_state() {
         TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(2),
             col: Pos::<Col>::new(2),
-            anchor_row: Pos::<Row>::new(2),
-            anchor_col: Pos::<Col>::new(2),
+            corner_row: Pos::<Row>::new(2),
+            corner_col: Pos::<Col>::new(2),
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         },
@@ -481,8 +481,8 @@ fn a_spent_uid_counter_answers_each_line_write_with_its_notice() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(4),
         col: Pos::<Col>::new(4),
-        anchor_row: Pos::<Row>::new(4),
-        anchor_col: Pos::<Col>::new(4),
+        corner_row: Pos::<Row>::new(4),
+        corner_col: Pos::<Col>::new(4),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -843,8 +843,8 @@ fn insert_intents_land_relative_to_active_cell() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(1),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(1),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(1),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -877,8 +877,8 @@ fn delete_selected_rows_drops_the_whole_span() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(3),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(1),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(1),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -906,8 +906,8 @@ fn five_selected_rows() -> TrameState {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(4),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Rows,
     });
@@ -1006,8 +1006,8 @@ fn merge_and_unmerge_intents_use_the_selection() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(1),
         col: Pos::<Col>::new(1),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

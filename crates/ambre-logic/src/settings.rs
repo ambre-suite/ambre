@@ -272,6 +272,8 @@ impl SettingsDoc {
             interface_language: self.read(catalogue::INTERFACE_LANGUAGE),
             reader_locale: self.read(catalogue::READER_LOCALE),
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
+            prose_ruler: self.read(catalogue::PROSE_RULER),
+            sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
         }
     }
 
@@ -286,6 +288,7 @@ impl SettingsDoc {
             SettingChange::PanelFold(application, fold) => {
                 self.write(catalogue::panel_fold(*application), fold)
             }
+            SettingChange::SidebarFold(fold) => self.write(catalogue::SIDEBAR_FOLD, fold),
             SettingChange::InterfaceLanguage(language) => {
                 self.write(catalogue::INTERFACE_LANGUAGE, language)
             }
@@ -293,6 +296,7 @@ impl SettingsDoc {
             SettingChange::NumberConvention(convention) => {
                 self.write(catalogue::NUMBER_CONVENTION, convention)
             }
+            SettingChange::ProseRuler(ruler) => self.write(catalogue::PROSE_RULER, ruler),
         }
     }
 
@@ -385,6 +389,52 @@ impl SettingsDoc {
     }
 }
 
+/// Changes of the view that wait to land in the settings document: before the
+/// relay names it, then before the session identity arrives. One entry per
+/// setting, the later change replacing the earlier, in the order of the last
+/// change of each (`SETTINGS-058`, `SETTINGS-059`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HeldChanges(Vec<SettingChange>);
+
+impl HeldChanges {
+    /// Holds `change`. A change of a setting already held replaces it and
+    /// moves to the end, so the queue holds one entry per setting
+    /// (`SETTINGS-059`).
+    pub fn push(&mut self, change: SettingChange) {
+        self.0.retain(|held| !same_setting(held, &change));
+        self.0.push(change);
+    }
+
+    /// The held changes, in order.
+    pub fn iter(&self) -> impl Iterator<Item = &SettingChange> {
+        self.0.iter()
+    }
+
+    /// Whether no change waits.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Hands every held change over, in order, and holds none.
+    pub fn take(&mut self) -> impl Iterator<Item = SettingChange> {
+        std::mem::take(&mut self.0).into_iter()
+    }
+
+    /// Drops every held change (`SETTINGS-061`).
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+}
+
+/// Whether `a` and `b` change the same entry of the settings document.
+fn same_setting(a: &SettingChange, b: &SettingChange) -> bool {
+    match (a, b) {
+        (SettingChange::PanelFold(left, _), SettingChange::PanelFold(right, _)) => left == right,
+        _ => std::mem::discriminant(a) == std::mem::discriminant(b),
+    }
+}
+
 /// Whether the session identity of the settings document arrived.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Identity {
@@ -419,7 +469,7 @@ pub struct SettingsSession {
     /// Whether the session identity arrived. No write lands before it
     /// (`AUTHOR-009`): the changes wait in `pending`.
     identity: Identity,
-    pending: Vec<SettingChange>,
+    pending: HeldChanges,
     /// The instant the coalesced writes leave (`SETTINGS-036`).
     due: Option<Instant<PageLoad>>,
     /// The earlier sessions the local copy names (`SETTINGS-035`).
@@ -440,7 +490,7 @@ impl SettingsSession {
             document_id,
             doc: SettingsDoc::opened(),
             identity: Identity::Awaited,
-            pending: Vec::new(),
+            pending: HeldChanges::default(),
             due: None,
             earlier: Vec::new(),
             copy: Step::Awaited,
@@ -471,10 +521,17 @@ impl SettingsSession {
     #[must_use]
     pub fn settings(&self) -> UserSettings {
         let mut settings = self.doc.settings();
-        for change in &self.pending {
+        for change in self.pending.iter() {
             lay_over(&mut settings, change);
         }
         settings
+    }
+
+    /// Whether every change of the view landed in the document, so its local
+    /// copy holds them (`SETTINGS-062`).
+    #[must_use]
+    pub const fn holds_every_change(&self) -> bool {
+        self.pending.is_empty()
     }
 
     /// The session identity arrived: an empty document a first unlock just
@@ -484,7 +541,7 @@ impl SettingsSession {
             return;
         }
         self.identity = Identity::Known(peer);
-        for change in std::mem::take(&mut self.pending) {
+        for change in self.pending.take() {
             let _ = self.doc.apply(&change);
         }
         self.arm(now);
@@ -517,6 +574,15 @@ impl SettingsSession {
             }
         }
         self.copy = Step::Done;
+    }
+
+    /// The settings the view may show, once the document holds what the
+    /// device knows of it. That is the local copy, or a delta or the identity
+    /// written into it. Before, the view keeps the boot hint
+    /// (`SETTINGS-055`).
+    #[must_use]
+    pub fn loaded_settings(&self) -> Option<UserSettings> {
+        (self.copy == Step::Done || self.doc.kind() != SettingsKind::Empty).then(|| self.settings())
     }
 
     /// The relay served its whole replay.
@@ -616,11 +682,13 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
             ambre_client_core::PanelApplication::Trame => settings.panel_fold_trame = *fold,
             ambre_client_core::PanelApplication::Toile => settings.panel_fold_toile = *fold,
         },
+        SettingChange::SidebarFold(fold) => settings.sidebar_fold = *fold,
         SettingChange::InterfaceLanguage(language) => {
             settings.interface_language = language.clone();
         }
         SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
         SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
+        SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
     }
 }
 
@@ -628,6 +696,49 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
 mod tests {
     use super::*;
     use ambre_client_core::{PanelFold, PanelSide, ThemeChoice};
+
+    /// `SETTINGS-059`: a setting changed twice keeps the later change, at the
+    /// place of its last change. The queue holds one entry per setting of
+    /// the catalogue, however many changes it takes.
+    #[test]
+    fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
+        use ambre_client_core::{
+            DocumentLocale, NumberConvention, PanelApplication, RulerShown, SidebarFold,
+        };
+        let mut held = HeldChanges::default();
+        held.push(SettingChange::Theme(ThemeChoice::Dark));
+        held.push(SettingChange::PanelSide(PanelSide::Left));
+        held.push(SettingChange::Theme(ThemeChoice::Light));
+        assert_eq!(
+            held.iter().cloned().collect::<Vec<_>>(),
+            vec![
+                SettingChange::PanelSide(PanelSide::Left),
+                SettingChange::Theme(ThemeChoice::Light),
+            ]
+        );
+
+        let french = DocumentLocale::parse("fr").expect("a tag");
+        let every = [
+            SettingChange::Theme(ThemeChoice::Dark),
+            SettingChange::PanelSide(PanelSide::Right),
+            SettingChange::PanelFold(PanelApplication::Prose, PanelFold::Folded),
+            SettingChange::PanelFold(PanelApplication::Trame, PanelFold::Folded),
+            SettingChange::PanelFold(PanelApplication::Toile, PanelFold::Folded),
+            SettingChange::SidebarFold(SidebarFold::default()),
+            SettingChange::InterfaceLanguage(french.clone()),
+            SettingChange::ReaderLocale(french),
+            SettingChange::NumberConvention(NumberConvention::default()),
+            SettingChange::ProseRuler(RulerShown::Shown),
+        ];
+        for _ in 0..50 {
+            for change in &every {
+                held.push(change.clone());
+            }
+        }
+        assert_eq!(held.iter().count(), every.len(), "one entry per setting");
+        assert_eq!(held.take().collect::<Vec<_>>(), every.to_vec());
+        assert!(held.is_empty());
+    }
 
     /// Two devices that share the settings once, as the relay serves them.
     fn two_devices() -> (SettingsDoc, SettingsDoc) {
@@ -812,6 +923,8 @@ mod tests {
             SettingChange::InterfaceLanguage(longest.clone()),
             SettingChange::ReaderLocale(longest),
             SettingChange::NumberConvention(ambre_client_core::NumberConvention::TypeMine),
+            SettingChange::ProseRuler(ambre_client_core::RulerShown::Hidden),
+            SettingChange::SidebarFold(ambre_client_core::SidebarFold::Folded),
         ] {
             settings.apply(&change).expect("a write");
         }

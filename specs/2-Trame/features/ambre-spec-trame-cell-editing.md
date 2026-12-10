@@ -29,16 +29,22 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-155` | `INV` | An edit session MUST open on a user gesture alone. | this spec section 4 | `ambre_trame::ui::view::tests::only_a_typed_text_opens_an_edit_from_the_formula_bar` -- the decision; `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- the frame sync feeding it: the focus alone opens nothing | none | verified |
 | `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
-| `TRAME-UI-091` | `OBS` | The formula bar MUST show the reference of the cell the edit will reach. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_bar_names_the_active_cell`; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
+| `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
+| `TRAME-UI-200` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included, as the shared chrome mockup draws it. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
+| `TRAME-UI-201` | `OBS` | The name box of the formula bar MUST take 78 CSS pixels. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the box of the name box | none | verified |
+| `TRAME-UI-202` | `OBS` | Between the name box and the content, the formula bar MUST show the mark `fx` in italics, in the face of the bar. The shared chrome mockup sets it in its page serif, which the chrome never names (`CHROME-201`). | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the text, the slant and the order of the three | none | verified |
+| `TRAME-UI-203` | `OBS` | The name box and the content of the formula bar MUST take the platform's monospace face at 13 pixels. The mockup sets 12.5 pixels of JetBrains Mono, but the chrome loads no web face and its type scale holds no half step. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier, the computed face and size of both | none | verified |
+| `TRAME-UI-208` | `OBS` | On a phone, the formula bar MUST NOT show: the cell edits in place, as the phone mockup draws it. | this spec section 4; `ambre-spec-adaptive-layout.md` | `ambre_trame::tests::chrome_ui::a_phone_shows_no_formula_bar` -- wasm tier under the shell and token sheets, a frame of 400 px lays out no bar and a frame of 1280 px shows it | none | verified |
 
 ### 1.2 Open an edit session and type
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-156` | `POST` | Opening a session on a cell that holds a formula MUST seed the buffer with the formula, never with its result. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_session_on_a_formula_starts_from_the_formula` -- a cell shown as `3` opens on `=1+2` | none | verified |
-| `TRAME-UI-157` | `POST` | `Alt+Enter` MUST be the only way to put a newline inside a cell. | this spec section 4 | `ambre_trame::ui::view::view_tests::alt_enter_is_the_newline` -- `Alt+Enter` leaves the session open, and the bare `Enter` commits the two lines | none | verified |
+| `TRAME-UI-157` | `POST` | `Alt+Enter` MUST be the only way to put a newline inside a cell. | this spec section 4; `research/ambre-trame-choices-study.md` section 3 | `ambre_trame::ui::view::view_tests::alt_enter_is_the_newline` -- `Alt+Enter` leaves the session open, and the bare `Enter` commits the two lines | none | verified |
 | `TRAME-UI-158` | `FRAME` | An open session MUST NOT write to the document before it is committed. | this spec section 3 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- typing, a composition and the buffer keys send no write | none | verified |
-| `TRAME-UI-159` | `FRAME` | While a session is open, a key that edits the buffer MUST NOT move the grid selection. | this spec section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- the arrows, `Home`, `End`, the deletes, `Shift` and `Ctrl+A` leave the active cell and the selection put, and send no move | none | verified |
+| `TRAME-UI-159` | `FRAME` | While a session is open in Edit mode, a key that edits the buffer MUST NOT move the grid selection. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- after `F2`, the arrows, `Home`, `End`, the deletes, `Shift` and `Ctrl+A` leave the active cell and the selection put, and send no move | none | verified |
+| `TRAME-UI-214` | `POST` | A session opened by a typed character that is no `=` MUST commit and move on a bare arrow. A session opened another way MUST move the caret on it, and `F2` MUST toggle the two. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2` -- a typed entry, `F2` both ways, a session opened on `F2`, a typed formula | none | verified |
 | `TRAME-UI-056` | `FRAME` | A composition in progress MUST NOT reach the document before it ends. | this spec section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- a composition update and its end send no write | none | verified |
 
 ### 1.3 Commit the edit
@@ -111,7 +117,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 30 `verified`, 12 `unimplemented`. What holds is the commit path into the
+* **Verification.** 36 `verified`, 12 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. The session holds
   too: a native test drives `TrameView` key by key, through the commit, the cancel and the fill. The
   formula bar sync runs on plain state, which the browser copies its signals into and out of, so the
@@ -255,6 +261,11 @@ The command variants exist in `ambre-bus`; `logic/commands.rs` answers them with
 | a double-click on the cell | the same as `F2` |
 | typing in the formula bar | the bar's text; the in-cell editor opens without stealing focus |
 
+**Two modes, as Excel's.** A session opened by a typed character starts in Enter mode, unless the
+character is `=`. Every other session starts in Edit mode: `F2`, a double-click, the formula bar
+and a typed formula. Excel and LibreOffice Calc work so (`research/ambre-trame-choices-study.md`
+section 4). A formula starts in Edit mode because an arrow would commit it half typed.
+
 **Keys, while a session is open.** An open editor claims the keyboard. Every key below acts on the
 buffer, and the grid map of `features/ambre-spec-trame-selection.md section 4` applies only when no
 session is open. The two undo chords are read before that split and reach the document either way
@@ -264,11 +275,13 @@ session is open. The two undo chords are read before that split and reach the do
 |---|---|
 | `Enter` | commits and moves down |
 | `Tab` | commits and moves right |
-| `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one |
+| `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one. It is Excel's chord, `Option+Return` on a Mac (`research/ambre-trame-choices-study.md` section 3) |
 | `Ctrl+Enter` | writes the value into every selected cell and keeps the selection (`TRAME-UI-053`) |
 | `Escape` | cancels: nothing leaves the UI thread (`TRAME-UI-015`) |
-| `Up`, `Down` | move the caret between the cell's lines, and never move to another cell |
-| `Left`, `Right`, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis |
+| a bare arrow, in Enter mode | commits and moves one cell that way (`TRAME-UI-214`) |
+| `Up`, `Down`, in Edit mode | move the caret between the cell's lines, and never move to another cell |
+| `Left`, `Right`, in Edit mode, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis |
+| `F2` | turns Enter mode into Edit mode and back |
 | `Backspace`, `Delete`, a printable character | edit the buffer |
 | `Ctrl+A` | selects the whole buffer, never the grid |
 
@@ -280,11 +293,12 @@ reaches the next cell (`TRAME-UI-183`).
 and selects the cell under it. A right-click commits too, so the menu opens on the cell it points
 at. A double-click inside selects the word.
 
-**The formula bar**, above the grid, is DOM chrome: a name box and a text input.
+**The formula bar**, above the grid, is DOM chrome: a name box and a text input. A phone shows
+no formula bar, and the cell edits in place (`TRAME-UI-208`).
 
 | Part | Behaviour |
 |---|---|
-| the name box | shows the active cell's reference, and only shows it (`TRAME-UI-091`) |
+| the name box | names the selected range, such as `B2:D5`, or the active cell alone, and only shows it (`TRAME-UI-091`) |
 | the input | always editable. Focus or a keystroke opens a session on the active cell (`TRAME-UI-092`) |
 | `Enter` in the bar | commits and moves down; `Ctrl+Enter` fills the selection instead |
 | `Tab` in the bar | commits and moves right |
@@ -298,7 +312,7 @@ at. A double-click inside selects the word.
 | the edited cell | its own background and a focus border, painted under the shared core |
 | the buffer | the shared core's glyphs, selection band and blinking caret, including the live preedit |
 | a committed cell whose value has not arrived | unconfirmed, per `features/ambre-spec-trame-grid-viewport.md section 1` |
-| the formula bar | the cell reference, and the buffer while editing |
+| the formula bar | the range reference, and the anchor's content, or the buffer while editing |
 
 ---
 

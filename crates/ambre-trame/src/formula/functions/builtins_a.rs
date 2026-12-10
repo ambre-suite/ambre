@@ -504,7 +504,7 @@ pub(crate) fn is_truthy(value: &CellValue) -> bool {
 }
 
 /// CONCAT(value, ...) -- the display texts of the arguments, a range read
-/// cell by cell. A result past the text bound is `#TYPE!`, refused before the
+/// cell by cell. A result past the text bound is `#VALUE!`, refused before the
 /// piece that passes it is copied (`TRAME-313`).
 pub(crate) fn concat_fn(args: &[CellValue]) -> CellValue {
     let mut result = crate::formula::text::BoundedText::new();

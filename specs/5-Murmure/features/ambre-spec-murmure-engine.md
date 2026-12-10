@@ -27,6 +27,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `MURMURE-025` | `POST` | Opening a channel MUST subscribe to its `meta` document and to its live segments. | this spec section 3; `SRV-047` | `ambre_murmure::logic::channel_tests::opening_takes_meta_then_its_live_segments_and_never_a_final_one`; `ambre_logic::channels::tests::a_channel_opens_its_meta_then_its_live_segments_then_shows_them` | none | verified |
+| `MURMURE-838` | `POST` | A command the view sends for a channel still opening MUST wait for the open, and run once the channel is open. | this spec section 3; `MURMURE-025` | `ambre_logic::channels::tests::a_message_sent_while_its_channel_opens_leaves_once_it_is_open` -- a message sent before the last segment arrives leaves once, after the open, and shows in the list of its author | none | verified |
 | `MURMURE-026` | `POST` | Opening a channel MUST pin the documents the view shows. | this spec section 3; `RESID-003` | `ambre_logic::channels::tests::closing_a_channel_releases_its_documents_and_no_others` -- of two open channels, closing one releases its documents alone, and the other keeps every document; `ambre_murmure::logic::channel_tests::the_documents_of_a_channel_are_every_one_it_holds` -- the engine names each document it holds, an older one loaded since included, for the close to release | none | verified |
 | `MURMURE-476` | `POST` | A closed channel MUST reopen from the copy of its documents the local store holds. | this spec section 3; `RESID-010` | `ambre_logic::channels::tests::a_closed_channel_reopens_from_its_local_copy` -- each document reaches the store at close and keeps its horizon, the reopen reads `meta` back before it opens, and a segment with no copy is fetched whole | none | verified |
 | `MURMURE-027` | `FAIL` | Given a document whose header names another channel, the engine MUST refuse it and warn. | this spec section 3; `MURMURE-001` | `ambre_murmure::logic::channel_tests::a_document_naming_another_channel_is_refused`; `ambre_murmure::logic::channel_tests::a_meta_document_of_another_channel_is_refused`; `ambre_murmure::logic::channel_tests::a_segment_in_the_place_of_meta_is_refused`; structural -- the one branch of `schema::admit` that returns `ForeignChannel` emits the `tracing::warn!` first | none | verified |
@@ -57,7 +58,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   JSON check row of `ambre-spec-budgets.md section 1`.
 * **Boundary.** every document here travels sealed through the document pipeline (`ZK-001`). What
   the relay learns of the grouping is `ZK-015`.
-* **Verification.** 19 `verified`. The open is held on both sides of the Logic thread: the engine's
+* **Verification.** 20 `verified`. The open is held on both sides of the Logic thread: the engine's
   staged open, and the dispatcher that drives it over the relay. A close hands each document's copy
   to the local store and releases it to a light subscription. A reopen starts each document from its
   copy.
@@ -102,6 +103,10 @@ channel opens in stages. Nothing of it is shown before the last one.
 2. The Logic thread opens the `meta` document, and holds its bytes until it is ready.
 3. `meta` names the live segments, and the Logic thread opens each one (`MURMURE-025`).
 4. The last live segment builds the `ChannelState`, and the view gets their messages.
+
+A join shows the channel before its open ends, so the composer can send at once. A command for
+a channel still opening waits, and runs once the channel is open (`MURMURE-838`). An open that
+fails drops it.
 
 A refusal at any step closes every document the open asked for, and the view gets
 `MurmureEvent::OpenFailed`. The closing segment is the one exception. A key this client lacks, or

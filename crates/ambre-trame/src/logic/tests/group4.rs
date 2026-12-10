@@ -170,8 +170,8 @@ fn sort_selection_resolves_against_tracked_selection() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -206,8 +206,8 @@ fn sort_keeps_active_cell_and_selection_in_place() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(1),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -225,6 +225,35 @@ fn sort_keeps_active_cell_and_selection_in_place() {
             .iter()
             .any(|e| matches!(e, TrameEvent::SelectRange { .. })),
         "the sort does not move the rendered selection"
+    );
+}
+
+/// `CHROME-278`: the query of Fit to window answers the used range of the
+/// active sheet from the first cell, and `None` on an empty sheet. It
+/// writes nothing.
+#[test]
+fn used_range_query_answers_the_used_range_and_writes_nothing() {
+    let mut state = TrameState::new();
+    let evts = state.handle_command(TrameCommand::RequestUsedRange);
+    assert!(evts.update.is_none(), "a query writes nothing");
+    assert!(matches!(
+        &evts.display[..],
+        [TrameEvent::UsedRange { range: None }]
+    ));
+    state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(4),
+        col: Pos::<Col>::new(2),
+        text: "x".to_string(),
+    });
+    let evts = state.handle_command(TrameCommand::RequestUsedRange);
+    assert!(evts.update.is_none(), "a query writes nothing");
+    let [TrameEvent::UsedRange { range: Some(range) }] = &evts.display[..] else {
+        panic!("one used range: {:?}", evts.display);
+    };
+    assert_eq!(range.top_left, CellPos::ORIGIN);
+    assert_eq!(
+        range.bottom_right,
+        CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(2))
     );
 }
 
@@ -249,8 +278,8 @@ fn sort_range_query_spans_the_used_width_of_a_row_band() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Rows,
     });
@@ -301,8 +330,8 @@ fn sort_sheet_sorts_used_range_by_active_column() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(1),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -397,8 +426,8 @@ fn sort_selection_multi_resolves_against_tracked_selection() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -581,8 +610,8 @@ fn active_column_values_are_distinct_sorted_and_visible() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -609,8 +638,8 @@ fn selection_stats_aggregate_numeric_cells() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(4),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -641,8 +670,8 @@ fn selection_stats_leaves_a_value_that_is_not_finite_out_of_the_totals() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(5),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -669,8 +698,8 @@ fn band_and_formula_sums(values: &[&str]) -> (Option<f64>, String) {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(last),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -729,8 +758,8 @@ fn disjoint_selection_styles_every_rectangle() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(2),
         col: Pos::<Col>::new(2),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(2),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(2),
         extra: vec![crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
@@ -772,8 +801,8 @@ fn selection_stats_covers_the_whole_band() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cols,
     });
@@ -809,8 +838,8 @@ fn selection_stats_totals_a_disjoint_selection() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(2),
         col: Pos::<Col>::new(2),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(2),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(2),
         extra: vec![crate::CellRect::spanning(
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
@@ -839,8 +868,8 @@ fn active_column_filter_wrappers_apply_and_clear() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -948,12 +977,12 @@ fn a_selection_reaches_no_peer() {
             )],
         ),
     ];
-    for (row, col, anchor_row, anchor_col, extra) in selections {
+    for (row, col, corner_row, corner_col, extra) in selections {
         let out = state.handle_command(TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(row),
             col: Pos::<Col>::new(col),
-            anchor_row: Pos::<Row>::new(anchor_row),
-            anchor_col: Pos::<Col>::new(anchor_col),
+            corner_row: Pos::<Row>::new(corner_row),
+            corner_col: Pos::<Col>::new(corner_col),
             extra,
             kind: crate::SelectionKind::Cells,
         });

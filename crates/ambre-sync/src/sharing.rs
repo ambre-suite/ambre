@@ -6585,6 +6585,75 @@ mod tests {
         assert!(first.revoked_at().is_none());
     }
 
+    /// Holds `SYNC-230` on the Sync side, fail closed. An invitee joined a
+    /// public channel alone, and its session kept a footing past that join.
+    /// A reopen before its space is read walks under the rule of a document,
+    /// which admits no self-join. The log does not reach the kept head, and
+    /// no key is trusted. Only the rule of the space walks it, through a
+    /// later revoke. A space whose word refuses the join refuses the reopen.
+    #[test]
+    fn a_reopen_before_its_space_refuses_the_self_join_it_kept() {
+        use crate::membership_log::tests::{DOC, Person, append};
+        use crate::membership_log::{MemberKeys, SpaceWord, digest, encode};
+        use ambre_protocol::{MembershipAct, MembershipEntry};
+        let (carol, bob, eve) = (Person::new(1), Person::new(2), Person::new(3));
+        let texts = |log: &[MembershipEntry]| {
+            log.iter()
+                .map(|entry| encode(entry).unwrap())
+                .collect::<Vec<_>>()
+        };
+        let mut log = Vec::new();
+        append(&mut log, &carol, &carol, MembershipAct::Create, Role::Owner);
+        append(&mut log, &bob, &bob, MembershipAct::SelfJoin, Role::Editor);
+        let anchor = digest(&log[0]).expect("an anchor");
+        let space = |present: Vec<&Person>| {
+            Some(SpaceWord {
+                present: present
+                    .into_iter()
+                    .map(|p| {
+                        let keys = MemberKeys {
+                            key: p.public(),
+                            exchange: p.exchange(),
+                        };
+                        (p.id, keys)
+                    })
+                    .collect(),
+                writers: [carol.public()].into_iter().collect(),
+                ..SpaceWord::default()
+            })
+        };
+        let public = LogRule {
+            self_join: membership_log::public_channel_self_join,
+            space: space(vec![&bob]),
+        };
+        let held = Footing::sealed_in_catalogue(DOC, anchor)
+            .walk(&texts(&log), &public)
+            .expect("the first session walks the join")
+            .footing();
+        append(&mut log, &carol, &eve, MembershipAct::Invite, Role::Editor);
+        append(&mut log, &carol, &eve, MembershipAct::Revoke, Role::Editor);
+        let at = Some(anchor);
+
+        let unlisted = walk_from_footing(Some(held), DOC, at, &texts(&log), &LogRule::document());
+        assert!(
+            matches!(unlisted, Err(SyncError::LogDiverged)),
+            "no space read: the join counts for nothing"
+        );
+        let refusing = LogRule {
+            space: space(Vec::new()),
+            ..public.clone()
+        };
+        let refused = walk_from_footing(Some(held), DOC, at, &texts(&log), &refusing);
+        assert!(
+            matches!(refused, Err(SyncError::LogDiverged)),
+            "a space that refuses the join"
+        );
+        let (walked, footing) = walk_from_footing(Some(held), DOC, at, &texts(&log), &public)
+            .expect("the rule of the space reaches the kept head");
+        assert!(footing.is_some_and(|f| f != held), "past the kept head");
+        assert!(walked.revoked_at().is_some(), "the revoke stands");
+    }
+
     /// Audit `W201`: a members refresh walks from the footing the session
     /// holds. A log cut before a revoke lands no directory, no writers and no
     /// heads. A head under check hears of a failed read.

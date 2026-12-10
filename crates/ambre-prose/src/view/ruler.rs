@@ -35,6 +35,11 @@ ambre_core::define_flag! {
     }
 }
 
+/// Whether this user shows the ruler: a setting of the account, hidden by
+/// default (`PROSE-UI-307`). The toggle writes nothing into the document
+/// (`PROSE-UI-284`).
+pub use ambre_client_core::RulerShown;
+
 /// What the ruler shows, rebuilt on every frame from the caret and the column.
 ///
 /// The positions are in pixels of the view, from the canvas's corner. The

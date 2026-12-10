@@ -295,6 +295,149 @@ pub struct DirectMember {
     pub exchange_pub_key: ambre_core::FixedBytes<ambre_core::ExchangePublicKey>,
 }
 
+/// The rule of the initials of a space mark: one or two letters or digits, kept in capitals
+/// (`MURMURE-767`).
+pub enum SpaceInitials {}
+
+/// Why a text makes no initials of a space mark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InitialsRefused {
+    /// No letter and no digit.
+    Empty,
+    /// More than two letters or digits, or a character of another kind.
+    Shape,
+}
+
+impl std::fmt::Display for InitialsRefused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Empty => "no letter or digit",
+            Self::Shape => "more than two letters or digits",
+        })
+    }
+}
+
+impl Rule for SpaceInitials {
+    type Error = InitialsRefused;
+
+    fn admit(text: String) -> Result<String, InitialsRefused> {
+        let kept: String = text.trim().chars().flat_map(char::to_uppercase).collect();
+        let fits = kept.chars().all(char::is_alphanumeric);
+        match kept.chars().count() {
+            0 => Err(InitialsRefused::Empty),
+            1 | 2 if fits => Ok(kept),
+            _ => Err(InitialsRefused::Shape),
+        }
+    }
+}
+
+impl SpaceInitials {
+    /// The initials a name of a space gives: the first letter of its first two words, or the
+    /// first two letters of a single word. A name with no letter gives none.
+    #[must_use]
+    pub fn of_name(
+        name: &ambre_core::Validated<ambre_core::Name>,
+    ) -> Option<ambre_core::Validated<Self>> {
+        let mut words = name
+            .as_str()
+            .split_whitespace()
+            .map(|w| {
+                w.chars()
+                    .filter(|c| c.is_alphanumeric())
+                    .collect::<String>()
+            })
+            .filter(|w| !w.is_empty());
+        let letters: String = match (words.next(), words.next()) {
+            (Some(first), Some(second)) => first
+                .chars()
+                .take(1)
+                .chain(second.chars().take(1))
+                .collect(),
+            (Some(only), None) => only.chars().take(2).collect(),
+            (None, _) => String::new(),
+        };
+        ambre_core::Validated::<Self>::parse(letters).ok()
+    }
+}
+
+/// The colour of a space mark: one of the palette of the switcher (`MURMURE-767`). The
+/// stylesheet holds each colour, so a theme never recolours a mark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SpaceColour {
+    #[default]
+    Amber,
+    Brick,
+    Rose,
+    Violet,
+    Blue,
+    Ocean,
+    Teal,
+    Green,
+    Ochre,
+    Slate,
+}
+
+impl SpaceColour {
+    /// Every colour, in the order of the palette.
+    pub const ALL: [Self; 10] = [
+        Self::Amber,
+        Self::Brick,
+        Self::Rose,
+        Self::Violet,
+        Self::Blue,
+        Self::Ocean,
+        Self::Teal,
+        Self::Green,
+        Self::Ochre,
+        Self::Slate,
+    ];
+
+    /// The word the space document stores, and the stylesheet reads.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Amber => "amber",
+            Self::Brick => "brick",
+            Self::Rose => "rose",
+            Self::Violet => "violet",
+            Self::Blue => "blue",
+            Self::Ocean => "ocean",
+            Self::Teal => "teal",
+            Self::Green => "green",
+            Self::Ochre => "ochre",
+            Self::Slate => "slate",
+        }
+    }
+
+    /// The colour a stored word names, none for a word no build wrote.
+    #[must_use]
+    pub fn of_word(word: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.word() == word)
+    }
+
+    /// The colour of a space no mark names: one of the palette, the same on every device
+    /// for one space.
+    #[must_use]
+    pub fn of_space(space: Id<Space>) -> Self {
+        let sum = space
+            .as_bytes()
+            .iter()
+            .fold(0_usize, |sum, byte| sum.wrapping_add(usize::from(*byte)));
+        Self::ALL
+            .get(sum % Self::ALL.len())
+            .copied()
+            .unwrap_or_default()
+    }
+}
+
+/// The mark of a space: its initials on its colour, which the switcher shows before its name
+/// (`MURMURE-754`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpaceMark {
+    pub initials: ambre_core::Validated<SpaceInitials>,
+    pub colour: SpaceColour,
+}
+
 #[cfg(test)]
 mod tests {
     use super::{ChannelTopic, SealedChannelKey};

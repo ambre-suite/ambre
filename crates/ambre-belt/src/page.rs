@@ -47,6 +47,35 @@ impl Page {
         self.wait_canvas().await;
     }
 
+    /// Creates a new document of `kind` as a user does: from the home screen,
+    /// through the New document picker. The launcher then seeds the defaults
+    /// of a new document, which an open by address never does (the Prose
+    /// page rendering spec).
+    pub async fn create_new(&self, kind: &str) {
+        self.browser.goto(&format!("{}/", self.origin)).await;
+        let kind = Value::String(kind.to_owned());
+        self.browser
+            .wait_for(
+                "the creation control of the kind",
+                &format!(
+                    "const o = [...document.querySelectorAll('.ambre-home-create-btn, .ambre-home-kind')] \
+                       .find(e => e.dataset.kind === {kind}); \
+                     if (o) {{ o.click(); return true; }} \
+                     return false;"
+                ),
+                BOOT,
+            )
+            .await;
+        self.browser
+            .wait_for(
+                "the address of the new document",
+                &format!("return location.pathname.startsWith('/' + {kind} + '/');"),
+                STEP,
+            )
+            .await;
+        self.wait_canvas().await;
+    }
+
     /// Serves the build in front of `relay` and opens the home screen, signed
     /// out.
     pub async fn home(relay: Arc<Relay>) -> Self {
@@ -248,7 +277,7 @@ impl Page {
         self.browser
             .wait_for(
                 "the document list",
-                "return !!document.querySelector('.ambre-doc-list');",
+                "return !!document.querySelector('.ambre-home');",
                 STEP,
             )
             .await;
@@ -363,6 +392,21 @@ impl Page {
         self.palette_row(label).await;
         self.browser
             .script(&format!("{}.click();", palette_row_js(label)), json!([]))
+            .await;
+    }
+
+    /// Runs the export row `label`, whose ellipsis asks the options of the
+    /// file first (`CHROME-303`), and takes the dialog's `Export` with the
+    /// choices it offers.
+    pub async fn export_with_options(&self, label: &str) {
+        self.command(label).await;
+        self.browser
+            .wait_for(
+                "the Export of the options dialog",
+                "const b = document.querySelector('dialog.ambre-options[open] .ambre-options-export'); \
+                 if (!b) return false; b.click(); return true;",
+                STEP,
+            )
             .await;
     }
 

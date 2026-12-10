@@ -35,7 +35,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-009` | `POST` | A click that lands in no glyph MUST resolve to the nearest valid caret position, never to no position. | this spec section 2 | `ambre_prose::input_tests::a_press_in_the_margin_resolves_to_the_nearest_caret` | none | verified |
+| `PROSE-UI-009` | `POST` | A click on a sheet that lands in no glyph MUST resolve to the nearest valid caret position, never to no position. | this spec section 2 | `ambre_prose::input_tests::a_press_in_the_margin_resolves_to_the_nearest_caret` | none | verified |
 | `PROSE-UI-032` | `POST` | A block that holds no text MUST resolve to one of its two edges, chosen by the side the pointer is on. | this spec section 2 | `ambre_prose::input_tests::a_block_without_text_resolves_to_the_edge_on_the_pointers_side` | none | verified |
 | `PROSE-UI-154` | `POST` | A press that does not extend MUST collapse the selection to the caret it places. | this spec section 2 | `ambre_prose::input_tests::a_press_places_the_caret_and_collapses_the_selection` | none | verified |
 | `PROSE-UI-155` | `POST` | A second press in place MUST select the word under the pointer. | this spec section 2 | `ambre_prose::input_tests::a_second_press_selects_the_word_and_a_third_the_paragraph` | none | verified |
@@ -74,9 +74,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-164` | `POST` | Escape MUST collapse the selection to the caret. | this spec section 2 | `ambre_prose::input_tests::escape_collapses_and_cancels_the_drag` | none | verified |
-| `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::input_tests::escape_collapses_and_cancels_the_drag` | none | verified |
-| `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::input_tests::escape_collapses_and_cancels_the_drag` | none | verified |
+| `PROSE-UI-164` | `POST` | Escape MUST keep the selection and hide the format bar over it until the selection changes. | this spec section 2, what Escape keeps | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` -- the anchor and the caret stay, the bar goes, and a new selection shows it | none | verified |
+| `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
+| `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
 
 ### 1.7 Select the whole document
 
@@ -214,9 +214,13 @@ the one that clamps a culled page to the window edge when it paints the bands.
 
 **Selecting a word, a paragraph, everything.** Word and paragraph bounds are read off the shaped
 runs at the hit-tested offset (`PROSE-UI-155`). Select-all sets the anchor to the first block's
-start and the focus to the last block's end (`PROSE-UI-167`). Escape drops the selection and
-cancels a drag in flight (`PROSE-UI-164`, `PROSE-UI-165`); it closes any open menu, and it never
-mutates the document.
+start and the focus to the last block's end (`PROSE-UI-167`).
+
+**What Escape keeps.** Escape keeps the selection and hides the format bar over it
+(`PROSE-UI-164`). It cancels a drag in flight (`PROSE-UI-165`), closes any open menu, and never
+mutates the document. A writer often presses Escape to leave a menu, and that press costs no
+selection. The owner ruled this on 2026-12-10: no help page of Word, Writer or Google Docs states
+otherwise (`research/ambre-prose-choices-study.md` section 2).
 
 **A press inside a link.** A link is a mark over text the author is editing, so the press
 resolves to a caret and the link is inert (`PROSE-UI-070`). The press carrying the platform's

@@ -22,15 +22,15 @@
 
 use std::cell::{Cell, RefCell};
 
-use ambre_canvas::video::Facing;
+use ambre_canvas::video::{Facing, Fit};
 use ambre_core::id::{Id, User};
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, FracMs, Instant, MeterLevel, OWN_SLOT, PageLoad, SCREEN_SLOT, TimeSpan};
 use ambre_murmure::ui::call_controls::CallPhase;
-use ambre_murmure::ui::call_float::{Mini, MiniBox, Received};
+use ambre_murmure::ui::call_float::{Following, Mini, MiniBox, Received};
 use ambre_murmure::ui::call_videos::{
     CallPress, CallStage, Fill, GridPages, Layout, Own, Paging, Participant, Picture, Subject,
-    Turn, Voices, Width, grid,
+    Turn, Voice, Voices, Width, grid,
 };
 use ambre_protocol::signaling::{PHONE_VIDEOS, ReceivedVideos, VIDEOS_PER_RECEIVER, VideoChoice};
 use leptos::prelude::{ArcRwSignal, Get, GetUntracked, Set};
@@ -75,6 +75,8 @@ thread_local! {
     static MINI_SHOWS: ArcRwSignal<MiniShows> = ArcRwSignal::new(MiniShows::Faces);
     /// The picture of the mini video the last frame drew, so the frame after it erases it.
     static MINI_DRAWN: Cell<Option<Picture>> = const { Cell::new(None) };
+    /// The presenter the member follows, which the follow banner shows (the Murmure calls spec, section 3).
+    static FOLLOWING: ArcRwSignal<Following> = ArcRwSignal::new(Following::Free);
 }
 
 /// What the mini video of the bubble shows.
@@ -103,6 +105,29 @@ pub(crate) fn mini_box() -> Option<MiniBox> {
 /// Whether the bubble shows its mini video, for the faces button.
 pub(crate) fn mini() -> ArcRwSignal<Mini> {
     MINI.with(ArcRwSignal::clone)
+}
+
+/// The presenter the member follows, for the follow banner.
+pub(crate) fn following() -> ArcRwSignal<Following> {
+    FOLLOWING.with(ArcRwSignal::clone)
+}
+
+/// Whether `member` speaks now, for the ring of its face on the bubble. The page reads the
+/// levels of the audio slots first, at most once per interval.
+pub(crate) fn voice_of(member: Id<User>) -> Voice {
+    let now = crate::host::now();
+    hear(now);
+    VOICES.with(|voices| voices.borrow().of(member, now))
+}
+
+/// Hears `member` speak now, as a slot at the speech level would: the ring of a test.
+#[cfg(test)]
+pub(crate) fn heard(member: Id<User>) {
+    VOICES.with(|voices| {
+        voices
+            .borrow_mut()
+            .hear(member, Bounded::<MeterLevel>::SPEECH, crate::host::now());
+    });
 }
 
 /// What the mini video shows now, for the box of the bubble.
@@ -134,10 +159,16 @@ fn mini_picture() -> Option<Picture> {
         screen: live.contains(&SCREEN_SLOT).then_some(SCREEN_SLOT),
         speaker,
     };
+    // The mini video covers its box with a face, and shows a screen whole (the Murmure calls spec, the look of a call).
     received.mini().map(|slot| Picture {
         slot,
         dest: on_canvas,
         facing: Facing::AsSent,
+        fit: if slot == SCREEN_SLOT {
+            Fit::Contain
+        } else {
+            Fit::Cover
+        },
     })
 }
 
@@ -171,7 +202,7 @@ pub(crate) fn paint_mini(surface: &mut ambre_canvas::WgpuSurface<'_>) {
         return;
     };
     ambre_draw::DrawSurface::fill_rect(surface, picture.dest, MINI_BACKDROP);
-    surface.draw_video(picture.slot, picture.dest, picture.facing);
+    surface.draw_video(picture.slot, picture.dest, picture.facing, picture.fit);
 }
 
 /// The phone width of the adaptive layout, in CSS pixels: the width the stylesheet switches at
@@ -181,12 +212,18 @@ const PHONE_WIDTH: ambre_core::Px<ambre_core::View> =
 
 /// The width of the page, read from the window as the stylesheet reads it (the Murmure layout
 /// spec, section 1).
-fn width() -> Width {
+pub(crate) fn width() -> Width {
+    width_in(web_sys::window())
+}
+
+/// The width of `window`, as [`width`] reads the window of the page. An element reads the window
+/// of its own document, which a frame of a test sets apart.
+pub(crate) fn width_in(window: Option<web_sys::Window>) -> Width {
     #[expect(
         clippy::cast_possible_truncation,
         reason = "the width of a window fits an f32"
     )]
-    let wide = web_sys::window()
+    let wide = window
         .and_then(|w| w.inner_width().ok())
         .and_then(|w| w.as_f64())
         .is_none_or(|w| ambre_core::Px::<ambre_core::View>::new(w as f32) >= PHONE_WIDTH);
@@ -200,6 +237,11 @@ pub(crate) const fn videos_of(width: Width) -> ambre_core::Count<ReceivedVideos>
         Width::Phone => PHONE_VIDEOS,
         Width::Wider => VIDEOS_PER_RECEIVER,
     }
+}
+
+/// The layout and the width of the last stage, for the round call controls of a phone.
+pub(crate) fn shape() -> ArcRwSignal<(Layout, Width)> {
+    SHAPE.with(ArcRwSignal::clone)
 }
 
 /// How much of the channel region the call takes, for the fill button.
@@ -327,9 +369,10 @@ pub(crate) fn stage(
         .into_iter()
         .map(|member| Participant {
             member,
+            // The screen slot draws in the scene, never in the tile of its sharer.
             video: call_volumes::videos_of(member)
                 .into_iter()
-                .find(|slot| live.contains(slot)),
+                .find(|slot| *slot != SCREEN_SLOT && live.contains(slot)),
             voice: VOICES.with(|voices| voices.borrow().of(member, now)),
         })
         .collect();
@@ -338,6 +381,13 @@ pub(crate) fn stage(
         .with(GetUntracked::get_untracked)
         .filter(|member| others.iter().any(|p| p.member == *member));
     let screen = live.contains(&SCREEN_SLOT).then_some(SCREEN_SLOT);
+    // The scene names the member whose sender the screen slot carries.
+    let sharer = screen.and_then(|_| {
+        others
+            .iter()
+            .map(|p| p.member)
+            .find(|member| call_volumes::videos_of(*member).contains(&SCREEN_SLOT))
+    });
     // The first picture of a screen widens the call into the scene, once (the Murmure calls
     // spec, the video region).
     let now_screen = Subject::of(screen.as_ref());
@@ -352,6 +402,7 @@ pub(crate) fn stage(
         page: PAGE.with(GetUntracked::get_untracked),
         pinned,
         screen,
+        sharer,
         own: Own {
             member: me,
             video: live.contains(&OWN_SLOT).then_some(OWN_SLOT),
@@ -435,6 +486,7 @@ pub(crate) fn forget() {
     VOICES.with(|voices| voices.borrow_mut().clear());
     READ_AT.with(|at| at.set(None));
     OWN_CAMERA.with(|own| *own.borrow_mut() = None);
+    FOLLOWING.with(|following| following.set(Following::Free));
     FILL.with(|fill| fill.set(Fill::Band));
     ROSTER.with(|roster| roster.set(ambre_chrome::Openness::Closed));
     PAGE.with(|page| page.set(Pos::<GridPages>::new(0)));

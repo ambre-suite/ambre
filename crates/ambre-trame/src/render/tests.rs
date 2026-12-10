@@ -304,6 +304,22 @@ fn col_headers_draw_bg_separator_and_active_tint() {
             >= 2
     );
     assert!(s.clips_balanced());
+    // The head of the active column alone reads in the accent
+    // (`TRAME-UI-213`).
+    assert_eq!(
+        s.count(|op| matches!(
+            op, DrawOp::Glyphs { color: Some(c), .. } if *c == palette.selection
+        ))
+        .get(),
+        1
+    );
+    assert!(
+        s.count(|op| matches!(
+            op, DrawOp::Glyphs { color: Some(c), .. } if *c == palette.header_text
+        ))
+        .get()
+            >= 1
+    );
 }
 
 #[test]
@@ -527,6 +543,97 @@ fn row_headers_draw_active_tint() {
     assert!(s.clips_balanced());
 }
 
+/// The advance of `label` shaped alone at the header size, start-aligned.
+fn header_label_width(fc: &mut FontContext, label: &str) -> f64 {
+    let mut cache = TextCache::new();
+    let lyt = cache.get_or_build(
+        fc,
+        label,
+        ambre_canvas::Look::body(
+            HEADER_SIZE.zoomed(layout().zoom),
+            Px::<ambre_core::View>::new(1000.0),
+        ),
+    );
+    f64::from(lyt.width())
+}
+
+/// The left edge of each glyph run a recording holds, in draw order.
+fn run_lefts(s: &RecordingSurface) -> Vec<f64> {
+    s.ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs { transform, .. } => Some(transform.translation().x),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `TRAME-UI-209`: a label sits centred in its header. The row number sits
+/// across the strip and the column letter across its column, as the `th`
+/// cells of the shared chrome mockup centre them.
+#[test]
+fn header_labels_sit_centred_in_their_headers() {
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let (mut rows, mut fc, mut tc) = harness();
+    draw_row_headers_on(
+        &mut rows,
+        &l,
+        palette,
+        None,
+        None,
+        CornerHover::Plain,
+        TextPen {
+            font_cx: &mut fc,
+            cache: &mut tc,
+            pass: TextPass::WithText,
+        },
+    );
+    let lefts = run_lefts(&rows);
+    // Rows 1 and 10: a label of one digit and of two digits.
+    for (row, slot) in [(0_u32, 0_usize), (9, 9)] {
+        let label = row_label(Pos::<Row>::new(row));
+        let left = *lefts
+            .get(slot)
+            .expect("a glyph run per row, so a font was found");
+        let centre = left + header_label_width(&mut fc, &label) / 2.0;
+        let strip_centre = l.header_width.get() / 2.0;
+        assert!(
+            (centre - strip_centre).abs() < 0.5,
+            "row {label}: centre {centre}, strip centre {strip_centre}"
+        );
+    }
+
+    let mut cols = RecordingSurface::new();
+    draw_col_headers_on(
+        &mut cols,
+        &l,
+        palette,
+        None,
+        None,
+        TextPen {
+            font_cx: &mut fc,
+            cache: &mut tc,
+            pass: TextPass::WithText,
+        },
+    );
+    let lefts = run_lefts(&cols);
+    for (col, slot) in [(0_u32, 0_usize), (3, 3)] {
+        let at = Pos::<Col>::new(col);
+        let label = col_label(at);
+        let left = *lefts
+            .get(slot)
+            .expect("a glyph run per column, so a font was found");
+        let centre = left + header_label_width(&mut fc, &label) / 2.0;
+        let col_centre = l.col_left(at).get() + l.col_w(at).get() / 2.0;
+        assert!(
+            (centre - col_centre).abs() < 0.5,
+            "column {label}: centre {centre}, column centre {col_centre}"
+        );
+    }
+    assert!(rows.clips_balanced() && cols.clips_balanced());
+}
+
 #[test]
 fn row_label_is_the_one_based_number() {
     assert_eq!(row_label(Pos::<Row>::new(0)), "1");
@@ -617,12 +724,54 @@ fn a_wrapped_cell_is_cut_at_its_own_box() {
     // `TRAME-UI-097`: wrap takes the cell out of the spill and clips it.
     let l = layout();
     let mut c = CellContent::plain(LONG);
-    c.wrap = ambre_core::WordBreak::Anywhere;
+    c.wrap = ambre_core::Wrapping::Wrap;
     let ops = draw_one(&l, 0, 3, c);
     assert_eq!(
         the_clip(&ops),
         l.cell_rect(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(3)))
     );
+}
+
+#[test]
+fn a_clipped_cell_is_cut_at_its_own_box_with_no_ellipsis() {
+    // `TRAME-UI-211`: clip takes the cell out of the spill, beside empty or
+    // full neighbours. The whole line draws, cut at the cell's edge, with no
+    // ellipsis.
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let draw = |wrap, is_empty: fn(CellPos) -> bool| {
+        let (mut s, mut fc, mut tc) = harness();
+        let mut c = CellContent::plain(LONG);
+        c.wrap = wrap;
+        draw_cells_on(
+            &mut s,
+            &l,
+            palette,
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            [(at(0, 3), c)],
+            is_empty,
+        );
+        assert!(s.clips_balanced());
+        s.ops().to_vec()
+    };
+    let glyphs = |ops: &[DrawOp]| {
+        ops.iter()
+            .map(|op| match op {
+                DrawOp::Glyphs { glyph_count, .. } => glyph_count.get(),
+                _ => 0,
+            })
+            .sum::<u32>()
+    };
+    let whole = glyphs(&draw(ambre_core::Wrapping::Overflow, |_| true));
+    for is_empty in [(|_| true) as fn(CellPos) -> bool, |_| false] {
+        let ops = draw(ambre_core::Wrapping::Clip, is_empty);
+        assert_eq!(the_clip(&ops), l.cell_rect(at(0, 3)), "no spill");
+        assert_eq!(glyphs(&ops), whole, "the whole line, with no ellipsis");
+    }
 }
 
 #[test]
@@ -751,6 +900,50 @@ fn a_cell_size_in_points_lays_out_as_prose_lays_it_out() {
     assert_eq!(BODY_FONT.to_px(), BODY_SIZE);
 }
 
+/// A cell with no size draws at 11 points, the `Noto Sans 11` of the
+/// mockup's panel (`TRAME-327`).
+#[test]
+fn a_cell_with_no_size_draws_at_eleven_points() {
+    assert_eq!(BODY_FONT, ambre_core::FontSize::from_whole_points(11));
+    assert_eq!(
+        cell_font_size(None),
+        ambre_core::FontSize::from_whole_points(11).to_px()
+    );
+}
+
+/// `TRAME-UI-197`: a row never resized takes the line of the shipped body
+/// font at the 11 point default, and 3 px above and below it. The line is
+/// read from the font file itself, so a new default font moves the row.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn the_default_row_is_the_line_of_the_default_font_and_its_padding() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ambre-app/fonts/NotoSans-Regular.ttf"
+    );
+    let font = std::fs::read(path).expect("the shipped body font reads");
+    let be16 = |at: usize| u16::from_be_bytes([font[at], font[at + 1]]);
+    let table = |tag: &[u8; 4]| {
+        (0..usize::from(be16(4)))
+            .map(|i| 12 + 16 * i)
+            .find(|rec| &font[*rec..*rec + 4] == tag)
+            .map(|rec| {
+                u32::from_be_bytes([font[rec + 8], font[rec + 9], font[rec + 10], font[rec + 11]])
+                    as usize
+            })
+            .expect("the table exists")
+    };
+    let (head, hhea) = (table(b"head"), table(b"hhea"));
+    let em = f32::from(be16(head + 18));
+    let ascent = f32::from(be16(hhea + 4) as i16);
+    let descent = f32::from(be16(hhea + 6) as i16);
+    let gap = f32::from(be16(hhea + 8) as i16);
+    let line = BODY_SIZE.get() * (ascent - descent + gap) / em;
+    assert!((crate::BODY_LINE.get() - line).abs() < 0.01, "{line}");
+    assert_eq!(crate::ROW_HEIGHT.get(), (line + 6.0).round());
+    assert_eq!(crate::ROW_HEIGHT.get(), 26.0, "the row of the mockup");
+}
+
 /// A cell's words, drawn by the screen's own cell walk and written through
 /// the converter module, read back as characters (`PDF-005`).
 ///
@@ -779,9 +972,16 @@ fn a_cell_written_to_pdf_reads_back_as_its_characters() {
     ];
     let mut font_cx = ambre_draw::testing::shipped_font_context();
     let mut cache = TextCache::new();
+    // The rows take the grid's own height. The 20 px rows of the shared
+    // layout set the lines of the body size too close. A text reader then
+    // joins them into one line.
+    let grid = GridLayout {
+        row_height: crate::ROW_HEIGHT,
+        ..layout()
+    };
     draw_cells_on(
         &mut recorder,
-        &layout(),
+        &grid,
         Theme::Light.palette(),
         TextPen {
             font_cx: &mut font_cx,
@@ -803,4 +1003,52 @@ fn a_cell_written_to_pdf_reads_back_as_its_characters() {
     let read = pdf_extract::extract_text_from_mem(bytes.as_bytes()).expect("the file reads");
     let words: Vec<&str> = read.split_whitespace().collect();
     assert_eq!(words, ["Revenue", "office", "cafe\u{301}"]);
+}
+
+#[test]
+fn a_cut_head_is_the_longest_that_fits_with_its_ellipsis() {
+    // `TRAME-UI-204`: the head that the ellipsis follows is the longest one
+    // that fits the room, and a room too narrow holds the ellipsis alone.
+    use super::cells::cut_to_room;
+    let ten_a_char = |t: &str| Px::<Surface>::new(10.0 * t.chars().count() as f64);
+    let cut = |text: &str, room: f64| cut_to_room(text, Px::<Surface>::new(room), ten_a_char);
+    assert_eq!(cut("Communication", 90.0).text, "Communic\u{2026}");
+    assert_eq!(cut("Communication", 90.0).width, Px::<Surface>::new(90.0));
+    assert_eq!(cut("Communication", 99.0).text, "Communic\u{2026}");
+    assert_eq!(cut("abc", 5.0).text, "\u{2026}");
+    // A head never splits a character.
+    assert_eq!(cut("\u{e9}t\u{e9}s", 30.0).text, "\u{e9}t\u{2026}");
+}
+
+#[test]
+fn a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis() {
+    // `TRAME-UI-204`: a neighbour that holds text stops the spill, and the
+    // line draws fewer glyphs than it holds, its head and the ellipsis.
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let glyphs = |is_empty: fn(CellPos) -> bool| {
+        let (mut s, mut fc, mut tc) = harness();
+        draw_cells_on(
+            &mut s,
+            &l,
+            palette,
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            [(at(0, 3), CellContent::plain(LONG))],
+            is_empty,
+        );
+        s.ops()
+            .iter()
+            .map(|op| match op {
+                DrawOp::Glyphs { glyph_count, .. } => glyph_count.get(),
+                _ => 0,
+            })
+            .sum::<u32>()
+    };
+    let spilled = glyphs(|_| true);
+    let cut = glyphs(|_| false);
+    assert!(cut > 1 && cut < spilled, "{cut} glyphs of {spilled}");
 }

@@ -175,6 +175,7 @@ fn style_reading(bold: bool, italic: bool, style: &CellStyle) -> String {
         format,
         decimals,
         borders,
+        grouping,
     } = style;
     let mut parts = Vec::new();
     for (set, name) in [
@@ -182,7 +183,8 @@ fn style_reading(bold: bool, italic: bool, style: &CellStyle) -> String {
         (italic, "italic"),
         (underline.as_bool(), "underlined"),
         (strikethrough.as_bool(), "struck"),
-        (wrap.as_bool(), "wrapped"),
+        (*wrap == ambre_core::Wrapping::Wrap, "wrapped"),
+        (*wrap == ambre_core::Wrapping::Clip, "clipped"),
     ] {
         if set {
             parts.push(name.to_owned());
@@ -204,6 +206,9 @@ fn style_reading(bold: bool, italic: bool, style: &CellStyle) -> String {
     parts.push(format!("format {}", format_reading(format)));
     if let Some(decimals) = decimals {
         parts.push(format!("{decimals} decimals"));
+    }
+    if let Some(grouping) = grouping {
+        parts.push(format!("{grouping:?}"));
     }
     for (edge, border) in [
         ("top", borders.top),
@@ -296,7 +301,11 @@ fn reading(reader: &TrameState, stored: &Stored) -> Option<String> {
                 .remove(&Id::<Sheet>::from_text(key.to_owned()))?;
             Some(format!("sheet {:?} hidden", name.as_str()))
         }
-        Root::Meta => None,
+        Root::Defaults if key == super::schema::DefaultsKey::VAlign.as_str() => Some(format!(
+            "a cell with no stored alignment aligned {:?}",
+            reader.style_base.v_align
+        )),
+        Root::Meta | Root::Defaults => None,
     }
 }
 

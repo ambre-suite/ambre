@@ -26,6 +26,7 @@ pub mod failure;
 /// The interop vocabulary every application shares: the formats, the outcomes,
 /// the reports and the answers of an import or an export.
 pub mod interop;
+pub mod invite_link;
 pub mod locale;
 /// The typed catalogue of the user settings, and the boot hint.
 pub mod settings;
@@ -42,6 +43,7 @@ pub use locale::{
     NumberConvention, NumberForms, ReaderLocale, TypedDate, resolve,
 };
 pub use settings::{
-    BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, Setting, SettingChange,
-    SettingEntry, SettingValue, SettingWord, SettingsSection, ThemeChoice, UserSettings,
+    BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, RulerShown, Setting,
+    SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold,
+    ThemeChoice, UserSettings,
 };

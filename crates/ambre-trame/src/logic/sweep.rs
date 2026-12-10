@@ -228,6 +228,14 @@ impl TrameState {
         }
     }
 
+    /// The users with a session open on this workbook, as far as this
+    /// session knows: the collaborators the header shows
+    /// (`CHROME-264`).
+    #[must_use]
+    pub fn live_peers(&self) -> Vec<Id<User>> {
+        self.live.iter().copied().collect()
+    }
+
     /// Forget `user`, on the relay's word that its last session left
     /// (`PRESENCE-014`). A sweep may then remove what its sessions hid.
     pub fn drop_live(&mut self, user: Id<User>) {

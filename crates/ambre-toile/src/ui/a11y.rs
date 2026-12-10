@@ -78,13 +78,13 @@ fn kind_name(element: &DisplayElement) -> &'static str {
     }
 }
 
-/// The text a reader is owed: a note's or a text's body, a frame's title, a
-/// web page's address. The other kinds carry none.
+/// The text a reader is owed: a note's or a text's body, a shape's label, a
+/// frame's title, a web page's address. The other kinds carry none.
 fn element_text(geom: &DisplayGeom) -> Option<&str> {
     match geom {
-        DisplayGeom::Sticky(s) | DisplayGeom::Text(s) | DisplayGeom::Frame(s) => Some(s),
+        DisplayGeom::Frame(s) => Some(s),
         DisplayGeom::Embed(url) => url.as_ref().map(Validated::as_str),
-        _ => None,
+        geom => geom.body(),
     }
 }
 
@@ -163,7 +163,7 @@ mod tests {
         let shape = element(
             2,
             ElementKind::Shape(ShapeKind::Ellipse),
-            DisplayGeom::Ellipse,
+            DisplayGeom::Ellipse(String::new()),
             crate::message::LockState::Locked,
         );
         let (a, b) = (note.id.clone(), shape.id.clone());

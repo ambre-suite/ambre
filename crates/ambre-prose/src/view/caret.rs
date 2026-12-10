@@ -399,6 +399,29 @@ impl ProseUiState {
         self.flow_span(cursor.block_id, cursor.offset, self.caret_affinity)
     }
 
+    /// The span of the column the selection covers, from the top of its
+    /// first line to the bottom of its last (`CHROME-278`). `None` with no
+    /// selection, or when the layout in force carries neither end.
+    pub(crate) fn selection_span(&self) -> Option<(Px<Doc>, Px<Doc>)> {
+        let (start, end) = self.selection()?;
+        let span = |(block, offset): Spot, affinity: Affinity| {
+            if self.flow_index(&tree_id(block)).is_none() {
+                return self.band_caret_span(block, self.to_laid(block, offset));
+            }
+            self.flow_span(block, offset, affinity)
+        };
+        let top = span(start, Affinity::Downstream).map(|(top, _)| top);
+        let bottom = span(end, Affinity::Upstream).map(|(_, bottom)| bottom);
+        match (top, bottom) {
+            (Some(top), Some(bottom)) => Some((top, bottom.max(top))),
+            // An end the layout does not carry lies past the column the
+            // layout holds, so the span runs to that edge.
+            (Some(top), None) => Some((top, self.column.total_height)),
+            (None, Some(bottom)) => Some((Px::<Doc>::ZERO, bottom)),
+            (None, None) => None,
+        }
+    }
+
     /// Where a caret at a document offset of a body block would be drawn,
     /// from the top of the column. `None` for a block the layout in force
     /// does not carry in its flow.
@@ -528,13 +551,12 @@ impl ProseUiState {
         self.x_goal = None;
     }
 
-    /// Escape: collapse the selection to the caret and cancel a drag in
-    /// flight (`PROSE-UI-164`, `PROSE-UI-165`). The caret and the window stay
-    /// where they are (`PROSE-UI-166`).
+    /// Escape: keep the selection, dismiss the format bar over it and cancel
+    /// a drag in flight (`PROSE-UI-164`, `PROSE-UI-165`). A writer who
+    /// presses Escape to leave a menu loses nothing. The caret and the window
+    /// stay where they are (`PROSE-UI-166`).
     pub fn escape(&mut self) {
-        if let Some(cursor) = &mut self.cursor {
-            cursor.anchor = None;
-        }
+        self.bar_dismissed = self.selection();
         self.dragging = None;
         self.drag_pointer = None;
     }

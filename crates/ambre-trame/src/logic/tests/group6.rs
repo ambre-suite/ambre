@@ -171,8 +171,8 @@ fn find_next_matches_and_wraps() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -189,8 +189,8 @@ fn find_next_matches_and_wraps() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(3),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(3),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(3),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -208,8 +208,8 @@ fn find_next_honors_case_and_whole_cell() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -387,8 +387,8 @@ fn replace_one_replaces_active_and_advances() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -409,8 +409,8 @@ fn replace_one_replaces_active_and_advances() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(2),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(0),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

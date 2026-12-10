@@ -226,7 +226,8 @@ fn a_recovery_with_a_mistyped_word_or_a_bad_checksum_is_refused() {
     for (text, refusal) in [
         (
             format!("{}art", "abandon ".repeat(22) + "abandn "),
-            ambre_core::RecoveryWordsRefusal::UnknownWord,
+            // The refusal names the place of the word, never its letters.
+            ambre_core::RecoveryWordsRefusal::UnknownWord(ambre_core::Ordinal::from_position(22)),
         ),
         (
             "abandon ".repeat(24).trim_end().to_owned(),

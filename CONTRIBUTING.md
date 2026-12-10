@@ -137,11 +137,15 @@ constrains, and the table below lists them.
 | `ARCH-067` | A module-level `type` alias whose target holds an instance of a generic family of `ambre-core` in a tuple, a container or a closure MUST stay only where that target, written out at one of its uses, fails `clippy::type_complexity`. Its doc comment MUST say so in one line. | `ambre-spec-architecture.md` |
 | `ARCH-076` | A field, parameter, return, constant, static or alias that a macro of a foreign crate writes from a type the source hands it MUST obey `ARCH-033`, `ARCH-039` and `ARCH-040` as one the source writes does. | `ambre-spec-architecture.md` |
 | `ARCH-077` | A build of the workspace outside the compiles of the lint MUST read no file outside a test that those compiles do not read. | `ambre-spec-architecture.md` |
+| `ARCH-134` | A row of a feature document or of `ambre-spec-shell.md` that fixes a product choice MUST cite a source that states why it picks that behaviour. | `ambre-spec-architecture.md` |
 | `CANVAS-005` | A frame MUST fit the 16.6 ms budget at 60 FPS on the reference device. | `ambre-spec-frame.md` |
 | `CANVAS-096` | A present that fails MUST leave the canvas owing a present. | `ambre-spec-frame.md` |
 | `INTEROP-025` | An input fixture MUST NOT be a real document: a file a person wrote for their own use, attached to a bug report or found on the web. | `ambre-spec-interop.md` |
 | `INTEROP-026` | The licence a line of `fixtures/THIRD_PARTY.md` names MUST be the licence of its upstream repository at the commit the line names. | `ambre-spec-interop.md` |
+| `CHROME-534` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | `ambre-spec-launcher.md` |
 | `SRV-069` | The page that loads the client MUST be served cross-origin isolated in every deployment. | `ambre-spec-server.md` |
+| `CHROME-168` | On a phone, the context bar MUST NOT cover the menu the system raises over a selection. | `ambre-spec-shell.md` |
+| `CHROME-212` | On a phone, the context panel MUST take the place of the keyboard while it is open. | `ambre-spec-shell.md` |
 | `ZK-040` | The page a deployment serves MUST be the build whose client digest the release of its commit publishes. | `ambre-spec-zero-knowledge.md` |
 <!-- end of the human-review rows -->
 

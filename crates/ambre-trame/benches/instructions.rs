@@ -204,8 +204,8 @@ fn select_many_rows(st: &mut TrameState) {
     st.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(FORMULAS / 2 + MANY - 1),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(FORMULAS / 2),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(FORMULAS / 2),
+        corner_col: Pos::<Col>::new(0),
         extra: Vec::new(),
         kind: ambre_trame::SelectionKind::Cells,
     });

@@ -603,6 +603,9 @@ impl LogicState {
         document_id: Id<Document>,
         outcome: ambre_toile::ToileOutcome,
     ) {
+        // A sample this board sends ages the peers it knows, so the set of
+        // collaborators may shrink with it.
+        let aged = outcome.ephemeral.is_some();
         self.dispatch_outcome(
             document_id,
             outcome.display.into_iter().map(AppEvent::Toile).collect(),
@@ -610,6 +613,9 @@ impl LogicState {
             outcome.ephemeral,
             outcome.requests,
         );
+        if aged {
+            self.tell_peers(document_id);
+        }
     }
 
     /// Fan an already-typed outcome out to the UI Thread (display events), to
@@ -999,6 +1005,79 @@ impl LogicState {
             return;
         };
         let command = doc.state.locale_command(locale);
+        self.handle_app_command(document_id, command);
+    }
+
+    /// Create a document of `doc_type` for the launcher (`BUS-047`). The id
+    /// is minted here, so this client is the creator. The creator's locale
+    /// (`LOCALE-019`) and the defaults of a new document wait for the
+    /// session identity (the Prose page rendering spec). They then form the
+    /// first state. No relay row is asked for: the first send creates it, so
+    /// a create works offline.
+    pub(crate) fn create_document(&mut self, doc_type: DocType) {
+        let document_id = Id::<Document>::mint();
+        let Some(state) = self.fresh_state(doc_type) else {
+            self.send_to_ui(UiEvent::CreateFailed { doc_type });
+            return;
+        };
+        self.docs.insert(document_id, crate::LiveDoc::new(state));
+        self.creating
+            .insert(document_id, crate::Creation::Opening(doc_type));
+        if !self.reader_locale.own.is_none() {
+            self.locale_seeds
+                .insert(document_id, self.reader_locale.own.clone());
+        }
+        self.seed_locale(document_id);
+        self.seed_new_document(document_id);
+        self.send_to_sync(SyncCommand::OpenDocument {
+            document_id,
+            doc_type,
+            meta: None,
+        });
+    }
+
+    /// Store the first state of a document the launcher asked for, once its
+    /// session identity wrote it (`BUS-047`). The document leaves memory
+    /// whole, and the store answers once the copy landed (`BUS-048`).
+    pub(crate) fn store_created(&mut self, document_id: Id<Document>) {
+        let Some(&crate::Creation::Opening(doc_type)) = self.creating.get(&document_id) else {
+            return;
+        };
+        self.creating
+            .insert(document_id, crate::Creation::Storing(doc_type));
+        self.evict(document_id);
+        self.send_to_persist(document_id, PersistWrite::Ack);
+    }
+
+    /// The store answered for the first state of a created document: the
+    /// launcher opens it, or shows the failure and opens nothing (`BUS-048`).
+    pub(crate) fn created(&mut self, document_id: Id<Document>, outcome: ambre_bus::StoreOutcome) {
+        // An answer before the first state left is no answer for it.
+        let Some(&crate::Creation::Storing(doc_type)) = self.creating.get(&document_id) else {
+            return;
+        };
+        self.creating.remove(&document_id);
+        self.send_to_ui(match outcome {
+            ambre_bus::StoreOutcome::Landed => UiEvent::Created {
+                document_id,
+                doc_type,
+            },
+            ambre_bus::StoreOutcome::Lost => UiEvent::CreateFailed { doc_type },
+        });
+    }
+
+    /// Write the text defaults of a new document into a document this client
+    /// created, as an ordinary edit (the Prose page rendering spec). The
+    /// launcher's create path alone asks for it. Like the locale seed, the
+    /// edit waits for the identity.
+    pub(crate) fn seed_new_document(&mut self, document_id: Id<Document>) {
+        let Some(command) = self
+            .docs
+            .get(&document_id)
+            .and_then(|doc| doc.state.new_document_command())
+        else {
+            return;
+        };
         self.handle_app_command(document_id, command);
     }
 
@@ -1456,6 +1535,8 @@ impl LogicState {
     /// Apply a remote ephemeral payload to a document and forward presence events.
     /// `from_user_id` is the sender's canonical `Id<User>`, resolved from the
     /// authenticated `pub_key` in `ambre-sync` so presence cannot be spoofed.
+    /// A sample of the local user reaches no application's presence, on any
+    /// device (`PRESENCE-018`): this is the one filter of the suite.
     pub(crate) fn apply_ephemeral(
         &mut self,
         document_id: Id<Document>,
@@ -1465,7 +1546,20 @@ impl LogicState {
         let Some(doc) = self.docs.get_mut(&document_id).map(|d| &mut d.state) else {
             return;
         };
+        // The local user's own sample: the relay's echo, or another device of
+        // theirs. No application paints it (`PRESENCE-018`). Its session
+        // still runs, so a sweep keeps what that session can undo.
+        let own = self.my_user_id == Some(from_user_id);
         let events: Vec<AppEvent> = match doc {
+            DocState::Trame(state) if own => {
+                state.note_live(from_user_id);
+                Vec::new()
+            }
+            DocState::Prose(state) if own => {
+                state.note_live(from_user_id);
+                Vec::new()
+            }
+            DocState::Toile(_) if own => Vec::new(),
             // Trame draws no collaborator yet, and keeps who has a session
             // open for its sweep.
             DocState::Trame(state) => {
@@ -1503,6 +1597,22 @@ impl LogicState {
                 payload,
             });
         }
+        self.tell_peers(document_id);
+    }
+
+    /// Hand the view the collaborators of a document when the set changed
+    /// (`CHROME-264`). Ephemeral throughout: the set comes from presence and
+    /// touches neither the CRDT nor the history.
+    pub(crate) fn tell_peers(&mut self, document_id: Id<Document>) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        let peers = doc.state.live_peers();
+        if peers == doc.peers_told {
+            return;
+        }
+        doc.peers_told.clone_from(&peers);
+        self.send_to_ui(UiEvent::Peers { document_id, peers });
     }
 
     /// Tell the other Prose or Trame sessions on a document that this one is
@@ -1548,6 +1658,7 @@ impl LogicState {
         for event in events {
             self.send_to_ui(UiEvent::Presence { document_id, event });
         }
+        self.tell_peers(document_id);
     }
 
     /// The snapshot for compaction, and the last delta it folds in: the last

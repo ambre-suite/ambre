@@ -131,6 +131,10 @@ pub(crate) struct CommandPath {
     /// The weakness the Sync worker named for the last sealed save, which the
     /// prompt shows when it opens again (`DOCFILE-022`).
     pub(crate) seal_refusal: RwSignal<Option<ambre_core::PassphraseWeakness>>,
+    /// The options an export asks before it writes, a shell overlay
+    /// (`CHROME-303`). `None` while no dialog shows.
+    pub(crate) options:
+        RwSignal<Option<ambre_chrome::commands::options::OptionsAsk<AppCommand>>, LocalStorage>,
 }
 
 impl CommandPath {
@@ -186,6 +190,18 @@ impl CommandPath {
         });
     }
 
+    /// Send the command the options dialog built: the export, embedded in
+    /// the sum the Logic thread takes (`CHROME-453`).
+    pub(crate) fn answer(&self, command: AppCommand) {
+        let Some(document_id) = self.current_doc.get_untracked() else {
+            return;
+        };
+        self.to_logic.send(LogicCommand::App {
+            document_id,
+            command,
+        });
+    }
+
     fn perform(&self, action: ShellAction<AppCommand>) {
         match action {
             ShellAction::Send(command) => self.send(command),
@@ -213,6 +229,7 @@ impl CommandPath {
                     cmd: RestCommand::ListDocuments,
                 });
             }
+            ShellAction::AskOptions(ask) => self.options.set(Some(ask)),
             ShellAction::PickFile(pick) => {
                 // The document is the one open when the picker opened, not
                 // whichever is open once the user has chosen.

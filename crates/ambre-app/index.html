@@ -10,6 +10,11 @@
         element after it, and it travels with the page into every deployment.
     -->
     <meta http-equiv="Content-Security-Policy" content="">
+    <!--
+        No request of the page carries its address (`CANVAS-105`). The address
+        names the document a view shows, and the relay serves the assets.
+    -->
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Ambre</title>
 

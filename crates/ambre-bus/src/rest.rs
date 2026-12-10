@@ -117,6 +117,10 @@ pub struct DocumentSummary {
     /// Decrypted from `name_enc` by the Sync thread.
     pub name: Option<ambre_core::Validated<ambre_core::Name>>,
     pub role: Role,
+    /// The owner of the document, as the relay lists it (routing metadata,
+    /// plaintext). `None` when no relay listed it, or a relay that predates
+    /// the field answered.
+    pub owner: Option<Id<User>>,
     /// The relay's clock when it last wrote the document. `None` when no
     /// relay listed it: a document known to this session alone.
     pub updated_at: Option<Instant<ambre_core::Relayed>>,
@@ -620,13 +624,21 @@ pub enum RestEvent {
     /// to; the launcher names the reclaim (`CHROME-146`). Appended last, so
     /// the tags of the variants above do not move.
     AddressReclaimed,
-    /// The device keeps no session that opens, or the relay refused the one it
-    /// kept, which is then erased (`SRV-323`, `SRV-326`). The page stays on
-    /// the sign-in screen.
+    /// The device keeps no session, or keeps a record that does not open,
+    /// which is then erased (`SRV-323`). The page stays on the sign-in
+    /// screen.
     NoKeptSession,
     /// The document that holds the settings of the account, found or claimed
     /// once the session is ready (`SETTINGS-007`). The Logic thread opens it.
     SettingsDocumentFound {
         document_id: Id<Document>,
     },
+    /// The relay refused the session the device kept, for good, and the
+    /// record was erased (`SRV-326`). The sign-in panel says that the session
+    /// on this device ended (`CHROME-561`).
+    KeptSessionEnded,
+    /// The relay could not renew the kept session past the last retry, and
+    /// the record stays (`SRV-331`). The page says that it cannot reach the
+    /// relay, and asks again later (`CHROME-562`).
+    KeptSessionUnreachable,
 }

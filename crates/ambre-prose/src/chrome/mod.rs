@@ -22,19 +22,21 @@ mod handler;
 mod menu;
 mod notify;
 mod panel;
+mod text_bar;
 pub use handler::ProseHandler;
-pub use menu::context_entries;
+pub use menu::{MenuSelection, context_entries};
 pub use notify::notify_event;
 pub use panel::prose_panel;
+pub use text_bar::ProseTextBar;
 
-use ambre_chrome::{FormatBar, FormatControl, Pressed};
+use ambre_chrome::{For, FormatBar, FormatControl, Pressed};
 
 use crate::events::{SuggestionKind, TriState};
 use crate::ui::ProseUiState;
 use crate::view::annotate::{
     AnnotationIntent, HoveredSuggestion, LostReply, Offered, PanelThread, SpellingPopover,
 };
-use crate::view::ruler::{RulerDrag, RulerHandle, RulerRelease, RulerState};
+use crate::view::ruler::{RulerDrag, RulerHandle, RulerRelease, RulerShown, RulerState};
 use crate::view::slash::SlashMenuState;
 use crate::view::toolbar::{ToolbarState, state_of};
 
@@ -94,6 +96,13 @@ pub struct ProseSignals {
     pub slash_pick: RwSignal<Option<Pos<crate::view::slash::SlashChoice>>>,
     /// The ruler (`PROSE-UI-064`).
     pub ruler: RwSignal<RulerState>,
+    /// Whether this user shows the ruler, which the status bar toggles and
+    /// the account keeps (`PROSE-UI-284`, `PROSE-UI-307`). Hidden until the
+    /// host reads the choice.
+    pub ruler_shown: RwSignal<RulerShown>,
+    /// Whether this user sees the gap between two sheets, which the status
+    /// bar toggles; view state alone (`PROSE-UI-297`).
+    pub page_breaks: RwSignal<crate::view::column::PageBreaks>,
     /// A released ruler handle, until the view drains it (`PROSE-UI-063`).
     pub ruler_release: RwSignal<Option<RulerRelease>>,
     /// Whether the local history holds a step to undo, and one to redo, as
@@ -125,6 +134,17 @@ pub struct ProseSignals {
     /// The words of the selected text, which the subtitle of the context
     /// panel shows (`CHROME-241`). `None` with no selection.
     pub selection_words: RwSignal<Option<ambre_core::Count<crate::events::Words>>>,
+    /// The block of a caret with no selection, in the flow, which the head of
+    /// the panel names (`PROSE-UI-319`). `None` with a selection, or with
+    /// nothing in focus (`PROSE-UI-327`).
+    pub caret: RwSignal<Option<ambre_core::index::Pos<crate::layout::run::Flow>>>,
+    /// Whether Page setup... shows the page in the panel. A typed character
+    /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
+    pub page_setup: RwSignal<crate::view::panel::PageSetup>,
+    /// Whether the phone sheet of the context panel shows. A selection or a
+    /// caret leaves it closed; `Aa`, the properties of the document and
+    /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
+    pub sheet: RwSignal<ambre_chrome::PhoneSheet>,
 }
 
 /// What the local history holds, as the Logic thread last reported it. A
@@ -160,6 +180,8 @@ impl ProseSignals {
             slash: RwSignal::new(SlashMenuState::default()),
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
+            ruler_shown: RwSignal::new(RulerShown::default()),
+            page_breaks: RwSignal::new(crate::view::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
@@ -170,6 +192,9 @@ impl ProseSignals {
             fonts: RwSignal::new(None),
             prompt: RwSignal::new(None),
             selection_words: RwSignal::new(None),
+            caret: RwSignal::new(None),
+            page_setup: RwSignal::new(crate::view::panel::PageSetup::Closed),
+            sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
         }
     }
 
@@ -538,38 +563,40 @@ pub fn ProseFormatBar(
             crate::commands::LINK,
             Pressed::from_bool(linked),
         ));
-        let kind = bar
-            .active
-            .as_ref()
-            .map_or(ambre_commands::Reading::Uniform(None), |m| m.values.kind);
+        // On a phone the stylesheet hides the controls of the bar, which
+        // the text bar carries, and keeps an open field (`PROSE-UI-339`).
+        let field = move || {
+            if signals.prompt.with(Option::is_some) {
+                "open"
+            } else {
+                "closed"
+            }
+        };
         Some(view! {
+            <div class="ambre-prose-format-bar" data-field=field>
             <FormatBar anchor=anchor controls=controls cover=cover>
                 <span class="ambre-format-sep" aria-hidden="true"></span>
-                {bar_kind_list(signals, kind)}
+                {bar_kind_list(signals)}
+                {bar_comment(signals)}
                 {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
             </FormatBar>
+            </div>
         })
     }
 }
 
 /// The paragraph style list of the bar: body, three headings, quote
-/// (`PROSE-UI-262`). A pick reaches the view as one write.
-fn bar_kind_list(
-    signals: ProseSignals,
-    kind: ambre_commands::Reading<Option<crate::message::ParagraphKind>>,
-) -> impl IntoView {
+/// (`PROSE-UI-262`). A pick reaches the view as one write. The trigger reads
+/// `Heading` after its glyph whatever the selection holds, as the mockup
+/// draws it (`PROSE-UI-290`); the panel shows the style of
+/// the selection.
+fn bar_kind_list(signals: ProseSignals) -> impl IntoView {
     use crate::view::panel::{BAR_KINDS, KIND, TextValue};
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
         .collect::<Vec<_>>();
-    let selected = match kind {
-        ambre_commands::Reading::Uniform(Some(kind)) => BAR_KINDS
-            .iter()
-            .position(|(k, _)| *k == kind)
-            .map(Pos::<ambre_chrome::ChoiceRow>::from_usize),
-        _ => None,
-    };
+    let selected = None;
     let pick = Callback::new(move |p: Pos<ambre_chrome::ChoiceRow>| {
         if let Some((kind, _)) = p.to_index().and_then(|i| BAR_KINDS.get(i)) {
             signals.pick_text_write(TextValue::Kind(*kind));
@@ -581,10 +608,32 @@ fn bar_kind_list(
             choices=choices
             selected=Signal::stored(selected)
             on_pick=pick
-            placeholder=ambre_commands::tr!("Heading", "Titre")
             reach=ambre_commands::Reach::Property(KIND)
+            caption=Some((icondata::LuHeading, ambre_commands::tr!("Heading", "Titre").to_owned()))
         />
     }
+}
+
+/// The comment of the bar, after the paragraph style list
+/// (`PROSE-UI-290`): it opens the comment field under the bar.
+fn bar_comment(signals: ProseSignals) -> impl IntoView {
+    let command = ambre_commands::find(
+        crate::commands::COMMANDS,
+        crate::commands::COMMENT_SELECTION,
+    );
+    command.map(|command| {
+        view! {
+            <ambre_chrome::CommandButton
+                command=command
+                icon=icon_of(command)
+                on_command=Callback::new(move |id| {
+                    let _ = signals.open_prompt(id);
+                })
+                size=ambre_chrome::ControlSize::Large
+                look=ambre_chrome::IconLook::Ghost
+            />
+        }
+    })
 }
 
 /// The field a link press or the comment of the creation bar opened, under
@@ -662,57 +711,114 @@ fn bar_prompt(
     }
 }
 
+/// The rows of the zoom menu of the page. Fit to window is always offered
+/// (`PROSE-UI-298`). The zoom to the selection follows while text is
+/// selected (`CHROME-278`).
+#[must_use]
+pub fn zoom_foot(signals: ProseSignals) -> Vec<ambre_chrome::ZoomFoot> {
+    [
+        (
+            crate::commands::FIT_WINDOW,
+            Signal::stored(ambre_core::Availability::Enabled),
+        ),
+        (
+            crate::commands::ZOOM_TO_SELECTION,
+            Signal::derive(move || {
+                ambre_core::Availability::from_bool(signals.selection.with(Option::is_some))
+            }),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(id, availability)| {
+        ambre_commands::find(crate::commands::COMMANDS, id).map(|command| ambre_chrome::ZoomFoot {
+            command,
+            availability,
+        })
+    })
+    .collect()
+}
+
+/// The current mode of the creation bar of the page: the keyboard writes text
+/// (`CHROME-287`). The page has no other mode, so the bar marks it always.
+/// The launcher asks here, and names no command id of the page (`ARCH-018`).
+#[must_use]
+pub const fn creation_mode() -> ambre_core::StaticKey<ambre_core::Commands> {
+    crate::commands::INSERT_TEXT
+}
+
 /// The glyph a command of the page declares, resolved to its asset.
 #[must_use]
 pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
     Some(match command.icon?.as_str() {
-        "format-bold" => icondata::BsTypeBold,
-        "format-italic" => icondata::BsTypeItalic,
-        "format-underline" => icondata::BsTypeUnderline,
-        "format-strikethrough" => icondata::BsTypeStrikethrough,
-        "code-tags" => icondata::MdiCodeTags,
-        "format-superscript" => icondata::MdiFormatSuperscript,
-        "format-subscript" => icondata::MdiFormatSubscript,
-        "format-clear" => icondata::MdiFormatClear,
-        "file-document-edit-outline" => icondata::MdiFileDocumentEditOutline,
-        "format-text" => icondata::MdiFormatText,
-        "image-outline" => icondata::MdiImageOutline,
-        "table-plus" => icondata::MdiTablePlus,
-        "border-horizontal" => icondata::MdiBorderHorizontal,
-        "link" => icondata::MdiLink,
-        "comment-outline" => icondata::MdiCommentOutline,
+        "format-bold" => icondata::LuBold,
+        "format-italic" => icondata::LuItalic,
+        "format-underline" => icondata::LuUnderline,
+        "format-strikethrough" => icondata::LuStrikethrough,
+        "code-tags" => icondata::LuCode,
+        "format-superscript" => icondata::LuSuperscript,
+        "format-subscript" => icondata::LuSubscript,
+        "format-clear" => icondata::LuRemoveFormatting,
+        "format-align-left" => icondata::LuAlignLeft,
+        "format-align-center" => icondata::LuAlignCenter,
+        "format-align-right" => icondata::LuAlignRight,
+        "format-align-justify" => icondata::LuAlignJustify,
+        "file-document-edit-outline" => icondata::LuFilePen,
+        "format-text" => icondata::LuType,
+        "image-outline" => icondata::LuImage,
+        "table-plus" => icondata::LuTable,
+        "separator-horizontal" => icondata::LuSeparatorHorizontal,
+        "link" => icondata::LuLink,
+        "comment-outline" => icondata::LuMessageSquare,
+        "page-setup" => icondata::LuSlidersVertical,
+        "suggestion-accept" => icondata::LuCheck,
+        "suggestion-reject" => icondata::LuX,
+        "content-cut" => icondata::LuScissors,
+        "content-copy" => icondata::LuCopy,
+        "content-paste" => icondata::LuClipboard,
         _ => return None,
     })
 }
 
-/// The suggestion-mode chip of the status bar, shown while this session
-/// suggests (`PROSE-UI-275`). The context panel folds, and the status bar
-/// never does, so the mode stays in view. The chip is a reach of the
-/// command, never a second home: a press turns the mode off.
+/// The mode chip of the status bar, in both modes: it reads `Editing` or
+/// `Suggesting`, and a press turns suggestion mode (`PROSE-UI-329`,
+/// `PROSE-UI-332`). The status bar never folds, so the mode stays in view
+/// (`PROSE-UI-275`). The context panel holds no control of the mode
+/// (`PROSE-UI-321`). The tooltip names the command and its chord.
 #[component]
 pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
     let command = ambre_commands::find(crate::commands::COMMANDS, crate::commands::SUGGEST_CHANGES);
-    let on_command = Callback::new(move |id| {
-        if let Some(intent) = crate::view::annotate::review_intent(id, None) {
+    let on_press = Callback::new(move |()| {
+        if let Some(intent) =
+            crate::view::annotate::review_intent(crate::commands::SUGGEST_CHANGES, None)
+        {
             signals.intent.set(Some(intent));
         }
     });
-    move || {
-        let command = command?;
-        (signals.mode.get() == crate::events::EditMode::Suggesting).then(|| {
-            view! {
-                <span class="statusbar-mode" role="status">
-                    <ambre_chrome::CommandButton
-                        command=command
-                        icon=icon_of(command)
-                        on_command=on_command
-                        pressed=Signal::derive(|| Pressed::On)
-                        labelled=ambre_chrome::Labelled::Text
-                    />
-                </span>
-            }
-        })
-    }
+    let suggesting = move || signals.mode.get() == crate::events::EditMode::Suggesting;
+    let words = move || {
+        if suggesting() {
+            ambre_commands::tr!("Suggesting", "Suggestion")
+        } else {
+            ambre_commands::tr!("Editing", "\u{c9}dition")
+        }
+    };
+    command.map(|command| {
+        let pressed = Signal::derive(move || Pressed::from_bool(suggesting()));
+        let icon = icon_of(command).unwrap_or(icondata::LuPen);
+        view! {
+            <span class="statusbar-mode" role="status">
+                <ambre_chrome::IconButton
+                    icon=icon
+                    tip=Signal::stored(ambre_chrome::CommandTip::of(command))
+                    pressed=Some(pressed)
+                    on_press=on_press
+                    class="ambre-mode-chip"
+                >
+                    <span class="ambre-mode-chip-label">{words}</span>
+                </ambre_chrome::IconButton>
+            </span>
+        }
+    })
 }
 
 /// One control, announced by its command's title, chord and description
@@ -810,7 +916,9 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
     };
     move || {
         let ruler = signals.ruler.get();
-        if ruler.content_width <= Px::<View>::ZERO {
+        if ruler.content_width <= Px::<View>::ZERO
+            || signals.ruler_shown.get() == RulerShown::Hidden
+        {
             return None;
         }
         let origin = signals.canvas_origin.get();

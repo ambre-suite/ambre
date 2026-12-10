@@ -114,19 +114,25 @@ pub(crate) fn sign_in_field(to_logic: ShellOutbox) -> AnyView {
         }
     };
     view! {
-        <h2>"Dev sign in"</h2>
-        <input
-            class="ambre-signin-input"
-            prop:value=move || value.get()
-            on:input=move |e| value.set(event_target_value(&e))
-            on:keydown={
-                let go = go.clone();
-                move |e| { if e.key() == "Enter" { go(); } }
-            }
-            placeholder="username"
-        />
-        <button class="ambre-signin-btn" on:click=move |_| go()>
-            "Enter"
+        <div class="ambre-fld">
+            <label for="ambre-dev-name">{ambre_chrome::commands::tr!("Name", "Nom")}</label>
+            <div class="ambre-inp">
+                <input
+                    id="ambre-dev-name"
+                    class="ambre-signin-input"
+                    autocomplete="off"
+                    spellcheck="false"
+                    prop:value=move || value.get()
+                    on:input=move |e| value.set(event_target_value(&e))
+                    on:keydown={
+                        let go = go.clone();
+                        move |e| { if e.key() == "Enter" { go(); } }
+                    }
+                />
+            </div>
+        </div>
+        <button class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-signin-btn" on:click=move |_| go()>
+            {ambre_chrome::commands::tr!("Sign in", "Se connecter")}
         </button>
     }
     .into_any()

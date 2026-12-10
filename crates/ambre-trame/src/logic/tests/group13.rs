@@ -18,8 +18,8 @@ fn select(state: &mut TrameState, r1: u32, c1: u32, r2: u32, c2: u32) {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(r2),
         col: Pos::<Col>::new(c2),
-        anchor_row: Pos::<Row>::new(r1),
-        anchor_col: Pos::<Col>::new(c1),
+        corner_row: Pos::<Row>::new(r1),
+        corner_col: Pos::<Col>::new(c1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -506,4 +506,36 @@ fn a_sort_of_fewer_than_two_rows_changes_nothing() {
     }
     assert_eq!(state.doc.len_ops(), before);
     assert_eq!(read_col(&mut state, 0, 1, 86), vec!["9", "1"]);
+}
+
+/// `TRAME-316`: a cell set to clip stores the clip, the context panel reads
+/// it back, the grid receives it, and a reload keeps it.
+#[test]
+fn a_cell_set_to_clip_keeps_its_clip() {
+    use crate::message::Wrapping;
+    let mut state = TrameState::new();
+    state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "a label wider than its column".to_owned(),
+    });
+    let out = state.handle_command(TrameCommand::SetCellStyle {
+        patch: StylePatch {
+            wrap: Some(Wrapping::Clip),
+            ..StylePatch::default()
+        },
+    });
+    assert!(
+        out.display.iter().any(|e| matches!(
+            e,
+            TrameEvent::StyleApplied { style, .. } if style.wrap == Wrapping::Clip
+        )),
+        "the panel reads the clip back"
+    );
+    assert_eq!(read_display(&mut state, 0, 0).wrap, Wrapping::Clip);
+    let mut reloaded = TrameState::new();
+    reloaded
+        .import_snapshot(&state.export_snapshot())
+        .expect("a snapshot this build wrote reads back at the current schema");
+    assert_eq!(read_display(&mut reloaded, 0, 0).wrap, Wrapping::Clip);
 }

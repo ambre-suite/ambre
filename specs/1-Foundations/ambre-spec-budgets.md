@@ -109,6 +109,7 @@
 | Keystroke to CRDT confirmation | 2 frames | -- | UI <-> Logic | counted in animation frames, not milliseconds: the first frame after the key paints the echo, and the answer is applied by the next one. The relay reads answers once a frame, so a time would measure the refresh rate, and reading sooner would move no pixel. The `ambre:confirm-frames` mark on the page's timeline, read by `scripts/keystroke_probes.mjs` over single keys, a burst and a 10 KB paste; `?probes` prints its median and 95th percentile. Read by hand on a desktop only, and never on the slow devices the target names |
 | Logic pass that answers a keystroke | < 4 ms | -- | Logic | from the pass taking the command to its answer leaving, the part of the confirmation the Logic thread holds: under a frame, with room for the relay. The `ambre:logic-pass` measure on the worker's timeline, read from a Chrome trace by `scripts/keystroke_probes.mjs` over single keys. Read by hand on a desktop only, and never on the slow devices the target names |
 | Keydown to a moved caret, end to end | < 50 ms | < 100 ms | UI <-> Logic | from the input handler to the end of the first frame that shows it -- the `ambre:caret` probe on the page's timeline, read by `scripts/keystroke_probes.mjs` over single keys, a burst and a 10 KB paste; `?probes` prints its median and 95th percentile. Read by hand on a desktop only, and never on the slow devices the target names |
+| Launcher search, one keystroke over 2 000 listed documents: the arrangement and the update of the list, to the end of the next frame (`CHROME-534`) | < 16 ms | -- | UI | the frame at 60 FPS: the list must keep up with typing. 2 000 is a member's list after a year of team work, an estimate set on 2026-12-08. The arrangement and the match of each kept name are counted by `callgrind`, the `home_search` operation of `crates/ambre-app/benches/instructions.rs`, under the row converted (`CHROME-579`). The update of the page is timed by `ambre_app::home::tests::one_key_over_a_long_list_updates_it_before_the_next_frame`, which prints it, and read by hand on the phone (`CHROME-534`) |
 | `ScrollViewport` send | < 1 ms | -- | UI | non-blocking -- **none exists** |
 | Receive and render `TrameEvent::ViewportData` | < 5 ms | -- | UI | typed value by move, plus the vertex batch build -- **none exists** |
 | Autocompletion, computation plus dropdown | < 2 ms | -- | UI | static lookup, no round trip -- **none exists** |
@@ -432,6 +433,32 @@
   Brotli went from 2 950 119 to 2 959 741. The cut tried first wrote the report sentence once and not
   once per application, 5 026 raw bytes. By the Main ceiling has room for the last words of the
   interface Story (`ambre-roadmap.md`).
+* **The ceiling of Main went up to 11 160 000 on 2026-12-01.** Wave 1 of Murmure draws the mockup: the
+  timeline and the call card, the header and the sidebar, and the channel header and the composer.
+  Before wave 1, Main measures 10 981 119 raw bytes. The timeline adds 18 796, the sidebar 102 543,
+  and the header and the composer about 23 000: about 11 128 000 in all.
+
+  The cut tried first folded the reactive closures of the space screen and the space list into
+  views driven by state. That cut saved 2 330 raw bytes and was dropped. By the Main ceiling has
+  room for Murmure wave 1 Story (`ambre-roadmap.md`).
+* **The ceiling of Main went up to 11 200 000 on 2026-12-01.** Wave 2 of Murmure draws the call
+  views and the call bubble of the mockup. With wave 1 on `main` at `3efdabb`, Main measures
+  11 128 161 raw bytes. The channel header and the composer added 22 545 of them. The call band,
+  the fill grid and the scene add 12 488 over their base. The bubble adds 18 826, so Main reaches
+  about 11 159 500.
+
+  No cut was tried first: the owner of the project chose mockup fidelity and set
+  one ceiling for the wave. By the Main ceiling has room for Murmure wave 2 Story
+  (`ambre-roadmap.md`).
+* **The ceiling of Main went up to 11 250 000 on 2026-12-02.** The raise covers chrome group B
+  and Murmure waves 2 and 3. Group B is the header, the status bar and zoom menu, and the command
+  palette of the chrome mockup. On `main` at `dc78f77`, Main measured 11 150 448 raw bytes. The
+  three stories merged took it to 11 195 677, 45 229 more, and brotli rose by 11 495.
+
+  The header alone added 25 838, after a cut of 16 KB. The stack of collaborators lost its keyed
+  list, its memo and its `Show`. The Logic thread sorts the set once. Sync did not move. The owner
+  of the project chose mockup fidelity over a further cut. By the Main ceiling has room for chrome
+  group B Story (`ambre-roadmap.md`).
 * **The figures of the cfg.** `just size` on the session container, over `main` at `f2f601d`, by
   the Win back room in Main Story (`ambre-roadmap.md`).
 
@@ -470,6 +497,60 @@
 | **`-Z merge-functions=trampolines`** | It grew the code of Main by 41 713 bytes: each folded copy keeps a thunk of its own. `ARCH-033` refuses a `-Z` flag in a rustflags list too |
 | **`-Z merge-functions=aliases`** | It wrote the same bytes: the build already merges functions this way |
 | **An `into_any` at each section of the panels** | `twiggy` shows the kit already builds one instance per value type, about 0.5 KB each. The estimate of 30 KB to 50 KB stays short of the 100 KB of the Story |
+| **A shared box for each reactive closure of `view!`, alone** | The vendored macro wrapped each closure child in one boxed type. Main lost 5 645 bytes of code: each closure returns a view type of its own, so the boxes share no render code |
+
+* **The cuts of the Win back room in Main Story (`ambre-roadmap.md`).** Each figure is
+  `just size` on the session container. The base is the branch base `adc4bd8`, where Main
+  read 20 639 bytes over its ceiling of 11 250 000.
+
+| Build | Main raw | Main brotli | Sync raw | Cut |
+|---|---|---|---|---|
+| `adc4bd8` | 11 270 639 | 3 029 193 | 1 350 471 | -- |
+| the shared `Show` | 11 144 567 | 3 020 563 | 1 350 471 | -126 072 raw |
+
+* **The shared `Show`.** The `Show` of leptos is generic over its condition and its content.
+  So each of its 54 call sites compiled its own build, mount and drop code, about 2.5 KB each.
+  The `Show` of `ambre-chrome` takes the condition as a `Callback` and the content as
+  `ChildrenFn`. Main then holds one copy of its render code. Each file that shows a view under a
+  condition imports it by name, with the props of the leptos one.
+* **Where the bytes of the shared `Show` came from.** The table below is `twiggy top` on builds
+  that keep the name section, before the bindings. The code lost 137 204 bytes in all.
+
+| Crate | Change | Why |
+|---|---|---|
+| `leptos` | -140 862 | The render closure of each `Show`, and the typed children of each call site |
+| `tachys`, `reactive_graph`, `core` | -116 343 | The render, mount and drop code of each `Show` type, and its memo |
+| `.rodata` | -4 096 | The type names and the vtables of the views that left |
+| `alloc` | +70 200 | The shared box of the content of each call site |
+| `tachys`, erased views | +50 999 | The erased view of the content of each call site |
+| the rest | +2 898 | The application crates |
+
+* **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
+  Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
+  home and the sign-in screens still have to fit. Each figure is `just size` on the session
+  container, over `bf59511`. Each cut keeps the behaviour, and the ceiling stays.
+
+| Build | Main raw | Main brotli | Sync raw | Cut |
+|---|---|---|---|---|
+| `bf59511` | 11 207 609 | 3 035 152 | 1 350 389 | -- |
+| the constant evaluator of naga once per arity | 11 034 435 | -- | 1 350 389 | -173 174 raw |
+| the shared `For` | 10 968 130 | 3 025 324 | 1 350 389 | -66 305 raw |
+
+* **The constant evaluator of naga.** The WebGL2 backend of wgpu links it into Main. Each
+  numeric built-in calls one generic function with a closure of its own, so the build held 40
+  copies of its body, about 228 KB. The vendored naga compiles that body once per pair of
+  arities, behind a trait object (`vendor/naga/PATCH.md`). Its row is the cargo build through
+  `wasm-bindgen` alone, which writes the bytes of `just size`. There, `brotli -q 11` moved by
+  795 bytes, inside the noise of brotli.
+* **The shared `For`.** The `For` of leptos is generic over its items, its key and its row
+  view. So each of its 11 call sites compiled its own keyed diff, build and drop code, about
+  94 KB in all. The `For` of `ambre-chrome` boxes each item and keeps its key behind a trait
+  object, which compares and hashes as the key type does. Each row view is an `AnyView`, so Main
+  holds one copy of the keyed list. Each file that shows a keyed list imports it by name, with
+  the props of the leptos one.
+* **What stays out.** `opt-level = "s"` on the `wasm-release` profile grew Main to 13 988 561 raw
+  bytes. A smaller PNG level for the thumbnails would drop a deflate encoder, but it changes the
+  bytes each thumbnail stores.
 
 * **A budget or the Main ceiling rises only through a story of its own (`ARCH-095`).** The ceiling
   of Main rose twice in a row, to 2.73 MB and then 2.74 MB, each time inside the merge of a feature
@@ -1191,6 +1272,40 @@
   third cut, dead code elsewhere in the module, was not found: `twiggy diff` against
   `origin/main` names no other crate past 7 KB.
 
+* **Three dependency cuts took Main to 10 972 614 raw bytes on 2026-12-02.** Each cut was
+  measured alone, over the cuts kept before it. The figures are `just size` on the session
+  container, against the branch base `21dad01`. The shares are `twiggy top` and
+  `twiggy dominators` on a build with `CARGO_PROFILE_WASM_RELEASE_STRIP=none`, which keeps the
+  name section. Sync links neither loro nor wgpu, and read 1 347 243 raw and 407 009 brotli bytes
+  in every build. No ceiling moved.
+
+| Build | Main raw | Change | Main brotli | Change | Verdict |
+|---|---|---|---|---|---|
+| the base `21dad01` | 11 163 341 | -- | 3 008 656 | -- | before the story |
+| cut 1: loro with no default feature, so no `counter` container | 11 150 106 | -13 235 | 3 005 108 | -3 548 | kept |
+| cut 2: wgpu with `webgl`, `webgpu`, `wgsl` and `std` alone | 11 149 935 | -171 | 3 005 801 | +693 | kept: cut 3 needs it |
+| cut 3: the shaders as naga IR, with no WGSL front end | 10 972 614 | -177 321 | 2 952 435 | -53 366 | kept |
+
+* **Cut 1 changes no document.** No schema writes a counter container. Loro reads a counter that
+  a foreign peer writes as an unknown container. The frozen and current fixtures load through
+  `just fixtures-check`. Two history tests write a counter, so the crates of those tests turn the
+  feature on as a dev-dependency alone.
+* **Cut 2 holds no weight of its own.** The native backends were already out of the wasm target,
+  and loro still links `parking_lot`. The default features also named `wgsl`, so cut 3 needs the
+  explicit list.
+* **Cut 3 removes the WGSL front end.** `naga::front::wgsl::parse_str` retained 185 048 bytes of
+  code on the build of cut 2. The `naga-ir` feature of wgpu adds the WGSL writer of naga, because
+  the WebGPU backend hands the browser WGSL text. That writer and its path cost 43 610 bytes of
+  code. `src/shaders.rs` of `ambre-canvas` parses the shaders on the host, and writes the Rust that
+  builds the same IR (`CANVAS-100`).
+* **WebGPU alone would take about 1.1 MB raw off Main, not measured by a build.** The drop of
+  WebGL2 is a decision of the owner, and stays out of this story. The build of cut 3 reads these
+  bytes of code: naga 576 783, `wgpu-core` 278 730 and `wgpu-hal` 113 010. `glow` reads 9 430,
+  and the `wgpu-core` half of `wgpu` 95 561. The sum is 1 073 514 bytes, about 9.8 % of Main.
+* **The generic code widens the WebGPU estimate.** The code that names those crates in a generic
+  weighs 1 209 098 bytes with that half of `wgpu`. At the brotli ratio of Main, 0.269, the range
+  reads about 289 KB to 325 KB of brotli.
+
 **The Main instance, per contribution.** Estimates, and why the lazy-loading rule above exists.
 
 | Contribution | Estimated raw | Estimated gzip | Notes |
@@ -1276,7 +1391,7 @@
 | Trame hidden line elements, per sheet | < 1 000, about 51 KB | Only two peers writing at once into one new line create one: each such race leaves one hidden element per line it adds (`2-Trame/features/ambre-spec-trame-rows-and-columns.md section 3`). None is removed, since a reference may name it. **None exists** to count them |
 | Prose vertex buffers and atlases, 3 pages | < 50 MB VRAM | Stated by the Prose design and larger than the shared wgpu row above, which is the arithmetic the two rows now make visible. Reconciled by the `The memory budgets add up` Story (`ambre-roadmap.md` E7) |
 | Trame DAG plus cache | < 50 MB, per 100k formula cells | |
-| Trame formula text, per value | 32 767 characters | `TEXT_MAX_CHARS` in `ambre-trame`, the bound of a spreadsheet cell. A formula that would pass it reads `#TYPE!` and allocates nothing past it, whatever builds the text (`TRAME-313`). At four bytes a character, a value holds 128 KiB at most |
+| Trame formula text, per value | 32 767 characters | `TEXT_MAX_CHARS` in `ambre-trame`, the bound of a spreadsheet cell. A formula that would pass it reads `#VALUE!` and allocates nothing past it, whatever builds the text (`TRAME-313`). At four bytes a character, a value holds 128 KiB at most |
 | Trame evaluation on the call stack | 32 cells in progress | `SETTLE_DEPTH` in `ambre-trame`. Past it, a cell settles the cells it reads with a stack on the heap, so a chain of ranges of any length holds this depth of the Logic thread's call stack (`TRAME-314`). A test evaluates ten thousand cells on a stack of 1 MiB |
 | Trame merges, entries read per sheet | 8 192 | `MERGE_MAX_ENTRIES` in `ambre-trame`. The merge entries of a sheet are read in key order, and an entry past the bound is skipped on every peer. Two placed merges are compared as two rectangles, so the overlap test costs at most some 33 million comparisons at open (`TRAME-315`) |
 | Trame merges, cells covered per sheet | 262 144 | `SHEET_MERGED_MAX_CELLS` in `ambre-trame`. An entry that would take the sum of the merged areas past it is skipped on every peer, and the local merge command writes none. The covered set then holds about 4 MiB at most (`TRAME-315`) |
@@ -1302,6 +1417,9 @@
 | Avatar picture | 256 x 256 pixels, < 48 KB | A member list draws one per member, so the cap bounds the list of a large space (`PROFILE-005`) |
 | Document or channel name | 128 characters, sealed in at most 697 bytes | Every listing of documents and of channels serves each sealed name, so the cap bounds a listing. The same cap as a display name. `SealedName::MAX_CHARS` in `ambre_core` (`SRV-230`, `SYNC-178`) |
 | User settings document | < 256 KB, to measure | Pinned while the user is signed in (`SETTINGS-005`), and counted in the documents held in memory. The catalogue of `ambre-spec-user-settings.md section 3` weighs under 1 KB; the Murmure section takes the rest (`SETTINGS-006`) |
+| Prose page serif | fetched on the first open of a Prose page, never at boot; 405 000 bytes raw | Noto Serif in a Latin subset, regular, bold and italic, at `/fonts/` (`PROSE-UI-286`). Charged to the fonts row above. On 2026-12-02, `stat` read 131 516, 132 056 and 141 428 bytes, and `brotli -q 11` 52 915, 53 414 and 57 787. `pyftsubset` cut them from Noto Serif 2.004, the Latin and Latin Extended blocks with no hinting |
+| Sans medium | fetched the first time a text is shaped at weight 500 in the sans, never at boot; 283 272 bytes raw | Noto Sans Medium at `/fonts/`, the face of a shape label (`CANVAS-106`, `TOILE-315`). Charged to the fonts row above, and outside the first download: Main embeds none of its bytes (`CANVAS-018`). On 2026-12-10, `stat` read 283 272 bytes, and `brotli -q 11` 116 093, against 97 730 for the regular sans. `pyftsubset` cut it from Noto Sans 2.015, the unhinted file of `notofonts/notofonts.github.io` at `e454dbe`, to the codepoints of `NotoSans-Regular.ttf`, with no hinting |
+| Metric faces | fetched one style at a time, when a run in that style names the family a face stands in for, never at boot | The six faces of `CANVAS-101`, at `/fonts/`, unmodified upstream files (`CANVAS-102`). Charged to the fonts row above. On 2026-12-07, `stat` read the largest style of each face: Gelasio 160 812, Carlito 808 508, Caladea 84 492, Arimo 508 508, Tinos 597 880 and Cousine 308 292 bytes. A document in regular Calibri adds 628 032 bytes, and the four styles of Carlito 2 734 244. The UI thread holds a second copy until the `The UI thread holds one copy of each font face` Story (`ambre-roadmap.md`) lands. Every style of every face, 9 133 464 bytes, passes the fonts row on its own |
 | Color emoji font | loaded on first use, size to measure | Charged to the fonts row above. A full color emoji font weighs about 10 MB, so its size decides whether the fonts row still holds |
 
 ---
@@ -1316,7 +1434,7 @@
 | Interop input fixture | 64 KiB each, a ceiling | Each file under a `fixtures` directory of a crate, the `.expected` files included (`INTEROP-018`). A bigger file is a real document more often than a test case, and git carries it forever. On 2026-11-10, `just fixture-provenance` read 49 input files. The largest weighs 56 544 octets, `calamine/picture.xlsx`, and the 91 files of the fixture directories weigh 488 081 octets. A format that needs more raises this row in a reviewed edit |
 | `just primitives`, the dependencies fresh, every workspace unit compiled again through the driver | 120 s, a ceiling | Measured on 2026-11-08 in a cloud container of 4 vCPU. The nine lint lines took 106 s after an earlier run of the gate, and 110 s right after `just lint` and `just lint-wasm`, 116 s for the whole recipe. The host line takes 29.5 s, the line of `ambre-belt` 2.2 s and the seven wasm lines 79 s, each printed by the gate. The spike timed the host library line alone at 9.3 s. A first run after a cold lint rebuilds the dependencies whose feature set differs, 7 min 50 s on the same day |
 | CI fast lane: a push of a branch other than `main`, from the start of the run to the end of its last job | 15 min | The lanes are `ambre-spec-testing.md section 7`. Before them, every push ran every job. Run 43574018216 of 2026-11-14, a branch push, took 60 min 29 s, set by `instructions` at 59 min 51 s. The jobs of today's fast lane took 18 min 59 s (`lint`), 21 min 58 s (`test-native`), 16 min 13 s (`test-wasm`), 5 min 13 s (`test-db`) and 26 s (`deny`). Each compiled every dependency again: `test-wasm` spent 9 min 40 s compiling and 30 s testing. Read from the job and step timestamps of the GitHub API. On 2026-11-14, in a cloud container of 4 vCPU, the build of `just test-native` took 15 min 42 s cold and 2 min 29 s from a `target/` that `just ci-cache prune` left, the `std` sources dated by `just ci-cache pin-std` after a fresh install: 31 workspace crates compiled, no dependency. With the lanes and the cache, run 43588651946 of 2026-11-14, a branch push on caches restored with a full match, took 12 min 19 s, set by `test-native` (10 min 9 s in `just test-native`). `lint` took 5 min 34 s, `test-wasm` 4 min 52 s, `test-db` 2 min 36 s and `deny` 27 s. No dependency compiled. Run 43585929042 before it, which filled the caches, took 28 min 55 s: a branch reads the caches of `main`, so a branch runs cold until `main` has run once under the `v1-rust` caches. On 2026-11-15, the branch pushes of the day took 9 min 13 s to 26 min 5 s. `test-native` set each one, from 8 min 53 s to 16 min 21 s, and a run that waited for a runner lost up to 10 min before its first job. The unit tests of `ambre-sfu` took 517 s of `test-native` in job 132759869196: the call simulation spends CPU alone, and the guard of `CALL-053` runs it four times. The `test` profile now builds `ambre-sfu` at `opt-level` 3, and the job no longer deletes the unused toolchains of the image, 99 s. Run 43719065570 of 2026-11-15, a branch push, took 8 min 14 s, set by `test-native` at 7 min 56 s, of which 195 s of `ambre-sfu` tests. The runner kept 79 GB free, and `target/` weighed 7.3 GB |
-| CI full lane: a push of `main` or a pull request, the same span | 30 min | The same run set the full lane too: 60 min 29 s. Its longest jobs were `instructions` (59 min 51 s for 26 counts on 4 cores), `test-browser` on Chrome (36 min 35 s, of which 23 min 17 s of belt tests one at a time) and on Firefox (26 min 39 s). The lane now counts the instructions in four shards and runs the belt of each engine in two parts. Run 43590023650 of 2026-11-14, a manual dispatch on a branch, built every full-lane job cold: no cache of `main` existed under `v1-rust`, and a branch writes none. Its shards of `instructions` took 12 min 41 s to 16 min 2 s. The Chrome part of Murmure took 35 min 44 s, of which 13 min 16 s of belt tests, and the Firefox part of the rest 22 min 58 s. `fuzz` took 15 min 20 s and `size` 10 min 48 s. With 26 jobs queued at once, one shard started 21 min after the run: the lane holds its row only when the nightly jobs do not share its runners. Run 43701241023 of 2026-11-15, a push of `main` on warm caches, took 20 min 58 s. It was set by `instructions` (1) at 19 min 43 s, then `instructions` (0) at 19 min 36 s and `test-browser` on Chrome, the rest, at 18 min 51 s |
+| CI full lane: a push of `main` or a pull request, the same span | 30 min | The same run set the full lane too: 60 min 29 s. Its longest jobs were `instructions` (59 min 51 s for 26 counts on 4 cores), `test-browser` on Chrome (36 min 35 s, of which 23 min 17 s of belt tests one at a time) and on Firefox (26 min 39 s). The lane now counts the instructions in four shards and runs the belt of each engine in two parts. Run 43590023650 of 2026-11-14, a manual dispatch on a branch, built every full-lane job cold: no cache of `main` existed under `v1-rust`, and a branch writes none. Its shards of `instructions` took 12 min 41 s to 16 min 2 s. The Chrome part of Murmure took 35 min 44 s, of which 13 min 16 s of belt tests, and the Firefox part of the rest 22 min 58 s. `fuzz` took 15 min 20 s and `size` 10 min 48 s. With 26 jobs queued at once, one shard started 21 min after the run: the lane holds its row only when the nightly jobs do not share its runners. Run 43701241023 of 2026-11-15, a push of `main` on warm caches, took 20 min 58 s. It was set by `instructions` (1) at 19 min 43 s, then `instructions` (0) at 19 min 36 s and `test-browser` on Chrome, the rest, at 18 min 51 s. On 2026-12-02, the push of `main` at 4600d28a ran the Chrome part of the rest for 40 min, and the limit cancelled it. Its runner image held a stable Rust the others did not, so it restored no cache and built for 22 min 43 s. Its tests ran 16 min 28 s, and none hung. On warm caches the same part had taken 23 min 24 s to 25 min 36 s of tests in the six runs before, and the Firefox part 9 min 29 s. Chrome now runs its belt in four parts of about 9 to 14 min of tests |
 | CI workflow `devcontainer`: the image, the stack and the probe | 60 min, a ceiling | The workflow runs outside the lanes, on a push that changes the dev container and nightly (`ambre-spec-testing.md section 7`). Measured on 2026-11-14 in a cloud container of 4 vCPU, by hand: the image built in about 10 min with no layer cache, 9 min of it compiling Trunk and `just`. In the container, the relay built cold in 5 min 10 s and the client in about 11 min, then `scripts/dev_stack.py probe` passed. CI run 43651629322 of 2026-11-14 took 20 min: the image in 7 min 26 s with no layer cache, the stack and the probe in 12 min 4 s |
 
 ---
@@ -1354,6 +1472,7 @@ A duration a rule waits on before it acts. Each figure is a first estimate, to m
 | Period of the read cursor moves Sync sends | 1 s | the relay serves 300 REST requests a minute to one member. A member who reads a channel as it fills marks it read at each message, so a move per mark spends the whole budget at five messages a second. One move a second per document leaves most of it to the requests that carry content (`SYNC-269`) | `CURSOR_PERIOD` in `ambre_sync::cursors` |
 | Delay before Sync sends again a delta the relay failed to sequence | 1 s, doubled at each failure since the last echo, five failures at most | five failures wait 31 s in all, which outlasts a clock store that restarts. A relay that keeps failing is not hammered, and past the budget the document holds the delta (`SYNC-159`, `SYNC-156`) | `RESEND_RETRY_BASE` and `RESEND_RETRY_LIMIT` in `ambre_sync::updates` |
 | Send window of a document's deltas | 25 ms | the client share of the inter-user budget is 50 ms (README). Outside the window, one key spends 24.55 ms of it on the targets of section 1: 2 ms for the Prose insert and its export, two hops between the instances at 1 ms each, 0.2 ms for the seal, 0.35 ms for the open, 2 ms for the import, 3 ms for a partial reflow and 15 ms for the display. The window takes the 25 ms left. A key typed alone waits for nothing, and a document sends at most 40 deltas a second (`SYNC-192`, `SYNC-193`) | `SEND_WINDOW` in `ambre_logic::send_window`; `ambre_logic::send_window::tests::no_key_waits_past_the_window` holds the wait on a simulated clock, and `ambre_logic::window_tests::a_held_delta_leaves_with_no_message` holds the wake of the thread |
+| Warning window before the relay deletes a document on its retention | 7 days | a week leaves a user who opens the document weekly one chance to export it (`CHROME-480`) | **none exists** |
 | Coalescing delay of the user settings, per device | 1 s | a fold or a side clicked several times in a second is one choice, so one delta carries it, and the relay learns one instant instead of each click (`SETTINGS-036`) | **none exists** |
 | Margin before the announced expiry of an access token at which Sync renews it | 60 s | twice the request deadline of Sync: the renewal may take one, and a request sent under the old token just before it may take the other. Both land while the old token lives (`SYNC-183`) | `RENEWAL_MARGIN` in `ambre_sync::renewal` |
 | Delay before Sync renews a kept session again at boot, after a failure that is no `401` | 1 s, doubled at each failure, five failures at most | five failures wait 31 s in all, which outlasts a relay that restarts and most rate-limit windows, while the page waits on the sign-in screen. Past the budget the record stays for the next boot (`SRV-331`) | `RESUME_RETRY_BASE` and `RESUME_RETRY_LIMIT` in `ambre_sync::kept` |

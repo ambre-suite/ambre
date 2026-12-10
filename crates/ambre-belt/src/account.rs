@@ -39,6 +39,36 @@ pub(crate) async fn follow(page: &Page, selector: &str) {
         .await;
 }
 
+/// Passes the check of the recovery words (`CHROME-555`). It presses
+/// Continue, types the two words the face asks for, read from its own list,
+/// then presses Done.
+pub(crate) async fn confirm_words(page: &Page) {
+    follow(page, ".ambre-words-continue").await;
+    page.browser
+        .script(
+            "const words = [...document.querySelectorAll('.ambre-recovery-words li')] \
+               .map(li => li.textContent); \
+             for (const id of ['ambre-check-first', 'ambre-check-second']) { \
+               const label = document.querySelector(`label[for='${id}']`).textContent; \
+               const n = parseInt(label.replace(/[^0-9]/g, ''), 10); \
+               document.getElementById(id).value = words[n - 1]; \
+             } \
+             document.querySelector('.ambre-words-done').click();",
+            json!([]),
+        )
+        .await;
+}
+
+/// Signs out from the avatar menu of the home (`CHROME-507`).
+pub(crate) async fn sign_out_from_home(page: &Page) {
+    follow(
+        page,
+        ".ambre-home .ambre-account-menu .ambre-header-menu-button",
+    )
+    .await;
+    follow(page, ".ambre-home .ambre-menu-sign-out").await;
+}
+
 /// Types `fields`, pairs of a selector and a text, into the form shown, then
 /// submits it.
 async fn submit(page: &Page, fields: Value) {
@@ -172,10 +202,10 @@ pub(crate) async fn wait_list(page: &Page, name: &str) {
         .wait_for(
             "the document list of the user",
             &format!(
-                "const user = document.querySelector('.ambre-landing-user'); \
-                 return !!document.querySelector('.ambre-doc-list') \
+                "const user = document.querySelector('.ambre-home .ambre-avatar'); \
+                 return !!document.querySelector('.ambre-home') \
                    && !document.querySelector('.ambre-keys') \
-                   && !!user && user.textContent === {};",
+                   && !!user && user.title === {};",
                 Value::String(name.to_owned())
             ),
             SETUP,
@@ -184,8 +214,9 @@ pub(crate) async fn wait_list(page: &Page, name: &str) {
 }
 
 /// The words of a refusal of the recovery words, as `AuthFailure` spells them.
+/// The mistyped word of the test stands first (`CHROME-569`).
 const UNKNOWN_WORD: &str =
-    "Recovery failed: a word is not one of the recovery words. Check its spelling.";
+    "Recovery failed: word 1 is not one of the recovery words. Check its spelling.";
 const BAD_CHECKSUM: &str =
     "Recovery failed: the words do not match each other. Check each word and its order.";
 const WRONG_COUNT: &str = "Recovery failed: the recovery phrase holds 24 words.";
@@ -222,7 +253,7 @@ mod tests {
             "a word is not a lowercase list word: {phrase}"
         );
 
-        follow(&page, ".ambre-words-done").await;
+        confirm_words(&page).await;
         let gone = format!(
             "return !document.querySelector('.ambre-recovery-words') \
                && !document.body.innerHTML.includes({0}) \
@@ -237,6 +268,11 @@ mod tests {
         // A reload resumes the session the device kept (`SRV-323`), and
         // shows no word. A sign-out then shows the sign-in panel. Signed out,
         // the panel links to no recovery: the form would fail as not signed in.
+        // The worker keeps the session as the words show, in a write of its
+        // own. A reload before that write lands aborts it, so the reload
+        // waits for the record. The record holds no word in the clear.
+        let record = crate::provider::kept_record(&page, &words[..3].join(" "), true).await;
+        assert_eq!(record["clear"], Value::Bool(false), "{record}");
         page.browser.goto(&format!("{}/", page.origin)).await;
         wait_list(&page, &name).await;
         assert_eq!(
@@ -244,7 +280,7 @@ mod tests {
             Value::Bool(true),
             "the words are readable after a reload"
         );
-        follow(&page, ".ambre-sign-out").await;
+        sign_out_from_home(&page).await;
         page.browser
             .wait_for(
                 "the sign-in panel with no recovery link",
@@ -302,8 +338,8 @@ mod tests {
             .wait_for(
                 "the session under the words",
                 &format!(
-                    "const user = document.querySelector('.ambre-landing-user'); \
-                     return !!user && user.textContent === {};",
+                    "const user = document.querySelector('.ambre-home .ambre-avatar'); \
+                     return !!user && user.title === {};",
                     Value::String(name.clone())
                 ),
                 STEP,
@@ -312,7 +348,7 @@ mod tests {
         assert_eq!(
             page.browser
                 .script(
-                    "return !!document.querySelector('.ambre-doc-list') \
+                    "return !!document.querySelector('.ambre-home') \
                        && !!document.querySelector('dialog[open] .ambre-recovery-words');",
                     json!([]),
                 )
@@ -320,7 +356,7 @@ mod tests {
             Value::Bool(true),
             "the words show in no modal over the list"
         );
-        follow(&page, ".ambre-words-done").await;
+        confirm_words(&page).await;
         wait_list(&page, &name).await;
         assert_eq!(
             page.browser
@@ -356,7 +392,7 @@ mod tests {
         let page = Page::home(Arc::new(Relay::start().await)).await;
         let name = unique("Ada");
         let phrase = set_up(&page, &name).await;
-        follow(&page, ".ambre-words-done").await;
+        confirm_words(&page).await;
         wait_list(&page, &name).await;
 
         // The provider comes back to this tab, with the state it was handed.

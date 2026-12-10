@@ -312,6 +312,11 @@ pub enum TrameEvent {
         c2: Pos<Col>,
     },
 
+    /// The used range of the active sheet, replying to
+    /// [`RequestUsedRange`](super::TrameCommand::RequestUsedRange). `None`
+    /// while the sheet holds no line. Fit to window frames it (`CHROME-278`).
+    UsedRange { range: Option<CellRect> },
+
     /// Every non-empty cell of grid column `col`, all rows, replying to
     /// [`RequestColumnContent`](super::TrameCommand::RequestColumnContent). The
     /// canvas measures them for an auto-fit (`TRAME-UI-128`).
@@ -638,6 +643,7 @@ impl std::fmt::Debug for TrameEvent {
             Self::UndecodableRecords => f.write_str("UndecodableRecords"),
             Self::SortComplete => f.write_str("SortComplete"),
             Self::SortRange { r1, c1, r2, c2 } => fields!("SortRange", r1, c1, r2, c2),
+            Self::UsedRange { range } => fields!("UsedRange", range),
             Self::ColumnContent { col, cells } => fields!("ColumnContent", col, cells),
             Self::FilterApplied {
                 hidden_row_count,
@@ -768,8 +774,8 @@ pub struct DisplayCell {
     pub numeric: CellValueKind,
     /// Vertical text alignment.
     pub v_align: super::VAlign,
-    /// Wrap long text onto multiple lines inside the cell.
-    pub wrap: super::WordBreak,
+    /// Whether a line wider than the cell overflows, wraps or is clipped.
+    pub wrap: super::Wrapping,
     /// Text colour, packed `0xRRGGBB` (`None` = theme default).
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).
@@ -1027,6 +1033,9 @@ const fn excel_words(c: ambre_xlsx::report::XlsxConstruct) -> ambre_commands::Ti
         }
         ambre_xlsx::report::XlsxConstruct::ErrorValue => {
             ambre_commands::words!("error value", "valeur d'erreur")
+        }
+        ambre_xlsx::report::XlsxConstruct::Clip => {
+            ambre_commands::words!("clipped text", "texte rogn\u{e9}")
         }
     }
 }

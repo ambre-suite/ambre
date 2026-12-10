@@ -257,12 +257,18 @@ pub enum TrameCommand {
     /// selection is local view state -- never persisted, never synced
     /// (`trame-selection`).
     SetActiveCell {
+        /// The active cell's row. The active cell is the anchor of the live
+        /// rectangle, and it stays put while the user extends the range.
         row: Pos<Row>,
+        /// The active cell's column.
         col: Pos<Col>,
-        anchor_row: Pos<Row>,
-        anchor_col: Pos<Col>,
+        /// The row of the live rectangle's far corner, the one an extension
+        /// moves.
+        corner_row: Pos<Row>,
+        /// The column of the live rectangle's far corner.
+        corner_col: Pos<Col>,
         /// Committed disjoint rectangles (Ctrl+click), each normalized. The live
-        /// rectangle (`anchor..=active`) is not here; the full selection is these
+        /// rectangle (`active..=corner`) is not here; the full selection is these
         /// plus that rectangle.
         extra: Vec<CellRect>,
         /// Band shape: `Cells`, `Cols` or `Rows`. A `Cols`/`Rows` band carries no
@@ -442,6 +448,11 @@ pub enum TrameCommand {
     /// `selection.bounds()`). Rejected with [`TrameEvent::MergeRejected`] on a
     /// single-cell selection or a non-empty covered cell.
     MergeSelection,
+    /// Merge each row, or each column, of the current selection rectangle
+    /// into a block of its own, in one commit (`TRAME-318`). Rejected with
+    /// [`TrameEvent::MergeRejected`] on a non-empty covered cell; a line of
+    /// one cell is no merge.
+    MergeSelectionLines { lines: MergeLines },
     /// Unmerge the merge containing the active cell (equivalent to
     /// [`UnmergeCells`] at the active cell). A no-op outside a merge.
     UnmergeActive,
@@ -508,6 +519,11 @@ pub enum TrameCommand {
     /// [`TrameEvent::SortRange`](super::TrameEvent::SortRange). A read-only query:
     /// no CRDT delta.
     RequestSortRange,
+    /// Resolve the used range of the active sheet, for Fit to window of the
+    /// grid (`CHROME-278`). Only the Logic thread knows the used range. Replies
+    /// with [`TrameEvent::UsedRange`](super::TrameEvent::UsedRange). A
+    /// read-only query: no CRDT delta.
+    RequestUsedRange,
     /// Every non-empty cell of grid column `col`, all rows, for a column
     /// auto-fit (`TRAME-UI-128`). The canvas caches the loaded window only. A
     /// column is measured whole or not resized. Replies with
@@ -934,16 +950,16 @@ impl std::fmt::Debug for TrameCommand {
             Self::SetActiveCell {
                 row,
                 col,
-                anchor_row,
-                anchor_col,
+                corner_row,
+                corner_col,
                 extra,
                 kind,
             } => fields!(
                 "SetActiveCell",
                 row,
                 col,
-                anchor_row,
-                anchor_col,
+                corner_row,
+                corner_col,
                 extra,
                 kind
             ),
@@ -1001,6 +1017,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::DeleteSelectedRows => f.write_str("DeleteSelectedRows"),
             Self::DeleteSelectedCols => f.write_str("DeleteSelectedCols"),
             Self::MergeSelection => f.write_str("MergeSelection"),
+            Self::MergeSelectionLines { lines } => fields!("MergeSelectionLines", lines),
             Self::UnmergeActive => f.write_str("UnmergeActive"),
             Self::SortSelectionAsc => f.write_str("SortSelectionAsc"),
             Self::SortSelectionDesc => f.write_str("SortSelectionDesc"),
@@ -1012,6 +1029,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestActiveColumnValues => f.write_str("RequestActiveColumnValues"),
             Self::RequestSelectionStats => f.write_str("RequestSelectionStats"),
             Self::RequestSortRange => f.write_str("RequestSortRange"),
+            Self::RequestUsedRange => f.write_str("RequestUsedRange"),
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
             Self::CopyRange => f.write_str("CopyRange"),
             Self::ApplyFilterToActiveColumn { kind } => {
@@ -1194,6 +1212,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DeleteSelectedRows
             | Self::DeleteSelectedCols
             | Self::MergeSelection
+            | Self::MergeSelectionLines { .. }
             | Self::UnmergeActive
             | Self::SortSelectionAsc
             | Self::SortSelectionDesc
@@ -1202,6 +1221,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::SortSelectionMulti { .. }
             | Self::RequestActiveColumnValues
             | Self::RequestSortRange
+            | Self::RequestUsedRange
             | Self::RequestColumnContent { .. }
             | Self::CopyRange
             | Self::ApplyFilterToActiveColumn { .. }
@@ -1299,6 +1319,7 @@ impl TrameCommand {
                 | Self::RequestActiveColumnValues
                 | Self::RequestSelectionStats
                 | Self::RequestSortRange
+                | Self::RequestUsedRange
                 | Self::RequestColumnContent { .. }
                 | Self::CopyRange
                 | Self::FindNext { .. }
@@ -1325,6 +1346,31 @@ pub enum TrameImport {
     /// An OpenDocument spreadsheet, which lands as the same workbook from
     /// Excel would (`TRAME-IO-029`).
     Ods(WorkbookImport),
+}
+
+impl TrameImport {
+    /// The import of a file whose bytes carry `sniffed`, for the one picker
+    /// of Import... (`CHROME-299`). Bytes of no known package read as CSV,
+    /// the plain text format of Trame, into a new sheet.
+    #[must_use]
+    pub fn of(
+        data: ambre_core::Payload<ambre_client_core::FileBytes>,
+        sniffed: Option<ambre_client_core::interop::FileFormat>,
+    ) -> Self {
+        use ambre_client_core::interop::FileFormat;
+        match sniffed {
+            Some(FileFormat::Xlsx) => Self::Xlsx(WorkbookImport { data }),
+            Some(FileFormat::Ods) => Self::Ods(WorkbookImport { data }),
+            _ => Self::Csv(CsvImport {
+                data,
+                delimiter: None,
+                header: HeaderRow::Absent,
+                target_sheet_id: None,
+                start_row: Pos::<Row>::ZERO,
+                start_col: Pos::<Col>::ZERO,
+            }),
+        }
+    }
 }
 
 /// An office workbook to bring into the workbook, its format named by the
@@ -1354,8 +1400,9 @@ pub struct CsvImport {
 
 /// What a PDF export of the active sheet prints, and how it cuts it into
 /// pages (`features/ambre-spec-trame-pdf-export.md section 3`). The paper,
-/// the orientation and the margins come from the page setup the sheet stores
-/// (`TRAME-IO-022`), unless `page` carries a one-off override.
+/// the orientation and the margins come from the stored page setup
+/// (`TRAME-IO-022`). `page` overrides each for this export alone
+/// (`TRAME-IO-100`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PdfExport {
     /// The cells the file holds.
@@ -1364,9 +1411,10 @@ pub struct PdfExport {
     pub fit: PrintFit,
     /// Whether the first row of the range heads every page.
     pub title_row: TitleRow,
-    /// The page format of this export alone. `None` prints on the stored
-    /// setup. An override writes nothing to the document (`TRAME-IO-031`).
-    pub page: Option<PageSetup>,
+    /// The fields of the page format this export alone overrides. A field
+    /// left `None` prints as the sheet stores it (`TRAME-IO-100`). An
+    /// override writes nothing to the document (`TRAME-IO-031`).
+    pub page: PageSetupPatch,
 }
 
 /// The page format of one sheet: the paper, its orientation and the four
@@ -1402,6 +1450,18 @@ pub enum PaperSize {
 impl PaperSize {
     /// Every size, in the order a menu lists them.
     pub const ALL: [Self; 4] = [Self::A4, Self::A3, Self::Letter, Self::Legal];
+
+    /// The paper a sheet that stores none prints on: Letter where the
+    /// document locale's region prints on it, A4 otherwise (`TRAME-IO-084`).
+    /// Every peer reads one locale register, so every peer prints one paper.
+    #[must_use]
+    pub fn of_locale(locale: &ambre_client_core::DocumentLocale) -> Self {
+        if locale.uses_letter_paper() {
+            Self::Letter
+        } else {
+            Self::A4
+        }
+    }
 
     /// The word `page_setup_{sheet}` stores for the size.
     #[must_use]
@@ -1509,6 +1569,16 @@ impl FrozenPane {
     pub const fn is_none(self) -> bool {
         self.rows.is_zero() && self.cols.is_zero()
     }
+}
+
+/// The lines a [`TrameCommand::MergeSelectionLines`] joins, each into a
+/// block of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MergeLines {
+    /// Each row of the rectangle: merge horizontally.
+    Rows,
+    /// Each column of the rectangle: merge vertically.
+    Cols,
 }
 
 /// What a [`TrameCommand::Freeze`] does, against the active cell.

@@ -63,7 +63,7 @@ struct CacheKey {
     /// Each of the six alignments is its own entry: `Left` and `Start`
     /// differ in a right-to-left text, and `Justify` spreads its lines.
     align: Alignment,
-    weight: Weight,
+    weight: FaceWeight,
     slant: Slant,
     /// Whether a long unbreakable token wraps onto more lines instead of
     /// overflowing (`trame-cell-rendering`).
@@ -93,6 +93,42 @@ impl std::hash::Hash for CacheKey {
 }
 
 pub use ambre_core::{Slant, Weight, WordBreak};
+
+/// The face of its family a whole text draws in: the regular, the medium or
+/// the bold face, each a real face. A stored record keeps a [`Weight`]; the
+/// medium face is a look of the canvas alone, which a shape label draws in
+/// (`CANVAS-106`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FaceWeight {
+    /// The regular face, 400 on the CSS scale.
+    Regular,
+    /// The medium face, 500 on the CSS scale. The sans fetches it on first
+    /// use, and a text draws in the regular face until it arrives.
+    Medium,
+    /// The bold face, 700 on the CSS scale.
+    Bold,
+}
+
+impl FaceWeight {
+    /// The weight of the style a metric face is fetched in. A metric face
+    /// ships no medium file, so a medium text asks for the regular one.
+    #[must_use]
+    pub const fn metric(self) -> Weight {
+        match self {
+            FaceWeight::Regular | FaceWeight::Medium => Weight::Regular,
+            FaceWeight::Bold => Weight::Bold,
+        }
+    }
+}
+
+impl From<Weight> for FaceWeight {
+    fn from(weight: Weight) -> Self {
+        match weight {
+            Weight::Regular => FaceWeight::Regular,
+            Weight::Bold => FaceWeight::Bold,
+        }
+    }
+}
 
 /// What a span shapes over its byte range: a weight, a slant, a family, an
 /// underline, an indent. Its ink and its tint are drawn over the layout, so
@@ -218,6 +254,35 @@ pub(crate) fn push_shape(
     true
 }
 
+/// The family and the style of each run of a cached text. The text comes
+/// first, then each span, which keeps what it does not set from the text.
+fn lazy_runs(key: &CacheKey) -> impl Iterator<Item = (BundledFamily, ambre_draw::MetricStyle)> {
+    let body = (
+        key.face,
+        ambre_draw::MetricStyle::of(key.weight.metric(), key.slant),
+    );
+    let spans = key.spans.iter().map(|span| {
+        let family = span
+            .family
+            .as_ref()
+            .map_or(key.face, |family| registered_face(Some(family)));
+        let weight = span.weight.map_or(key.weight.metric(), |weight| {
+            if weight.is_bold() {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            }
+        });
+        let slant = if span.italic == Slant::Italic {
+            Slant::Italic
+        } else {
+            key.slant
+        };
+        (family, ambre_draw::MetricStyle::of(weight, slant))
+    });
+    std::iter::once(body).chain(spans)
+}
+
 // -----------------------------------------------------------------------------
 // TextCache
 // -----------------------------------------------------------------------------
@@ -260,7 +325,7 @@ pub struct Look<'a, L> {
     pub font_size: L,
     pub max_width: L,
     pub align: Alignment,
-    pub weight: Weight,
+    pub weight: FaceWeight,
     pub slant: Slant,
     /// The font family, `None` for the grid default.
     pub family: Option<&'a ambre_core::FontFamily>,
@@ -276,7 +341,7 @@ impl<L> Look<'_, L> {
             font_size,
             max_width,
             align: Alignment::Start,
-            weight: Weight::Regular,
+            weight: FaceWeight::Regular,
             slant: Slant::Upright,
             family: None,
             word_break: WordBreak::Whole,
@@ -389,6 +454,25 @@ impl TextCache {
             self.layouts.clear();
         }
         faces
+    }
+
+    /// Start the fetch of a lazy face no codepoint asks for, once: the page
+    /// serif, on the first open of a Prose page. A cache over held faces
+    /// fetches nothing.
+    pub fn require_lazy(&mut self, font: crate::fonts::LazyFont) {
+        if let LazyFaces::Fetch(loader) = &mut self.lazy_fonts {
+            loader.require(font);
+        }
+    }
+
+    /// Start the fetch of each lazy face of `missing`, once: the faces a
+    /// layout of another thread measured without (`CANVAS-102`). A Prose page
+    /// is shaped on the Logic thread, so its families never reach this
+    /// cache's own shaping. A cache over held faces fetches nothing.
+    pub fn require_missing(&mut self, missing: ambre_core::Flags<ambre_draw::LazyScripts>) {
+        for face in ambre_draw::LazyScripts::iter(missing) {
+            self.require_lazy(face);
+        }
     }
 
     /// Number of lazy scripts a fetch has been started for, over every string
@@ -526,6 +610,18 @@ impl TextCache {
                 // miss -- a cache hit means we already scanned this text.
                 if let LazyFaces::Fetch(loader) = &mut self.lazy_fonts {
                     loader.observe(&e.key().text);
+                    // A run in a lazy family asks for its face in its style,
+                    // as a codepoint asks for its script (`CANVAS-102`).
+                    for (family, style) in lazy_runs(e.key()) {
+                        if let Some(face) = family.lazy_face(style) {
+                            loader.require(face);
+                        }
+                    }
+                    // A text at the medium weight in the sans asks for the
+                    // medium face, which no boot fetch carries (`CANVAS-106`).
+                    if e.key().weight == FaceWeight::Medium && e.key().face == BundledFamily::Sans {
+                        loader.require(ambre_draw::LazyFont::SansMedium);
+                    }
                 }
                 let layout = Self::build_layout(
                     &mut self.layout_cx,
@@ -569,8 +665,12 @@ impl TextCache {
         // Edit mode -- which already routed through here -- showed it fine.
         let mut builder = text_builder(layout_cx, font_cx, text, registered_face(family));
         builder.push_default(StyleProperty::FontSize(font_size.layout_units().get()));
-        if weight == Weight::Bold {
-            builder.push_default(StyleProperty::FontWeight(FontWeight::BOLD));
+        match weight {
+            FaceWeight::Regular => {}
+            FaceWeight::Medium => {
+                builder.push_default(StyleProperty::FontWeight(FontWeight::MEDIUM));
+            }
+            FaceWeight::Bold => builder.push_default(StyleProperty::FontWeight(FontWeight::BOLD)),
         }
         if slant == Slant::Italic {
             builder.push_default(StyleProperty::FontStyle(FontStyle::Italic));
@@ -845,6 +945,109 @@ mod tests {
         assert_eq!(cache.cache_size().get(), 0, "the stale layouts are dropped");
     }
 
+    /// `CANVAS-106`: a text at the medium weight in the sans arms the
+    /// medium face once. The regular and the bold weight arm nothing, and a
+    /// medium text in the serif arms nothing either.
+    #[test]
+    fn a_medium_sans_text_arms_the_medium_face_once() {
+        let mut cx = font_cx();
+        let mut cache = TextCache::new();
+        let look = |weight| crate::Look {
+            weight,
+            ..crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0))
+        };
+        let _ = cache.get_or_build(&mut cx, "Launch plan", look(super::FaceWeight::Regular));
+        let _ = cache.get_or_build(&mut cx, "Launch plan", look(super::FaceWeight::Bold));
+        assert_eq!(cache.lazy_fonts_requested().get(), 0, "no base weight asks");
+        let serif = ambre_core::FontFamily::Serif;
+        let _ = cache.get_or_build(
+            &mut cx,
+            "Launch plan",
+            crate::Look {
+                family: Some(&serif),
+                ..look(super::FaceWeight::Medium)
+            },
+        );
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            0,
+            "the serif ships none"
+        );
+        for text in ["Launch plan", "Review"] {
+            let _ = cache.get_or_build(&mut cx, text, look(super::FaceWeight::Medium));
+        }
+        assert_eq!(cache.lazy_fonts_requested().get(), 1, "one face, one fetch");
+    }
+
+    /// A text in Georgia arms the fetch of Gelasio once (`CANVAS-102`). A
+    /// Latin text in a base family arms none.
+    #[test]
+    fn a_named_metric_family_arms_its_face_once() {
+        let mut cx = font_cx();
+        let mut cache = TextCache::new();
+        shape(&mut cache, &mut cx, "Plain Latin");
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            0,
+            "a base family asks for nothing"
+        );
+        let georgia = ambre_core::FontFamily::from_label("Georgia");
+        for text in ["Dear members", "Yours faithfully"] {
+            let mut look = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+            look.family = Some(&georgia);
+            let _ = cache.get_or_build(&mut cx, text, look);
+        }
+        assert_eq!(cache.lazy_fonts_requested().get(), 1, "one face, one fetch");
+        let span = SpanShape {
+            range: Span::from_usize_range(0..4),
+            family: Some(ambre_core::FontFamily::from_label("Calibri")),
+            ..SpanShape::default()
+        };
+        let _ = cache.get_or_build_spans(
+            &mut cx,
+            "Body text",
+            Px::<View>::new(14.0),
+            Px::<View>::new(400.0),
+            &[span],
+        );
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            2,
+            "a span names its own face"
+        );
+        let mut bold = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+        bold.family = Some(&georgia);
+        bold.weight = super::FaceWeight::Bold;
+        let _ = cache.get_or_build(&mut cx, "Dear members", bold);
+        assert_eq!(
+            cache.lazy_fonts_requested().get(),
+            3,
+            "a bold run asks for the bold file"
+        );
+    }
+
+    /// The faces a layout of another thread missed arm their fetch once
+    /// each, however often the frame asks (`CANVAS-102`).
+    #[test]
+    fn the_faces_a_layout_missed_arm_their_fetch_once() {
+        use ambre_draw::LazyFont;
+        let mut cache = TextCache::new();
+        use ambre_draw::MetricStyle;
+        let gelasio = LazyFont::Metric(ambre_core::MetricFace::Gelasio, MetricStyle::Regular);
+        let tinos = LazyFont::Metric(ambre_core::MetricFace::Tinos, MetricStyle::Italic);
+        let missing = gelasio.as_set().with(tinos.as_set());
+        cache.require_missing(missing);
+        cache.require_missing(missing);
+        assert_eq!(cache.lazy_fonts_requested().get(), 2);
+        let mut held = TextCache::over_held_faces();
+        held.require_missing(missing);
+        assert_eq!(
+            held.lazy_fonts_requested().get(),
+            0,
+            "a held cache fetches nothing"
+        );
+    }
+
     /// A cache over held faces arms no fetch, however often it meets a script
     /// its context misses, and each new cache arms none either (`PDF-019`).
     ///
@@ -899,7 +1102,7 @@ mod tests {
             let mut cx = font_cx();
             let mut cache = TextCache::new();
             shape(&mut cache, &mut cx, text);
-            let url = script.asset_url();
+            let url = script.asset_urls().first().copied().expect("one file");
             let file = url.as_str().trim_start_matches("/fonts/");
             let face = std::fs::read(format!("{DIR}{file}")).expect("the workspace ships the face");
             cache.loader().deliver(face);

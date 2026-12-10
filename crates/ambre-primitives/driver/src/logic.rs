@@ -81,6 +81,11 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "the size of a connector label, which the deck writes as the frame of the label text",
     ),
     (
+        "crates/ambre-toile/src/logic/interop/pptx_export.rs",
+        "ambre_toile::ui::walk",
+        "the size, the ink and the padding the board draws a shape label with, which the deck writes as the text of the shape",
+    ),
+    (
         "crates/ambre-toile/src/logic/state/boolean.rs",
         "ambre_toile::ui::walk",
         "the outline of a triangle, which a boolean operation takes as the shape the board draws",

@@ -218,6 +218,25 @@ pub(crate) fn desktop_in(window: &web_sys::Window) -> bool {
         .is_some_and(|value| value.trim() == "1")
 }
 
+/// The margins of the frame of a Murmure channel's composer, from the sheet's
+/// `--composer-side` and `--composer-under` tokens. The sheet sets them per
+/// width, and lays the controls of the composer by them. So no width lives
+/// outside it (the Murmure composer spec, the frame).
+pub(crate) fn composer_margins() -> Option<ambre_murmure::ui::composer::FrameMargins> {
+    let window = web_sys::window()?;
+    let root = window.document()?.document_element()?;
+    let style = window.get_computed_style(&root).ok().flatten()?;
+    let token = |name: &str| {
+        let value = style.get_property_value(name).ok()?;
+        let px = value.trim().strip_suffix("px")?.parse::<f32>().ok()?;
+        Some(ambre_core::Px::<ambre_core::View>::new(px))
+    };
+    Some(ambre_murmure::ui::composer::FrameMargins {
+        side: token("--composer-side")?,
+        under: token("--composer-under")?,
+    })
+}
+
 /// Best-effort asynchronous publish of a copied range to the OS clipboard via
 /// `navigator.clipboard.write`. It carries the tab-separated `text/plain`, the
 /// `text/html` a view wrote for another editor, the private `web ` payload type
@@ -450,8 +469,10 @@ impl AppView {
                 // The render runtime draws each video of a call over its tile (`CALL-015`). A
                 // video is screen state, which no primitive of the drawing surface takes.
                 for picture in v.video_tiles() {
-                    surface.draw_video(picture.slot, picture.dest, picture.facing);
+                    surface.draw_video(picture.slot, picture.dest, picture.facing, picture.fit);
                 }
+                // The names, the mute and the speaker ring sit over the pictures.
+                v.paint_marks(surface, font_cx, text_cache);
             }
         }
     }
@@ -465,6 +486,9 @@ impl AppView {
             AppView::Murmure(v) => {
                 v.resize(size);
                 v.set_width(ambre_murmure::ui::view::WindowWidth::desktop_if(desktop()));
+                if let Some(margins) = composer_margins() {
+                    v.set_margins(margins);
+                }
             }
         }
     }

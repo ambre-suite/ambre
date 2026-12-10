@@ -19,7 +19,7 @@
 use std::cell::Cell;
 use std::time::Duration;
 
-use ambre_commands::{Command, CommandDescription, CommandTitle, KeyBinding, Reach};
+use ambre_commands::{Chip, Command, CommandDescription, CommandTitle, KeyBinding, Reach};
 use ambre_core::{Seq, SeqKind, Validated};
 use leptos::wasm_bindgen::JsCast;
 
@@ -40,6 +40,7 @@ pub(crate) const TIP_DWELL: Duration = Duration::from_millis(1500);
 pub struct CommandTip {
     title: Validated<CommandTitle>,
     chord: Option<KeyBinding>,
+    chip: Option<Chip>,
     description: Option<Validated<CommandDescription>>,
     reach: Reach,
 }
@@ -53,6 +54,7 @@ impl CommandTip {
         Self {
             title: command.title.pick(&locale),
             chord: command.chord(),
+            chip: command.chip(),
             description: command.description.map(|words| words.describe(&locale)),
             reach: Reach::Command(command.id),
         }
@@ -65,10 +67,18 @@ impl CommandTip {
         &self.title
     }
 
-    /// The chord the tooltip shows as the shortcut chip.
+    /// The one chord of the command, which `aria-keyshortcuts` names. A
+    /// two-step chord and a slash word have no form there (`CHROME-574`).
     #[must_use]
     pub fn chord(&self) -> Option<KeyBinding> {
         self.chord
+    }
+
+    /// What the tooltip shows as the shortcut chip: the chord, else the
+    /// two-step chord, else the slash word (`CHROME-574`).
+    #[must_use]
+    pub fn chip(&self) -> Option<Chip> {
+        self.chip
     }
 
     /// The line of description under the name, where the name is not enough.
@@ -279,6 +289,7 @@ mod tests {
         id: StaticKey::<Commands>::new("t.tool.hand"),
         title: HAND_TITLE,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::H)],
         category: StaticKey::<Categories>::new("tool"),
         home: Home::CreationBar,
@@ -297,12 +308,46 @@ mod tests {
         assert_eq!(tip.reach(), Reach::Command(HAND.id));
         let plain = Command {
             description: None,
+            trigger: ambre_commands::Trigger::Chords,
             keybindings: &[],
             ..HAND
         };
         let tip = CommandTip::of(&plain);
         assert_eq!(tip.chord(), None);
         assert_eq!(tip.description(), None);
+    }
+
+    /// `CHROME-574`: a tooltip shows a two-step chord and a slash word as
+    /// its chip, and gives neither to `aria-keyshortcuts`.
+    #[test]
+    fn a_tip_shows_a_two_step_chord_and_a_slash_word_and_names_neither_as_a_chord() {
+        let link = ambre_commands::TwoStepChord {
+            first: KeyBinding::primary(KeyChar::K),
+            then: KeyBinding::new(
+                ambre_commands::ModifierKeys::NONE,
+                ambre_commands::Key::Char(KeyChar::K),
+            ),
+        };
+        let two_step = Command {
+            trigger: ambre_commands::Trigger::TwoStep(link),
+            keybindings: &[],
+            ..HAND
+        };
+        let tip = CommandTip::of(&two_step);
+        assert_eq!(tip.chord(), None, "no aria-keyshortcuts");
+        assert_eq!(
+            tip.chip().map(|c| c.to_string()).as_deref(),
+            Some("Ctrl+K K")
+        );
+        let slash = Command {
+            trigger: ambre_commands::Trigger::Slash(ambre_commands::words!("Table", "Tableau")),
+            keybindings: &[],
+            ..HAND
+        };
+        let tip = CommandTip::of(&slash);
+        assert_eq!(tip.chord(), None, "no aria-keyshortcuts");
+        assert_eq!(tip.chip().map(|c| c.to_string()).as_deref(), Some("/table"));
+        assert_eq!(CommandTip::of(&HAND).chip(), HAND.chord().map(Chip::Chord));
     }
 
     #[test]

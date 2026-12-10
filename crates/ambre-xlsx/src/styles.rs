@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use ambre_core::{
-    Bounded, FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Validated, Weight,
-    WordBreak,
+    Bounded, FontFamily, FontSize, Grouping, Rgb, Slant, Strikethrough, Underline, Validated,
+    Weight, Wrapping,
 };
 
 use crate::model::{
@@ -258,14 +258,17 @@ pub(crate) fn number_format_of(code: &str) -> NumberFormat {
         "h:mm:ss" | "hh:mm:ss" => return NumberFormat::Time,
         _ => {}
     }
-    if let Some(d) = decimals_after("0", "%") {
-        return NumberFormat::Percent(d);
+    // The `#,##0` family groups the whole part.
+    for (whole, grouping) in [("0", Grouping::Ungrouped), ("#,##0", Grouping::Grouped)] {
+        if let Some(d) = decimals_after(whole, "%") {
+            return NumberFormat::Percent(d, grouping);
+        }
+        if let Some(d) = decimals_after(whole, "") {
+            return NumberFormat::Number(d, grouping);
+        }
     }
     if let Some(d) = decimals_after("0", "E+00") {
         return NumberFormat::Scientific(d);
-    }
-    if let Some(d) = decimals_after("0", "") {
-        return NumberFormat::Number(d);
     }
     Validated::<FormatCode>::parse(code.to_owned())
         .map_or(NumberFormat::General, NumberFormat::Custom)
@@ -281,16 +284,22 @@ pub(crate) fn code_of(format: &NumberFormat) -> (String, Outcome) {
             format!(".{}", "0".repeat(usize::from(d.get())))
         }
     };
+    // The whole part: grouped by the reader's mark, which the code spells
+    // as a comma whatever the locale.
+    let whole = |g: Grouping| match g {
+        Grouping::Ungrouped => "0",
+        Grouping::Grouped => "#,##0",
+    };
     match format {
         NumberFormat::General => ("General".to_owned(), Outcome::Carried),
-        NumberFormat::Number(d) => (format!("0{}", zeros(*d)), Outcome::Carried),
+        NumberFormat::Number(d, g) => (format!("{}{}", whole(*g), zeros(*d)), Outcome::Carried),
         // Trame draws the currency of the reader's locale; the file names
         // the generic currency sign, which Excel draws in its own locale.
-        NumberFormat::Currency(d) => (
-            format!("#,##0{} [$\u{a4}]", zeros(*d)),
+        NumberFormat::Currency(d, g) => (
+            format!("{}{} [$\u{a4}]", whole(*g), zeros(*d)),
             Outcome::Approximated,
         ),
-        NumberFormat::Percent(d) => (format!("0{}%", zeros(*d)), Outcome::Carried),
+        NumberFormat::Percent(d, g) => (format!("{}{}%", whole(*g), zeros(*d)), Outcome::Carried),
         NumberFormat::Scientific(d) => (format!("0{}E+00", zeros(*d)), Outcome::Carried),
         NumberFormat::Fraction => ("# ?/?".to_owned(), Outcome::Carried),
         NumberFormat::Date => ("yyyy-mm-dd".to_owned(), Outcome::Carried),
@@ -407,6 +416,7 @@ pub(crate) fn read(root: Option<&Element>, palette: &Palette, report: &mut Repor
                 .or_else(|| builtin_code(id));
             style.format = code.map_or(NumberFormat::General, number_format_of);
             read_alignment(xf.child("alignment"), &mut style, report);
+            read_clip(xf, &mut style);
             style
         })
         .collect::<Vec<_>>();
@@ -543,6 +553,17 @@ fn read_border(border: &Element, palette: &Palette, report: &mut Report) -> Bord
     borders
 }
 
+/// Set `style` to clip when the cell format `xf` holds the clip extension
+/// the writer adds.
+fn read_clip(xf: &Element, style: &mut CellStyle) {
+    let clips = xf
+        .child("extLst")
+        .is_some_and(|list| list.children("ext").any(|ext| ext.child("clip").is_some()));
+    if clips {
+        style.wrap = Wrapping::Clip;
+    }
+}
+
 fn read_alignment(alignment: Option<&Element>, style: &mut CellStyle, report: &mut Report) {
     // An Excel cell without alignment sits at the bottom.
     style.v_align = VAlign::Bottom;
@@ -573,9 +594,9 @@ fn read_alignment(alignment: Option<&Element>, style: &mut CellStyle, report: &m
         }
     };
     style.wrap = if matches!(a.attr("wrapText"), Some("1" | "true")) {
-        WordBreak::Anywhere
+        Wrapping::Wrap
     } else {
-        WordBreak::Whole
+        Wrapping::Overflow
     };
     let turned = a.attr("textRotation").is_some_and(|r| r != "0")
         || a.attr("indent").is_some_and(|i| i != "0");
@@ -621,13 +642,17 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
         if outcome != Outcome::Carried {
             report.record(XlsxConstruct::NumberFormat, outcome);
         }
+        // Another reader skips the clip mark and draws the text overflowing.
+        if style.wrap == Wrapping::Clip {
+            report.record(XlsxConstruct::Clip, Outcome::Approximated);
+        }
         let num_fmt = builtin_id(&code).unwrap_or_else(|| {
             let at = intern(&mut codes, code.clone());
             164 + u32::try_from(at).unwrap_or(0)
         });
         let _ = write!(
             xfs,
-            "<xf numFmtId=\"{num_fmt}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\"{}{}{}{}>{}</xf>",
+            "<xf numFmtId=\"{num_fmt}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\"{}{}{}{}>{}{}</xf>",
             if num_fmt == 0 {
                 ""
             } else {
@@ -641,6 +666,15 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
                 " applyBorder=\"1\""
             },
             alignment_xml(style),
+            // The format has no clip of its own: an extension of the cell
+            // format holds it, which another reader skips.
+            match style.wrap {
+                Wrapping::Clip => {
+                    "<extLst><ext uri=\"{8F3B6A52-1D4E-4C7A-B0E9-5A2C7D1E9F40}\" \
+                     xmlns:ambre=\"urn:ambre:spreadsheet:1.0\"><ambre:clip/></ext></extLst>"
+                }
+                Wrapping::Overflow | Wrapping::Wrap => "",
+            },
         );
     }
     let mut out = String::from(
@@ -773,7 +807,7 @@ fn alignment_xml(style: &CellStyle) -> String {
         VAlign::Middle => Some("center"),
         VAlign::Bottom => None,
     };
-    let wrap = style.wrap == WordBreak::Anywhere;
+    let wrap = style.wrap == Wrapping::Wrap;
     if horizontal.is_none() && vertical.is_none() && !wrap {
         return String::new();
     }
@@ -795,23 +829,60 @@ fn alignment_xml(style: &CellStyle) -> String {
 mod tests {
     use super::*;
 
+    /// A cell format of each wrapping reads back as that wrapping, and only
+    /// a clip writes the extension.
+    #[test]
+    fn a_clip_survives_a_write_and_a_read() {
+        for wrap in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
+            let style = CellStyle {
+                wrap,
+                ..CellStyle::default()
+            };
+            let mut report = Report::default();
+            let part = write(&[CellStyle::default(), style.clone()], &mut report);
+            assert_eq!(
+                report
+                    .count(XlsxConstruct::Clip, Outcome::Approximated)
+                    .get(),
+                u32::from(wrap == Wrapping::Clip),
+                "{wrap:?}: the report names a clip alone"
+            );
+            assert_eq!(
+                part.contains("<ambre:clip/>"),
+                wrap == Wrapping::Clip,
+                "{wrap:?}: {part}"
+            );
+            let root = crate::xml::parse_tree(part.as_bytes()).expect("the part parses");
+            let xf = root
+                .child("cellXfs")
+                .and_then(|x| x.children("xf").nth(1))
+                .expect("the second cell format");
+            let mut back = CellStyle::default();
+            read_alignment(xf.child("alignment"), &mut back, &mut report);
+            read_clip(xf, &mut back);
+            assert_eq!(back.wrap, wrap, "{part}");
+        }
+    }
+
     #[test]
     fn a_family_code_reads_as_its_family_and_any_other_as_a_pattern() {
         let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
-        assert_eq!(number_format_of("0.00"), NumberFormat::Number(d(2)));
-        assert_eq!(number_format_of("0%"), NumberFormat::Percent(d(0)));
+        let (plain, grouped) = (Grouping::Ungrouped, Grouping::Grouped);
+        assert_eq!(number_format_of("0.00"), NumberFormat::Number(d(2), plain));
+        assert_eq!(number_format_of("0%"), NumberFormat::Percent(d(0), plain));
         assert_eq!(
             number_format_of("0.000E+00"),
             NumberFormat::Scientific(d(3))
         );
         assert_eq!(number_format_of("@"), NumberFormat::Text);
         assert!(matches!(
-            number_format_of("#,##0.00"),
+            number_format_of("#,##0.00 \"kg\""),
             NumberFormat::Custom(_)
         ));
         for format in [
-            NumberFormat::Number(d(3)),
-            NumberFormat::Percent(d(1)),
+            NumberFormat::Number(d(3), plain),
+            NumberFormat::Percent(d(1), plain),
+            NumberFormat::Number(d(2), grouped),
             NumberFormat::Scientific(d(2)),
             NumberFormat::Date,
             NumberFormat::Time,
@@ -821,6 +892,28 @@ mod tests {
         ] {
             assert_eq!(number_format_of(&code_of(&format).0), format);
         }
+    }
+
+    /// The `#,##0` family reads as a grouped family, and a
+    /// grouped family writes back the code it was read from.
+    #[test]
+    fn the_grouped_family_round_trips_its_code() {
+        let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
+        let grouped = Grouping::Grouped;
+        for (code, format) in [
+            ("#,##0", NumberFormat::Number(d(0), grouped)),
+            ("#,##0.00", NumberFormat::Number(d(2), grouped)),
+            ("#,##0%", NumberFormat::Percent(d(0), grouped)),
+            ("#,##0.0%", NumberFormat::Percent(d(1), grouped)),
+        ] {
+            assert_eq!(number_format_of(code), format, "{code}");
+            assert_eq!(code_of(&format).0, code);
+        }
+        // The built-in ids 3 and 4 are the same codes.
+        assert_eq!(builtin_code(3), Some("#,##0"));
+        assert_eq!(builtin_code(4), Some("#,##0.00"));
+        let plain_currency = NumberFormat::Currency(d(2), Grouping::Ungrouped);
+        assert_eq!(code_of(&plain_currency).0, "0.00 [$\u{a4}]");
     }
 
     #[test]

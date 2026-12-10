@@ -7,6 +7,7 @@
 // header offers (`ambre_murmure::ui::call_controls`), and holds its header.
 // ============================================================================
 
+use ambre_chrome::Show;
 use ambre_chrome::{Availability, CallVerb, CommandTip, ControlSize, IconButton, IconLook};
 use ambre_core::{Bounded, Validated};
 use ambre_murmure::MurmurePane;
@@ -16,7 +17,7 @@ use ambre_murmure::ui::call_controls::{
 };
 use ambre_murmure::ui::call_devices::{DeviceKind, Entry, Panel};
 use ambre_murmure::ui::call_ring::{Ring, ring_title};
-use ambre_murmure::ui::call_videos::{GridPages, Turn};
+use ambre_murmure::ui::call_videos::{GridPages, Layout, Turn, Voice, Width};
 use ambre_murmure::ui::call_volumes::{
     Gain, gain_from_slider, slider_of_gain, slider_of_volume, volume_from_slider,
 };
@@ -46,7 +47,9 @@ pub(super) fn CallBar(
         CallControls::of(phase.get(), pane.get().shown_channel(), call)
     });
     let controls = move || controls.get();
-    let offers_devices = move || !matches!(controls(), CallControls::None);
+    // The device panel opens from the chevrons beside mute and the camera, during a call alone
+    // (the Murmure calls spec, the devices). Out of a call, Settings holds it.
+    let in_pill = move || matches!(controls(), CallControls::During(_));
     let open = RwSignal::from(crate::call_stage::devices());
     let fallback: Signal<Option<ambre_murmure::ui::call_devices::Fallback>> =
         Signal::from(call_devices::fallback());
@@ -57,36 +60,29 @@ pub(super) fn CallBar(
         <span class="murmure-call">
             {move || match controls() {
                 CallControls::None => ().into_any(),
-                CallControls::Start(channel) => view! {
-                    <CallIcon
-                        verb=Signal::stored(CallVerb::Start(channel))
-                        icon=icondata::MdiPhone
-                        relay=relay
-                        class="murmure-call-start"
-                    />
-                }
+                CallControls::Start(channel) => view! { <StartOrJoin channel=channel relay=relay /> }
                 .into_any(),
                 CallControls::During(microphone) => view! {
-                    <RosterButton relay=relay />
                     <PageButtons relay=relay />
-                    <FillButton relay=relay />
-                    <CameraButton relay=relay />
-                    <ShareButton relay=relay />
-                    <MuteButton microphone=Signal::stored(microphone) relay=relay />
-                    <HangUpButton relay=relay />
+                    <span
+                        class="murmure-call-pill"
+                        role="group"
+                        aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")
+                    >
+                        <CallClock />
+                        <MuteButton microphone=Signal::stored(microphone) relay=relay />
+                        <DevicesChevron relay=relay of=ChevronOf::Microphone />
+                        <CameraButton relay=relay />
+                        <DevicesChevron relay=relay of=ChevronOf::Camera />
+                        <ShareButton relay=relay />
+                        <FillButton relay=relay />
+                        <RosterButton relay=relay />
+                        <LeaveButton relay=relay />
+                    </span>
                 }
                 .into_any(),
             }}
-            {move || offers_devices().then(|| view! {
-                <CallIcon
-                    verb=Signal::stored(CallVerb::Devices)
-                    icon=icondata::MdiTuneVariant
-                    relay=relay
-                    class="murmure-call-devices"
-                    expanded=Some(Signal::from(open))
-                />
-            })}
-            {move || (offers_devices() && open.get() == ambre_chrome::Openness::Open)
+            {move || (in_pill() && open.get() == ambre_chrome::Openness::Open)
                 .then(|| view! { <DevicePanel phase=phase relay=relay /> })}
             {move || fallback.get().map(|gone| view! {
                 <span class="murmure-call-fallback" role="status">{gone.notice()}</span>
@@ -112,6 +108,99 @@ pub(super) fn CallBar(
                 })
             }}
         </span>
+    }
+}
+
+/// The round call controls of a phone (the Murmure calls spec, the call on a phone). They lie
+/// at the foot of a filled call, in place of the composer. They are mute, the camera, the share, the
+/// messages and hang up, as the phone mockup draws them. The messages button brings the band back over the list and the composer. The
+/// controls lie over the foot the video region keeps for them.
+#[component]
+pub(super) fn PhoneCallControls(
+    /// The pane the user is in, which names the shown channel.
+    pane: RwSignal<MurmurePane>,
+    /// The phase of the call of the page.
+    phase: Signal<CallPhase>,
+    /// The members of the spaces, which `run` takes.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    let from = crate::call::where_from();
+    let shape = crate::call_stage::shape();
+    let microphone = Signal::derive(move || {
+        let call = from.get().map(|(channel, _)| channel);
+        let (layout, width) = shape.get();
+        let covers = width == Width::Phone && layout != Layout::Band;
+        match CallControls::of(phase.get(), pane.get().shown_channel(), call) {
+            CallControls::During(microphone) if covers => Some(microphone),
+            _ => None,
+        }
+    });
+    view! {
+        <div class="murmure-call-dock" class:murmure-call-dock-shown=move || microphone.get().is_some()>
+            {move || microphone.get().map(|microphone| view! {
+                <div class="murmure-call-dock-row" role="group" aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")>
+                    <MuteButton microphone=Signal::stored(microphone) relay=relay />
+                    <CameraButton relay=relay />
+                    <ShareButton relay=relay />
+                    <CallIcon
+                        verb=Signal::stored(CallVerb::Shrink)
+                        icon=icondata::MdiMessageTextOutline
+                        relay=relay
+                        class="murmure-call-messages"
+                    />
+                    <HangUpButton relay=relay />
+                </div>
+            })}
+        </div>
+    }
+}
+
+/// The call button of a channel, or its join while a call runs there (the Murmure layout spec,
+/// the channel header). The join is a green pill: `Join`, then the count of the members in the
+/// call. Under the phone width the stylesheet keeps the phone and the count. Both run the
+/// same start, which the relay seats in the live call of the channel (the Murmure calls spec,
+/// racing starts).
+#[component]
+fn StartOrJoin(
+    /// The channel the header shows.
+    channel: ambre_core::id::Id<ambre_core::id::Channel>,
+    /// The live calls of the page, and the members a start rings.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    use ambre_murmure::ui::call_controls::CallOffer;
+    let offer = Signal::derive(move || relay.calls.with(|calls| CallOffer::of(calls, channel)));
+    move || match offer.get() {
+        CallOffer::Start => view! {
+            <CallIcon
+                verb=Signal::stored(CallVerb::Start(channel))
+                icon=icondata::MdiPhone
+                relay=relay
+                class="murmure-call-start"
+            />
+        }
+        .into_any(),
+        CallOffer::Join(count) => {
+            let count = count.get();
+            view! {
+                <button
+                    type="button"
+                    class="murmure-call-join"
+                    aria-label=ambre_chrome::commands::trf!(
+                        "Join the call, {count} in it",
+                        "Rejoindre l\u{2019}appel, {count} participants"
+                    )
+                    on:click=move |_| run(CallVerb::Start(channel), relay)
+                >
+                    <Icon icon=icondata::LuPhone />
+                    <span class="murmure-call-join-word">
+                        {ambre_chrome::commands::tr!("Join", "Rejoindre")}
+                        " \u{b7}"
+                    </span>
+                    <span class="murmure-call-join-count">{count}</span>
+                </button>
+            }
+            .into_any()
+        }
     }
 }
 
@@ -236,6 +325,47 @@ fn CallIcon(
     .into_any()
 }
 
+/// Which control a chevron of the devices sits beside.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ChevronOf {
+    /// Mute.
+    Microphone,
+    /// The camera.
+    Camera,
+}
+
+impl ChevronOf {
+    /// The classes of the chevron: the one of every chevron of the devices, which the tests
+    /// press, then the one of its place.
+    const fn class(self) -> &'static str {
+        match self {
+            Self::Microphone => "murmure-call-devices murmure-call-devices-microphone",
+            Self::Camera => "murmure-call-devices murmure-call-devices-camera",
+        }
+    }
+}
+
+/// A chevron beside mute or the camera of a call, which opens the device panel and closes it
+/// (the Murmure calls spec, the devices). It names the command of the devices and carries the state of the panel.
+#[component]
+fn DevicesChevron(
+    /// The members of the spaces, which `run` takes.
+    relay: MurmureRelay,
+    /// The control the chevron sits beside.
+    of: ChevronOf,
+) -> impl IntoView {
+    let open = RwSignal::from(crate::call_stage::devices());
+    view! {
+        <CallIcon
+            verb=Signal::stored(CallVerb::Devices)
+            icon=icondata::LuChevronDown
+            relay=relay
+            class=of.class()
+            expanded=Some(Signal::from(open))
+        />
+    }
+}
+
 /// The mute button of a call, in the header and in the call float (the Murmure calls spec,
 /// section 3, the call controls). It carries its pressed state.
 #[component]
@@ -274,6 +404,49 @@ fn HangUpButton(
     }
 }
 
+/// The time since the call of the page started, beside a live dot. It opens the pill of the
+/// header (the Murmure calls spec, section 3, the call controls), and ticks each second.
+#[component]
+fn CallClock() -> impl IntoView {
+    use ambre_murmure::ui::call_float::clock;
+    let from = crate::call::where_from();
+    let tick = RwSignal::new(crate::host::now());
+    if let Ok(handle) = set_interval_with_handle(
+        move || tick.set(crate::host::now()),
+        std::time::Duration::from_secs(1),
+    ) {
+        on_cleanup(move || handle.clear());
+    }
+    let elapsed = move || {
+        from.get()
+            .map_or_else(String::new, |(_, at)| clock(tick.get() - at))
+    };
+    view! { <span class="murmure-call-clock">{elapsed}</span> }
+}
+
+/// The leave button of the pill of the header: the hang up icon and the word `Leave`. It stands
+/// on the ground of an error (the Murmure calls spec, section 3, the call controls). Its
+/// accessible name and its tooltip are those of hang up.
+#[component]
+fn LeaveButton(
+    /// The members of the spaces, which `run` takes.
+    relay: MurmureRelay,
+) -> impl IntoView {
+    view! {
+        <IconButton
+            icon=icondata::MdiPhoneHangup
+            tip=Signal::derive(move || CommandTip::of(call_command(CallVerb::HangUp)))
+            look=IconLook::Ghost
+            class="murmure-call-hang-up murmure-call-leave"
+            on_press=Callback::new(move |()| run(CallVerb::HangUp, relay))
+        >
+            <span class="murmure-call-leave-word" aria-hidden="true">
+                {ambre_chrome::commands::tr!("Leave", "Quitter")}
+            </span>
+        </IconButton>
+    }
+}
+
 /// The list of the participants of a call (the Murmure calls spec, section 3, the video region).
 /// A button with an accessible name opens it and reports whether it is open. So each participant
 /// the page of the grid shows no tile for reaches the page (`CHROME-029`). Each one carries a
@@ -286,6 +459,7 @@ fn RosterButton(
 ) -> impl IntoView {
     let roster = crate::call_stage::roster();
     let participants = call_volumes::participants();
+    let counted = participants.clone();
     let pinned = crate::call_stage::pinned();
     let (expanded, shown) = (roster.clone(), roster);
     let expanded = Signal::derive(move || expanded.get());
@@ -328,14 +502,19 @@ fn RosterButton(
             })
             .collect_view()
     };
+    // The count of the button counts the member too.
+    let count = move || counted.get().len() + 1;
     view! {
-        <CallIcon
-            verb=Signal::stored(CallVerb::Participants)
+        <IconButton
             icon=icondata::MdiAccountMultiple
-            relay=relay
+            tip=Signal::derive(move || CommandTip::of(call_command(CallVerb::Participants)))
+            look=IconLook::Ghost
             class="murmure-call-roster"
             expanded=Some(expanded)
-        />
+            on_press=Callback::new(move |()| run(CallVerb::Participants, relay))
+        >
+            <span class="murmure-call-count" aria-hidden="true">{count}</span>
+        </IconButton>
         {move || (shown.get() == ambre_chrome::Openness::Open).then(|| view! {
             <ul class="murmure-call-roster-list" aria-label="Participants of the call">
                 <li><span class="murmure-call-roster-name">"You"</span></li>
@@ -460,11 +639,23 @@ fn DevicePanel(
     relay: MurmureRelay,
 ) -> impl IntoView {
     let in_call = move || matches!(phase.get(), CallPhase::InCall(_));
+    view! {
+        <div class="murmure-call-panel" role="group" aria-label="Call devices">
+            <DeviceChoices />
+            {move || in_call().then(|| view! { <CallVolumes relay=relay /> })}
+        </div>
+    }
+}
+
+/// The devices of a call: the microphone, and the speaker where the browser routes the audio of
+/// a call. A hint shows while the names wait for the grant. The device panel holds them, and so
+/// does Settings, out of a call (the Murmure calls spec, the devices). Each is a labelled select.
+#[component]
+pub(super) fn DeviceChoices() -> impl IntoView {
     let listed: Signal<Vec<ambre_murmure::ui::call_devices::Device>> =
         Signal::from(call_devices::listed());
     let panel = Memo::new(move |_| Panel::of(&listed.get(), call_devices::routing()));
     view! {
-        <div class="murmure-call-panel" role="group" aria-label="Call devices">
             <DeviceSelect
                 kind=DeviceKind::Microphone
                 label=ambre_chrome::commands::tr!("Microphone", "Micro")
@@ -480,8 +671,6 @@ fn DevicePanel(
             {move || panel.get().names.hint().map(|hint| view! {
                 <p class="murmure-call-hint">{hint}</p>
             })}
-            {move || in_call().then(|| view! { <CallVolumes relay=relay /> })}
-        </div>
     }
 }
 
@@ -816,6 +1005,9 @@ pub(super) fn CallFloat(
     relay: MurmureRelay,
     /// Where the bubble publishes the box it covers.
     cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// The side of the context panel, as the account keeps it. The right side when unset.
+    #[prop(optional)]
+    panel_side: Option<Signal<ambre_client_core::PanelSide>>,
 ) -> impl IntoView {
     use crate::call_stage::MiniShows;
     use ambre_client_core::cover::Surface;
@@ -826,7 +1018,16 @@ pub(super) fn CallFloat(
         let call = from_shown.get().map(|(channel, _)| channel);
         Float::of(phase.get(), call, pane.get().shown_channel()) == Float::Shown
     });
-    let corner = RwSignal::new(Corner::default());
+    // The corner a drag rested the bubble in. Until a drag, the bubble rests in its first corner,
+    // which follows the presenter and the side of the panel (the Murmure calls spec).
+    let dropped = RwSignal::new(None::<Corner>);
+    let panel_side = panel_side.unwrap_or_else(|| Signal::stored(Default::default()));
+    let following = crate::call_stage::following();
+    let corner = Signal::derive(move || {
+        dropped
+            .get()
+            .unwrap_or_else(|| Corner::first(following.get(), panel_side.get()))
+    });
     let node = NodeRef::<leptos::html::Div>::new();
     ambre_chrome::cover::watch_fixed(node, Surface::CallBubble, cover);
     // A bubble that rests in another corner keeps its size, so the observer
@@ -868,17 +1069,28 @@ pub(super) fn CallFloat(
                 Validated::into_string,
             )
     });
+    let from_kind = from.clone();
+    let direct = Signal::derive(move || {
+        from_kind
+            .get()
+            .is_some_and(|(channel, _)| relay.sidebar.with(|s| s.is_direct(channel)))
+    });
     let participants = crate::call_volumes::participants();
+    // Each face reads the identity colour of its member, and the ring marks who speaks. The
+    // clock ticks each second, so the ring follows the voices at that pace.
     let faces = Signal::derive(move || {
+        tick.track();
         participants
             .get()
             .into_iter()
             .take(4)
             .map(|member| {
                 let name = relay.member_name(member);
-                ambre_murmure::ui::call_videos::initials(name.as_ref())
+                let initials = ambre_murmure::ui::call_videos::initials(name.as_ref());
+                let voice = crate::call_stage::voice_of(member);
+                (initials, ambre_draw::peer_rgb(&member), voice)
             })
-            .collect::<Vec<String>>()
+            .collect::<Vec<_>>()
     });
     let back = Callback::new(move |()| {
         if let Some((channel, _)) = from.get_untracked() {
@@ -912,7 +1124,7 @@ pub(super) fn CallFloat(
             ambre_core::Px::<ambre_core::View>::new(f64::from(ev.client_x()) as f32),
             ambre_core::Px::<ambre_core::View>::new(f64::from(ev.client_y()) as f32),
         );
-        corner.set(Corner::nearest(at, area));
+        dropped.set(Some(Corner::nearest(at, area)));
     };
     let microphone = Signal::derive(move || match phase.get() {
         CallPhase::InCall(microphone) => microphone,
@@ -920,10 +1132,16 @@ pub(super) fn CallFloat(
     });
     let mini = RwSignal::from(crate::call_stage::mini());
     let mini_shows = RwSignal::from(crate::call_stage::mini_shows());
+    let devices_open = RwSignal::from(crate::call_stage::devices());
     let mini_box = NodeRef::<leptos::html::Div>::new();
     // The page box of the mini video, after the layout of the frame.
+    // A frame requested before the bubble left runs after its signals are gone, and measures nothing.
     let measure = move || {
-        let open = shown.get_untracked() && mini.get_untracked() == Mini::Open;
+        let (Some(shown), Some(mini)) = (shown.try_get_untracked(), mini.try_get_untracked())
+        else {
+            return;
+        };
+        let open = shown && mini == Mini::Open;
         let placed = open
             .then(|| mini_box.get_untracked())
             .flatten()
@@ -951,7 +1169,26 @@ pub(super) fn CallFloat(
         );
         request_animation_frame(measure);
     });
+    // The width picks the pill of a phone or the bubble. It reads the window of the float once
+    // it shows, and again at each resize.
+    let width = RwSignal::new(crate::call_stage::width());
+    let read_width = move || {
+        let window = node
+            .try_get_untracked()
+            .flatten()
+            .and_then(|el| el.owner_document())
+            .and_then(|d| d.default_view());
+        if window.is_some() {
+            width.try_set(crate::call_stage::width_in(window));
+        }
+    };
+    Effect::new(move |_| {
+        if shown.get() {
+            request_animation_frame(read_width);
+        }
+    });
     let on_resize = window_event_listener(leptos::ev::resize, move |_| {
+        read_width();
         request_animation_frame(measure);
     });
     on_cleanup(move || {
@@ -996,9 +1233,24 @@ pub(super) fn CallFloat(
                         }
                     }
                 >
-                    <Icon icon=icondata::MdiPhone />
-                    <span class="murmure-float-channel">{channel_name}</span>
+                    // The pill of a phone opens on the phone of the mockup (the Murmure calls spec, the
+                    // call on a phone).
+                    <Show when=move || width.get() == Width::Phone>
+                        <span class="murmure-float-phone" aria-hidden="true">
+                            <Icon icon=icondata::LuPhone />
+                        </span>
+                    </Show>
+                    <span class="murmure-float-channel">
+                        <Show when=move || !direct.get()>
+                            <span class="murmure-float-hash" aria-hidden="true">"#"</span>
+                        </Show>
+                        {channel_name}
+                    </span>
                     <span class="murmure-float-clock">{elapsed}</span>
+                    // Three dots end the grip, the mark of a handle (the Murmure calls spec).
+                    <span class="murmure-float-handle" aria-hidden="true">
+                        <Icon icon=icondata::LuEllipsis />
+                    </span>
                 </button>
                 <button
                     r#type="button"
@@ -1016,8 +1268,16 @@ pub(super) fn CallFloat(
                         faces
                             .get()
                             .into_iter()
-                            .map(|initials| view! {
-                                <span class="murmure-float-face" aria-hidden="true">{initials}</span>
+                            .map(|(initials, colour, voice)| view! {
+                                <span
+                                    class="ambre-avatar murmure-float-face"
+                                    aria-hidden="true"
+                                    style:background=colour.to_string()
+                                    style:color=colour.initials_ink().to_string()
+                                    data-voice=(voice == Voice::Speaks).then_some("speaks")
+                                >
+                                    {initials}
+                                </span>
                             })
                             .collect_view()
                     }}
@@ -1033,8 +1293,10 @@ pub(super) fn CallFloat(
                 </Show>
                 <div class="murmure-float-controls">
                     <MuteButton microphone=microphone relay=relay />
+                    <DevicesChevron relay=relay of=ChevronOf::Microphone />
                     <span class="murmure-float-wide">
                         <CameraButton relay=relay />
+                        <DevicesChevron relay=relay of=ChevronOf::Camera />
                         <ShareButton relay=relay />
                         <CallIcon
                             verb=Signal::stored(CallVerb::BackToCall)
@@ -1045,7 +1307,125 @@ pub(super) fn CallFloat(
                     </span>
                     <HangUpButton relay=relay />
                 </div>
+                // The bubble holds the device panel its chevrons open (the Murmure calls spec).
+                <Show when=move || devices_open.get() == ambre_chrome::Openness::Open>
+                    <DevicePanel phase=phase relay=relay />
+                </Show>
             </div>
         </Show>
+    }
+}
+
+/// The follow banner over the content, while the member follows a presenter (the Murmure calls
+/// spec, section 3). It shows the face and the name of the presenter, and `Stop following`
+/// clears it. It floats over the canvas, so it publishes the box it covers (`CHROME-171`).
+#[component]
+pub(super) fn FollowBanner(
+    /// The spaces name the presenter.
+    relay: MurmureRelay,
+    /// Where the banner publishes the box it covers.
+    cover: RwSignal<ambre_client_core::cover::Cover>,
+) -> impl IntoView {
+    use ambre_client_core::cover::Surface;
+    use ambre_murmure::ui::call_float::Following;
+    let following = RwSignal::from(crate::call_stage::following());
+    let presenter = Signal::derive(move || following.get().presenter());
+    let node = NodeRef::<leptos::html::Div>::new();
+    ambre_chrome::cover::watch_fixed(node, Surface::FollowBanner, cover);
+    Effect::new(move |_| {
+        if presenter.get().is_some() {
+            request_animation_frame(move || {
+                ambre_chrome::cover::measure_fixed(node, Surface::FollowBanner, cover);
+            });
+        } else {
+            ambre_chrome::cover::clear(cover, Surface::FollowBanner);
+        }
+    });
+    #[cfg(feature = "chrome-gallery")]
+    shots::follow_by_name(relay, following);
+    let name = move || {
+        presenter
+            .get()
+            .and_then(|user| relay.member_name(user))
+            .map(Validated::into_string)
+            .unwrap_or_default()
+    };
+    // The banner names the presenter by the first word of their name, as the mockup does
+    // (the Murmure calls spec, present a document). The face keeps the initials of the whole
+    // name.
+    let first = move || {
+        presenter
+            .get()
+            .and_then(|user| relay.member_name(user))
+            .map(|name| ambre_murmure::ui::call_videos::first_name(&name).into_string())
+            .unwrap_or_default()
+    };
+    let colour = move || {
+        presenter
+            .get()
+            .map(|u| ambre_draw::peer_rgb(&u).to_string())
+    };
+    // The slot stays mounted: the banner needs a parent to mount into once a presenter is set.
+    // The slot adds no box of its own.
+    view! {
+        <div class="murmure-follow-slot">
+            {move || {
+                presenter.get().map(|_| view! {
+                    <div node_ref=node class="murmure-follow" role="status">
+                        <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=colour>
+                            {move || ambre_chrome::avatar_initials(&name())}
+                        </span>
+                        <span class="murmure-follow-text">
+                            {move || ambre_chrome::commands::tr!("You are following ", "Vous suivez ")}
+                            <b>{first}</b>
+                            // A phone has no room for the word (the Murmure calls spec).
+                            <span class="murmure-follow-presenting">
+                                {move || ambre_chrome::commands::tr!(" \u{b7} presenting", " \u{b7} pr\u{e9}sente")}
+                            </span>
+                        </span>
+                        <button
+                            r#type="button"
+                            class="murmure-follow-stop"
+                            on:click=move |_| following.set(Following::Free)
+                        >
+                            {move || ambre_chrome::commands::tr!("Stop following", "Ne plus suivre")}
+                        </button>
+                    </div>
+                })
+            }}
+        </div>
+    }
+}
+
+/// The hook the Murmure shots press to follow a participant, behind `chrome-gallery`. Present
+/// is the one way in once it lands; no release build carries the hook.
+#[cfg(feature = "chrome-gallery")]
+mod shots {
+    use super::*;
+    use ambre_murmure::ui::call_float::Following;
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen::prelude::Closure;
+
+    /// Sets `window.__ambreFollow(name)`: it follows the participant of that display name, and
+    /// a `null` name follows nobody.
+    pub(super) fn follow_by_name(relay: MurmureRelay, following: RwSignal<Following>) {
+        let Some(window) = web_sys::window() else {
+            return;
+        };
+        let hook = Closure::<dyn Fn(Option<String>)>::new(move |name: Option<String>| {
+            let found = name.and_then(|name| {
+                crate::call_volumes::participants()
+                    .get_untracked()
+                    .into_iter()
+                    .find(|user| relay.member_name(*user).is_some_and(|n| n.as_str() == name))
+            });
+            following.set(found.map_or(Following::Free, Following::Presenter));
+        });
+        let _ = js_sys::Reflect::set(
+            &window,
+            &"__ambreFollow".into(),
+            hook.as_ref().unchecked_ref(),
+        );
+        hook.forget();
     }
 }

@@ -26,8 +26,8 @@ fn select(state: &mut TrameState, row: u32, col: u32, row_end: u32, col_end: u32
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(row),
         col: Pos::<Col>::new(col),
-        anchor_row: Pos::<Row>::new(row_end),
-        anchor_col: Pos::<Col>::new(col_end),
+        corner_row: Pos::<Row>::new(row_end),
+        corner_col: Pos::<Col>::new(col_end),
         extra: vec![],
         kind: SelectionKind::Cells,
     });
@@ -326,12 +326,12 @@ fn a_selection_move_writes_nothing() {
         (0, 0, 9, 9, SelectionKind::Rows),
         (500, 3, 500, 3, SelectionKind::Cols),
     ];
-    for (row, col, anchor_row, anchor_col, kind) in moves {
+    for (row, col, corner_row, corner_col, kind) in moves {
         let out = state.handle_command(TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(row),
             col: Pos::<Col>::new(col),
-            anchor_row: Pos::<Row>::new(anchor_row),
-            anchor_col: Pos::<Col>::new(anchor_col),
+            corner_row: Pos::<Row>::new(corner_row),
+            corner_col: Pos::<Col>::new(corner_col),
             extra: vec![],
             kind,
         });

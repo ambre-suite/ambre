@@ -647,6 +647,201 @@ mod stylesheet_tests {
             .is_some()
         );
     }
+
+    /// The style sheet of the shared chrome mockup, the source of truth of
+    /// the chrome's colours and body size.
+    fn mockup_style() -> String {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../research/mockups/shared-chrome.html"
+        );
+        let page = std::fs::read_to_string(path).expect("the shared chrome mockup");
+        let start = page.find("<style>").expect("a style element") + "<style>".len();
+        let end = page.find("</style>").expect("a closed style element");
+        page[start..end].to_owned()
+    }
+
+    /// The body of the rule `selector` in `css`.
+    fn rule_body(css: &str, selector: &str) -> String {
+        rules(css)
+            .into_iter()
+            .find(|(found, _)| found == selector)
+            .map(|(_, body)| body)
+            .unwrap_or_else(|| panic!("a `{selector}` rule"))
+    }
+
+    /// `UI-THREAD-070`: each chrome colour the mockup names, and the canvas
+    /// selection, holds the value of the mockup in both themes. The light
+    /// strong border is the one kept difference: a shade darker, so the
+    /// border of a control reads on the sunken ground.
+    #[test]
+    fn the_chrome_colours_are_the_mockup_values_but_the_light_strong_border() {
+        // (mockup property, generated property)
+        const NAMES: [(&str, &str); 12] = [
+            ("--bg", "--bg"),
+            ("--surface", "--surface"),
+            ("--sunken", "--surface-2"),
+            ("--line", "--border"),
+            ("--line-strong", "--border-strong"),
+            ("--ink", "--text"),
+            ("--muted", "--text-dim"),
+            ("--faint", "--text-faint"),
+            ("--accent", "--accent"),
+            ("--accent-ink", "--on-accent"),
+            ("--accent-soft", "--accent-soft"),
+            ("--ok", "--success"),
+        ];
+        const KEPT: (super::Theme, &str) = (super::Theme::Light, "--line-strong");
+        let mockup = mockup_style();
+        for (theme, selector) in [
+            (super::Theme::Light, ":root"),
+            (super::Theme::Dark, ":root[data-theme=\"dark\"]"),
+        ] {
+            let drawn = rule_body(&mockup, selector);
+            let generated = rule_body(THEME_CSS, selector);
+            for (name, token) in NAMES {
+                let want = value_of(&drawn, name).expect("a mockup colour");
+                let have = value_of(&generated, token).expect("a generated colour");
+                if (theme, name) == KEPT {
+                    assert_ne!(have, want, "{theme:?} {token}: the kept difference is gone");
+                } else {
+                    assert_eq!(have, want, "{theme:?} {token} against the mockup {name}");
+                }
+            }
+            let accent = value_of(&drawn, "--accent").expect("a mockup accent");
+            assert_eq!(
+                hex(theme.palette().selection),
+                accent,
+                "{theme:?}: the canvas selection"
+            );
+        }
+    }
+
+    /// `CHROME-282`: the tag of each home region in the palette reads the
+    /// colour the mockup gives the role of that region, in both themes. The
+    /// context panel reads the accent, as the mockup's selection role does.
+    #[test]
+    fn each_palette_tag_takes_the_mockup_colour_of_its_region() {
+        // (data-home, mockup role, property the rule reads)
+        const TAGS: [(&str, &str, &str); 6] = [
+            ("status-bar", "--role-view", "--home-status-bar"),
+            ("context-panel", "--role-doc", "--accent"),
+            ("creation-bar", "--role-modes", "--home-creation-bar"),
+            ("context-menu", "--role-ctx", "--home-context-menu"),
+            ("ambre-menu", "--role-file", "--home-ambre-menu"),
+            ("avatar-menu", "--role-me", "--home-avatar-menu"),
+        ];
+        let mockup = mockup_style();
+        for (home, role, token) in TAGS {
+            let selector = format!(".ambre-palette-home[data-home=\"{home}\"]");
+            let token_read = format!("var({token})");
+            assert_eq!(
+                value_of(&rule_body(SHELL_CSS, &selector), "color"),
+                Some(token_read.as_str()),
+                "`{selector}`"
+            );
+            for selector in [":root", ":root[data-theme=\"dark\"]"] {
+                let want = value_of(&rule_body(&mockup, selector), role).map(str::to_owned);
+                let have = value_of(&rule_body(THEME_CSS, selector), token).map(str::to_owned);
+                assert!(want.is_some(), "the mockup `{selector}` names {role}");
+                assert_eq!(have, want, "`{selector}` {token} against the mockup {role}");
+            }
+        }
+    }
+
+    /// `CHROME-373`: an entry of a header menu or of the context menu lights
+    /// under the pointer or the keys, never on a bare focus. A menu that a
+    /// press of the pointer opens moves the focus to its first entry, and the
+    /// mockup lights none.
+    #[test]
+    fn a_menu_entry_lights_under_the_keys_and_never_on_a_bare_focus() {
+        let css = uncommented(SHELL_CSS);
+        for entry in [".ambre-menu-item", ".ambre-ctx-item", ".ambre-ctx-disabled"] {
+            let bare = format!("{entry}:focus");
+            let lit: Vec<&str> = css
+                .match_indices(&bare)
+                .map(|(at, _)| &css[at + bare.len()..])
+                .filter(|after| !after.starts_with("-visible"))
+                .collect();
+            assert!(lit.is_empty(), "`{bare}` lights an entry on a bare focus");
+            assert!(
+                css.contains(&format!("{entry}:focus-visible")),
+                "`{entry}` lights under the keys"
+            );
+        }
+    }
+
+    /// `CHROME-376`: the command palette takes the width of the mockup. It
+    /// lies as far from the top as the mockup's scrim pads it. Its scrim
+    /// blurs nothing, and its token holds the mockup's colour in both themes.
+    #[test]
+    fn the_palette_takes_the_width_place_and_scrim_of_the_mockup() {
+        let mockup = mockup_style();
+        let width = value_of(&rule_body(&mockup, ".palette"), "width").map(str::to_owned);
+        let top = value_of(&rule_body(&mockup, ".scrim"), "padding-top").map(str::to_owned);
+        let scrim = value_of(&rule_body(&mockup, ".scrim"), "background").map(str::to_owned);
+        let modal = rule_body(SHELL_CSS, ".ambre-dialog.ambre-palette-modal");
+        assert_eq!(value_of(&modal, "top").map(str::to_owned), top);
+        let width = width.expect("the mockup sizes the palette");
+        assert!(
+            value_of(&modal, "width").is_some_and(|w| w.starts_with(&format!("min({width},"))),
+            "the palette is {width} wide"
+        );
+        let backdrop = rule_body(SHELL_CSS, ".ambre-dialog.ambre-palette-modal::backdrop");
+        assert_eq!(value_of(&backdrop, "background"), Some("var(--scrim-soft)"));
+        assert_eq!(value_of(&backdrop, "backdrop-filter"), Some("none"));
+        for selector in [":root", ":root[data-theme=\"dark\"]"] {
+            let have = value_of(&rule_body(THEME_CSS, selector), "--scrim-soft").map(str::to_owned);
+            assert_eq!(
+                have, scrim,
+                "`{selector}` --scrim-soft against the mockup scrim"
+            );
+        }
+    }
+
+    /// `UI-THREAD-071`: the body and the shell set the body size, and the
+    /// mockup sets its body text at that size.
+    #[test]
+    fn the_chrome_text_takes_the_body_size_of_the_mockup() {
+        let drawn = rule_body(&mockup_style(), "body");
+        let size = super::FONT_BODY.get();
+        assert_eq!(
+            value_of(&drawn, "font-size"),
+            Some(format!("{size}px").as_str())
+        );
+        for selector in ["body", ".ambre-shell"] {
+            assert_eq!(
+                value_of(&rule_body(SHELL_CSS, selector), "font-size"),
+                Some("var(--font-body)"),
+                "`{selector}`"
+            );
+        }
+    }
+
+    /// `UI-THREAD-072`: the Ambre and avatar menus, the context menu and the
+    /// palette lie on the surface, as each popover of the mockup does.
+    #[test]
+    fn every_popover_lies_on_the_surface() {
+        let mockup = mockup_style();
+        for selector in [".pop", ".palette"] {
+            assert_eq!(
+                value_of(&rule_body(&mockup, selector), "background"),
+                Some("var(--surface)"),
+                "the mockup `{selector}`"
+            );
+        }
+        for selector in [
+            ".ambre-header-menu-list",
+            ".ambre-ctx-menu",
+            ".ambre-palette",
+        ] {
+            assert_eq!(
+                value_of(&rule_body(SHELL_CSS, selector), "background"),
+                Some("var(--surface)"),
+                "`{selector}`"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
@@ -701,6 +896,30 @@ mod canvas_palette_tests {
                 ("header text", canvas.header_text, canvas.header_bg),
                 ("hovered header", canvas.header_text, canvas.header_hover),
                 ("active header", canvas.header_text, canvas.header_active),
+            ];
+            for (what, ink, ground) in pairs {
+                let ratio = contrast(ink, ground);
+                assert!(ratio >= 4.5, "{theme:?}: {what} at {ratio:.2}:1");
+            }
+        }
+    }
+
+    /// `CHROME-556`: each ink of a text of the faces before the home passes
+    /// the AA ratio for body text on its ground, in both themes. The card and the phone screen are the surface; the account
+    /// row and the list of the words are the sunken surface. The faint ink
+    /// draws no text there.
+    #[test]
+    fn the_faces_before_the_home_pass_aa_in_both_themes() {
+        for theme in [Theme::Light, Theme::Dark] {
+            let c = theme.chrome_palette();
+            let pairs = [
+                ("text on the card", c.text, c.surface),
+                ("muted text on the card", c.text_dim, c.surface),
+                ("text on the sunken row", c.text, c.surface_2),
+                ("muted text on the sunken row", c.text_dim, c.surface_2),
+                ("an alert on the card", c.error, c.surface),
+                ("the primary action", c.on_accent, c.accent),
+                ("the page around the card", c.text_dim, c.bg),
             ];
             for (what, ink, ground) in pairs {
                 let ratio = contrast(ink, ground);

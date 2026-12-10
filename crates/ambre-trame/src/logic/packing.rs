@@ -52,37 +52,70 @@ pub(crate) fn apply_patch_to_style(s: &mut CellStyle, p: &StylePatch) {
         let current = s.decimals.unwrap_or(default);
         s.decimals = Some(step.apply_to(current));
     }
+    // A family that never groups is left alone, as a step leaves a family
+    // with no decimals.
+    if let Some(grouping) = p.grouping
+        && s.format.has_grouping()
+    {
+        s.grouping = Some(grouping);
+    }
     // `p.border` (the selection-level edit: preset + stroke style + colour) is
     // resolved into per-cell edges by `set_cell_style`, which has the selection
     // geometry; not handled here.
 }
 
-/// Format a numeric `value` per a [`CellFormat`] and decimal count. Non-numeric
-/// cells keep their text (handled by the caller); this is the numeric branch.
-pub(crate) fn format_number(
-    value: f64,
-    fmt: &CellFormat,
-    decimals: Option<Bounded<Decimals>>,
-    forms: &NumberForms,
-) -> String {
+/// Turn a `General` cell to `Number` before a decimal step or a grouping
+/// applies, with the decimals its value shows (`TRAME-332`). `shown` is the
+/// computed text of the cell, `None` when it is no number. A patch that names
+/// a family, or a cell in another family, is left alone.
+///
+/// Excel and LibreOffice do the same: a reader who asks for one more place
+/// on `3.14159` expects `3.141590`, never `3.14` from the Number default.
+pub(crate) fn promote_general(s: &mut CellStyle, p: &StylePatch, shown: Option<&str>) {
+    let asks = p.decimals_step.is_some() || p.grouping.is_some();
+    if s.format != CellFormat::General || p.format.is_some() || !asks {
+        return;
+    }
+    let Some(text) = shown else {
+        return;
+    };
+    s.format = CellFormat::Number;
+    s.decimals = Some(shown_decimals(text));
+}
+
+/// The decimal places a canonical number text shows: the digits after its
+/// point, before any exponent, at most fifteen.
+pub(crate) fn shown_decimals(text: &str) -> Bounded<Decimals> {
+    let mantissa = text.split(['e', 'E']).next().unwrap_or(text);
+    let places = mantissa
+        .split_once('.')
+        .map_or(0, |(_, fraction)| fraction.len());
+    Bounded::new(u8::try_from(places).unwrap_or(u8::MAX)).unwrap_or(Bounded::MAX)
+}
+
+/// Format a numeric `value` per the number format of `style`: its family, its
+/// decimal count and its grouping. Non-numeric cells keep their text (handled
+/// by the caller); this is the numeric branch. The group mark is the one of
+/// `forms`, never one the style holds (`TRAME-329`).
+pub(crate) fn format_number(value: f64, style: &CellStyle, forms: &NumberForms) -> String {
+    let fmt = &style.format;
+    let grouping = style.shown_grouping().unwrap_or(Grouping::Ungrouped);
     // Only the four numeric families read the count, and each has a default.
-    let places = decimals
+    let places = style
+        .decimals
         .or_else(|| fmt.default_decimals())
         .map_or(0, |count| usize::from(count.get()));
     // Each family writes the canonical digits, and the forms place the marks
     // (`TRAME-110`). The neutral forms leave them as written.
     let marked = |text: String, grouping| forms.localize(&text, grouping);
     match fmt {
-        CellFormat::Number => marked(format!("{value:.places$}"), Grouping::Ungrouped),
+        CellFormat::Number => marked(format!("{value:.places$}"), grouping),
         // The symbol is the format's, and the locale places it: a locale
         // change never turns one currency into another (`LOCALE-009`).
-        CellFormat::Currency => forms.currency(
-            &marked(format!("{value:.places$}"), Grouping::Grouped),
-            "\u{20AC}",
-        ),
-        CellFormat::Percent => {
-            marked(format!("{:.places$}", value * 100.0), Grouping::Ungrouped) + "%"
+        CellFormat::Currency => {
+            forms.currency(&marked(format!("{value:.places$}"), grouping), "\u{20AC}")
         }
+        CellFormat::Percent => marked(format!("{:.places$}", value * 100.0), grouping) + "%",
         CellFormat::Scientific => marked(format!("{value:.places$e}"), Grouping::Ungrouped),
         CellFormat::Fraction => {
             // Simple proper-fraction rendering over a /16 denominator (MVP).
@@ -124,7 +157,11 @@ mod tests {
 
     #[test]
     fn fraction_format_keeps_the_sign_and_carries() {
-        let frac = |v: f64| format_number(v, &CellFormat::Fraction, None, &NumberForms::NEUTRAL);
+        let fraction = CellStyle {
+            format: CellFormat::Fraction,
+            ..CellStyle::default()
+        };
+        let frac = |v: f64| format_number(v, &fraction, &NumberForms::NEUTRAL);
         // A value below 1 has a zero integer part, which cannot carry the sign.
         assert_eq!(frac(-0.5), "-8/16");
         assert_eq!(frac(0.5), "8/16");

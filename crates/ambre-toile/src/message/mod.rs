@@ -122,6 +122,19 @@ pub enum Sources {
 }
 
 impl ElementKind {
+    /// Whether an element of this kind carries a text body. A note and a free
+    /// text do, and so does a shape with an area: its body is its label
+    /// (`TOILE-309`). A line, a path and every other kind carry none.
+    #[must_use]
+    pub fn carries_body(self) -> bool {
+        matches!(
+            self,
+            ElementKind::Sticky
+                | ElementKind::Text
+                | ElementKind::Shape(ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Triangle)
+        )
+    }
+
     /// The persisted `"type"` tag (`ambre-spec-toile-schema.md`). A shape stores its
     /// `ShapeKind` separately in the payload, so every shape maps to `"shape"`
     /// here.
@@ -285,6 +298,10 @@ pub const STICKY_DEFAULT_FILL: Rgba = Rgba::from_bits(0xFEF0_8AFF);
 /// shape spec-anchored and easy to revisit.
 pub const STICKY_CORNER: Px<StoredBoard> = Px::<StoredBoard>::ZERO;
 
+/// Corner radius (world units) a rectangle is born with, as the mockup draws
+/// it (`TOILE-UI-439`). Only the birth seeds it: a stored style keeps its own.
+pub const SHAPE_CORNER: Px<StoredBoard> = Px::<StoredBoard>::new(10.0);
+
 /// The size of a text body: automatic, or a positive size the style names.
 ///
 /// Automatic sizes a note's body from its card (`toile-styles`). A free text
@@ -383,7 +400,9 @@ ambre_core::define_layout_version! {
 
 impl ElementStyle {
     /// The style seeded at element birth (`toile-styles`, "Per-kind
-    /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky`. A
+    /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky` and
+    /// the three shapes that carry a label. Those are born with an automatic
+    /// font size, and the rectangle with [`SHAPE_CORNER`] too. A
     /// sticky gets the sticky yellow, no border, `corner = 0` (a plain card) and
     /// an automatic font size. A fresh, still-empty note is therefore
     /// visible at once, and its text tracks the card size. The Sticky tool
@@ -395,6 +414,22 @@ impl ElementStyle {
                 stroke: None,
                 stroke_w: Px::<StoredBoard>::ZERO,
                 corner: STICKY_CORNER,
+                font: FontSpec {
+                    size: FontSizeChoice::AUTO,
+                    ..FontSpec::default()
+                },
+                ..Self::default()
+            },
+            // A shape's label draws at its own automatic size (`TOILE-311`).
+            ElementKind::Shape(ShapeKind::Rect) => Self {
+                corner: SHAPE_CORNER,
+                font: FontSpec {
+                    size: FontSizeChoice::AUTO,
+                    ..FontSpec::default()
+                },
+                ..Self::default()
+            },
+            ElementKind::Shape(ShapeKind::Ellipse | ShapeKind::Triangle) => Self {
                 font: FontSpec {
                     size: FontSizeChoice::AUTO,
                     ..FontSpec::default()
@@ -2159,6 +2194,10 @@ pub enum ToileCommand {
     SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
+    /// Write the defaults of a new board: the grid unit of the mockup
+    /// (`TOILE-UI-440`). The launcher's create path alone sends it, and an
+    /// undo never retracts it.
+    SeedNewDocument,
     /// Write one setting of the board, a register of `board` (`TOILE-UI-025`).
     /// An edit, so one undo item, and a viewer's is dropped.
     EditBoard(BoardEdit),
@@ -2490,6 +2529,7 @@ impl fmt::Debug for ToileCommand {
                 .finish(),
             Self::SetSlideOrder { order } => fields!("SetSlideOrder", order),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::EditBoard(edit) => tuple!("EditBoard", edit),
             Self::NextSlide => f.write_str("NextSlide"),
             Self::PrevSlide => f.write_str("PrevSlide"),
@@ -2613,6 +2653,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::RemoveFromFrames { .. }
             | Self::RenameFrame { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedNewDocument
             | Self::EditBoard(..)
             | Self::SetSlideOrder { .. }
             | Self::NextSlide
@@ -2861,6 +2902,9 @@ pub enum StatsRequestKind {
     FindFocus,
     /// A comment thread asked for its anchor element's bounds.
     CommentFocus,
+    /// The status bar asked for the count of the whole board, which it shows
+    /// while nothing is selected (`TOILE-UI-107`). The ids are empty.
+    BoardCount,
 }
 
 /// Selection aggregates (`toile-status-bar`): element count + union AABB
@@ -3196,9 +3240,12 @@ pub struct DisplayElement {
 
 #[derive(Clone)]
 pub enum DisplayGeom {
-    Rect,
-    Ellipse,
-    Triangle,
+    /// A rectangle, and its text label (`TOILE-309`): empty when it holds none.
+    Rect(String),
+    /// An ellipse, and its text label (`TOILE-309`).
+    Ellipse(String),
+    /// A triangle, and its text label (`TOILE-309`).
+    Triangle(String),
     Path(BezPath),
     /// Sticky note: a filled, rounded card (background = `style.fill`) with the
     /// body string drawn on top in a fixed readable ink. Distinct from `Text`
@@ -3236,14 +3283,52 @@ pub enum DisplayGeom {
     },
 }
 
-// A sticky's body, a text box and a frame's title are the author's, and
-// print their length alone.
+impl DisplayGeom {
+    /// The text body the geometry carries: a note's or a text's body, or a
+    /// shape's label (`TOILE-309`). `None` for a geometry that carries no body;
+    /// a frame's title is a name, not a body.
+    #[must_use]
+    pub fn body(&self) -> Option<&str> {
+        match self {
+            Self::Rect(t)
+            | Self::Ellipse(t)
+            | Self::Triangle(t)
+            | Self::Sticky(t)
+            | Self::Text(t) => Some(t),
+            _ => None,
+        }
+    }
+
+    /// The body [`body`](Self::body) reads, to overwrite in place.
+    pub fn body_mut(&mut self) -> Option<&mut String> {
+        match self {
+            Self::Rect(t)
+            | Self::Ellipse(t)
+            | Self::Triangle(t)
+            | Self::Sticky(t)
+            | Self::Text(t) => Some(t),
+            _ => None,
+        }
+    }
+}
+
+// A sticky's body, a text box, a shape's label and a frame's title are the
+// author's, and print their length alone.
 impl fmt::Debug for DisplayGeom {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Rect => f.write_str("Rect"),
-            Self::Ellipse => f.write_str("Ellipse"),
-            Self::Triangle => f.write_str("Triangle"),
+            Self::Rect(text) => f
+                .debug_tuple("Rect")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
+            Self::Ellipse(text) => f
+                .debug_tuple("Ellipse")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
+            Self::Triangle(text) => f
+                .debug_tuple("Triangle")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
             Self::Path(path) => f.debug_tuple("Path").field(path).finish(),
             Self::Sticky(text) => f
                 .debug_tuple("Sticky")
@@ -3304,6 +3389,21 @@ impl fmt::Debug for DisplayConnector {
 mod tests {
     use super::*;
     use ambre_core::{Authored, Instant, Payload};
+
+    /// A rectangle is born with the corner of the mockup, while a note, an
+    /// ellipse and a decoded fallback keep square corners (`TOILE-UI-439`).
+    #[test]
+    fn a_rectangle_is_born_with_rounded_corners() {
+        let corner = |kind| ElementStyle::for_kind(kind).corner;
+        assert_eq!(corner(ElementKind::Shape(ShapeKind::Rect)), SHAPE_CORNER);
+        assert_eq!(SHAPE_CORNER, Px::<StoredBoard>::new(10.0));
+        assert_eq!(corner(ElementKind::Sticky), Px::<StoredBoard>::ZERO);
+        assert_eq!(
+            corner(ElementKind::Shape(ShapeKind::Ellipse)),
+            Px::<StoredBoard>::ZERO
+        );
+        assert_eq!(ElementStyle::default().corner, Px::<StoredBoard>::ZERO);
+    }
 
     /// A minted id spells its peer and its counter in fixed-width hex, as the
     /// board stores it. An id written before the counter was typed reads the

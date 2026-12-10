@@ -76,6 +76,10 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         connected: ambre_core::LinkState,
     },
 
+    /// The link of the session's socket to the relay, apart from any
+    /// document. The home reads it, since it opens none (`CHROME-528`).
+    RelayLink { connected: ambre_core::LinkState },
+
     /// The activity of a document not held in memory, for its badge
     /// (`RESID-014`). A reopen replaces it with the counts the document holds
     /// (`RESID-011`).
@@ -104,6 +108,14 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     MemberRevoked {
         document_id: Id<Document>,
         revoked_user_id: Id<User>,
+    },
+
+    /// The collaborators with a session open on a document, sorted by id.
+    /// It is the whole set its presence knows, which the header adopts whole
+    /// (`CHROME-264`, `PRESENCE-009`). Ephemeral, like presence itself.
+    Peers {
+        document_id: Id<Document>,
+        peers: Vec<Id<User>>,
     },
 
     /// A document was just shared with this user (server-initiated). The UI
@@ -253,6 +265,17 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
     SettingsChanged {
         settings: ambre_client_core::UserSettings,
     },
+
+    /// The document the launcher asked for is created, and the local store
+    /// holds its first state (`BUS-047`). The launcher opens it now.
+    Created {
+        document_id: Id<Document>,
+        doc_type: DocType,
+    },
+
+    /// The document the launcher asked for could not be stored. The launcher
+    /// shows an error and opens nothing (`BUS-048`).
+    CreateFailed { doc_type: DocType },
 }
 
 impl<E, P: ChannelPlane> UiEvent<E, P> {
@@ -330,6 +353,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 event: app(event)?,
             },
             Self::Rest { id, evt } => UiEvent::Rest { id, evt },
+            Self::Peers { document_id, peers } => UiEvent::Peers { document_id, peers },
             Self::ConnectionStatus {
                 document_id,
                 connected,
@@ -337,6 +361,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
                 document_id,
                 connected,
             },
+            Self::RelayLink { connected } => UiEvent::RelayLink { connected },
             Self::Activity {
                 document_id,
                 counters,
@@ -441,6 +466,14 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             Self::SetupRequired => UiEvent::SetupRequired,
             Self::UpdateRequired => UiEvent::UpdateRequired,
             Self::SettingsChanged { settings } => UiEvent::SettingsChanged { settings },
+            Self::Created {
+                document_id,
+                doc_type,
+            } => UiEvent::Created {
+                document_id,
+                doc_type,
+            },
+            Self::CreateFailed { doc_type } => UiEvent::CreateFailed { doc_type },
         })
     }
 

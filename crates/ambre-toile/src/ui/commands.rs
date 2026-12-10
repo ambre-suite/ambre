@@ -23,7 +23,9 @@
 // redoes on both.
 // ============================================================================
 
-use ambre_commands::{Command, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys, shared};
+use ambre_commands::{
+    Command, ExportGlyph, FunctionKey, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys, shared,
+};
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
 use crate::ui::find::FIND;
@@ -50,6 +52,7 @@ macro_rules! describe {
                 id: $id,
                 title: ambre_commands::TitleWords { en: $label, fr: $fr },
                 icon: $icon,
+                trigger: ambre_commands::Trigger::Chords,
                 keybindings: $chords,
                 category: $category,
                 home: Home::$home,
@@ -80,6 +83,10 @@ const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 /// The Delete accelerator: the bare `Del` key, matching the view's shortcut.
 const DEL: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::Delete);
 
+/// The chord of Start presentation, the key presentation software binds to
+/// a slide show (`TOILE-UI-437`).
+const F5: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F5));
+
 /// A bare letter, the de-facto whiteboard tool chord (`toile-tools`).
 const fn letter(c: KeyChar) -> KeyBinding {
     KeyBinding::new(ModifierKeys::NONE, Key::Char(c))
@@ -99,14 +106,21 @@ describe! {
     COPY: menu::COPY, "Copy", "Copier", Some(StaticKey::<Icons>::new("content-copy")), shared::COPY_CHORDS, CLIPBOARD, ContextMenu;
     PASTE: menu::PASTE, "Paste", "Coller", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_CHORDS, CLIPBOARD, ContextMenu;
     DUPLICATE: menu::DUPLICATE, "Duplicate", "Dupliquer", Some(StaticKey::<Icons>::new("content-duplicate")), &[KeyBinding::primary(KeyChar::D)], CLIPBOARD, ContextPanel;
-    DELETE: menu::DELETE, "Delete", "Supprimer", Some(StaticKey::<Icons>::new("delete")), &[DEL], CLIPBOARD, ContextPanel;
     GROUP: menu::GROUP, "Group", "Grouper", Some(StaticKey::<Icons>::new("group")), &[KeyBinding::primary(KeyChar::G)], OBJECT, ContextPanel;
+    LOCK: menu::LOCK, "Lock", "Verrouiller", Some(StaticKey::<Icons>::new("lock")), &[KeyBinding::primary_shift(KeyChar::L)], OBJECT, ContextPanel;
+    ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), &[], VIEW, StatusBar;
+    ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), &[], VIEW, StatusBar;
+    ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, &[], VIEW, StatusBar;
+    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), ZOOM_TO_SELECTION_CHORDS, VIEW, StatusBar;
+    GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
+    IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
+    LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
+    DELETE: menu::DELETE, "Delete", "Supprimer", Some(StaticKey::<Icons>::new("delete")), &[DEL], CLIPBOARD, ContextPanel;
     UNGROUP: menu::UNGROUP, "Ungroup", "Dissocier", Some(StaticKey::<Icons>::new("ungroup")), &[KeyBinding::primary_shift(KeyChar::G)], OBJECT, ContextPanel;
-    BRING_FRONT: menu::BRING_FRONT, "Bring to front", "Mettre au premier plan", Some(StaticKey::<Icons>::new("arrange-bring-to-front")), &[], OBJECT, ContextPanel;
+    BRING_FRONT: menu::BRING_FRONT, "Bring to front", "Mettre au premier plan", Some(StaticKey::<Icons>::new("arrange-bring-to-front")), &[KeyBinding::primary(KeyChar::new(']'))], OBJECT, ContextPanel;
     FORWARD: menu::FORWARD, "Bring forward", "Avancer", Some(StaticKey::<Icons>::new("arrange-bring-forward")), &[], OBJECT, ContextPanel;
     BACKWARD: menu::BACKWARD, "Send backward", "Reculer", Some(StaticKey::<Icons>::new("arrange-send-backward")), &[], OBJECT, ContextPanel;
-    SEND_BACK: menu::SEND_BACK, "Send to back", "Mettre \u{e0} l'arri\u{e8}re-plan", Some(StaticKey::<Icons>::new("arrange-send-to-back")), &[], OBJECT, ContextPanel;
-    LOCK: menu::LOCK, "Lock", "Verrouiller", Some(StaticKey::<Icons>::new("lock")), &[], OBJECT, ContextPanel;
+    SEND_BACK: menu::SEND_BACK, "Send to back", "Mettre \u{e0} l'arri\u{e8}re-plan", Some(StaticKey::<Icons>::new("arrange-send-to-back")), &[KeyBinding::primary(KeyChar::new('['))], OBJECT, ContextPanel;
     UNLOCK: menu::UNLOCK, "Unlock", "D\u{e9}verrouiller", Some(StaticKey::<Icons>::new("lock-open-variant")), &[], OBJECT, ContextPanel;
     ALIGN_LEFT: menu::ALIGN_LEFT, "Align left", "Aligner \u{e0} gauche", Some(StaticKey::<Icons>::new("align-horizontal-left")), &[], OBJECT, ContextPanel;
     ALIGN_HCENTER: menu::ALIGN_HCENTER, "Align horizontal centres", "Centrer horizontalement", Some(StaticKey::<Icons>::new("align-horizontal-center")), &[], OBJECT, ContextPanel;
@@ -119,6 +133,7 @@ describe! {
     ADD_TO_FRAME: menu::ADD_TO_FRAME, "Add to frame", "Ajouter au cadre", Some(StaticKey::<Icons>::new("image-frame")), &[], OBJECT, ContextPanel;
     REMOVE_FROM_FRAME: menu::REMOVE_FROM_FRAME, "Remove from frame", "Retirer du cadre", Some(StaticKey::<Icons>::new("selection-drag")), &[], OBJECT, ContextPanel;
     EXPORT_FRAME_PNG: menu::EXPORT_FRAME_PNG, "Export frame as PNG", "Exporter le cadre en PNG", Some(StaticKey::<Icons>::new("file-image-outline")), &[], OBJECT, ContextPanel;
+    EDIT_TEXT: menu::EDIT_TEXT, "Text", "Texte", Some(StaticKey::<Icons>::new("format-text")), &[KeyBinding::new(ModifierKeys::NONE, Key::Enter)], OBJECT, ContextPanel => "Edits the text of the shape", "Modifie le texte de la forme";
     SELECT_ALL: menu::SELECT_ALL, "Select all", "Tout s\u{e9}lectionner", Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
     REACT_THUMBSUP: menu::REACT_THUMBSUP, "React: thumbs up", "R\u{e9}agir\u{a0}: pouce lev\u{e9}", Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;
     REACT_HEART: menu::REACT_HEART, "React: heart", "R\u{e9}agir\u{a0}: c\u{153}ur", Some(StaticKey::<Icons>::new("heart")), &[], REACTION, ContextPanel;
@@ -127,18 +142,12 @@ describe! {
     REACT_CLEAR: menu::REACT_CLEAR, "Clear my reaction", "Retirer ma r\u{e9}action", Some(StaticKey::<Icons>::new("close")), &[], REACTION, ContextPanel;
     UNDO: menu_bar::UNDO, "Undo", "Annuler", None, shared::UNDO_CHORDS, HISTORY, AmbreMenu;
     REDO: menu_bar::REDO, "Redo", "R\u{e9}tablir", None, shared::REDO_CHORDS, HISTORY, AmbreMenu;
-    ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), &[], VIEW, StatusBar;
-    ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), &[], VIEW, StatusBar;
-    ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, &[], VIEW, StatusBar;
-    ZOOM_FIT: menu_bar::ZOOM_FIT, "Fit to content", "Ajuster au contenu", Some(StaticKey::<Icons>::new("fit-to-screen-outline")), &[], VIEW, StatusBar;
-    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), &[], VIEW, StatusBar;
+    ZOOM_FIT: menu_bar::ZOOM_FIT, "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;
     POINTER_AUTO: menu_bar::POINTER_AUTO, "Pointer: automatic", "Pointeur\u{a0}: automatique", None, &[], ACCOUNT, AvatarMenu;
     POINTER_MOUSE: menu_bar::POINTER_MOUSE, "Pointer: mouse (wheel zooms)", "Pointeur\u{a0}: souris (la molette zoome)", None, &[], ACCOUNT, AvatarMenu;
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
-    GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
-    PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", None, &[], PRESENT, StatusBar;
-    IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), &[], FILE, AmbreMenu;
-    LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
+    SNAP: menu_bar::SNAP, "Snap to the grid", "Aimanter \u{e0} la grille", Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
+    PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("presentation")), &[F5], PRESENT, AmbreMenu;
     LINK_CLEAR: menu_bar::LINK_CLEAR, "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
     SAVE_FILE: menu_bar::SAVE_FILE, "Save to a file (.ambre, not encrypted)", "Enregistrer dans un fichier (.ambre, non chiffr\u{e9})", Some(StaticKey::<Icons>::new("content-save")), &[], FILE, AmbreMenu;
     SAVE_SEALED_FILE: menu_bar::SAVE_SEALED_FILE, "Save to an encrypted file (.ambre)...", "Enregistrer dans un fichier chiffr\u{e9} (.ambre)...", Some(StaticKey::<Icons>::new("lock-outline")), &[], FILE, AmbreMenu;
@@ -148,18 +157,20 @@ describe! {
     EXPORT_PPTX: menu_bar::EXPORT_PPTX, "Export deck as PowerPoint", "Exporter la pr\u{e9}sentation en PowerPoint", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
     EXPORT_SHOWCASE: menu_bar::EXPORT_SHOWCASE, "Export a showcase page (.html, not encrypted, readable by anyone)", "Exporter une page vitrine (.html, non chiffr\u{e9}e, lisible par tous)", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
     PRESENT_DECK: menu_bar::DECK, "Order the deck", "Ordonner la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("view-carousel-outline")), &[], PRESENT, ContextPanel;
-    TOOL_SELECT: palette::TOOL_SELECT, "Select", "S\u{e9}lection", Some(StaticKey::<Icons>::new("cursor-default")), &[letter(KeyChar::V)], TOOL, CreationBar;
-    TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::P)], TOOL, CreationBar;
-    TOOL_SHAPE: palette::TOOL_SHAPE, "Shape", "Forme", Some(StaticKey::<Icons>::new("shape-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
-    TOOL_CONNECTOR: palette::TOOL_CONNECTOR, "Connector", "Connecteur", Some(StaticKey::<Icons>::new("vector-line")), &[letter(KeyChar::C)], TOOL, CreationBar => "Draw a line that links two elements", "Tracer une ligne qui relie deux \u{e9}l\u{e9}ments";
-    TOOL_DRAW: palette::TOOL_DRAW, "Draw", "Dessin", Some(StaticKey::<Icons>::new("draw")), &[letter(KeyChar::D)], TOOL, CreationBar;
-    TOOL_STICKY: palette::TOOL_STICKY, "Sticky note", "Note adh\u{e9}sive", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar;
+    TOOL_SELECT: palette::TOOL_SELECT, "Select", "S\u{e9}lection", Some(StaticKey::<Icons>::new("cursor-default-outline")), &[letter(KeyChar::V)], TOOL, CreationBar;
+    TOOL_HAND: palette::TOOL_HAND, "Hand", "Main", Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => "Drag to move the view of the board", "Faites glisser pour d\u{e9}placer la vue du tableau";
+    TOOL_SHAPE: palette::TOOL_SHAPE, "Rectangle", "Rectangle", Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
+    TOOL_ELLIPSE: palette::TOOL_ELLIPSE, "Ellipse", "Ellipse", Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
+    TOOL_CONNECTOR: palette::TOOL_CONNECTOR, "Arrow", "Fl\u{e8}che", Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => "Draw a line that links two elements", "Tracer une ligne qui relie deux \u{e9}l\u{e9}ments";
+    TOOL_DRAW: palette::TOOL_DRAW, "Pencil", "Crayon", Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => "Draw by hand", "Dessiner \u{e0} main lev\u{e9}e";
     TOOL_TEXT: palette::TOOL_TEXT, "Text", "Texte", Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
-    TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
-    TOOL_LASER: palette::TOOL_LASER, "Highlighter", "Surligneur", Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => "Point at the board for the other members; the trail fades", "Montrer un point du tableau aux autres membres\u{a0}; la trace s'efface";
-    TOOL_HAND: palette::TOOL_HAND, "Hand", "Main", Some(StaticKey::<Icons>::new("hand-back-right")), &[letter(KeyChar::H)], TOOL, CreationBar => "Drag to move the view of the board", "Faites glisser pour d\u{e9}placer la vue du tableau";
+    TOOL_STICKY: palette::TOOL_STICKY, "Note", "Note", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => "A sticky note on the board", "Une note adh\u{e9}sive sur le tableau";
+    INSERT_PICTURE: menu_bar::INSERT_PICTURE, "Insert a picture", "Ins\u{e9}rer une image", Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
     EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
     EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
+    TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
+    TOOL_LASER: palette::TOOL_LASER, "Highlighter", "Surligneur", Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => "Point at the board for the other members; the trail fades", "Montrer un point du tableau aux autres membres\u{a0}; la trace s'efface";
+    TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
     FIND_OPEN: FIND, "Find", "Rechercher", None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     COMMENTS_OPEN: menu_bar::COMMENTS, "Comments", "Commentaires", Some(StaticKey::<Icons>::new("comment-multiple-outline")), &[], VIEW, ContextPanel;
     PALETTE_OPEN: PALETTE, "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
@@ -188,9 +199,149 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.chord())
 }
 
+/// The commands outside the tools whose chords the launcher keymap routes:
+/// Find, the palette and Start presentation (`TOILE-UI-437`). The board
+/// decodes its other chords on the canvas, so binding them here would decode
+/// them twice (`ambre-spec-commands.md` section 5).
+pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[FIND, PALETTE, menu_bar::PRESENT];
+
+/// Bind the chords of [`KEYMAP_ROUTED`] into the launcher keymap, each from
+/// this table.
+pub fn bind_routed_keys(keymap: &mut ambre_commands::Keymap) {
+    for &id in KEYMAP_ROUTED {
+        if let Some(chord) = chord(id) {
+            keymap.bind(chord, id);
+        }
+    }
+}
+
+/// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
+/// first three rows of Export are the formats of the mockup, then each other
+/// format the board writes. The `.ambre` saves stay in the palette
+/// (`CHROME-307`).
+pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
+    import: menu_bar::IMPORT_FILE,
+    exports: &[
+        export_row(
+            menu_bar::EXPORT_PNG,
+            ambre_commands::words!("PNG image (.png)...", "Image PNG (.png)..."),
+            ExportGlyph::Image,
+        ),
+        export_row(
+            menu_bar::EXPORT_SVG,
+            ambre_commands::words!("SVG image (.svg)", "Image SVG (.svg)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            menu_bar::EXPORT_PDF,
+            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ExportGlyph::Print,
+        ),
+        export_row(
+            menu_bar::EXPORT_PPTX,
+            ambre_commands::words!("PowerPoint (.pptx)", "PowerPoint (.pptx)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            menu_bar::EXPORT_SHOWCASE,
+            ambre_commands::words!(
+                "Showcase page, readable by anyone (.html)",
+                "Page vitrine, lisible par tous (.html)"
+            ),
+            ExportGlyph::Download,
+        ),
+    ],
+    palette_only: &[menu_bar::SAVE_FILE, menu_bar::SAVE_SEALED_FILE],
+    view_rows: &[menu_bar::PRESENT],
+    setup_rows: &[],
+};
+
+/// One row of the Export submenu, its words in each language.
+const fn export_row(
+    command: StaticKey<Commands>,
+    label: ambre_commands::TitleWords,
+    glyph: ExportGlyph,
+) -> ambre_commands::ExportRow {
+    ambre_commands::ExportRow {
+        command,
+        label,
+        glyph,
+    }
+}
+
+/// Fit to window answers the two chords of every application, then
+/// `Shift+1`, which no text of the board takes outside an open editor
+/// (`CHROME-387`).
+const FIT_CHORDS: &[KeyBinding] = &[
+    shared::FIT_CHORD,
+    shared::FIT_SHIFT_CHORD,
+    KeyBinding::shift(Key::Char(KeyChar::new('1'))),
+];
+
+/// The zoom to the selection answers `Shift+2`, which no text of the board
+/// takes outside an open editor. The page and the grid leave the chord to
+/// the character it types (`CHROME-279`).
+const ZOOM_TO_SELECTION_CHORDS: &[KeyBinding] = &[KeyBinding::shift(Key::Char(KeyChar::new('2')))];
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `CHROME-503`: the palette lists the table in its order, so the table
+    /// opens on the rows of the mockup's palette.
+    #[test]
+    fn the_palette_opens_on_the_rows_of_the_mockup() {
+        let first: Vec<_> = COMMANDS.iter().take(13).map(|c| c.id).collect();
+        assert_eq!(
+            first,
+            [
+                menu::CUT,
+                menu::COPY,
+                menu::PASTE,
+                menu::DUPLICATE,
+                menu::GROUP,
+                menu::LOCK,
+                menu_bar::ZOOM_IN,
+                menu_bar::ZOOM_OUT,
+                menu_bar::ZOOM_RESET,
+                menu_bar::ZOOM_TO_SELECTION,
+                menu_bar::GRID,
+                menu_bar::IMPORT_FILE,
+                menu_bar::LINK_SET
+            ]
+        );
+    }
+
+    /// `CHROME-279`: the zoom to the selection answers `Shift+2`, and its
+    /// zoom row shows the chord.
+    #[test]
+    fn zoom_to_selection_answers_shift_2() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let shift_2 = KeyBinding::shift(Key::Char(KeyChar::new('2')));
+        assert_eq!(keymap.resolve(shift_2), Some(menu_bar::ZOOM_TO_SELECTION));
+        let row = ambre_commands::find(COMMANDS, menu_bar::ZOOM_TO_SELECTION)
+            .map(ambre_commands::Command::chord);
+        assert_eq!(row, Some(Some(shift_2)));
+    }
+
+    /// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, `Ctrl+Shift+0` and
+    /// `Shift+1`, and the palette shows the first. `Ctrl+0` stays the reset
+    /// to one, which the view decodes.
+    #[test]
+    fn fit_to_window_answers_ctrl_alt_0_ctrl_shift_0_and_shift_1() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let shift_1 = KeyBinding::shift(Key::Char(KeyChar::new('1')));
+        assert_eq!(keymap.resolve(shared::FIT_CHORD), Some(menu_bar::ZOOM_FIT));
+        assert_eq!(
+            keymap.resolve(shared::FIT_SHIFT_CHORD),
+            Some(menu_bar::ZOOM_FIT)
+        );
+        assert_eq!(keymap.resolve(shift_1), Some(menu_bar::ZOOM_FIT));
+        let row =
+            ambre_commands::find(COMMANDS, menu_bar::ZOOM_FIT).map(ambre_commands::Command::chord);
+        assert_eq!(row, Some(Some(shared::FIT_CHORD)));
+        assert_eq!(keymap.resolve(KeyBinding::primary(KeyChar::new('0'))), None);
+    }
 
     /// Each command is described once, with a title in every locale, a
     /// group, no blank icon and no chord another command holds
@@ -198,6 +349,96 @@ mod tests {
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-288`, `CHROME-289`: the creation bar offers the eight modes
+    /// of the mockup first, in its order and under its names. Then come the
+    /// three Insert folds, and after the rule the two Draw folds and the
+    /// comment.
+    #[test]
+    fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
+        let names: Vec<String> = COMMANDS
+            .iter()
+            .filter(|c| c.home == Home::CreationBar)
+            .map(|c| c.title.pick(&Locale::En).as_str().to_owned())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "Select",
+                "Hand",
+                "Rectangle",
+                "Ellipse",
+                "Arrow",
+                "Pencil",
+                "Text",
+                "Note",
+                "Insert a picture",
+                "Embed a web page...",
+                "Embed a document...",
+                "Pen",
+                "Highlighter",
+                "Comment",
+            ]
+        );
+    }
+
+    /// `TOILE-UI-436`, `TOILE-UI-437`: Start presentation lives in the Ambre
+    /// menu, announces `F5`, and the keymap seeded from the table resolves
+    /// `F5` to it. The status bar homes it no longer (`TOILE-UI-438`).
+    #[test]
+    fn start_presentation_lives_in_the_ambre_menu_under_f5() {
+        let start = ambre_commands::find(COMMANDS, menu_bar::PRESENT).expect("described");
+        assert_eq!(start.home, Home::AmbreMenu);
+        assert_eq!(start.chord(), Some(F5));
+        assert_eq!(start.chord().map(|c| c.to_string()).as_deref(), Some("F5"));
+        assert_eq!(FILE_MENU.view_rows, [menu_bar::PRESENT]);
+        let mut keymap = ambre_commands::Keymap::new();
+        bind_routed_keys(&mut keymap);
+        assert_eq!(keymap.resolve(F5), Some(menu_bar::PRESENT));
+        assert!(
+            COMMANDS
+                .iter()
+                .filter(|c| c.home == Home::StatusBar)
+                .all(|c| c.id != menu_bar::PRESENT)
+        );
+    }
+
+    /// `CHROME-364`: Select and Hand declare the outlined arrow and the
+    /// outlined hand, as the mockup strokes every glyph of the bar.
+    #[test]
+    fn select_and_hand_declare_the_outlined_glyphs_of_the_mockup() {
+        let glyph = |id| {
+            COMMANDS
+                .iter()
+                .find(|c| c.id == id)
+                .and_then(|c| c.icon)
+                .map(|i| i.as_str())
+        };
+        assert_eq!(glyph(palette::TOOL_SELECT), Some("cursor-default-outline"));
+        assert_eq!(glyph(palette::TOOL_HAND), Some("hand-back-right-outline"));
+    }
+
+    /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file
+    /// takes one place in the Ambre menu, and Export opens on the formats of
+    /// the mockup.
+    #[test]
+    fn the_file_menu_places_each_command_on_the_file_once() {
+        assert_eq!(ambre_commands::file_menu_defects(&FILE_MENU, COMMANDS), []);
+        let first: Vec<_> = FILE_MENU
+            .exports
+            .iter()
+            .take(3)
+            .map(|r| r.command)
+            .collect();
+        assert_eq!(
+            first,
+            [
+                menu_bar::EXPORT_PNG,
+                menu_bar::EXPORT_SVG,
+                menu_bar::EXPORT_PDF
+            ]
+        );
     }
 
     /// `DOCFILE-009`: the surface that offers the export states that the file

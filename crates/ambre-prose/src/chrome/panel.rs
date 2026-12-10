@@ -11,8 +11,9 @@
 
 use ambre_chrome::commands::{Reach, Reading};
 use ambre_chrome::{
-    Choice, ColourField, CommandButton, Field, FontField, FontSizeSelect, Labelled, LengthField,
-    PanelContent, PanelSection, Pressed, Row, Segmented, SelectField,
+    ActionButton, ActionFace, ActionFlow, Choice, ColourField, CommandButton, Field, FontField,
+    FontSizeSelect, JoinedGroup, Labelled, LengthField, PanelContent, PanelSection, Pressed,
+    Segmented, SelectField,
 };
 use ambre_core::{Mm, PrintLength, Pt, Rgba};
 use leptos::prelude::*;
@@ -22,7 +23,9 @@ use crate::doc::{Orientation, PageFormat};
 use crate::events::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
 use crate::view::annotate::review_intent;
-use crate::view::panel::{self, CaretSuggestion, Margins, PanelKind, Paper, TextValue};
+use crate::view::panel::{
+    self, CaretSuggestion, PageSetup, PanelKind, Paper, TextSelected, TextValue,
+};
 use crate::view::toolbar::state_of;
 
 /// The value of every list and segmented control of the panel. One value
@@ -32,7 +35,6 @@ use crate::view::toolbar::state_of;
 enum Pick {
     Paper(Paper),
     Orientation(Orientation),
-    Margins(Margins),
     Align(Align),
     Spacing(Option<crate::events::LineHeight>),
     Kind(Option<ParagraphKind>),
@@ -61,66 +63,81 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 /// The title and the sections of the page's context panel.
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let kind = Memo::new(move |_| {
-        if signals.toolbar.with(|bar| bar.anchor.is_some()) {
-            PanelKind::Text
+        let selected = if signals.toolbar.with(|bar| bar.anchor.is_some()) {
+            TextSelected::Held
         } else {
-            PanelKind::Page
+            TextSelected::Empty
+        };
+        PanelKind::of(selected, signals.caret.get(), signals.page_setup.get())
+    });
+    // Page setup... moves the keyboard focus to the first control of the
+    // page section, once the panel draws it (`PROSE-UI-324`).
+    Effect::new(move |_| {
+        if signals.page_setup.get() == PageSetup::Shown {
+            request_animation_frame(focus_page_first);
         }
     });
     let page = move || signals.page.get().unwrap_or_default();
     let write = move |format: PageFormat| signals.page_write.set(Some(format));
+
+    // The four margins in centimetres, side by side, and the note the
+    // mockup writes under them (`PROSE-UI-291`).
+    let margins = move || {
+        let margin = move |id,
+                           label: &'static str,
+                           get: fn(&PageFormat) -> PrintLength<Mm>,
+                           set: fn(&mut PageFormat, PrintLength<Mm>)| {
+            view! {
+                <span class="ambre-prose-mini">
+                    <span class="ambre-prose-mini-label">{label}</span>
+                    <LengthField
+                        property=prop(id)
+                        value=Signal::derive(move || Reading::Uniform(Centimetres(get(&page()))))
+                        on_write=Callback::new(move |cm: Centimetres| {
+                            let mut format = page();
+                            set(&mut format, cm.0);
+                            write(format);
+                        })
+                    />
+                </span>
+            }
+        };
+        view! {
+            <Field label=ambre_commands::tr!("Margins", "Marges")><span></span></Field>
+            <div class="ambre-prose-minis ambre-prose-minis-4">
+                {margin(panel::MARGIN_TOP, ambre_commands::tr!("Top", "Haut"), |f| f.margin_top, |f, m| f.margin_top = m)}
+                {margin(panel::MARGIN_BOTTOM, ambre_commands::tr!("Bottom", "Bas"), |f| f.margin_bottom, |f, m| f.margin_bottom = m)}
+                {margin(panel::MARGIN_LEFT, ambre_commands::tr!("Left", "Gauche"), |f| f.margin_left, |f, m| f.margin_left = m)}
+                {margin(panel::MARGIN_RIGHT, ambre_commands::tr!("Right", "Droite"), |f| f.margin_right, |f, m| f.margin_right = m)}
+            </div>
+            <p class="ambre-prose-hint">
+                {ambre_commands::tr!(
+                    "In centimetres. The margins are written to the document: every collaborator sees them change.",
+                    "En centim\u{e8}tres. Les marges sont \u{e9}crites dans le document : chaque collaborateur les voit changer."
+                )}
+            </p>
+        }
+        .into_any()
+    };
 
     let page_section = move || {
         let paper = Signal::derive(move || Reading::Uniform(Pick::Paper(Paper::of(&page()))));
         let orientation = Signal::derive(move || {
             Reading::Uniform(Pick::Orientation(panel::orientation_of(&page())))
         });
-        // A pick of custom shows the four steppers before any margin moves;
-        // margins no preset names show them too.
-        let custom = RwSignal::new(false);
-        let margins = Signal::derive(move || {
-            if custom.get() {
-                Reading::Uniform(Pick::Margins(Margins::Custom))
-            } else {
-                Reading::Uniform(Pick::Margins(Margins::of(&page())))
-            }
-        });
-        let margin_choices = Margins::ALL
-            .into_iter()
-            .map(|m| Choice {
-                value: Pick::Margins(m),
-                label: m.label(),
-                icon: None,
-            })
-            .collect::<Vec<_>>();
-        let show_steppers =
-            move || margins.get() == Reading::Uniform(Pick::Margins(Margins::Custom));
-        let margin = move |id,
-                           get: fn(&PageFormat) -> PrintLength<Mm>,
-                           set: fn(&mut PageFormat, PrintLength<Mm>)| {
-            view! {
-                <LengthField
-                    property=prop(id)
-                    value=Signal::derive(move || Reading::Uniform(get(&page())))
-                    on_write=Callback::new(move |m| {
-                        let mut format = page();
-                        set(&mut format, m);
-                        write(format);
-                    })
-                />
-            }
-        };
         let papers = Paper::NAMED
             .into_iter()
             .chain([Paper::Other])
             .map(|p| Choice {
                 value: Pick::Paper(p),
-                label: p.label(),
+                label: p.format_label(),
                 icon: None,
             })
             .collect::<Vec<_>>();
+        // The paper is a list in text, and the orientation two icons
+        // (`PROSE-UI-291`, `CHROME-398`, `CHROME-400`).
         view! {
-            <Field label=ambre_commands::tr!("Paper", "Papier")>
+            <Field label=ambre_commands::tr!("Format", "Format")>
                 <SelectField
                     property=prop(panel::PAPER)
                     choices=papers
@@ -135,43 +152,23 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 />
             </Field>
             <Field label=ambre_commands::tr!("Orientation", "Orientation")>
-                <Segmented
-                    property=prop(panel::ORIENTATION)
-                    choices=vec![
-                        Choice { value: Pick::Orientation(Orientation::Portrait), label: ambre_commands::tr!("Portrait", "Portrait"), icon: Some(icondata::LuRectangleVertical) },
-                        Choice { value: Pick::Orientation(Orientation::Landscape), label: ambre_commands::tr!("Landscape", "Paysage"), icon: Some(icondata::LuRectangleHorizontal) },
-                    ]
-                    value=orientation
-                    on_write=Callback::new(move |o| {
-                        if let Pick::Orientation(o) = o {
-                            write(panel::with_orientation(page(), o));
-                        }
-                    })
-                />
-            </Field>
-            <Field label=ambre_commands::tr!("Margins", "Marges")>
-                <SelectField
-                    property=prop(panel::MARGINS)
-                    choices=margin_choices
-                    value=margins
-                    on_write=Callback::new(move |m| {
-                        let Pick::Margins(m) = m else { return };
-                        match panel::with_margins(page(), m) {
-                            Some(format) => {
-                                custom.set(false);
-                                write(format);
+                <div class="ambre-prose-chips">
+                    <Segmented
+                        property=prop(panel::ORIENTATION)
+                        choices=vec![
+                            Choice { value: Pick::Orientation(Orientation::Portrait), label: ambre_commands::tr!("Portrait", "Portrait"), icon: Some(icondata::LuRectangleVertical) },
+                            Choice { value: Pick::Orientation(Orientation::Landscape), label: ambre_commands::tr!("Landscape", "Paysage"), icon: Some(icondata::LuRectangleHorizontal) },
+                        ]
+                        value=orientation
+                        on_write=Callback::new(move |o| {
+                            if let Pick::Orientation(o) = o {
+                                write(panel::with_orientation(page(), o));
                             }
-                            None => custom.set(true),
-                        }
-                    })
-                />
+                        })
+                    />
+                </div>
             </Field>
-            <Show when=show_steppers>
-                <Field label=ambre_commands::tr!("Top", "Haut")>{margin(panel::MARGIN_TOP, |f| f.margin_top, |f, m| f.margin_top = m)}</Field>
-                <Field label=ambre_commands::tr!("Bottom", "Bas")>{margin(panel::MARGIN_BOTTOM, |f| f.margin_bottom, |f, m| f.margin_bottom = m)}</Field>
-                <Field label=ambre_commands::tr!("Left", "Gauche")>{margin(panel::MARGIN_LEFT, |f| f.margin_left, |f, m| f.margin_left = m)}</Field>
-                <Field label=ambre_commands::tr!("Right", "Droite")>{margin(panel::MARGIN_RIGHT, |f| f.margin_right, |f, m| f.margin_right = m)}</Field>
-            </Show>
+            {margins()}
         }
         .into_any()
     };
@@ -220,7 +217,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     });
                     Some(match pressed {
                         Some(pressed) => view! {
-                            <CommandButton command=command icon=super::icon_of(command) on_command=on_command pressed=pressed labelled=labelled />
+                            <CommandButton command=command icon=super::icon_of(command) on_command=on_command pressed=Some(pressed) labelled=labelled />
                         }
                         .into_any(),
                         None => view! {
@@ -234,67 +231,94 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
 
     let text_section = move || {
         // Each group of the text section carries a label (`CHROME-218`).
+        // The style row holds the three marks of the mockup, then the two
+        // marks no other control reaches (`PROSE-UI-292`).
         let all: &'static [ambre_core::StaticKey<ambre_core::Commands>] = &panel::TEXT_COMMANDS;
-        let (marks, rest) = all.split_at(5);
-        let (script, clear) = rest.split_at(2);
-        let size = Signal::derive(move || values.with(|v| v.font_size.uniform().flatten()));
+        let (marks, scripts) = all.split_at(5);
+        // A selection that names no font or size of its own reads the
+        // document's, as the mockup names the face it sees (`PROSE-UI-300`).
+        let defaults = move || signals.fonts.get().unwrap_or_default();
+        let size = Signal::derive(move || {
+            values
+                .with(|v| v.font_size.uniform())
+                .map(|own| own.unwrap_or_else(|| defaults().size))
+        });
         view! {
             <Field label=ambre_commands::tr!("Font", "Police")>
                 <FontField
                     property=prop(panel::FONT)
-                    value=Signal::derive(move || values.with(|v| v.font_family.clone()))
+                    value=Signal::derive(move || {
+                        match values.with(|v| v.font_family.clone()) {
+                            Reading::Uniform(None) => Reading::Uniform(Some(defaults().body)),
+                            reading => reading,
+                        }
+                    })
                     on_write=Callback::new(move |f| text_write(TextValue::Font(f)))
                 />
             </Field>
             <Field label=ambre_commands::tr!("Size", "Taille")>
-                <span data-reach=Reach::Property(panel::SIZE).marker()>
-                    <FontSizeSelect
-                        current=size
-                        on_pick=Callback::new(move |s| text_write(TextValue::Size(s)))
-                        auto_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
-                    />
-                </span>
+                <div class="ambre-prose-pair">
+                    // The size names its unit, as the mockup's `11 pt`
+                    // (`PROSE-UI-348`).
+                    <span data-reach=Reach::Property(panel::SIZE).marker()>
+                        <FontSizeSelect
+                            current=size
+                            on_pick=Callback::new(move |s| text_write(TextValue::Size(s)))
+                            auto_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
+                            unit="pt"
+                        />
+                    </span>
+                    // Superscript and subscript end the size row, as two
+                    // icons of one joined group (`PROSE-UI-315`).
+                    <div class="ambre-prose-chips" data-reach=Reach::Property(panel::SCRIPT).marker()>
+                        <JoinedGroup label=ambre_commands::tr!("Script", "Exposant")>
+                            {command_buttons(scripts, Labelled::Icon)}
+                        </JoinedGroup>
+                    </div>
+                </div>
             </Field>
-            <Field label=ambre_commands::tr!("Style", "Style")>{command_buttons(marks, Labelled::Icon)}</Field>
+            <Field label=ambre_commands::tr!("Style", "Style")>
+                {command_buttons(marks, Labelled::Icon)}
+            </Field>
+            // The swatches of the text colour, then the highlight as an icon
+            // (`PROSE-UI-301`, `PROSE-UI-316`).
             <Field label=ambre_commands::tr!("Colour", "Couleur")>
-                <ColourField
-                    property=prop(panel::COLOUR)
-                    icon=icondata::MdiFormatColorText
-                    value=Signal::derive(move || values.with(|v| v.color))
-                    default=Signal::stored(Rgba::from_bits(0x2924_1eff))
-                    reset_label=ambre_commands::tr!("Automatic", "Automatique")
-                    on_write=Callback::new(move |c| text_write(TextValue::Colour(c)))
-                />
+                <div class="ambre-prose-chips">
+                    {colour_swatches(
+                        Signal::derive(move || values.with(|v| v.color.uniform().flatten())),
+                        Callback::new(move |c| text_write(TextValue::Colour(c))),
+                    )}
+                    <ColourField
+                        property=prop(panel::HIGHLIGHT)
+                        icon=icondata::LuHighlighter
+                        value=Signal::derive(move || values.with(|v| v.highlight))
+                        default=Signal::stored(Rgba::from_bits(0xffff_00ff))
+                        reset_label=ambre_commands::tr!("No highlight", "Aucun surlignage")
+                        on_write=Callback::new(move |c| text_write(TextValue::Highlight(c)))
+                    />
+                </div>
             </Field>
-            <Field label=ambre_commands::tr!("Highlight", "Surlignage")>
-                <ColourField
-                    property=prop(panel::HIGHLIGHT)
-                    icon=icondata::MdiFormatColorHighlight
-                    value=Signal::derive(move || values.with(|v| v.highlight))
-                    default=Signal::stored(Rgba::from_bits(0xffff_00ff))
-                    reset_label=ambre_commands::tr!("No highlight", "Aucun surlignage")
-                    on_write=Callback::new(move |c| text_write(TextValue::Highlight(c)))
-                />
-            </Field>
-            <Field label=ambre_commands::tr!("Script", "Exposant et indice")>{command_buttons(script, Labelled::Icon)}</Field>
-            <Field label=ambre_commands::tr!("Clear", "Effacer")>{command_buttons(clear, Labelled::Icon)}</Field>
         }
         .into_any()
     };
 
     let paragraph_section = move || {
         let indent = move |id,
+                           label: &'static str,
                            get: fn(&SelectionValues) -> Reading<PrintLength<Pt>>,
                            field: fn(PrintLength<Pt>) -> ParagraphStyle| {
             view! {
-                <LengthField
-                    property=prop(id)
-                    value=Signal::derive(move || match values.with(get) {
-                        Reading::Uniform(pt) => Reading::Uniform(pt.in_unit::<Mm>()),
-                        Reading::Mixed => Reading::Mixed,
-                    })
-                    on_write=Callback::new(move |mm: PrintLength<Mm>| paragraph(field(mm.in_unit::<Pt>())))
-                />
+                <span class="ambre-prose-mini">
+                    <span class="ambre-prose-mini-label">{label}</span>
+                    <LengthField
+                        property=prop(id)
+                        value=Signal::derive(move || match values.with(get) {
+                            Reading::Uniform(pt) => Reading::Uniform(Centimetres(pt.in_unit::<Mm>())),
+                            Reading::Mixed => Reading::Mixed,
+                        })
+                        on_write=Callback::new(move |cm: Centimetres| paragraph(field(cm.0.in_unit::<Pt>())))
+                    />
+                </span>
             }
         };
         let spacings = panel::LINE_SPACINGS
@@ -303,19 +327,6 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 value: Pick::Spacing(value),
                 label: ambre_commands::shown(&label),
                 icon: None,
-            })
-            .collect::<Vec<_>>();
-        let lists = panel::LISTS
-            .into_iter()
-            .zip([
-                icondata::MdiFormatListBulleted,
-                icondata::MdiFormatListNumbered,
-                icondata::MdiFormatListChecks,
-            ])
-            .map(|((style, label), icon)| Choice {
-                value: Pick::Kind(Some(ParagraphKind::List(style))),
-                label: ambre_commands::shown(&label),
-                icon: Some(icon),
             })
             .collect::<Vec<_>>();
         // One step in or out: a list item changes level, another block moves
@@ -330,36 +341,100 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 />
             }
         };
-        let list = Signal::derive(move || match values.with(|v| v.kind) {
-            Reading::Uniform(Some(ParagraphKind::List(style))) => {
-                Reading::Uniform(Pick::Kind(Some(ParagraphKind::List(style))))
-            }
-            Reading::Uniform(_) => Reading::Uniform(Pick::Kind(None)),
-            Reading::Mixed => Reading::Mixed,
-        });
-        view! {
-            <Field label=ambre_commands::tr!("Alignment", "Alignement")>
-                <Segmented
-                    property=prop(panel::ALIGN)
-                    choices=vec![
-                        Choice { value: Pick::Align(Align::Left), label: ambre_commands::tr!("Left", "Gauche"), icon: Some(icondata::MdiFormatAlignLeft) },
-                        Choice { value: Pick::Align(Align::Center), label: ambre_commands::tr!("Centre", "Centr\u{e9}"), icon: Some(icondata::MdiFormatAlignCenter) },
-                        Choice { value: Pick::Align(Align::Right), label: ambre_commands::tr!("Right", "Droite"), icon: Some(icondata::MdiFormatAlignRight) },
-                        Choice { value: Pick::Align(Align::Justify), label: ambre_commands::tr!("Justified", "Justifi\u{e9}"), icon: Some(icondata::MdiFormatAlignJustify) },
-                    ]
-                    value=Signal::derive(move || picked(values.with(|v| v.align), Pick::Align))
-                    on_write=Callback::new(move |a| {
-                        if let Pick::Align(a) = a {
-                            paragraph(ParagraphStyle { align: Some(a), ..ParagraphStyle::default() });
-                        }
-                    })
+        // The alignment shows four icons; the lists and the indent steps
+        // share one row of icons (`PROSE-UI-330`, `CHROME-398`).
+        let current_kind = move || values.with(|v| v.kind);
+        let list = move |style: crate::events::ListStyle, label: ambre_commands::TitleWords| {
+            let icon = match style {
+                crate::events::ListStyle::Bullet => icondata::LuList,
+                crate::events::ListStyle::Ordered(_) => icondata::LuListOrdered,
+                crate::events::ListStyle::Todo(_) => icondata::LuListTodo,
+            };
+            let pressed = Signal::derive(move || {
+                let on = matches!(
+                    (current_kind(), style),
+                    (
+                        Reading::Uniform(Some(ParagraphKind::List(
+                            crate::events::ListStyle::Bullet
+                        ))),
+                        crate::events::ListStyle::Bullet
+                    ) | (
+                        Reading::Uniform(Some(ParagraphKind::List(
+                            crate::events::ListStyle::Ordered(_)
+                        ))),
+                        crate::events::ListStyle::Ordered(_)
+                    ) | (
+                        Reading::Uniform(Some(ParagraphKind::List(
+                            crate::events::ListStyle::Todo(_)
+                        ))),
+                        crate::events::ListStyle::Todo(_)
+                    )
+                );
+                Pressed::from_bool(on)
+            });
+            view! {
+                <ambre_chrome::IconButton
+                    icon=icon
+                    label=ambre_commands::shown(&label)
+                    pressed=Some(pressed)
+                    reach=Some(Reach::Property(panel::KIND))
+                    on_press=Callback::new(move |()| text_write(TextValue::Kind(ParagraphKind::List(style))))
                 />
+            }
+        };
+        let lists = panel::LISTS
+            .into_iter()
+            .map(|(style, label)| list(style, label))
+            .collect_view();
+        view! {
+            // One joined group, the chosen side on the soft accent
+            // (`CHROME-495`).
+            <Field label=ambre_commands::tr!("Alignment", "Alignement")>
+                <div class="ambre-prose-align">
+                    <Segmented
+                        property=prop(panel::ALIGN)
+                        choices=vec![
+                            Choice { value: Pick::Align(Align::Left), label: ambre_commands::tr!("Align left", "Aligner \u{e0} gauche"), icon: Some(icondata::LuAlignLeft) },
+                            Choice { value: Pick::Align(Align::Center), label: ambre_commands::tr!("Centre", "Centrer"), icon: Some(icondata::LuAlignCenter) },
+                            Choice { value: Pick::Align(Align::Right), label: ambre_commands::tr!("Align right", "Aligner \u{e0} droite"), icon: Some(icondata::LuAlignRight) },
+                            Choice { value: Pick::Align(Align::Justify), label: ambre_commands::tr!("Justify", "Justifier"), icon: Some(icondata::LuAlignJustify) },
+                        ]
+                        value=Signal::derive(move || picked(values.with(|v| v.align), Pick::Align))
+                        on_write=Callback::new(move |a| {
+                            if let Pick::Align(a) = a {
+                                paragraph(ParagraphStyle { align: Some(a), ..ParagraphStyle::default() });
+                            }
+                        })
+                    />
+                </div>
+            </Field>
+            // The lists, then the indent steps, as two joined groups on one
+            // line (`PROSE-UI-349`).
+            <Field label=ambre_commands::tr!("Lists", "Listes")>
+                <div class="ambre-joined-row">
+                    <JoinedGroup label=ambre_commands::tr!("Lists", "Listes")>{lists}</JoinedGroup>
+                    <JoinedGroup label=ambre_commands::tr!("Indent steps", "Pas de retrait")>
+                        {step(panel::INDENT_OUT, icondata::LuIndentDecrease, IndentStep::Out)}
+                        {step(panel::INDENT_IN, icondata::LuIndentIncrease, IndentStep::In)}
+                    </JoinedGroup>
+                </div>
             </Field>
             <Field label=ambre_commands::tr!("Line spacing", "Interligne")>
                 <SelectField
                     property=prop(panel::LINE_SPACING)
                     choices=spacings
-                    value=Signal::derive(move || picked(values.with(|v| v.line_height), Pick::Spacing))
+                    value=Signal::derive(move || {
+                        // A paragraph that names no spacing reads the
+                        // document's (`PROSE-UI-300`).
+                        let own = values.with(|v| v.line_height);
+                        let document = signals.fonts.get().unwrap_or_default().line_height;
+                        match own {
+                            Reading::Uniform(h) => Reading::Uniform(Pick::Spacing(
+                                h.or(Some(crate::events::LineHeight::Multiple(document))),
+                            )),
+                            Reading::Mixed => Reading::Mixed,
+                        }
+                    })
                     on_write=Callback::new(move |h: Pick| {
                         let Pick::Spacing(h) = h else { return };
                         // The default is the document's: the paragraph's own
@@ -371,23 +446,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     })
                 />
             </Field>
-            <Field label=ambre_commands::tr!("Left indent", "Retrait gauche")>
-                {indent(panel::INDENT_LEFT, |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
-            </Field>
-            <Field label=ambre_commands::tr!("First line", "Premi\u{e8}re ligne")>
-                {indent(panel::INDENT_FIRST, |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}
-            </Field>
-            <Field label=ambre_commands::tr!("Indent", "Retrait")>
-                {step(panel::INDENT_OUT, icondata::MdiFormatIndentDecrease, IndentStep::Out)}
-                {step(panel::INDENT_IN, icondata::MdiFormatIndentIncrease, IndentStep::In)}
-            </Field>
-            <Field label=ambre_commands::tr!("List", "Liste")>
-                <Segmented
-                    property=prop(panel::KIND)
-                    choices=lists
-                    value=list
-                    on_write=Callback::new(write_kind)
-                />
+            <Field label=ambre_commands::tr!("Indents", "Retraits")>
+                <div class="ambre-prose-minis ambre-prose-minis-2">
+                    {indent(panel::INDENT_LEFT, ambre_commands::tr!("Left", "Gauche"), |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
+                    {indent(panel::INDENT_FIRST, ambre_commands::tr!("First line", "Premi\u{e8}re ligne"), |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}
+                </div>
             </Field>
         }
         .into_any()
@@ -399,19 +462,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .map(|(kind, label)| Choice {
                 value: Pick::Kind(Some(kind)),
                 label: ambre_commands::shown(&label),
-                // A heading shows its short glyph, so the five chips fit the
-                // panel; its full name is the tooltip and the accessible name.
-                icon: match kind {
-                    ParagraphKind::Heading(crate::message::HeadingLevel::H1) => {
-                        Some(icondata::MdiFormatHeader1)
-                    }
-                    ParagraphKind::Heading(_) => Some(icondata::MdiFormatHeader2),
-                    _ => None,
-                },
+                icon: None,
             })
             .collect::<Vec<_>>();
+        // The paragraph style is one list in text: the styles are named
+        // concepts with no icon (`PROSE-UI-331`, `CHROME-400`).
         view! {
-            <Segmented
+            <SelectField
                 property=prop(panel::KIND)
                 choices=kinds
                 value=Signal::derive(move || match values.with(|v| v.kind) {
@@ -424,9 +481,23 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         .into_any()
     };
 
+    // The link, the comment and clearing the formatting, each a text action
+    // that leads with its icon; the tooltip names the chord
+    // (`PROSE-UI-314`, `CHROME-401`, `CHROME-409`).
     let actions_section = move || {
-        let ids: &'static [ambre_core::StaticKey<ambre_core::Commands>] = &panel::ACTION_COMMANDS;
-        view! { <Row>{command_buttons(ids, Labelled::Text)}</Row> }.into_any()
+        let on_command = Callback::new(move |id| {
+            if signals.open_prompt(id).is_none() {
+                signals.format.set(Some(id));
+            }
+        });
+        let buttons = panel::ACTION_COMMANDS
+            .iter()
+            .filter_map(|&id| {
+                let command = ambre_commands::find(crate::commands::COMMANDS, id)?;
+                Some(view! { <ActionButton command=command icon_of=super::icon_of on_command=on_command /> })
+            })
+            .collect_view();
+        view! { <ActionFlow>{buttons}</ActionFlow> }.into_any()
     };
 
     let defaults_section = move || {
@@ -471,45 +542,14 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .iter()
             .filter_map(|&id| {
                 let command = ambre_commands::find(crate::commands::COMMANDS, id)?;
-                Some(view! { <CommandButton command=command icon={ Option::<icondata::Icon>::None } on_command=on_command /> })
-            })
-            .collect_view();
-        view! { <Field label=ambre_commands::tr!("Review", "R\u{e9}vision")>{buttons}</Field> }
-            .into_any()
-    };
-
-    // Suggestion mode, whatever is selected (`PROSE-UI-276`). The control
-    // reads the mode the Logic thread reported, so its pressed state is the
-    // mode itself (`PROSE-UI-275`).
-    let review_section = move || {
-        let on_command = Callback::new(move |id| {
-            if let Some(intent) = review_intent(id, signals.at_caret.get_untracked()) {
-                signals.intent.set(Some(intent));
-            }
-        });
-        let pressed = Signal::derive(move || {
-            if signals.mode.get() == crate::events::EditMode::Suggesting {
-                Pressed::On
-            } else {
-                Pressed::Off
-            }
-        });
-        let buttons = panel::REVIEW_COMMANDS
-            .iter()
-            .filter_map(|&id| {
-                let command = ambre_commands::find(crate::commands::COMMANDS, id)?;
                 Some(view! {
-                    <CommandButton
-                        command=command
-                        icon=super::icon_of(command)
-                        on_command=on_command
-                        pressed=pressed
-                        labelled=ambre_chrome::Labelled::Text
-                    />
+                    <ActionButton command=command icon_of=super::icon_of on_command=on_command face=ActionFace::Text />
                 })
             })
             .collect_view();
-        view! { <Field label=ambre_commands::tr!("Mode", "Mode")>{buttons}</Field> }.into_any()
+        // Accept and reject differ by a direction alone: two text actions
+        // that lead with their icons (`PROSE-UI-318`, `CHROME-401`).
+        view! { <ActionFlow>{buttons}</ActionFlow> }.into_any()
     };
 
     let at_caret = Memo::new(move |_| {
@@ -524,62 +564,162 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .into_iter()
             .filter_map(|key| {
                 Some(match key {
-                    k if k == panel::PAGE => PanelSection::new(
+                    k if k == panel::PAGE || k == panel::PAGE_AT_CARET => PanelSection::new(
                         k,
                         ambre_commands::tr!("Page", "Page"),
-                        icondata::MdiFileDocumentOutline,
+                        icondata::LuFileText,
                         page_section,
                     ),
                     k if k == panel::TEXT => PanelSection::new(
                         k,
                         ambre_commands::tr!("Text", "Texte"),
-                        icondata::MdiFormatText,
+                        icondata::LuType,
                         text_section,
                     ),
                     k if k == panel::PARAGRAPH => PanelSection::new(
                         k,
                         ambre_commands::tr!("Paragraph", "Paragraphe"),
-                        icondata::MdiFormatAlignLeft,
+                        icondata::LuAlignLeft,
                         paragraph_section,
                     ),
                     k if k == panel::PARAGRAPH_STYLE => PanelSection::new(
                         k,
                         ambre_commands::tr!("Paragraph style", "Style de paragraphe"),
-                        icondata::MdiFormatHeaderPound,
+                        icondata::LuHeading,
                         kind_section,
                     ),
                     k if k == panel::ACTIONS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Actions", "Actions"),
-                        icondata::MdiLink,
+                        icondata::LuLink,
                         actions_section,
                     ),
                     k if k == panel::DEFAULT_STYLES => PanelSection::new(
                         k,
                         ambre_commands::tr!("Default styles", "Styles par d\u{e9}faut"),
-                        icondata::MdiFormatFont,
+                        icondata::LuALargeSmall,
                         defaults_section,
                     ),
                     k if k == panel::SUGGESTION => PanelSection::new(
                         k,
                         ambre_commands::tr!("Suggestion", "Suggestion"),
-                        icondata::MdiFileDocumentEditOutline,
+                        icondata::LuFilePen,
                         suggestion_section,
                     ),
-                    k if k == panel::REVIEW => PanelSection::new(
-                        k,
-                        ambre_commands::tr!("Review", "R\u{e9}vision"),
-                        icondata::MdiFileDocumentEditOutline,
-                        review_section,
-                    ),
                     _ => return None,
+                })
+                .map(|section| {
+                    if kind.get().folds_first(key) {
+                        section.folded_first()
+                    } else {
+                        section
+                    }
                 })
             })
             .collect::<Vec<_>>()
     });
     PanelContent {
         title: Signal::derive(move || kind.get().title().to_owned()),
-        subtitle: Signal::derive(move || kind.get().subtitle(signals.selection_words.get())),
+        subtitle: Signal::derive(move || {
+            kind.get()
+                .subtitle(signals.selection_words.get(), signals.caret.get())
+        }),
         sections,
+    }
+}
+
+/// A length of the panel in centimetres: a margin or an indent, stored in
+/// millimetres (`PROSE-UI-291`).
+#[derive(Clone, Copy, PartialEq)]
+struct Centimetres(PrintLength<Mm>);
+
+impl ambre_chrome::FieldLength for Centimetres {
+    const UNIT: &'static ambre_chrome::LengthUnit = &ambre_chrome::LengthUnit {
+        suffix: "cm",
+        step: 0.1,
+        floor: Some(0.0),
+        scale: 0.1,
+    };
+
+    fn to_field(self) -> f64 {
+        f64::from(self.0.get())
+    }
+
+    fn of_field(value: f64) -> Self {
+        Self(PrintLength::<Mm>::narrowed(value))
+    }
+}
+
+/// The four colours of the colour row, as the mockup draws them: the ink of
+/// the page first, which writes no colour, then three
+/// (`PROSE-UI-292`).
+const SWATCHES: [(Option<Rgba>, &str, ambre_commands::TitleWords); 4] = [
+    (
+        None,
+        "#29241e",
+        ambre_commands::words!("Automatic", "Automatique"),
+    ),
+    (
+        Some(Rgba::from_bits(0xb453_0bff)),
+        "#b4530b",
+        ambre_commands::words!("Amber", "Ambre"),
+    ),
+    (
+        Some(Rgba::from_bits(0x2f6f_d6ff)),
+        "#2f6fd6",
+        ambre_commands::words!("Blue", "Bleu"),
+    ),
+    (
+        Some(Rgba::from_bits(0x2f8f_5bff)),
+        "#2f8f5b",
+        ambre_commands::words!("Green", "Vert"),
+    ),
+];
+
+/// The colour row: one swatch per colour, the chosen one pressed.
+fn colour_swatches(current: Signal<Option<Rgba>>, on_pick: Callback<Option<Rgba>>) -> AnyView {
+    let swatches = SWATCHES
+        .into_iter()
+        .map(|(colour, css, name)| {
+            let label = ambre_commands::shown(&name);
+            let pressed = move || Pressed::from_bool(current.get() == colour).aria();
+            view! {
+                <button
+                    class="ambre-swatch"
+                    aria-label=label
+                    title=label
+                    aria-pressed=pressed
+                    style:background-color=css
+                    on:mousedown=|ev| ev.prevent_default()
+                    on:click=move |_| on_pick.run(colour)
+                ></button>
+            }
+        })
+        .collect_view();
+    view! {
+        <div class="ambre-prose-chips" data-reach=Reach::Property(panel::COLOUR).marker()>
+            {swatches}
+        </div>
+    }
+    .into_any()
+}
+
+/// Move the keyboard focus to the first control of the page section
+/// (`PROSE-UI-324`). A panel that shows no page section takes no focus.
+fn focus_page_first() {
+    use leptos::wasm_bindgen::JsCast;
+    let first = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| {
+            d.query_selector(&format!(
+                "[data-section=\"{}\"] .ambre-ctx-section-body button",
+                panel::PAGE.as_str()
+            ))
+            .ok()
+            .flatten()
+        })
+        .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
+    if let Some(first) = first {
+        let _ = first.focus();
     }
 }

@@ -71,6 +71,7 @@ impl PersistLink {
         vault: Vault,
         boot_doc: Option<(DocType, Id<Document>)>,
         writes: Receiver<(Id<Document>, PersistWrite)>,
+        copies: leptos::prelude::RwSignal<std::collections::HashSet<Id<Document>>>,
     ) -> Self {
         let link = Self {
             store: Rc::new(RefCell::new(None)),
@@ -120,7 +121,7 @@ impl PersistLink {
                 read_kept(&store, user, &kept_read, &logs_tx).await;
             }
             keeper.store_opened(store.clone());
-            let local = LocalStore::open(store, full_tx, vault, boot_doc).await;
+            let local = LocalStore::open(store, full_tx, vault, boot_doc, copies).await;
             // The page's document comes back from its copy once a session
             // holds the key, whichever of the two came first.
             if let Session::Seen(user) = session_seen.get() {
@@ -159,14 +160,24 @@ impl PersistLink {
             // A store that never opens holds no copy: each reopen waiting on
             // one is answered empty, and fetches from the relay (`RESID-012`).
             for (document_id, write) in self.waiting.drain(..) {
-                if let PersistWrite::ReadBack { doc_type } = write {
-                    self.to_logic.send(LogicCommand::RestoreLocalSnapshot {
-                        document_id,
-                        doc_type,
-                        snapshot: None,
-                        deltas: Vec::new(),
-                        sessions: Vec::new(),
-                    });
+                match write {
+                    PersistWrite::ReadBack { doc_type } => {
+                        self.to_logic.send(LogicCommand::RestoreLocalSnapshot {
+                            document_id,
+                            doc_type,
+                            snapshot: None,
+                            deltas: Vec::new(),
+                            sessions: Vec::new(),
+                        });
+                    }
+                    // No write landed: the create opens nothing (`BUS-048`).
+                    PersistWrite::Ack => {
+                        self.to_logic.send(LogicCommand::Stored {
+                            document_id,
+                            outcome: ambre_bus::StoreOutcome::Lost,
+                        });
+                    }
+                    _ => {}
                 }
             }
         }
@@ -233,12 +244,10 @@ fn no_kept_settings(to_logic: &ShellOutbox) {
     to_logic.send(LogicCommand::KeptSettings { document_id: None });
 }
 
-/// Sends every kept log of the session's user to the Sync worker.
+/// Sends every kept log of the session's user to the Sync worker, then a
+/// read of the document list behind them (`SYNC-336`).
 fn send_kept_logs(kept: &KeptInviters, to_logic: &ShellOutbox) {
-    for (document_id, log) in kept.logs() {
-        to_logic.send(LogicCommand::KeepLog {
-            document_id,
-            kept: log,
-        });
+    for command in kept.log_commands() {
+        to_logic.send(command);
     }
 }

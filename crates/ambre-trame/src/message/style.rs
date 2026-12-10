@@ -3,7 +3,7 @@
 //! formats, borders, and the resolved [`CellStyle`] / sparse [`StylePatch`].
 
 use ambre_core::{Bounded, Bounds, FontFamily, FontSize, Refusal, Rgb};
-pub use ambre_core::{Slant, Strikethrough, Underline, Weight, WordBreak};
+pub use ambre_core::{Grouping, Slant, Strikethrough, Underline, Weight, Wrapping};
 use serde::{Deserialize, Serialize};
 
 // -----------------------------------------------------------------------------
@@ -94,12 +94,14 @@ pub enum HAlign {
     Right,
 }
 
-/// Vertical text alignment of a cell (`trame-cell-styles`).
+/// Vertical text alignment of a cell (`trame-cell-styles`). [`Bottom`](Self::Bottom)
+/// is the default, as the mockup draws it (`TRAME-326`). The variant order is the
+/// stored byte, so a stored `Middle` keeps reading as `Middle`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum VAlign {
     Top,
-    #[default]
     Middle,
+    #[default]
     Bottom,
 }
 
@@ -193,6 +195,30 @@ impl CellFormat {
     /// `Date`, `Time`, `Text` and `Custom` ignore it (see `format_number`).
     pub fn has_decimals(&self) -> bool {
         self.default_decimals().is_some()
+    }
+
+    /// Whether this format can group the digits of a number's whole part:
+    /// the families Excel spells with `#,##0`.
+    pub fn has_grouping(&self) -> bool {
+        self.default_grouping().is_some()
+    }
+
+    /// The grouping the family renders when a cell carries none, or `None`
+    /// for a family that never groups. A currency groups, as it always drew,
+    /// so a record written before the grouping existed reads unchanged
+    /// (`SCHEMA-017`).
+    pub fn default_grouping(&self) -> Option<Grouping> {
+        match self {
+            CellFormat::Currency => Some(Grouping::Grouped),
+            CellFormat::Number | CellFormat::Percent => Some(Grouping::Ungrouped),
+            CellFormat::General
+            | CellFormat::Scientific
+            | CellFormat::Fraction
+            | CellFormat::Date
+            | CellFormat::Time
+            | CellFormat::Text
+            | CellFormat::Custom(_) => None,
+        }
     }
 
     /// The decimal count the family renders when a cell carries none, or `None`
@@ -304,7 +330,8 @@ pub struct CellStyle {
     pub strikethrough: Strikethrough,
     pub h_align: HAlign,
     pub v_align: VAlign,
-    pub wrap: WordBreak,
+    /// Whether a line wider than the cell overflows, wraps or is clipped.
+    pub wrap: Wrapping,
     /// Text colour, packed `0xRRGGBB`. `None` = theme default (adapts to the
     /// light/dark theme).
     pub fg: Option<Rgb>,
@@ -324,6 +351,21 @@ pub struct CellStyle {
     /// Per-edge border (style + colour each), resolved per cell by the Logic
     /// thread from the selection-level [`StylePatch::border`] edit.
     pub borders: Borders,
+    /// Whether the number groups its whole part. `None` = the family default
+    /// ([`CellFormat::default_grouping`]). The last field, so a record that
+    /// lacks it is the record of the same style without its last byte
+    /// (`TRAME-334`).
+    pub grouping: Option<Grouping>,
+}
+
+impl CellStyle {
+    /// The grouping this style renders a number with, or `None` for a family
+    /// that never groups.
+    pub fn shown_grouping(&self) -> Option<Grouping> {
+        self.format
+            .default_grouping()
+            .map(|default| self.grouping.unwrap_or(default))
+    }
 }
 
 /// The smallest font size a style command may set on a cell.
@@ -367,7 +409,7 @@ pub struct StylePatch {
     pub strikethrough: Option<Strikethrough>,
     pub h_align: Option<HAlign>,
     pub v_align: Option<VAlign>,
-    pub wrap: Option<WordBreak>,
+    pub wrap: Option<Wrapping>,
     pub fg: Option<Option<Rgb>>,
     pub bg: Option<Option<Rgb>>,
     pub font: Option<Option<FontFamily>>,
@@ -379,6 +421,10 @@ pub struct StylePatch {
     /// `format` and `decimals`, per cell, so a mixed selection steps each count
     /// from its own value. A family that renders no decimals is left alone.
     pub decimals_step: Option<DecimalsStep>,
+    /// Set the grouping of each cell whose family groups. A number in
+    /// `General` turns to `Number` first, as a decimal step turns it
+    /// (`TRAME-332`).
+    pub grouping: Option<Grouping>,
     pub border: Option<BorderEdit>,
 }
 
@@ -413,5 +459,20 @@ mod tests {
         let twelve = postcard::to_allocvec(&sized(12)).expect("encodes");
         let read = postcard::from_bytes::<CellStyle>(&twelve).expect("decodes");
         assert_eq!(postcard::to_allocvec(&read).expect("encodes"), twelve);
+    }
+
+    /// A cell with no stored alignment sits at the bottom. A stored `Middle`
+    /// keeps its byte, so an existing document reads as it was written
+    /// (`TRAME-326`).
+    #[test]
+    fn a_cell_with_no_stored_alignment_sits_at_the_bottom() {
+        use super::VAlign;
+        assert_eq!(CellStyle::default().v_align, VAlign::Bottom);
+        let bytes = |v: VAlign| postcard::to_allocvec(&v).expect("encodes");
+        assert_eq!(bytes(VAlign::Top), [0]);
+        assert_eq!(bytes(VAlign::Middle), [1]);
+        assert_eq!(bytes(VAlign::Bottom), [2]);
+        let read = postcard::from_bytes::<VAlign>(&[1]).expect("decodes");
+        assert_eq!(read, VAlign::Middle);
     }
 }

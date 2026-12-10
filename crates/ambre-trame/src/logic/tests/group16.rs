@@ -26,8 +26,8 @@ fn delete_rows(state: &mut TrameState, first: u32, last: u32) -> TrameOutcome {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(last),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(first),
-        anchor_col: Pos::<Col>::new(0),
+        corner_row: Pos::<Row>::new(first),
+        corner_col: Pos::<Col>::new(0),
         extra: Vec::new(),
         kind: crate::SelectionKind::Cells,
     });

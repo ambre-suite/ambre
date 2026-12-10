@@ -10,6 +10,7 @@ ambre-bus | src/conduit.rs | crate::conduit | Disconnected | T	the error of a se
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | FontId | u64	the id peniko gives a registered font blob, a u64 that crate defines, private to the glyph atlas. Id holds a Uuid or a minted text alone
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | GlyphId | u16	a glyph index as the shaper names it, a u16 the font defines
 ambre-canvas | src/render/mod.rs | crate::render | RebuildLatch | bool	a latch a layer arms when its batch is rebuilt and its upload takes, private to the render module. No family holds a bool, and Flags is a set of named bits from a const table
+ambre-canvas | src/shaders.rs | crate::shaders | Unsupported | String	the Debug text of a naga IR construct the host-only shader generator refuses, echoed by its error. No family of core carries a refused foreign value it does not judge
 ambre-chrome | src/composed.rs | crate::composed | ComposedName | String	a name composed for display alone: it converts to no String, so it is never stored (CHROME-080)
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar | char	the character of a Key::Char, an ASCII letter lowercased at construction so two cases chord alike. No family of core holds a char
 ambre-convert | src/engine/prose/md_write.rs | crate::engine::prose::md_write | Indent | String	the leading spaces of a nested Markdown block, private to the writer

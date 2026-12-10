@@ -47,6 +47,13 @@ const NO_FRAME_HOLDS: ambre_commands::TitleWords = ambre_commands::words!(
     "The selection is in no frame, so nothing was removed.",
     "La s\u{e9}lection n'est dans aucun cadre\u{a0}: rien n'a \u{e9}t\u{e9} retir\u{e9}."
 );
+/// What the user is told when the Text entry finds no text to open: only a
+/// note and a text hold one (`CHROME-338`).
+#[cfg(any(test, target_arch = "wasm32"))]
+const NO_TEXT_HERE: ambre_commands::TitleWords = ambre_commands::words!(
+    "Only a note or a text holds text to edit.",
+    "Seuls une note ou un texte ont un texte \u{e0} modifier."
+);
 /// What the user is told when a fit to the selection has nothing to fit
 /// (`TOILE-UI-160`).
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -218,6 +225,17 @@ pub enum PointerMode {
 /// jump with Shift held (`toile-elements`).
 const NUDGE_SMALL: Px<Board> = Px::<Board>::new(1.0);
 const NUDGE_LARGE: Px<Board> = Px::<Board>::new(10.0);
+
+/// How far an arrow nudges the selection (`TOILE-UI-426`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NudgeSize {
+    /// A bare arrow: the next grid line, or one unit off the grid.
+    Grid,
+    /// `Shift`: ten grid lines, or ten units off the grid.
+    Large,
+    /// `Ctrl`, or `Cmd` on a Mac: one unit on any board.
+    Fine,
+}
 
 /// Inline-edit caret blink half-period: the caret shows for one interval,
 /// hides for the next (`toile-tools`). ~530 ms is the familiar desktop
@@ -455,6 +473,10 @@ pub struct ToileView {
     /// The world box of the caption under edit, as last read on screen. A
     /// culled arrow keeps its editor at this box (`TOILE-UI-386`).
     edit_caption_box: Cell<Option<Rect>>,
+    /// How far, in screen pixels, the body under edit drops below the top of
+    /// its box, as the last flush laid it out. A label is centred down its
+    /// box, and its editor drops with it (`TOILE-UI-443`).
+    edit_drop: Cell<Px<ambre_core::Surface>>,
     /// The frame whose title is under edit, as the board last answered, off
     /// screen included. The title editor clears the selection, so it fetches
     /// its frame on its own, and a pan keeps it open (`TOILE-UI-390`).
@@ -507,6 +529,9 @@ pub struct ToileView {
     /// Whether this user shows the grid, toggled from the status bar. View
     /// state, never written to the board (`CHROME-149`).
     grid: super::grid::GridShown,
+    /// Whether this user keeps the snap of the board on, toggled from the
+    /// status bar. View state too (`CHROME-277`).
+    user_snap: super::grid::UserSnap,
     /// Latched device guess while `pointer_mode == Auto`. Starts `false` (trackpad,
     /// the gentler wrong default, `toile-viewport`) and flips to `true` on a
     /// confident mouse-wheel signature, back on a two-axis trackpad glide.
@@ -692,6 +717,10 @@ pub struct ToileView {
     /// data may be stale: its lock, its box, its frame (`TOILE-UI-384`).
     /// `plan_repaint` asks again once, whatever number of changes landed.
     selection_stale: bool,
+    /// Set by `BoardChanged` while nothing is selected: the count of the
+    /// board the band shows may have moved, so `update` asks again once
+    /// (`TOILE-UI-435`).
+    board_count_stale: bool,
     /// The next `SelectionData` answers a new selection, so it is announced.
     /// A refresh of the same selection is not (`selection_stale`).
     announce_next_data: bool,
@@ -856,7 +885,7 @@ impl ToileView {
             busy_pub,
             notices,
             from_logic,
-            cam: ViewportTransform::new(ambre_draw::Size::new(
+            cam: ViewportTransform::opening(ambre_draw::Size::new(
                 canvas_width.get(),
                 canvas_height.get(),
             )),
@@ -885,6 +914,7 @@ impl ToileView {
             editor: None,
             edit_written: None,
             edit_caption_box: Cell::new(None),
+            edit_drop: Cell::new(Px::ZERO),
             edit_frame: None,
             edit_pending_open: None,
             edit_open_on_create: None,
@@ -902,6 +932,7 @@ impl ToileView {
             space_down: false,
             pointer_mode: PointerMode::default(),
             grid: super::grid::GridShown::Shown,
+            user_snap: super::grid::UserSnap::On,
             detected_mouse: false,
             text_input,
             embedded,
@@ -966,6 +997,7 @@ impl ToileView {
             pending_fit: false,
             last_stats_sel: Vec::new(),
             selection_stale: false,
+            board_count_stale: false,
             announce_next_data: false,
             presence: PeerCursors::default(),
             presence_out: PresenceSender::default(),
@@ -1243,9 +1275,9 @@ impl ToileView {
                         self.queue_viewport();
                     }
                 }
-                // The status bar mirrors the band reply in the shell; the view
-                // does nothing with it.
-                StatsRequestKind::Band => {}
+                // The status bar mirrors the band replies in the shell; the
+                // view does nothing with them.
+                StatsRequestKind::Band | StatsRequestKind::BoardCount => {}
             },
             // Full display data of the selection, off-screen included
             // (`TOILE-UI-070`, `TOILE-UI-134`): cache it for the menu scope, the
@@ -1300,6 +1332,7 @@ impl ToileView {
             // frame. `update` asks again once (`TOILE-UI-384`).
             ToileEvent::BoardChanged => {
                 self.selection_stale = !self.selection.is_empty();
+                self.board_count_stale = self.selection.is_empty();
                 // The frames section lists the frames and their items while
                 // nothing is selected (`CHROME-251`).
                 self.reread_frames();
@@ -2140,10 +2173,10 @@ impl ToileView {
         true
     }
 
-    /// Whether an element id resolves to an inline-editable Sticky / Text element.
+    /// Whether an element id resolves to an element that carries a body: a
+    /// note, a text or a shape with an area (`TOILE-UI-184`).
     fn is_text_editable(&self, id: &Id<Element>) -> bool {
-        self.find_element(id)
-            .is_some_and(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+        self.find_element(id).is_some_and(|e| e.kind.carries_body())
     }
 
     // -- Context menu bridge (`toile-menus`) -------------------------
@@ -2216,9 +2249,10 @@ impl ToileView {
     }
 
     /// Where a key opens the context menu, on the canvas
-    /// (`TOILE-UI-423`). It is the lower-left corner of the selection's box,
-    /// held inside the canvas, so the menu reads under the selection. With
-    /// nothing selected, it is the centre of the canvas.
+    /// (`TOILE-UI-423`). It is beside the selection's box, as the mockup
+    /// places it (`CHROME-357`). It lies past the right edge by the gap of
+    /// the mockup, at the top, held inside the canvas. With nothing selected,
+    /// it is the centre of the canvas.
     ///
     /// The box reads the selection's data first, off-screen elements
     /// included, and the culled set while that data is still on its way.
@@ -2233,9 +2267,10 @@ impl ToileView {
             .or_else(|| super::tool::selection_bounds(&self.selection, &self.display));
         let at = world.map_or(canvas.center(), |w| {
             let screen = world_rect_to_screen(w, &self.cam);
+            let gap = f64::from(ambre_commands::shared::MENU_GAP.get());
             Point::new(
-                screen.x0.clamp(canvas.x0, canvas.x1),
-                screen.y1.clamp(canvas.y0, canvas.y1),
+                (screen.x1 + gap).clamp(canvas.x0, canvas.x1),
+                screen.y0.clamp(canvas.y0, canvas.y1),
             )
         });
         // A canvas pixel is an `f32` on the page.
@@ -2272,6 +2307,15 @@ impl ToileView {
         {
             self.text_input.announce(&text);
         }
+    }
+
+    /// Ask Logic for the count of the whole board, which the band shows
+    /// while nothing is selected (`TOILE-UI-107`).
+    fn ask_board_count(&mut self) {
+        self.send_edit(ToileCommand::RequestSelectionStats {
+            ids: Vec::new(),
+            kind: StatsRequestKind::BoardCount,
+        });
     }
 
     /// Clear the status-bar aggregates (`toile-status-bar`) on an empty
@@ -2351,8 +2395,10 @@ impl ToileView {
     /// this user.
     pub fn board_look(&self) -> super::grid::BoardLook {
         super::grid::BoardLook {
+            unit: self.display.grid_unit,
             snap: self.display.snap,
             grid: self.grid,
+            user_snap: self.user_snap,
             ground: self.display.ground,
             asked: None,
         }
@@ -2363,6 +2409,7 @@ impl ToileView {
         super::grid::snap_step(
             self.display.snap,
             self.grid,
+            self.user_snap,
             self.cam.zoom,
             self.display.grid_unit,
         )
@@ -2985,6 +3032,13 @@ impl ToileView {
                 self.needs_full = true;
                 return;
             }
+            // The snap of this user, view state alone (`CHROME-149`,
+            // `TOILE-UI-434`). The board keeps its own snap.
+            mb::SNAP => {
+                self.user_snap = self.user_snap.toggled();
+                self.machine.set_user_snap(self.user_snap);
+                return;
+            }
             _ => {}
         }
 
@@ -3003,6 +3057,12 @@ impl ToileView {
         }
         if id == super::menu::SELECT_ALL {
             self.select_all();
+            return;
+        }
+        if id == super::menu::EDIT_TEXT {
+            if !self.edit_text() {
+                self.notices.publish(ambre_commands::shown(&NO_TEXT_HERE));
+            }
             return;
         }
         if id == super::menu::PASTE {
@@ -3162,9 +3222,13 @@ impl ToileView {
         // entering.
         if self.machine.tool() == Tool::Select {
             let nodes = &self.display.nodes;
+            // A body inside a group the scope has not entered is not yet the
+            // target: the double-click enters the group first (`TOILE-UI-444`).
             let edit = super::tool::double_click_edit(nodes, screen, &self.cam, |hit| {
                 self.find_element(hit)
-                    .is_some_and(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+                    .is_some_and(|e| e.kind.carries_body())
+                    && resolve_group_target(hit.clone(), &self.display, self.group_scope.as_ref())
+                        == *hit
             });
             match edit {
                 Some(super::tool::DoubleClickEdit::FrameTitle(frame)) => {
@@ -3349,6 +3413,23 @@ impl ToileView {
                 // Local select-all over every displayed element (connectors are
                 // selected with their endpoints, not directly).
                 Key::Char(KeyChar::A) => self.select_all(),
+                // The chords the arrange rows of the panel name (`CHROME-345`).
+                Key::Char(c) if c == KeyChar::new(']') && !self.selection.is_empty() => {
+                    self.run_chord(super::menu::BRING_FRONT);
+                }
+                Key::Char(c) if c == KeyChar::new('[') && !self.selection.is_empty() => {
+                    self.run_chord(super::menu::SEND_BACK);
+                }
+                Key::Char(KeyChar::L) if shift && !self.selection.is_empty() => {
+                    self.run_chord(super::menu::LOCK);
+                }
+                // The fine step of one unit, off the grid, as PowerPoint's
+                // Ctrl+arrow (`TOILE-UI-426`).
+                Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight
+                    if !shift && !self.selection.is_empty() =>
+                {
+                    self.nudge(key, NudgeSize::Fine);
+                }
                 _ => return Consumed::No,
             }
             self.needs_full = true;
@@ -3375,6 +3456,15 @@ impl ToileView {
             self.open_editor(id);
             self.push_intent(EditIntent::SelectAll);
             return Consumed::No;
+        }
+        // Enter opens the text of the lone note or text and keeps its body,
+        // as the Text entry of the context bar does (`CHROME-338`).
+        if key == Key::Enter && mods == ModifierKeys::NONE {
+            return if self.edit_text() {
+                Consumed::Yes
+            } else {
+                Consumed::No
+            };
         }
         match key {
             Key::Space => {
@@ -3431,39 +3521,54 @@ impl ToileView {
                 Consumed::Yes
             }
             // Nudge the selection by 1 world unit (10 with Shift),
-            // `toile-elements`.
+            // `toile-elements`, or along the grid of a snapping board.
             Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight
                 if !self.selection.is_empty() =>
             {
-                let dir = match key {
-                    Key::ArrowUp => Vec2::new(0.0, -1.0),
-                    Key::ArrowDown => Vec2::new(0.0, 1.0),
-                    Key::ArrowLeft => Vec2::new(-1.0, 0.0),
-                    _ => Vec2::new(1.0, 0.0),
-                };
-                // On a snapping board an arrow moves the selection to the
-                // next grid line. Shift keeps the fine step of one unit, off
-                // the grid (`TOILE-UI-426`).
-                let step = self.snap_step();
-                let on_grid = step.filter(|_| !shift).and_then(|step| {
-                    super::tool::selection_bounds(&self.selection, &self.display)
-                        .map(|b| super::grid::nudge_on_grid(b.origin(), dir, step))
-                });
-                let fine = if shift && step.is_none() {
-                    NUDGE_LARGE
+                let size = if shift {
+                    NudgeSize::Large
                 } else {
-                    NUDGE_SMALL
+                    NudgeSize::Grid
                 };
-                let delta = on_grid.unwrap_or_else(|| dir * fine.get());
-                self.send_edit(ToileCommand::MoveElements {
-                    ids: self.selection.clone(),
-                    delta,
-                });
-                self.needs_full = true;
+                self.nudge(key, size);
                 Consumed::Yes
             }
             _ => Consumed::No,
         }
+    }
+
+    /// Move the selection one nudge along the arrow `key` (`TOILE-UI-426`).
+    /// On a snapping board a bare arrow reaches the next grid line, and
+    /// `Shift` ten lines. Off the grid a bare arrow moves one unit, and
+    /// `Shift` ten. The fine step moves one unit on any board.
+    fn nudge(&mut self, key: Key, size: NudgeSize) {
+        let dir = match key {
+            Key::ArrowUp => Vec2::new(0.0, -1.0),
+            Key::ArrowDown => Vec2::new(0.0, 1.0),
+            Key::ArrowLeft => Vec2::new(-1.0, 0.0),
+            _ => Vec2::new(1.0, 0.0),
+        };
+        let step = self.snap_step().filter(|_| size != NudgeSize::Fine);
+        let on_grid = step.and_then(|step| {
+            super::tool::selection_bounds(&self.selection, &self.display).map(|b| {
+                let next = super::grid::nudge_on_grid(b.origin(), dir, step);
+                match size {
+                    // Ten lines: the next one, then nine whole steps past it.
+                    NudgeSize::Large => next + dir * (9.0 * step.get()),
+                    NudgeSize::Grid | NudgeSize::Fine => next,
+                }
+            })
+        });
+        let free = match size {
+            NudgeSize::Large => NUDGE_LARGE,
+            NudgeSize::Grid | NudgeSize::Fine => NUDGE_SMALL,
+        };
+        let delta = on_grid.unwrap_or_else(|| dir * free.get());
+        self.send_edit(ToileCommand::MoveElements {
+            ids: self.selection.clone(),
+            delta,
+        });
+        self.needs_full = true;
     }
 
     // -- Inline text editor (`toile-text-editing`) -----------------------------
@@ -3496,11 +3601,9 @@ impl ToileView {
             .nodes
             .iter_mut()
             .find(|n| matches!(n, DisplayNode::Element(e) if &e.id == id))
+            && let Some(t) = e.geom.body_mut()
         {
-            match &mut e.geom {
-                DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => *t = merge_text(base, t, text),
-                _ => {}
-            }
+            *t = merge_text(base, t, text);
         }
     }
 
@@ -3537,6 +3640,7 @@ impl ToileView {
             EditTarget::Element(id) => {
                 let e = self.find_element(id)?;
                 let (origin, wrap_w, sb) = self.edit_geometry(e);
+                let origin = Point::new(origin.x, origin.y + self.edit_drop.get().get());
                 // Rotation from the element's own transform, not the culled
                 // display, so a pan off screen keeps the editor open
                 // (`TOILE-UI-210`).
@@ -3686,37 +3790,51 @@ impl ToileView {
     /// The single selected Sticky / Text element, if the selection is exactly one
     /// such element (the target of type-to-edit, `toile-text-editing`). `None` for
     /// an empty, multi, or non-text selection.
+    /// Run the command a chord of the panel names, as a press of its row
+    /// does (`CHROME-345`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    fn run_chord(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
+        self.apply_menu_command(id);
+    }
+    #[cfg(not(any(test, target_arch = "wasm32")))]
+    fn run_chord(&mut self, _id: ambre_core::StaticKey<ambre_core::Commands>) {}
+
+    /// Open the inline editor on the lone selected note or text, its body
+    /// kept. Answers whether an editor opened (`CHROME-338`).
+    fn edit_text(&mut self) -> bool {
+        let Some(id) = self.single_editable_selection() else {
+            return false;
+        };
+        self.open_editor(id);
+        self.needs_full = true;
+        true
+    }
+
     fn single_editable_selection(&self) -> Option<Id<Element>> {
         let [id] = self.selection.as_slice() else {
             return None;
         };
         self.find_element(id)
-            .filter(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+            .filter(|e| e.kind.carries_body())
             .map(|_| id.clone())
     }
 
-    /// Open the inline editor on a Sticky / Text element (`toile-text-editing`).
-    /// No-op for any other kind or an unknown id.
+    /// Open the inline editor on a note, a text or a shape with an area
+    /// (`toile-text-editing`, `TOILE-UI-184`). No-op for any other kind or an
+    /// unknown id.
     fn open_editor(&mut self, id: Id<Element>) {
         let editor = {
             let Some(e) = self.find_element(&id) else {
                 return;
             };
-            if !matches!(e.kind, ElementKind::Sticky | ElementKind::Text) {
+            let Some(host) = super::walk::TextHost::of(e.kind) else {
                 return;
-            }
-            let host = if matches!(e.kind, ElementKind::Sticky) {
-                super::walk::TextHost::Sticky
-            } else {
-                super::walk::TextHost::Text
             };
-            let text = match &e.geom {
-                DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => t.clone(),
-                _ => String::new(),
-            };
+            let text = e.geom.body().unwrap_or_default().to_owned();
             InlineEditor::open(e, &text, self.theme.palette(), host)
         };
         self.editor = Some(editor);
+        self.edit_drop.set(Px::ZERO);
         // The edited element is the selection, so leaving edit (Escape) leaves it
         // selected (`toile-text-editing`, feedback) and the style/float chrome
         // tracks it.
@@ -3964,6 +4082,30 @@ impl ToileView {
                     return;
                 };
                 ed.flush(font_cx, wrap_w, zoom);
+                // A label drops to the middle of its box as the board draws
+                // it, and the drop follows the lines typed (`TOILE-UI-443`).
+                let host = target
+                    .element()
+                    .and_then(|id| self.find_element(id))
+                    .and_then(|e| super::walk::TextHost::of(e.kind));
+                let pad = InlineEditor::pad(zoom).get();
+                let drop = match (
+                    host,
+                    self.editor.as_ref().and_then(InlineEditor::layout_height),
+                ) {
+                    (Some(host), Some(laid)) => super::walk::body_drop(
+                        host,
+                        Px::<ambre_core::Surface>::new(sb.height() - 2.0 * pad),
+                        Px::<ambre_core::Surface>::new(f64::from(laid.get())),
+                    ),
+                    _ => Px::ZERO,
+                };
+                let origin =
+                    Point::new(origin.x, origin.y - self.edit_drop.get().get() + drop.get());
+                self.edit_drop.set(drop);
+                let Some(ed) = self.editor.as_mut() else {
+                    return;
+                };
                 // Always paint the body -- including the closing frame. The
                 // content pass already ran this frame with the element's static
                 // text suppressed, the editor being still live. Skipping the
@@ -4227,9 +4369,12 @@ impl ToileView {
         if self.selection != self.last_stats_sel {
             self.last_stats_sel = self.selection.clone();
             if self.selection.is_empty() {
-                // Empty selection: clear the band directly. An empty-ids request
-                // means "whole board" to Logic (used by Fit), never "nothing".
+                // Empty selection: clear the band, then ask for the count of
+                // the board, which the band shows instead (`TOILE-UI-107`,
+                // `TOILE-UI-109`). An empty-ids request means "whole board".
                 self.clear_sel_stats();
+                self.ask_board_count();
+                self.board_count_stale = false;
                 self.selection_data.clear();
                 self.selection_framed.clear();
                 self.announce_selection();
@@ -4248,6 +4393,10 @@ impl ToileView {
                 self.announce_next_data = true;
             }
             self.selection_stale = false;
+        } else if std::mem::take(&mut self.board_count_stale) && self.selection.is_empty() {
+            // The board changed while nothing is selected: its count may have
+            // moved (`TOILE-UI-435`).
+            self.ask_board_count();
         } else if std::mem::take(&mut self.selection_stale) && !self.selection.is_empty() {
             // The same selection after a board change: fetch its data again.
             // The menu and the panels then read the lock, the box and the

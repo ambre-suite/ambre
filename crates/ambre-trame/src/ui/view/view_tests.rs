@@ -734,17 +734,49 @@ fn the_bar_and_the_cell_show_one_buffer() {
     );
 }
 
-/// `TRAME-UI-091`: the bar names the cell an edit will reach.
+/// `TRAME-UI-091`: the name box names the selection, and the bar shows the
+/// content of its anchor. A plain move names one cell. An extension names the
+/// range, and the active cell stays on the anchor (`TRAME-UI-030`).
 #[test]
-fn the_bar_names_the_active_cell() {
+fn the_name_box_names_the_range_and_the_bar_shows_the_anchor() {
     let mut rig = Rig::new();
+    rig.store((1, 1), "=7*6", "42");
+    rig.store((3, 2), "last", "last");
     rig.frame();
     assert_eq!(rig.view.formula.reference, "A1");
     rig.key(Key::ArrowRight);
     rig.key(Key::ArrowDown);
-    rig.key(Key::ArrowDown);
     rig.frame();
-    assert_eq!(rig.view.formula.reference, "B3");
+    assert_eq!(rig.view.formula.reference, "B2");
+    assert_eq!(rig.view.formula.text, "=7*6");
+    rig.chord(Key::ArrowDown, ModifierKeys::SHIFT);
+    rig.chord(Key::ArrowDown, ModifierKeys::SHIFT);
+    rig.chord(Key::ArrowRight, ModifierKeys::SHIFT);
+    rig.frame();
+    assert_eq!(rig.view.formula.reference, "B2:C4");
+    assert_eq!(rig.active(), (1, 1), "the active cell stays on the anchor");
+    assert_eq!(
+        rig.view.formula.text, "=7*6",
+        "the bar shows the anchor, not the far corner"
+    );
+}
+
+/// `TRAME-UI-210`: the active cell is the anchor of a range, so a press on
+/// it collapses the range onto that cell.
+#[test]
+fn a_press_on_the_anchor_collapses_the_range() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let range = rig.select_range((1, 1), (3, 3));
+    assert_eq!(range.active(), CellPos::new(Pos::new(1), Pos::new(1)));
+    let (x, y) = rig.cell_mid(1, 1);
+    rig.click(x, y);
+    assert_eq!(
+        rig.view.state.selection,
+        crate::ui::grid::Selection::single(CellPos::new(Pos::new(1), Pos::new(1)))
+    );
+    rig.frame();
+    assert_eq!(rig.view.formula.reference, "B2");
 }
 
 /// The header of the context panel names the whole selection, such as
@@ -754,7 +786,7 @@ fn the_panel_header_names_the_selection() {
     let mut rig = Rig::new();
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "A1");
-    assert_eq!(rig.view.selection_ref().subtitle(), "1 cell");
+    assert_eq!(rig.view.selection_ref().title(), "Cell A1");
     let (b2, d5) = (
         CellPos::new(Pos::new(1), Pos::new(1)),
         CellPos::new(Pos::new(4), Pos::new(3)),
@@ -764,7 +796,10 @@ fn the_panel_header_names_the_selection() {
     rig.view.state.selection = range;
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "B2:D5");
-    assert_eq!(rig.view.selection_ref().subtitle(), "12 cells");
+    assert_eq!(
+        rig.view.selection_ref().subtitle("Sheet1"),
+        "B2:D5 \u{b7} 12 cells"
+    );
 }
 
 /// `CHROME-246`: the range bar shows over two cells or more, centred on the
@@ -905,13 +940,14 @@ fn alt_enter_is_the_newline() {
 }
 
 /// `TRAME-UI-158`, `TRAME-UI-159` and `TRAME-UI-056`: an open session writes
-/// nothing before its commit. A buffer key leaves the grid selection put, and
-/// a composition in progress reaches only the preview.
+/// nothing before its commit. In Edit mode a buffer key leaves the grid
+/// selection put, and a composition in progress reaches only the preview.
 #[test]
 fn an_open_session_writes_nothing_and_holds_the_grid() {
     let mut rig = Rig::new();
     rig.frame();
     rig.type_text("abc");
+    rig.key(Key::F(FunctionKey::F2));
     let _ = rig.view.handle_input(&InputEvent::CompositionUpdate {
         text: "ka".to_owned(),
     });
@@ -944,6 +980,51 @@ fn an_open_session_writes_nothing_and_holds_the_grid() {
     });
     rig.frame();
     assert!(!writes(&rig.sent()), "the composition end wrote");
+}
+
+/// `TRAME-UI-214`: after a typed entry an arrow commits and moves, as in
+/// Excel's Enter mode. `F2` turns the session to Edit mode, where an arrow
+/// moves the caret. A session opened on `F2` or on a typed formula starts in
+/// Edit mode.
+#[test]
+fn an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.type_text("7");
+    assert!(rig.key(Key::ArrowRight));
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("7"));
+    assert_eq!(rig.active(), (0, 1));
+    assert!(rig.view.editor.is_none());
+
+    rig.type_text("ab");
+    rig.key(Key::F(FunctionKey::F2));
+    rig.key(Key::ArrowLeft);
+    rig.key(Key::ArrowDown);
+    rig.frame();
+    assert!(committed(&rig.sent()).is_none(), "Edit mode committed");
+    assert_eq!(rig.active(), (0, 1));
+    assert!(rig.view.editor.is_some());
+    rig.key(Key::F(FunctionKey::F2));
+    rig.key(Key::ArrowDown);
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("ab"));
+    assert_eq!(rig.active(), (1, 1));
+
+    rig.key(Key::F(FunctionKey::F2));
+    rig.key(Key::ArrowUp);
+    rig.frame();
+    assert!(
+        rig.view.editor.is_some(),
+        "a session opened on F2 committed"
+    );
+    rig.key(Key::Escape);
+
+    rig.type_text("=1+");
+    rig.key(Key::ArrowRight);
+    rig.frame();
+    assert!(rig.view.editor.is_some(), "a typed formula committed");
+    assert_eq!(rig.active(), (1, 1));
 }
 
 /// `TRAME-UI-051`: a commit by key reads the buffer at the paint flush. At
@@ -1423,6 +1504,10 @@ fn a_wheel_delta_lands_once_and_keeps_its_remainder() {
     let page = (rig.view.state.canvas_height.get() / row) as u32;
     assert!(rig.wheel(1.0, 2, ModifierKeys::NONE));
     assert_eq!(rig.top(), 3 + page, "a page is a screen of rows");
+    // A page of pixels leaves the part of a row it did not fill; a fresh
+    // grid starts the pixel case from an empty remainder.
+    let mut rig = Rig::new();
+    rig.frame();
     let at = rig.top();
     assert!(rig.wheel(row * 1.5, 0, ModifierKeys::NONE));
     assert_eq!(rig.top(), at + 1, "a row and a half moves one row");
@@ -1533,7 +1618,7 @@ fn a_selection_held_below_the_cells_scrolls_and_follows() {
         CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(1))
     );
     assert_eq!(
-        rig.view.state.selection.active,
+        rig.view.state.selection.corner,
         CellPos::new(row, COL_1),
         "the range reaches the edge cell"
     );
@@ -2210,29 +2295,33 @@ impl Rig {
             .map(|at| (f64::from(at.x.get()), f64::from(at.y.get())))
     }
 
-    /// The lower-left corner of cell `(row, col)` on screen.
-    fn cell_lower_left(&self, row: u32, col: u32) -> (f64, f64) {
+    /// Where a key opens the menu beside a range (`CHROME-357`). The range
+    /// starts on row `row` and ends on column `col`. The point lies past the
+    /// right edge by the gap of the mockup, at the top.
+    fn range_side(&self, row: u32, col: u32) -> (f64, f64) {
         let s = &self.view.state;
+        let c = Pos::<Col>::new(col);
         (
-            s.col_x(Pos::<Col>::new(col)).get(),
-            s.row_y(Pos::<Row>::new(row)).get() + s.row_height_of(Pos::<Row>::new(row)).get(),
+            s.col_x(c).get() + s.col_width_of(c).get() + 10.0,
+            s.row_y(Pos::<Row>::new(row)).get(),
         )
     }
 }
 
-/// `TRAME-UI-188`, `TRAME-UI-189`: the context-menu key, alone or with
-/// Shift, and `Shift+F10` open the cell menu at the lower-left corner of the
-/// active cell. The selection stays, and nothing reaches the Logic thread.
+/// `TRAME-UI-188`, `TRAME-UI-189`, `CHROME-357`: the context-menu key,
+/// alone or with Shift, and `Shift+F10` open the cell menu beside the
+/// selected range. It lies past its right edge by the gap of the mockup.
+/// The selection stays, and nothing reaches the Logic thread.
 /// A plain `F10`, a key under `Ctrl` and a key in an open editor stay the
 /// browser's.
 #[test]
-fn the_menu_keys_open_the_menu_at_the_active_cell() {
+fn the_menu_keys_open_the_menu_beside_the_selection() {
     use crate::ui::grid::CtxScope;
     let mut rig = Rig::new();
     rig.frame();
     let range = rig.select_range((2, 1), (4, 3));
     let _ = rig.sent();
-    let corner = rig.cell_lower_left(4, 3);
+    let corner = rig.range_side(2, 3);
     rig.view.set_ctx_scope(CtxScope::Corner);
 
     assert!(rig.chord(Key::ContextMenu, ModifierKeys::NONE));
@@ -2322,10 +2411,10 @@ fn a_zoom_chord_steps_the_grid_and_sends_only_a_cull() {
     rig.view.flush_outbox();
     let _ = rig.to_logic.try_iter().count();
     assert!(rig.chord(Key::Char(KeyChar::new('=')), ctrl));
-    assert_eq!(rig.view.zoom().get(), 1.25);
+    assert_eq!(rig.view.zoom().get(), 1.1);
     assert!(rig.chord(Key::Char(KeyChar::new('-')), ctrl));
     assert!(rig.chord(Key::Char(KeyChar::new('-')), ctrl));
-    assert_eq!(rig.view.zoom().get(), 0.75);
+    assert_eq!(rig.view.zoom().get(), 0.9);
     assert!(rig.chord(Key::Char(KeyChar::new('0')), ctrl));
     assert_eq!(rig.view.zoom().get(), 1.0);
     assert!(rig.view.editor.is_some(), "a zoom closed the editor");
@@ -2400,8 +2489,8 @@ impl Wired {
         state.handle_command(TrameCommand::SetActiveCell {
             row: Pos::<Row>::new(2),
             col: COL_2,
-            anchor_row: ROW_1,
-            anchor_col: COL_1,
+            corner_row: ROW_1,
+            corner_col: COL_1,
             extra: vec![],
             kind: crate::SelectionKind::Cells,
         });
@@ -2463,7 +2552,7 @@ impl Wired {
 /// host test can run. `None` for an id whose run waits on one of those.
 fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> Option<bool> {
     use crate::message::StylePatch;
-    use crate::ui::commands::{BOLD, INSERT_FUNCTION, ITALIC, ZOOM_TO_SELECTION};
+    use crate::ui::commands::{BOLD, GROUPING, INSERT_FUNCTION, ITALIC, ZOOM_TO_SELECTION};
     if id == ZOOM_TO_SELECTION || id == INSERT_FUNCTION {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
@@ -2477,6 +2566,13 @@ fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> 
     } else if id == ITALIC {
         style(StylePatch {
             italic: Some(ambre_core::Slant::Italic),
+            ..StylePatch::default()
+        })
+    } else if id == GROUPING {
+        // The handler sends the opposite of the grouping shown, and a cell
+        // that shows none groups (`TRAME-331`).
+        style(StylePatch {
+            grouping: Some(crate::message::Grouping::Grouped),
             ..StylePatch::default()
         })
     } else {
@@ -2503,9 +2599,11 @@ fn each_command_keeps_the_rules_of_its_home() {
         REPLACE,
         SORT_RANGE_MULTI,
         FILTER_COLUMN,
+        ADD_SHEET,
         COPY,
         CUT,
         PASTE,
+        IMPORT,
         IMPORT_CSV,
         IMPORT_XLSX,
         IMPORT_ODS,
@@ -2564,6 +2662,41 @@ fn each_command_keeps_the_rules_of_its_home() {
         PAPER_A3,
     ] {
         assert!(writers.contains(&id), "{id:?} wrote nothing: {writers:?}");
+    }
+}
+
+/// `CHROME-213`: each style patch a control of the context panel sends
+/// writes. Sent from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_panel_style_patch_keeps_the_selection_and_the_zoom() {
+    use crate::message::{HAlign, StylePatch};
+    let patches = [
+        StylePatch {
+            bg: Some(Some(ambre_core::Rgb::from_bits(0x00ff_0000))),
+            ..StylePatch::default()
+        },
+        StylePatch {
+            h_align: Some(HAlign::Center),
+            ..StylePatch::default()
+        },
+        StylePatch {
+            bold: Some(ambre_core::Weight::Bold),
+            ..StylePatch::default()
+        },
+    ];
+    for patch in patches {
+        let mut wired = Wired::filled();
+        let zoom = wired.rig.view.zoom();
+        let selection = wired.rig.view.state.selection.clone();
+        let wrote = wired.send(TrameCommand::SetCellStyle {
+            patch: patch.clone(),
+        });
+        assert!(wrote, "{patch:?} wrote nothing");
+        assert_eq!(wired.rig.view.zoom(), zoom, "{patch:?} moved the zoom");
+        assert_eq!(
+            wired.rig.view.state.selection, selection,
+            "{patch:?} moved the selection"
+        );
     }
 }
 

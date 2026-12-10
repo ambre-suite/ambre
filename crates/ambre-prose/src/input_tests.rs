@@ -566,6 +566,37 @@ fn a_press_in_the_margin_resolves_to_the_nearest_caret() {
     assert!(rig.ui.cursor.is_some());
 }
 
+/// `PROSE-UI-327`, `PROSE-UI-328`: a press on the ground beside the sheet
+/// leaves nothing in focus, so the panel names no caret, and sends nothing.
+#[test]
+fn a_press_on_the_ground_around_the_page_leaves_nothing_in_focus() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    let (x, y) = rig.point_of(block, 4);
+    assert!(rig.press((x, y), false, Instant::<PageLoad>::new(0.0)));
+    assert!(rig.ui.caret_paragraph().is_some(), "a caret first");
+    let sent = rig.sent.len();
+    let left = rig.ui.column.left(&rig.ui.viewport);
+    assert!(
+        left.get() > 8.0,
+        "the window leaves ground beside the sheet"
+    );
+    assert!(rig.press(
+        (left.get() / 2.0, y),
+        false,
+        Instant::<PageLoad>::new(1000.0)
+    ));
+    assert!(rig.ui.cursor.is_none(), "nothing in focus");
+    assert_eq!(rig.ui.caret_paragraph(), None);
+    assert_eq!(rig.sent.len(), sent, "the press writes nothing");
+    rig.deliver();
+    assert_eq!(
+        rig.logic.root_blocks().len(),
+        2,
+        "the document keeps its blocks"
+    );
+}
+
 /// `PROSE-UI-032`: a block holding no text resolves to the edge on the
 /// pointer's side.
 #[test]
@@ -1034,25 +1065,35 @@ fn a_remote_change_does_not_move_the_anchor_of_a_drag() {
 
 // -- Escape and select all ----------------------------------------------------
 
-/// `PROSE-UI-164`, `PROSE-UI-165`, `PROSE-UI-166`: Escape collapses the
-/// selection to the caret, cancels the drag, and moves neither the caret nor
-/// the window.
+/// `PROSE-UI-164`, `PROSE-UI-165`, `PROSE-UI-166`: Escape keeps the
+/// selection, hides the format bar over it, cancels the drag, and moves
+/// neither the caret nor the window. A new selection shows the bar again.
 #[test]
-fn escape_collapses_and_cancels_the_drag() {
+fn escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag() {
     let mut rig = Rig::new(&["hello world"]);
     let block = rig.blocks()[0];
     rig.press(rig.point_of(block, 2), false, Instant::<PageLoad>::new(0.0));
     let (x, y) = rig.point_of(block, 7);
     rig.input(ProseInput::Drag { at: view_at(x, y) });
     let scroll = rig.ui.viewport.scroll_y;
+    assert!(rig.ui.toolbar().visible());
     rig.key(ProseKey::Escape, false, false);
     let caret = rig.caret();
-    assert_eq!((caret.offset, caret.anchor), (Pos::<DocChar>::new(7), None));
+    assert_eq!(
+        (caret.offset, caret.anchor),
+        (
+            Pos::<DocChar>::new(7),
+            Some((block, Pos::<DocChar>::new(2)))
+        )
+    );
+    assert!(!rig.ui.toolbar().visible(), "the bar is chrome, and goes");
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
     let (x, y) = rig.point_of(block, 9);
     assert!(!rig.input(ProseInput::Drag { at: view_at(x, y) }));
     assert!(!rig.input(ProseInput::Release));
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(7));
+    rig.key(ProseKey::Right, true, false);
+    assert!(rig.ui.toolbar().visible(), "a new selection shows the bar");
 }
 
 /// `PROSE-UI-167`, `PROSE-UI-168`: select all runs from the start of the
@@ -1220,6 +1261,91 @@ fn a_press_with_the_modifier_hands_the_target_over_and_moves_nothing() {
     assert!(press_follow(&mut rig, at, true));
     assert_eq!(rig.ui.followed, None);
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(15));
+}
+
+/// `PROSE-UI-085`: a press with the modifier on a cross reference asks for
+/// its target, and writes nothing. A plain press on it places the caret
+/// and asks for nothing, as a plain press on a link does.
+#[test]
+fn a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret() {
+    let mut rig = Rig::new(&["see it here", "the target"]);
+    let (block, target) = (rig.blocks()[0], rig.blocks()[1]);
+    rig.outbox.push(ProseCommand::InsertCrossRef {
+        block_id: block,
+        pos: Pos::<DocChar>::new(4),
+        target_block_id: target,
+        kind: crate::events::CrossRefKind::CustomText("Figure".to_owned()),
+    });
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.ui.cross_refs.len(), 1, "the reference is resolved");
+    // The reference is one character of the run: the press lands on it.
+    let at = rig.point_of(block, 4);
+    let sent = rig.sent.len();
+    assert!(press_follow(&mut rig, at, false));
+    assert!(
+        !rig.sent[sent..]
+            .iter()
+            .any(|c| matches!(c, ProseCommand::FollowCrossRef { .. })),
+        "a plain press follows nothing"
+    );
+    let sent = rig.sent.len();
+    assert!(press_follow(&mut rig, at, true));
+    assert_eq!(
+        rig.sent[sent..],
+        [ProseCommand::FollowCrossRef {
+            block_id: block,
+            pos: Pos::<DocChar>::new(4),
+        }]
+    );
+}
+
+/// `PROSE-UI-082`: a press with the modifier on a contents entry brings its
+/// heading to the top of the canvas. It sends nothing. A plain press there
+/// moves no view.
+#[test]
+fn a_press_with_the_modifier_follows_a_contents_entry() {
+    let body = words(400);
+    let mut rig = Rig::new(&["", body.as_str()]);
+    let (first, middle) = (rig.blocks()[0], rig.blocks()[1]);
+    rig.outbox.push(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(middle),
+        init: BlockInit::Heading {
+            level: crate::events::HeadingLevel::H1,
+        },
+        style_id: None,
+    });
+    rig.deliver();
+    let far = rig.logic.root_blocks()[2];
+    rig.outbox.push(ProseCommand::InsertText {
+        block_id: far,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Far away".to_owned(),
+    });
+    rig.outbox.push(ProseCommand::InsertToc {
+        parent_id: None,
+        after_id: Some(first),
+        max_level: crate::events::HeadingLevel::H3,
+        numbered: crate::events::TocNumbering::Plain,
+    });
+    rig.deliver();
+    rig.lay();
+    let (toc, _) = rig.ui.tocs.first().cloned().expect("a table of contents");
+    let scroll = rig.ui.viewport.scroll_y;
+    let at = rig.point_of(toc, 2);
+    assert!(press_follow(&mut rig, at, false));
+    assert_eq!(
+        rig.ui.viewport.scroll_y, scroll,
+        "a plain press moves no view"
+    );
+    let sent = rig.sent.len();
+    assert!(press_follow(&mut rig, at, true));
+    assert!(
+        rig.ui.viewport.scroll_y > scroll,
+        "the heading comes to the top"
+    );
+    assert_eq!(rig.sent.len(), sent, "following sends nothing");
 }
 
 /// `PROSE-UI-186`: a peer's `javascript:` target never reaches the host, and
@@ -1515,7 +1641,7 @@ fn the_bar_shows_over_a_selection_and_goes_with_it() {
     assert_eq!(rig.ui.marks_query(), None);
     rig.key(ProseKey::Right, true, false);
     assert!(rig.ui.toolbar().visible());
-    rig.key(ProseKey::Escape, false, false);
+    rig.key(ProseKey::Left, false, false);
     assert!(!rig.ui.toolbar().visible());
     rig.select(block, 0, 5);
     assert!(rig.ui.toolbar().visible());
@@ -1539,6 +1665,20 @@ fn the_comment_of_the_creation_bar_opens_its_field_over_a_selection_alone() {
     assert_eq!(rig.ui.prompt(COMMENT), Some(BarPrompt::Comment));
     assert_eq!(rig.ui.prompt(LINK), Some(BarPrompt::Link));
     assert_eq!(rig.ui.prompt(BOLD), None);
+}
+
+/// `CHROME-214`: the comment of the context menu and of the panel opens the
+/// comment field the creation bar opens, over a selection alone.
+#[test]
+fn the_comment_of_the_menu_opens_the_field_of_the_creation_bar() {
+    use crate::commands::COMMENT_SELECTION;
+    use crate::view::toolbar::BarPrompt;
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(3)));
+    assert_eq!(rig.ui.prompt(COMMENT_SELECTION), None, "a caret alone");
+    rig.select(block, 0, 5);
+    assert_eq!(rig.ui.prompt(COMMENT_SELECTION), Some(BarPrompt::Comment));
 }
 
 /// `CHROME-241`: the subtitle of the panel counts the words of the selected
@@ -1631,7 +1771,7 @@ fn the_marks_shown_are_the_ones_read_for_this_selection() {
     assert!(rig.ui.marks_query().is_some());
     // The same selection again, after it was cancelled: asked afresh.
     rig.select(block, 0, 5);
-    rig.key(ProseKey::Escape, false, false);
+    rig.key(ProseKey::Left, false, false);
     assert_eq!(rig.ui.marks_query(), None);
     rig.select(block, 0, 5);
     assert_eq!(rig.ui.toolbar().active, None);
@@ -1911,6 +2051,48 @@ fn closing_the_menu_leaves_the_text_as_typed() {
     assert!(!rig.ui.slash_menu().visible());
     rig.deliver();
     assert_eq!(rig.logic.text_of(&block).as_deref(), Some(""));
+}
+
+/// `PROSE-UI-061`: a space stays in the query while an item holds it, so
+/// `/heading 1` keeps Heading 1 alone and Enter picks it. A space no item
+/// holds closes the menu, and so does a space right after the slash.
+#[test]
+fn a_space_stays_in_the_query_while_an_item_holds_it() {
+    let mut rig = Rig::new(&[""]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 0);
+    for typed in ["/", "heading", " ", "1"] {
+        rig.type_text(typed);
+    }
+    rig.deliver();
+    rig.lay();
+    let menu = rig.ui.slash_menu();
+    assert!(menu.visible(), "the space stays in the query");
+    assert_eq!(menu.items.len().to_usize(), 1);
+    rig.key(ProseKey::Enter, false, false);
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some(""));
+    assert_eq!(
+        rig.logic.block_type_of(&block),
+        Some(crate::events::BlockType::Heading)
+    );
+
+    let mut rig = Rig::new(&[""]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 0);
+    for typed in ["/", "text", " "] {
+        rig.type_text(typed);
+    }
+    assert!(!rig.ui.slash_menu().visible(), "no item holds `text `");
+
+    let mut rig = Rig::new(&[""]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 0);
+    rig.type_text("/");
+    rig.type_text(" ");
+    assert!(!rig.ui.slash_menu().visible(), "a slash, then a space");
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("/ "));
 }
 
 /// `PROSE-UI-089`, `PROSE-UI-087`: the arrows move the menu's selection and
@@ -2957,6 +3139,29 @@ fn the_menu_keys_open_the_page_menu_under_the_caret() {
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
 }
 
+/// `PROSE-UI-238`, `CHROME-357`: over a selection, a menu key opens the
+/// page menu beside it. The point lies past the right end of its first line
+/// by the gap of the mockup, at the top of that line.
+#[test]
+fn over_a_selection_the_menu_key_opens_beside_it() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    // The caret after the word marks the right end the selection reaches.
+    caret_at(&mut rig, block, 5);
+    let end = caret_drawn(&mut rig);
+    rig.select(block, 0, 5);
+    assert!(rig.key(ProseKey::Menu, false, false));
+    let at = rig.ui.menu_at.expect("the key asks for the menu");
+    assert!(
+        (f64::from(at.x.get()) - (end.x0 + 10.0)).abs() < 1.0,
+        "{at:?} {end:?}"
+    );
+    assert!(
+        (f64::from(at.y.get()) - end.y0).abs() < 2.0,
+        "{at:?} {end:?}"
+    );
+}
+
 /// `PROSE-UI-238`: with no caret on the screen, a menu key opens the page
 /// menu at the centre of the canvas.
 #[test]
@@ -3268,10 +3473,10 @@ fn a_zoom_key_steps_the_zoom_and_moves_nothing_else() {
     let sent = rig.sent.len();
     let zoom = |rig: &mut Rig, step| rig.key(ProseKey::Zoom(step), false, true);
     assert!(zoom(&mut rig, ZoomStep::In));
+    assert_eq!(rig.ui.viewport.zoom, zoom_stop(6));
+    assert!(zoom(&mut rig, ZoomStep::Out));
+    assert!(zoom(&mut rig, ZoomStep::Out));
     assert_eq!(rig.ui.viewport.zoom, zoom_stop(4));
-    assert!(zoom(&mut rig, ZoomStep::Out));
-    assert!(zoom(&mut rig, ZoomStep::Out));
-    assert_eq!(rig.ui.viewport.zoom, zoom_stop(2));
     assert!(zoom(&mut rig, ZoomStep::Reset));
     assert_eq!(rig.ui.viewport.zoom.get(), 1.0);
     assert_eq!(rig.caret(), caret);
@@ -3322,11 +3527,14 @@ fn snapshot(rig: &Rig) -> (loro::LoroValue, Vec<Option<loro::LoroValue>>) {
 /// thread from a file the host reads. Their tests are
 /// `logic::interop::tests::one_undo_takes_the_import_back` and
 /// `logic::pictures::tests::a_picture_from_a_file_is_one_undo_item`.
+/// Each command homed in the status bar runs too, and writes nothing
+/// (`CHROME-149`).
 #[test]
 fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
     use crate::commands::{CUT, PASTE, PASTE_PLAIN, mark_key};
     let zoom = ambre_core::Scale::<Doc, View>::positive(1.5);
     let mut ran = Vec::new();
+    let mut viewed = Vec::new();
     for command in crate::commands::COMMANDS {
         let id = command.id;
         let mut rig = Rig::new(&["hello world", "second"]);
@@ -3365,6 +3573,40 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             let input = rig.ui.paste_input(blob, PasteSource::Foreign);
             rig.input(input);
             rig.deliver();
+        } else if id == crate::commands::SUGGEST_CHANGES {
+            // `CHROME-149`, `PROSE-UI-274`: the mode chip of the status bar
+            // asks the Logic thread for suggestion mode, and the document
+            // stays as it was.
+            use crate::view::annotate::{AnnotationIntent, review_intent};
+            rig.logic
+                .set_user_id(ambre_core::id::Id::<ambre_core::id::User>::mint());
+            let intent = review_intent(id, None).expect("the mode always toggles");
+            assert_eq!(intent, AnnotationIntent::ToggleSuggesting);
+            let asked = rig
+                .ui
+                .take_intent(intent, Instant::new(0))
+                .expect("the toggle asks for a mode");
+            rig.take_sent(vec![asked]);
+            rig.deliver();
+            rig.lay();
+            assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            viewed.push(id);
+            continue;
+        } else if command.home == ambre_commands::Home::StatusBar {
+            // `CHROME-149`: a command of the status bar shows the document
+            // and never writes it. Fit to window moves the zoom by design
+            // (`PROSE-UI-298`), so only the absence of a write is held.
+            let sent = rig.sent.len();
+            assert!(
+                rig.ui.view_command(id).is_some(),
+                "{id:?} is a view command"
+            );
+            rig.deliver();
+            rig.lay();
+            assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            assert_eq!(rig.sent.len(), sent, "{id:?} sends nothing");
+            viewed.push(id);
+            continue;
         } else {
             continue;
         }
@@ -3379,12 +3621,17 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
     // writes nothing over unformatted text: its undo is held in
     // `logic::marks::tests::clearing_a_selection_over_two_blocks_is_one_undo_item`.
     assert_eq!(ran.len(), 10, "{ran:?}");
-    // `CHROME-149`: Prose homes no command in the status bar. A new one
-    // fails here until it runs above and shows that it writes nothing.
+    // `CHROME-149`: each command Prose homes in the status bar ran above and
+    // wrote nothing. A new one fails here until the view runs it.
+    let homed: Vec<_> = crate::commands::COMMANDS
+        .iter()
+        .filter(|command| command.home == ambre_commands::Home::StatusBar)
+        .map(|command| command.id)
+        .collect();
+    assert_eq!(viewed, homed, "every command of the status bar ran");
     assert!(
-        crate::commands::COMMANDS
-            .iter()
-            .all(|command| command.home != ambre_commands::Home::StatusBar)
+        !viewed.is_empty(),
+        "Fit to window is homed in the status bar"
     );
 }
 
@@ -3774,4 +4021,64 @@ fn a_comment_from_the_bar_anchors_in_the_first_block_of_the_selection() {
             now,
         })
     );
+}
+
+/// `CHROME-455`: each alignment command aligns the paragraph of the caret
+/// with no range. Over a selection, it aligns every paragraph the selection
+/// touches, and no other. With no caret, it sends nothing.
+#[test]
+fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
+    use crate::commands::ALIGNMENTS;
+    for (id, align) in ALIGNMENTS {
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+        caret_at(&mut rig, first, 2);
+        assert!(rig.format(id).is_some(), "{id:?} at a caret");
+        assert_eq!(rig.logic.paragraph_style_of(&first).align, Some(align));
+        assert_eq!(rig.logic.paragraph_style_of(&second).align, None);
+
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        let (first, second, third) = (rig.blocks()[0], rig.blocks()[1], rig.blocks()[2]);
+        rig.ui.cursor = Some(CursorPosition {
+            block_id: second,
+            offset: Pos::<DocChar>::new(3),
+            anchor: Some((first, Pos::<DocChar>::new(1))),
+        });
+        assert!(rig.format(id).is_some(), "{id:?} over a selection");
+        for block in [first, second] {
+            assert_eq!(rig.logic.paragraph_style_of(&block).align, Some(align));
+        }
+        assert_eq!(rig.logic.paragraph_style_of(&third).align, None, "{id:?}");
+    }
+}
+
+/// `CHROME-213`: a page write of the context panel reflows the pages. Sent
+/// from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_page_write_keeps_the_selection_and_the_zoom() {
+    use crate::doc::PageFormat;
+    use ambre_core::{Mm, PrintLength, Scale};
+    let mut rig = Rig::new(&["first paragraph", "second paragraph"]);
+    let first = rig.blocks()[0];
+    rig.select(first, 2, 9);
+    let _ = rig.ui.zoom_to(Scale::positive(1.5));
+    let zoom = rig.ui.viewport.zoom;
+    let selection = rig.ui.cursor;
+    let width = rig.ui.shaped.layout.page_width;
+    let landscape = PageFormat {
+        width: PageFormat::default().height,
+        height: PageFormat::default().width,
+        margin_top: PrintLength::<Mm>::new(30.0),
+        ..PageFormat::default()
+    };
+    rig.take_sent(vec![ProseCommand::SetPageFormat { format: landscape }]);
+    rig.deliver();
+    rig.lay();
+    assert_ne!(
+        rig.ui.shaped.layout.page_width, width,
+        "the write reached the layout"
+    );
+    assert_eq!(rig.ui.cursor, selection, "the selection stays");
+    assert_eq!(rig.ui.viewport.zoom, zoom, "the zoom stays");
 }

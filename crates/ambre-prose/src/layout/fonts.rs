@@ -11,7 +11,7 @@
 //! itself is sealed in `ambre-draw` (`PROSE-114`), which every thread shares.
 
 use ambre_core::Flags;
-use ambre_draw::{BundledFamily, LazyScripts};
+use ambre_draw::{BundledFamily, LazyScripts, MetricStyle};
 use parley::FontContext;
 
 /// Resolve a family to the face the application ships.
@@ -41,6 +41,24 @@ pub fn missing_scripts(font_cx: &mut FontContext, text: &str) -> Flags<LazyScrip
     missing
 }
 
+/// The lazy faces `faces` asks for that `font_cx` cannot cover yet: the
+/// page serif (`PROSE-UI-286`) and each style of a metric face (`CANVAS-103`).
+///
+/// A run set in a lazy family before its face arrives shapes on the sans.
+/// Its heights are then not the ones a peer holding the face measures. The
+/// layout names the face as missing, and the arrival lays it out again
+/// (`PROSE-111`), as it does for a script.
+#[must_use]
+pub fn missing_family(
+    font_cx: &mut FontContext,
+    faces: impl Iterator<Item = (BundledFamily, MetricStyle)>,
+) -> Flags<LazyScripts> {
+    faces
+        .filter_map(|(family, style)| family.lazy_face(style))
+        .filter(|face| !face.is_held(font_cx))
+        .fold(Flags::EMPTY, |set, face| set.with(face.as_set()))
+}
+
 /// Load the faces of the font file `face` into `font_cx`, sharing its bytes
 /// (`CANVAS-097`).
 ///
@@ -56,8 +74,7 @@ pub fn register_faces(font_cx: &mut FontContext, face: &ambre_draw::FontFace) {
 /// (`PROSE-111`): every block of that script re-shapes to different heights.
 #[must_use]
 pub fn coverage_grew(font_cx: &mut FontContext, missing: Flags<LazyScripts>) -> bool {
-    LazyScripts::iter(missing)
-        .any(|script| font_cx.collection.family_id(script.face_name()).is_some())
+    LazyScripts::iter(missing).any(|face| face.is_held(font_cx))
 }
 
 /// The faces the application ships, read from the workspace tree.
@@ -69,13 +86,16 @@ pub fn coverage_grew(font_cx: &mut FontContext, missing: Flags<LazyScripts>) -> 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn shipped_faces() -> Vec<ambre_draw::FontFace> {
     const DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
-    const FILES: [&str; 6] = [
+    const FILES: [&str; 9] = [
         "NotoSans-Regular.ttf",
         "NotoSans-Bold.ttf",
         "NotoSans-Italic.ttf",
         "NotoSans-BoldItalic.ttf",
         "DejaVuSerif.ttf",
         "DejaVuSansMono.ttf",
+        "NotoSerif-Regular.ttf",
+        "NotoSerif-Bold.ttf",
+        "NotoSerif-Italic.ttf",
     ];
     FILES
         .iter()

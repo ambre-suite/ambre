@@ -33,6 +33,7 @@ nothing, that it wraps and that an empty query clears. This table owns what a To
 | `TOILE-079` | `POST` | Hits MUST be returned in paint order, so stepping follows the stacking rather than the storage. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default` -- its one assertion is an ordered vector of two ids, so it falsifies the order as well as the folding below, which is why both rows cite it | none | verified |
 | `TOILE-080` | `POST` | An element the paint order omits MUST still be found, after the ordered hits and in an order every peer computes alike. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_reaches_an_element_the_order_omits` -- three omitted notes come after the listed one, in identity order | none | verified |
 | `TOILE-142` | `POST` | An element carrying no searchable body MUST NOT match, whatever its geometry or style holds. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_ignores_non_text_elements_and_empty_query` -- a rectangle answers no hits for its own kind name | none | verified |
+| `TOILE-314` | `POST` | The label of a rectangle, an ellipse or a triangle MUST be found as the body of a note is. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-309` | `ambre_toile::logic::convergence_tests::find_reaches_the_label_of_a_shape` -- each of the three after a note in paint order, then under the case and the whole-word options; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- a label a PowerPoint file brought | none | verified |
 | `TOILE-082` | `POST` | A frame MUST be findable by its title. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_named_frame_is_found_by_its_title` -- an unnamed frame matching nothing, then the same frame found by the title it was given (`TOILE-247`) | none | verified |
 | `TOILE-143` | `POST` | A query MUST match without regard to case unless the user asks otherwise. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_matches_in_z_order_and_is_case_insensitive_by_default` -- its hit vector names an element whose body differs from the query in case alone | none | verified |
 | `TOILE-144` | `POST` | With the case option set, a body MUST match only where the case agrees. | this spec section 3 | `ambre_toile::logic::convergence_tests::find_honors_match_case_and_whole_word` -- it names the two hits, so the folded body cannot stand in for one | none | verified |
@@ -54,8 +55,8 @@ Where the step lands is `ambre-spec-find.md`. What the camera does about it is T
   fifty thousand elements.
 * **Boundary.** none: the query never leaves the client and the results never enter the document. The
   panel is chrome on the UI thread, where `UI-THREAD-004` bans a network, crypto or persistence path.
-* **Verification.** 15 `verified`. The shared rules are `ambre-spec-find.md`; what is counted here
-  is what a Toile match is. Tests hold the walk over bodies and titles, the order fallback, and the
+* **Verification.** 16 `verified`. The shared rules are `ambre-spec-find.md`; what is counted here
+  is what a Toile match is. Tests hold the walk over bodies, labels and titles, the order fallback, and the
   case option by name. A view test steps to a far match and reads the centre, the zoom and the
   selection back. A render test reads the current outline's colour and width.
 
@@ -89,9 +90,11 @@ the match to resume from and the direction.
 
 **What a board match is** (the shared walk is `ambre-spec-find.md section 3`):
 
-* a note's body, a text element's body, and a frame's title, which the deck panel writes
-  (`TOILE-082`, `features/ambre-spec-toile-frames.md`). Every other kind matches nothing, a shape
-  and a picture included (`TOILE-142`);
+* a note's body, a text element's body and a frame's title, which the deck panel writes
+  (`TOILE-082`, `features/ambre-spec-toile-frames.md`);
+* the label of a rectangle, an ellipse or a triangle (`TOILE-314`). Every other kind matches
+  nothing, a line, a path and a picture included, and so does a label that holds no word
+  (`TOILE-142`);
 * the hits come back in paint order, so stepping follows the stacking rather than the storage
   (`TOILE-079`);
 * the text-bearing elements the paint order omits are appended, sorted by identity. An unlisted

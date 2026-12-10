@@ -2,8 +2,8 @@
 
 **Type:** Vertical (feature)
 
-> How many words, characters, paragraphs and pages the document holds, shown in the status bar and
-> refreshed as it is written.
+> How many words, characters, paragraphs and pages the document holds, refreshed as it is written.
+> The status bar shows the words, the characters and the page the reader is on.
 
 Nothing here is shared state. The four counts and the page count are read from the document and
 written back nowhere, so there is no two-peer table below. Two authors editing at once each see
@@ -26,10 +26,11 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-336` | `OBS` | An empty document MUST count one page, before any layout and after one. | this spec section 2; `PROSE-FEAT-038` | `ambre_prose::logic::derived::tests::an_empty_document_counts_one_page` -- before the first layout, the layout of an empty document, and a recount | none | verified |
 | `PROSE-FEAT-039` | `INV` | The character count MUST be taken over grapheme clusters, never over bytes or code points. | this spec section 2; `PROSE-FEAT-006` | `ambre_prose::count::tests::a_character_is_a_grapheme_cluster_and_not_a_code_point` | none | verified |
 | `PROSE-FEAT-120` | `INV` | The character count MUST exclude every whitespace cluster, including the break between two paragraphs. | this spec section 2 | `ambre_prose::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
-| `PROSE-FEAT-121` | `OBS` | A second character count, taken over the same clusters and including the whitespace, MUST be shown beside it. | this spec section 2; this spec section 4 | `ambre_prose::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
+| `PROSE-FEAT-121` | `OBS` | A second character count, taken over the same clusters and including the whitespace, MUST be taken beside it. | this spec section 2; this spec section 4 | `ambre_prose::count::tests::whitespace_and_the_break_between_paragraphs_count_only_with_the_spaces` | none | verified |
 | `PROSE-FEAT-122` | `OBS` | An empty document MUST answer zero for the four text counts. | this spec section 2 | `ambre_prose::count::tests::an_empty_document_counts_zero_for_the_four_counts`; `::an_empty_paragraph_between_two_is_neither_a_paragraph_nor_a_break` | none | verified |
-| `PROSE-FEAT-312` | `OBS` | Each of the five figures MUST carry its label, in the order the status bar shows them. | this spec section 3; `ambre-spec-chrome.md` | `ambre_prose::ui::tests::the_status_bar_reads_the_five_figures` | none | verified |
-| `PROSE-FEAT-040` | `OBS` | The five figures MUST reach the reader through the status bar slot every application shares. | this spec section 3; `ambre-spec-chrome.md` | `ambre_app::host::prose::tests::the_page_count_reaches_the_shared_status_slot` -- a count the page state holds reaches the mounted shared slot as its five figures after one frame of the page view | none | verified |
+| `PROSE-FEAT-312` | `OBS` | Each figure the status bar shows MUST carry its label, in the order it shows them, and a count past a thousand MUST read in groups of three digits. | this spec section 3; `ambre-spec-chrome.md` | `ambre_prose::ui::tests::the_status_bar_reads_the_words_the_characters_and_the_page` | none | verified |
+| `PROSE-FEAT-040` | `OBS` | The word count, the character count and the page the reader is on out of the page count MUST reach the reader through the status bar slot every application shares, and no other figure. | this spec section 3; `ambre-spec-chrome.md` | `ambre_app::host::prose::tests::the_page_count_reaches_the_shared_status_slot` -- a count the page state holds reaches the mounted shared slot as its three figures after one frame of the page view, and nothing else | none | verified |
+| `PROSE-FEAT-339` | `OBS` | The page the reader is on MUST be the first page the canvas shows, and never past the page count. | this spec section 3; `PROSE-FEAT-038` | `ambre_prose::ui::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- a page past the count reads the last; `ambre_app::host::prose::tests::the_page_count_reaches_the_shared_status_slot` -- the page view at its top reads page 1 of 2 | none | verified |
 | `PROSE-FEAT-123` | `INV` | Prose MUST NOT carry a status bar of its own. | this spec section 3; `ambre-spec-chrome.md` | crate-graph -- `ambre-prose` names neither `leptos` nor a DOM binding, so it cannot build a bar | none | verified |
 
 ### 1.2 The text changes
@@ -50,9 +51,9 @@ status values are normative in `ambre-spec-template.md`.
   delay below exists to keep off the keystroke path.
 * **Boundary.** none: the count is derived in the Logic thread from the document already there,
   and it reaches the chrome as an event.
-* **Verification.** 15 `verified`: host tests in `crates/ambre-prose`. `PROSE-FEAT-123` holds by
-  the crate graph. `PROSE-FEAT-040` is held in the browser tier, where the page view publishes
-  into the mounted slot.
+* **Verification.** 16 `verified`: host tests in `crates/ambre-prose`. `PROSE-FEAT-123` holds by the
+  crate graph. `PROSE-FEAT-040` is held in the browser tier, where the page view publishes into the
+  mounted slot.
 
 ---
 
@@ -98,7 +99,9 @@ so it counts one page (`PROSE-FEAT-336`).
 
 **Where it goes.** One event, `WordCountUpdated`, declared in
 `features/ambre-spec-prose-engine.md section 3`. The view feeds it into the slot the shared status bar
-offers each application (`PROSE-FEAT-040`). Trame fills the same slot with its own summary
+offers each application (`PROSE-FEAT-040`): the words, the characters without the spaces, and
+`page 1 of 2`. The count with the spaces and the paragraphs stay counted and shown nowhere, as the
+owner ruled on 2026-12-01 for the chrome mockup. Trame fills the same slot with its own summary
 (`2-Trame/features/ambre-spec-trame-status-bar.md`), and neither application builds a bar.
 
 **Code:** `crates/ambre-prose/src/count.rs` holds the counts; `logic/derived.rs` holds the command
@@ -111,6 +114,7 @@ and the page stamp; `ui.rs` holds the delay.
 | Trigger | Behaviour |
 |---|---|
 | typing, and any other change to the text | recomputes the four counts, half a second after the last one |
+| a scroll | the page the reader is on follows the first page the canvas shows (`PROSE-FEAT-339`) |
 | a new layout | restamps the page count alone |
 | a selection | nothing: the count over a selection is not built |
 | opening the document | the counts of the whole document, once the first layout has arrived |

@@ -64,7 +64,7 @@ impl TrameState {
             if let Err(refused) = self.materialize(at) {
                 let styled = cell.bold == Weight::Bold
                     || cell.italic == Slant::Italic
-                    || cell.style != CellStyle::default();
+                    || cell.style != self.style_base;
                 if !text.as_str().is_empty() || styled {
                     self.write_refusals.push(WriteRefusal::from(refused));
                 }
@@ -151,7 +151,11 @@ impl TrameState {
                 raw,
                 bold: Weight::from_bool(self.bold.contains(&pos)),
                 italic: Slant::from_bool(self.italic.contains(&pos)),
-                style: self.styles.get(&pos).cloned().unwrap_or_default(),
+                style: self
+                    .styles
+                    .get(&pos)
+                    .cloned()
+                    .unwrap_or_else(|| self.style_base.clone()),
             });
         }
         let payload = ClipboardPayload {
@@ -189,7 +193,7 @@ impl TrameState {
         }
         // A default style is not tracked (absence == default) so the map never
         // accumulates dead keys.
-        if cell.style == CellStyle::default() {
+        if cell.style == self.style_base {
             self.styles.remove(&pos);
         } else {
             self.styles.insert(pos, cell.style.clone());

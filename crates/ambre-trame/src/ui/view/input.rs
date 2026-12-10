@@ -324,6 +324,7 @@ impl TrameView {
             // the cell, then applies the text.
             InputEvent::Text { text } => {
                 self.begin_edit(String::new());
+                self.edit_mode = EditMode::typed(text);
                 if let Some(ed) = self.editor.as_mut() {
                     ed.insert(text);
                 }
@@ -332,6 +333,7 @@ impl TrameView {
             }
             InputEvent::CompositionUpdate { text } => {
                 self.begin_edit(String::new());
+                self.edit_mode = EditMode::typed(text);
                 if let Some(ed) = self.editor.as_mut() {
                     ed.set_compose(text);
                 }
@@ -340,6 +342,7 @@ impl TrameView {
             }
             InputEvent::CompositionEnd { text } => {
                 self.begin_edit(String::new());
+                self.edit_mode = EditMode::typed(text);
                 if let Some(ed) = self.editor.as_mut() {
                     ed.insert(text);
                 }
@@ -413,7 +416,8 @@ impl TrameView {
                         Consumed::Yes
                     }
                     Key::Home => {
-                        self.nav_goto(CellPos::new(self.state.active_row(), Pos::<Col>::ZERO), ext);
+                        let row = self.state.selection.lead(ext).row;
+                        self.nav_goto(CellPos::new(row, Pos::<Col>::ZERO), ext);
                         Consumed::Yes
                     }
                     // End: last cell with content in the row; Ctrl+End: bottom-right
@@ -425,16 +429,14 @@ impl TrameView {
                         let at = self
                             .state
                             .last_content_cell()
-                            .unwrap_or(self.state.active_cell());
+                            .unwrap_or(self.state.selection.lead(ext));
                         self.nav_goto(at, ext);
                         Consumed::Yes
                     }
                     Key::End => {
-                        let row = self.state.active_row();
-                        let col = self
-                            .state
-                            .last_content_col(row)
-                            .unwrap_or(self.state.active_col());
+                        let lead = self.state.selection.lead(ext);
+                        let col = self.state.last_content_col(lead.row).unwrap_or(lead.col);
+                        let row = lead.row;
                         self.nav_goto(CellPos::new(row, col), ext);
                         Consumed::Yes
                     }
@@ -635,10 +637,10 @@ impl TrameView {
     }
 
     /// Extend the live selection rectangle to `at` (Shift+click / drag),
-    /// keeping the anchor. Moves the active cell, so Logic and the pipe stay in
-    /// sync via the same path as a plain selection.
+    /// keeping the anchor, which stays the active cell (`TRAME-UI-030`). Logic
+    /// and the pipe stay in sync via the same path as a plain selection.
     pub(crate) fn extend_cell(&mut self, at: CellPos) {
-        if at == self.state.active_cell() {
+        if at == self.state.selection.corner {
             return;
         }
         self.state.select_extend(at);
@@ -646,7 +648,7 @@ impl TrameView {
         if let Err(SendError::Refused) = self.send_command_lossless(self.set_active_cmd()) {
             tracing::error!("Trame: the outbox is full, the selection extend was dropped");
         }
-        self.park_input_on(at);
+        self.park_input_on(self.state.active_cell());
         self.announce_active();
     }
 
@@ -758,18 +760,21 @@ impl TrameView {
     }
 
     /// Where a key opens the context menu, on the canvas (`TRAME-UI-189`).
-    /// It is the lower-left corner of the active cell, held inside the grid
-    /// area. The menu then reads under the cell, never over a header strip.
+    /// It is beside the selection, as the mockup places it (`CHROME-357`).
+    /// It lies past the right edge of the selected range, by the gap of the
+    /// mockup, at the top of the range. The point is held inside the grid area, so
+    /// the menu never opens over a header strip.
     fn keyboard_menu_anchor(&self) -> Point<Px<View>> {
         let s = &self.state;
-        let at = s.active_cell();
-        // The edges hold for a cell scrolled out of the grid area too. The
-        // clamp then pins the menu at the edge the cell lies past.
-        let x = s
-            .col_x(at.col)
-            .clamp(s.header_w(), s.canvas_width.max(s.header_w()));
-        let bottom = s.row_y(at.row) + s.row_height_of(at.row);
-        let y = bottom.clamp(s.header_h(), s.grid_bottom());
+        let range = s.expand_to_merges(s.selection.bounds());
+        let (first, last) = (range.top_left, range.bottom_right);
+        // The edges hold for a range scrolled out of the grid area too. The
+        // clamp then pins the menu at the edge the range lies past.
+        let right = s.col_x(last.col) + s.col_width_of(last.col);
+        // A grid pixel is a view pixel: the grid fills the canvas.
+        let gap = Px::<ambre_core::Surface>::new(f64::from(ambre_commands::shared::MENU_GAP.get()));
+        let x = (right + gap).clamp(s.header_w(), s.canvas_width.max(s.header_w()));
+        let y = s.row_y(first.row).clamp(s.header_h(), s.grid_bottom());
         super::view_point(ambre_draw::Point::new(x.get(), y.get()))
     }
 

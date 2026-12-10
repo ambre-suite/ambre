@@ -41,24 +41,32 @@ use ambre_prose::input::{ProseInput, ProseKey};
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
 use ambre_prose::probe::{Answer, Dispatch, KeyProbe, Measure, ProbeName};
 use ambre_prose::ui::{ProseUiState, send_edit, send_request, status_figures};
-use ambre_prose::view::paint::{PagePalette, ThemeInks};
+use ambre_prose::view::paint::{Ground, PagePalette, ThemeInks};
 
 /// The page palette, read from the theme tokens (`PROSE-UI-014`).
 ///
-/// The sheet, its ink and its rules are the paper, the one set the print
-/// reads too, so no theme reaches them (`PROSE-UI-255`). The shadow falls on
-/// the ground of the theme. The accent and the three statuses are the
-/// chrome's own, so a page and the control beside it agree.
+/// The ink and the rules are the paper's, the set the print reads too, so
+/// no theme reaches them (`PROSE-UI-255`). The dark ground shows the sheet a
+/// shade darker, as the mockup does, and no print reads it (`PROSE-UI-302`).
+/// The shadow falls on the ground of the theme. The accent and the three
+/// statuses are the chrome's own, so a page and the control beside it agree.
 pub(crate) fn page_palette(theme: Theme) -> PagePalette {
     let canvas = theme.palette();
     let chrome = theme.chrome_palette();
-    PagePalette::on_paper(ThemeInks {
-        shadow: canvas.shadow,
-        accent: chrome.accent,
-        warning: chrome.warning,
-        success: chrome.success,
-        error: chrome.error,
-    })
+    let ground = match theme {
+        Theme::Dark => Ground::Dark,
+        Theme::Light => Ground::Light,
+    };
+    PagePalette::on_screen(
+        ThemeInks {
+            shadow: canvas.shadow,
+            accent: chrome.accent,
+            warning: chrome.warning,
+            success: chrome.success,
+            error: chrome.error,
+        },
+        ground,
+    )
 }
 
 /// Where the canvas's top-left corner sits on the page. The chrome moves the
@@ -101,7 +109,7 @@ pub struct ProseView {
     fatal: bool,
     /// The five figures as the status bar slot shows them.
     figures: RwSignal<Option<ambre_prose::ui::StatusFigures>>,
-    shown: Option<WordCount>,
+    shown: Option<(WordCount, ambre_core::index::Pos<ambre_prose::events::Page>)>,
     /// The zoom chip of the status bar: the chip writes a factor, the view
     /// applies it and writes back what it shows (`CHROME-206`).
     zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, View>>,
@@ -257,6 +265,7 @@ impl ProseView {
         self.take_text_write();
         self.take_ruler();
         self.take_slash_pick();
+        self.sync_page_breaks();
         self.sync_zoom();
         self.publish_toolbar();
         // The input held behind a structural command goes out once the
@@ -268,10 +277,26 @@ impl ProseView {
             self.busy_pub
                 .publish(BusyLevel::from_busy(self.outbox.is_busy()));
         }
-        if self.shown != Some(self.state.word_count) {
-            self.shown = Some(self.state.word_count);
+        // The page the reader is on is the first one the canvas shows.
+        let page = self
+            .state
+            .column
+            .visible_pages(&self.state.viewport)
+            .map_or(ambre_core::index::Pos::new(0), |pages| pages.start);
+        let now = (self.state.word_count, page);
+        if self.shown != Some(now) {
+            self.shown = Some(now);
             self.figures
-                .set(Some(status_figures(&self.state.word_count)));
+                .set(Some(status_figures(&self.state.word_count, page)));
+        }
+    }
+
+    /// Apply the page breaks the status bar toggle asked for: view state
+    /// alone, nothing is sent (`PROSE-UI-297`).
+    fn sync_page_breaks(&mut self) {
+        let asked = self.annotations.page_breaks.get_untracked();
+        if self.state.set_page_breaks(asked) == ambre_prose::view::zoom::ZoomChange::Moved {
+            self.dirty = true;
         }
     }
 
@@ -330,6 +355,15 @@ impl ProseView {
             return;
         };
         self.annotations.format.set(None);
+        // A row of the zoom menu: view state alone, no command
+        // (`PROSE-UI-298`).
+        if let Some(change) = self.state.view_command(id) {
+            if change == ambre_prose::view::zoom::ZoomChange::Moved {
+                self.dirty = true;
+            }
+            return;
+        }
+
         // The link and the comment open a field of the bar, which writes
         // once the user confirms it. With no text selected, no bar shows
         // and the press opens nothing (`PROSE-UI-282`).
@@ -485,6 +519,13 @@ impl ProseView {
         let selection = self.state.picked_selection();
         if self.annotations.selection.get_untracked() != selection {
             self.annotations.selection.set(selection);
+        }
+        // The block of a caret with no selection, which the head of the
+        // panel names; none with nothing in focus (`PROSE-UI-319`,
+        // `PROSE-UI-327`).
+        let caret = self.state.caret_paragraph();
+        if self.annotations.caret.get_untracked() != caret {
+            self.annotations.caret.set(caret);
         }
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
@@ -680,6 +721,13 @@ impl ProseView {
     ) {
     }
 
+    /// The lazy faces the layout in force measured without (`PROSE-110`,
+    /// `CANVAS-102`). Each is a family in a style, or a script, that the
+    /// document names and no face of the Logic thread covered.
+    pub fn missing_faces(&self) -> ambre_core::Flags<ambre_draw::LazyScripts> {
+        self.state.shaped.layout.missing_scripts
+    }
+
     /// The canvas now lays out at `size` logical pixels (`CANVAS-044`).
     pub fn resize(&mut self, size: Size<Px<CanvasCss>>) {
         self.size = view_size(size);
@@ -766,6 +814,17 @@ impl ProseView {
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;
                 };
+                // A typed character, Escape or a press on the page brings
+                // back the sections of the caret after Page setup...
+                // (`PROSE-UI-325`).
+                if closes_page_setup(&input)
+                    && self.annotations.page_setup.get_untracked()
+                        == ambre_prose::view::panel::PageSetup::Shown
+                {
+                    self.annotations
+                        .page_setup
+                        .set(ambre_prose::view::panel::PageSetup::Closed);
+                }
                 let start = super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);
                 let mut sent = false;
@@ -978,6 +1037,20 @@ fn download(
     let _ = web_sys::Url::revoke_object_url(&url);
 }
 
+/// Whether `input` closes Page setup...: a typed character, Escape or a press
+/// on the page (`PROSE-UI-325`).
+fn closes_page_setup(input: &ProseInput) -> bool {
+    matches!(
+        input,
+        ProseInput::Text(_)
+            | ProseInput::Press { .. }
+            | ProseInput::Key {
+                key: ProseKey::Escape,
+                ..
+            }
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -994,6 +1067,23 @@ mod tests {
             ambre_core::Px::<ambre_core::View>::new(x as f32),
             ambre_core::Px::<ambre_core::View>::new(y as f32),
         )
+    }
+
+    /// `PROSE-UI-325`: a typed character, Escape or a press closes Page
+    /// setup...; an arrow key or a chord does not.
+    #[wasm_bindgen_test]
+    fn a_typed_character_or_escape_closes_page_setup() {
+        let none = ModifierKeys::NONE;
+        assert!(closes_page_setup(&ProseInput::Text("a".to_owned())));
+        assert!(closes_page_setup(&ProseInput::Key {
+            key: ProseKey::Escape,
+            mods: none,
+        }));
+        assert!(!closes_page_setup(&ProseInput::Key {
+            key: ProseKey::Left,
+            mods: none,
+        }));
+        assert!(!closes_page_setup(&ProseInput::Release));
     }
 
     /// `CHROME-102`: a press in the page gives the keyboard focus to the pipe,
@@ -1264,23 +1354,15 @@ mod tests {
             .filter_map(|i| stats.item(i))
             .filter_map(|n| n.text_content())
             .collect();
-        assert_eq!(
-            shown,
-            [
-                "12 words",
-                "60 characters",
-                "71 with spaces",
-                "1 paragraph",
-                "2 pages"
-            ]
-        );
+        assert_eq!(shown, ["12 words", "60 characters", "page 1 of 2"]);
         cell.remove();
         slot.remove();
     }
 
     /// `CHROME-206`, `PROSE-UI-250`: the Prose band ends on the shared zoom
     /// chip. A preset picked there zooms the page, and a zoom key moves the
-    /// chip.
+    /// chip. The ruler and the page breaks toggles come before it
+    /// (`PROSE-UI-297`), and its menu offers Fit to window (`PROSE-UI-298`).
     #[wasm_bindgen_test]
     async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
         use crate::shell::prose_status::ProseFigures;
@@ -1298,15 +1380,87 @@ mod tests {
         let figures = RwSignal::new(None);
         let zoom = RwSignal::new(ambre_core::Scale::ONE);
         let target: web_sys::HtmlElement = slot.clone().dyn_into().expect("an element");
+        let signals = ProseSignals::new();
         StoredValue::new_local(mount_to(
             target,
-            move || view! { <ProseFigures figures=figures zoom=zoom signals=ProseSignals::new() /> },
+            move || view! { <ProseFigures figures=figures zoom=zoom signals=signals /> },
         ));
         let last = slot.last_element_child().expect("a band child");
         assert!(
             last.class_list().contains("statusbar-zoom"),
             "the band ends on `{}`",
             last.class_name()
+        );
+
+        // The icon's SVG carries whitespace text nodes, so a toggle's label
+        // is read from its own element and from the accessible name, not the
+        // button.
+        let label = |toggle: &web_sys::HtmlElement| -> (Option<String>, Option<String>) {
+            (
+                toggle
+                    .query_selector(":scope > span")
+                    .ok()
+                    .flatten()
+                    .and_then(|span| span.text_content()),
+                toggle.get_attribute("aria-label"),
+            )
+        };
+        // `CHROME-272`, `PROSE-UI-284`, `PROSE-UI-307`: the ruler toggle is
+        // labelled, shows the ruler hidden by default, and a press shows the
+        // ruler of this user alone.
+        let ruler: web_sys::HtmlElement = slot
+            .query_selector(".statusbar-toggle")
+            .ok()
+            .flatten()
+            .and_then(|el| el.dyn_into().ok())
+            .expect("a ruler toggle");
+        assert_eq!(
+            label(&ruler),
+            (Some("Ruler".to_owned()), Some("Ruler".to_owned()))
+        );
+        assert_eq!(
+            ruler.get_attribute("aria-pressed").as_deref(),
+            Some("false"),
+            "the ruler is hidden by default"
+        );
+        ruler.click();
+        leptos::task::tick().await;
+        assert_eq!(
+            signals.ruler_shown.get_untracked(),
+            ambre_prose::view::ruler::RulerShown::Shown
+        );
+        assert_eq!(ruler.get_attribute("aria-pressed").as_deref(), Some("true"));
+
+        // `CHROME-275`, `PROSE-UI-297`: the Page breaks toggle follows the
+        // ruler, shows the breaks pressed, and a press hides them for this
+        // user alone.
+        let toggles = slot
+            .query_selector_all(".statusbar-toggle")
+            .expect("a query");
+        let breaks: web_sys::HtmlElement = toggles
+            .item(1)
+            .and_then(|n| n.dyn_into().ok())
+            .expect("a page breaks toggle");
+        assert_eq!(
+            label(&breaks),
+            (
+                Some("Page breaks".to_owned()),
+                Some("Page breaks".to_owned())
+            )
+        );
+        assert_eq!(
+            breaks.get_attribute("aria-pressed").as_deref(),
+            Some("true")
+        );
+        breaks.click();
+        leptos::task::tick().await;
+        assert_eq!(
+            signals.page_breaks.get_untracked(),
+            ambre_prose::view::column::PageBreaks::Hidden
+        );
+        assert_eq!(
+            breaks.get_attribute("aria-pressed").as_deref(),
+            Some("false")
         );
 
         let (to_logic, _queue) = ambre_bus::conduit::local(ambre_core::Bounded::<
@@ -1346,13 +1500,62 @@ mod tests {
         let two_hundred = (0..items.length())
             .filter_map(|i| items.item(i))
             .filter_map(|n| n.dyn_into::<web_sys::HtmlElement>().ok())
-            .find(|el| el.text_content().as_deref() == Some("200 %"))
-            .expect("a 200 % preset");
+            .find(|el| el.text_content().as_deref() == Some("200%"))
+            .expect("a 200% preset");
+        // `CHROME-271`, `PROSE-UI-298`: the page offers Fit to window under
+        // its ladder, with its chord `Ctrl+Alt+0` (`CHROME-387`), and its
+        // note names its range. A press hands the row's id to the signal the
+        // view drains.
+        let fit: web_sys::HtmlElement = slot
+            .query_selector(".statusbar-zoom-fit")
+            .ok()
+            .flatten()
+            .and_then(|el| el.dyn_into().ok())
+            .expect("a fit row");
+        assert!(
+            fit.text_content()
+                .is_some_and(|text| text.starts_with("Fit to window")),
+            "{:?}",
+            fit.text_content()
+        );
+        assert_eq!(
+            fit.get_attribute("aria-keyshortcuts").as_deref(),
+            Some("Ctrl+Alt+0")
+        );
+        assert!(
+            fit.query_selector(".ambre-kbd, kbd")
+                .ok()
+                .flatten()
+                .is_some()
+        );
+        assert_eq!(
+            slot.query_selector(".statusbar-zoom-note")
+                .ok()
+                .flatten()
+                .and_then(|el| el.text_content())
+                .as_deref(),
+            Some("The same ladder of steps everywhere; Prose shows only 25% to 400%.")
+        );
         view.dirty = false;
         two_hundred.click();
         view.update();
         assert_eq!(view.state.viewport.zoom.get(), 2.0);
         assert!(view.dirty, "the zoomed page repaints");
+        click(".statusbar-zoom-btn");
+        leptos::task::tick().await;
+        click(".statusbar-zoom-fit");
+        assert_eq!(
+            signals.format.get_untracked(),
+            Some(ambre_prose::commands::FIT_WINDOW)
+        );
+        // The view drains the row as view state: no command leaves, and a
+        // page with no layout yet keeps its zoom.
+        view.annotations
+            .format
+            .set(Some(ambre_prose::commands::FIT_WINDOW));
+        view.update();
+        assert_eq!(view.annotations.format.get_untracked(), None);
+        assert_eq!(view.state.viewport.zoom.get(), 2.0);
 
         let _ = view.handle_input(&InputEvent::Key {
             key: ambre_chrome::commands::Key::Char(ambre_chrome::commands::KeyChar::new('0')),
@@ -1361,12 +1564,21 @@ mod tests {
         view.update();
         leptos::task::tick().await;
         assert_eq!(zoom.get_untracked().get(), 1.0);
+        // The view takes the page breaks of its signal, and sends nothing.
+        view.annotations
+            .page_breaks
+            .set(ambre_prose::view::column::PageBreaks::Hidden);
+        view.update();
+        assert_eq!(
+            view.state.page_breaks,
+            ambre_prose::view::column::PageBreaks::Hidden
+        );
         let shown = slot
             .query_selector(".statusbar-zoom-btn")
             .ok()
             .flatten()
             .and_then(|el| el.text_content());
-        assert_eq!(shown.as_deref(), Some("100 %"));
+        assert_eq!(shown.as_deref(), Some("100%"));
         cell.remove();
         slot.remove();
     }

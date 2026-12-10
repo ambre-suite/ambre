@@ -33,11 +33,12 @@ use ambre_draw::{
 
 /// Cell text left padding (also the caret's x origin inside a cell).
 pub const CELL_PAD_X: Px<Doc> = Px::<Doc>::new(4.0);
-/// Body font size of a cell that carries none, in points.
-pub const BODY_FONT: FontSize = FontSize::from_whole_points(9);
+/// Body font size of a cell that carries none, in points: the `Noto Sans 11`
+/// of the mockup's panel (`TRAME-327`).
+pub const BODY_FONT: FontSize = FontSize::from_whole_points(11);
 /// Body font size in px, shared by the cell renderer and the edit overlay. It
-/// is [`BODY_FONT`] laid out.
-pub const BODY_SIZE: Px<Doc> = Px::<Doc>::new(12.0);
+/// is [`BODY_FONT`] laid out, 96 px to 72 points.
+pub const BODY_SIZE: Px<Doc> = Px::<Doc>::new(11.0 * (96.0 / 72.0));
 
 /// The px size parley lays a cell's text out in, before the zoom. The bus
 /// carries points, so an explicit size goes through [`FontSize::to_px`] as in
@@ -78,7 +79,9 @@ pub use headers::{CornerHover, draw_col_headers_on, draw_row_headers_on};
 pub use layout::GridLayout;
 pub use merges::draw_merges_on;
 pub use text::{col_label, draw_layout_runs, draw_layout_runs_decorated, row_label};
-pub use walk::{SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk, TextPass, TextPen};
+pub use walk::{
+    Gridlines, SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk, TextPass, TextPen,
+};
 
 // -----------------------------------------------------------------------------
 // Formula bar action types (shared between the UI thread and the Leptos chrome)

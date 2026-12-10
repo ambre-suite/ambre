@@ -11,8 +11,12 @@
 //! the page draws that video, never an element over the canvas (`CALL-015`). So the bubble
 //! publishes the box of its mini video, and the runtime places the picture by that box, in each
 //! application alike.
+//!
+//! A member who follows a presenter reads the follow banner over the content: the face and the
+//! name of the presenter, and `Stop following` (`MURMURE-797`).
 
-use ambre_core::id::{Channel, Id};
+use ambre_client_core::PanelSide;
+use ambre_core::id::{Channel, Id, User};
 use ambre_core::index::Pos;
 use ambre_core::{Css, FracMs, Point, Px, Size, TimeSpan, VideoSlots, View};
 use ambre_draw::Rect;
@@ -65,6 +69,17 @@ impl Corner {
             (true, false) => Self::TopRight,
             (false, true) => Self::BottomLeft,
             (false, false) => Self::BottomRight,
+        }
+    }
+
+    /// The corner the bubble rests in until a drag rests it elsewhere (`MURMURE-703`). A member
+    /// who follows a presenter reads the document beside its context panel. The bubble then
+    /// takes the bottom corner on the other side (`MURMURE-851`).
+    #[must_use]
+    pub const fn first(following: Following, panel: PanelSide) -> Self {
+        match (following, panel) {
+            (Following::Free, _) | (Following::Presenter(_), PanelSide::Left) => Self::BottomRight,
+            (Following::Presenter(_), PanelSide::Right) => Self::BottomLeft,
         }
     }
 
@@ -145,6 +160,29 @@ impl Received {
     }
 }
 
+/// Whether the member follows the view of a presenter, which the follow banner shows
+/// (`MURMURE-797`). Present sets it (`MURMURE-705`), and `Stop following` clears it
+/// (`MURMURE-798`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Following {
+    /// The member follows nobody: no banner shows.
+    #[default]
+    Free,
+    /// The member follows the view of this presenter.
+    Presenter(Id<User>),
+}
+
+impl Following {
+    /// The presenter the member follows, if any.
+    #[must_use]
+    pub const fn presenter(self) -> Option<Id<User>> {
+        match self {
+            Self::Free => None,
+            Self::Presenter(user) => Some(user),
+        }
+    }
+}
+
 /// The clock of the bubble and of the pill: the minutes and the seconds of `elapsed`, as
 /// `mm:ss`, then `h:mm:ss` past an hour.
 #[must_use]
@@ -196,6 +234,29 @@ mod tests {
         assert_eq!(Corner::TopLeft.word(), "top-left");
     }
 
+    /// `MURMURE-851`: the bubble first rests at the bottom right. A member who follows a
+    /// presenter finds it at the bottom corner on the other side of the context panel.
+    #[test]
+    fn a_followed_presenter_rests_the_bubble_opposite_the_panel() {
+        let presenter = Following::Presenter(Id::<User>::mint());
+        assert_eq!(
+            Corner::first(Following::Free, PanelSide::Right),
+            Corner::BottomRight
+        );
+        assert_eq!(
+            Corner::first(Following::Free, PanelSide::Left),
+            Corner::BottomRight
+        );
+        assert_eq!(
+            Corner::first(presenter, PanelSide::Right),
+            Corner::BottomLeft
+        );
+        assert_eq!(
+            Corner::first(presenter, PanelSide::Left),
+            Corner::BottomRight
+        );
+    }
+
     /// `MURMURE-699`: the mini video draws a received screen first, then the camera of the member
     /// who spoke last, and nothing while neither arrives.
     #[test]
@@ -229,6 +290,16 @@ mod tests {
         );
         assert_eq!(MiniBox::on_page(Rect::new(10.0, 10.0, 10.0, 40.0)), None);
         assert_eq!(MiniBox::on_page(Rect::new(10.0, 10.0, 40.0, 10.0)), None);
+    }
+
+    /// `MURMURE-797`: the banner names the presenter while the member follows one, and nobody
+    /// once the member is free.
+    #[test]
+    fn the_banner_names_the_presenter_until_the_member_stops() {
+        let ines = Id::<User>::mint();
+        assert_eq!(Following::Presenter(ines).presenter(), Some(ines));
+        assert_eq!(Following::Free.presenter(), None);
+        assert_eq!(Following::default(), Following::Free);
     }
 
     /// The clock reads minutes and seconds, then hours past an hour.

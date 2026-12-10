@@ -9,9 +9,22 @@
 // A menu lists what the shell hands it.
 // ============================================================================
 
+use crate::Show;
 use ambre_commands::{Command, Reach};
 use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
+
+ambre_core::define_flag! {
+    /// Whether the document holds a selection, as the header of a phone reads
+    /// it: the properties of the document show while it holds none
+    /// (`CHROME-268`).
+    pub enum Selection {
+        /// Nothing is selected.
+        Empty,
+        /// A selection is held.
+        Held,
+    }
+}
 
 /// The words the search field shows, and its accessible name.
 pub const SEARCH_LABEL: ambre_commands::TitleWords =
@@ -28,19 +41,24 @@ pub fn CommandSearch(
     command: &'static Command,
     /// The one command path of the shell.
     on_command: Callback<StaticKey<Commands>>,
+    /// The words of an application whose palette goes to more than commands, in place of
+    /// [`SEARCH_LABEL`].
+    #[prop(optional_no_strip)]
+    label: Option<&'static str>,
 ) -> impl IntoView {
     let id = command.id;
+    let label = label.unwrap_or_else(|| ambre_commands::shown(&SEARCH_LABEL));
     view! {
         <button
             class="ambre-command-search"
-            aria-label=ambre_commands::shown(&SEARCH_LABEL)
+            aria-label=label
             aria-haspopup="dialog"
             aria-keyshortcuts=command.chord().map(|c| c.to_string())
             data-reach=Reach::Command(id).marker()
             on:click=move |_| on_command.run(id)
         >
             <leptos_icons::Icon icon=icondata::LuSearch />
-            <span class="ambre-command-search-label">{ambre_commands::shown(&SEARCH_LABEL)}</span>
+            <span class="ambre-command-search-label">{label}</span>
             {command.chord().map(|binding| view! { <crate::Kbd binding=binding /> })}
         </button>
     }

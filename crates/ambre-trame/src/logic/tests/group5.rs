@@ -386,8 +386,8 @@ fn status_bar_total_matches_sum_under_a_filter() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(2),
         col: Pos::<Col>::new(1),
-        anchor_row: Pos::<Row>::new(0),
-        anchor_col: Pos::<Col>::new(1),
+        corner_row: Pos::<Row>::new(0),
+        corner_col: Pos::<Col>::new(1),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

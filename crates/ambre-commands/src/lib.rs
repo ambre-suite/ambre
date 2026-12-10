@@ -19,8 +19,12 @@ pub mod failure;
 pub mod interop;
 mod keybinding;
 mod mode;
+/// The options an export asks before it writes its file (`CHROME-303`).
+pub mod options;
 
-pub use keybinding::{FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys};
+pub use keybinding::{
+    FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys, TwoStepChord,
+};
 pub use mode::{ClipboardWrite, PasteForm, SelectionMode};
 
 use ambre_core::{Categories, Commands, Count, Icons, NarrowCount, Properties, StaticKey};
@@ -214,6 +218,19 @@ impl Home {
             (Self::AvatarMenu, Locale::En) => "Avatar menu",
         })
     }
+
+    /// The word that names the region to the stylesheet: the tag of a palette
+    /// row reads its colour from it (`CHROME-282`).
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::StatusBar => "status-bar",
+            Self::ContextPanel => "context-panel",
+            Self::CreationBar => "creation-bar",
+            Self::ContextMenu => "context-menu",
+            Self::AmbreMenu => "ambre-menu",
+            Self::AvatarMenu => "avatar-menu",
+        }
+    }
 }
 
 /// One verb on the call of the page (the Murmure calls spec, section 3, the call controls).
@@ -279,6 +296,10 @@ pub struct Command {
     /// title, read through [`TitleWords::describe`]. `None` for a command its
     /// name describes.
     pub description: Option<TitleWords>,
+    /// What else runs the command where no chord does: a two-step chord, or
+    /// the word of an item of the Prose slash menu. A surface shows it where
+    /// a chord sits (`UI-THREAD-076`, `UI-THREAD-078`).
+    pub trigger: Trigger,
 }
 
 impl Command {
@@ -287,6 +308,199 @@ impl Command {
     pub fn chord(&self) -> Option<KeyBinding> {
         self.keybindings.first().copied()
     }
+
+    /// What a surface shows where a chord sits: the first chord, else the
+    /// two-step chord, else the slash word. `None` for a command with none
+    /// of the three.
+    pub fn chip(&self) -> Option<Chip> {
+        self.chord().map(Chip::Chord).or(match self.trigger {
+            Trigger::Chords => None,
+            Trigger::TwoStep(chord) => Some(Chip::TwoStep(chord)),
+            Trigger::Slash(words) => Some(Chip::Slash(words)),
+        })
+    }
+}
+
+/// What runs a command beside the chords it declares.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Trigger {
+    /// The chords of the command alone, if it declares any.
+    Chords,
+    /// A chord, then a second chord (`UI-THREAD-073`).
+    TwoStep(TwoStepChord),
+    /// A word typed after a slash at the start of a block of Prose. It is
+    /// the label of the item of the slash menu that inserts what the command
+    /// inserts. The item and the command read one constant, so the word
+    /// shown is the word that picks the item.
+    Slash(TitleWords),
+}
+
+/// What a surface shows where a chord sits: in the palette, a tooltip and a
+/// row of a menu. A key cap draws it. Only a [`Chip::Chord`] has a form in
+/// `aria-keyshortcuts`, so a view takes that attribute from
+/// [`Command::chord`] alone.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Chip {
+    /// One chord: "Ctrl+B".
+    Chord(KeyBinding),
+    /// A two-step chord: "Ctrl+K K" (`UI-THREAD-076`).
+    TwoStep(TwoStepChord),
+    /// A slash word, in the interface language: "/table" (`UI-THREAD-078`).
+    Slash(TitleWords),
+}
+
+impl From<KeyBinding> for Chip {
+    fn from(chord: KeyBinding) -> Self {
+        Self::Chord(chord)
+    }
+}
+
+/// The text of the key cap. A slash word reads the interface language of
+/// the page, lowercased, after a slash.
+impl core::fmt::Display for Chip {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Chord(chord) => chord.fmt(f),
+            Self::TwoStep(chord) => chord.fmt(f),
+            Self::Slash(words) => write!(f, "/{}", shown(words).to_lowercase()),
+        }
+    }
+}
+
+/// The picture a row of the Export submenu shows, after the shared chrome
+/// mockup. A paged file shows a printer, and an image a picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportGlyph {
+    Download,
+    Print,
+    Image,
+}
+
+/// One row of the Export submenu of the Ambre menu (`CHROME-300`).
+pub struct ExportRow {
+    /// The command the row runs.
+    pub command: StaticKey<Commands>,
+    /// The name of the format and its extension, as `Markdown (.md)`. A
+    /// trailing ellipsis names a row that asks for options first
+    /// (`CHROME-303`).
+    pub label: TitleWords,
+    pub glyph: ExportGlyph,
+}
+
+/// The file entries of the Ambre menu that an application declares
+/// (`ambre-spec-shell.md` section 2, the Ambre menu). The menu draws its other
+/// entries itself, in every application alike.
+pub struct FileMenu {
+    /// The one picker of Import..., which takes every format the application
+    /// reads (`CHROME-298`).
+    pub import: StaticKey<Commands>,
+    /// The rows of the Export submenu, in order (`CHROME-300`, `CHROME-301`).
+    pub exports: &'static [ExportRow],
+    /// The commands on the file that no entry shows: the `.ambre` save and
+    /// the import of one format. The palette reaches each (`CHROME-307`).
+    pub palette_only: &'static [StaticKey<Commands>],
+    /// The commands on the view the menu lists after Rename, under a rule.
+    /// The one exception `CHROME-307` makes: the start of the presentation of
+    /// the board. Prose and Trame list none.
+    pub view_rows: &'static [StaticKey<Commands>],
+    /// The commands on the setup of the document the menu lists between
+    /// Export and Print. Prose lists Page setup...; Trame and Toile list
+    /// none.
+    pub setup_rows: &'static [StaticKey<Commands>],
+}
+
+/// The rows of the Export submenu in their two groups (`CHROME-386`).
+pub struct ExportGroups {
+    /// The rows the mockup draws, which come first (`CHROME-301`).
+    pub mockup: &'static [ExportRow],
+    /// Every other format the application writes, after a separator. Empty
+    /// for a menu of the mockup rows alone.
+    pub others: &'static [ExportRow],
+}
+
+impl FileMenu {
+    /// The rows of Export split after the three of the mockup, as the owner
+    /// ruled on 2026-12-03 (`CHROME-386`). A menu of three rows or fewer
+    /// has no second group.
+    #[must_use]
+    pub fn export_groups(&self) -> ExportGroups {
+        // The mockup draws three formats in each application.
+        let (mockup, others) = self
+            .exports
+            .split_at_checked(3)
+            .unwrap_or((self.exports, &[]));
+        ExportGroups { mockup, others }
+    }
+
+    /// The command Print runs: the first row of Export that shows a printer,
+    /// the paged file of the application (`CHROME-369`). `None` for an
+    /// application that exports no paged file.
+    #[must_use]
+    pub fn print(&self) -> Option<StaticKey<Commands>> {
+        self.exports
+            .iter()
+            .find(|row| row.glyph == ExportGlyph::Print)
+            .map(|row| row.command)
+    }
+}
+
+/// A defect of a [`FileMenu`] against the table of its application.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileMenuDefect {
+    /// The menu names a command the table does not file under the file.
+    NotOnTheFile(StaticKey<Commands>),
+    /// The table files a command under the file, and the menu places it
+    /// nowhere.
+    Unplaced(StaticKey<Commands>),
+    /// The menu places one command twice.
+    PlacedTwice(StaticKey<Commands>),
+    /// The label of an export row names no extension in this language.
+    NoExtension(StaticKey<Commands>, Locale),
+}
+
+/// Every defect of `menu` against `table`. Each command on the file takes
+/// exactly one place: the import, an export row, a setup row, or the
+/// palette alone.
+#[must_use]
+pub fn file_menu_defects(menu: &FileMenu, table: &[Command]) -> Vec<FileMenuDefect> {
+    let placed: Vec<StaticKey<Commands>> = std::iter::once(menu.import)
+        .chain(menu.exports.iter().map(|row| row.command))
+        .chain(menu.setup_rows.iter().copied())
+        .chain(menu.palette_only.iter().copied())
+        .collect();
+    let on_file = |id: StaticKey<Commands>| {
+        table
+            .iter()
+            .any(|c| c.id == id && c.category == shared::FILE)
+    };
+    let mut defects = Vec::new();
+    for (i, &id) in placed.iter().enumerate() {
+        if placed.iter().take(i).any(|&p| p == id) {
+            defects.push(FileMenuDefect::PlacedTwice(id));
+        }
+        if !on_file(id) {
+            defects.push(FileMenuDefect::NotOnTheFile(id));
+        }
+    }
+    defects.extend(
+        table
+            .iter()
+            .filter(|c| c.category == shared::FILE && !placed.contains(&c.id))
+            .map(|c| FileMenuDefect::Unplaced(c.id)),
+    );
+    for row in menu.exports {
+        for locale in Locale::ALL {
+            let label = row.label.pick(&locale);
+            let label = label.as_str().trim_end_matches("...");
+            let named = label
+                .rsplit_once(" (.")
+                .is_some_and(|(_, ext)| ext.len() > 1 && ext.ends_with(')'));
+            if !named {
+                defects.push(FileMenuDefect::NoExtension(row.command, locale));
+            }
+        }
+    }
+    defects
 }
 
 /// Static description of a property (`ambre-spec-shell.md` section 2, the
@@ -468,6 +682,10 @@ pub mod shared {
     use super::{Key, KeyBinding, KeyChar, ModifierKeys};
     use ambre_core::{Categories, Commands, StaticKey};
 
+    /// The gap between the selection and a context menu a key opens beside
+    /// it, as the shared chrome mockup leaves it (`CHROME-357`).
+    pub const MENU_GAP: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(10.0);
+
     /// The group of every command that acts on the document as a file: save,
     /// import, export, share. Its home is the Ambre menu (`CHROME-154`).
     pub const FILE: StaticKey<Categories> = StaticKey::<Categories>::new("file");
@@ -506,6 +724,10 @@ pub mod shared {
     /// no command id of an application (`ARCH-018`).
     pub const PALETTE_CHORD: KeyBinding = KeyBinding::primary(KeyChar::K);
 
+    /// The one picker of Import... answers one chord in every application
+    /// (`CHROME-304`).
+    pub const IMPORT_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::O)];
+
     /// Undo answers one chord.
     pub const UNDO_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::Z)];
 
@@ -543,10 +765,29 @@ pub mod shared {
     /// application, so the chord is shared.
     pub const PANEL_TOGGLE_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('.'))];
 
+    /// The chord the mockup shows beside Settings, in the avatar menu and in
+    /// the palette (`CHROME-314`, `CHROME-468`).
+    pub const SETTINGS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new(','));
+
+    /// The primary chord of Fit to window in every application that offers
+    /// it (`CHROME-387`). A menu row shows it. `Ctrl` with `0` alone stays the reset to one (`ZOOM-005`).
+    pub const FIT_CHORD: KeyBinding =
+        KeyBinding::new(ModifierKeys::PRIMARY_ALT, Key::Char(KeyChar::new('0')));
+
+    /// The second chord of Fit to window. Windows reports AltGr as `Ctrl`
+    /// with `Alt`, and a French keyboard types `@` under AltGr and `0`, so
+    /// [`FIT_CHORD`] stays text there (`CHROME-387`).
+    pub const FIT_SHIFT_CHORD: KeyBinding = KeyBinding::primary_shift(KeyChar::new('0'));
+
+    /// The chords of Fit to window, the primary first, in every application
+    /// that offers it (`CHROME-387`).
+    pub const FIT_CHORDS: &[KeyBinding] = &[FIT_CHORD, FIT_SHIFT_CHORD];
+
     /// The zoom step a chord asks for, in every application (`ZOOM-004`,
     /// `ZOOM-005`). `Ctrl` with `=` or `+` zooms in, and with `-` zooms out.
-    /// `Ctrl` with `0` returns to one. Shift is free, as `+` is a shifted `=` on most
-    /// layouts. Any other chord is `None`, so it stays the caller's.
+    /// `Ctrl` with `0` returns to one. Shift is free for a step, as `+` is a shifted
+    /// `=` on most layouts. `Ctrl` with Shift and `0` is Fit to window, never the
+    /// reset ([`FIT_SHIFT_CHORD`]). Any other chord is `None`, so it stays the caller's.
     #[must_use]
     pub fn zoom_step(
         key: Key,
@@ -561,7 +802,7 @@ pub mod shared {
             Key::Char(c) => match c.get() {
                 '=' | '+' => Some(ZoomStep::In),
                 '-' => Some(ZoomStep::Out),
-                '0' => Some(ZoomStep::Reset),
+                '0' if !mods.contains(ModifierKeys::SHIFT) => Some(ZoomStep::Reset),
                 _ => None,
             },
             _ => None,
@@ -732,6 +973,38 @@ impl NarrowCount for Bindings {
 #[derive(Default)]
 pub struct Keymap {
     map: HashMap<KeyBinding, StaticKey<Commands>>,
+    /// The two-step chords, by their two steps (`UI-THREAD-073`).
+    two_steps: HashMap<TwoStepChord, StaticKey<Commands>>,
+}
+
+/// The first step of a two-step chord the keymap holds between two key
+/// presses (`UI-THREAD-073`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Armed {
+    /// No first step waits.
+    #[default]
+    Idle,
+    /// This chord began a two-step chord, and the next chord ends it.
+    After(KeyBinding),
+}
+
+/// What one key press runs, as [`Keymap::read`] reads it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Runs {
+    /// The key runs no command: it does what it does alone.
+    Nothing,
+    /// The chord alone runs this command.
+    Chord(StaticKey<Commands>),
+    /// The chord ends a two-step chord, which runs this command.
+    SecondStep(StaticKey<Commands>),
+}
+
+/// One key press as the keymap reads it: what it runs, and the step it leaves
+/// armed for the next press.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct KeyPress {
+    pub runs: Runs,
+    pub armed: Armed,
 }
 
 impl Keymap {
@@ -764,6 +1037,51 @@ impl Keymap {
             for &kb in cmd.keybindings {
                 self.map.insert(kb, cmd.id);
             }
+            if let Trigger::TwoStep(chord) = cmd.trigger {
+                self.two_steps.insert(chord, cmd.id);
+            }
+        }
+    }
+
+    /// Bind (or rebind) a two-step chord to a command. Returns the command
+    /// it displaced, if any.
+    pub fn bind_two_step(
+        &mut self,
+        chord: TwoStepChord,
+        id: StaticKey<Commands>,
+    ) -> Option<StaticKey<Commands>> {
+        self.two_steps.insert(chord, id)
+    }
+
+    /// Read one key press, `armed` being the step the press before it left.
+    ///
+    /// * The second step of the armed two-step chord runs its command, and
+    ///   disarms (`UI-THREAD-074`).
+    /// * Any other chord resolves as it would alone, and disarms. Escape is
+    ///   such a chord (`UI-THREAD-075`).
+    /// * A chord that begins a two-step chord runs its own command, if it has
+    ///   one, and arms the second step (`UI-THREAD-073`).
+    ///
+    /// No clock reads here: only the next chord, or a pointer press the
+    /// caller reads, ends the step (`UI-THREAD-077`).
+    pub fn read(&self, armed: Armed, chord: KeyBinding) -> KeyPress {
+        if let Armed::After(first) = armed
+            && let Some(id) = self.two_steps.get(&TwoStepChord { first, then: chord })
+        {
+            return KeyPress {
+                runs: Runs::SecondStep(*id),
+                armed: Armed::Idle,
+            };
+        }
+        let runs = self.resolve(chord).map_or(Runs::Nothing, Runs::Chord);
+        let begins = self.two_steps.keys().any(|steps| steps.first == chord);
+        KeyPress {
+            runs,
+            armed: if begins {
+                Armed::After(chord)
+            } else {
+                Armed::Idle
+            },
         }
     }
 
@@ -789,7 +1107,7 @@ impl Keymap {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.map.is_empty()
+        self.map.is_empty() && self.two_steps.is_empty()
     }
 }
 
@@ -799,6 +1117,8 @@ mod tests {
 
     /// `ZOOM-004`, `ZOOM-005`: the zoom chords are one decision, read by
     /// every application. A plain key and another modifier are no zoom.
+    /// Shift is free for a step, and `Ctrl+Shift+0` stays Fit to window
+    /// (`CHROME-387`).
     #[test]
     fn the_zoom_chords_step_the_zoom_in_every_application() {
         use ambre_core::ZoomStep;
@@ -811,14 +1131,17 @@ mod tests {
         ] {
             let key = Key::Char(KeyChar::new(c));
             assert_eq!(shared::zoom_step(key, ctrl), Some(step), "{c}");
+            let shifted = (step != ZoomStep::Reset).then_some(step);
             assert_eq!(
                 shared::zoom_step(key, ctrl.with(ModifierKeys::SHIFT)),
-                Some(step)
+                shifted
             );
             assert_eq!(shared::zoom_step(key, ModifierKeys::NONE), None);
             assert_eq!(shared::zoom_step(key, ctrl.with(ModifierKeys::ALT)), None);
         }
         assert_eq!(shared::zoom_step(Key::Char(KeyChar::Z), ctrl), None);
+        let fit = shared::FIT_SHIFT_CHORD;
+        assert_eq!(shared::zoom_step(fit.key, fit.mods), None);
     }
 
     const BOLD_TITLE: crate::TitleWords = crate::TitleWords {
@@ -838,6 +1161,7 @@ mod tests {
             id: StaticKey::<Commands>::new("prose.format.bold"),
             title: BOLD_TITLE,
             icon: Some(StaticKey::<Icons>::new("bold")),
+            trigger: Trigger::Chords,
             keybindings: &[KeyBinding::primary(KeyChar::B)],
             category: FORMAT,
             home: Home::ContextPanel,
@@ -847,6 +1171,7 @@ mod tests {
             id: StaticKey::<Commands>::new("prose.format.italic"),
             title: ITALIC_TITLE,
             icon: Some(StaticKey::<Icons>::new("italic")),
+            trigger: Trigger::Chords,
             keybindings: &[KeyBinding::primary(KeyChar::I)],
             category: FORMAT,
             home: Home::ContextPanel,
@@ -862,6 +1187,7 @@ mod tests {
             id: StaticKey::<Commands>::new("prose.history.redo"),
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: shared::REDO_CHORDS,
             category: FORMAT,
             home: Home::ContextPanel,
@@ -871,6 +1197,7 @@ mod tests {
             id: shared::COPY,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: shared::COPY_CHORDS,
             category: FORMAT,
             home: Home::ContextPanel,
@@ -880,6 +1207,7 @@ mod tests {
             id: shared::PASTE,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: shared::PASTE_CHORDS,
             category: FORMAT,
             home: Home::ContextPanel,
@@ -906,6 +1234,109 @@ mod tests {
         // Shift state matters: Ctrl+Shift+B is not bound.
         assert_eq!(km.resolve(KeyBinding::primary_shift(KeyChar::B)), None);
         assert_eq!(km.resolve(KeyBinding::primary(KeyChar::Z)), None);
+    }
+
+    /// A table where `Ctrl+K` runs a command of its own and begins a
+    /// two-step chord, as the palette and Link of Prose do.
+    const TWO_STEPS: &[Command] = &[
+        Command {
+            id: StaticKey::<Commands>::new("prose.palette"),
+            title: BOLD_TITLE,
+            icon: None,
+            trigger: Trigger::Chords,
+            keybindings: &[KeyBinding::primary(KeyChar::K)],
+            category: FORMAT,
+            home: Home::AmbreMenu,
+            description: None,
+        },
+        Command {
+            id: StaticKey::<Commands>::new("prose.format.link"),
+            title: ITALIC_TITLE,
+            icon: None,
+            trigger: Trigger::TwoStep(LINK_STEPS),
+            keybindings: &[],
+            category: FORMAT,
+            home: Home::ContextPanel,
+            description: None,
+        },
+    ];
+
+    const LINK_STEPS: TwoStepChord = TwoStepChord {
+        first: KeyBinding::primary(KeyChar::K),
+        then: KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::K)),
+    };
+
+    /// `UI-THREAD-073`, `UI-THREAD-074`, `UI-THREAD-075`: the first step
+    /// runs its own command and arms; the second step runs the two-step
+    /// chord and disarms. Any other chord, Escape included, disarms and
+    /// resolves alone.
+    #[test]
+    fn a_two_step_chord_runs_on_its_second_step() {
+        let palette = StaticKey::<Commands>::new("prose.palette");
+        let link = StaticKey::<Commands>::new("prose.format.link");
+        let km = Keymap::from_commands([TWO_STEPS]);
+        let k = LINK_STEPS.then;
+        let first = km.read(Armed::Idle, LINK_STEPS.first);
+        assert_eq!(
+            first.runs,
+            Runs::Chord(palette),
+            "the first step runs its own"
+        );
+        assert_eq!(first.armed, Armed::After(LINK_STEPS.first));
+        let second = km.read(first.armed, k);
+        assert_eq!(second.runs, Runs::SecondStep(link));
+        assert_eq!(second.armed, Armed::Idle, "the second step disarms");
+        assert_eq!(
+            km.read(Armed::Idle, k).runs,
+            Runs::Nothing,
+            "K alone runs nothing"
+        );
+        let escape = KeyBinding::new(ModifierKeys::NONE, Key::Escape);
+        let b = KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::B));
+        for other in [escape, b, KeyBinding::primary_shift(KeyChar::K)] {
+            let read = km.read(first.armed, other);
+            assert_eq!(read.runs, km.read(Armed::Idle, other).runs, "{other}");
+            assert_eq!(read.armed, Armed::Idle, "{other} disarms");
+            assert_eq!(km.read(read.armed, k).runs, Runs::Nothing, "{other}");
+        }
+        let again = km.read(first.armed, LINK_STEPS.first);
+        assert_eq!(again.runs, Runs::Chord(palette), "the first step again");
+        assert_eq!(again.armed, first.armed, "arms once more");
+    }
+
+    /// `UI-THREAD-076`, `UI-THREAD-078`: the chip is the first chord, else
+    /// the two-step chord, else the slash word, lowercased after a slash in
+    /// the interface language.
+    #[test]
+    fn the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word() {
+        let chip = |id: &'static str| {
+            find(TWO_STEPS, StaticKey::<Commands>::new(id))
+                .and_then(Command::chip)
+                .map(|c| c.to_string())
+        };
+        assert_eq!(chip("prose.palette").as_deref(), Some("Ctrl+K"));
+        assert_eq!(chip("prose.format.link").as_deref(), Some("Ctrl+K K"));
+        let table = Command {
+            id: StaticKey::<Commands>::new("prose.insert.table"),
+            title: BOLD_TITLE,
+            icon: None,
+            trigger: Trigger::Slash(words!("Table", "Tableau")),
+            keybindings: &[],
+            category: FORMAT,
+            home: Home::ContextPanel,
+            description: None,
+        };
+        assert_eq!(table.chord(), None, "no chord for aria-keyshortcuts");
+        let slash = table.chip().map(|c| c.to_string());
+        assert_eq!(slash.as_deref(), Some("/table"));
+        show_locale(Locale::Fr);
+        let slash = table.chip().map(|c| c.to_string());
+        show_locale(Locale::En);
+        assert_eq!(slash.as_deref(), Some("/tableau"));
+        assert_eq!(
+            COMMANDS.first().and_then(Command::chip),
+            Some(Chip::Chord(KeyBinding::primary(KeyChar::B)))
+        );
     }
 
     #[test]
@@ -984,6 +1415,7 @@ mod tests {
             id,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category,
             home,
@@ -1008,6 +1440,144 @@ mod tests {
         );
     }
 
+    /// Each command on the file takes one place in the file menu. That is the
+    /// import, an export row that names its extension, or the palette alone
+    /// (`CHROME-300`, `CHROME-307`).
+    #[test]
+    fn a_file_menu_places_each_command_on_the_file_once() {
+        const IMPORT: StaticKey<Commands> = StaticKey::<Commands>::new("t.file.import");
+        const SAVE: StaticKey<Commands> = StaticKey::<Commands>::new("t.file.save");
+        let (import, csv, save, bold) = (IMPORT, CSV, SAVE, BOLD);
+        let entry = |id, category, home| Command {
+            id,
+            title: BOLD_TITLE,
+            icon: None,
+            trigger: Trigger::Chords,
+            keybindings: &[],
+            category,
+            home,
+            description: None,
+        };
+        let table = [
+            entry(import, shared::FILE, Home::AmbreMenu),
+            entry(csv, shared::FILE, Home::AmbreMenu),
+            entry(save, shared::FILE, Home::AmbreMenu),
+            entry(bold, FORMAT, Home::ContextPanel),
+        ];
+        const fn row(command: StaticKey<Commands>, en: &'static str) -> ExportRow {
+            ExportRow {
+                command,
+                label: crate::TitleWords { en, fr: en },
+                glyph: ExportGlyph::Download,
+            }
+        }
+        const CSV: StaticKey<Commands> = StaticKey::<Commands>::new("t.file.export_csv");
+        const BOLD: StaticKey<Commands> = StaticKey::<Commands>::new("t.format.bold");
+        const NAMED: &[ExportRow] = &[row(CSV, "Comma-separated values (.csv)")];
+        const BARE: &[ExportRow] = &[row(CSV, "CSV"), row(BOLD, "PDF (.pdf)...")];
+        let good = FileMenu {
+            import,
+            exports: NAMED,
+            palette_only: &[SAVE],
+            view_rows: &[],
+            setup_rows: &[],
+        };
+        assert_eq!(file_menu_defects(&good, &table), []);
+        let bad = FileMenu {
+            import,
+            exports: BARE,
+            palette_only: &[IMPORT],
+            view_rows: &[],
+            setup_rows: &[],
+        };
+        assert_eq!(
+            file_menu_defects(&bad, &table),
+            [
+                FileMenuDefect::NotOnTheFile(bold),
+                FileMenuDefect::PlacedTwice(import),
+                FileMenuDefect::Unplaced(save),
+                FileMenuDefect::NoExtension(csv, Locale::En),
+                FileMenuDefect::NoExtension(csv, Locale::Fr),
+            ]
+        );
+    }
+
+    /// `CHROME-369`: Print runs the first row of Export that shows a
+    /// printer, and a menu with no paged file has no Print.
+    #[test]
+    fn print_runs_the_first_paged_row_of_export() {
+        const fn row(command: &'static str, glyph: ExportGlyph) -> ExportRow {
+            ExportRow {
+                command: StaticKey::<Commands>::new(command),
+                label: words!("A (.a)", "A (.a)"),
+                glyph,
+            }
+        }
+        const PAGED: &[ExportRow] = &[
+            row("t.file.export_png", ExportGlyph::Image),
+            row("t.file.export_pdf", ExportGlyph::Print),
+            row("t.file.export_selection_pdf", ExportGlyph::Print),
+        ];
+        const FLAT: &[ExportRow] = &[row("t.file.export_csv", ExportGlyph::Download)];
+        let import = StaticKey::<Commands>::new("t.file.import");
+        let menu = |exports| FileMenu {
+            import,
+            exports,
+            palette_only: &[],
+            view_rows: &[],
+            setup_rows: &[],
+        };
+        assert_eq!(
+            menu(PAGED).print(),
+            Some(StaticKey::<Commands>::new("t.file.export_pdf"))
+        );
+        assert_eq!(menu(FLAT).print(), None);
+    }
+
+    /// `CHROME-386`: Export splits after the three rows of the mockup, and
+    /// a menu of three rows or fewer keeps one group.
+    #[test]
+    fn the_export_rows_split_after_the_three_of_the_mockup() {
+        const fn row(command: &'static str) -> ExportRow {
+            ExportRow {
+                command: StaticKey::<Commands>::new(command),
+                label: words!("A (.a)", "A (.a)"),
+                glyph: ExportGlyph::Download,
+            }
+        }
+        const FIVE: &[ExportRow] = &[
+            row("t.file.export_a"),
+            row("t.file.export_b"),
+            row("t.file.export_c"),
+            row("t.file.export_d"),
+            row("t.file.export_e"),
+        ];
+        let ids = |rows: &[ExportRow]| rows.iter().map(|r| r.command.as_str()).collect::<Vec<_>>();
+        let menu = |exports| FileMenu {
+            import: StaticKey::<Commands>::new("t.file.import"),
+            exports,
+            palette_only: &[],
+            view_rows: &[],
+            setup_rows: &[],
+        };
+        let five = menu(FIVE).export_groups();
+        assert_eq!(
+            ids(five.mockup),
+            ["t.file.export_a", "t.file.export_b", "t.file.export_c"]
+        );
+        assert_eq!(ids(five.others), ["t.file.export_d", "t.file.export_e"]);
+        let Some(three) = FIVE.get(..3) else {
+            return;
+        };
+        let three = menu(three).export_groups();
+        assert_eq!(three.mockup.len(), 3);
+        assert!(three.others.is_empty());
+        let Some(two) = FIVE.get(..2) else {
+            return;
+        };
+        assert_eq!(menu(two).export_groups().mockup.len(), 2);
+    }
+
     /// `CHROME-152`: a command that inserts an object or arms a tool lives in
     /// the creation bar, and the bar homes no other command.
     #[test]
@@ -1019,6 +1589,7 @@ mod tests {
             id,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category,
             home,
@@ -1060,6 +1631,7 @@ mod tests {
                 id: bold,
                 title: BLANK,
                 icon: Some(StaticKey::<Icons>::new(" ")),
+                trigger: Trigger::Chords,
                 keybindings: CHORD,
                 category: StaticKey::<Categories>::new(""),
                 home: Home::ContextPanel,
@@ -1069,6 +1641,7 @@ mod tests {
                 id: other,
                 title: ENGLISH_ONLY,
                 icon: None,
+                trigger: Trigger::Chords,
                 keybindings: CHORD,
                 category: FORMAT,
                 home: Home::ContextPanel,
@@ -1078,6 +1651,7 @@ mod tests {
                 id: bold,
                 title: BOLD_TITLE,
                 icon: None,
+                trigger: Trigger::Chords,
                 keybindings: &[],
                 category: FORMAT,
                 home: Home::ContextPanel,
@@ -1151,6 +1725,7 @@ mod tests {
             id: BOLD,
             title: T,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category: StaticKey::<Categories>::new("format"),
             home: Home::ContextPanel,
@@ -1160,6 +1735,7 @@ mod tests {
             id: SAVE,
             title: T,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category: StaticKey::<Categories>::new("file"),
             home: Home::AmbreMenu,

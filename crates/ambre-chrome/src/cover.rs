@@ -76,7 +76,7 @@ fn shown(rect: &web_sys::DomRect) -> bool {
     clippy::cast_possible_truncation,
     reason = "a coordinate of the page fits an f32"
 )]
-fn css(v: f64) -> Px<Css> {
+pub(crate) fn css(v: f64) -> Px<Css> {
     Px::<Css>::new(v as f32)
 }
 
@@ -127,7 +127,11 @@ where
     E: ElementType,
     E::Output: JsCast + Clone + 'static,
 {
-    match node.get_untracked() {
+    // A frame requested before the surface left runs after its node is gone, and measures nothing.
+    let Some(node) = node.try_get_untracked() else {
+        return;
+    };
+    match node {
         Some(el) => {
             let el: web_sys::Element = el.unchecked_into();
             publish_fixed(cover, surface, &el.get_bounding_client_rect());

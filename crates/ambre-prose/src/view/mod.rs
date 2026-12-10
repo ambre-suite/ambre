@@ -13,6 +13,7 @@ pub mod cache;
 pub mod caret;
 pub mod column;
 pub mod fling;
+pub mod flow;
 pub mod hit;
 pub mod paint;
 pub mod panel;
@@ -78,8 +79,10 @@ impl ProseUiState {
     /// recomputation never repaints over a newer one (`PROSE-UI-016`). A newer
     /// one replaces it, and its version becomes the view's (`PROSE-UI-121`).
     /// The column is rebuilt from it (`PROSE-UI-131`) and the offset clamped
-    /// to the new column (`PROSE-UI-025`). The zoom stays (`PROSE-UI-132`),
-    /// and nothing is shaped: the runs came with the layout (`PROSE-UI-122`).
+    /// to the new column (`PROSE-UI-025`). The zoom stays (`PROSE-UI-132`,
+    /// `PROSE-UI-299`). A layout of another flow, or of the pages again,
+    /// keeps the line at the top of the canvas there (`PROSE-UI-359`). Nothing is shaped: the runs came with the
+    /// layout (`PROSE-UI-122`).
     ///
     /// Answers whether the layout was taken.
     pub fn apply_layout(&mut self, shaped: impl Into<Arc<ShapedLayout>>) -> bool {
@@ -88,11 +91,15 @@ impl ProseUiState {
             return false;
         }
         self.layout_version = shaped.version;
+        let shown_before = self.shown_flow();
         // Built on the Logic thread: taking the layout copies nothing and
         // walks no block (`PROSE-UI-205`).
-        self.column = column::PageColumn::of(&shaped.layout);
+        self.column = column::PageColumn::with_breaks(&shaped.layout, self.page_breaks);
         self.shaped = shaped;
         self.clamp_scroll();
+        if self.shown_flow() != shown_before {
+            self.settle_flow_anchor();
+        }
         // What the draft confirmed is in these runs now.
         self.draft.laid();
         if self
@@ -123,6 +130,9 @@ impl ProseUiState {
     /// is made once: the same pages are not asked for again until a layout
     /// comes back without them.
     pub fn window_request(&mut self) -> Option<ProseCommand> {
+        if let Some(flow) = self.flow_request() {
+            return Some(flow);
+        }
         if let Some(block) = self.awaited_reveal {
             if self.asked_block == Some(block) {
                 return None;
@@ -610,15 +620,23 @@ pub(crate) mod tests {
         );
     }
 
+    /// `PROSE-UI-122`, `PROSE-UI-132`: a layout after the first keeps the
+    /// zoom, and no layout shapes or writes. The first layout may still fit
+    /// a narrow canvas. So it lands at a hundred per cent, where this canvas
+    /// holds the page.
     #[test]
     fn applying_a_layout_keeps_the_zoom_shapes_nothing_and_writes_nothing() {
         let (logic, shaped) = laid_out(40, 60);
         let before = logic.export_snapshot();
         let shaped_before = logic.shaped_count();
         let mut ui = a_view();
-        ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.5);
+        let mut later = shaped.clone();
+        later.version = later.version.next();
         assert!(ui.apply_layout(shaped));
-        assert_eq!(ui.viewport.zoom.get(), 1.5);
+        assert_eq!(ui.viewport.zoom.get(), 1.0, "the canvas holds the page");
+        ui.viewport.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(1.5);
+        assert!(ui.apply_layout(later));
+        assert_eq!(ui.viewport.zoom.get(), 1.5, "a later layout keeps the zoom");
         assert_eq!(logic.shaped_count(), shaped_before);
         assert_eq!(logic.export_snapshot(), before);
         // The view holds the runs it was handed and built none of them.

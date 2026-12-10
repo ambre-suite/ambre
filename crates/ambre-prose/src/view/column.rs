@@ -18,6 +18,41 @@ pub const GUTTER: Px<Doc> = Px::<Doc>::new(24.0);
 /// The first page never touches the top of the canvas, under the header and
 /// the ruler (`PROSE-UI-256`).
 pub const INSET: Px<Doc> = Px::<Doc>::new(32.0);
+/// The ground a fitted page leaves on each side, in screen pixels: the
+/// pages never touch the edges of the canvas (`PROSE-UI-298`).
+pub const FIT_GROUND: Px<View> = Px::<View>::new(16.0);
+
+/// Whether this user sees the breaks between the pages. View state alone: the
+/// status bar toggles it, it writes nothing and no peer sees it
+/// (`PROSE-UI-297`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PageBreaks {
+    /// The sheets stand apart, a gutter of ground between two of them.
+    #[default]
+    Shown,
+    /// The sheets touch: the page reads as one continuous column.
+    Hidden,
+}
+
+impl PageBreaks {
+    /// The other state, which the toggle of the status bar picks.
+    #[must_use]
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Shown => Self::Hidden,
+            Self::Hidden => Self::Shown,
+        }
+    }
+
+    /// The gap this state leaves between two sheets.
+    #[must_use]
+    pub fn gutter(self) -> Px<Doc> {
+        match self {
+            Self::Shown => GUTTER,
+            Self::Hidden => Px::<Doc>::ZERO,
+        }
+    }
+}
 
 /// Where the reader is looking. Local, and never sent (`PROSE-UI-010`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -102,24 +137,50 @@ pub struct PageColumn {
 }
 
 impl PageColumn {
-    /// The column a layout describes.
+    /// The column a layout describes, its page breaks shown.
     #[must_use]
     pub fn of(layout: &PageLayout) -> Self {
+        Self::with_breaks(layout, PageBreaks::Shown)
+    }
+
+    /// The column a layout describes, with the gap `breaks` leaves between
+    /// two sheets (`PROSE-UI-297`).
+    #[must_use]
+    pub fn with_breaks(layout: &PageLayout, breaks: PageBreaks) -> Self {
         let page_height = layout.page_height.max(Px::<Doc>::ZERO);
         let count = layout.page_count.get() as f32;
+        // A flow is one sheet: its slices touch, whatever the toggle
+        // (`PROSE-UI-355`).
+        let gutter = if layout.flow.is_some() {
+            Px::<Doc>::ZERO
+        } else {
+            breaks.gutter()
+        };
         let total_height = if layout.page_count.is_zero() {
             Px::<Doc>::ZERO
         } else {
-            INSET * 2.0 + page_height * count + GUTTER * (count - 1.0)
+            INSET * 2.0 + page_height * count + gutter * (count - 1.0)
         };
         Self {
             page_width: layout.page_width.max(Px::<Doc>::ZERO),
             page_height,
-            gutter: GUTTER,
+            gutter,
             inset: INSET,
             page_count: layout.page_count,
             total_height,
         }
+    }
+
+    /// The zoom at which a page fills the width of `viewport`, less a band
+    /// of ground on each side (`PROSE-UI-298`). `None` before a layout, or
+    /// on a canvas with no width.
+    #[must_use]
+    pub fn fit_width(&self, viewport: &Viewport) -> Option<ambre_core::Scale<Doc, View>> {
+        let room = viewport.width.get() - FIT_GROUND.get() * 2.0;
+        let page = self.page_width.get();
+        (room > 0.0 && page > 0.0)
+            .then(|| ambre_core::Scale::<Doc, View>::new(f64::from(room / page)))
+            .flatten()
     }
 
     fn stride(&self) -> Px<Doc> {
@@ -251,6 +312,31 @@ impl PageColumn {
             Px::<View>::new(doc_y.get() * scale),
         )
     }
+    /// Whether a canvas point lies on a sheet, and not on the ground around
+    /// the sheets or in a gap between two of them (`PROSE-UI-327`).
+    #[must_use]
+    pub fn on_sheet(&self, viewport: &Viewport, at: Point<Px<View>>) -> bool {
+        let scale = viewport.scale();
+        if self.page_count.is_zero() || scale <= 0.0 {
+            return false;
+        }
+        let x = (at.x - self.left(viewport)).get() / scale;
+        if !(0.0..=self.page_width.get()).contains(&x) {
+            return false;
+        }
+        let doc_y = Px::<Doc>::new(at.y.get() / scale) + viewport.scroll_y;
+        let below_inset = doc_y - self.inset;
+        let stride = self.stride();
+        if below_inset < Px::<Doc>::ZERO || stride <= Px::<Doc>::ZERO {
+            return false;
+        }
+        let index = (below_inset / stride).floor();
+        if index >= self.page_count.get() as f32 {
+            return false;
+        }
+        let within = below_inset - stride * index;
+        within <= self.page_height
+    }
 
     /// A canvas point as a point of the document.
     #[must_use]
@@ -274,6 +360,34 @@ impl PageColumn {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    /// `PROSE-UI-327`: a point on a sheet is on it. The ground beside the
+    /// sheet, above the first one and between two is on none.
+    #[test]
+    fn a_point_on_the_ground_around_the_sheets_is_on_no_sheet() {
+        let column = column(2);
+        let viewport = Viewport {
+            width: Px::<View>::new(1000.0),
+            height: Px::<View>::new(800.0),
+            ..Viewport::default()
+        };
+        let left = column.left(&viewport).get();
+        let top = column.page_top_y(Pos::<Page>::ZERO).get();
+        assert!(column.on_sheet(&viewport, point(left + 10.0, top + 10.0)));
+        assert!(
+            !column.on_sheet(&viewport, point(left - 10.0, top + 10.0)),
+            "beside"
+        );
+        assert!(
+            !column.on_sheet(&viewport, point(left + 10.0, top - 10.0)),
+            "above"
+        );
+        let gap = column.page_top_y(Pos::<Page>::new(1)).get() - column.gutter.get() / 2.0;
+        assert!(
+            !column.on_sheet(&viewport, point(left + 10.0, gap)),
+            "between"
+        );
+    }
 
     fn point(x: f32, y: f32) -> Point<Px<View>> {
         Point::new(

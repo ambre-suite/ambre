@@ -284,25 +284,41 @@ impl<'r> WgpuSurface<'r> {
     /// A video is screen state, so it is no primitive of `DrawSurface`: a page export draws
     /// none (`CANVAS-056`).
     ///
-    /// `facing` mirrors the own camera of the member, left for right.
-    pub fn draw_video(&mut self, slot: Pos<VideoSlots>, dest: Rect, facing: crate::video::Facing) {
+    /// `facing` mirrors the own camera of the member, left for right. `fit` picks how the
+    /// picture fills `dest`: a face covers it and shows its centre part, a shared screen
+    /// shows whole inside it.
+    pub fn draw_video(
+        &mut self,
+        slot: Pos<VideoSlots>,
+        dest: Rect,
+        facing: crate::video::Facing,
+        fit: crate::video::Fit,
+    ) {
         // The page holds the element of each slot, so a host build draws no video.
         #[cfg(target_arch = "wasm32")]
         {
             let Some((element, size)) = crate::video::frame(slot) else {
                 return;
             };
-            let Some(corners) = crate::video::contain(size, dest)
-                .and_then(|fit| self.quad_corners(fit))
-                .map(|corners| facing.corners(corners))
-            else {
+            // A covered picture takes the whole box and samples part of its texture. A
+            // contained one takes part of the box and samples the whole texture.
+            let placed = match fit {
+                crate::video::Fit::Contain => {
+                    crate::video::contain(size, dest).map(|inner| (inner, UvBox::WHOLE))
+                }
+                crate::video::Fit::Cover => crate::video::cover(size, dest).map(|uv| (dest, uv)),
+            };
+            let Some((corners, uv)) = placed.and_then(|(quad, uv)| {
+                self.quad_corners(quad)
+                    .map(|corners| (facing.corners(corners), uv))
+            }) else {
                 return;
             };
             self.renderer
-                .push_video(self.device, self.queue, slot, (&element, size), corners);
+                .push_video(self.device, self.queue, slot, (&element, size), corners, uv);
         }
         #[cfg(not(target_arch = "wasm32"))]
-        let _ = (slot, dest, facing);
+        let _ = (slot, dest, facing, fit);
     }
 
     /// The four corners of `dest` on screen, `[tl, tr, br, bl]`, mapped through the active

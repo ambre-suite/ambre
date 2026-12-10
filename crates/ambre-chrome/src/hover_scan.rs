@@ -159,12 +159,13 @@ mod tests {
     #[test]
     fn no_rule_of_the_shell_reveals_a_control_by_hover_alone() {
         assert_eq!(hover_only(STYLES), Vec::<String>::new());
-        // The launcher's actions are a hover reveal the scan reads.
+        // The add control of a Murmure section is a hover reveal the scan
+        // reads.
         let css = uncommented(STYLES);
         assert!(rules(&css).iter().any(|r| {
             r.selectors
                 .iter()
-                .any(|s| s == ".ambre-doc-item:hover .ambre-doc-actions")
+                .any(|s| s == ".murmure-section-head:hover .murmure-section-add")
         }));
     }
 

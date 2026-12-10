@@ -161,6 +161,8 @@ pub struct SelectTool {
     drag: Option<Drag>,
     /// Whether this user shows the grid, which a snap needs.
     pub grid: super::grid::GridShown,
+    /// Whether this user keeps the snap on, which a snap needs too.
+    pub user_snap: super::grid::UserSnap,
 }
 
 impl Drag {
@@ -212,7 +214,13 @@ impl SelectTool {
         cam: &ViewportTransform,
         scope: Option<&Id<Element>>,
     ) -> SelectOutcome {
-        let step = super::grid::snap_step(display.snap, self.grid, cam.zoom, display.grid_unit);
+        let step = super::grid::snap_step(
+            display.snap,
+            self.grid,
+            self.user_snap,
+            cam.zoom,
+            display.grid_unit,
+        );
         // A single-element selection exposes transform handles; test them first so
         // a handle press starts a resize/rotate rather than a move.
         if let [only] = selection
@@ -626,6 +634,12 @@ impl ToolMachine {
     /// snap needs (`TOILE-UI-025`).
     pub fn set_grid(&mut self, grid: super::grid::GridShown) {
         self.select.grid = grid;
+    }
+
+    /// Tell the select gestures whether this user keeps the snap on
+    /// (`TOILE-UI-434`).
+    pub fn set_user_snap(&mut self, user_snap: super::grid::UserSnap) {
+        self.select.user_snap = user_snap;
     }
 }
 
@@ -1257,7 +1271,8 @@ fn edge_handle_at(screen_b: Rect, screen: Point) -> Option<Handle> {
 /// The handle a de-rotated screen point targets on the single selection `id`.
 /// A group offers its rotate handle alone: its box is the union of its members,
 /// so there is nothing to stretch (`TOILE-UI-392`, `TOILE-155`). A press on its
-/// edge falls through to the board hit test instead.
+/// edge falls through to the board hit test instead. A shape offers no rotate
+/// handle: the angle field of the context panel turns it (`TOILE-UI-442`).
 fn selection_handle_at(
     id: &Id<Element>,
     display: &DisplayViewport,
@@ -1265,7 +1280,11 @@ fn selection_handle_at(
     pick: Point,
 ) -> Option<Handle> {
     let h = edge_handle_at(screen_b, pick)?;
-    (h == Handle::Rotate || !is_group(id, display)).then_some(h)
+    let group = is_group(id, display);
+    match h {
+        Handle::Rotate => group.then_some(h),
+        _ => (!group).then_some(h),
+    }
 }
 
 /// Resize `base` by dragging `handle` to world point `to`; the opposite edge(s)
@@ -1450,7 +1469,7 @@ mod tests {
             bounds,
             locked: crate::message::LockState::Unlocked,
             style: ElementStyle::default(),
-            geom: DisplayGeom::Rect,
+            geom: DisplayGeom::Rect(String::new()),
             link: None,
             group: None,
         })
@@ -1967,7 +1986,12 @@ mod tests {
         let ov = tool.gesture_overrides(&disp);
         assert_eq!(ov[0].1, Rect::new(20.0, 10.0, 120.0, 110.0));
 
-        // Rotate: bounds hold, rotation follows the pointer angle about the center.
+        // Rotate, on a group, the one selection with a rotate handle: bounds
+        // hold, rotation follows the pointer angle about the center.
+        let disp = viewport(vec![
+            member_elem("m", bounds, "a"),
+            group_node("a", bounds, None),
+        ]);
         let mut tool = SelectTool::new();
         let rot_screen = to_screen(&cam, Point::new(50.0, 0.0)); // top-center world
         let rot_screen = Point::new(rot_screen.x, rot_screen.y - f64::from(ROTATE_OFFSET.get()));
@@ -2063,12 +2087,14 @@ mod tests {
         m.pointer_down(Point::new(100.0, 100.0), se, &sel, &disp, &cam, None);
         assert_eq!(m.gesture_cursor(), Some(GestureCursor::Handle(Handle::Se)));
 
-        // Rotate -> the rotate handle.
+        // A shape offers no rotate handle: a press where a knob would sit
+        // starts no rotation (`TOILE-UI-442`).
         let mut m = ToolMachine::new();
         let rot = to_screen(&cam, Point::new(50.0, 0.0));
         let rot = Point::new(rot.x, rot.y - f64::from(ROTATE_OFFSET.get()));
+        assert_eq!(m.hover_handle(&sel, &disp, &cam, rot), None);
         m.pointer_down(Point::new(50.0, 0.0), rot, &sel, &disp, &cam, None);
-        assert_eq!(
+        assert_ne!(
             m.gesture_cursor(),
             Some(GestureCursor::Handle(Handle::Rotate))
         );
@@ -2374,6 +2400,51 @@ mod tests {
         ));
     }
 
+    /// `TOILE-UI-433`: an arrow's end binds the shape whose outline is under
+    /// the pointer, not the shape whose box is. A drawn ellipse paints as an
+    /// ellipse and the ellipse of an imported drawing as a path: both hold.
+    #[test]
+    fn an_arrow_end_binds_the_outline_under_it_not_the_box() {
+        let oval = Rect::new(200.0, 0.0, 370.0, 110.0);
+        let drawn = (ShapeKind::Ellipse, DisplayGeom::Ellipse(String::new()));
+        let imported = (
+            ShapeKind::Path,
+            DisplayGeom::Path(kurbo::Shape::to_path(&kurbo::Ellipse::from_rect(oval), 0.1)),
+        );
+        let id = |s: &str| Id::<Element>::from_text(s.to_owned());
+        for (shape, geom) in [drawn, imported] {
+            let DisplayNode::Element(mut top) = rect_elem("oval", oval) else {
+                panic!("rect_elem builds an element")
+            };
+            top.kind = ElementKind::Shape(shape);
+            top.geom = geom;
+            // The shape behind reaches into the corner of the oval's box,
+            // where the oval paints nothing.
+            let disp = viewport(vec![
+                rect_elem("source", Rect::new(0.0, 0.0, 100.0, 100.0)),
+                rect_elem("behind", Rect::new(180.0, 80.0, 260.0, 160.0)),
+                DisplayNode::Element(top),
+            ]);
+            let cam = cam();
+            let bound = |release: Point| {
+                let mut m = ToolMachine::new();
+                m.set_tool(Tool::Connector);
+                let down = Point::new(95.0, 50.0);
+                m.pointer_down(down, to_screen(&cam, down), &[], &disp, &cam, None);
+                match m.pointer_up(release, &disp) {
+                    ToolOutcome::Command(ToileCommand::CreateConnector { from, to, .. }) => {
+                        assert_eq!(from, id("source"));
+                        to
+                    }
+                    other => panic!("expected CreateConnector, got {other:?}"),
+                }
+            };
+            assert_eq!(bound(Point::new(285.0, 55.0)), id("oval"), "{shape:?}");
+            assert_eq!(bound(Point::new(220.0, 40.0)), id("oval"), "{shape:?}");
+            assert_eq!(bound(Point::new(205.0, 105.0)), id("behind"), "{shape:?}");
+        }
+    }
+
     #[test]
     fn pen_clicks_then_double_click_emits_path() {
         let mut m = ToolMachine::new();
@@ -2641,11 +2712,15 @@ mod tests {
         ));
     }
 
-    /// `TOILE-UI-252`, the rotate handle: the same press, the same silence.
+    /// `TOILE-UI-252`, the rotate handle of a group: the same press, the same
+    /// silence.
     #[test]
     fn press_on_the_rotate_handle_without_movement_emits_no_command() {
         let bounds = Rect::new(-50.0, -50.0, 50.0, 50.0);
-        let disp = viewport(vec![rect_elem("a", bounds)]);
+        let disp = viewport(vec![
+            member_elem("m", bounds, "a"),
+            group_node("a", bounds, None),
+        ]);
         let cam = cam();
         let mut tool = SelectTool::new();
         let sel = vec![Id::<Element>::from_text("a".into())];
@@ -2661,10 +2736,14 @@ mod tests {
         ));
     }
 
+    /// A group turns by its rotate handle, the one handle left on the board.
     #[test]
     fn drag_rotate_handle_emits_rotate() {
         let bounds = Rect::new(-50.0, -50.0, 50.0, 50.0);
-        let disp = viewport(vec![rect_elem("a", bounds)]);
+        let disp = viewport(vec![
+            member_elem("m", bounds, "a"),
+            group_node("a", bounds, None),
+        ]);
         let cam = cam();
         let mut tool = SelectTool::new();
         let sel = vec![Id::<Element>::from_text("a".into())];

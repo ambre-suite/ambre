@@ -32,7 +32,7 @@ use ambre_core::schema::{
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a [`MIGRATIONS`] row which carries an
 /// existing document across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(2);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
 
 /// Write the current version into a board's `meta` register.
 ///
@@ -86,11 +86,18 @@ pub fn read_version(doc: &LoroDoc) -> Result<Version<Schema>, SchemaError> {
 ///
 /// Version 1 is the first layout. A board with no version reads as 0
 /// (`SCHEMA-005`), and the walk finds no step from 0 and refuses it.
-pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
-    from: Version::new(1),
-    to: Version::new(2),
-    apply: document_locale_v2,
-}];
+pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
+    SchemaMigration {
+        from: Version::new(1),
+        to: Version::new(2),
+        apply: document_locale_v2,
+    },
+    SchemaMigration {
+        from: Version::new(2),
+        to: Version::new(3),
+        apply: shape_labels_v3,
+    },
+];
 
 /// Version 1 to 2: `meta` carries the board's locale (`ambre-spec-locale.md`).
 ///
@@ -98,6 +105,21 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
 /// locale, and an absent key reads as none (`LOCALE-013`), so no element moves
 /// (`LOCALE-009`).
 fn document_locale_v2(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 2 to 3: a rectangle, an ellipse and a triangle carry a label
+/// (`TOILE-309`).
+///
+/// A version-2 shape holds no text, so the step seeds an empty one on each.
+/// Seeded here and not on the first edit, so two peers typing a first label
+/// type into one text (`TOILE-029`). The walk runs under the migration
+/// identity, so two peers migrating one board seed the same text
+/// (`SCHEMA-020`). No label is written: every shape opens as it was drawn.
+fn shape_labels_v3(doc: &LoroDoc) -> Result<(), String> {
+    crate::logic::state::seed_missing_bodies(doc);
     stamp(doc);
     doc.commit();
     Ok(())
@@ -364,6 +386,109 @@ mod tests {
                 "{peer} kept both edits"
             );
         }
+        assert_eq!(a.oplog_vv(), b.oplog_vv());
+    }
+
+    /// A version 2 board: a rectangle and a line, neither holding text, and a
+    /// note with its body. Each element is keyed by its name.
+    fn version_2_board() -> Vec<u8> {
+        let doc = LoroDoc::new();
+        doc.set_peer_id(1).expect("a fixed peer");
+        let elements = doc.get_map(Root::Elements.as_str());
+        for (key, kind, shape) in [
+            (
+                "rect",
+                ElementKind::Shape(crate::logic::model::ShapeKind::Rect),
+                Some("rect"),
+            ),
+            (
+                "line",
+                ElementKind::Shape(crate::logic::model::ShapeKind::Line),
+                Some("line"),
+            ),
+            ("note", ElementKind::Sticky, None),
+        ] {
+            let em = Fields::<ElementKey>::new(
+                elements
+                    .insert_container(key, loro::LoroMap::new())
+                    .expect("seed"),
+            );
+            em.insert(ElementKey::Type, kind.type_tag()).expect("seed");
+            if let Some(tag) = shape {
+                em.insert(ElementKey::Shape, tag).expect("seed");
+            } else {
+                em.insert_container(ElementKey::Body, LoroText::new())
+                    .expect("seed")
+                    .insert(0, "buy milk")
+                    .expect("seed");
+            }
+        }
+        doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+            .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64)
+            .expect("stamp");
+        doc.commit();
+        doc.export(ExportMode::Snapshot).expect("snapshot")
+    }
+
+    /// The body text of the element keyed `name`, when it holds one.
+    fn text_of(live: &LoroDoc, name: &str) -> Option<LoroText> {
+        live.get_map(Root::Elements.as_str())
+            .get(name)
+            .and_then(|v| v.into_container().ok())
+            .and_then(|c| c.into_map().ok())
+            .and_then(|em| em.get(ElementKey::Body.as_str()))
+            .and_then(|v| v.into_container().ok())
+            .and_then(|c| c.into_text().ok())
+    }
+
+    /// `TOILE-309`, `SCHEMA-020`: two peers open one version 2 board through
+    /// the shipping registry. The step seeds the rectangle's label, and each
+    /// peer types into it before the two meet. Both words survive, so both
+    /// peers seeded one text. The line gains no label, and the note keeps
+    /// its body.
+    #[test]
+    fn two_peers_migrating_a_version_2_board_keep_both_label_edits() {
+        let bytes = version_2_board();
+        let open = |peer: ambre_core::PeerId| {
+            let live = LoroDoc::new();
+            live.set_peer_id(peer.get()).expect("a peer of its own");
+            live.import(
+                gate(&bytes.clone().into())
+                    .expect("version 2 migrates")
+                    .as_bytes(),
+            )
+            .expect("imports");
+            live
+        };
+        let (a, b) = (
+            open(ambre_core::PeerId::new(1)),
+            open(ambre_core::PeerId::new(2)),
+        );
+        assert_eq!(read_version(&a).expect("a version"), SCHEMA_VERSION);
+        let label = |live: &LoroDoc| text_of(live, "rect").expect("the label is a text");
+        assert_eq!(label(&a).to_string(), "", "the step writes no words");
+        label(&a).insert(0, "Disc").expect("a types");
+        a.commit();
+        label(&b).insert(0, "overy").expect("b types");
+        b.commit();
+        a.import(&b.export(ExportMode::all_updates()).expect("b's history"))
+            .expect("a merges");
+        b.import(&a.export(ExportMode::all_updates()).expect("a's history"))
+            .expect("b merges");
+        for (peer, live) in [("a", &a), ("b", &b)] {
+            let words = label(live).to_string();
+            assert!(
+                words.contains("Disc") && words.contains("overy") && words.len() == 9,
+                "{peer} kept both edits, read {words:?}"
+            );
+            assert!(text_of(live, "line").is_none(), "a line carries no label");
+            assert_eq!(
+                text_of(live, "note").map(|t| t.to_string()).as_deref(),
+                Some("buy milk"),
+                "the note keeps its body"
+            );
+        }
+        assert_eq!(label(&a).to_string(), label(&b).to_string());
         assert_eq!(a.oplog_vv(), b.oplog_vv());
     }
 

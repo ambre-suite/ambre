@@ -122,6 +122,9 @@ image = { workspace = true, features = ["jpeg", "gif"] }
 # draw calls are asserted on, off any GPU (`PROSE-UI-117`, `PROSE-UI-118`).
 # The same crate as the runtime dependency, with its test double switched on.
 ambre-draw = { path = "../ambre-draw", features = ["testing"] }
+# A counter stands for an import write that no step replays. The shipped
+# build drops the container, so the tests alone switch it on.
+loro = { workspace = true, features = ["counter"] }
 # The HTML paste bench holds the "Prose HTML clipboard import" row of the
 # budget registry. Host-only, as the other benches of the workspace are.
 criterion = { workspace = true }
@@ -136,6 +139,10 @@ lopdf = { version = "0.42", default-features = false, features = ["wasm_js"] }
 # `just test-wasm`), as ambre-trame's do.
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = "0.3"
+# Page setup... focuses its first control one frame later: the panel test
+# awaits that frame (`PROSE-UI-324`). The application already links both.
+js-sys = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
 
 [[bench]]
 name = "html_paste"

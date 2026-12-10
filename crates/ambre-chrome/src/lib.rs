@@ -15,6 +15,7 @@
 // Module map. What is missing is `ambre-spec-chrome.md`'s own gap list, and the
 // schedule for it is ambre-roadmap.md; neither belongs here.
 //   - shortcut     -- keybinding presentation (the <Kbd> component)
+//   - actions      -- the button system of the context panel, shared by the apps
 //   - app_shell    -- CSS-grid shell: header, command bar, status bar, canvas
 //   - avatar       -- a user's initials on their identity colour
 //   - command      -- command-state store + keybinding manager
@@ -37,6 +38,7 @@
 // path to command types when convenient.
 pub use ambre_commands as commands;
 
+mod actions;
 mod app_shell;
 mod avatar;
 mod color;
@@ -51,35 +53,47 @@ mod creation;
 mod debounce;
 mod dialog;
 mod font;
+mod for_each;
 mod format;
 #[cfg(feature = "gallery")]
 mod gallery;
+#[doc(hidden)]
+pub mod glyph;
 mod handler;
 mod header;
 #[cfg(test)]
 mod hover_scan;
+pub mod keyboard;
 mod kit;
 mod language;
 mod menu;
+mod options_dialog;
 mod palette;
 mod passphrase;
+mod phone;
 mod shortcut;
+mod show;
 mod status;
 mod tip;
 mod toast;
 
+pub use actions::{
+    ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
+    JOINED_CLASS, JoinedGroup,
+};
 pub use ambre_commands::CallVerb;
 pub use app_shell::{
     AppShell, CanvasCell, CanvasOverlay, ContextRegion, FormulaBar, Header, Panel, RowShown,
     ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
 };
 pub use avatar::{Avatar, avatar_initials};
-pub use color::{AlphaEdit, ColorPopover, PickedColour};
+pub use color::{AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour};
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
-pub use context_menu::{ContextMenu, MenuEntry, MenuItem};
+pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
 pub use context_panel::{
-    ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth,
+    ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
+    show_panel,
 };
 pub use controls::{
     ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout, SegmentBar,
@@ -89,13 +103,14 @@ pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
 pub use font::{FONT_FAMILIES, FamilyChoice, FontPicker};
+pub use for_each::For;
 pub use format::{
     FONT_SIZES, FORMAT_BAR_LIFT, FontSizeSelect, FormatBar, FormatControl, FormatToggle, Pressed,
 };
 #[cfg(feature = "gallery")]
 pub use gallery::Gallery;
 pub use handler::{CommandHandler, FileAccept, FilePick, KeyRoute, KeyTarget, ShellAction};
-pub use header::{CommandSearch, HeaderMenu, PrimaryButton, SEARCH_LABEL};
+pub use header::{CommandSearch, HeaderMenu, PrimaryButton, SEARCH_LABEL, Selection};
 pub use kit::{
     Choice, ColourField, ColourLayout, CommandButton, Field, FieldLength, FontField, Labelled,
     LengthField, LengthUnit, PropertyToggle, Row, Segmented, SelectField, Step, native_controls,
@@ -106,14 +121,17 @@ pub use menu::{
     Checked, MenuKey, MenuRow, Openness, Selected, focus_first_item, initial, menu_key,
     on_menu_keydown,
 };
+pub use options_dialog::OptionsDialog;
 pub use palette::{
-    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, filter as filter_commands,
+    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, ShellRow, filter as filter_commands,
     matches as command_matches, rows as palette_rows,
 };
 pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
+pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
 pub use shortcut::Kbd;
-pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ZoomChip};
+pub use show::Show;
+pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};
 pub use toast::{ToastHost, ToastKind, ToastVoice, Toasts};

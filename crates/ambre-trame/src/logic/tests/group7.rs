@@ -137,8 +137,8 @@ fn batched_formatting_broadcasts_complete_delta() {
     author.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(2),
-        anchor_col: Pos::<Col>::new(2),
+        corner_row: Pos::<Row>::new(2),
+        corner_col: Pos::<Col>::new(2),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
@@ -462,7 +462,8 @@ fn resize_col_round_trips_through_viewport() {
 
     // Columns 0..=2: only col 1 carries the new width; the rest stay default.
     let (widths, _) = viewport_metrics(&mut state, 0, 0, 0, 2);
-    assert_eq!(widths, vec![80.0, 150.0, 80.0]);
+    let d = crate::COL_WIDTH.get();
+    assert_eq!(widths, vec![d, 150.0, d]);
 }
 
 #[test]
@@ -476,7 +477,8 @@ fn resize_row_round_trips_and_clamps_to_minimum() {
         height: ambre_core::Px::<ambre_core::Doc>::new(1.0),
     });
     let (_, heights) = viewport_metrics(&mut state, 0, 3, 0, 0);
-    assert_eq!(heights, vec![20.0, 20.0, 12.0, 20.0]);
+    let d = crate::ROW_HEIGHT.get();
+    assert_eq!(heights, vec![d, d, 12.0, d]);
 }
 
 #[test]
@@ -552,8 +554,8 @@ fn copy_range_covers_the_full_selection_not_a_viewport() {
     state.handle_command(TrameCommand::SetActiveCell {
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
-        anchor_row: Pos::<Row>::new(500),
-        anchor_col: Pos::<Col>::new(3),
+        corner_row: Pos::<Row>::new(500),
+        corner_col: Pos::<Col>::new(3),
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });

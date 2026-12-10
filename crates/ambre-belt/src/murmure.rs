@@ -46,7 +46,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 "the Murmure sidebar",
-                "return !!document.querySelector('.murmure-new-space-toggle');",
+                "return !!document.querySelector('.murmure-space-button');",
                 BOOT,
             )
             .await;
@@ -55,6 +55,22 @@ pub(crate) mod tests {
     /// Fills the prompt control whose form has the class `class`, found
     /// under `scope` with `text`, and submits it.
     pub(crate) async fn prompt(page: &Page, scope: &str, class: &str, text: &str) {
+        // A space with channels holds no box of controls: the `+` of a category head creates a
+        // channel, and the switcher menu invites (`MURMURE-847`, `MURMURE-848`).
+        if scope == ".murmure-space" && class == "murmure-new-channel" {
+            return beside_a_box(
+                page,
+                class,
+                "murmure-section-new-channel",
+                NEW_CHANNEL_PLUS,
+                text,
+            )
+            .await;
+        }
+        if scope == ".murmure-space" && class == "murmure-space-invite" {
+            return beside_a_box(page, class, "murmure-switch-invite", INVITE_FROM_MENU, text)
+                .await;
+        }
         let (scope, text) = (
             Value::String(scope.to_owned()),
             Value::String(text.to_owned()),
@@ -70,6 +86,38 @@ pub(crate) mod tests {
                      f.value = {text}; \
                      f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                      s.querySelector('form.{class}').requestSubmit(); \
+                     return true;"
+                ),
+                STEP,
+            )
+            .await;
+    }
+
+    /// The script that opens the form of the `+` of the first category head.
+    const NEW_CHANNEL_PLUS: &str = "document.querySelector('.murmure-section-add')?.click();";
+
+    /// The script that opens the invite form from the menu of the space switcher.
+    const INVITE_FROM_MENU: &str = "const b = document.querySelector('.murmure-space-button'); \
+         if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); \
+         document.querySelector('.murmure-space-invite-item')?.click();";
+
+    /// Submits `text` in the form `class` of the box of a space with no channel when the box
+    /// shows. Else `open` opens the form `other`, which takes the text.
+    async fn beside_a_box(page: &Page, class: &str, other: &str, open: &str, text: &str) {
+        let text = Value::String(text.to_owned());
+        page.browser
+            .wait_for(
+                &format!("the control {class} or {other}"),
+                &format!(
+                    "const s = document.querySelector('.murmure-space'); \
+                     const boxed = s && s.querySelector('.{class}-toggle, .{class}-field'); \
+                     const c = boxed ? '{class}' : '{other}'; \
+                     const f = document.querySelector('.' + c + '-field'); \
+                     if (!f) {{ if (boxed) {{ const t = s.querySelector('.{class}-toggle'); \
+                       if (t) t.click(); }} else {{ {open} }} return false; }} \
+                     f.value = {text}; \
+                     f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                     f.closest('form').requestSubmit(); \
                      return true;"
                 ),
                 STEP,
@@ -96,7 +144,7 @@ pub(crate) mod tests {
         invitee: &str,
         invitee_page: &Page,
     ) {
-        prompt(page, ".murmure-spaces", "murmure-new-space", space).await;
+        prompt(page, "body", "murmure-new-space", space).await;
         // A channel asked for at once waits for its space to reach the relay
         // (`SYNC-189`), so one request opens it.
         prompt(page, ".murmure-space", "murmure-new-channel", channel).await;
@@ -147,7 +195,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 "the Murmure sidebar",
-                "return !!document.querySelector('.murmure-new-space-toggle');",
+                "return !!document.querySelector('.murmure-space-button');",
                 BOOT,
             )
             .await;
@@ -155,6 +203,10 @@ pub(crate) mod tests {
 
     /// Clicks the sidebar entry `name` until the content shows its channel.
     /// A channel to join is joined by the first click and opened by the next.
+    ///
+    /// The poll runs with no pause, and each click on a channel to join sends a
+    /// join. So a click waits a second after the last one. A join in flight is
+    /// never sent again: on a loaded relay, the repeats held it past the step.
     pub(crate) async fn open(page: &Page, name: &str) {
         let shown = Value::String(name.to_owned());
         page.browser
@@ -162,8 +214,10 @@ pub(crate) mod tests {
                 &format!("the channel {shown} shown"),
                 &format!(
                     "const n = document.querySelector('.murmure-channel-name'); \
-                     if (n && n.textContent === {shown}) return true; \
-                     const e = {}; if (e) e.click(); return false;",
+                     if (n && n.textContent === {shown}) {{ window.__beltClickedAt = 0; return true; }} \
+                     const now = performance.now(); \
+                     if (now - (window.__beltClickedAt || -1e9) < 1000) return false; \
+                     const e = {}; if (e) {{ e.click(); window.__beltClickedAt = now; }} return false;",
                     entry_js(name)
                 ),
                 STEP,
@@ -191,15 +245,15 @@ pub(crate) mod tests {
     /// A point of the canvas `selector` where a press reaches the canvas
     /// itself, the first from the left on one line. A toast may lie over the
     /// rest. The line is near the top, in the list, or `from_bottom` in the
-    /// composer's field. That is above the row of a thread's composer that
-    /// also sends the reply to the channel.
+    /// composer's field. That is above the row of the controls, where a
+    /// thread's box also sends the reply to the channel.
     pub(crate) async fn reachable(page: &Page, selector: &str, from_bottom: bool) -> (f64, f64) {
         let at = page
             .browser
             .script(
                 "const c = document.querySelector(arguments[0]); \
                  const r = c.getBoundingClientRect(); \
-                 const y = arguments[1] ? r.bottom - 45 : r.top + 20; \
+                 const y = arguments[1] ? r.bottom - 65 : r.top + 20; \
                  for (let x = r.left + 40; x < r.right; x += 20) \
                    if (document.elementFromPoint(x, y) === c) return [x, y]; \
                  return null;",
@@ -371,6 +425,77 @@ pub(crate) mod tests {
             .await;
         open(&bob_page, "general").await;
         read_latest(&bob_page, CHANNEL, "First words").await;
+    }
+
+    /// `MURMURE-771`, `MURMURE-772`: Bob pastes the link Ada sent into the screen that creates
+    /// or joins a space. The join reloads Murmure on its pin, and the space shows in the
+    /// switcher with its channel to read. A whole link whose pin names no inviter opens no new
+    /// space, and the screen then says that the invite no longer opens a space.
+    #[tokio::test(flavor = "multi_thread")]
+    #[cfg_attr(
+        not(feature = "browser"),
+        ignore = "needs a build, chromedriver and the services; run just test-browser"
+    )]
+    async fn a_join_from_the_screen_opens_the_space_and_a_stray_link_says_it_does_not() {
+        let relay = Arc::new(Relay::start().await);
+        let (ada, bob) = (user(), user());
+        let ada_page = murmure(Arc::clone(&relay), &ada).await;
+        let bob_page = murmure(Arc::clone(&relay), &bob).await;
+        prompt(&ada_page, "body", "murmure-new-space", "Belt").await;
+        prompt(
+            &ada_page,
+            ".murmure-space",
+            "murmure-new-channel",
+            "general",
+        )
+        .await;
+        open(&ada_page, "general").await;
+        let link = invite_into_space(&ada_page, &bob).await;
+        send(&ada_page, CHANNEL, "First words").await;
+
+        let join = |link: String| {
+            let page = &bob_page;
+            async move {
+                page.browser
+                    .wait_for(
+                        "a join from the screen",
+                        &format!(
+                            "const f = document.querySelector('.murmure-join-space-field'); \
+                             if (!f) return false; f.value = {}; \
+                             f.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                             document.querySelector('form.murmure-join-space').requestSubmit(); \
+                             return true;",
+                            Value::String(link)
+                        ),
+                        STEP,
+                    )
+                    .await;
+            }
+        };
+        join(format!("{}{link}", bob_page.origin)).await;
+        bob_page
+            .browser
+            .wait_for(
+                "the joined space in the switcher",
+                "return document.querySelector('.murmure-space-button-name')?.textContent === 'Belt';",
+                BOOT,
+            )
+            .await;
+        open(&bob_page, "general").await;
+        read_latest(&bob_page, CHANNEL, "First words").await;
+
+        let stray = format!("{}/murmure#inviter={}", bob_page.origin, "5c".repeat(32));
+        join(stray).await;
+        bob_page
+            .browser
+            .wait_for(
+                "the screen says the invite no longer opens a space",
+                "const n = document.querySelector( \
+                   'dialog.murmure-space-screen[open] .murmure-join-note[data-tone=\"refused\"]'); \
+                 return !!n && n.textContent.includes('This invite no longer opens a space.');",
+                BOOT,
+            )
+            .await;
     }
 
     /// Goes back from the shown channel to the channel list, as the control
@@ -1800,12 +1925,15 @@ pub(crate) mod tests {
                 STEP,
             )
             .await;
-        // Out of the call, her header offers the call button again.
+        // Out of the call, her header offers the call again. Bob is still in it, so the call
+        // button reads as the join of that call. The pill shows once her worker lets go. The
+        // count drops to Bob alone when her leave reaches the state of the call.
         ada_page
             .browser
             .wait_for(
-                "the call button back",
-                "return !!document.querySelector('.murmure-channel-header .murmure-call-start');",
+                "the join of the call with Bob alone counted",
+                "const j = document.querySelector('.murmure-channel-header .murmure-call-join'); \
+                 return !!j && j.getAttribute('aria-label') === 'Join the call, 1 in it';",
                 STEP,
             )
             .await;
@@ -1876,9 +2004,10 @@ pub(crate) mod tests {
     /// The length of the window that measures what a change of microphone conceals.
     const SPAN: std::time::Duration = std::time::Duration::from_secs(4);
 
-    /// Opens the device panel of the header, once it shows.
+    /// Opens the device panel of a call from the chevron beside mute, once it shows
+    /// (`MURMURE-845`).
     async fn open_devices(page: &Page) {
-        click_header(page, ".murmure-call-devices").await;
+        click_header(page, ".murmure-call-devices-microphone").await;
         page.browser
             .wait_for(
                 "the device panel",
@@ -1888,9 +2017,44 @@ pub(crate) mod tests {
             .await;
     }
 
-    /// Picks the entry `at` of the select `selector` of the device panel, and answers its text.
+    /// Opens the devices of Settings, out of a call, as a person does from the account menu
+    /// (`MURMURE-846`).
+    async fn open_settings_devices(page: &Page) {
+        page.browser
+            .wait_for(
+                "the devices of Settings",
+                "const b = document.querySelector('.ambre-account-menu .ambre-header-menu-button'); \
+                 if (!b) return false; \
+                 if (!document.querySelector('dialog.ambre-settings[open] .ambre-settings-devices select')) { \
+                   if (b.getAttribute('aria-expanded') !== 'true') b.click(); \
+                   const item = document.querySelector('.ambre-menu-settings'); \
+                   if (item) item.click(); \
+                   return false; } \
+                 return true;",
+                STEP,
+            )
+            .await;
+    }
+
+    /// Closes the Settings dialog.
+    async fn close_settings(page: &Page) {
+        page.browser
+            .wait_for(
+                "the Settings dialog closed",
+                "const b = document.querySelector('.ambre-settings .ambre-dialog-actions button'); \
+                 if (b) b.click(); \
+                 return !document.querySelector('dialog.ambre-settings[open]');",
+                STEP,
+            )
+            .await;
+    }
+
+    /// Picks the entry `at` of the select `selector` of the device panel of the call, or of the
+    /// devices of Settings, and answers its text.
     async fn pick(page: &Page, selector: &str, at: usize) -> String {
-        let selector = Value::String(format!(".murmure-channel-header {selector}"));
+        let selector = Value::String(format!(
+            ".murmure-channel-header {selector}, .ambre-settings-devices {selector}"
+        ));
         page.browser
             .wait_for(
                 &format!("the entry {at} of {selector}"),
@@ -1992,12 +2156,12 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
-        open_devices(&ada_page).await;
+        open_settings_devices(&ada_page).await;
         let hidden = ada_page
             .browser
             .wait_for(
                 "the panel before the grant",
-                "const p = document.querySelector('.murmure-channel-header .murmure-call-panel'); \
+                "const p = document.querySelector('.ambre-settings-devices'); \
                  const s = p && p.querySelector('.murmure-call-microphone'); \
                  const h = p && p.querySelector('.murmure-call-hint'); \
                  if (!s || !h) return null; \
@@ -2013,7 +2177,7 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
-        click_header(&ada_page, ".murmure-call-devices").await;
+        close_settings(&ada_page).await;
 
         click_header(&ada_page, ".murmure-call-start").await;
         join_from_message(&bob_page).await;
@@ -2179,8 +2343,10 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
+        // Bob stays in the call, so the header of Ada offers its join in place of the call
+        // button. The join runs the same start.
         click_header(&ada_page, ".murmure-call-hang-up").await;
-        click_header(&ada_page, ".murmure-call-start").await;
+        click_header(&ada_page, ".murmure-call-join").await;
         let exact = ada_page
             .browser
             .wait_for(
@@ -2255,14 +2421,14 @@ pub(crate) mod tests {
         }
         let firefox = cfg!(feature = "firefox");
 
-        // Out of the call, the panel is where Bob sets the speaker of the next call.
+        // Out of the call, Settings is where Bob sets the speaker of the next call.
         let mut first = String::new();
         if !firefox {
-            open_devices(&bob_page).await;
+            open_settings_devices(&bob_page).await;
             let label = pick(&bob_page, ".murmure-call-speaker", 1).await;
             first = device_id(&bob_page, &label).await;
             assert!(!first.is_empty(), "no identifier for {label:?}");
-            click_header(&bob_page, ".murmure-call-devices").await;
+            close_settings(&bob_page).await;
         }
 
         click_header(&ada_page, ".murmure-call-start").await;
@@ -2386,7 +2552,7 @@ pub(crate) mod tests {
         let relay = Arc::new(Relay::start().await);
         let ada = user();
         let ada_page = murmure(Arc::clone(&relay), &ada).await;
-        prompt(&ada_page, ".murmure-spaces", "murmure-new-space", "Belt").await;
+        prompt(&ada_page, "body", "murmure-new-space", "Belt").await;
         prompt(
             &ada_page,
             ".murmure-space",
@@ -2821,7 +2987,7 @@ pub(crate) mod tests {
 
         // An element that keeps its own volume, as on iOS: the panel offers no volume, and
         // still offers the gain (`MURMURE-615`).
-        click_header(&ada_page, ".murmure-call-devices").await;
+        click_header(&ada_page, ".murmure-call-devices-microphone").await;
         ada_page
             .browser
             .script(
@@ -3471,7 +3637,7 @@ pub(crate) mod tests {
         page.browser
             .wait_for(
                 "the Murmure sidebar",
-                "return !!document.querySelector('.murmure-new-space-toggle');",
+                "return !!document.querySelector('.murmure-space-button');",
                 BOOT,
             )
             .await;
@@ -3762,18 +3928,26 @@ pub(crate) mod tests {
     /// A shot of a still canvas reads the same bytes, and the fake camera of Firefox is one
     /// colour that shifts its shade slowly.
     fn changed(a: &image::RgbImage, b: &image::RgbImage) -> (u64, Option<[u32; 4]>) {
+        moved_since(a, std::slice::from_ref(b))
+    }
+
+    /// The pixels of `first` that any shot of `later` differs from, as [`changed`] counts a
+    /// moved pixel, and the box that holds them. A pixel counts once, however many shots moved.
+    fn moved_since(first: &image::RgbImage, later: &[image::RgbImage]) -> (u64, Option<[u32; 4]>) {
         let mut count = 0;
         let mut bounds: Option<[u32; 4]> = None;
-        for (x, y, pa) in a.enumerate_pixels() {
-            let Some(pb) = b.get_pixel_checked(x, y) else {
-                continue;
-            };
-            let moved: i32 =
-                pa.0.iter()
-                    .zip(pb.0.iter())
-                    .map(|(p, q)| (i32::from(*p) - i32::from(*q)).abs())
-                    .sum();
-            if moved > 6 {
+        for (x, y, pa) in first.enumerate_pixels() {
+            let moved = later.iter().any(|shot| {
+                shot.get_pixel_checked(x, y).is_some_and(|pb| {
+                    let moved: i32 =
+                        pa.0.iter()
+                            .zip(pb.0.iter())
+                            .map(|(p, q)| (i32::from(*p) - i32::from(*q)).abs())
+                            .sum();
+                    moved > 6
+                })
+            });
+            if moved {
                 count += 1;
                 bounds = Some(match bounds {
                     None => [x, y, x, y],
@@ -3863,10 +4037,10 @@ pub(crate) mod tests {
     /// mutes, so no outline of a voice moves. No video arrives, and two readbacks of Bob's
     /// canvas read the same.
     ///
-    /// Ada turns her camera on by the camera button. Bob's canvas draws her video. Two readbacks
-    /// two seconds apart differ in one band as the fake camera moves, and no video element enters
-    /// either page. Ada's sender took the camera with its transform, set no local description and
-    /// posted nothing.
+    /// Ada turns her camera on by the camera button. Bob's canvas draws her video. As the fake
+    /// camera moves, readbacks after a first one move 1 000 of its pixels in one band. No video
+    /// element enters either page. Ada's sender took the camera with its transform, set no
+    /// local description and posted nothing.
     ///
     /// Ada unmutes and turns her camera off, and her sender holds no track. Bob's browser refuses his
     /// camera: his header says why, and he still hears Ada.
@@ -3964,7 +4138,7 @@ pub(crate) mod tests {
             .collect();
         assert!(posts.is_empty(), "the camera posted {posts:?}");
 
-        // Bob's canvas draws Ada's video: two readbacks differ, in one band (`CALL-015`,
+        // Bob's canvas draws Ada's video: readbacks differ, in one band (`CALL-015`,
         // `MURMURE-620`).
         bob_page
             .browser
@@ -3974,20 +4148,42 @@ pub(crate) mod tests {
                 std::time::Duration::from_secs(40),
             )
             .await;
-        let first = canvas_shot(&bob_page).await;
-        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-        let second = canvas_shot(&bob_page).await;
-        let (moved, bounds) = changed(&first, &second);
+        // The fake camera of Chrome turns a wedge of a disc at 600 degrees a second. One pair
+        // of readbacks reads the share of the disc between two angles. The instant of each
+        // readback sets that share, from none of the disc to all of it. So each readback after
+        // the first adds the pixels it moved, until the count passes the threshold. Once the
+        // angles spread, the count reads the whole disc and the frame counter. In a tile
+        // 112 pixels tall, the disc covers about 2 400 pixels and the rest about 600.
         let ratio = bob_page
             .browser
             .script("return window.devicePixelRatio || 1;", json!([]))
             .await
             .as_f64()
             .unwrap_or(1.0);
-        assert!(moved >= 1_000, "only {moved} pixels moved under a video");
+        let least = (1_000.0 * ratio * ratio) as u64;
+        let first = canvas_shot(&bob_page).await;
+        let mut later = Vec::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let (moved, bounds) = loop {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            later.push(canvas_shot(&bob_page).await);
+            let (moved, bounds) = moved_since(&first, &later);
+            if moved >= least || std::time::Instant::now() >= deadline {
+                break (moved, bounds);
+            }
+        };
+        eprintln!(
+            "{moved} pixels moved under a video over {} readbacks",
+            later.len() + 1
+        );
+        assert!(
+            moved >= least,
+            "only {moved} pixels moved under a video over {} readbacks",
+            later.len() + 1
+        );
         let [_, top, _, bottom] = bounds.expect("a box of moved pixels");
         assert!(
-            f64::from(bottom - top) <= 180.0 * ratio,
+            f64::from(bottom - top) <= 204.0 * ratio,
             "the moved pixels span {top} to {bottom}, past the band"
         );
         for page in [&ada_page, &bob_page] {
@@ -4159,14 +4355,36 @@ pub(crate) mod tests {
             .await;
         let at = |i: usize| placed[i].as_f64().unwrap_or(0.0);
         let ratio = at(4);
+        // One pair of readbacks reads the share of the wedge of the fake camera between two
+        // angles, set by the instant of each readback. So each readback after the first adds
+        // the pixels it moved, as the video test of the channel counts them. The count stops
+        // once the canvas and the page both pass the threshold. In a box 138 pixels tall, the
+        // disc of the fake camera covers about 3 700 pixels, so 300 is a wedge of 30 degrees.
+        let least = (300.0 * ratio * ratio) as u64;
         let first = canvas_alone(&bob_page).await;
         let seen = shot_of(&bob_page, ".murmure-float-mini").await;
-        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-        let second = canvas_alone(&bob_page).await;
-        let seen_after = shot_of(&bob_page, ".murmure-float-mini").await;
-        let (moved, bounds) = changed(&first, &second);
+        let (mut canvas_later, mut page_later) = (Vec::new(), Vec::new());
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let ((moved, bounds), shown) = loop {
+            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+            canvas_later.push(canvas_alone(&bob_page).await);
+            page_later.push(shot_of(&bob_page, ".murmure-float-mini").await);
+            let (moved, bounds) = moved_since(&first, &canvas_later);
+            let (shown, _) = moved_since(&seen, &page_later);
+            let done = moved >= least && shown >= least;
+            if done || std::time::Instant::now() >= deadline {
+                break ((moved, bounds), shown);
+            }
+        };
+        eprintln!(
+            "{moved} pixels moved under the mini video and {shown} in the page, over {} readbacks, \
+             in a box of {:.0} by {:.0}",
+            canvas_later.len() + 1,
+            at(2) - at(0),
+            at(3) - at(1)
+        );
         assert!(
-            moved >= 300,
+            moved >= least,
             "only {moved} pixels moved under the mini video"
         );
         let [left, top, right, bottom] = bounds.expect("a box of moved pixels");
@@ -4181,9 +4399,8 @@ pub(crate) mod tests {
                 && inside(bottom, at(1), at(3)),
             "the moved pixels {bounds:?} leave the box {placed}"
         );
-        let (shown, _) = changed(&seen, &seen_after);
         assert!(
-            shown >= 300,
+            shown >= least,
             "only {shown} pixels of the page moved in the box: the bubble covers the canvas"
         );
         assert_eq!(
@@ -4275,7 +4492,7 @@ pub(crate) mod tests {
     )]
     async fn an_idle_channel_draws_nothing_and_holds_its_last_frame() {
         let page = murmure(Arc::new(Relay::start().await), &user()).await;
-        prompt(&page, ".murmure-spaces", "murmure-new-space", "Idle").await;
+        prompt(&page, "body", "murmure-new-space", "Idle").await;
         prompt(&page, ".murmure-space", "murmure-new-channel", "quiet").await;
         open(&page, "quiet").await;
         send(&page, CHANNEL, "Still life").await;

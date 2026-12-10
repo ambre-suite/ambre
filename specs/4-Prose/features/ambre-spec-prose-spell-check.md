@@ -66,7 +66,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-247` | `OBS` | A misspelled word MUST be drawn with a wavy line in the error colour along its bottom, across its width alone, and with no tint over its text. | this spec section 3 | `ambre_prose::view::paint::tests::a_misspelled_word_is_drawn_with_a_wave_and_no_tint` -- the recording surface | none | verified |
-| `PROSE-UI-248` | `OBS` | A press on a misspelled word MUST open, under that word, a popover that lists its suggestions and an ignore. A pick MUST send its command and close the popover, and a press elsewhere MUST close it. | this spec section 3; `ambre-spec-ui.md section 2` | `ambre_prose::view::annotate::tests::a_press_on_a_misspelled_word_opens_its_popover` -- the view; `ambre_prose::tests::chrome_ui::the_spelling_popover_lists_the_corrections_and_hands_back_a_pick` -- wasm tier: the popover under the word, its waiting state, its picks and the intent each one writes | none | verified |
+| `PROSE-UI-248` | `OBS` | A press on a misspelled word MUST open, under that word, a popover that lists its suggestions and an ignore. A pick MUST send its command and close the popover, and a press elsewhere MUST close it. | this spec section 3, the press that opens the suggestions; `ambre-spec-ui.md section 2` | `ambre_prose::view::annotate::tests::a_press_on_a_misspelled_word_opens_its_popover` -- the view; `ambre_prose::tests::chrome_ui::the_spelling_popover_lists_the_corrections_and_hands_back_a_pick` -- wasm tier: the popover under the word, its waiting state, its picks and the intent each one writes | none | verified |
 
 * **Budget.** the spell check of a paragraph, the first load of a dictionary and the brotli of each
   spelling module, rows of `ambre-spec-budgets.md`. The check runs on the converter thread, so no
@@ -131,6 +131,11 @@ DOM chrome beside the suggestion popover.
 | choosing a suggestion | replaces the word, as an ordinary edit that peers receive |
 | Ignore | stops underlining the word in this document, for this reader and this session |
 | a press anywhere else | closes the popover |
+
+**The press that opens the suggestions.** Word, Word for the web and Google Docs open the
+suggestions of a misspelled word on a plain click. `research/ambre-prose-choices-study.md`
+section 5 cites each help page. So a plain press opens the popover, and the press still places
+the caret (`PROSE-UI-248`).
 
 ---
 

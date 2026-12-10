@@ -71,6 +71,27 @@ pub struct PageLayout {
     pub missing_scripts: Flags<LazyScripts>,
     /// The bands as the document held them when this layout was taken.
     pub bands: doc::Bands,
+    /// `Some` for a flow, the view a narrow canvas reads (`PROSE-UI-354`):
+    /// one continuous sheet cut into slices, with no page break. `None` for
+    /// the pages a print draws.
+    pub flow: Option<Flowed>,
+}
+
+/// What a flow layout stands in for (`PROSE-UI-354`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Flowed {
+    /// The width of the printed page, which decides whether a canvas reads
+    /// the pages or the flow.
+    pub sheet_width: Px<Doc>,
+}
+
+impl PageLayout {
+    /// The width of the printed page this layout shows, whether it shows the
+    /// pages or the flow.
+    #[must_use]
+    pub fn sheet_width(&self) -> Px<Doc> {
+        self.flow.map_or(self.page_width, |flow| flow.sheet_width)
+    }
 }
 
 impl PageLayout {
@@ -439,6 +460,7 @@ pub(crate) fn layout_of(page_box: PageBox, placement: &Placement) -> PageLayout 
         // geometry and placement alone.
         missing_scripts: Flags::<LazyScripts>::EMPTY,
         bands: doc::Bands::default(),
+        flow: None,
     }
 }
 

@@ -85,14 +85,22 @@ impl TrameUiState {
 
     /// Width (logical px) of the fixed row-number strip on the left, scaled by
     /// the current [`zoom`](Self::zoom). The header strips zoom with the grid.
+    /// A hidden strip takes no width (`CHROME-276`).
     pub fn header_w(&self) -> Px<Surface> {
-        HEADER_WIDTH * self.zoom.get()
+        match self.headers {
+            HeaderStrips::Shown => HEADER_WIDTH * self.zoom.get(),
+            HeaderStrips::Hidden => Px::<Surface>::ZERO,
+        }
     }
 
     /// Height (logical px) of the fixed column-letter strip on top, scaled by
     /// the current [`zoom`](Self::zoom).
+    /// A hidden strip takes no height (`CHROME-276`).
     pub fn header_h(&self) -> Px<Surface> {
-        HEADER_HEIGHT * self.zoom.get()
+        match self.headers {
+            HeaderStrips::Shown => HEADER_HEIGHT * self.zoom.get(),
+            HeaderStrips::Hidden => Px::<Surface>::ZERO,
+        }
     }
 
     /// Width of the frozen columns, drawn right of the row strip whatever the

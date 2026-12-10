@@ -26,6 +26,7 @@ pub mod pictures;
 pub(crate) mod read_aloud;
 pub mod select;
 pub(crate) mod sidebar;
+pub mod space_screen;
 #[cfg(feature = "testing")]
 pub mod testing;
 pub mod uploads;

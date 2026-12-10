@@ -18,6 +18,7 @@ use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Px, Surface, View};
 
 use ambre_canvas::{TextEditor, TextEditorStyle};
+use ambre_commands::SelectionMode;
 use ambre_draw::Color;
 
 use crate::formula::text::DisplayForm;
@@ -35,10 +36,33 @@ mod geometry;
 mod state;
 
 /// Height of the column-letter strip at zoom 1.
-pub const HEADER_HEIGHT: Px<Surface> = Px::<Surface>::new(24.0);
+pub const HEADER_HEIGHT: Px<Surface> = Px::<Surface>::new(26.0);
 
 /// Width of the row-number strip at zoom 1.
-pub const HEADER_WIDTH: Px<Surface> = Px::<Surface>::new(50.0);
+pub const HEADER_WIDTH: Px<Surface> = Px::<Surface>::new(40.0);
+
+/// Whether the grid draws its header strips, the column letters and the row
+/// numbers (`CHROME-276`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HeaderStrips {
+    /// No strip shows: the cells start at the corner of the canvas.
+    Hidden,
+    /// Both strips show.
+    #[default]
+    Shown,
+}
+
+/// How this user sees the grid: its separators and its header strips. The
+/// two toggles of the status bar write it, and the view polls it each frame.
+/// It is view state alone: it reaches no document and no collaborator
+/// (`CHROME-149`, `CHROME-276`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct GridLook {
+    /// Whether the separators between the cells show.
+    pub gridlines: crate::render::Gridlines,
+    /// Whether the header strips show.
+    pub headers: HeaderStrips,
+}
 
 pub use crate::{
     COL_WIDTH, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
@@ -71,7 +95,7 @@ pub struct CellData {
     /// What the computed value is (`DisplayCell::numeric`).
     pub numeric: crate::message::CellValueKind,
     pub v_align: crate::message::VAlign,
-    pub wrap: ambre_core::WordBreak,
+    pub wrap: ambre_core::Wrapping,
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
     pub font: Option<ambre_core::FontFamily>,
@@ -224,26 +248,29 @@ impl std::ops::DerefMut for CellEditor {
 }
 
 /// The grid selection (`trame-selection`). A single-cell selection has `anchor ==
-/// active` and no extra ranges. A contiguous range keeps `anchor` fixed and
-/// moves `active` (drag, Shift+click, Shift+arrows). Disjoint ranges
+/// corner` and no extra ranges. A contiguous range keeps `anchor` fixed and
+/// moves `corner` (drag, Shift+click, Shift+arrows). Disjoint ranges
 /// (Ctrl+click) push the live rectangle into `extra` and start a fresh one.
 ///
-/// `active` is the cell the cursor, the inline editor and the formatting
-/// commands target; `anchor` is the opposite corner of the live rectangle.
+/// `anchor` is the active cell: the cell the inline editor, the formula bar
+/// and the formatting commands target (`TRAME-UI-030`). `corner` is the
+/// opposite corner of the live rectangle, the one an extension moves.
 /// Selection is local view state -- never synced (`trame-selection`).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Selection {
-    /// Fixed corner of the live rectangle (where this range started).
+    /// The active cell, and the fixed corner of the live rectangle (where
+    /// this range started).
     pub anchor: CellPos,
-    /// Active cell; the cursor / editor / formatting target.
-    pub active: CellPos,
+    /// The moving corner of the live rectangle: drag, Shift+click and
+    /// Shift+arrows move it, and the viewport follows it.
+    pub corner: CellPos,
     /// Committed disjoint rectangles (Ctrl+click), each normalized. The live
-    /// rectangle (`anchor..=active`) is *not* in here; the full selection is
+    /// rectangle (`anchor..=corner`) is *not* in here; the full selection is
     /// `extra` plus that rectangle (see [`rects`](Self::rects)).
     pub extra: Vec<CellRect>,
     /// Whether the live selection spans whole cells, columns, or rows
     /// (`trame-selection`). For `Cols`/`Rows` the perpendicular coordinate of
-    /// `anchor`/`active` is ignored (the band runs the full axis); the Logic
+    /// `anchor`/`corner` is ignored (the band runs the full axis); the Logic
     /// thread resolves the band to the used-range rectangle. UI-only view state.
     pub kind: SelKind,
 }
@@ -365,41 +392,42 @@ impl Default for Selection {
 }
 
 impl Selection {
-    /// A selection collapsed to a single cell (`anchor == active`, no extras).
+    /// A selection collapsed to a single cell (`anchor == corner`, no extras).
     pub fn single(at: CellPos) -> Self {
         Self {
             anchor: at,
-            active: at,
+            corner: at,
             extra: Vec::new(),
             kind: SelKind::Cells,
         }
     }
 
     /// A whole-axis band selection from a header (`trame-selection`): the band
-    /// spans the lines from `anchor` to `active`, which name the same axis.
-    /// The perpendicular coordinate is irrelevant (set to 0). `active` carries
-    /// the clicked band so Shift extends and arrow keys still resolve an
-    /// active cell.
-    pub fn axis(anchor: AxisPos, active: AxisPos) -> Self {
-        debug_assert_eq!(anchor.kind(), active.kind(), "a band runs on one axis");
+    /// spans the lines from `anchor` to `corner`, which name the same axis.
+    /// The perpendicular coordinate is irrelevant (set to 0). The active cell
+    /// sits on the first line clicked, so arrow keys still resolve one, and
+    /// `corner` carries the line that Shift extends.
+    pub fn axis(anchor: AxisPos, corner: AxisPos) -> Self {
+        debug_assert_eq!(anchor.kind(), corner.kind(), "a band runs on one axis");
         Self {
             anchor: anchor.cell(),
-            active: active.cell(),
+            corner: corner.cell(),
             extra: Vec::new(),
             kind: anchor.kind(),
         }
     }
 
-    /// Move the active corner of the live rectangle, keeping the anchor (range
-    /// extension: drag, Shift+click, Shift+arrows).
+    /// Move the far corner of the live rectangle, keeping the anchor and so
+    /// the active cell (range extension: drag, Shift+click, Shift+arrows;
+    /// `TRAME-UI-030`).
     pub fn extend_to(&mut self, at: CellPos) {
-        self.active = at;
+        self.corner = at;
     }
 
     /// Extend a whole-axis band to the line `to`, keeping the anchor
     /// (`trame-selection`). The caller checks that the band runs on its axis.
     pub fn extend_axis(&mut self, to: AxisPos) {
-        self.active = to.cell();
+        self.corner = to.cell();
     }
 
     /// Commit the live rectangle and start a fresh single-cell one at `at`
@@ -407,17 +435,26 @@ impl Selection {
     pub fn add_disjoint(&mut self, at: CellPos) {
         self.extra.push(self.live_rect());
         self.anchor = at;
-        self.active = at;
+        self.corner = at;
     }
 
-    /// The active cell.
+    /// The active cell: the anchor of the live rectangle (`TRAME-UI-030`).
     pub fn active(&self) -> CellPos {
-        self.active
+        self.anchor
+    }
+
+    /// The cell a move starts from. A plain move leaves the active cell, and
+    /// an extension moves the far corner on from where it stands.
+    pub fn lead(&self, mode: SelectionMode) -> CellPos {
+        match mode {
+            SelectionMode::Extend => self.corner,
+            SelectionMode::Move => self.anchor,
+        }
     }
 
     /// The live rectangle, its corners ordered.
     pub fn live_rect(&self) -> CellRect {
-        CellRect::spanning(self.anchor, self.active)
+        CellRect::spanning(self.anchor, self.corner)
     }
 
     /// Bounds of the live rectangle (the target of range ops: merge, sort,
@@ -434,10 +471,10 @@ impl Selection {
     pub fn report(&self) -> TrameCommand {
         let extra = self.extra.clone();
         TrameCommand::SetActiveCell {
-            row: self.active.row,
-            col: self.active.col,
-            anchor_row: self.anchor.row,
-            anchor_col: self.anchor.col,
+            row: self.anchor.row,
+            col: self.anchor.col,
+            corner_row: self.corner.row,
+            corner_col: self.corner.col,
             extra,
             kind: self.kind.into(),
         }
@@ -456,7 +493,7 @@ impl Selection {
     /// multi-cell live rectangle or any committed disjoint range. Drives the
     /// range-fill rendering (a lone single cell shows only the active border).
     pub fn is_multi(&self) -> bool {
-        !self.extra.is_empty() || self.anchor != self.active
+        !self.extra.is_empty() || self.anchor != self.corner
     }
 
     /// Every distinct cell covered by the selection, across all rectangles,
@@ -528,6 +565,13 @@ pub struct TrameUiState {
     /// position). The browser's own page zoom (Ctrl+wheel / Ctrl+/-) is left
     /// untouched and zooms the whole page incl. chrome; this scales the grid only.
     pub zoom: ambre_core::Scale<ambre_core::Doc, ambre_core::View>,
+
+    /// Whether the separators show (`CHROME-276`). View state, like the
+    /// zoom: never persisted, never synced. The shell signal carries the
+    /// whole look, and the grid keeps its two parts (`UI-THREAD-059`).
+    pub gridlines: crate::render::Gridlines,
+    /// Whether the header strips show (`CHROME-276`).
+    pub headers: HeaderStrips,
 
     /// Cache of received cells: cell -> display data (text + formatting).
     ///

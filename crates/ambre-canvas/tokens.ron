@@ -28,13 +28,45 @@ Tokens(
             text:      "#1f1b16",
             text_dim:  "#6f675c",
             text_faint: "#9a9184",
-            accent:    "#b45309",
+            accent:    "#b4530b",
             accent_soft: "#f6e3d1",
-            success:   "#2b9d6a",
+            success:   "#2f8f5b",
             warning:   "#c2410c",
             error:     "#cc4444",
             info:      "#2467c0",
             on_accent: "#ffffff",
+            // The ink of the initials on the colour of a person, and the
+            // ring of the mark, white in both themes as the mockup draws them.
+            on_identity: "#ffffff",
+            // The light end of the gradient of the Ambre mark, which ends on
+            // the accent (`research/mockups/shared-chrome.html`).
+            brand_glow: "#f2a24a",
+            // The mention ink of the Murmure calls mockup
+            // (`research/mockups/murmure-calls.html`).
+            mention:   "#c23a78",
+            // The ground of the video region of a call, under its tiles, in
+            // the Murmure calls mockup (`research/mockups/murmure-calls.html`).
+            stage:     "#e9e5de",
+            // The palette of the space marks of the Murmure calls mockup
+            // (`research/mockups/murmure-calls.html`), the same in both themes.
+            mark_amber:  "#b4530b",
+            mark_brick:  "#a8432f",
+            mark_rose:   "#c23a78",
+            mark_violet: "#8a4fd1",
+            mark_blue:   "#2f6fd6",
+            mark_ocean:  "#1f7a9a",
+            mark_teal:   "#138a86",
+            mark_green:  "#3f8a2f",
+            mark_ochre:  "#8f6a00",
+            mark_slate:  "#5b6472",
+            // The tag of each home region in the command palette, as the
+            // shared chrome mockup colours it. The context panel takes the
+            // accent, as the mockup does.
+            home_status_bar:   "#138a86",
+            home_creation_bar: "#3f8a2f",
+            home_context_menu: "#8f6a00",
+            home_ambre_menu:   "#2f6fd6",
+            home_avatar_menu:  "#8a4fd1",
         ),
         dark: (
             bg:        "#13110e",
@@ -42,19 +74,39 @@ Tokens(
             surface_2: "#171511",
             surface_hover: "#2a2620",
             border:    "#312c25",
-            // About 2.3:1 on the surface, for the border of a control.
-            border_strong: "#5a5145",
+            border_strong: "#453e35",
             text:      "#eee8df",
             text_dim:  "#a59a89",
             text_faint: "#7b7266",
-            accent:    "#f2a93d",
+            accent:    "#ec8a3c",
             accent_soft: "#3a2614",
-            success:   "#4ad295",
+            success:   "#4fbf83",
             warning:   "#e8772e",
             error:     "#e05a5a",
             info:      "#5a9ae0",
             // The dark accent is light, so the text on it is dark.
-            on_accent: "#1b1b1d",
+            on_accent: "#1d1206",
+            on_identity: "#ffffff",
+            brand_glow: "#f2a24a",
+            mention:   "#ec6aa6",
+            stage:     "#100e0b",
+            // The palette of the space marks of the Murmure calls mockup
+            // (`research/mockups/murmure-calls.html`), the same in both themes.
+            mark_amber:  "#b4530b",
+            mark_brick:  "#a8432f",
+            mark_rose:   "#c23a78",
+            mark_violet: "#8a4fd1",
+            mark_blue:   "#2f6fd6",
+            mark_ocean:  "#1f7a9a",
+            mark_teal:   "#138a86",
+            mark_green:  "#3f8a2f",
+            mark_ochre:  "#8f6a00",
+            mark_slate:  "#5b6472",
+            home_status_bar:   "#3fc2bd",
+            home_creation_bar: "#7cc46a",
+            home_context_menu: "#d9b040",
+            home_ambre_menu:   "#6ea0f0",
+            home_avatar_menu:  "#b48af0",
         ),
     ),
 
@@ -67,12 +119,18 @@ Tokens(
             shadow_mid:  (y: 4,  blur: 14, colour: "#0000002e"),
             shadow_high: (y: 12, blur: 48, colour: "#00000047"),
             scrim:       "#0a0a1473",
+            // The scrim of the command palette: the ink of the shared chrome
+            // mockup at a quarter, in both themes (`CHROME-376`).
+            scrim_soft:  "#1f1b1640",
         ),
         dark: (
             shadow_low:  (y: 1,  blur: 4,  colour: "#0000001f"),
             shadow_mid:  (y: 4,  blur: 14, colour: "#00000059"),
             shadow_high: (y: 12, blur: 48, colour: "#0000008c"),
             scrim:       "#0a0a1473",
+            // The scrim of the command palette: the ink of the shared chrome
+            // mockup at a quarter, in both themes (`CHROME-376`).
+            scrim_soft:  "#1f1b1640",
         ),
     ),
 
@@ -100,7 +158,7 @@ Tokens(
             header_hover:    "#e7e3dc",
             grid_line:       "#e3ddd3",
             header_border:   "#cfc7ba",
-            selection:       "#b06f0a",
+            selection:       "#b4530b",
             cell_text:       "#202020",
             // A shade darker than the chrome's dimmed text, so a header label
             // passes AA on the hovered and the active header too.
@@ -121,7 +179,7 @@ Tokens(
             header_hover:    "#2a2620",
             grid_line:       "#312c25",
             header_border:   "#453e35",
-            selection:       "#f2a93d",
+            selection:       "#ec8a3c",
             cell_text:       "#e8e8e8",
             header_text:     "#a59a89",
             caret:           "#f0f0f0",
@@ -176,6 +234,7 @@ Tokens(
         ("icon_sm",         14),
         ("icon",            16),
         ("icon_lg",         20),
+        ("icon_xl",         22),
         // The keyboard focus ring: its width, and its gap to the control.
         ("focus_width",     2),
         ("focus_offset",    2),

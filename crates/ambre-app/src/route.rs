@@ -135,28 +135,21 @@ pub fn parse(path: &str) -> Route {
     }
 }
 
-/// The field of a link fragment that carries the inviter's pin (`SYNC-208`).
-/// A fragment never leaves the browser in a request, so the relay that
-/// serves the page never reads the pin off the address.
-const INVITER_FIELD: &str = "inviter=";
-
-/// The fragment an invite link appends to the document's path: the pin of the
-/// inviter's signing key, in hexadecimal (`SYNC-208`). Inverse of
-/// [`inviter_in`].
-pub fn invite_fragment(inviter: &FixedBytes<InviterPin>) -> String {
-    format!("#{INVITER_FIELD}{}", inviter.to_hex())
+/// The space a Murmure page shows first: the one its path names, as a space
+/// of the home links to it (`CHROME-524`). The sidebar shows it while it is a
+/// space of the user, else the first.
+pub fn chosen_space(route: &Route) -> Option<Id<ambre_core::id::Space>> {
+    match route.doc() {
+        Some((DocType::Murmure, document_id)) => {
+            Some(Id::<ambre_core::id::Space>::from_document(document_id))
+        }
+        _ => None,
+    }
 }
 
-/// The inviter's pin a link fragment carries, or `None` when the fragment
-/// names none or spells no pin (`SYNC-209`). A malformed pin pins nothing,
-/// and the open then runs as it would with no link.
-pub fn inviter_in(fragment: &str) -> Option<FixedBytes<InviterPin>> {
-    fragment
-        .trim_start_matches('#')
-        .split('&')
-        .find_map(|field| field.strip_prefix(INVITER_FIELD))
-        .and_then(|hex| FixedBytes::from_hex(hex).ok())
-}
+/// The fragment of an invite link, which the Murmure screen of a space reads too
+/// (`SYNC-208`, `SYNC-209`).
+pub use ambre_client_core::invite_link::{invite_fragment, inviter_in};
 
 /// The inviter a Murmure page pins for the session: the pin `linked` its
 /// fragment carries (`SYNC-236`). A Murmure page binds no document, so the pin roots
@@ -325,6 +318,18 @@ mod tests {
                 s(None, Some(a), Some(a)),
             ]
         );
+    }
+
+    /// `CHROME-524`: the path a space of the home links to opens Murmure on
+    /// that space; no other path names one.
+    #[wasm_bindgen_test]
+    fn a_murmure_path_names_the_space_it_shows() {
+        let space = Id::<ambre_core::id::Space>::mint();
+        let path = doc_path(DocType::Murmure, space.document_id());
+        assert_eq!(chosen_space(&parse(&path)), Some(space));
+        let page = doc_path(DocType::Prose, space.document_id());
+        assert_eq!(chosen_space(&parse(&page)), None);
+        assert_eq!(chosen_space(&Route::Landing), None);
     }
 
     #[wasm_bindgen_test]

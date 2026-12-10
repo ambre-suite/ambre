@@ -16,7 +16,10 @@
 // ============================================================================
 
 use crate::message::TrameCommand;
-use ambre_commands::{Command, Home, KeyBinding, KeyChar, Keymap, Locale, shared};
+use ambre_commands::{
+    Command, ExportGlyph, FunctionKey, Home, Key, KeyBinding, KeyChar, Keymap, Locale,
+    ModifierKeys, shared,
+};
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
 use crate::ui::grid::CtxScope;
@@ -39,6 +42,7 @@ macro_rules! commands {
                 id: $name,
                 title: ambre_commands::TitleWords { en: $label, fr: $fr },
                 icon: $icon,
+                trigger: ambre_commands::Trigger::Chords,
                 keybindings: $chords,
                 category: $category,
                 home: Home::$home,
@@ -67,6 +71,13 @@ const INSERT: StaticKey<Categories> = shared::INSERT;
 /// Commands that belong to the application shell rather than the document.
 const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 
+/// The chords of the sort and of the sheet, as the mockup draws them
+/// (`CHROME-457`). Sort takes `Alt` and no `Ctrl`, so a cell editor that
+/// types a character on `Alt+S` keeps it.
+const SORT_ASC_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::ALT, Key::Char(KeyChar::S));
+const SORT_DESC_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::ALT_SHIFT, Key::Char(KeyChar::S));
+const ADD_SHEET_CHORD: KeyBinding = KeyBinding::shift(Key::F(FunctionKey::F11));
+
 // The labels are the ones the chrome shows today: the context-menu entries of
 // `chrome::commands` and the toolbar `aria-label`s of `chrome::bars`. Those
 // carried "Copy", "Bold" and "Undo" twice over.
@@ -78,28 +89,32 @@ const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 commands! {
     BOLD = StaticKey::<Commands>::new("trame.format.bold"), "Bold", "Gras", Some(StaticKey::<Icons>::new("format-bold")), &[KeyBinding::primary(KeyChar::B)], FORMAT, ContextPanel;
     ITALIC = StaticKey::<Commands>::new("trame.format.italic"), "Italic", "Italique", Some(StaticKey::<Icons>::new("format-italic")), &[KeyBinding::primary(KeyChar::I)], FORMAT, ContextPanel;
-    UNDO = StaticKey::<Commands>::new("trame.history.undo"), "Undo", "Annuler", Some(StaticKey::<Icons>::new("undo")), shared::UNDO_CHORDS, HISTORY, AmbreMenu;
-    REDO = StaticKey::<Commands>::new("trame.history.redo"), "Redo", "R\u{e9}tablir", Some(StaticKey::<Icons>::new("redo")), shared::REDO_CHORDS, HISTORY, AmbreMenu;
-    INSERT_ROW_ABOVE = StaticKey::<Commands>::new("trame.row.insert_above"), "Insert row above", "Ins\u{e9}rer une ligne au-dessus", Some(StaticKey::<Icons>::new("table-row-plus-before")), &[], STRUCTURE, ContextPanel;
-    INSERT_ROW_BELOW = StaticKey::<Commands>::new("trame.row.insert_below"), "Insert row below", "Ins\u{e9}rer une ligne en dessous", Some(StaticKey::<Icons>::new("table-row-plus-after")), &[], STRUCTURE, ContextPanel;
-    INSERT_COL_LEFT = StaticKey::<Commands>::new("trame.col.insert_left"), "Insert column left", "Ins\u{e9}rer une colonne \u{e0} gauche", Some(StaticKey::<Icons>::new("table-column-plus-before")), &[], STRUCTURE, ContextPanel;
-    INSERT_COL_RIGHT = StaticKey::<Commands>::new("trame.col.insert_right"), "Insert column right", "Ins\u{e9}rer une colonne \u{e0} droite", Some(StaticKey::<Icons>::new("table-column-plus-after")), &[], STRUCTURE, ContextPanel;
-    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete rows", "Supprimer les lignes", Some(StaticKey::<Icons>::new("table-row-remove")), &[], STRUCTURE, ContextPanel;
-    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete columns", "Supprimer les colonnes", Some(StaticKey::<Icons>::new("table-column-remove")), &[], STRUCTURE, ContextPanel;
-    MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
-    UNMERGE = StaticKey::<Commands>::new("trame.unmerge"), "Unmerge cells", "Annuler la fusion", Some(StaticKey::<Icons>::new("table-split-cell")), &[], STRUCTURE, ContextPanel;
-    SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort range ascending", "Trier la plage par ordre croissant", Some(StaticKey::<Icons>::new("sort-ascending")), &[], SORT, ContextPanel;
-    SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort range descending", "Trier la plage par ordre d\u{e9}croissant", Some(StaticKey::<Icons>::new("sort-descending")), &[], SORT, ContextPanel;
-    SORT_SHEET_ASC = StaticKey::<Commands>::new("trame.sort.sheet_asc"), "Sort sheet by column (asc)", "Trier la feuille par colonne (croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
-    SORT_SHEET_DESC = StaticKey::<Commands>::new("trame.sort.sheet_desc"), "Sort sheet by column (desc)", "Trier la feuille par colonne (d\u{e9}croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
-    SORT_RANGE_MULTI = StaticKey::<Commands>::new("trame.sort.range_multi"), "Sort range...", "Trier la plage...", Some(StaticKey::<Icons>::new("sort-variant")), &[], SORT, ContextPanel;
-    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter by column", "Filtrer par colonne", Some(StaticKey::<Icons>::new("filter")), &[], FILTER, ContextPanel;
-    CLEAR_FILTER = StaticKey::<Commands>::new("trame.filter.clear"), "Remove filter", "Supprimer le filtre", Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
-    FIND = StaticKey::<Commands>::new("trame.find.open"), "Find and replace", "Rechercher et remplacer", Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
-    REPLACE = StaticKey::<Commands>::new("trame.find.replace"), "Replace", "Remplacer", None, &[KeyBinding::primary(KeyChar::H)], FIND_REPLACE, AmbreMenu;
+    MERGE = StaticKey::<Commands>::new("trame.merge"), "Merge cells", "Fusionner les cellules", Some(StaticKey::<Icons>::new("table-merge-cells")), &[KeyBinding::primary_shift(KeyChar::M)], STRUCTURE, ContextPanel;
+    SORT_RANGE_ASC = StaticKey::<Commands>::new("trame.sort.range_asc"), "Sort A to Z", "Trier de A \u{e0} Z", Some(StaticKey::<Icons>::new("sort-ascending")), &[SORT_ASC_CHORD], SORT, ContextPanel;
+    SORT_RANGE_DESC = StaticKey::<Commands>::new("trame.sort.range_desc"), "Sort Z to A", "Trier de Z \u{e0} A", Some(StaticKey::<Icons>::new("sort-descending")), &[SORT_DESC_CHORD], SORT, ContextPanel;
+    FILTER_COLUMN = StaticKey::<Commands>::new("trame.filter.column"), "Filter the column", "Filtrer la colonne", Some(StaticKey::<Icons>::new("filter")), &[KeyBinding::primary_shift(KeyChar::F)], FILTER, ContextPanel;
     COPY = shared::COPY, "Copy", "Copier", Some(StaticKey::<Icons>::new("content-copy")), shared::COPY_CHORDS, CLIPBOARD, ContextMenu;
     CUT = shared::CUT, "Cut", "Couper", Some(StaticKey::<Icons>::new("content-cut")), shared::CUT_CHORDS, CLIPBOARD, ContextMenu;
     PASTE = shared::PASTE, "Paste", "Coller", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_CHORDS, CLIPBOARD, ContextMenu;
+    IMPORT = StaticKey::<Commands>::new("trame.interop.import"), "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("import")), shared::IMPORT_CHORDS, INTEROP, AmbreMenu;
+    UNDO = StaticKey::<Commands>::new("trame.history.undo"), "Undo", "Annuler", Some(StaticKey::<Icons>::new("undo")), shared::UNDO_CHORDS, HISTORY, AmbreMenu;
+    REDO = StaticKey::<Commands>::new("trame.history.redo"), "Redo", "R\u{e9}tablir", Some(StaticKey::<Icons>::new("redo")), shared::REDO_CHORDS, HISTORY, AmbreMenu;
+    INSERT_ROW_ABOVE = StaticKey::<Commands>::new("trame.row.insert_above"), "Insert a row above", "Ins\u{e9}rer une ligne au-dessus", Some(StaticKey::<Icons>::new("table-row-plus-before")), &[], STRUCTURE, ContextPanel;
+    INSERT_ROW_BELOW = StaticKey::<Commands>::new("trame.row.insert_below"), "Insert a row below", "Ins\u{e9}rer une ligne en dessous", Some(StaticKey::<Icons>::new("table-row-plus-after")), &[], STRUCTURE, ContextPanel;
+    INSERT_COL_LEFT = StaticKey::<Commands>::new("trame.col.insert_left"), "Insert a column to the left", "Ins\u{e9}rer une colonne \u{e0} gauche", Some(StaticKey::<Icons>::new("table-column-plus-before")), &[], STRUCTURE, ContextPanel;
+    INSERT_COL_RIGHT = StaticKey::<Commands>::new("trame.col.insert_right"), "Insert a column to the right", "Ins\u{e9}rer une colonne \u{e0} droite", Some(StaticKey::<Icons>::new("table-column-plus-after")), &[], STRUCTURE, ContextPanel;
+    DELETE_ROWS = StaticKey::<Commands>::new("trame.row.delete"), "Delete row", "Supprimer la ligne", Some(StaticKey::<Icons>::new("table-row-remove")), &[], STRUCTURE, ContextPanel;
+    DELETE_COLS = StaticKey::<Commands>::new("trame.col.delete"), "Delete column", "Supprimer la colonne", Some(StaticKey::<Icons>::new("table-column-remove")), &[], STRUCTURE, ContextPanel;
+    ADD_SHEET = StaticKey::<Commands>::new("trame.sheet.add"), "Add a sheet", "Ajouter une feuille", Some(StaticKey::<Icons>::new("plus")), &[ADD_SHEET_CHORD], STRUCTURE, ContextPanel;
+    UNMERGE = StaticKey::<Commands>::new("trame.unmerge"), "Unmerge", "D\u{e9}fusionner", Some(StaticKey::<Icons>::new("table-split-cell")), &[], STRUCTURE, ContextPanel;
+    MERGE_ACROSS = StaticKey::<Commands>::new("trame.merge.across"), "Merge horizontally", "Fusionner horizontalement", Some(StaticKey::<Icons>::new("table-merge-cells")), &[], STRUCTURE, ContextPanel;
+    MERGE_DOWN = StaticKey::<Commands>::new("trame.merge.down"), "Merge vertically", "Fusionner verticalement", Some(StaticKey::<Icons>::new("arrow-collapse-vertical")), &[], STRUCTURE, ContextPanel;
+    SORT_SHEET_ASC = StaticKey::<Commands>::new("trame.sort.sheet_asc"), "Sort sheet by column (asc)", "Trier la feuille par colonne (croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
+    SORT_SHEET_DESC = StaticKey::<Commands>::new("trame.sort.sheet_desc"), "Sort sheet by column (desc)", "Trier la feuille par colonne (d\u{e9}croissant)", Some(StaticKey::<Icons>::new("sort")), &[], SORT, ContextPanel;
+    SORT_RANGE_MULTI = StaticKey::<Commands>::new("trame.sort.range_multi"), "Sort range...", "Trier la plage...", Some(StaticKey::<Icons>::new("sort-variant")), &[], SORT, ContextPanel;
+    CLEAR_FILTER = StaticKey::<Commands>::new("trame.filter.clear"), "Remove filter", "Supprimer le filtre", Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
+    FIND = StaticKey::<Commands>::new("trame.find.open"), "Find and replace", "Rechercher et remplacer", Some(StaticKey::<Icons>::new("search")), &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
+    REPLACE = StaticKey::<Commands>::new("trame.find.replace"), "Replace", "Remplacer", None, &[KeyBinding::primary(KeyChar::H)], FIND_REPLACE, AmbreMenu;
     IMPORT_CSV = StaticKey::<Commands>::new("trame.interop.import_csv"), "Import CSV", "Importer un CSV", Some(StaticKey::<Icons>::new("import")), &[], INTEROP, AmbreMenu;
     EXPORT_CSV = StaticKey::<Commands>::new("trame.interop.export_csv"), "Export CSV", "Exporter en CSV", Some(StaticKey::<Icons>::new("export")), &[], INTEROP, AmbreMenu;
     IMPORT_XLSX = StaticKey::<Commands>::new("trame.interop.import_xlsx"), "Import Excel workbook", "Importer un classeur Excel", Some(StaticKey::<Icons>::new("import")), &[], INTEROP, AmbreMenu;
@@ -122,9 +137,77 @@ commands! {
     FREEZE_ROWS = StaticKey::<Commands>::new("trame.view.freeze_rows"), "Freeze up to this row", "Figer jusqu'\u{e0} cette ligne", None, &[], VIEW, ContextPanel;
     FREEZE_COLS = StaticKey::<Commands>::new("trame.view.freeze_cols"), "Freeze up to this column", "Figer jusqu'\u{e0} cette colonne", None, &[], VIEW, ContextPanel;
     UNFREEZE = StaticKey::<Commands>::new("trame.view.unfreeze"), "Unfreeze rows and columns", "Lib\u{e9}rer les lignes et les colonnes", None, &[], VIEW, ContextPanel;
+    // `Shift+1` types `!` into a cell, so the board alone takes it (`CHROME-388`).
+    FIT_WINDOW = StaticKey::<Commands>::new("trame.view.fit_window"), "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", None, shared::FIT_CHORDS, VIEW, StatusBar;
     ZOOM_TO_SELECTION = StaticKey::<Commands>::new("trame.view.zoom_to_selection"), "Zoom to selection", "Zoomer sur la s\u{e9}lection", None, &[], VIEW, StatusBar;
     PALETTE = StaticKey::<Commands>::new("trame.palette.open"), "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
     INSERT_FUNCTION = StaticKey::<Commands>::new("trame.insert.function"), "Insert a function", "Ins\u{e9}rer une fonction", Some(StaticKey::<Icons>::new("function-variant")), &[], INSERT, CreationBar;
+    // The toggle of the number section, beside the decimal steps. A press
+    // flips the grouping the active cell shows (`TRAME-331`).
+    GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), "Group thousands", "S\u{e9}parer les milliers", Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
+}
+
+/// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
+/// first three rows of Export are the formats of the mockup, then each other
+/// format Trame writes. The `.ambre` saves and the import of one format stay
+/// in the palette (`CHROME-307`).
+pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
+    import: IMPORT,
+    exports: &[
+        export_row(
+            EXPORT_XLSX,
+            ambre_commands::words!("Microsoft Excel (.xlsx)", "Microsoft Excel (.xlsx)"),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_CSV,
+            ambre_commands::words!(
+                "Comma-separated values (.csv)",
+                "Valeurs s\u{e9}par\u{e9}es par des virgules (.csv)"
+            ),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_PDF,
+            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ExportGlyph::Print,
+        ),
+        export_row(
+            EXPORT_ODS,
+            ambre_commands::words!(
+                "OpenDocument spreadsheet (.ods)",
+                "Classeur OpenDocument (.ods)"
+            ),
+            ExportGlyph::Download,
+        ),
+        export_row(
+            EXPORT_PDF_SELECTION,
+            ambre_commands::words!("Selection as PDF (.pdf)", "S\u{e9}lection en PDF (.pdf)"),
+            ExportGlyph::Print,
+        ),
+    ],
+    palette_only: &[
+        SAVE_FILE,
+        SAVE_SEALED_FILE,
+        IMPORT_CSV,
+        IMPORT_XLSX,
+        IMPORT_ODS,
+    ],
+    view_rows: &[],
+    setup_rows: &[],
+};
+
+/// One row of the Export submenu, its words in each language.
+const fn export_row(
+    command: StaticKey<Commands>,
+    label: ambre_commands::TitleWords,
+    glyph: ExportGlyph,
+) -> ambre_commands::ExportRow {
+    ambre_commands::ExportRow {
+        command,
+        label,
+        glyph,
+    }
 }
 
 /// The label a view shows for `id`, in `locale`. `None` for a command Trame
@@ -143,6 +226,17 @@ pub fn title(
 /// asset (`chrome::icons`).
 pub fn icon(id: StaticKey<Commands>) -> Option<StaticKey<Icons>> {
     ambre_commands::find(COMMANDS, id).and_then(|c| c.icon)
+}
+
+/// The command that adds a sheet after the last of the `tabs`, named
+/// `Sheet<n>`, `n` its position from 1. The `+` of the tab strip and Add a
+/// sheet both send it (`CHROME-457`). The name always obeys the rule, and
+/// the Logic thread makes a taken one free (`TRAME-078`).
+#[must_use]
+pub fn add_sheet_command(tabs: &[crate::message::SheetTab]) -> TrameCommand {
+    TrameCommand::CreateSheet {
+        name: crate::message::SheetName::numbered(tabs.len() + 1),
+    }
 }
 
 /// Bind Trame's chords into the launcher's keymap.
@@ -176,15 +270,19 @@ pub enum MenuRow {
     Separator,
 }
 
-/// Structural ops of the full cell menu.
-const STRUCTURAL_GROUP: &[StaticKey<Commands>] = &[
+/// The rows and columns of the cell menu, as the mockup lists them: no
+/// column to the right (`CHROME-215`).
+const CELL_STRUCTURAL_GROUP: &[StaticKey<Commands>] = &[
     INSERT_ROW_ABOVE,
     INSERT_ROW_BELOW,
     INSERT_COL_LEFT,
-    INSERT_COL_RIGHT,
     DELETE_ROWS,
     DELETE_COLS,
 ];
+
+/// The sort of the cell menu: the range, from A to Z and from Z to A
+/// (`CHROME-215`).
+const CELL_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_RANGE_ASC, SORT_RANGE_DESC];
 
 /// Column-only structural ops, for the column-header menu.
 const COLUMN_STRUCTURAL_GROUP: &[StaticKey<Commands>] =
@@ -210,15 +308,6 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 
 /// Clipboard group (`trame-clipboard`): cell-only, driven by the launcher.
 const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE];
-
-/// Merge group (`trame-cell-merges`): cell-only. Always listed, and the Logic
-/// thread guards it. A single-cell Merge is a no-op, a covered cell replies
-/// MergeRejected -> toast, and Unmerge outside a merge is a no-op.
-const MERGE_GROUP: &[StaticKey<Commands>] = &[MERGE, UNMERGE];
-
-/// Frozen pane group (`TRAME-UI-029`): freeze the band through the active
-/// line, or freeze nothing.
-const FREEZE_GROUP: &[StaticKey<Commands>] = &[FREEZE_ROWS, FREEZE_COLS, UNFREEZE];
 
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];
@@ -267,17 +356,15 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter) -> Vec<MenuRow> {
 
     let mut rows = Vec::new();
     match scope {
+        // The cell menu of the mockup: the clipboard, the rows and columns,
+        // then the sort, the filter and the merge (`CHROME-215`).
         CtxScope::Cell => {
             group(&mut rows, CLIPBOARD_GROUP);
             rows.push(MenuRow::Separator);
-            group(&mut rows, STRUCTURAL_GROUP);
+            group(&mut rows, CELL_STRUCTURAL_GROUP);
             rows.push(MenuRow::Separator);
-            group(&mut rows, SORT_GROUP);
-            group(&mut rows, &[filter_command(filter)]);
-            rows.push(MenuRow::Separator);
-            group(&mut rows, MERGE_GROUP);
-            rows.push(MenuRow::Separator);
-            group(&mut rows, FREEZE_GROUP);
+            group(&mut rows, CELL_SORT_GROUP);
+            group(&mut rows, &[filter_command(filter), MERGE]);
         }
         CtxScope::Column => {
             group(&mut rows, COLUMN_STRUCTURAL_GROUP);
@@ -346,6 +433,12 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         DELETE_COLS => TrameCommand::DeleteSelectedCols,
         MERGE => TrameCommand::MergeSelection,
         UNMERGE => TrameCommand::UnmergeActive,
+        MERGE_ACROSS => TrameCommand::MergeSelectionLines {
+            lines: crate::message::MergeLines::Rows,
+        },
+        MERGE_DOWN => TrameCommand::MergeSelectionLines {
+            lines: crate::message::MergeLines::Cols,
+        },
         SORT_RANGE_ASC => TrameCommand::SortSelectionAsc,
         SORT_RANGE_DESC => TrameCommand::SortSelectionDesc,
         SORT_SHEET_ASC => TrameCommand::SortSheetAsc,
@@ -354,6 +447,9 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         FREEZE_ROWS => TrameCommand::Freeze(FreezeIntent::RowsThroughActive),
         FREEZE_COLS => TrameCommand::Freeze(FreezeIntent::ColsThroughActive),
         UNFREEZE => TrameCommand::Freeze(FreezeIntent::Clear),
+        // Only the Logic thread knows the used range, and the grid frames
+        // its reply (`CHROME-278`).
+        FIT_WINDOW => TrameCommand::RequestUsedRange,
         // Parameterless: the Logic thread serializes the active sheet itself.
         EXPORT_CSV => TrameCommand::export(crate::message::TrameExport::Csv {
             sheet_id: None,
@@ -372,7 +468,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
                 range: crate::message::PrintRange::UsedRange,
                 fit: crate::message::PrintFit::Width,
                 title_row: crate::message::TitleRow::Repeated,
-                page: None,
+                page: crate::message::PageSetupPatch::default(),
             },
         )),
         // The same, over the live selection alone.
@@ -381,7 +477,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
                 range: crate::message::PrintRange::Selection,
                 fit: crate::message::PrintFit::Width,
                 title_row: crate::message::TitleRow::Repeated,
-                page: None,
+                page: crate::message::PageSetupPatch::default(),
             },
         )),
         // The page setup of the active sheet, one field at a time, so two
@@ -405,7 +501,7 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         // parameterless, and also served by the Logic thread -- there because
         // the container's header carries the document's identity.
         SAVE_FILE => TrameCommand::export(crate::message::TrameExport::Ambre),
-        // BOLD / ITALIC (style toggles), FILTER_COLUMN, FIND / REPLACE and the
+        // BOLD / ITALIC / GROUPING (style toggles), FILTER_COLUMN, FIND / REPLACE and the
         // clipboard commands are UI-only intents the handler resolves first.
         // BOLD/ITALIC become a `SetCellStyle` patch toggled against the tracked
         // style state, FILTER_COLUMN opens the popover, and FIND/REPLACE open
@@ -415,9 +511,191 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
     Some(cmd)
 }
 
+/// One choice of the options dialog of the PDF export.
+type PdfChoice<T> = ambre_commands::options::Choice<T>;
+
+/// The cells the PDF export prints, the used range first.
+const PDF_RANGES: &[PdfChoice<crate::message::PrintRange>] = &[
+    PdfChoice {
+        value: crate::message::PrintRange::UsedRange,
+        words: ambre_commands::words!(
+            "The used range of the sheet",
+            "La plage utilis\u{e9}e de la feuille"
+        ),
+    },
+    PdfChoice {
+        value: crate::message::PrintRange::Selection,
+        words: ambre_commands::words!("The selection", "La s\u{e9}lection"),
+    },
+];
+
+/// The scale the cells print at, the page width first.
+const PDF_FITS: &[PdfChoice<crate::message::PrintFit>] = &[
+    PdfChoice {
+        value: crate::message::PrintFit::Width,
+        words: ambre_commands::words!(
+            "Fit to the page width",
+            "Ajuster \u{e0} la largeur de la page"
+        ),
+    },
+    PdfChoice {
+        value: crate::message::PrintFit::ActualSize,
+        words: ambre_commands::words!("Actual size", "Taille r\u{e9}elle"),
+    },
+];
+
+/// Whether the first row heads each page, repeated first.
+const PDF_TITLE_ROWS: &[PdfChoice<crate::message::TitleRow>] = &[
+    PdfChoice {
+        value: crate::message::TitleRow::Repeated,
+        words: ambre_commands::words!("On each page", "Sur chaque page"),
+    },
+    PdfChoice {
+        value: crate::message::TitleRow::Off,
+        words: ambre_commands::words!("On the first page alone", "Sur la premi\u{e8}re page seule"),
+    },
+];
+
+/// The words of a page field left as the sheet stores it.
+const AS_STORED: ambre_commands::TitleWords = ambre_commands::words!(
+    "As the page setup of the sheet",
+    "Selon la mise en page de la feuille"
+);
+
+/// The paper of this export alone, the stored one first.
+const PDF_PAPERS: &[PdfChoice<Option<crate::message::PaperSize>>] = &[
+    PdfChoice {
+        value: None,
+        words: AS_STORED,
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::A4),
+        words: ambre_commands::words!("A4", "A4"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::A3),
+        words: ambre_commands::words!("A3", "A3"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::Letter),
+        words: ambre_commands::words!("Letter", "Lettre US"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PaperSize::Legal),
+        words: ambre_commands::words!("Legal", "L\u{e9}gal US"),
+    },
+];
+
+/// The orientation of this export alone, the stored one first.
+const PDF_ORIENTATIONS: &[PdfChoice<Option<crate::message::PageOrientation>>] = &[
+    PdfChoice {
+        value: None,
+        words: AS_STORED,
+    },
+    PdfChoice {
+        value: Some(crate::message::PageOrientation::Portrait),
+        words: ambre_commands::words!("Portrait", "Portrait"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PageOrientation::Landscape),
+        words: ambre_commands::words!("Landscape", "Paysage"),
+    },
+];
+
+/// The margins of this export alone, the stored ones first.
+const PDF_MARGINS: &[PdfChoice<Option<crate::message::PageMargins>>] = &[
+    PdfChoice {
+        value: None,
+        words: AS_STORED,
+    },
+    PdfChoice {
+        value: Some(crate::message::PageMargins::NORMAL),
+        words: ambre_commands::words!("Normal", "Normales"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PageMargins::NARROW),
+        words: ambre_commands::words!("Narrow", "\u{c9}troites"),
+    },
+    PdfChoice {
+        value: Some(crate::message::PageMargins::WIDE),
+        words: ambre_commands::words!("Wide", "Larges"),
+    },
+];
+
+/// What the row `PDF (.pdf)...` asks before it writes the file
+/// (`CHROME-303`, `TRAME-IO-099`). Each first choice is what the row wrote
+/// before it asked. That is the used range, fitted to the width, its first
+/// row repeated, on the stored page setup. A page field the person sets prints
+/// this export alone, and writes nothing (`TRAME-IO-031`, `TRAME-IO-100`).
+#[must_use]
+pub fn pdf_options() -> ambre_commands::options::OptionsAsk<TrameCommand> {
+    use ambre_commands::options::{Answers, Choice, OptionsAsk, Question, Questions};
+    use ambre_core::index::Pos;
+    // The order of the questions, which `build` reads back.
+    const RANGE: Pos<Questions> = Pos::new(0);
+    const FIT: Pos<Questions> = Pos::new(1);
+    const TITLE_ROW: Pos<Questions> = Pos::new(2);
+    const PAPER: Pos<Questions> = Pos::new(3);
+    const ORIENTATION: Pos<Questions> = Pos::new(4);
+    const MARGINS: Pos<Questions> = Pos::new(5);
+    let build = |answers: &Answers| {
+        Some(TrameCommand::export(crate::message::TrameExport::Pdf(
+            crate::message::PdfExport {
+                range: Choice::chosen(PDF_RANGES, answers.pick(RANGE))?,
+                fit: Choice::chosen(PDF_FITS, answers.pick(FIT))?,
+                title_row: Choice::chosen(PDF_TITLE_ROWS, answers.pick(TITLE_ROW))?,
+                page: crate::message::PageSetupPatch {
+                    paper: Choice::chosen(PDF_PAPERS, answers.pick(PAPER))?,
+                    orientation: Choice::chosen(PDF_ORIENTATIONS, answers.pick(ORIENTATION))?,
+                    margins: Choice::chosen(PDF_MARGINS, answers.pick(MARGINS))?,
+                },
+            },
+        )))
+    };
+    OptionsAsk {
+        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        notes: vec![ambre_commands::words!(
+            "The file holds the active sheet.",
+            "Le fichier contient la feuille active."
+        )],
+        questions: [
+            Question::of(ambre_commands::words!("Cells", "Cellules"), PDF_RANGES),
+            Question::of(ambre_commands::words!("Scale", "\u{c9}chelle"), PDF_FITS),
+            Question::of(
+                ambre_commands::words!("First row", "Premi\u{e8}re ligne"),
+                PDF_TITLE_ROWS,
+            ),
+            Question::of(ambre_commands::words!("Paper", "Papier"), PDF_PAPERS),
+            Question::of(
+                ambre_commands::words!("Orientation", "Orientation"),
+                PDF_ORIENTATIONS,
+            ),
+            Question::of(ambre_commands::words!("Margins", "Marges"), PDF_MARGINS),
+        ]
+        .into_iter()
+        .collect(),
+        build: Box::new(build),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `CHROME-572`: the delete of a row and of a column name the glyphs of
+    /// the mockup, never the trash of a lone delete.
+    #[test]
+    fn the_row_and_column_deletes_name_the_glyphs_of_the_mockup() {
+        let icon = |id| ambre_commands::find(COMMANDS, id).and_then(|c| c.icon);
+        assert_eq!(
+            icon(DELETE_ROWS),
+            Some(StaticKey::<Icons>::new("table-row-remove"))
+        );
+        assert_eq!(
+            icon(DELETE_COLS),
+            Some(StaticKey::<Icons>::new("table-column-remove"))
+        );
+    }
 
     /// The registry is the single declaration site, so two commands that share
     /// an identity would make one of them unreachable through `find`.
@@ -429,12 +707,102 @@ mod tests {
         }
     }
 
+    /// `CHROME-498`: the palette lists the table in its order, so the table
+    /// opens on the rows of the mockup's palette.
+    #[test]
+    fn the_palette_opens_on_the_rows_of_the_mockup() {
+        let first: Vec<_> = COMMANDS.iter().take(10).map(|c| c.id).collect();
+        assert_eq!(
+            first,
+            [
+                BOLD,
+                ITALIC,
+                MERGE,
+                SORT_RANGE_ASC,
+                SORT_RANGE_DESC,
+                FILTER_COLUMN,
+                COPY,
+                CUT,
+                PASTE,
+                IMPORT
+            ]
+        );
+    }
+
+    /// `TRAME-IO-099`: the row `PDF (.pdf)...` asks the range,
+    /// the scale, the first row and the page format. Changing nothing sends
+    /// what the row wrote before it asked, and each page field reaches the
+    /// one-off override alone.
+    #[test]
+    fn the_pdf_options_offer_each_field_and_send_them() {
+        use crate::message::{
+            PageMargins, PageOrientation, PageSetupPatch, PaperSize, PdfExport, PrintFit,
+            PrintRange, TitleRow, TrameExport,
+        };
+        use ambre_bus::interop::InteropRequest;
+        use ambre_commands::options::Answers;
+        use ambre_core::index::Pos;
+        let ask = pdf_options();
+        let labels: Vec<&str> = ask.questions.iter().map(|q| q.label.en).collect();
+        assert_eq!(
+            labels,
+            [
+                "Cells",
+                "Scale",
+                "First row",
+                "Paper",
+                "Orientation",
+                "Margins"
+            ]
+        );
+        let pdf = |command: Option<TrameCommand>| match command {
+            Some(TrameCommand::Interop(InteropRequest::Export(TrameExport::Pdf(options)))) => {
+                Some(options)
+            }
+            _ => None,
+        };
+        // The defaults are the export the row wrote before it asked.
+        assert_eq!(pdf(ask.default_command()), pdf(command_to_app(EXPORT_PDF)));
+        let mut answers = Answers::first(&ask.questions);
+        for (question, choice) in [(0, 1), (1, 1), (2, 1), (3, 2), (4, 2), (5, 2)] {
+            answers.set(Pos::new(question), Pos::new(choice));
+        }
+        assert_eq!(
+            pdf((ask.build)(&answers)),
+            Some(PdfExport {
+                range: PrintRange::Selection,
+                fit: PrintFit::ActualSize,
+                title_row: TitleRow::Off,
+                page: PageSetupPatch {
+                    paper: Some(PaperSize::A3),
+                    orientation: Some(PageOrientation::Landscape),
+                    margins: Some(PageMargins::NARROW),
+                },
+            })
+        );
+    }
+
     /// Each command is described once, with a title in every locale, a
     /// group, no blank icon and no chord another command holds
     /// (`UI-THREAD-019`, `UI-THREAD-037`).
     #[test]
     fn the_table_has_no_defect() {
         assert_eq!(ambre_commands::table_defects(COMMANDS), []);
+    }
+
+    /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file
+    /// takes one place in the Ambre menu, and Export opens on the formats of
+    /// the mockup.
+    #[test]
+    fn the_file_menu_places_each_command_on_the_file_once() {
+        assert_eq!(ambre_commands::file_menu_defects(&FILE_MENU, COMMANDS), []);
+        let first: Vec<_> = FILE_MENU
+            .exports
+            .iter()
+            .take(3)
+            .map(|r| r.command)
+            .collect();
+        assert_eq!(first, [EXPORT_XLSX, EXPORT_CSV, EXPORT_PDF]);
     }
 
     /// A command carries its own label, and a view reads it from here. An empty
@@ -461,6 +829,48 @@ mod tests {
             assert!(
                 !chords[i + 1..].contains(chord),
                 "{chord:?} is declared twice"
+            );
+        }
+    }
+
+    /// `CHROME-457`: the five chords of the mockup resolve to their
+    /// commands through the keymap the launcher builds, and each prints as
+    /// the mockup writes it.
+    #[test]
+    fn the_chords_of_the_mockup_resolve_to_their_commands() {
+        let mut keymap = Keymap::new();
+        bind_keys(&mut keymap);
+        for (id, text) in [
+            (SORT_RANGE_ASC, "Alt+S"),
+            (SORT_RANGE_DESC, "Alt+Shift+S"),
+            (FILTER_COLUMN, "Ctrl+Shift+F"),
+            (MERGE, "Ctrl+Shift+M"),
+            (ADD_SHEET, "Shift+F11"),
+        ] {
+            let chord = ambre_commands::find(COMMANDS, id)
+                .and_then(Command::chord)
+                .expect("the command declares a chord");
+            assert_eq!(chord.to_string(), text, "{id:?}");
+            assert_eq!(keymap.resolve(chord), Some(id), "{id:?}");
+        }
+    }
+
+    /// `CHROME-457`: Add a sheet names the new sheet after the count of the
+    /// open ones, as the `+` of the tab strip does.
+    #[test]
+    fn add_a_sheet_names_the_sheet_after_the_open_count() {
+        let tab = |n: usize| crate::message::SheetTab {
+            id: ambre_core::id::Id::<ambre_core::id::Sheet>::from_text(format!("s{n}")),
+            name: crate::message::SheetName::numbered(n),
+        };
+        for (open, expected) in [(0, "Sheet1"), (1, "Sheet2"), (3, "Sheet4")] {
+            let tabs: Vec<_> = (1..=open).map(tab).collect();
+            assert!(
+                matches!(
+                    add_sheet_command(&tabs),
+                    TrameCommand::CreateSheet { name } if name.as_str() == expected
+                ),
+                "{open} open sheets"
             );
         }
     }
@@ -543,6 +953,33 @@ mod tests {
         }
     }
 
+    /// `CHROME-215`: the cell menu lists the rows of the mockup in its
+    /// groups. The clipboard comes first, then the rows and columns, then the
+    /// sort, the filter and the merge.
+    #[test]
+    fn the_cell_menu_lists_the_rows_of_the_mockup() {
+        use MenuRow::{Command as C, Separator as S};
+        assert_eq!(
+            context_layout(CtxScope::Cell, SheetFilter::Unfiltered),
+            [
+                C(CUT),
+                C(COPY),
+                C(PASTE),
+                S,
+                C(INSERT_ROW_ABOVE),
+                C(INSERT_ROW_BELOW),
+                C(INSERT_COL_LEFT),
+                C(DELETE_ROWS),
+                C(DELETE_COLS),
+                S,
+                C(SORT_RANGE_ASC),
+                C(SORT_RANGE_DESC),
+                C(FILTER_COLUMN),
+                C(MERGE),
+            ]
+        );
+    }
+
     /// The filter entry offers one command, never both.
     #[test]
     fn the_filter_entry_switches_with_the_filter_state() {
@@ -551,6 +988,37 @@ mod tests {
         let cell = context_layout(CtxScope::Cell, SheetFilter::Filtered);
         assert!(cell.contains(&MenuRow::Command(CLEAR_FILTER)));
         assert!(!cell.contains(&MenuRow::Command(FILTER_COLUMN)));
+    }
+
+    /// `CHROME-388`: Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0`,
+    /// the palette shows the first, and the row asks the Logic thread for
+    /// the used range (`CHROME-278`). `Ctrl+0` stays the reset to one.
+    #[test]
+    fn fit_to_window_answers_ctrl_alt_0_and_ctrl_shift_0() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        let fit = shared::FIT_CHORD;
+        assert_eq!(keymap.resolve(fit), Some(FIT_WINDOW));
+        assert_eq!(keymap.resolve(shared::FIT_SHIFT_CHORD), Some(FIT_WINDOW));
+        assert_eq!(keymap.resolve(KeyBinding::primary(KeyChar::new('0'))), None);
+        let row = ambre_commands::find(COMMANDS, FIT_WINDOW).map(Command::chord);
+        assert_eq!(row, Some(Some(fit)));
+        assert!(matches!(
+            command_to_app(FIT_WINDOW),
+            Some(TrameCommand::RequestUsedRange)
+        ));
+    }
+
+    /// `CHROME-279`: `Shift+1` and `Shift+2` stay characters a cell takes,
+    /// and the zoom to the selection declares no chord.
+    #[test]
+    fn shift_1_and_shift_2_stay_characters_of_the_grid() {
+        let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+        for digit in ['1', '2'] {
+            let chord = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new(digit)));
+            assert_eq!(keymap.resolve(chord), None, "{digit}");
+        }
+        let row = ambre_commands::find(COMMANDS, ZOOM_TO_SELECTION).map(Command::chord);
+        assert_eq!(row, Some(None));
     }
 
     /// `DOCFILE-009`: the surface that offers the export says the file carries

@@ -170,7 +170,7 @@ fn a_birth_box_of_no_usable_size_is_refused() {
 }
 
 /// `TOILE-035`: each kind is born with the style its kind seeds. A note takes
-/// the note card, and every other kind the plain default.
+/// the note card, and a rectangle the plain default with rounded corners.
 #[test]
 fn each_kind_is_born_with_its_own_style() {
     let mut st = ToileState::new();
@@ -188,7 +188,17 @@ fn each_kind_is_born_with_its_own_style() {
         ElementStyle::default(),
         "a note has a card of its own"
     );
-    assert_eq!(st.style_of(&shape), ElementStyle::default());
+    assert_eq!(
+        st.style_of(&shape),
+        ElementStyle {
+            corner: crate::message::SHAPE_CORNER,
+            font: crate::message::FontSpec {
+                size: crate::message::FontSizeChoice::AUTO,
+                ..Default::default()
+            },
+            ..ElementStyle::default()
+        }
+    );
 }
 
 /// `TOILE-191`: a seed that does not match the kind is refused, with no write
@@ -197,8 +207,9 @@ fn each_kind_is_born_with_its_own_style() {
 fn a_seed_of_another_kind_is_refused() {
     let mut st = ToileState::new();
     for (kind, content) in [
+        // A line has no area to hold a label (`TOILE-309`).
         (
-            ElementKind::Shape(ShapeKind::Rect),
+            ElementKind::Shape(ShapeKind::Line),
             InitContent::Text("a body".to_owned()),
         ),
         (

@@ -26,6 +26,8 @@ impl TrameUiState {
             canvas_width,
             canvas_height,
             zoom: ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE,
+            gridlines: crate::render::Gridlines::default(),
+            headers: HeaderStrips::default(),
             cell_cache: HashMap::default(),
             dirty_cells: HashSet::default(),
             formula_errors: HashSet::default(),
@@ -96,6 +98,19 @@ impl TrameUiState {
         true
     }
 
+    /// Show or hide the separators and the header strips (`CHROME-276`).
+    /// A change of the strips moves every cell, so the visible range is
+    /// recomputed. Returns `true` when the look changed.
+    pub fn set_look(&mut self, look: GridLook) -> bool {
+        if self.gridlines == look.gridlines && self.headers == look.headers {
+            return false;
+        }
+        self.gridlines = look.gridlines;
+        self.headers = look.headers;
+        self.recompute_viewport_dims();
+        true
+    }
+
     /// Zoom to `asked` about a point of the canvas (`ZOOM-003`). The factor
     /// comes from the one engine, and the anchor is the grid's own mapping.
     /// The grid scrolls by whole cells, so the cell under the point stays.
@@ -140,8 +155,22 @@ impl TrameUiState {
     /// of the strips `clear` takes of the canvas (`ZOOM-011`). Returns `true`
     /// when the view moved.
     pub fn zoom_to_selection(&mut self, clear: Clearance) -> bool {
-        let rect = self.selection.bounds();
-        let kind = self.selection.kind;
+        self.frame_cells(self.selection.bounds(), self.selection.kind, clear)
+    }
+
+    /// Zoom so the used range shows whole from the first cell, through the one
+    /// engine (`CHROME-278`, `ZOOM-007`). The factor is clamped to the grid's
+    /// range. The selection stays as it was (`ZOOM-010`), and the cells land
+    /// clear of the strips `clear` takes of the canvas (`ZOOM-011`). Returns
+    /// `true` when the view moved.
+    pub fn fit_to_window(&mut self, used: CellRect, clear: Clearance) -> bool {
+        let from_origin = CellRect::spanning(CellPos::ORIGIN, used.bottom_right);
+        self.frame_cells(from_origin, SelKind::Cells, clear)
+    }
+
+    /// Zoom so `rect` shows whole, its top-left cell at the top-left of the
+    /// cells. A band of `kind` frames its own axis alone.
+    fn frame_cells(&mut self, rect: CellRect, kind: SelKind, clear: Clearance) -> bool {
         let zoom = self.zoom.get();
         // Past what the floor shows, the sum only proves the floor governs.
         let floor = Self::ZOOM_RANGE.floor().get();
@@ -166,8 +195,8 @@ impl TrameUiState {
         }
         // The header strips and the frozen bands zoom with the cells, so they
         // join the content the canvas must hold.
-        let chrome_w = HEADER_WIDTH.get() + self.frozen_w().get() / zoom;
-        let chrome_h = HEADER_HEIGHT.get() + self.frozen_h().get() / zoom;
+        let chrome_w = (self.header_w() + self.frozen_w()).get() / zoom;
+        let chrome_h = (self.header_h() + self.frozen_h()).get() / zoom;
         // A band leaves the other axis free: a sliver there never governs.
         let (across, down) = match kind {
             SelKind::Cells => (cols + chrome_w, rows + chrome_h),
@@ -266,19 +295,19 @@ impl TrameUiState {
         zoomed || scrolled
     }
 
-    /// The active cell row (the selection's active corner).
+    /// The active cell row (the selection's anchor).
     pub fn active_row(&self) -> Pos<Row> {
-        self.selection.active.row
+        self.selection.anchor.row
     }
 
-    /// The active cell column (the selection's active corner).
+    /// The active cell column (the selection's anchor).
     pub fn active_col(&self) -> Pos<Col> {
-        self.selection.active.col
+        self.selection.anchor.col
     }
 
-    /// The active cell (the selection's active corner).
+    /// The active cell (the selection's anchor, `TRAME-UI-030`).
     pub fn active_cell(&self) -> CellPos {
-        self.selection.active
+        self.selection.anchor
     }
 
     /// Collapse the selection to a single cell (`trame-selection`). Used on a
@@ -299,8 +328,8 @@ impl TrameUiState {
     /// gone.
     pub fn select_rect(&mut self, rect: CellRect) {
         self.selection = Selection {
-            anchor: rect.bottom_right,
-            active: rect.top_left,
+            anchor: rect.top_left,
+            corner: rect.bottom_right,
             extra: Vec::new(),
             kind: SelKind::Cells,
         };
@@ -313,43 +342,43 @@ impl TrameUiState {
         self.merge_master_at(at).map_or(at, |block| block.top_left)
     }
 
-    /// If the active cell now sits on a *covered* sub-cell of a merge, collapse
-    /// the selection onto the block master and return `true`. Covered sub-cells
-    /// are never individually selectable (`trame-cell-merges`), so this is a safe
-    /// correction. Called after a viewport batch so a freshly-created merge
+    /// Re-home the selection after a merge and return `true` when it changed.
+    /// A live rectangle that one merged block covers collapses onto the block
+    /// master, so the merge reads as one selected cell. Otherwise an active cell
+    /// on a *covered* sub-cell moves onto its master. Covered sub-cells are never
+    /// individually selectable (`trame-cell-merges`), so this is a safe
+    /// correction.
+    ///
+    /// Called after a viewport batch so a freshly-created merge
     /// re-homes the cursor on its master (top-left). The editor and range ops
     /// then target the master, not a covered cell that would reject the write as
-    /// a merge conflict. A no-op when the active cell is a master or unmerged.
+    /// a merge conflict. A no-op when the active cell is unmerged.
     pub fn snap_active_to_master(&mut self) -> bool {
-        let at = self.selection.active;
-        match self.merge_master_at(at) {
-            Some(block) if block.top_left != at => {
-                // Collapse onto the master only when this one block covers the whole
-                // selection (for example drag-selected cells that just became a
-                // single merge). A selection spanning more than this block must keep
-                // its full extent. An autofill that produced a grid of merges, whose
-                // active corner landed on the last block's covered sub-cell, is such
-                // a case. We only re-home the active corner onto that block's master
-                // so it stops sitting on a covered sub-cell. The bounds then
-                // re-expand through `expand_to_merges`, so the rendered selection
-                // still covers every filled block.
-                let bounds = self.selection.bounds();
-                let covers_selection = self.selection.extra.is_empty()
-                    && block.contains(bounds.top_left)
-                    && block.contains(bounds.bottom_right);
-                if covers_selection {
-                    self.selection = Selection::single(block.top_left);
-                } else {
-                    self.selection.active = block.top_left;
-                }
-                true
-            }
-            _ => false,
+        let at = self.selection.anchor;
+        let Some(block) = self.merge_master_at(at) else {
+            return false;
+        };
+        // A selection spanning more than this block keeps its full extent, for
+        // example a fill that produced a grid of merges. The bounds re-expand
+        // through `expand_to_merges`, so the render still covers every block.
+        let bounds = self.selection.bounds();
+        let covers_selection = self.selection.extra.is_empty()
+            && block.contains(bounds.top_left)
+            && block.contains(bounds.bottom_right);
+        let single = Selection::single(block.top_left);
+        if covers_selection && self.selection != single {
+            self.selection = single;
+            true
+        } else if !covers_selection && block.top_left != at {
+            self.selection.anchor = block.top_left;
+            true
+        } else {
+            false
         }
     }
 
-    /// Extend the live rectangle's active corner to `at`, keeping the anchor
-    /// (Shift+click / drag). The selection's other corner is unchanged.
+    /// Extend the live rectangle's far corner to `at`, keeping the anchor and
+    /// so the active cell (Shift+click / drag, `TRAME-UI-030`).
     pub fn select_extend(&mut self, at: CellPos) {
         self.selection.extend_to(at);
     }
@@ -362,9 +391,9 @@ impl TrameUiState {
 
     /// Move the active cell by `dr` rows and `dc` columns.
     ///
-    /// With `extend` (Shift held) the selection's active corner moves and the
-    /// anchor stays, growing a range; without it the selection collapses onto
-    /// the new cell. Scrolls the viewport if the new position falls outside the
+    /// With `extend` (Shift held) the selection's far corner moves and the
+    /// anchor, the active cell, stays, growing a range (`TRAME-UI-030`).
+    /// Without it the selection collapses onto the new cell. Scrolls the viewport if the new position falls outside the
     /// visible area. Returns `None` if the cursor did not move (clamped at an
     /// edge). Otherwise it returns a [`CursorMove`] carrying the new active
     /// cell, plus an optional `ScrollViewport` to fetch newly exposed cells.
@@ -377,7 +406,7 @@ impl TrameUiState {
         extend: SelectionMode,
     ) -> Option<CursorMove> {
         use std::cmp::Ordering;
-        let at = self.active_cell();
+        let at = self.selection.lead(extend);
         // Stepping off a merge master must clear its whole span, else the
         // candidate lands on a covered sub-cell and snaps straight back (cursor
         // trapped). Advance by the span in the travel direction.
@@ -434,20 +463,20 @@ impl TrameUiState {
         };
         let target = CellPos::new(row, target.col);
 
-        if target == self.active_cell() {
+        if target == self.selection.lead(extend) {
             return None;
         }
         match extend {
-            // Grow the live rectangle: move the active corner, keep the anchor
-            // (and any committed disjoint rectangles).
+            // Grow the live rectangle: move the far corner, keep the anchor,
+            // which is the active cell, and any committed disjoint rectangles.
             SelectionMode::Extend => self.selection.extend_to(target),
             // Plain navigation collapses the selection onto the new cell.
             SelectionMode::Move => self.selection = Selection::single(target),
         }
 
-        // Scroll viewport so the active cell stays visible. When the active cell
-        // is still within the cached range, the highlight moves without a Logic
-        // round-trip. We still report the new active cell (formatting target).
+        // Scroll the viewport so the moved cell stays visible. When it is still
+        // within the cached range, the highlight moves without a Logic
+        // round-trip. We still report the whole selection (formatting target).
         let scroll = self
             .scroll_to_include(target)
             .then(|| self.scroll_viewport_cmd());

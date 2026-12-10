@@ -5,12 +5,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: control strip, one live mock of Murmure (desktop or phone) in the chosen state, then the decisions it embodies. */
+/* Layout: control strip, one live mock of Murmure (desktop or phone) in the chosen state, then the rules it shows. */
 :root{
   --bg:#f6f4f0; --surface:#ffffff; --sunken:#efece6; --line:#e3ddd3; --line-strong:#cfc7ba;
   --ink:#1f1b16; --muted:#6f675c; --faint:#9a9184;
   --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1;
-  --ok:#2f8f5b; --ok-soft:#dcefe3; --danger:#c23a2b; --mention:#c23a78;
+  --ok:#2f8f5b; --ok-soft:#dcefe3; --danger:#c23a2b; --danger-soft:#fbe4e0; --mention:#c23a78;
   --stage:#e9e5de; --tile-name:#1f1b16b8; --scrim:#1f1b1661;
   --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
   --shadow-float:0 2px 6px #1f1b161f, 0 14px 40px #1f1b1630;
@@ -22,7 +22,7 @@
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
-  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --mention:#ec6aa6;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
   --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
 }}
@@ -30,7 +30,7 @@
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
   --ink:#eee8df; --muted:#a59a89; --faint:#7b7266;
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614;
-  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --mention:#ec6aa6;
+  --ok:#4fbf83; --ok-soft:#1c3427; --danger:#ef6a5a; --danger-soft:#3a1d19; --mention:#ec6aa6;
   --stage:#100e0b; --tile-name:#000000a8; --scrim:#000000a6;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --shadow-float:0 2px 8px #0008, 0 16px 44px #000a; color-scheme:dark;
 }
@@ -72,10 +72,31 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .av-me{background:#8a4fd1}.av-lea{background:#2f6fd6}.av-kar{background:#138a86}.av-ine{background:#c23a78}.av-tom{background:#3f8a2f}.av-sam{background:#8f6a00}.av-noe{background:#5b6472}
 .sync{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
 .sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok)}
+/* CHROME-397: a Murmure header shows the sync state only while offline or syncing */
+.sync.offline::before{background:var(--faint)}
+.sync.syncing::before{background:var(--accent);animation:pulse 1.2s infinite}
+/* a send the storage cap refused: the chip of the shared chrome, over the composer that keeps the draft */
+.capline{display:flex;align-items:center;gap:10px;margin:0 16px 6px;padding:8px 10px 8px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:13px;font-weight:500;line-height:1.35}
+.capline .i{flex:none;width:16px;height:16px}
+.capline .cap-msg{flex:1;min-width:0}
+.capline .act{flex:none;border:1px solid currentColor;border-radius:8px;padding:4px 10px;font:inherit;font-weight:600;color:inherit;background:transparent;cursor:pointer}
+.phone-frame .capline{margin:0 10px 6px}
+.composer.held{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
+.composer .draft{color:var(--ink)}
+.composer .send.retry{width:auto;padding:0 10px;gap:6px;display:flex;align-items:center;background:var(--danger);color:#fff;font-weight:600;font-size:12.5px}
+.av-btn{border-radius:50%}
+.av-btn:hover .avatar{box-shadow:0 0 0 2px var(--line-strong)}
 
 .body{display:grid;min-height:0;position:relative}
 .body.mur{grid-template-columns:252px 1fr}
 .body.mur.with-thread{grid-template-columns:252px 1fr 330px}
+/* MURMURE-161: the fold folds the sidebar to a strip that keeps the unfold control alone */
+.body.mur.side-folded{grid-template-columns:44px 1fr}
+.body.mur.side-folded.with-thread{grid-template-columns:44px 1fr 330px}
+.side-fold{align-self:flex-end;flex:none;width:28px;height:28px;margin:8px 10px 0;border-radius:50%;color:var(--faint);font-size:18px;line-height:1;display:grid;place-items:center}
+.side-fold:hover{background:var(--surface);color:var(--ink)}
+.side.folded .side-fold{align-self:center;margin:10px 0 0}
+.side.folded{overflow:hidden}
 
 /* sidebar */
 .side{border-right:1px solid var(--line);background:var(--sunken);display:flex;flex-direction:column;min-height:0;position:relative}
@@ -83,7 +104,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .space-btn:hover,.space-btn[aria-expanded="true"]{background:var(--surface)}
 .space-ic{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;flex:none}
 .space-btn .chev{margin-left:auto;color:var(--faint)}
-.space-pop{position:absolute;top:50px;left:10px;right:10px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-float);padding:6px}
+.space-pop{position:absolute;top:86px;left:10px;right:10px;z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-float);padding:6px}
 .space-pop .row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;width:100%;text-align:left}
 .space-pop .row:hover{background:var(--sunken)}
 .space-pop .row .kbd{margin-left:auto}
@@ -105,6 +126,15 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .sect.fold.is-folded .fchev{transform:rotate(-90deg)}
 .sect.fold.has-unread span:first-of-type{color:var(--ink)}
 .sect .fhid{margin-left:auto;display:flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-weight:500}
+.sect-row{display:flex;align-items:center}.sect-row .sect{flex:1;min-width:0}
+.sect-add{flex:none;width:22px;height:22px;margin:8px 4px 0 0;border:0;border-radius:6px;background:none;color:var(--faint);display:grid;place-items:center;cursor:pointer;opacity:0}
+.sect-add:hover{background:var(--surface);color:var(--ink)}.sect-add .i{width:14px;height:14px}
+/* MURMURE-847: the "+" shows on hover, under the focus, while its form is open, and always with no hover */
+.sect-row:hover .sect-add,.sect-add:focus-visible,.sect-add[aria-expanded="true"],.phone-frame .sect-add{opacity:1}
+@media (hover:none){.sect-add{opacity:1}}
+.side-form{display:flex;gap:6px;margin:4px 4px 6px}
+.side-form input{flex:1;min-width:0;height:28px;padding:0 8px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+.side-form .btn{height:28px;padding:0 10px;font-size:12.5px}
 .sect .udot{width:6px;height:6px;border-radius:3px;background:var(--ink)}
 .live{margin-left:auto;display:flex;align-items:center;gap:5px}
 .live .ring{display:flex}
@@ -176,6 +206,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .composer .bar .ib{width:28px;height:28px}
 .composer .send{margin-left:auto;width:30px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--sunken);color:var(--faint)}
 .composer .also{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);margin-right:auto;margin-left:6px}
+.composer .also .kbd{margin-left:4px}
 .composer .also i{width:14px;height:14px;border:1.5px solid var(--line-strong);border-radius:4px;display:inline-block}
 
 /* thread */
@@ -201,18 +232,19 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .fill .tile .ini{width:96px;height:96px;font-size:32px}
 .tile.small .ini{width:40px;height:40px;font-size:14px}
 /* fake camera: soft background, head, shoulders */
-.cam{background:
-  radial-gradient(circle at 50% 41%, var(--skin) 0 15%, transparent 15.6%),
-  radial-gradient(ellipse 30% 26% at 50% 100%, var(--shirt) 0 98%, transparent 100%),
-  radial-gradient(ellipse 80% 70% at 30% 20%, #ffffff30, transparent 60%),
-  linear-gradient(165deg,var(--c1),var(--c2))}
+/* MURMURE-843: the picture is a 4:3 camera frame drawn under background-size:cover, so a face
+   fills its tile with its aspect kept and its centre shown, whatever the shape of the tile */
+.cam{background:var(--pic) center/cover no-repeat}
 .cam.mirror{transform:scaleX(-1)}
 .cam.mirror .nm{transform:scaleX(-1)}
 .own{flex:none;width:150px;align-self:flex-end;aspect-ratio:16/10}
 .band .own{height:94px;width:auto}
 .fill .tile.mine{box-shadow:0 0 0 1.5px var(--line-strong)}
-.own .muted{position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:7px;background:var(--danger);color:#fff;display:grid;place-items:center}
-.own .muted svg{width:13px;height:13px}
+/* MURMURE-812: the mark of a mute sits at the top left of the own tile, in the band, the grid and the
+   strip alike. A mirrored tile flips its children, so the mark takes the far side and flips back. */
+.tile .muted{position:absolute;left:7px;top:7px;width:22px;height:22px;border-radius:7px;background:var(--danger);color:#fff;display:grid;place-items:center}
+.cam.mirror .muted{left:auto;right:7px;transform:scaleX(-1)}
+.tile .muted svg{width:13px;height:13px}
 .pager{display:flex;flex-direction:column;justify-content:center}
 .pager button{width:26px;height:26px;border-radius:50%;background:var(--surface);color:var(--muted);display:grid;place-items:center;box-shadow:var(--shadow)}
 
@@ -237,7 +269,10 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .strip .pg.next.v{order:98}
 .strip .tile.mine{order:100}
 /* scene: screen dominant, faces strip */
-.scene .screen{flex:1;min-width:0;border-radius:12px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;position:relative}
+/* MURMURE-843: a shared screen shows whole: its 16:10 frame fits the free room, with a margin on the free axis */
+.scene .screenbox{flex:1;min-width:0;min-height:0;display:grid;place-items:center;container-type:size}
+.scene .screen{width:min(100cqw,calc(100cqh * 1.6));aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column;position:relative}
+.scene .screenbox.pinned .screen{width:100%;height:100%;aspect-ratio:auto}
 .scene .screen .nm{position:absolute;left:10px;bottom:10px;background:var(--tile-name);color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;display:flex;gap:6px;align-items:center}
 .strip{flex:none;width:176px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .strip .tile{flex:1 1 0;min-height:60px}
@@ -286,6 +321,30 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .bubble .ctrls{display:flex;align-items:center;gap:2px;padding:6px 8px 8px;border-top:1px solid var(--line)}
 .bubble .ctrls .ib{width:30px;height:30px}
 .bubble .ctrls .leave{height:28px;padding:0 10px;margin-left:auto}
+/* MURMURE-845: a chevron of the devices hugs mute and the camera, narrow and on no ground */
+.ib.devchev{width:16px;margin-left:-4px;background:transparent}
+.ib.devchev svg.i{width:12px;height:12px}
+.ib.devchev[aria-expanded="true"]{color:var(--ink)}
+.devpanel{display:flex;flex-direction:column;gap:8px;font-size:12.5px}
+.devpanel label{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-weight:600}
+.devpanel select{height:28px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-weight:400;padding:0 6px}
+.chead{position:relative}
+.chead .devpanel{position:absolute;z-index:25;top:46px;right:150px;width:260px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-float)}
+.bubble .devpanel{padding:10px 12px;border-top:1px solid var(--line)}
+.devpanel h4{margin:0;font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+/* Settings, opened from the avatar menu (MURMURE-846) */
+.set-scrim{position:absolute;inset:0;z-index:40;background:var(--scrim);display:grid;place-items:center}
+.set{width:420px;max-width:calc(100% - 32px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-float);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.set h3{margin:0;font-size:16px}
+.set .devpanel{gap:10px;font-size:13px}
+.set .acts{display:flex;justify-content:flex-end}
+.av-menu{position:absolute;z-index:35;top:44px;right:8px;width:220px;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow-float);padding:6px;font-size:13px}
+.av-menu .who{padding:6px 8px}
+.av-menu .who small{display:block;color:var(--muted)}
+.av-menu hr{border:0;border-top:1px solid var(--line);margin:5px 2px}
+.av-menu .row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;width:100%;text-align:left}
+.av-menu .row:hover{background:var(--sunken)}
+.av-menu .row .kbd,.av-menu .row .val{margin-left:auto;color:var(--muted)}
 .cover-hint{position:absolute;z-index:29;border:1.5px dashed var(--accent);border-radius:20px;pointer-events:none;opacity:.55}
 
 /* ---------- phone ---------- */
@@ -372,7 +431,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .tip .kbd{margin-left:auto;background:transparent;color:inherit;opacity:.8;border-color:color-mix(in srgb,var(--bg) 45%,transparent)}
 .tip .l2{margin-top:3px;font-weight:400;font-size:12px;opacity:.78}
 
-/* decisions */
+/* rules table */
 .rules{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .rules h3{margin:0;padding:12px 16px;font-size:14px;border-bottom:1px solid var(--line)}
 .rules table{width:100%;border-collapse:collapse;font-size:13px}
@@ -468,7 +527,7 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 .p-sj .sj-pal{gap:10px}
 .p-sj .sj-pal button{width:32px;height:32px;border-radius:9px}
 .p-toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 14px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px;white-space:nowrap;box-shadow:var(--shadow-float)}
-/* desktop stage keeps its width and scrolls instead of squeezing */
+/* desktop stage keeps its width and scrolls, so it never squeezes */
 .stage-wrap:not(.phone)>*{min-width:1180px}
 @media (max-width:700px){
   .stage-wrap.phone{padding:0}
@@ -492,6 +551,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
   <symbol id="i-chevup" viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="9" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="18" cy="8" r="2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
@@ -523,8 +584,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 <div class="wrap">
   <header class="top">
     <h1>Murmure: channels, calls, screen share</h1>
-    <div class="note" style="margin-top:8px"><b>Non-normative.</b> Snapshot of a design discussion held on 2026-11-21. The decisions it led to live in the Murmure specs (<code>specs/5-Murmure/</code>); where this page and a spec disagree, the spec wins. This file is frozen: it is not updated when the specs change. One addition since, on 2026-11-26: the screen that creates or joins a space, and the space switcher on phone (the “New space” control).</div>
-    <p>Discussion mockup. Base: the Murmure specs of the time (three columns, thread on the right, call started from a channel, video above the composer). The table at the bottom gives the outcome of each point; orange marks a change to those specs.</p>
+    <div class="note" style="margin-top:8px"><b>Non-normative.</b> The Murmure specs (<code>specs/5-Murmure/</code>) are normative; where this page and a spec disagree, the spec wins.</div>
+    <p>Pick a state, a device and a participant count in the strip below; the note under it says what the state shows. The table at the bottom gives the rule behind each point of the mockup.</p>
   </header>
 
   <div class="controls">
@@ -543,36 +604,45 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
       <div class="seg" id="seg-count"><button data-v="4">4</button><button data-v="20">20</button></div></div>
     <div class="ctl"><span class="ctl-label">Theme</span>
       <div class="seg" id="seg-theme"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div>
+    <div class="ctl"><span class="ctl-label">Link</span>
+      <div class="seg" id="seg-link"><button data-v="synced">Synced</button><button data-v="offline">Offline</button><button data-v="syncing">Syncing</button></div></div>
     <div class="ctl"><span class="ctl-label">New space</span>
       <div class="seg" id="seg-sj"><button data-v="off">Off</button><button data-v="empty">Empty</button><button data-v="filled">Filled</button><button data-v="invalid">Link invalid</button><button data-v="expired">Link no longer valid</button><button data-v="created">Created</button></div></div>
+    <div class="ctl"><span class="ctl-label">Storage</span>
+      <div class="seg" id="seg-cap"><button data-v="off">Room left</button><button data-v="mine">Your storage full</button><button data-v="owner">Owner's storage full</button></div></div>
   </div>
 
   <div class="note" id="note"></div>
   <div class="stage-wrap" id="stage"></div>
 
   <section class="rules">
-    <h3>What the mockup settles</h3>
+    <h3>What the mockup shows</h3>
     <div class="rules-scroll"><table>
-      <thead><tr><th>Topic</th><th>Rule</th><th>Outcome</th></tr></thead>
+      <thead><tr><th>Topic</th><th>Rule</th></tr></thead>
       <tbody>
-        <tr><td>Message model</td><td>Only one: a thread is a chain of replies on any message, opened on the right. “Also send to #channel” under the thread composer.</td><td><span class="tag keep">in spec</span></td></tr>
-        <tr><td>Organisation</td><td>Spaces → categories → channels, then private channels, direct messages, channels to join. No icon rail.</td><td><span class="tag keep">in spec</span></td></tr>
-        <tr><td>Space switcher</td><td>At the top of the sidebar. The sidebar shows <b>one</b> space at a time. <span class="kbd">Ctrl 1</span>…<span class="kbd">Ctrl 9</span> switch spaces. DMs stay shared across all spaces.</td><td><span class="tag new">adopted</span></td></tr>
-        <tr><td>Create or join a space</td><td>The last row of the switcher opens one dialog with both paths, create on top, join below: no tab hides one of them. Create takes a name and a mark: initials drawn from the name (editable, two letters) on a colour of the switcher palette. A blank name keeps “Create” off (<code>MURMURE-583</code>). The new space opens selected, with no channel, and offers “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Join takes the invite link the owner sent; the mark of the inviter's key it carries shows before the join (<code>SYNC-236</code>). A cut link and a link that no longer opens a space each say what to do next.</td><td><span class="tag open">proposed</span></td></tr>
-        <tr><td>Space switcher on phone</td><td>The channel list, home of the stack, takes the space as its title: mark, name, chevron. A tap opens a bottom sheet with the spaces and “Create or join a space”, within reach of the thumb. Create or join stacks as a full page, with back. No space control in a channel: the stack already says where you are.</td><td><span class="tag open">proposed</span></td></tr>
-        <tr><td>Collapsible categories</td><td>Each sidebar group folds: categories, Private, Direct messages, To join. Folded, it keeps the open channel, a channel with a call and the channels that mention you visible; the other unread channels sum up as a dot and a count. The fold state follows the account (Murmure settings), never the space catalogue.</td><td><span class="tag new">adopted; fold state follows the account</span></td></tr>
-        <tr><td>Live call in the sidebar</td><td>A channel with a call shows a green phone and the participants' avatars; under it, the timer and “Join”. Join in one click, with no permanent room.</td><td><span class="tag new">adopted, reduced: icon and count, no names; avatars only for the shown channel (ZK-024)</span></td></tr>
-        <tr><td>Call controls</td><td>In the channel header, grouped on a green background with the timer. No floating bar at the bottom in the Zoom style.</td><td><span class="tag keep">in spec</span></td></tr>
-        <tr><td>Two automatic layouts</td><td><b>Grid</b> (3×3, pages) by default. <b>Scene</b> as soon as a screen arrives or someone pins: the subject takes the space, faces move to a side strip (bottom strip on phone). No “gallery / speaker” menu.</td><td><span class="tag new">adopted</span></td></tr>
-        <tr><td>A screen share switches to scene</td><td>A received screen enlarges the call into the scene; “shrink” returns to the call band with the screen alone. The sharer sees a “You are sharing” bar and never their own screen.</td><td><span class="tag new">adopted</span></td></tr>
-        <tr><td>Call bubble</td><td>Leaving the call's channel (another channel, Prose, Trame, Toile) leaves a floating bubble: channel, timer, speaking faces, mic, camera, screen, back to the channel, leave. It can be dragged and snaps to the corners. It publishes the area it covers (story “The floating cover”). Click on the faces: a mini video of who is speaking, or of the shared screen.</td><td><span class="tag new">adopted</span></td></tr>
-        <tr><td>Present an Ambre document</td><td>No screen share for an Ambre document: “Present” opens the document for everyone, in <b>follow mode</b> (the view follows the presenter's). Everyone keeps their own context panel, selection and tools. Editing or scrolling stops following; a click on the follow bar resumes. The call turns into a bubble, on the side opposite the panel. Screen share stays for what is not in Ambre.</td><td><span class="tag new">adopted for v1: document members only; others get “Invite as viewer”, screen share meanwhile</span></td></tr>
-        <tr><td>Fill grid</td><td>Your tile becomes the last cell of the grid, whose column count follows the shape of the area (4×3 on a wide screen). Pages of eleven: the video server must send eleven streams, not nine (<code>CALL-041</code>, budget).</td><td><span class="tag new">adopted; CALL-041 raised to 11 on desktop, 9 on phone; replaces MURMURE-652</span></td></tr>
-        <tr><td>Band page sizes</td><td>The page size follows the room each layout has: five tiles in the desktop call band, three on phone, four in the scene strip. Order of arrival; arrows, dots and “1–5 of 20”; <span class="kbd">Page ↑</span> <span class="kbd">Page ↓</span> on the keyboard. A speaker on another page lights the arrow toward them.</td><td><span class="tag new">adopted; replaces MURMURE-654</span></td></tr>
-        <tr><td>Phone</td><td>Outside the call's channel: a green pill under the header. In the scene: screen at the top, faces in a horizontal strip, round controls at the bottom (the only place where controls leave the header: the thumb).</td><td><span class="tag new">adopted; stack navigation, Murmure-only bottom tab bar</span></td></tr>
-        <tr><td>Phone channel list</td><td>The list is the home screen; a channel stacks on it, a thread on the channel; back is the native gesture. A swipe drawer was rejected: it would fight the call band's horizontal scroll.</td><td><span class="tag new">adopted</span></td></tr>
-        <tr><td>Presence in the sidebar</td><td>The participant list comes from the request to the relay (<code>ZK-024</code>), today limited to the shown channel. Extending it to the sidebar widens what the relay learns: to be decided.</td><td><span class="tag new">settled: icon and count only</span></td></tr>
-        <tr><td>Video in the bubble</td><td>Videos are drawn by the canvas (<code>CALL-015</code>). In Prose, the bubble's mini video must go through the Prose render runtime. The call survives the app switch (the call lives in the page, one router): to check in code.</td><td><span class="tag new">adopted; goes through the render runtime</span></td></tr>
+        <tr><td>Message model</td><td>Only one: a thread is a chain of replies on any message, opened on the right. “Also send to #channel” under the thread composer.</td></tr>
+        <tr><td>Organisation</td><td>Spaces → categories → channels, then private channels, direct messages, channels to join. No icon rail.</td></tr>
+        <tr><td>Space switcher</td><td>At the top of the sidebar. The sidebar shows <b>one</b> space at a time. <span class="kbd">Alt+Shift+1</span>…<span class="kbd">Alt+Shift+9</span> switch spaces: the browser keeps <span class="kbd">Ctrl+1</span>…<span class="kbd">Ctrl+9</span>. DMs stay shared across all spaces.</td></tr>
+        <tr><td>Create or join a space</td><td>The last row of the switcher opens one dialog with both paths, create on top, join below: no tab hides one of them. Create takes a name and a mark: initials drawn from the name (editable, two letters) on a colour of the switcher palette. A blank name keeps “Create” off (<code>MURMURE-583</code>). The new space opens selected, with no channel, and offers “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Join takes the invite link the owner sent; the mark of the inviter's key it carries shows before the join (<code>SYNC-236</code>). A cut link and a link that no longer opens a space each say what to do next.</td></tr>
+        <tr><td>Space switcher on phone</td><td>The channel list, home of the stack, takes the space as its title: mark, name, chevron. A tap opens a bottom sheet with the spaces and “Create or join a space”, within reach of the thumb. Create or join stacks as a full page, with back. No space control in a channel: the stack already says where you are.</td></tr>
+        <tr><td>Collapsible categories</td><td>Each sidebar group folds: categories, Private, Direct messages, To join. Folded, it keeps the open channel, a channel with a call and the channels that mention you visible; the other unread channels sum up as a dot and a count. The fold state follows the account (Murmure settings), never the space catalogue.</td></tr>
+        <tr><td>Live call in the sidebar</td><td>A channel with a call shows a green phone and a participant count, with no names; only the shown channel adds the participants' avatars (<code>ZK-024</code>). Under it, the timer and “Join”. Join in one click, with no permanent room.</td></tr>
+        <tr><td>Space controls</td><td>The “+” of each category head and of To join shows on hover, under the focus, and always with no hover; it opens the form that creates a public channel under the head. The switcher offers its owner “Invite people” after the spaces, which opens the invite form under the switcher. The foot of a sidebar with channels holds no control (<code>MURMURE-847</code>, <code>MURMURE-848</code>).</td></tr>
+        <tr><td>Sidebar fold</td><td>Over the phone width, a “‹” above the switcher folds the sidebar to a strip that keeps “›” alone. A phone lays out none. The fold follows the account (<code>MURMURE-161</code>, <code>MURMURE-844</code>).</td></tr>
+        <tr><td>Call devices</td><td>A chevron beside mute and one beside the camera, in the header pill and in the bubble, open the device panel: microphone and speaker. The header has no other device control. Settings, from the avatar menu, holds the same two choices (<code>MURMURE-845</code>, <code>MURMURE-846</code>).</td></tr>
+        <tr><td>Sync state</td><td>The Murmure header shows the sync state only while the link is down or the page syncs again (<code>CHROME-397</code>).</td></tr>
+        <tr><td>Fill of a picture</td><td>A face covers its tile with its aspect kept and its centre shown. A shared screen shows whole, with a margin on the free axis (<code>MURMURE-843</code>).</td></tr>
+        <tr><td>Call controls</td><td>In the channel header, grouped on a green background with the timer. No floating bar at the bottom in the Zoom style.</td></tr>
+        <tr><td>Two automatic layouts</td><td><b>Grid</b> (3×3, pages) by default. <b>Scene</b> as soon as a screen arrives or someone pins: the subject takes the space, faces move to a side strip (bottom strip on phone). No “gallery / speaker” menu.</td></tr>
+        <tr><td>A screen share switches to scene</td><td>A received screen enlarges the call into the scene; “shrink” returns to the call band with the screen alone. The sharer sees a “You are sharing” bar and never their own screen.</td></tr>
+        <tr><td>Call bubble</td><td>Leaving the call's channel (another channel, Prose, Trame, Toile) leaves a floating bubble: channel, timer, speaking faces, mic, camera, screen, back to the channel, leave. It can be dragged and snaps to the corners. It publishes the area it covers (story “The floating cover”). Click on the faces: a mini video of who is speaking, or of the shared screen.</td></tr>
+        <tr><td>Present an Ambre document</td><td>No screen share for an Ambre document: “Present” opens the document for everyone, in <b>follow mode</b> (the view follows the presenter's). Everyone keeps their own context panel, selection and tools. Editing or scrolling stops following; a click on the follow bar resumes. The call turns into a bubble, on the side opposite the panel. Screen share stays for what is not in Ambre. Only the members of the document follow it; any other participant gets “Invite as viewer”, and screen share in the meantime.</td></tr>
+        <tr><td>Fill grid</td><td>Your tile becomes the last cell of the grid, whose column count follows the shape of the area (4×3 on a wide screen). Pages of eleven on desktop, nine on phone: the video server sends as many streams (<code>CALL-041</code>, budget).</td></tr>
+        <tr><td>Band page sizes</td><td>The page size follows the room each layout has: five tiles in the desktop call band, three on phone, four in the scene strip. Order of arrival; arrows, dots and “1–5 of 20”; <span class="kbd">Page ↑</span> <span class="kbd">Page ↓</span> on the keyboard. A speaker on another page lights the arrow toward them.</td></tr>
+        <tr><td>Phone</td><td>Outside the call's channel: a green pill under the header. In the scene: screen at the top, faces in a horizontal strip, round controls at the bottom (the only place where controls leave the header: the thumb). Navigation is a stack, with a bottom tab bar in Murmure alone.</td></tr>
+        <tr><td>Phone channel list</td><td>The list is the home screen; a channel stacks on it, a thread on the channel; back is the native gesture. A swipe drawer would fight the call band's horizontal scroll.</td></tr>
+        <tr><td>Presence in the sidebar</td><td>The participant list comes from the request to the relay (<code>ZK-024</code>), limited to the shown channel. Any other channel shows the icon and the count only: a list in the sidebar widens what the relay learns.</td></tr>
+        <tr><td>Video in the bubble</td><td>Videos are drawn by the canvas (<code>CALL-015</code>). In Prose, the bubble's mini video goes through the Prose render runtime. The call survives the app switch (the call lives in the page, one router).</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -581,7 +651,8 @@ header.top p{margin:4px 0 0;color:var(--muted);max-width:78ch}
 
 <script>
 const S={pview:"channel",folded:new Set(["eng"]),count:"4",page:0,state:"channel",device:"desktop",theme:"auto",spaceOpen:false,pinned:null,bubbleMini:false,bubblePos:null,micOff:true,tick:14*60+32,
-  sj:"off",cur:0,f:{name:"",ini:"",iniSet:false,color:"#138a86",link:""},err:null};
+  sj:"off",cur:0,f:{name:"",ini:"",iniSet:false,color:"#138a86",link:""},err:null,
+  link:"synced",cap:"off",sideFolded:false,newch:null,invite:false,dev:null,avMenu:false,settings:false};
 /* the spaces of the switcher; North Studio is the only one the mockup fills with channels */
 const SPACES=[{n:"North Studio",i:"NS",c:"#b4530b"},{n:"Open Collective",i:"OC",c:"#2f6fd6",dot:true},{n:"Family",i:"FA",c:"#3f8a2f"}];
 const PALETTE=["#b4530b","#a8432f","#c23a78","#8a4fd1","#2f6fd6","#1f7a9a","#138a86","#3f8a2f","#8f6a00","#5b6472"];
@@ -614,22 +685,23 @@ function paged(list){const size=pageSize(),pages=Math.max(1,Math.ceil(list.lengt
 let SPEAKER="kar";
 const CMD={
   pins:["Pinned messages","","The pinned messages of this channel"],
-  members:["Members","Ctrl Shift M","The list of the channel members"],
-  search:["Search in the channel","Ctrl F",""],
-  call:["Start a call","Ctrl Shift A","Leaves a call message in the channel"],
-  mic:["Mute the mic","Ctrl D",""],
-  cam:["Camera","Ctrl E",""],
-  screen:["Share the screen","Ctrl Shift E","One share at a time: the latest takes over"],
-  fill:["Fill the call","Ctrl Shift F","The call takes the full height above the composer"],
-  shrink:["Shrink the call","Ctrl Shift F","Back to the call band"],
+  members:["Members","Ctrl+Shift+M","The list of the channel members"],
+  search:["Search in the channel","Ctrl+F",""],
+  call:["Start a call","Ctrl+Shift+A","Leaves a call message in the channel"],
+  mic:["Mute the mic","Ctrl+D",""],
+  cam:["Camera","Ctrl+E",""],
+  screen:["Share the screen","Ctrl+Shift+E","One share at a time: the latest takes over"],
+  fill:["Fill the call","Ctrl+Shift+F","The call takes the full height above the composer"],
+  shrink:["Shrink the call","Ctrl+Shift+F","Back to the call band"],
   people:["Participants","","The list of all participants, with pinning"],
-  back:["Back to the call's channel","Ctrl Shift H",""],
-  attach:["Attach a file","",""],emoji:["Emoji","Ctrl Shift ;",""],mention:["Mention","@",""],
+  back:["Back to the call's channel","Ctrl+Shift+H",""],
+  attach:["Attach a file","",""],emoji:["Emoji","Ctrl+Shift+;",""],mention:["Mention","@",""],
   send:["Send","Enter",""],
   pin:["Pin this participant","","They move to the scene, large, on every page"],
   prev:["Previous page","Page ↑","Participants in order of arrival"],
   next:["Next page","Page ↓","Participants in order of arrival"],
   close:["Close the thread","Esc",""],
+  devices:["Call devices","","The microphone and the speaker of the call"],
 };
 const ic=(n,cls="i")=>`<svg class="${cls}"><use href="#i-${n}"/></svg>`;
 const tip=id=>`data-tip="${id}" aria-label="${CMD[id][0]}"`;
@@ -643,26 +715,62 @@ function topbar(app){
   return `<div class="topbar">
     <button class="logo"><span class="mark"></span>Ambre <span class="appname">· ${app}</span></button>
     ${app==="Prose"?`<span style="font-weight:500">Scoping note: UX overhaul</span><span class="sync">Synced</span>`:""}
-    <div class="cmdk">${ic("search")}Search or go to…<span class="kbd">Ctrl K</span></div>
-    <div style="display:flex;align-items:center;gap:8px">${app==="Prose"?`<span style="display:flex">${av("lea")}</span>`:""}${av("me")}</div>
+    <div class="cmdk">${ic("search")}Search or go to…<span class="kbd">Ctrl+K</span></div>
+    ${app==="Murmure"&&S.link!=="synced"?`<span class="sync ${S.link}">${S.link==="offline"?"Offline":"Syncing"}</span>`:""}
+    <div style="display:flex;align-items:center;gap:8px">${app==="Prose"?`<span style="display:flex">${av("lea")}</span>`:""}<button class="av-btn" data-act="avmenu" aria-haspopup="menu" aria-expanded="${S.avMenu}" aria-label="Account">${av("me")}</button></div>
+    ${S.avMenu?avMenu():""}${S.settings?settingsDialog():""}
   </div>`;
 }
+/* the avatar menu: the name and the address, Settings, the theme, Sign out (CHROME-309) */
+function avMenu(){
+  return `<div class="av-menu" role="menu"><div class="who"><b>Michael</b><small>michael@north.example</small></div><hr>
+    <button class="row" data-act="settings">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
+    <button class="row" data-act="noop">${ic("moon")}Theme<span class="val">${S.theme==="dark"?"dark":"light"}</span></button>
+    <button class="row" data-act="noop">${ic("left")}Sign out</button></div>`;
+}
+/* the choices of the device panel, shared by the header, the bubble and Settings */
+function devChoices(){
+  return `<label>Microphone<select><option>Default: MacBook Pro microphone</option><option>Jabra Evolve2 65</option></select></label>
+    <label>Speaker<select><option>Default: MacBook Pro speakers</option><option>Jabra Evolve2 65</option></select></label>`;
+}
+/* MURMURE-846: Settings holds the microphone and the speaker, in a call and out of one */
+function settingsDialog(){
+  return `<div class="set-scrim" data-act="setclose"><div class="set" role="dialog" aria-modal="true" aria-label="Settings" data-act="stay">
+    <h3>Settings</h3>
+    <div class="devpanel"><label>Language<select><option>English</option><option>Français</option></select></label></div>
+    <div class="devpanel" role="group" aria-label="Call devices"><h4>Call devices</h4>${devChoices()}</div>
+    <div class="acts"><button class="btn" data-act="setclose">Close</button></div></div></div>`;
+}
+/* MURMURE-845: a chevron beside mute and one beside the camera open the device panel */
+const devChev=w=>`<button class="ib devchev" data-act="dev" data-w="${w}" ${tip("devices")} aria-expanded="${S.dev===w}">${ic("chev")}</button>`;
+const devPanel=()=>`<div class="devpanel" role="group" aria-label="Call devices" data-act="stay"><h4>Call devices</h4>${devChoices()}</div>`;
 function grp(k,label,items){
   const f=S.folded.has(k);
   const shown=f?items.filter(i=>i.keep||i.mention):items;
   const hidden=items.length-shown.length;
   const unread=f&&items.some(i=>(i.unread||i.mention)&&!(i.keep||i.mention));
-  return `<button class="sect fold ${f?"is-folded":""} ${unread?"has-unread":""}" data-act="fold" data-k="${k}" aria-expanded="${!f}">${ic("chev","i fchev")}<span>${label}</span>${f&&hidden?`<span class="fhid">${unread?'<span class="udot"></span>':""}${hidden}</span>`:""}</button>
+  const fold=`<button class="sect fold ${f?"is-folded":""} ${unread?"has-unread":""}" data-act="fold" data-k="${k}" aria-expanded="${!f}">${ic("chev","i fchev")}<span>${label}</span>${f&&hidden?`<span class="fhid">${unread?'<span class="udot"></span>':""}${hidden}</span>`:""}</button>`;
+  /* MURMURE-847: the head of a category and of To join carries a "+", shown on hover, under the
+     focus and always with no hover, that opens the form creating a public channel under the head */
+  const head=CATS.has(k)?`<div class="sect-row">${fold}<button class="sect-add" data-act="newch" data-k="${k}" aria-label="Create a channel" aria-expanded="${S.newch===k}" title="Create a channel">${ic("plus")}</button></div>`:fold;
+  const form=S.newch===k?`<form class="side-form" data-act="stay" onsubmit="return false"><input aria-label="Name of the new channel" placeholder="new-channel" autofocus><button class="btn pri" data-act="noop">Create</button></form>`:"";
+  return `${head}${form}
       ${shown.map(i=>i.h).join("")}`;
 }
+const CATS=new Set(["prod","eng","join"]);
 const smark=(sp,cls="space-ic")=>`<span class="${cls}" style="background:${sp.c}">${sp.i}</span>`;
 /* a row of the switcher: only North Studio and a space created here can be selected */
 const canPick=k=>k===0||k>=3;
 function spacePop(){
   return `<div class="space-pop" role="menu">
-    ${SPACES.map((sp,k)=>`<button class="row ${k===S.cur?"sel":""} ${canPick(k)?"":"dim"}" ${canPick(k)?`data-act="space" data-k="${k}"`:""}>${smark(sp)}${sp.n}${k===S.cur?ic("check","i ok"):""}${sp.dot?'<span class="dot" style="margin-left:6px"></span>':""}<span class="kbd">Ctrl ${k+1}</span></button>`).join("")}
+    ${SPACES.map((sp,k)=>`<button class="row ${k===S.cur?"sel":""} ${canPick(k)?"":"dim"}" ${canPick(k)?`data-act="space" data-k="${k}"`:""}>${smark(sp)}${sp.n}${k===S.cur?ic("check","i ok"):""}${sp.dot?'<span class="dot" style="margin-left:6px"></span>':""}<span class="kbd">Alt+Shift+${k+1}</span></button>`).join("")}
+    ${inviteRow()}
     <hr><button class="row" style="color:var(--muted)" data-act="sjopen">${ic("plus")}Create or join a space</button></div>`;
 }
+/* MURMURE-848: the owner of the space shown is offered "Invite people" after the spaces. You own
+   every space the mockup can select: North Studio and a space created here. */
+const inviteRow=()=>`<button class="row" data-act="invite">${ic("users")}Invite people</button>`;
+const inviteForm=()=>S.invite?`<form class="side-form" style="margin:0 10px 6px" data-act="stay" onsubmit="return false"><input type="email" aria-label="Email of the user to invite" placeholder="name@example.com" autofocus><button class="btn pri" data-act="noop">Invite</button></form>`:"";
 function dmGroup(){
   return grp("dm","Direct messages",[
     {h:`<button class="item">${av("lea","").replace('class="avatar','style="width:18px;height:18px;font-size:8px" class="avatar')}Léa Martin</button>`},
@@ -676,11 +784,14 @@ function sidebar(phone=false){
         <button class="item">${ic("inbox")}Unread<span class="count">12</span></button>
         <button class="item">${ic("bookmark")}Bookmarks</button>
       </div>`;
-  const head=phone?"":`<button class="space-btn" id="space-btn" aria-haspopup="menu" aria-expanded="${S.spaceOpen}">${smark(sp)}${sp.n} ${ic("chev","i chev")}</button>
-    ${S.spaceOpen?spacePop():""}`;
+  /* MURMURE-161: over the phone width the fold control shows at every width; a phone lays out none */
+  if(!phone&&S.sideFolded)return `<aside class="side folded"><button class="side-fold" data-act="sidefold" aria-label="Unfold the sidebar" aria-expanded="false">&rsaquo;</button></aside>`;
+  const head=phone?"":`<button class="side-fold" data-act="sidefold" aria-label="Fold the sidebar" aria-expanded="true">&lsaquo;</button>
+    <button class="space-btn" id="space-btn" aria-haspopup="menu" aria-expanded="${S.spaceOpen}">${smark(sp)}${sp.n} ${ic("chev","i chev")}</button>
+    ${S.spaceOpen?spacePop():inviteForm()}`;
   if(S.cur!==0)return `<aside class="side">${head}
     <div class="side-scroll">${quick}
-      <div class="sect">Channels</div>
+      <div class="sect-row"><div class="sect">Channels</div><button class="sect-add" data-act="noop" aria-label="Create a channel" title="Create a channel">${ic("plus")}</button></div>
       <div class="empty-space">No channel yet. Only you are in this space.
         <button class="item" data-act="noop">${ic("plus")}Create a channel</button>
         <button class="item" data-act="noop">${ic("users")}Invite people</button></div>
@@ -713,8 +824,8 @@ function channelHead(){
     <span class="topic">Mockups, UX reviews and design decisions</span>
     <div class="tools">
       ${call?`<div class="callgrp"><span class="timer">${fmt(S.tick)}</span>
-        <button class="ib ${S.micOff?"off":""}" ${tip("mic")}>${ic(S.micOff?"micoff":"mic")}</button>
-        <button class="ib" ${tip("cam")} aria-pressed="true">${ic("cam")}</button>
+        <button class="ib ${S.micOff?"off":""}" ${tip("mic")}>${ic(S.micOff?"micoff":"mic")}</button>${devChev("head")}
+        <button class="ib" ${tip("cam")} aria-pressed="true">${ic("cam")}</button>${devChev("head")}
         <button class="ib" ${tip("screen")}>${ic("screen")}</button>
         <button class="ib" ${tip(S.state==="band"?"fill":"shrink")} aria-pressed="${S.state!=="band"}" data-act="fill">${ic(S.state==="band"?"expand":"shrink")}</button>
         <button class="ib" ${tip("people")}>${ic("users")}<span class="n">${roster().length+1}</span></button>
@@ -723,7 +834,7 @@ function channelHead(){
       <button class="ib" ${tip("pins")}>${ic("pin")}<span class="n">2</span></button>
       <button class="ib" ${tip("members")}>${ic("users")}</button>
       <button class="ib" ${tip("search")}>${ic("search")}</button>
-    </div></div>`;
+    </div>${call&&S.dev==="head"?devPanel():""}</div>`;
 }
 function messages(){
   return `<div class="day">Today</div>
@@ -742,14 +853,21 @@ function messages(){
   <div class="msg">${av("ine")}<div><span class="who">Inès Roux</span><span class="when">14:21</span>
     <div class="txt"><span class="mention">@Michael</span> are you joining us? We are going through the budget sheet in Trame.</div></div></div>`;
 }
+/* a send the cap refused: the line names whose storage is full; the draft and its file stay in the composer */
+const CAP_LINE={mine:"Not sent: your storage is full. Delete a document you own to free space.",
+  owner:"Not sent: the storage of the owner of this channel is full. Ask them to free space."};
+/* the refusal is a banner the eye meets on its way to the composer; the way out is an action only when it is the user's own */
+const CAP_ALERT='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4 M12 16h.01"/></svg>';
+function capLine(thread){return S.cap==="off"||thread?"":`<div class="capline" role="alert">${CAP_ALERT}<span class="cap-msg">${CAP_LINE[S.cap]}</span>${S.cap==="mine"?'<button class="act">Free space</button>':""}</div>`;}
 function composer(where="#design",thread=false){
-  return `<div class="composer"><div class="ph">${thread?"Reply…":"Message "+where}</div>
+  const held=S.cap!=="off"&&!thread;
+  return `${capLine(thread)}<div class="composer${held?" held":""}"><div class="${held?"draft":"ph"}">${held?"Here is the export of the board, v6 attached. &#128206; board-v6.pdf":thread?"Reply…":"Message "+where}</div>
     <div class="bar">
-      ${thread?`<span class="also"><i></i>Also send to #design</span>`:""}
+      ${thread?`<span class="also"><i></i>Also send to #design<span class="kbd">Alt+Enter</span></span>`:""}
       <button class="ib" ${tip("attach")}>${ic("plus")}</button>
       <button class="ib" ${tip("emoji")}>${ic("smile")}</button>
       <button class="ib" ${tip("mention")}>${ic("at")}</button>
-      <button class="send" ${tip("send")} style="${thread?"margin-left:4px":""}">${ic("send")}</button>
+      ${held?`<button class="send retry" title="Send again">${ic("send")}Retry</button>`:`<button class="send" ${tip("send")} style="${thread?"margin-left:4px":""}">${ic("send")}</button>`}
     </div></div>`;
 }
 function threadPane(){
@@ -767,9 +885,17 @@ function threadPane(){
     ${composer("",true)}
   </aside>`;
 }
+/* a fake camera frame, 4:3, which the tile draws under cover (MURMURE-843) */
+const PICS={};
+function pic(p){
+  if(PICS[p])return PICS[p];
+  const q=P[p];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><defs><linearGradient id="g" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="${q.c1}"/><stop offset="1" stop-color="${q.c2}"/></linearGradient></defs><rect width="160" height="120" fill="url(#g)"/><ellipse cx="50" cy="26" rx="60" ry="40" fill="#fff" opacity=".18"/><ellipse cx="80" cy="128" rx="44" ry="38" fill="${q.shirt}"/><rect x="73" y="62" width="14" height="16" rx="5" fill="${q.skin}"/><circle cx="80" cy="50" r="18" fill="${q.skin}"/></svg>`;
+  return PICS[p]=`url('data:image/svg+xml,${encodeURIComponent(svg)}')`;
+}
 function camTile(p,{speak=false,small=false,mirror=false,pin=true,cls="",css=""}={}){
   const q=P[p];
-  const style=`--skin:${q.skin};--shirt:${q.shirt};--c1:${q.c1};--c2:${q.c2};${css}`;
+  const style=`--pic:${pic(p)};${css}`;
   const on=p==="me"?true:q.cam;
   return `<div class="tile ${on?"cam":""} ${speak?"speak":""} ${small?"small own":""} ${mirror?"mirror":""} ${cls}" style="${style}" data-p="${p}">
     ${on?"":`<span class="ini ${q.c}">${q.i}</span>`}
@@ -813,8 +939,8 @@ function callRegion(){
     </div>`;
   }
   // scene: a received screen, or a pinned participant
-  const subject=S.state==="scene"?`<div class="screen">${fakeScreen()}</div>`
-    :`<div class="screen" style="background:none;box-shadow:none">${camTile(S.pinned,{speak:S.pinned===SPEAKER,css:"height:100%"})}</div>`;
+  const subject=S.state==="scene"?`<div class="screenbox"><div class="screen">${fakeScreen()}</div></div>`
+    :`<div class="screenbox pinned"><div class="screen" style="background:none;box-shadow:none">${camTile(S.pinned,{speak:S.pinned===SPEAKER,css:"height:100%"})}</div></div>`;
   const pg=paged(all.filter(p=>p!==S.pinned));
   return `<div class="callreg scene" data-pages="${pg.pages}">${subject}
     <div class="strip">${pager(pg,true)}${pg.items.map(p=>camTile(p,{speak:p===SPEAKER})).join("")}${camTile("me",{mirror:true,pin:false,cls:"mine"})}</div>
@@ -869,12 +995,12 @@ function spaceReady(){
 }
 function murmureDesktop(){
   if(S.cur!==0)return `<div class="mock">${topbar("Murmure")}
-    <div class="body mur">${sidebar()}<section class="main">${spaceReady()}</section></div></div>`;
+    <div class="body mur ${S.sideFolded?"side-folded":""}">${sidebar()}<section class="main">${spaceReady()}</section></div></div>`;
   const thread=S.state==="channel";
   const call=inCall()&&!away();
   const listGone=call&&S.state!=="band";
   return `<div class="mock">${topbar("Murmure")}
-    <div class="body mur ${thread?"with-thread":""}">
+    <div class="body mur ${thread?"with-thread":""} ${S.sideFolded?"side-folded":""}">
       ${sidebar()}
       <section class="main">${channelHead()}
         ${call?callRegion():""}
@@ -902,7 +1028,7 @@ function presentDesktop(){
   return `<div class="mock">${topbar("Prose")}
     <div class="prose present" id="prose-area" data-panel="300">
       <div class="docarea">
-        <div class="follow">${av("ine")}<span>You are following <b>Inès</b> · she is presenting</span><button>Stop following</button></div>
+        <div class="follow">${av("ine")}<span>You are following <b>Inès</b> · presenting</span><button>Stop following</button></div>
         <div class="page">
           <h1>Budgets 2027: review</h1>
           <p>The relay stays the largest item: €184k over the year, driven by the growing number of active spaces.</p>
@@ -933,12 +1059,12 @@ function bubble(leftDock=false){
       ?`<button class="mini scr" data-act="mini" style="display:flex;flex-direction:column;width:calc(100% - 16px);text-align:left">${fakeScreen(true).replace("Trame · Budgets 2027, shared by Inès","Inès's screen")}</button>`
       :`<button class="faces" data-act="mini" aria-label="Show the shared screen">${av("lea")}${av("kar","speak")}${av("ine")}${av("tom")}</button>`}
     <div class="ctrls">
-      <button class="ib ${S.micOff?"off":""}" ${tip("mic")}>${ic(S.micOff?"micoff":"mic")}</button>
-      <button class="ib" ${tip("cam")}>${ic("cam")}</button>
+      <button class="ib ${S.micOff?"off":""}" ${tip("mic")}>${ic(S.micOff?"micoff":"mic")}</button>${devChev("bubble")}
+      <button class="ib" ${tip("cam")}>${ic("cam")}</button>${devChev("bubble")}
       <button class="ib" ${tip("screen")}>${ic("screen")}</button>
       <button class="ib" ${tip("back")} data-act="backcall">${ic("back")}</button>
       <button class="leave" data-act="leave">${ic("end")}</button>
-    </div></div>`;
+    </div>${S.dev==="bubble"?devPanel():""}</div>`;
 }
 
 /* ---------- phone ---------- */
@@ -975,6 +1101,7 @@ function phone(){
       ${S.sj==="created"&&!S.spaceOpen?`<div class="p-toast">${ic("check")}${sp.n} created</div>`:""}
       ${S.spaceOpen?`<div class="p-scrim" data-act="sheetclose"></div><div class="p-sheet" role="dialog" aria-label="Spaces"><div class="grab"></div><h4>Spaces</h4>
         ${SPACES.map((s2,k)=>`<button class="row ${k===S.cur?"sel":""}" ${canPick(k)?`data-act="space" data-k="${k}"`:""}>${smark(s2)}${s2.n}${k===S.cur?ic("check","i ok"):s2.dot?'<span class="dot"></span>':""}</button>`).join("")}
+        ${inviteRow()}
         <hr><button class="row" style="color:var(--muted)" data-act="sjopen">${ic("plus")}Create or join a space</button></div>`:""}</div>`;
   }
   const head=`<div class="p-head"><button class="ib" data-act="plist" aria-label="Channels">${ic("left")}</button><h2><span class="hash">#</span>design</h2>
@@ -990,7 +1117,7 @@ function phone(){
   return `<div class="phone-frame">${status}${head}
     <div class="p-scene">${top}
       ${S.state==="scene"?`<div class="p-strip">${roster().map(p=>camTile(p,{speak:p===SPEAKER,pin:false})).join("")}</div>
-        <div class="tile cam mirror small" style="--skin:${P.me.skin};--shirt:${P.me.shirt};--c1:${P.me.c1};--c2:${P.me.c2};width:96px;aspect-ratio:3/4;align-self:flex-end;flex:none"><span class="nm">You</span></div>`
+        <div class="tile cam mirror small" style="--pic:${pic("me")};width:96px;aspect-ratio:3/4;align-self:flex-end;flex:none"><span class="nm">You</span></div>`
       :`<div class="p-strip">${roster().filter(p=>p!==(S.pinned||"kar")).map(p=>camTile(p,{pin:false})).join("")}</div>`}
     </div>
     <div class="p-ctrls">
@@ -1000,14 +1127,14 @@ function phone(){
 
 /* ---------- notes per state ---------- */
 const NOTES={
-  channel:"<b>Not in the call.</b> Channel #design has a call: the sidebar shows it (green phone, avatars, timer) and the header offers “Join”. The thread is open on the right. Open the space switcher at the top of the sidebar.",
-  present:"<b>Presented document.</b> Inès presents the document: everyone opens it in Prose, with their own chrome. You follow her view (pink bar). You select a sentence and your context panel opens, as usual. Karim types at the same time. The call bubble moves to the left, opposite the panel, and never snaps over it.",
-  band20:"<b>Call band, 20 participants.</b> The call band holds one row: pages of five, in order of arrival. Arrows on each side, dots and “1–5 of 20” below, <span class='kbd'>Page ↑</span> <span class='kbd'>Page ↓</span> on the keyboard. When someone speaks on another page, the arrow toward them lights up green with their avatar. Differs from <code>MURMURE-654</code> (pages of nine): nine tiles in 200 px of height make 50 px faces.",
-  fill20:"<b>Fill, 20 participants.</b> A 4×3 grid whose last cell is your tile: pages of eleven, two pages. The page requests the eleven streams it shows (<code>MURMURE-667</code>), which means raising the cap of nine videos (<code>CALL-041</code>). Watch the arrow light up when Fatou or Victor speaks elsewhere.",
+  channel:"<b>Not in the call.</b> Channel #design has a call: the sidebar shows it (green phone, avatars, timer) and the header offers “Join”. The thread is open on the right. Open the space switcher at the top of the sidebar: you own the space, so it offers “Invite people”. Hover a category head for its “+”. The “‹” above the switcher folds the sidebar. The “Link” control shows the sync state the header draws only while offline or syncing.",
+  present:"<b>Presented document.</b> Inès presents the document: everyone opens it in Prose, with their own chrome. You follow the view of Inès (pink bar). You select a sentence and your context panel opens, as usual. Karim types at the same time. The call bubble moves to the left, opposite the panel, and never snaps over it.",
+  band20:"<b>Call band, 20 participants.</b> The call band holds one row: pages of five, in order of arrival. Arrows on each side, dots and “1–5 of 20” below, <span class='kbd'>Page ↑</span> <span class='kbd'>Page ↓</span> on the keyboard. When someone speaks on another page, the arrow toward them lights up green with their avatar. Pages of five keep the faces large: nine tiles in 200 px of height make 50 px faces.",
+  fill20:"<b>Fill, 20 participants.</b> A 4×3 grid whose last cell is your tile: pages of eleven, two pages. The page requests the eleven streams it shows (<code>MURMURE-667</code>), within the cap of <code>CALL-041</code>. Watch the arrow light up when Fatou or Victor speaks elsewhere.",
   scene20:"<b>Scene, 20 participants.</b> The side strip shows four faces per page, with up and down arrows and “1–4 of 20”. The arrow lights up when someone speaks elsewhere.",
-  band:"<b>Call band.</b> The call takes 196 px above the composer, and the conversation stays readable. Controls are grouped in the header. Your tile sits apart, mirrored, and is the only one to show a muted mic (<code>ZK-025</code>). Hover a tile to pin it.",
-  fill:"<b>Fill.</b> The call takes the full height; the composer stays. Your tile is the last cell of the grid: no column is kept for it. Differs from <code>MURMURE-652</code>, which sets it apart and smaller. Pin a face: the call switches to the <b>scene</b>, with no layout menu.",
-  scene:"<b>Scene.</b> A screen arrives: it takes the space, and the faces move to a side strip. Proposed: the arrival of a screen enlarges the call on its own. Shrink returns to the call band.",
+  band:"<b>Call band.</b> The call takes 196 px above the composer, and the conversation stays readable. Controls are grouped in the header. Your tile sits apart, mirrored, and is the only one to show a muted mic (<code>ZK-025</code>). Hover a tile to pin it. The chevron beside mute or the camera opens the device panel (<code>MURMURE-845</code>); Settings, from the avatar, holds the same choices.",
+  fill:"<b>Fill.</b> The call takes the full height; the composer stays. Your tile is the last cell of the grid: no column is kept for it. Pin a face: the call switches to the <b>scene</b>, with no layout menu.",
+  scene:"<b>Scene.</b> A screen arrives: it takes the space, and the faces move to a side strip. The arrival of a screen enlarges the call on its own. Shrink returns to the call band.",
   bubble:"<b>Bubble.</b> You left #design for Prose: the call goes on in a bubble you can drag. Click the faces to see the shared screen. The dashed outline is the area it publishes to the canvas (“The floating cover”).",
 };
 
@@ -1016,7 +1143,7 @@ const SJ_NOTES={
   filled:"<b>Filled.</b> The initials follow the name until you type your own; the colour comes from the switcher palette. The pasted link carries the mark of the key of the person who invited you (<code>SYNC-236</code>): the dialog shows it before the join, and the open checks the space against it. Type in the fields: the mark follows.",
   invalid:"<b>Link invalid.</b> A link cut short carries no inviter mark, so it pins nothing (<code>SYNC-209</code>). The dialog says what is missing and what to do: copy the whole link again.",
   expired:"<b>Link no longer valid.</b> An Ambre invite link holds no expiry date: it names an inviter, and the relay holds the invite. A well-formed link fails when the owner withdrew the invite, or invited another address. The dialog names both causes and the way out. This mockup has no relay: any well-formed link ends here on “Join”.",
-  created:"<b>Space created.</b> The new space is selected in the switcher, with <span class='kbd'>Ctrl 4</span>. You are its owner and its only member (<code>MURMURE-035</code>, <code>MURMURE-036</code>). It has no channel: the sidebar and the main column offer “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Direct messages stay: they belong to no space. Pick North Studio in the switcher to go back.",
+  created:"<b>Space created.</b> The new space is selected in the switcher, with <span class='kbd'>Alt+Shift+4</span>. You are its owner and its only member (<code>MURMURE-035</code>, <code>MURMURE-036</code>). It has no channel: the sidebar and the main column offer “Create a channel” and “Invite people” (<code>MURMURE-584</code>, <code>MURMURE-585</code>). Direct messages stay: they belong to no space. Pick North Studio in the switcher to go back.",
 };
 const SJ_PNOTES={
   empty:"<b>Create or join a space, phone.</b> The switcher heads the channel list, home of the stack: mark, name, chevron. A tap opens a bottom sheet, within reach of the thumb; its last row stacks this page, with back. Same two paths as on desktop, full-width buttons.",
@@ -1043,6 +1170,9 @@ function render(){
   if(S.state==="fill"&&S.pinned)note="<b>Scene by pin.</b> The pinned participant takes the place of the screen. Same layout, no setting. Click the pin again to go back to the grid.";
   if(S.device==="phone"&&S.pview==="list"&&S.spaceOpen&&S.sj==="off")note="<b>Space switcher, phone.</b> The channel list takes the space as its title. A tap opens this bottom sheet: the spaces, then “Create or join a space”, which stacks a full page.";
   if(S.sj!=="off")note=(S.device==="phone"?SJ_PNOTES:SJ_NOTES)[S.sj];
+  if(S.cap!=="off")note=S.cap==="mine"
+    ?"<b>Your storage full.</b> The relay refused a message or a file over the cap of your account. A red banner sits right over the composer, which keeps the draft and its file with a red border, and Send becomes Retry, so nothing is lost and nothing passes for sent. The banner names whose storage is full, and Free space opens the documents the user owns. No toast: the composer is where the user looks."
+    :"<b>Owner's storage full.</b> The cap counts the bytes of the owner of a document, so a member can be refused on the storage of the owner of the channel. The banner says so, with no action, as the way out is theirs. The draft stays, bordered in red, and Retry sends it once they free space.";
   document.getElementById("note").innerHTML=note;
   st.innerHTML=S.device==="phone"?phone():(S.state==="present"?presentDesktop():away()?proseDesktop():murmureDesktop());
   if(away()&&S.device==="desktop")wireBubble();
@@ -1059,18 +1189,25 @@ function render(){
 document.querySelectorAll(".seg").forEach(seg=>seg.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   const key=seg.id.replace("seg-","");S[key]=b.dataset.v;
-  if(key==="state"||key==="count"||key==="device"){S.pinned=null;S.spaceOpen=false;S.page=0;}
+  if(key==="state"||key==="count"||key==="device"){S.pinned=null;S.spaceOpen=false;S.page=0;S.dev=null;S.newch=null;S.invite=false;S.avMenu=false;S.settings=false;}
   if(key==="state"||key==="count"){S.sj="off";S.cur=0;}
   if(key==="sj")sjPreset(S.sj);
   else if(key==="device"&&S.sj!=="off")sjPreset(S.sj);
   render();
 }));
 document.getElementById("stage").addEventListener("click",e=>{
-  if(e.target.closest("#space-btn")){S.spaceOpen=!S.spaceOpen;render();return;}
+  if(e.target.closest("#space-btn")){S.spaceOpen=!S.spaceOpen;S.invite=false;render();return;}
   if(S.device==="phone"&&S.pview==="list"&&e.target.closest(".side .item")&&!e.target.closest("[data-act]")){S.pview="channel";render();return;}
-  const a=e.target.closest("[data-act]");if(!a){if(S.spaceOpen&&!e.target.closest(".space-pop")){S.spaceOpen=false;render();}return;}
+  const a=e.target.closest("[data-act]");if(!a){if((S.spaceOpen&&!e.target.closest(".space-pop"))||S.avMenu||S.dev){S.spaceOpen=false;S.avMenu=false;S.dev=null;render();}return;}
   const act=a.dataset.act;
   if(act==="stay"||act==="noop")return;
+  if(act==="sidefold"){S.sideFolded=!S.sideFolded;S.spaceOpen=false;render();return;}
+  if(act==="newch"){const k=a.dataset.k;S.newch=S.newch===k?null:k;render();return;}
+  if(act==="invite"){S.spaceOpen=false;S.invite=true;render();return;}
+  if(act==="dev"){S.dev=S.dev===a.dataset.w?null:a.dataset.w;hideTip();render();return;}
+  if(act==="avmenu"){S.avMenu=!S.avMenu;render();return;}
+  if(act==="settings"){S.avMenu=false;S.settings=true;render();return;}
+  if(act==="setclose"){S.settings=false;render();return;}
   if(act.startsWith("sj")||act==="space"||act==="sheetclose"){sjAct(act,a);return;}
   if(act==="join")S.state="band";
   else if(act==="leave"){S.state="channel";S.pinned=null;}

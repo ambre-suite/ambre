@@ -12,19 +12,19 @@
 // ============================================================================
 
 use crate::ui::commands as registry;
-use crate::ui::menu::{CtxScope, context_menu_ids};
-use ambre_chrome::MenuEntry;
+use crate::ui::menu::{self, ClickSite, CtxScope, context_menu_ids};
+use ambre_chrome::{MenuEntry, MenuNote};
 use ambre_core::{Commands, StaticKey};
-
-use super::icons;
 
 /// The menu entry for one command, labelled and iconed from the registry.
 /// `None` for an identity the registry does not describe, which no layout below
 /// produces.
 fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
     let cmd = ambre_chrome::commands::find(registry::COMMANDS, id)?;
-    let entry = MenuEntry::command(cmd, &ambre_chrome::language());
-    Some(match cmd.icon.and_then(icons::resolve) {
+    let entry = MenuEntry::command_chorded(cmd, &ambre_chrome::language());
+    // The one map of the board, which the panel and the bar read too
+    // (`CHROME-450`).
+    Some(match super::icon_of(cmd) {
         Some(icon) => entry.icon(icon),
         None => entry,
     })
@@ -36,12 +36,26 @@ fn entry(id: StaticKey<Commands>) -> Option<MenuEntry> {
 /// set filtered to what applies. The omission decision itself is the host-tested
 /// [`context_menu_ids`](crate::ui::menu::context_menu_ids); this file only maps
 /// each id to its iconed entry.
+///
+/// On the empty canvas, cut and copy show disabled, and the note says that
+/// only the clipboard applies (`CHROME-355`).
 pub fn context_entries_for(scope: &CtxScope) -> Vec<MenuEntry> {
+    let empty = scope.site == ClickSite::Canvas;
     context_menu_ids(scope)
         .into_iter()
         .filter_map(|id| match id {
+            Some(id) if empty && (id == menu::CUT || id == menu::COPY) => {
+                entry(id).map(MenuEntry::disabled)
+            }
+            // One element forms no group (`TOILE-UI-441`).
+            Some(id) if id == menu::GROUP && !scope.multi() => entry(id).map(MenuEntry::disabled),
             Some(id) => entry(id),
             None => Some(MenuEntry::separator()),
         })
+        .chain([MenuEntry::note(if empty {
+            MenuNote::ClipboardOnly
+        } else {
+            MenuNote::AfterClipboard
+        })])
         .collect()
 }

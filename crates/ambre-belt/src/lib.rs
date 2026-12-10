@@ -20,6 +20,8 @@ mod busy;
 #[cfg(test)]
 mod call;
 #[cfg(test)]
+mod chrome_shots;
+#[cfg(test)]
 mod converter;
 #[cfg(test)]
 mod csp;

@@ -25,6 +25,9 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-239` | `INV` | A top-N percentage MUST lie between 0 and 100 inclusive. | this spec section 3 | `ambre_trame::message::features::tests::a_percentage_runs_from_zero_to_a_hundred` -- both bounds pass, while NaN, both infinities and a value past either bound are refused | none | verified |
 | `TRAME-240` | `INV` | A top-N percentage MUST keep the value it was given, with no rounding. | this spec section 3 | `ambre_trame::message::features::tests::a_percentage_runs_from_zero_to_a_hundred` -- `12.5` and `33.333_33` read back bit for bit | none | verified |
 | `TRAME-259` | `INV` | A cell font size MUST read as at most 409 points, the spreadsheet cap: a stored or received size past it reads as 409. | this spec section 3; `CANVAS-088` | `ambre_trame::message::style::tests::a_cell_size_past_the_cap_reads_as_the_cap` -- a stored 4000 decodes as 409, and a size in range keeps its bytes | none | verified |
+| `TRAME-317` | `IO` | A stored overflow or wrap MUST be the byte a two-way word break stores, so a style register that holds a word break reads as the matching wrapping. | this spec section 3; `TRAME-016`, `SCHEMA-009` | `ambre_core::font::tests::a_word_break_record_reads_as_its_wrapping` -- each word break and its wrapping encode to one byte string, and that string decodes as the wrapping; `ambre_trame::logic::schema_shape::the_shape_a_build_writes_is_the_shape_frozen_for_its_version` -- the canonical style register, set to wrap, keeps the layout frozen for the version | none | verified |
+| `TRAME-326` | `INV` | A cell with no stored vertical alignment MUST sit at the bottom, a workbook of version 8 or below excepted (`TRAME-328`), and the context panel MUST show Bottom for it. A stored alignment MUST keep its value. | this spec section 3 | `ambre_trame::message::style::tests::a_cell_with_no_stored_alignment_sits_at_the_bottom` -- the default reads Bottom, and a stored Middle keeps its byte; `ambre_trame::tests::chrome_ui::a_cell_with_no_stored_alignment_shows_bottom_in_the_panel` -- wasm tier | none | verified |
+| `TRAME-327` | `INV` | A cell with no stored font size MUST draw at 11 points, and the context panel MUST read `11` for it. A stored size MUST keep its value. | this spec section 3, the default font size; `TRAME-UI-177` | `ambre_trame::render::tests::a_cell_with_no_size_draws_at_eleven_points` -- the body default and its layout; `ambre_trame::tests::chrome_ui::a_cell_with_no_stored_alignment_shows_bottom_in_the_panel` -- wasm tier, the size field reads `11` | none | verified |
 | `TRAME-095` | `IO` | A style MUST survive a reload. | this spec section 3 | `ambre_trame::logic::tests::group1::formatting_survives_snapshot_roundtrip`; `::set_cell_style_round_trips_and_formats_numbers` | none | verified |
 | `TRAME-187` | `IO` | A stored style a reload cannot read MUST NOT come back as the default style with no notice. | this spec section 6 | `ambre_trame::logic::schema::tests::a_register_that_cannot_be_decoded_reaches_the_user` | none | verified |
 | `TRAME-097` | `OBS` | The context panel MUST report the style of the active cell. | this spec section 4 | `ambre_trame::logic::tests::group1::bold_stays_on_the_cell_not_the_selection`; `ambre_trame::tests::chrome_ui::style_applied_mirrors_into_style_state` -- the chrome half, the style state the panel's controls read; `ambre_trame::tests::chrome_ui::the_panel_announces_the_registry_labels` -- the panel lays out those controls | none | verified |
@@ -37,6 +40,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-189` | `PRE` | A formatting gesture MUST carry at least one attribute the user changed. | this spec section 6 | `ambre_trame::logic::tests::group13::an_empty_style_patch_writes_nothing` -- no operation, no delta, and the undo after it takes back the edit before it | none | verified |
+| `TRAME-316` | `POST` | A selection set to clip MUST store the clip on its cells, report it to the context panel, hand it to the grid and keep it across a reload. | this spec section 3; `TRAME-UI-211` | `ambre_trame::logic::tests::group13::a_cell_set_to_clip_keeps_its_clip` | none | verified |
 | `TRAME-093` | `POST` | Styling a selection MUST be one undo item, never one per cell. | this spec section 3 | `ambre_trame::logic::tests::group1::selection_style_is_a_single_undo` | none | verified |
 | `TRAME-094` | `POST` | Styling a selection MUST reach a peer as one delta that carries every cell. | this spec section 3 | `ambre_trame::logic::tests::group7::batched_formatting_broadcasts_complete_delta` | none | verified |
 | `TRAME-096` | `POST` | A cell returned to the default style MUST leave no style entry behind. | this spec section 6 | `ambre_trame::logic::tests::group13::a_cell_back_to_the_default_style_leaves_no_entry` | none | verified |
@@ -62,7 +66,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 22 `verified`, 4 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 26 `verified`, 4 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -98,12 +102,12 @@ pub struct CellStyle {
     pub underline: Underline,     // each flag is stored as the byte of a bool
     pub strikethrough: Strikethrough,
     pub h_align: HAlign,          // Auto | Left | Center | Right
-    pub v_align: VAlign,          // Top | Middle | Bottom
-    pub wrap: WordBreak,
+    pub v_align: VAlign,          // Top | Middle | Bottom, the default
+    pub wrap: Wrapping,           // Overflow | Wrap | Clip, stored as its index
     pub fg: Option<Rgb>,          // None = the theme default
     pub bg: Option<Rgb>,          // None = transparent
     pub font: Option<FontFamily>,
-    pub size: Option<FontSize>,   // points, stored as a whole `u16`
+    pub size: Option<FontSize>,   // points, stored as a whole `u16`; None draws 11
     pub format: CellFormat,       // `features/ambre-spec-trame-number-formats.md`
     pub decimals: Option<Bounded<Decimals>>, // 0 to 15 places, one byte
     pub borders: Borders,         // four independent Option<CellBorder> edges
@@ -124,7 +128,7 @@ pub struct StylePatch {           // one toolbar control, one sparse edit
     pub strikethrough: Option<Strikethrough>,
     pub h_align: Option<HAlign>,
     pub v_align: Option<VAlign>,
-    pub wrap: Option<WordBreak>,
+    pub wrap: Option<Wrapping>,
     pub fg: Option<Option<Rgb>>,       // None leaves, Some(None) clears, Some(Some) sets
     pub bg: Option<Option<Rgb>>,
     pub font: Option<Option<FontFamily>>,
@@ -135,6 +139,10 @@ pub struct StylePatch {           // one toolbar control, one sparse edit
     pub border: Option<BorderEdit>,    // a preset and a pen, resolved per cell
 }
 ```
+
+**The default font size.** A cell with no stored size draws at 11 points, the default of Excel.
+Excel is the format Trame imports and exports most, so a cell keeps its size across a round trip.
+Google Sheets and LibreOffice Calc start at 10 points. The owner ruled 11 points on 2026-12-10.
 
 **Commands and events** (`ambre-bus`):
 
@@ -202,7 +210,8 @@ The UI holds no rule and cannot derive the change (`TRAME-UI-001`).
 | Control | Emits | Reads back from |
 |---|---|---|
 | Bold, Italic | a `StaticKey<Commands>` on the shared command path, toggled against the reported state | `StyleApplied.bold`, `.italic` |
-| Underline, Strikethrough, Wrap | a `StylePatch` with that one field inverted | the matching `CellStyle` field |
+| Underline, Strikethrough | a `StylePatch` with that one field inverted | the matching `CellStyle` field |
+| the wrap list: overflow, wrap, clip | a `StylePatch` with that one wrapping | `CellStyle.wrap` |
 | font family, font size | a `StylePatch`; the pickers are the shared controls of `ambre-spec-chrome.md`, which Toile's inspector also uses | `CellStyle.font`, `.size` |
 | text colour, fill colour | a `StylePatch` colour, or a reset to the theme default | `CellStyle.fg`, `.bg` |
 | horizontal, vertical alignment | a `StylePatch` alignment, from a popover of the three variants | `CellStyle.h_align`, `.v_align` |

@@ -29,6 +29,8 @@ status values are normative in `ambre-spec-template.md`. The prefix is `UI-THREA
 | `UI-THREAD-037` | `INV` | Two commands MUST NOT declare the same default chord. | this spec section 2; derived | `ambre_toile::ui::palette::tests::tool_chords_are_distinct` -- the eight tool chords of one application; `ambre_trame::ui::commands::tests::the_table_has_no_defect`; `ambre_toile::ui::commands::tests::the_table_has_no_defect`; `ambre_prose::commands::tests::the_table_has_no_defect` -- every declared table, where `table_defects` names two entries on one default chord, as `ambre_commands::tests::a_table_names_each_missing_part_of_a_description` drives | none | verified |
 | `UI-THREAD-027` | `INV` | The crate that owns command identity MUST depend on no user-interface framework. | this spec section 2 | crate-graph -- its dependency table is empty, so a framework type has no path into it and the crate builds and tests on the host | none | verified |
 | `UI-THREAD-028` | `INV` | One chord table MUST serve every platform: the primary accelerator MUST fold the control and the command modifiers. | this spec section 2 | type-level -- a chord's modifier set carries one accelerator bit and no way to name the control and the command keys apart, so no table can declare one platform's chord; `ambre_commands::keybinding::tests::the_control_key_and_the_command_key_fold_into_one_chord` -- the fold itself, which is the one function that still reads the two bits; `ambre_murmure::ui::view::tests::the_command_key_holds_the_composer_chords` -- a canvas composer that reads its keys outside the table goes through the same fold | none | verified |
+| `UI-THREAD-076` | `OBS` | A chip MUST write a two-step chord as its two chords apart by a space, as `Ctrl+K K`. | this spec section 2, the two-step chord | `ambre_commands::keybinding::tests::a_two_step_chord_writes_its_steps_apart_by_a_space`; `ambre_commands::tests::the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word` -- the chip of a command is its first chord, else its two-step chord | none | verified |
+| `UI-THREAD-078` | `OBS` | A chip MUST write a slash word as a slash, then the label of its item of the slash menu in lowercase, in the interface language. | this spec section 2, the slash word | `ambre_commands::tests::the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word` -- `/table` in English and `/tableau` in French, and no chord for `aria-keyshortcuts` | none | verified |
 
 ### 1.2 Resolve a chord
 
@@ -49,13 +51,25 @@ The chord table accepts a new binding for a chord that may already carry one.
 | `UI-THREAD-041` | `POST` | A rebinding MUST report the command it displaced. | this spec section 2 | `ambre_commands::tests::rebinding_reports_the_displaced_command` -- its first assertion reads back the displaced identity, which is what a conflict notice would show | none | verified |
 | `UI-THREAD-042` | `FRAME` | A rebinding MUST NOT change the command any other chord resolves to. | derived | `ambre_commands::tests::a_rebinding_leaves_every_other_chord_alone` -- every chord the rebinding did not name resolves to the command it resolved to before | none | verified |
 
+### 1.4 Read a two-step chord
+
+The user presses a chord, then a second chord. The table answers with one command for the pair.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `UI-THREAD-073` | `POST` | A chord that begins a two-step chord MUST run its own command, if it has one, and arm the second step. | this spec section 2, the two-step chord | `ambre_commands::tests::a_two_step_chord_runs_on_its_second_step` -- `Ctrl+K` runs the palette and arms, and pressed again it arms once more | none | verified |
+| `UI-THREAD-074` | `POST` | The second step, pressed next, MUST run the command of the two-step chord and disarm the first step. | this spec section 2, the two-step chord | `ambre_commands::tests::a_two_step_chord_runs_on_its_second_step` -- `K` after `Ctrl+K` runs Link and leaves nothing armed, and `K` alone runs nothing | none | verified |
+| `UI-THREAD-075` | `FAIL` | Any other chord pressed next, `Escape` included, MUST disarm the first step and resolve as it would alone. | this spec section 2, the two-step chord | `ambre_commands::tests::a_two_step_chord_runs_on_its_second_step` -- `Escape`, `B` and `Ctrl+Shift+K` each resolve as alone, and a `K` after them runs nothing; `ambre_app::platform::tests::a_two_step_chord_runs_on_its_second_key_and_a_pointer_press_disarms_it` -- wasm tier, `Escape` on the document disarms | none | verified |
+| `UI-THREAD-077` | `POST` | A pointer press MUST disarm the first step, and no timeout MAY end it. | this spec section 2, the two-step chord | type-level -- the read of a key press takes the armed step and the chord, and no clock; `ambre_app::platform::tests::a_two_step_chord_runs_on_its_second_key_and_a_pointer_press_disarms_it` -- wasm tier, a `pointerdown` between `Ctrl+K` and `K` leaves `K` to the browser | none | verified |
+| `UI-THREAD-079` | `FRAME` | Reading a key press MUST NOT change the table: only the armed step moves. | derived | type-level -- the read takes the table by shared reference and returns the step it leaves armed, so a read that binds, rebinds or drops an entry does not compile | none | verified |
+
 * **Budget.** none: resolving a chord is one hash lookup and building a menu walks a table of tens
   of entries, neither of which `ambre-spec-budgets.md` budgets. What a command costs once invoked is
   charged to the operation it produces.
 * **Boundary.** none: an identity is a string in memory. It reaches no relay, holds no key and
   opens no socket, and the payload it produces is sealed by the thread that sends it
   (`ambre-spec-zero-knowledge.md`).
-* **Verification.** 13 `verified`. The host tier holds every rule that is pure data: resolution,
+* **Verification.** 20 `verified`. The host tier holds every rule that is pure data: resolution,
   refusal, displacement, isolation, the fold and the browser's own chords. It also reads each
   table's whole description, a chord collision included. The browser tier reads the labels the
   button bars announce, and a menu row has no label of its own to show.
@@ -99,7 +113,18 @@ pub struct Command {
     /// One line the tooltip of the icon shows where the name is not enough
     /// (`ambre-spec-shell.md`, `CHROME-185`).
     pub description: Option<fn(&Locale) -> String>,
+    /// What else runs it: a two-step chord, or a slash word (`UI-THREAD-073`).
+    pub trigger: Trigger,
 }
+
+/// What runs a command beside its chords.
+pub enum Trigger { Chords, TwoStep(TwoStepChord), Slash(TitleWords) }
+
+/// A chord, then a second chord: Link of Prose answers `Ctrl+K`, then `K`.
+pub struct TwoStepChord { pub first: KeyBinding, pub then: KeyBinding }
+
+/// What a surface shows where a chord sits (`UI-THREAD-076`, `UI-THREAD-078`).
+pub enum Chip { Chord(KeyBinding), TwoStep(TwoStepChord), Slash(TitleWords) }
 
 /// The six home regions (`ambre-spec-shell.md` section 2). The context bar and the palette
 /// reach commands and home none, so neither is a variant.
@@ -145,6 +170,31 @@ command key both fold into it where a browser event becomes a chord. A table the
 one machine's accelerator, and one table serves every platform (`UI-THREAD-028`). A chord is
 written "Ctrl+K", which the fold makes true everywhere: a machine whose accelerator is the command
 key answers the control key as well.
+
+**The two-step chord.** A command may answer a chord, then a second chord. The table keeps each
+pair beside the chords, and reads each key press with the first step the press before it armed:
+
+| Key press | With no step armed | With the first step armed |
+| :--- | :--- | :--- |
+| the first step | runs its own command, if any, and arms (`UI-THREAD-073`) | the same |
+| the second step | resolves alone | runs the two-step chord, and disarms (`UI-THREAD-074`) |
+| any other chord, `Escape` included | resolves alone | resolves alone, and disarms (`UI-THREAD-075`) |
+| a modifier alone | nothing | nothing, and the step stays armed |
+
+A pointer press disarms the step, so a key typed after a click is never a second step. No timeout
+ends it (`UI-THREAD-077`).
+
+The first step shows what its own command shows. In Prose, `Ctrl+K` opens
+the palette, and `K` next closes it and runs Link (`ambre-spec-shell.md`, `CHROME-575`).
+
+**The chip.** A surface shows the chip of a command where a chord sits: the palette, a tooltip, a
+row of a menu. The chip is the first chord, else the two-step chord, else the slash word.
+
+A two-step chord reads `Ctrl+K K`, as `research/mockups/shared-chrome.html` writes it
+(`UI-THREAD-076`). A slash word reads a slash, then the label of
+the item of the Prose slash menu, lowercased: `/table` (`UI-THREAD-078`). The item and the command
+read one constant, so the word shown is the word that picks the item. Only a chord has a form in
+`aria-keyshortcuts`, as the mockup writes it.
 
 **A command may answer several chords.** A description carries a list, the announced chord first.
 Redo answers `Ctrl+Shift+Z` and `Ctrl+Y`; each clipboard intent answers a modern chord and a legacy
@@ -219,6 +269,8 @@ changes nothing does not refresh them.
 | The shared chords live in the identity crate, not in an application | each application declaring the alias beside its own table, which is where the Ctrl+Y alias sat | the pair `Ctrl+Shift+Z` and `Ctrl+Y` is one decision, and an application that declares it a second time is where the two drift apart. The crate that owns what a chord is owns which chords the universal operations answer |
 | The title is its words in each language, on the description | a static label on the description | it makes a command untranslatable, and a title is read by every view |
 | The title is its words in each language, on the description | a translation table in the shared crate | it makes the leaf own the words of every application. The words stay on the description each view derives from |
+| The first step of a two-step chord runs its own command at once | holding the first step back until the next key, as an editor with chords and no command on the first step does | `Ctrl+K` opens the palette in every application. A palette that opens only on the next key, or after a timeout, opens late on every use, to serve the one command of Prose that takes a second step |
+| No timeout ends the first step | a timeout of about a second, after which `K` types into the palette | the same key would run Link or search the palette by the speed of the hand, which no person predicts. The cost is a query that starts with `K` right after `Ctrl+K`. The search field of the header opens the palette with no step armed |
 | The title is its words in each language, on the description | a function of the locale per title | each function cost Main about 47 bytes beyond its words. On 2026-11-25, `just size` read 11 875 bytes of growth for 185 titles as functions, and 7 516 as data |
 
 ---

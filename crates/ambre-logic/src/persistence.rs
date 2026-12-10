@@ -1653,6 +1653,7 @@ mod wasm_tests {
             },
             key: FixedBytes::from_array([0xA3; 16]),
             links: Vec::new(),
+            writers: Vec::new(),
         };
         store.save_inviter(me, doc, &FixedBytes::from_array([0xB1; 32]));
         store.save_kept_log(me, doc, &kept(2));
