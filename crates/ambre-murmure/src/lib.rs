@@ -23,6 +23,7 @@
 
 #![forbid(unsafe_code)]
 
+/// The engine states and their documents, on the Logic thread.
 pub mod logic;
 /// The commands and events the two threads exchange, as pure data.
 pub mod message;
