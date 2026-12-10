@@ -3830,6 +3830,21 @@ mod tests {
         };
         let search = shown(".ambre-menu-search");
         let label = shown(".ambre-command-search-label");
+        // The way home is one row of the menu, as tall as the next: no rule
+        // of the home screen lays it out.
+        let height = |selector: &str| {
+            inner
+                .query_selector(selector)
+                .expect("a selector")
+                .unwrap_or_else(|| panic!("{selector}"))
+                .get_bounding_client_rect()
+                .height()
+        };
+        let (home_row, new_row) = (height(".ambre-menu-home"), height(".ambre-menu-new"));
+        assert!(
+            (home_row - new_row).abs() < 1.0,
+            "the way home is {home_row} px tall, the next row {new_row} px"
+        );
         inner
             .query_selector(".ambre-menu-export")
             .expect("a selector")
