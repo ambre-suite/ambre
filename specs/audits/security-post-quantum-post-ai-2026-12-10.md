@@ -4,6 +4,10 @@
 > attacker who uses AI at scale. One analysis, one target design, one ordered plan.
 > **Date:** 2026-12-10. **Requested by:** the owner. **Status:** analysis, not normative. No contract
 > row cites it yet; section 9 lists the rows it proposes.
+>
+> **Review, 2026-12-10.** An independent review found three flaws in the target design and several
+> errors. Section 10 corrects them, and it wins over sections 0 to 9 where they differ. Sections 0
+> to 9 stay as written.
 
 ---
 
@@ -510,3 +514,192 @@ land on that move, not beside it.
    PQ-01 give the reason.
 3. Move the key transparency log from V2 to V1 (AI-03).
 4. Pad the Murmure deltas, at a cost in bytes that a measure must state first (AI-04).
+
+---
+
+## 10. ADDENDUM: REVIEW OF 2026-12-10
+
+A reviewer with no context of the analysis read sections 0 to 9 against the specs and the code.
+Each correction below names the section it replaces. `R-01` and `R-02` were checked again in the
+code by the author of the analysis. The others rest on the reference the review gives.
+
+### R-01 -- Critical -- A call wrap by encapsulation alone lets the relay pose as a participant
+
+**Replaces** section 6.6 and the recommendation of `PQ-03`.
+
+**Evidence.** A sender key wrap carries no signature. Its only authentication is the X25519 exchange
+between two join keys, each signed by an identity (`crates/ambre-crypto/src/call.rs:1203`). The relay
+forwards every wrap.
+
+With a KEM, the relay encapsulates a sender key of its own to the join key of
+B, under the sender index of A. B then opens chunks of the relay as chunks of A. The membership log
+names no sender key, so it gives no authentication here. The wrap also carries the generation, the
+departures and the heeded removal (`CALL-157`, `CALL-159`), which the relay could then set.
+
+**Correction.** Each pair key derives from two encapsulations, one each way between the two signed
+joins. A join is interactive, so each side sends one ciphertext. Only the holders of both join keys
+derive the pair key, as with the exchange of today.
+
+### R-02 -- Critical -- A KEM removes the root that an open trusts on its own wrap
+
+**Replaces** step 4 of section 6.3, and the paragraph on the wrapper of record. It also replaces the
+claim that "the checks of an open stay as they are".
+
+**Evidence.** An open accepts a copy that this client wrapped itself with no pin
+(`crates/ambre-sync/src/key_vouch.rs:370`). The code states why: the relay cannot build such a copy,
+because the exchange needs the secret half of the key on both sides (`key_vouch.rs:131`).
+
+Under a KEM, anyone encapsulates to a public key. The relay then serves a copy
+"from this client", with an anchor and a log of its own making (`SYNC-104`). Four rules rest on the
+authentication of the wrapper: `SYNC-073`, `SYNC-201`, `SYNC-210` and `SYNC-283`. The signing keys in
+the HKDF input authenticate nobody: any wrapper writes any key there.
+
+**Correction.**
+
+* No open trusts a copy on its wrapper alone. The holder root goes.
+* A hybrid-signed object commits to each wrap: the invite entry, or the key link of a rotation. It
+  carries the digest of each wrap of its batch, or one Merkle root for a space leave.
+* `SYNC-201` and `SYNC-283` are stated again on the signer of that object.
+* The ProVerif model of the wrap story proves this design, not the design of section 6.3.
+
+### R-03 -- High -- A hybrid confirmation launders a forged delta
+
+**Replaces** the checkpoint paragraph of section 6.5.
+
+**Evidence.** A confirmer compares a snapshot with the deltas it replayed (`AUTHOR-016`). It tests a
+delta by its Ed25519 signature alone, so a forgery by a quantum computer passes and gets confirmed
+under ML-DSA. The author signature of a snapshot (`SYNC-018`) is missing from the table of section 6.5.
+A member with a quantum computer forges a snapshot in the name of another writer, then confirms it.
+After a quantum computer exists, any holder of the document key writes as any writer, a reader
+included (`SYNC-211` rests on the delta signature).
+
+**Correction.**
+
+* The author signature of a snapshot is a trust anchor, and takes the hybrid signature.
+* Each author chains the hashes of its deltas. The head of that chain takes a hybrid signature at
+  each flush and at each idle.
+* The gap from a reader to a writer is stated as an accepted residual, or closed by a key that only
+  the writers hold.
+
+### R-04 -- High -- Two signatures over one transcript are a combiner of our own
+
+**Replaces** the hybrid signature of sections 5 and 6.1, and the frame rule of `PQ-06`.
+
+**Evidence.** Section 8 refuses a combiner of our own for the KEM, then defines the hybrid signature
+as two signatures over one transcript. The same Ed25519 key signs deltas, frames and hybrid halves.
+No byte of the transcript says that a half belongs to a hybrid, so a stripped half is a valid
+classical object. A frame entry signed by a member starts a read of the log, a warning and a hold
+of every edit (`SYNC-219`, `SYNC-220`). After a quantum computer exists, a member forges the
+Ed25519 entry of an owner and freezes its peers.
+
+**Correction.**
+
+* Use the composite signature of ML-DSA-65 and Ed25519 that `draft-ietf-lamps-pq-composite-sigs`
+  defines. Pin its revision.
+* A frame names its log entry by digest and never carries a half signature. A digest that does not
+  resolve against the walked log starts the read of the log.
+* The entry stays inside its frame budget only with one digest over both post-quantum keys. Two
+  digests and a version byte take 265 B, over the ceiling of 250 B.
+
+### R-05 -- High -- The pin of an invite link pins the classical key alone
+
+**Adds to** `PQ-04`.
+
+**Evidence.** The root of an open by link is the inviter pin, a hash of the Ed25519 key alone
+(`crates/ambre-crypto/src/hash.rs:135`; `SYNC-205`, `SYNC-235`, `SYNC-238`). A fingerprint over three
+keys fixes nothing for that open.
+
+**Correction.** An inviter pin of version 2 covers the same keys as the fingerprint. The fingerprint
+of version 2 exists already (`ambre-fingerprint-v2`), so the new fingerprint is version 3. Section
+6.4 is wrong on that number.
+
+### R-06 -- High -- The inventory misses machine access
+
+**Adds to** section 3.
+
+**Evidence.** The machine inbox seals each post to a static X25519 key, and the relay stores the posts
+(`MACH-017`). The machine identities sign under Ed25519 (`MACH-018`). The feature is designed and not
+built, like the escrow of `PQ-02`. The relay also opens rustls connections to Postgres, to the object
+store and to the identity provider, which section 3 omits.
+
+**Correction.** An inbox post seals under X-Wing, and a machine identity takes the composite
+signature.
+
+### R-07 -- Medium -- The sealed Master Seed is as strong as its passphrase
+
+**Replaces** the inventory row of the sealed Master Seed, the claim of `PQ-09` for a passphrase seal,
+and the severity of `AI-05`.
+
+**Evidence.** The relay stores `master_key_enc`. Its strength is the passphrase, with a floor of 48
+estimated bits (`ZK-035`), not the 128 bits of the symmetric layer. A thief guesses offline at any
+later date, and the seed derives every post-quantum key of section 6.2. `PQ-02` makes the same
+argument for the escrow.
+
+**Correction.** Rate `AI-05` Medium. The generated passphrase becomes a default of the MVP. No
+account has forward secrecy for its keys, and no path rotates them; the analysis states both as
+open.
+
+### R-08 -- Medium -- The key identifier is the one link from a wrap to the log
+
+**Adds to** section 6.3.
+
+**Evidence.** A key identifier is 16 bytes (`crates/ambre-core/src/key_id.rs:10`). Under step 4 of
+section 6.3, that truncated hash alone tied a wrap to the log. A second preimage costs about 2^64
+Grover iterations, under a KEM of category 3.
+
+**Correction.** The wrap digest of `R-02` replaces the identifier as the link.
+
+### R-09 -- Medium -- The costs of section 7 are low
+
+**Replaces** the rows of section 7 named below.
+
+* A space leave writes 10 149 wraps for 51 keys, and each member costs two exchanges today
+  (`ambre-spec-budgets.md section 1`; `MURMURE-671`). That is about 400 exchanges, not 200. The
+  target needs one encapsulation per member and per key batch: 400, about 446 KB. One batch over
+  the space key and the channel keys halves that.
+* Section 7 omits four costs of a leave:
+  * 51 hybrid key links, about 170 KB;
+  * the fetch of 200 X-Wing keys, 243 KB;
+  * the ML-DSA check of each entry at each walk;
+  * a log of 200 entries at 3.65 KB each.
+* A ciphertext shared by a batch needs a new relay schema. `WRAPPED_DOC_KEY_LENGTHS` admits 73 B and
+  105 B alone (`crates/ambre-core/src/encoded.rs:56`). A wrap of version 2 weighs 1 193 B, or
+  1 225 B with its anchor.
+* A call of 16: under `R-01`, each joiner sends 15 ciphertexts and receives 15. The join grows from
+  192 B to about 4.7 KB for each seat of the roster.
+* X-Wing and both lattice schemes need Keccak. No `sha3` crate is in `Cargo.lock`, so the size of
+  the Sync worker counts it too.
+
+### R-10 -- Low -- Other corrections
+
+* Section 6.3: the key derivation of a wrap is HKDF over BLAKE2b (`crates/ambre-crypto/src/ecdh.rs`),
+  not HKDF-SHA256. Version 2 names its hash, and its HKDF input names the X-Wing key of the recipient.
+* Section 6.5: no rule rotates `JWT_SIGNING_SEED`, `CALL_ADMISSION_SEED` or `THREAD_LINK_SEED`. A
+  token is safe because the relay publishes no token key. The link key is public (`ZK-058`), so a
+  link receipt is forgeable after a quantum computer exists.
+* `PQ-05`: the re-seal route also needs a session, and a hostile relay needs no forgery to refuse a
+  re-seal. It is not the worst case.
+* `PQ-07`: offering a hybrid group first protects only a client that offers it too. The rule refuses
+  the classical groups, or states itself as best effort. The DTLS version of `dimpl` 0.9 is unknown.
+* Section 8: `aws-lc-rs` and `ring` already sit in `Cargo.lock` under `rustls`. The argument against
+  `rustls-post-quantum` is the pillar, not an absence of C code in the tree.
+* Section 6.1: weigh the RustCrypto `x-wing` crate, which ships the combiner. libcrux is Rust verified
+  through hax and F*, and its proofs do not cover every backend.
+* `AI-04`: the media address is keyed by the document key and binds its document (`SYNC-050`,
+  `SYNC-288`). The finding on it is void, and the zero-knowledge spec now says so.
+* `PQ-04`, sections 6.2 and 6.4: an account holds three public keys, not four.
+
+### 10.1 Effect on the plan
+
+The rows of `specs/ambre-roadmap.md` named by section 9.1 carry these corrections on 2026-12-10:
+
+| Story | Correction |
+| :--- | :--- |
+| A document key travels in a post-quantum wrap | `R-02`, `R-08`, `R-09` |
+| A trust anchor carries a hybrid signature | `R-03`, `R-04` |
+| A fingerprint covers the post-quantum keys | `R-05` |
+| A call joins and wraps under X-Wing | `R-01` |
+| The setup form offers a generated passphrase | `R-07`: moved to the MVP |
+| A machine inbox seals under X-Wing | `R-06`: a new post-V1 row |
+
+The author-chain checkpoint of `R-03` and the rotation of account keys of `R-07` have no story yet.
