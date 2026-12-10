@@ -104,32 +104,6 @@ impl SyncState {
             )),
         }
     }
-
-    /// Tells the Logic thread the PeerID this session writes `document_id`
-    /// under, with its signed registry entry (`AUTHOR-001`, `AUTHOR-019`).
-    ///
-    /// The nonce is drawn on the first open and kept until the close, so each
-    /// open draws a new one (`AUTHOR-002`). A second open of a document still
-    /// open keeps it: the operations already written must keep deriving. Without
-    /// a signing key or a user, nothing is sent, and the Logic thread applies
-    /// no edit.
-    pub(crate) fn issue_session_identity(&mut self, document_id: Id<Document>) {
-        let (Some(signing_key), Some(user)) = (self.signing_key.as_ref(), self.user_id) else {
-            return;
-        };
-        let nonce = *self
-            .session_nonces
-            .entry(document_id)
-            .or_insert_with(ambre_crypto::peer::draw_nonce);
-        let (peer, entry) =
-            ambre_crypto::peer::session_identity(signing_key, user, document_id, nonce);
-        self.send_to_logic(LogicEvent::SessionIdentity {
-            document_id,
-            peer,
-            entry,
-            nonce,
-        });
-    }
 }
 
 /// What a path that unwraps a key outside an open holds to run the checks of
