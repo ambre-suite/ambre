@@ -347,7 +347,7 @@ paid.
 * `crates/ambre-sync/src/auth.rs` -- sign-in, sign-out and the derived keys;
 * `crates/ambre-sync/src/http/request.rs` -- the request helpers, and the renew-and-replay;
 * `crates/ambre-sync/src/documents.rs` -- the register, and the sealed name;
-* `crates/ambre-sync/src/channels.rs` -- the channel listing, which names the documents to open;
+* `crates/ambre-sync/src/channels/listing.rs` -- the channel listing, which names the documents to open;
 * `crates/ambre-app/src/platform.rs` -- the Main side of the pair, and the readiness gate.
 
 ---

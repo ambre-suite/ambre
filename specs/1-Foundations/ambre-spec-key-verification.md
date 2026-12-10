@@ -177,7 +177,7 @@ the dispatch, builds the second phase and renders the prompt. `crates/ambre-app/
 and writes the pin.
 `crates/ambre-logic/src/persistence.rs` holds the store and its upgrade.
 
-`crates/ambre-sync/src/channels.rs` holds the check of the second phase of a direct message.
+`crates/ambre-sync/src/channels/join.rs` holds the check of the second phase of a direct message.
 
 ---
 

@@ -283,8 +283,9 @@ who writes its key into the catalogue.
 * `ambre-murmure/src/logic/runtime/direct.rs` -- a direct message request, and the created or
   existing channel it opens.
 * `ambre-murmure/src/logic/channel.rs` -- the name a member sets on a direct message.
-* `ambre-sync/src/channels.rs` -- registering a channel, with a sealed key for a public one only.
-  It also holds the log, the wraps and the key check of a direct message.
+* `ambre-sync/src/channels/create.rs` -- registering a channel, with a sealed key for a public one
+  only.
+* `ambre-sync/src/channels/join.rs` -- the log, the wraps and the key check of a direct message.
 
 ---
 
