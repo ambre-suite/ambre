@@ -1,0 +1,125 @@
+//! A Murmure page lays its own regions out around the canvas, in place of
+//! the document chrome.
+
+use super::*;
+
+/// The shell of a Murmure page: its channel list, its channel and its thread
+/// (the Murmure layout spec). The pane names the region in focus, and the
+/// command bar holds the channel header. No formula bar, tabs or status bar:
+/// each row is absent.
+#[component]
+pub(crate) fn MurmureShell(
+    /// The pane, the sidebar, and the channels this page opened.
+    relay: MurmureRelay,
+    /// Carries what the channel list asks of the Logic thread.
+    send: Callback<ambre_murmure::message::LogicCommand>,
+    /// The last invite into a space, whose link the toolbar shows
+    /// (`SYNC-245`).
+    invite_link: RwSignal<Option<InviteLink>>,
+    /// Where the call bubble and the mark bar publish what they cover
+    /// (`CHROME-171`).
+    cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// Whether the sidebar shows its channels, as the account keeps it (the Murmure layout spec). Open
+    /// and kept for the page when unset.
+    #[prop(optional)]
+    sidebar_open: Option<RwSignal<ambre_chrome::Openness>>,
+    /// The shared header.
+    children: ChildrenFn,
+) -> impl IntoView {
+    let pane = relay.pane;
+    let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(ambre_chrome::Openness::Open));
+    // The page holds the call, and the header reads its phase (the Murmure calls spec).
+    let call_phase = Signal::from(crate::call::phase());
+    view! {
+        <AppShell
+            focus=Signal::derive(move || ambre_murmure::chrome::focus_of(pane.get()))
+            panel_open=Signal::derive(move || ambre_murmure::chrome::panel_open(pane.get()))
+            sidebar_open=sidebar_open
+        >
+            <Header slot>{children()}</Header>
+            <Toolbar slot>
+                <ChannelHeader pane=pane relay=relay>
+                    <CallBar pane=pane phase=call_phase relay=relay />
+                </ChannelHeader>
+                <RingAlert relay=relay />
+                <InviteControl relay=relay send=send />
+                <MurmureInviteLink link=invite_link />
+                <MessageSearch relay=relay send=send />
+            </Toolbar>
+            <Sidebar slot label=ambre_chrome::commands::tr!("Channels", "Canaux")>
+                // The view stamps a creation: the Logic thread reads no clock.
+                <SpaceList
+                    relay=relay
+                    send=send
+                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+                />
+                <ChannelList
+                    relay=relay
+                    send=send
+                    in_call=Signal::derive(|| crate::call::where_from().get().map(|(channel, _)| channel))
+                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+                />
+                <PhoneTabs relay=relay />
+            </Sidebar>
+            // The controls of the channel's composer, over the foot of its
+            // frame (the Murmure composer spec, the frame).
+            <CanvasOverlay slot>
+                // A filled call of a phone lays its round controls in place of the composer.
+                <super::super::call_bar::PhoneCallControls pane=pane phase=call_phase relay=relay />
+                <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Channel />
+                <SpaceReady
+                    relay=relay
+                    send=send
+                    now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+                />
+            </CanvasOverlay>
+            <Panel slot label=Signal::derive(move || ambre_murmure::chrome::panel_label(pane.get()).to_owned())>
+                <Show
+                    when=move || matches!(pane.get(), MurmurePane::Members { .. })
+                    // The thread is a canvas of its own, in the panel's cell
+                    // (the Murmure message list spec). Its header sits over
+                    // it, and the controls of its composer over its foot.
+                    // The host binds the canvas by id.
+                    fallback=move || view! {
+                        <ThreadHeader pane=pane relay=relay />
+                        <div class="murmure-thread-body">
+                            <CanvasCell id=crate::host::THREAD_CANVAS label=ambre_chrome::commands::tr!("Thread", "Fil") />
+                            <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Thread />
+                        </div>
+                    }
+                >
+                    <MemberList relay=relay send=send />
+                </Show>
+            </Panel>
+        </AppShell>
+        // The screen that creates or joins a space, outside the sidebar a phone hides.
+        <SpaceScreen
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
+        // The view stamps the deletion: the Logic thread reads no clock.
+        <DeleteConfirm
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
+        <ChannelMentionConfirm
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
+        <UnprovenThreadsConfirm relay=relay send=send />
+        // The view stamps a reaction, as it stamps a deletion.
+        <EmojiPicker
+            relay=relay
+            send=send
+            now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
+        />
+        <KeyList relay=relay />
+        <CallFloat pane=pane phase=call_phase relay=relay cover=cover />
+        <FollowBanner relay=relay cover=cover />
+        <MentionPanel relay=relay />
+        <MarkBarPanel relay=relay cover=cover />
+    }
+}
