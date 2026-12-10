@@ -114,12 +114,15 @@ fn stroked(surface: &RecordingSurface, color: Color) -> Vec<Rect> {
 }
 
 /// Three members whose peer colours differ, so a test counts each face by
-/// its colour. Two minted identifiers share a hue now and then.
+/// its colour, and none in the green of a call, which the call tests count.
+/// Two minted identifiers share a hue now and then.
 fn apart() -> [Id<User>; 3] {
     loop {
         let ids = [Id::<User>::mint(), Id::<User>::mint(), Id::<User>::mint()];
         let [a, b, c] = ids.map(|id| peer_color(&id));
-        if a != b && b != c && a != c {
+        // A face in the green of a call would count as one of its fills.
+        let green = [a, b, c].contains(&inks().ok);
+        if a != b && b != c && a != c && !green {
             return ids;
         }
     }
@@ -377,7 +380,7 @@ fn a_call_message_paints_as_a_card_with_its_faces_and_join() {
 /// beside it names none.
 #[test]
 fn a_click_on_join_names_the_call_of_its_card() {
-    let (lea, me) = (Id::<User>::mint(), Id::<User>::mint());
+    let [lea, _, me] = apart();
     let (sent, call) = call_message(lea, vec![lea]);
     let list = list_of(vec![sent]);
     let (surface, _) = paint_shown(plain(&list, Some(me)), 600.0);
