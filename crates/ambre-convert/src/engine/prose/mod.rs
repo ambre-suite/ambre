@@ -5,8 +5,13 @@
 //! answers the types of `ambre_prose_form`, a leaf crate that links no CRDT
 //! and no document (`ambre-spec-architecture.md section 2`).
 
+/// The import of an HTML file.
 pub mod html_doc;
+/// The HTML half of a paste.
 pub mod html_read;
+/// The export of an HTML file.
 pub mod html_write;
+/// The import of a Markdown file.
 pub mod md_read;
+/// The export of a Markdown file.
 pub mod md_write;

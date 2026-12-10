@@ -31,10 +31,12 @@ mod text;
 mod tokens;
 
 pub(crate) use functions::{FUTURE_FUNCTIONS, WORKSHEET_FUNCTIONS};
-pub(crate) use reference::{RefPart, parse_cell, parse_col, parse_row, reference_parts};
+pub(crate) use reference::reference_parts;
 pub use reference::shift;
-pub(crate) use tokens::{Kind, Token, tokenize};
+#[cfg(feature = "codec")]
+pub(crate) use reference::{RefPart, parse_cell, parse_col, parse_row};
 pub use text::{AmbreFormula, ExcelFormula, Formula, FormulaError};
+pub(crate) use tokens::{Kind, Token, tokenize};
 
 /// The tests of the two dialects and their translation.
 #[cfg(test)]
