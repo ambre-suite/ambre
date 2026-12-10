@@ -24,6 +24,7 @@
 #![forbid(unsafe_code)]
 
 pub mod logic;
+/// The commands and events the two threads exchange, as pure data.
 pub mod message;
 pub mod ui;
 
