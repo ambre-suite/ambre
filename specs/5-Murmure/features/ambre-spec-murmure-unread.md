@@ -18,6 +18,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-113` | `INV` | The unread count of a channel MUST count new messages alone, never reactions and never edits. | this spec section 3 | `ambre_murmure::logic::unread_tests::a_message_takes_the_number_of_the_update_that_created_it`; `ambre_murmure::logic::unread_tests::an_edit_creates_no_message_and_never_counts`; `ambre_murmure::logic::unread_tests::the_authors_own_message_is_numbered_by_its_echo_and_never_counts`; `ambre_logic::channels::tests::a_delivered_message_carries_the_relay_number_its_count_reads` -- a message takes the number of the update that created it, and an edit in a later update moves neither its number nor the count; structural -- the count walks the message list, and a reaction or an edit adds no entry to it; `ambre_murmure::logic::unread_tests::a_numbered_update_in_loro_form_numbers_the_message_it_created` -- an update in Loro form numbers the message it created | none | verified |
 | `MURMURE-114` | `INV` | The read cursor of a user MUST be the same on every device of that user. | this spec section 3; `ambre-spec-server.md` | `ambre_server::routes::read_cursors::tests::a_cursor_moved_on_one_device_is_read_on_every_other` -- two devices of one user read the cursor either moved; structural -- the cursor table is keyed by user and document, and no column names a device | none | verified |
+| `MURMURE-864` | `INV` | The activity mark of a channel, and the dot of its space, MUST read the segments of its channels alone, never a thread. | this spec section 3; `MURMURE-471`; `MURMURE-755`; `ambre-spec-murmure-threads.md section 3` | `ambre_logic::channels::tests::a_thread_reply_lights_no_channel_mark` -- an active thread beside a quiet segment marks its channel quiet, and the thread keeps its own activity and cursor; structural -- the dot of a space reads the marks of its channels (`ambre_murmure::ui::sidebar::tests::a_space_head_shows_its_mark_and_a_dot_while_a_channel_of_it_has_activity`) | none | verified |
 
 ### 1.2 Read a channel
 
@@ -59,7 +60,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
   (`ambre-spec-budgets.md section 6`).
 * **Boundary.** the relay holds the read cursors and answers yes or no, never a count
   (`SRV-110`, `ZK-015`). The kind of each update stays sealed.
-* **Verification.** 18 `verified`. The read cursor route tests hold the relay rows against a real
+* **Verification.** 19 `verified`. The read cursor route tests hold the relay rows against a real
   database. The engine, Logic and Sync unit tests hold the client rows. A closed channel counts from
   its summaries, and a segment it opens meanwhile is not counted yet. The view's host tests hold the
   read cursor the message list moves.
@@ -91,6 +92,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | the relay activity answer | a mark: something is new | at start, before anything loads |
 | the sealed summaries | a count of messages and mentions | as updates arrive |
 | the loaded document | the count | when the channel opens, and with each delta and each answer |
+
+**A mark reads the segments alone.** The activity answer names each segment and each thread of a
+channel. The mark of the channel, and the dot of its space, read its segments (`MURMURE-864`). A
+thread keeps its own activity and cursor, which its signal reads (the Murmure threads spec).
 
 **A number per message.** The relay numbers an update after its author wrote it, so no message
 carries its own number.
