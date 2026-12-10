@@ -234,7 +234,9 @@ impl ProseState {
     /// Split a paragraph at the caret.
     ///
     /// The new paragraph carries the source's type and paragraph style
-    /// (`PROSE-038`). The text the two hold between them is unchanged, and the
+    /// (`PROSE-038`). At the end of a heading it opens a body paragraph
+    /// instead, with the body style of a new document (`PROSE-148`).
+    /// Word and Writer do so: a writer ends a heading to write under it. The text the two hold between them is unchanged, and the
     /// source keeps its identity (`PROSE-042`). The event names the new block,
     /// because the view cannot mint the id and needs it to place the caret
     /// (`PROSE-UI-141`).
@@ -263,7 +265,13 @@ impl ProseState {
             // one a command reaches.
             _ => return Self::err_no_block(id),
         };
-        let Some(new_block) = doc::create_block(&self.doc, parent, block_type) else {
+        let body_after_heading = block_type == BlockType::Heading && pos == len;
+        let new_type = if body_after_heading {
+            BlockType::Paragraph
+        } else {
+            block_type
+        };
+        let Some(new_block) = doc::create_block(&self.doc, parent, new_type) else {
             return Self::err_write(doc::WriteError::Refused(
                 doc::RefusalCause::TreeRefusedBlock,
             ));
@@ -271,7 +279,12 @@ impl ProseState {
         if let Err(e) = tree.mov_after(new_block, *id) {
             return Self::err_write(e);
         }
-        if let Err(e) = self.carry_style(id, &new_block) {
+        let styled = if body_after_heading {
+            self.write_body_style(&new_block)
+        } else {
+            self.carry_style(id, &new_block)
+        };
+        if let Err(e) = styled {
             return Self::err_write(e);
         }
         if pos < len {
@@ -287,6 +300,24 @@ impl ProseState {
             source: block_id(*id),
             new_block: block_id(new_block),
         }])
+    }
+}
+
+impl ProseState {
+    /// Write the body style of a new document on a new paragraph: the space
+    /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`).
+    fn write_body_style(&self, target: &TreeID) -> Result<(), doc::WriteError> {
+        let tree = doc::blocks(&self.doc);
+        let Some(node) = doc::node_of(&tree, target) else {
+            return Err(doc::WriteError::Refused(
+                doc::RefusalCause::NewBlockVanished,
+            ));
+        };
+        node.insert(
+            doc::NodeKey::SpaceAfter,
+            f64::from(super::selection::NEW_SPACE_AFTER.get()),
+        )?;
+        Ok(())
     }
 }
 

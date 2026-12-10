@@ -74,9 +74,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-164` | `POST` | Escape MUST collapse the selection to the caret. | this spec section 2 | `ambre_prose::input_tests::escape_collapses_and_cancels_the_drag` | none | verified |
-| `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::input_tests::escape_collapses_and_cancels_the_drag` | none | verified |
-| `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::input_tests::escape_collapses_and_cancels_the_drag` | none | verified |
+| `PROSE-UI-164` | `POST` | Escape MUST keep the selection and hide the format bar over it until the selection changes. | this spec section 2, what Escape keeps | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` -- the anchor and the caret stay, the bar goes, and a new selection shows it | none | verified |
+| `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
+| `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
 
 ### 1.7 Select the whole document
 
@@ -214,9 +214,13 @@ the one that clamps a culled page to the window edge when it paints the bands.
 
 **Selecting a word, a paragraph, everything.** Word and paragraph bounds are read off the shaped
 runs at the hit-tested offset (`PROSE-UI-155`). Select-all sets the anchor to the first block's
-start and the focus to the last block's end (`PROSE-UI-167`). Escape drops the selection and
-cancels a drag in flight (`PROSE-UI-164`, `PROSE-UI-165`); it closes any open menu, and it never
-mutates the document.
+start and the focus to the last block's end (`PROSE-UI-167`).
+
+**What Escape keeps.** Escape keeps the selection and hides the format bar over it
+(`PROSE-UI-164`). It cancels a drag in flight (`PROSE-UI-165`), closes any open menu, and never
+mutates the document. A writer often presses Escape to leave a menu, and that press costs no
+selection. The owner ruled this on 2026-12-10: no help page of Word, Writer or Google Docs states
+otherwise (`research/ambre-prose-choices-study.md` section 2).
 
 **A press inside a link.** A link is a mark over text the author is editing, so the press
 resolves to a caret and the link is inert (`PROSE-UI-070`). The press carrying the platform's

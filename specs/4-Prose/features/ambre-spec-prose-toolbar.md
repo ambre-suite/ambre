@@ -60,7 +60,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-301` | `OBS` | With text selected, the highlight MUST close the colour row, after the four swatches. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-295` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the highlight follows the swatches in one row | none | verified |
 | `PROSE-UI-348` | `OBS` | In the panel, a font size MUST name its unit, as `11 pt`. | this spec section 3; `PROSE-UI-300`; `CHROME-505` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the size of the document reads `11 pt` | none | verified |
 | `PROSE-UI-349` | `OBS` | In the panel, the lists and the indent steps MUST be two joined groups on one line, and the superscript and the subscript one joined group. | this spec section 3; `PROSE-UI-330` | `ambre_prose::tests::chrome_panel::the_lists_the_steps_and_the_scripts_join_their_icons` -- wasm tier | none | verified |
-| `PROSE-UI-350` | `OBS` | `Ctrl+Space` MUST clear the formatting of the selection, and the command MUST name that chord. | this spec section 3 | `ambre_prose::commands::tests::ctrl_space_clears_the_formatting` | none | verified |
+| `PROSE-UI-350` | `OBS` | `Ctrl+Space` and `Ctrl+\` MUST each clear the formatting of the selection, and the command MUST announce `Ctrl+Space`. | this spec section 3, the chords of clearing | `ambre_prose::commands::tests::ctrl_space_and_ctrl_backslash_clear_the_formatting` -- both chords resolve to the command, and the command announces the first | none | verified |
 | `PROSE-UI-351` | `OBS` | The palette of Prose MUST open on Bold, Italic, Underline, Link, Import a file and Page setup, in that order. | this spec section 3; `CHROME-008` | `ambre_prose::commands::tests::the_palette_opens_on_the_rows_of_the_mockup` | none | verified |
 
 ### 1.2 Raise the bar
@@ -312,6 +312,11 @@ The size row ends on superscript and subscript, as two icons (`PROSE-UI-315`). T
 section shows the alignment, the lists and the indent steps as icons (`PROSE-UI-330`), and the
 paragraph style is one list in text (`PROSE-UI-331`). Each action is a text action of the button
 system of the shell, its chord in the tooltip (`PROSE-UI-314`).
+
+**The chords of clearing.** Word clears the formatting on `Ctrl+Space`, and Google Docs on
+`Ctrl+\`. Many systems take `Ctrl+Space` to switch the input source, and then no page receives
+it. So Prose binds both chords, and the owner ruled the pair on 2026-12-10 (`PROSE-UI-350`). The
+command announces `Ctrl+Space`, the chord of Word.
 
 
 **The phone text bar.** On a phone, the keyboard and the panel share the bottom of the screen, as

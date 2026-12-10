@@ -51,7 +51,7 @@ pub(crate) fn substitute(args: &[CellValue]) -> CellValue {
     let result = match instance {
         None => {
             // Each replacement may grow the text, so the size of the result
-            // is known before any allocation. One past the bound is `#TYPE!`
+            // is known before any allocation. One past the bound is `#VALUE!`
             // (`TRAME-313`). Matches never overlap, so they take no more
             // chars than the text holds.
             let chars = |s: &str| u64::from(ambre_core::char_len(s).get());
@@ -89,7 +89,7 @@ pub(crate) fn substitute(args: &[CellValue]) -> CellValue {
 /// REPT(text, count) -- repeat `text` `count` times.
 ///
 /// The size of the result is known before any allocation. A result past
-/// [`TEXT_MAX_CHARS`] is `#TYPE!` and allocates nothing (`TRAME-313`).
+/// [`TEXT_MAX_CHARS`] is `#VALUE!` and allocates nothing (`TRAME-313`).
 pub(crate) fn rept(args: &[CellValue]) -> CellValue {
     if args.len() < 2 {
         return CellValue::Error(FormulaError::NaError);

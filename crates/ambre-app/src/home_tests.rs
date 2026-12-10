@@ -635,6 +635,121 @@ async fn the_row_menu_offers_what_the_role_allows() {
     home.root.remove();
 }
 
+/// `CHROME-540`: the menu of a row offers Leave to a member who does not
+/// own its document, and to the owner never. Leave asks first, in a modal
+/// that names the document, and only its confirmation sends the departure
+/// to the Logic thread. Offline, Leave waits for the network.
+#[wasm_bindgen_test]
+async fn a_member_leaves_a_shared_document_from_its_row() {
+    let owner = Owner::new();
+    owner.set();
+    let someone = Id::<User>::mint();
+    let edited = shared("Edited", Role::Editor, someone);
+    let left = edited.document_id;
+    let docs = vec![
+        doc(Some("Mine"), DocType::Prose, 1_000, Role::Owner),
+        edited,
+        shared("Viewed", Role::Viewer, someone),
+    ];
+    let home = mount(docs, Listing::Arrived);
+    tick().await;
+    let leave = || count(&home.root, ".ambre-home-rowmenu .ambre-home-leave");
+    for (name, expected) in [("Mine", 0), ("Edited", 1), ("Viewed", 1)] {
+        click(&one(&home.row(name), ".ambre-home-more"));
+        tick().await;
+        assert_eq!(leave(), expected, "{name}");
+    }
+    assert_eq!(
+        texts(&home.root, ".ambre-home-menu-note"),
+        ["You can view this document: an editor renames it."]
+    );
+    let departures = |sent: Vec<LogicCommand>| -> Vec<Id<Document>> {
+        sent.into_iter()
+            .filter_map(|c| match c {
+                LogicCommand::Rest {
+                    cmd: RestCommand::LeaveDocument { document_id },
+                    ..
+                } => Some(document_id),
+                _ => None,
+            })
+            .collect()
+    };
+    let dialogs = home
+        .root
+        .query_selector_all("dialog.ambre-confirm-dialog")
+        .unwrap();
+    let dialog: web_sys::HtmlDialogElement = (0..dialogs.length())
+        .filter_map(|i| {
+            dialogs
+                .item(i)?
+                .dyn_into::<web_sys::HtmlDialogElement>()
+                .ok()
+        })
+        .find(|d| {
+            d.text_content()
+                .is_some_and(|t| t.contains("Only an owner can invite you back."))
+        })
+        .expect("the leave confirmation is mounted");
+    let ask = || async {
+        click(&one(&home.row("Edited"), ".ambre-home-more"));
+        tick().await;
+        click(&one(&home.root, ".ambre-home-rowmenu .ambre-home-leave"));
+        tick().await;
+    };
+
+    ask().await;
+    assert!(dialog.open(), "Leave opens no confirmation");
+    assert_eq!(
+        one(&dialog, "h3").text_content().as_deref(),
+        Some("Edited"),
+        "the confirmation names the document"
+    );
+    assert!(
+        departures(home.sent()).is_empty(),
+        "Leave sent before the confirmation"
+    );
+    click(&one(&dialog, ".ambre-btn-secondary"));
+    tick().await;
+    assert!(!dialog.open(), "Cancel leaves the confirmation open");
+    assert!(
+        departures(home.sent()).is_empty(),
+        "Cancel sent the departure"
+    );
+
+    ask().await;
+    assert_eq!(
+        one(&dialog, ".ambre-btn-danger").text_content().as_deref(),
+        Some("Leave document")
+    );
+    click(&one(&dialog, ".ambre-btn-danger"));
+    tick().await;
+    assert!(!dialog.open());
+    assert_eq!(
+        departures(home.sent()),
+        [left],
+        "one departure, of that document"
+    );
+
+    web_sys::window()
+        .unwrap()
+        .dispatch_event(&web_sys::Event::new("offline").unwrap())
+        .unwrap();
+    tick().await;
+    click(&one(&home.row("Edited"), ".ambre-home-more"));
+    tick().await;
+    assert!(one(&home.root, ".ambre-home-rowmenu .ambre-home-leave").has_attribute("disabled"));
+    assert_eq!(
+        texts(&home.root, ".ambre-home-menu-note"),
+        ["Offline: a rename, a delete and a leave wait for the network."]
+    );
+    web_sys::window()
+        .unwrap()
+        .dispatch_event(&web_sys::Event::new("online").unwrap())
+        .unwrap();
+    tick().await;
+    home.root.remove();
+}
+
 /// `CHROME-041`: a delete waits for a confirmation that names the
 /// document, and only the confirmation dispatches.
 #[wasm_bindgen_test]
@@ -838,6 +953,85 @@ async fn the_search_field_is_named_announces_its_count_and_clears_on_escape() {
     );
     assert_eq!(count(&home.root, ".ambre-home-row"), 3);
     assert_eq!(status.text_content().as_deref(), Some(""));
+    home.root.remove();
+}
+
+/// The clock of the page, in milliseconds.
+fn page_ms() -> f64 {
+    web_sys::window().unwrap().performance().unwrap().now()
+}
+
+/// Wait for the next frame of the page: the callback the browser runs
+/// before it paints.
+async fn next_frame() {
+    let next = js_sys::Promise::new(&mut |resolve, _| {
+        web_sys::window()
+            .unwrap()
+            .request_animation_frame(&resolve)
+            .unwrap();
+    });
+    wasm_bindgen_futures::JsFuture::from(next).await.unwrap();
+}
+
+/// `CHROME-580`, and the figure the home search row reads. A list of 2 000
+/// documents, the list of a member after a year (`ambre-spec-budgets.md`
+/// section 1). One key typed in the empty field updates the rows and their
+/// marks before the next frame paints. The test prints the time from the
+/// input to the layout of that frame. It asserts none: a time on a shared
+/// runner moves by tens of percent (`ambre-spec-testing.md` section 2).
+#[wasm_bindgen_test]
+async fn one_key_over_a_long_list_updates_it_before_the_next_frame() {
+    const LISTED: u64 = 2000;
+    const WORDS: [&str; 8] = [
+        "Budget", "Roadmap", "Payroll", "Meeting", "Release", "Board", "Plan", "Review",
+    ];
+    let owner = Owner::new();
+    owner.set();
+    let kinds = DocType::creatable();
+    let names: Vec<String> = (0..LISTED as usize)
+        .map(|i| {
+            let first = WORDS[i % WORDS.len()];
+            let second = WORDS[i / WORDS.len() % WORDS.len()];
+            format!("{first} {second} {i:04}")
+        })
+        .collect();
+    // The relay lists by its last write, the most recent first: one write
+    // every thirty minutes covers 41 days, so each band holds rows.
+    let docs: Vec<DocItem> = names
+        .iter()
+        .zip(0..LISTED)
+        .map(|(name, i)| {
+            let kind = kinds[i as usize % kinds.len()];
+            doc(Some(name), kind, (i + 1) * 1_800_000, Role::Owner)
+        })
+        .collect();
+    let home = mount(docs, Listing::Arrived);
+    tick().await;
+    next_frame().await;
+    assert_eq!(count(&home.root, ".ambre-home-row"), LISTED as u32);
+    let _ = home.sent();
+    let kept = names
+        .iter()
+        .filter(|n| n.to_lowercase().contains('e'))
+        .count() as u32;
+    assert!(kept > (LISTED / 2) as u32 && kept < LISTED as u32);
+
+    let started = page_ms();
+    home.query("e");
+    next_frame().await;
+    // Reading a size lays the page out, so the figure holds the layout of
+    // the frame and not only the change of the nodes.
+    let _ = home
+        .root
+        .dyn_ref::<web_sys::HtmlElement>()
+        .unwrap()
+        .offset_height();
+    let elapsed = page_ms() - started;
+
+    assert_eq!(count(&home.root, ".ambre-home-row"), kept);
+    assert_eq!(count(&home.root, ".ambre-home-name mark"), kept);
+    assert!(home.sent().is_empty(), "a search sends nothing");
+    console_log!("home search, one key over {LISTED} documents to the next frame: {elapsed:.1} ms");
     home.root.remove();
 }
 
@@ -1097,7 +1291,7 @@ async fn offline_the_header_says_so_and_a_rename_or_a_delete_waits() {
     assert!(!one(&home.root, ".ambre-home-rowmenu .ambre-home-open").has_attribute("disabled"));
     assert_eq!(
         texts(&home.root, ".ambre-home-menu-note"),
-        ["Offline: a rename and a delete wait for the network."]
+        ["Offline: a rename, a delete and a leave wait for the network."]
     );
     window
         .dispatch_event(&web_sys::Event::new("online").unwrap())
@@ -1147,7 +1341,7 @@ async fn a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits() {
     assert!(!one(&home.root, ".ambre-home-rowmenu .ambre-home-open").has_attribute("disabled"));
     assert_eq!(
         texts(&home.root, ".ambre-home-menu-note"),
-        ["Offline: a rename and a delete wait for the network."]
+        ["Offline: a rename, a delete and a leave wait for the network."]
     );
 
     home.wiring.state.relay.set(Some(LinkState::Connected));
@@ -1222,7 +1416,7 @@ async fn with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothi
     }
     assert_eq!(
         texts(&home.root, ".ambre-home-menu-note"),
-        ["Offline: a rename and a delete wait for the network."]
+        ["Offline: a rename, a delete and a leave wait for the network."]
     );
 
     home.wiring.state.relay.set(Some(LinkState::Connected));

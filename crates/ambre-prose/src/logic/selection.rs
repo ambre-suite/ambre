@@ -21,16 +21,13 @@ use ambre_core::{PrintLength, Pt};
 use super::ProseState;
 use super::lists::{parent_of, previous_sibling};
 
-/// The space after each body paragraph of a new document: 9 points, the
-/// 12 CSS pixels of the chrome mockup (`PROSE-UI-285`).
-const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
+/// The space after each body paragraph of a new document: 9 points. The
+/// office formats store a print length, and 9 points draw as 12 CSS pixels
+/// at 96 DPI (`PROSE-UI-285`).
+pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 
-/// The first-line indent of each body paragraph of a new document: 0.5 cm,
-/// as the Paragraph section of the chrome mockup reads it (`PROSE-UI-352`).
-const NEW_FIRST_INDENT: PrintLength<Pt> = PrintLength::<ambre_core::Mm>::new(5.0).in_unit::<Pt>();
-
-/// The four margins of a new document: 2.5 cm, as the Document panel of the
-/// chrome mockup reads them (`PROSE-UI-304`).
+/// The four margins of a new document: 2.5 cm, a metric value 0.4 mm short
+/// of the inch of Word and Google Docs (`PROSE-UI-304`).
 const NEW_MARGIN: PrintLength<ambre_core::Mm> = PrintLength::<ambre_core::Mm>::new(25.0);
 
 /// One step of left indent, for a block that is no list item. Half an inch
@@ -431,11 +428,13 @@ impl ProseState {
 
     /// Write the defaults of a new document. The body takes the page serif
     /// and the headings the sans. Each body paragraph of the root takes its
-    /// space after (`PROSE-UI-285`) and its first-line indent (`PROSE-UI-352`),
-    /// and each margin 2.5 cm (`PROSE-UI-304`). A split carries both to each
-    /// new paragraph (`PROSE-038`). The write is the document's opening,
-    /// so an undo never retracts it (`CommitOrigin::Load`). It is an ordinary
-    /// edit, never the scaffold, so no schema version moves.
+    /// space after (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-304`).
+    /// No first-line indent is written (`PROSE-UI-352`).
+    ///
+    /// A split carries the space to each new paragraph (`PROSE-038`). The
+    /// write is the document's opening, so an undo never retracts it
+    /// (`CommitOrigin::Load`). It is an ordinary edit, never the scaffold, so
+    /// no schema version moves.
     pub(super) fn seed_new_document(&mut self) -> ProseOutcome {
         let body = ambre_core::FontFamily::Other(
             ambre_draw::BundledFamily::PageSerif.face_name().to_owned(),
@@ -465,9 +464,6 @@ impl ProseState {
             }
             let written = doc::node_of(&tree, &id).map(|node| {
                 node.insert(doc::NodeKey::SpaceAfter, f64::from(NEW_SPACE_AFTER.get()))
-                    .and_then(|()| {
-                        node.insert(doc::NodeKey::IndentFirst, f64::from(NEW_FIRST_INDENT.get()))
-                    })
             });
             if let Some(Err(e)) = written {
                 return Self::err_write(e);

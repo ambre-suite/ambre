@@ -108,6 +108,7 @@ impl TrameView {
             pending_commit: None,
             deferred_input: Vec::new(),
             editor_text_drag: false,
+            edit_mode: EditMode::Edit,
             selecting_drag: false,
             axis_drag: None,
             resize_drag: None,
@@ -417,6 +418,7 @@ impl TrameView {
             return;
         }
         self.editor_text_drag = false;
+        self.edit_mode = EditMode::Edit;
         self.text_input.clear();
         self.text_input.focus();
         self.park_input_on(at);
@@ -436,6 +438,7 @@ impl TrameView {
             return;
         }
         self.editor_text_drag = false;
+        self.edit_mode = EditMode::Edit;
         self.reset_blink();
     }
 

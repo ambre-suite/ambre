@@ -152,6 +152,9 @@ create-then-restyle.
    (`TOILE-UI-249`). A handle is one of them: a press that moved nothing emits no transform
    (`TOILE-UI-252`).
 
+**The default sizes.** A click places a note of 120 by 120 px and a shape of 120 by 80 px. It places
+a text of 200 by 40 px (`TOILE-UI-249`).
+
 **The live preview is local.** A move, resize or rotate feeds the in-flight geometry into the same
 per-element override a presentation transition uses, so the object itself follows the drag. Nothing
 is written while the pointer is down. The gesture costs no round trip and no history entry, and the
@@ -195,7 +198,7 @@ rotated one a drawn cursor at the exact angle, because a native resize cursor ca
 | `Escape` | leaves a focused embed; otherwise one press does the rest at once: it cancels the gesture, re-arms Select, clears the selection and leaves the group scope |
 | `Space` held, with a drag | pans, in any tool, and the release gives the board back to it (`TOILE-UI-041`, `TOILE-UI-256`) |
 | `Delete`, `Backspace` | deletes the selection |
-| arrow keys, with `Shift` | nudges the selection by one world unit, or ten |
+| arrow keys, with `Shift` or `Ctrl` | nudges the selection by one world unit, or ten; on a snapping board by one grid line, ten lines, or one unit (`TOILE-UI-426`) |
 | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl/Cmd+Y` | undo and redo (`features/ambre-spec-toile-undo.md`) |
 | `Ctrl/Cmd+D` | duplicates the selection at a small diagonal offset |
 | `Ctrl/Cmd+G`, `Ctrl/Cmd+Shift+G` | groups and ungroups (`features/ambre-spec-toile-groups.md`) |

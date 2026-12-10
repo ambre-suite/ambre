@@ -20,8 +20,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-037` | `INV` | A size MUST stay with its own column: inserting, deleting or moving a column MUST NOT transfer it to another. | this spec section 3 | `ambre_trame::logic::tests::group11::a_line_keeps_its_size_and_its_hidden_mark_when_it_moves` -- a width through an insert, a move and a delete | none | verified |
 | `TRAME-UI-181` | `INV` | A size a peer wrote MUST read inside the size range of its axis. A size that is no finite number MUST read as the default size. A drag guide MUST stay inside the same range. | this spec section 2, row 7; section 3 | `ambre_trame::logic::tests::group11::a_peer_size_out_of_range_reads_clamped_or_default` -- a width and a height below the range, above it, infinite and not a number, through a remote delta; `ambre_trame::ui::view::view_tests::a_drag_past_the_largest_size_holds_the_guide_there` -- a column and a row dragged far past the largest size, at zoom 1 and 2 | none | verified |
 | `TRAME-UI-038` | `CONC` | When two users size one column at the same moment, every peer MUST end on one size. | this spec section 2, row 1 | `ambre_trame::logic::tests::group7::concurrent_resize_of_same_col_converges_lww` | none | verified |
-| `TRAME-UI-196` | `OBS` | At zoom 1, a column no user resized MUST take 92 CSS pixels, the width of a column of the shared chrome mockup. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the default width and the box of B2 | none | verified |
-| `TRAME-UI-197` | `OBS` | At zoom 1, a row no user resized MUST take 26 CSS pixels, the height of a row of the shared chrome mockup. | this spec section 3 | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the default height and the box of B2 | none | verified |
+| `TRAME-UI-196` | `OBS` | At zoom 1, a column no user resized MUST take 92 CSS pixels. | this spec section 3, the default width | `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the default width and the box of B2 | none | verified |
+| `TRAME-UI-197` | `OBS` | At zoom 1, a row no user resized MUST take the line of the default font plus 3 CSS pixels above and below, rounded to a whole pixel: 26 at 11 points. | this spec section 3, the default height | `ambre_trame::render::tests::the_default_row_is_the_line_of_the_default_font_and_its_padding` -- the line read from the shipped font file; `ambre_trame::ui::grid::tests::viewport::the_grid_lays_the_cells_and_strips_of_the_mockup` -- the default height and the box of B2 | none | verified |
 
 ### 1.2 Drag a boundary
 
@@ -75,6 +75,15 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|
 | `col_widths_{sheet}` | the column's stable id | width in px (`f64`) | the column (`TRAME-UI-038`) |
 | `row_heights_{sheet}` | the row's stable id | height in px (`f64`) | the row |
+
+**The default width.** A column no user resized takes 92 px at zoom 1. That width holds ten digits
+of the 11 point default font, 84 px in Noto Sans, plus the 4 px padding of each side
+(`TRAME-327`). Excel takes 64 px, and Google Sheets 100 px. The owner ruled 92 px on 2026-12-10.
+
+**The default height.** A row no user resized takes the line of the default font, plus 3 px above
+and below. Noto Sans sets 11 points on a 20 px line, so the row reads 26 px. A change of the default
+font then moves the row with it. The owner ruled the derivation on 2026-12-10, and the 3 px padding
+keeps the row the mockup draws.
 
 A column with no entry takes the default width. A column reset to the default drops its entry
 rather than storing the default (`ambre-spec-trame-schema.md section 4`, "absence is a value").

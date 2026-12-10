@@ -41,9 +41,10 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-156` | `POST` | Opening a session on a cell that holds a formula MUST seed the buffer with the formula, never with its result. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_session_on_a_formula_starts_from_the_formula` -- a cell shown as `3` opens on `=1+2` | none | verified |
-| `TRAME-UI-157` | `POST` | `Alt+Enter` MUST be the only way to put a newline inside a cell. | this spec section 4 | `ambre_trame::ui::view::view_tests::alt_enter_is_the_newline` -- `Alt+Enter` leaves the session open, and the bare `Enter` commits the two lines | none | verified |
+| `TRAME-UI-157` | `POST` | `Alt+Enter` MUST be the only way to put a newline inside a cell. | this spec section 4; `research/ambre-trame-choices-study.md` section 3 | `ambre_trame::ui::view::view_tests::alt_enter_is_the_newline` -- `Alt+Enter` leaves the session open, and the bare `Enter` commits the two lines | none | verified |
 | `TRAME-UI-158` | `FRAME` | An open session MUST NOT write to the document before it is committed. | this spec section 3 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- typing, a composition and the buffer keys send no write | none | verified |
-| `TRAME-UI-159` | `FRAME` | While a session is open, a key that edits the buffer MUST NOT move the grid selection. | this spec section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- the arrows, `Home`, `End`, the deletes, `Shift` and `Ctrl+A` leave the active cell and the selection put, and send no move | none | verified |
+| `TRAME-UI-159` | `FRAME` | While a session is open in Edit mode, a key that edits the buffer MUST NOT move the grid selection. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- after `F2`, the arrows, `Home`, `End`, the deletes, `Shift` and `Ctrl+A` leave the active cell and the selection put, and send no move | none | verified |
+| `TRAME-UI-214` | `POST` | A session opened by a typed character that is no `=` MUST commit and move on a bare arrow. A session opened another way MUST move the caret on it, and `F2` MUST toggle the two. | this spec section 4; `research/ambre-trame-choices-study.md` section 4 | `ambre_trame::ui::view::view_tests::an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2` -- a typed entry, `F2` both ways, a session opened on `F2`, a typed formula | none | verified |
 | `TRAME-UI-056` | `FRAME` | A composition in progress MUST NOT reach the document before it ends. | this spec section 4 | `ambre_trame::ui::view::view_tests::an_open_session_writes_nothing_and_holds_the_grid` -- a composition update and its end send no write | none | verified |
 
 ### 1.3 Commit the edit
@@ -116,7 +117,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 35 `verified`, 12 `unimplemented`. What holds is the commit path into the
+* **Verification.** 36 `verified`, 12 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. The session holds
   too: a native test drives `TrameView` key by key, through the commit, the cancel and the fill. The
   formula bar sync runs on plain state, which the browser copies its signals into and out of, so the
@@ -260,6 +261,11 @@ The command variants exist in `ambre-bus`; `logic/commands.rs` answers them with
 | a double-click on the cell | the same as `F2` |
 | typing in the formula bar | the bar's text; the in-cell editor opens without stealing focus |
 
+**Two modes, as Excel's.** A session opened by a typed character starts in Enter mode, unless the
+character is `=`. Every other session starts in Edit mode: `F2`, a double-click, the formula bar
+and a typed formula. Excel and LibreOffice Calc work so (`research/ambre-trame-choices-study.md`
+section 4). A formula starts in Edit mode because an arrow would commit it half typed.
+
 **Keys, while a session is open.** An open editor claims the keyboard. Every key below acts on the
 buffer, and the grid map of `features/ambre-spec-trame-selection.md section 4` applies only when no
 session is open. The two undo chords are read before that split and reach the document either way
@@ -269,11 +275,13 @@ session is open. The two undo chords are read before that split and reach the do
 |---|---|
 | `Enter` | commits and moves down |
 | `Tab` | commits and moves right |
-| `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one |
+| `Alt+Enter` | inserts a newline inside the cell, and is the only way to add one. It is Excel's chord, `Option+Return` on a Mac (`research/ambre-trame-choices-study.md` section 3) |
 | `Ctrl+Enter` | writes the value into every selected cell and keeps the selection (`TRAME-UI-053`) |
 | `Escape` | cancels: nothing leaves the UI thread (`TRAME-UI-015`) |
-| `Up`, `Down` | move the caret between the cell's lines, and never move to another cell |
-| `Left`, `Right`, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis |
+| a bare arrow, in Enter mode | commits and moves one cell that way (`TRAME-UI-214`) |
+| `Up`, `Down`, in Edit mode | move the caret between the cell's lines, and never move to another cell |
+| `Left`, `Right`, in Edit mode, `Home`, `End` | move the caret; `Shift` extends the text selection on either axis |
+| `F2` | turns Enter mode into Edit mode and back |
 | `Backspace`, `Delete`, a printable character | edit the buffer |
 | `Ctrl+A` | selects the whole buffer, never the grid |
 

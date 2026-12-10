@@ -251,11 +251,14 @@ pub enum RowAction {
     OpenInNewTab,
     Rename,
     Delete,
+    /// The departure of a member who does not own the document (`CHROME-540`).
+    Leave,
 }
 
 /// The entries the menu of a row offers the user of `role`, in order. The
 /// relay refuses a rename to a viewer and a delete to any member but the
-/// owner, so the menu offers neither (`CHROME-518`).
+/// owner, so the menu offers neither (`CHROME-518`). Every other member
+/// leaves in its place (`CHROME-540`).
 pub fn row_actions(role: Role) -> Vec<RowAction> {
     let renames = matches!(role, Role::Owner | Role::Editor);
     let deletes = role == Role::Owner;
@@ -263,7 +266,11 @@ pub fn row_actions(role: Role) -> Vec<RowAction> {
         Some(RowAction::Open),
         Some(RowAction::OpenInNewTab),
         renames.then_some(RowAction::Rename),
-        deletes.then_some(RowAction::Delete),
+        Some(if deletes {
+            RowAction::Delete
+        } else {
+            RowAction::Leave
+        }),
     ]
     .into_iter()
     .flatten()

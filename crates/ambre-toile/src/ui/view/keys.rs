@@ -83,6 +83,13 @@ impl ToileView {
                 Key::Char(KeyChar::L) if shift && !self.selection.is_empty() => {
                     self.run_chord(super::menu::LOCK);
                 }
+                // The fine step of one unit, off the grid, as PowerPoint's
+                // Ctrl+arrow (`TOILE-UI-426`).
+                Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight
+                    if !shift && !self.selection.is_empty() =>
+                {
+                    self.nudge(key, NudgeSize::Fine);
+                }
                 _ => return Consumed::No,
             }
             self.needs_full = true;
@@ -174,38 +181,53 @@ impl ToileView {
                 Consumed::Yes
             }
             // Nudge the selection by 1 world unit (10 with Shift),
-            // `toile-elements`.
+            // `toile-elements`, or along the grid of a snapping board.
             Key::ArrowUp | Key::ArrowDown | Key::ArrowLeft | Key::ArrowRight
                 if !self.selection.is_empty() =>
             {
-                let dir = match key {
-                    Key::ArrowUp => Vec2::new(0.0, -1.0),
-                    Key::ArrowDown => Vec2::new(0.0, 1.0),
-                    Key::ArrowLeft => Vec2::new(-1.0, 0.0),
-                    _ => Vec2::new(1.0, 0.0),
-                };
-                // On a snapping board an arrow moves the selection to the
-                // next grid line. Shift keeps the fine step of one unit, off
-                // the grid (`TOILE-UI-426`).
-                let step = self.snap_step();
-                let on_grid = step.filter(|_| !shift).and_then(|step| {
-                    super::tool::selection_bounds(&self.selection, &self.display)
-                        .map(|b| super::grid::nudge_on_grid(b.origin(), dir, step))
-                });
-                let fine = if shift && step.is_none() {
-                    NUDGE_LARGE
+                let size = if shift {
+                    NudgeSize::Large
                 } else {
-                    NUDGE_SMALL
+                    NudgeSize::Grid
                 };
-                let delta = on_grid.unwrap_or_else(|| dir * fine.get());
-                self.send_edit(ToileCommand::MoveElements {
-                    ids: self.selection.clone(),
-                    delta,
-                });
-                self.needs_full = true;
+                self.nudge(key, size);
                 Consumed::Yes
             }
             _ => Consumed::No,
         }
+    }
+
+    /// Move the selection one nudge along the arrow `key` (`TOILE-UI-426`).
+    /// On a snapping board a bare arrow reaches the next grid line, and
+    /// `Shift` ten lines. Off the grid a bare arrow moves one unit, and
+    /// `Shift` ten. The fine step moves one unit on any board.
+    fn nudge(&mut self, key: Key, size: NudgeSize) {
+        let dir = match key {
+            Key::ArrowUp => Vec2::new(0.0, -1.0),
+            Key::ArrowDown => Vec2::new(0.0, 1.0),
+            Key::ArrowLeft => Vec2::new(-1.0, 0.0),
+            _ => Vec2::new(1.0, 0.0),
+        };
+        let step = self.snap_step().filter(|_| size != NudgeSize::Fine);
+        let on_grid = step.and_then(|step| {
+            super::tool::selection_bounds(&self.selection, &self.display).map(|b| {
+                let next = super::grid::nudge_on_grid(b.origin(), dir, step);
+                match size {
+                    // Ten lines: the next one, then nine whole steps past it.
+                    NudgeSize::Large => next + dir * (9.0 * step.get()),
+                    NudgeSize::Grid | NudgeSize::Fine => next,
+                }
+            })
+        });
+        let free = match size {
+            NudgeSize::Large => NUDGE_LARGE,
+            NudgeSize::Grid | NudgeSize::Fine => NUDGE_SMALL,
+        };
+        let delta = on_grid.unwrap_or_else(|| dir * free.get());
+        self.send_edit(ToileCommand::MoveElements {
+            ids: self.selection.clone(),
+            delta,
+        });
+        self.needs_full = true;
     }
 }

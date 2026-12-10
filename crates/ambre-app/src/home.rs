@@ -36,6 +36,7 @@ mod row;
 pub(crate) use row::DeleteConfirm;
 #[cfg(test)]
 use row::LONG_PRESS;
+use row::LeaveConfirm;
 use row::list;
 
 /// Whether the first listing of the session arrived (`CHROME-520`).
@@ -152,6 +153,8 @@ struct Rows {
     /// The row whose name is a field.
     renaming: RwSignal<Option<Id<Document>>>,
     pending_delete: RwSignal<Option<(Id<Document>, ComposedName)>>,
+    /// The row a member asked to leave, waiting for the confirmation.
+    pending_leave: RwSignal<Option<(Id<Document>, ComposedName)>>,
     booted: DocType,
     toasts: Toasts,
     to_logic: StoredValue<ShellOutbox, LocalStorage>,
@@ -236,6 +239,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         menu_for: RwSignal::new(None),
         renaming: RwSignal::new(None),
         pending_delete: RwSignal::new(None),
+        pending_leave: RwSignal::new(None),
         booted,
         toasts,
         to_logic: StoredValue::new_local(to_logic.clone()),
@@ -289,6 +293,18 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
             if sent.accepted() {
                 docs.update(|v| v.retain(|d| d.document_id != document_id));
             }
+        })
+    };
+    // The Sync worker signs the departure into the membership log, then
+    // answers `DocumentLeft`, which drops the row (`CHROME-540`). Nothing is
+    // removed before: a refused departure leaves the member in.
+    let confirm_leave = {
+        let to_logic = to_logic.clone();
+        Callback::new(move |document_id: Id<Document>| {
+            let _ = to_logic.send(LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: RestCommand::LeaveDocument { document_id },
+            });
         })
     };
     let sign_out = {
@@ -470,6 +486,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     </button>
             </ambre_chrome::Dialog>
             <DeleteConfirm pending=rows.pending_delete on_confirm=confirm_delete />
+            <LeaveConfirm pending=rows.pending_leave on_confirm=confirm_leave />
             <crate::shell::ShortcutsDialog open=shortcuts_open table=wiring.table />
         </div>
     }

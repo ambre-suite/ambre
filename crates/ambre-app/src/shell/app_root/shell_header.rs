@@ -375,7 +375,7 @@ pub(crate) fn HeaderTitle(
                 }
                 .into_any(),
                 None => view! {
-                        <a role="menuitem" class="ambre-menu-item ambre-home" href="/" on:click=move |ev| go_home.run(ev)>
+                        <a role="menuitem" class="ambre-menu-item ambre-menu-home" href="/" on:click=move |ev| go_home.run(ev)>
                             <Icon icon=icondata::LuLayoutGrid />
                             <span>{ambre_chrome::commands::tr!("All documents", "Tous les documents")}</span>
                         </a>

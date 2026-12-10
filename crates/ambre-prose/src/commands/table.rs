@@ -274,12 +274,16 @@ pub const COMMANDS: &[Command] = &[
         id: CLEAR_FORMATTING,
         title: CLEAR_FORMATTING_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-clear")),
-        // `Ctrl+Space`, as the mockup names it (`PROSE-UI-350`).
+        // `Ctrl+Space`, the chord of Word, announced; `Ctrl+\`, the chord
+        // of Docs, where the system takes `Ctrl+Space` (`PROSE-UI-350`).
         trigger: ambre_commands::Trigger::Chords,
-        keybindings: &[KeyBinding::new(
-            ambre_commands::ModifierKeys::PRIMARY,
-            ambre_commands::Key::Space,
-        )],
+        keybindings: &[
+            KeyBinding::new(
+                ambre_commands::ModifierKeys::PRIMARY,
+                ambre_commands::Key::Space,
+            ),
+            KeyBinding::primary(KeyChar::new('\\')),
+        ],
         category: FORMAT,
         home: Home::ContextPanel,
         description: None,

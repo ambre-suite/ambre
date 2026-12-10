@@ -10,8 +10,16 @@ use ambre_core::{Doc, Px};
 /// the viewport slice with it, and the UI lays out the columns past the slice.
 pub const COL_WIDTH: Px<Doc> = Px::<Doc>::new(92.0);
 
-/// The height of a row never resized, before the zoom.
-pub const ROW_HEIGHT: Px<Doc> = Px::<Doc>::new(26.0);
+/// The line the default body font takes, before the zoom: Noto Sans sets its
+/// ascent and descent on 2789 units of a 2048-unit em (`TRAME-UI-197`).
+pub const BODY_LINE: Px<Doc> = Px::<Doc>::new(crate::render::BODY_SIZE.get() * 2789.0 / 2048.0);
+/// The padding above and below the line of a row never resized. 3 px keeps
+/// the 26 px row of the mockup at the 11 point default (`TRAME-UI-197`).
+pub const CELL_PAD_Y: Px<Doc> = Px::<Doc>::new(3.0);
+/// The height of a row never resized, before the zoom: the line of the default
+/// font and its padding, rounded to a whole pixel (`TRAME-UI-197`). A change
+/// of the default font moves the row with it.
+pub const ROW_HEIGHT: Px<Doc> = Px::<Doc>::new((BODY_LINE.get() + 2.0 * CELL_PAD_Y.get()).round());
 
 /// The narrowest a resize leaves a column. The UI preview and the stored width
 /// clamp to the same value.

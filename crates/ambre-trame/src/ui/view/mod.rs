@@ -89,6 +89,7 @@ use perf::{PerfMark, PerfMeasure, performance_mark, performance_measure};
 pub(crate) use queue::SendError;
 use queue::ViewportQueue;
 use state::BLINK_PERIOD;
+use state::EditMode;
 pub(crate) use state::ScrollOutcome;
 pub use state::{PendingCommit, TrameView};
 #[cfg(target_arch = "wasm32")]

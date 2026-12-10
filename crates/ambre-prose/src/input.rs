@@ -462,9 +462,33 @@ impl ProseUiState {
                         Consumed::Yes
                     }
                     None => {
-                        // A press on the canvas is outside the menu.
-                        self.slash = None;
-                        self.press(*at, SelectionMode::from_mods(*mods), *now, send)
+                        // A press with the modifier on a reference or a
+                        // contents entry follows it, as a link does. A plain
+                        // press places the caret (`PROSE-UI-085`,
+                        // `PROSE-UI-082`).
+                        let internal = mods
+                            .contains(ModifierKeys::PRIMARY)
+                            .then(|| self.internal_target_at(*at))
+                            .flatten();
+                        match internal {
+                            Some(crate::view::annotate::InternalTarget::Reference(
+                                block_id,
+                                pos,
+                            )) => {
+                                // Following writes nothing (`PROSE-UI-086`).
+                                let _ = send(ProseCommand::FollowCrossRef { block_id, pos });
+                                Consumed::Yes
+                            }
+                            Some(crate::view::annotate::InternalTarget::Entry(entry)) => {
+                                self.follow_toc_entry(&entry);
+                                Consumed::Yes
+                            }
+                            None => {
+                                // A press on the canvas is outside the menu.
+                                self.slash = None;
+                                self.press(*at, SelectionMode::from_mods(*mods), *now, send)
+                            }
+                        }
                     }
                 }
             }

@@ -21,7 +21,19 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let text: String = text.chars().filter(|c| !c.is_control()).collect();
-        if self.slash.is_some() && text.chars().any(char::is_whitespace) {
+        // A space stays in a query while an item still holds it, so
+        // `/heading 1` reaches its item. A space right after the slash
+        // closes the menu: the writer typed a slash, not a command
+        // (`PROSE-UI-061`).
+        let keeps = |menu: &crate::view::slash::SlashMenu| {
+            !menu.query.is_empty()
+                && !crate::view::slash::filter(&format!("{}{text}", menu.query)).is_empty()
+        };
+        if self
+            .slash
+            .as_ref()
+            .is_some_and(|menu| text.chars().any(char::is_whitespace) && !keeps(menu))
+        {
             self.slash = None;
         }
         let at = self.cursor.map(|c| (c.block_id, c.offset));

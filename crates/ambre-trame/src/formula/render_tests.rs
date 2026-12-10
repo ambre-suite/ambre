@@ -16,9 +16,10 @@ fn precedence_minimal_parens() {
 }
 
 #[test]
-fn pow_right_associative() {
+fn pow_left_associative() {
     assert_eq!(roundtrip("2^3^2"), "2^3^2");
-    assert_eq!(roundtrip("(2^3)^2"), "(2^3)^2");
+    assert_eq!(roundtrip("(2^3)^2"), "2^3^2");
+    assert_eq!(roundtrip("2^(3^2)"), "2^(3^2)");
 }
 
 #[test]

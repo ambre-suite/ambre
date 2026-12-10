@@ -59,7 +59,7 @@ other six documents of the DOM side.
 | `CHROME-516` | `OBS` | The menu of a row MUST open from its More control, a right click, a long press and Shift+F10 on the focused row. | this spec section 2, a row; `ambre-spec-shell.md`, `CHROME-183` | `ambre_app::home::tests::the_row_menu_opens_four_ways_and_the_row_takes_one_tab_stop` -- wasm tier, More, a right click the browser menu does not answer, Shift+F10 on the name and a touch held past the long press each open the menu | none | verified |
 | `CHROME-517` | `OBS` | A row MUST take one stop of the Tab key: its More control MUST take none. | this spec section 2, a row; `ambre-spec-accessibility.md` | `ambre_app::home::tests::the_row_menu_opens_four_ways_and_the_row_takes_one_tab_stop` -- wasm tier, the name is the one control of the row the Tab key reaches | none | verified |
 | `CHROME-518` | `OBS` | The menu of a row MUST offer Delete to the owner alone, and Rename to the owner and an editor alone. | this spec section 2, a row; `CHROME-041` | `ambre_app::doc_list::tests::the_row_menu_offers_what_the_role_allows` -- the entries of each role; `ambre_app::home::tests::the_row_menu_offers_what_the_role_allows` -- wasm tier, the menu of the owner, of an editor and of a viewer | none | verified |
-| `CHROME-540` | `OBS` | The menu of a row MUST offer Leave to a member who does not own its document. | this spec section 2, a row; `ambre-spec-membership.md` | not built | unbuilt -- lands with the `A member leaves a shared document from its row` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-540` | `OBS` | The menu of a row MUST offer Leave to a member who does not own its document. | this spec section 2, a row; `ambre-spec-membership.md` | `ambre_app::doc_list::tests::the_row_menu_offers_what_the_role_allows` -- an editor, a viewer and every other member are offered Leave, the owner never; `ambre_app::home::tests::a_member_leaves_a_shared_document_from_its_row` -- wasm tier, the menu of an editor and of a viewer shows Leave and the owner's does not, the modal names the document, only its confirmation sends one `LeaveDocument` of that document, and offline Leave is disabled; `ambre_sync::sharing::tests::a_member_who_leaves_signs_their_own_removal` -- the departure is signed by the member; `ambre_app::switchboard::tests::a_left_document_drops_its_card_and_sends_its_view_home` -- the row leaves the list | none | verified |
 | `CHROME-535` | `INV` | The list MUST hold a row for each document it lists, off-screen rows included. | this spec section 2, a long list; `ambre-spec-accessibility.md` | `ambre_app::home::tests::every_listed_document_has_a_row_in_the_page` -- wasm tier, 300 documents give 300 rows, none left out of the page | none | verified |
 | `CHROME-519` | `OBS` | A home with no document MUST show each creatable kind with a line that says what it makes, the open of a file, and what the relay cannot read. | this spec section 2, the first launch; `ambre-spec-zero-knowledge.md`, `ZK-001` | `ambre_app::home::tests::a_home_with_no_document_shows_the_kinds_the_file_and_the_guarantee` -- wasm tier, each creatable kind with its line, the open of a file, and the line on what the server reads | none | verified |
 | `CHROME-520` | `OBS` | Until the first listing of the session arrives, the list MUST show placeholder rows, and the creation controls MUST stay usable. | this spec section 2, loading and offline | `ambre_app::home::tests::until_the_first_listing_placeholders_show_and_creation_works` -- wasm tier, seven placeholder rows and a status line before the listing, a creation control that creates, then the rows | none | verified |
@@ -193,7 +193,9 @@ first, in bands of age, and narrows it by a query that never leaves the page.
 | `CHROME-539` | `FRAME` | Naming the owners of the list MUST send at most one request per distinct owner in a session. | this spec section 2, a row; `CHROME-538` | `ambre_app::doc_list::tests::each_owner_is_asked_once_and_named_from_the_members` -- two documents of one owner ask once, and a second listing asks nothing; `ambre_app::home::tests::a_shared_row_names_its_owner_asked_once_per_owner` -- wasm tier, three shared rows of two owners send two member requests, and a new row of a known owner sends none | none | verified |
 | `CHROME-542` | `FRAME` | The mark of a space MUST NOT carry a count. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-110`; `5-Murmure/features/ambre-spec-murmure-unread.md`, `MURMURE-495` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, an answer of seven messages gives one empty dot and no count | none | verified |
 | `CHROME-543` | `FRAME` | Marking the spaces MUST read the activity answer alone, and MUST NOT open or load a document. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-109`; `ambre-spec-zero-knowledge.md`, `ZK-015` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, the dot shows from the listing of the channels and the activity answer alone, and the answer asks for nothing | none | verified |
-| `CHROME-534` | `POST` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | this spec section 2, a long list; `CHROME-122` | not built | unbuilt -- lands with the `The home search answers within budget on a long list` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-534` | `POST` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | this spec section 2, a long list; `CHROME-122` | human-review -- a home of 2 000 documents opened on the reference phone, one key timed in the browser's performance panel against the row | unheld -- `reference-device` -- the count (`CHROME-579`) holds the arrangement alone, and `CHROME-580` the frame the list updates in. The update of the page runs in a browser, whose time on a CI runner fails no build | human-review |
+| `CHROME-579` | `POST` | The arrangement of one keystroke over 2 000 listed documents, with the match of each name it keeps, MUST stay under the instruction ceiling its budget row sets. | this spec section 2, a long list; `ambre-spec-budgets.md` section 1, the launcher search row; `CHROME-534` | callgrind -- the `home_search` operation of `crates/ambre-app/benches/instructions.rs`, the first key of a query over 2 000 listed documents, under its ceiling in the CI `instructions` job | none | verified |
+| `CHROME-580` | `POST` | A keystroke in the search field MUST update the rows of a list of 2 000 documents, and their marks, before the next frame paints. | this spec section 2, a long list; `CHROME-534` | `ambre_app::home::tests::one_key_over_a_long_list_updates_it_before_the_next_frame` -- wasm tier, the rows and marks the key keeps once the next frame's callback ran | none | verified |
 
 ### 1.9 Rename or delete a row while the link is down
 
@@ -205,16 +207,16 @@ The relay is out of reach. The list stays, and what would change the relay waits
 | `CHROME-578` | `FAIL` | Given a browser that reports no network, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-530` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, after the window's `offline` event the menu of a row shows both disabled, Open live, and the note | none | verified |
 
 * **Budget.** one row: a keystroke in the search field, in `ambre-spec-budgets.md` section 1
-  (`CHROME-534`). The frame the home screen does not draw is a saving, charged to
-  `ambre-spec-frame.md`.
+  (`CHROME-534`). Its arrangement is counted under the converted row (`CHROME-579`). The frame
+  the home screen does not draw is a saving, charged to `ambre-spec-frame.md`.
 * **Boundary.** the routing metadata the list shows is plaintext by design, and the name beside it
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 117 `verified`, 9 `unimplemented`. What holds is what a pure function or one
-  mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
-  keeps the named command off the page. A composed name is held by its type, which converts to no
-  `String` (`CHROME-080`).
+* **Verification.** 120 `verified`, 1 `human-review`, 7 `unimplemented`. What holds is what a pure
+  function or one mounted control carries, and what a scan of the source refuses. Creation is held
+  by the gate that keeps the named command off the page. A composed name is held by its type, which
+  converts to no `String` (`CHROME-080`).
 ---
 
 ## 2. MODEL
@@ -417,8 +419,10 @@ uses the muted ink: the faint ink gives about 3:1, under the 4.5:1 small text ne
 
 The row menu holds Open, Open in a new tab, Rename and Delete. Delete shows to the owner alone, and
 Rename to the owner and an editor (`CHROME-518`). The relay refuses any other member, so a control
-would lead only to a refusal. A member who does not own the document sees Leave instead, which lands
-with a story of its own (`CHROME-540`).
+would lead only to a refusal. A member who does not own the document sees Leave instead
+(`CHROME-540`). Leave asks first, in a modal that names the document, as the share dialog does: only
+an owner can invite the member back. The member signs the departure into the membership log
+(`ambre-spec-membership.md`), and the row leaves the list once the Sync worker answers.
 
 A rename edits the name in place. The delete is
 irreversible: there is no server-side recovery of a ciphertext whose keys are gone. It passes
@@ -462,7 +466,9 @@ takes two lines: the name, then the rest (`CHROME-527`). The row menu is a sheet
 **A long list.** A member may list 2 000 documents after a year. The list keeps every row in the
 page (`CHROME-535`), so the find of the browser and a screen reader read all of it. Each band skips
 the layout of its rows off screen, through `content-visibility`. A keystroke in the search field
-holds the budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`).
+holds the budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`). A count of instructions holds
+the arrangement (`CHROME-579`), the update lands before the next frame paints (`CHROME-580`), and
+the phone alone times the page.
 
 **The order, the bands and the search.** The list arranges the rows the Sync thread listed, and
 nothing else. Each row already carries its decrypted name and the relay's time of its last write.
@@ -594,11 +600,12 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | New document in the Ambre menu | one entry per creatable kind, each under its generic label (`CHROME-508`) |
 | a kind is picked | a document of that kind opens immediately, unnamed |
 | the open-a-file control is used | a picker accepts an `.ambre` file, and the document it carries opens -- in the application the file's own header names, not in the one the picker was clicked from. The rule and its refusals belong to `ambre-spec-docfile.md section 4`; what this screen owns is holding the gesture, because at the moment of picking no document is open and no engine is booted |
-| the More control of a row, a right click, a long press, `Shift+F10` | the row menu: Open, Open in a new tab, Rename, Delete, as the role allows (`CHROME-516`, `CHROME-518`) |
+| the More control of a row, a right click, a long press, `Shift+F10` | the row menu: Open, Open in a new tab, Rename, Delete or Leave, as the role allows (`CHROME-516`, `CHROME-518`, `CHROME-540`) |
 | a row is renamed | the name turns into a field in place; the new name is sent, encrypted by the Sync thread, and the row updates |
 | a row's delete is chosen | a modal names the document and asks; confirming removes the row at once |
-| the link goes down | the header shows the offline state; a row with no copy on this device needs the network; Rename and Delete wait (`CHROME-528` to `CHROME-530`) |
-| the browser reports no network | the header shows the offline state; Rename and Delete wait (`CHROME-577`, `CHROME-578`) |
+| a row's leave is chosen | a modal names the document and asks; confirming sends the signed departure, and the row leaves once it is written (`CHROME-540`) |
+| the link goes down | the header shows the offline state; a row with no copy on this device needs the network; Rename, Delete and Leave wait (`CHROME-528` to `CHROME-530`) |
+| the browser reports no network | the header shows the offline state; Rename, Delete and Leave wait (`CHROME-577`, `CHROME-578`) |
 | a document is open and renamed from its header | the same path as the row's rename |
 | the home on a phone | a tab bar on the bottom edge, a creation button over it, rows of two lines (`CHROME-525` to `CHROME-527`) |
 | the tab is looked at | the document's name and its generic kind label, or the product name on the home screen |

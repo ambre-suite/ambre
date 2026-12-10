@@ -264,6 +264,17 @@ pub enum PointerMode {
 const NUDGE_SMALL: Px<Board> = Px::<Board>::new(1.0);
 const NUDGE_LARGE: Px<Board> = Px::<Board>::new(10.0);
 
+/// How far an arrow nudges the selection (`TOILE-UI-426`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NudgeSize {
+    /// A bare arrow: the next grid line, or one unit off the grid.
+    Grid,
+    /// `Shift`: ten grid lines, or ten units off the grid.
+    Large,
+    /// `Ctrl`, or `Cmd` on a Mac: one unit on any board.
+    Fine,
+}
+
 /// Inline-edit caret blink half-period: the caret shows for one interval,
 /// hides for the next (`toile-tools`). ~530 ms is the familiar desktop
 /// cadence.

@@ -71,7 +71,7 @@ fn push_cell_deleted_bound_yields_ref_error() {
 #[test]
 fn every_operator_propagates_an_operand_error() {
     // An operand carrying `#REF!` must surface `#REF!`, whatever the operator.
-    // `Div`/`Pow` used to collapse it into `#TYPE!`, `Concat` rendered it as
+    // `Div`/`Pow` used to collapse it into `#VALUE!`, `Concat` rendered it as
     // the text "#REF!", and the comparisons answered a plain boolean.
     for src in [
         "1/A1", "A1/1", "A1^2", "2^A1", "1+A1", "\"x\"&A1", "A1&\"x\"", "A1=1", "A1<>1", "A1<1",
@@ -107,7 +107,7 @@ fn unary_not_propagates_an_operand_error() {
 #[test]
 fn an_empty_operand_compares_at_its_peer_zero() {
     // `as_number` reads `Empty` as 0, so `=A1+1` answers 1 on a blank A1. The
-    // comparisons refused that same operand and answered `#TYPE!`. A formula
+    // comparisons refused that same operand and answered `#VALUE!`. A formula
     // dragged one row past the end of its data (`=IF(A1>5,..)`, `=A1=0`)
     // broke on the blank cell instead of reading it as zero.
     for (src, expect) in [
@@ -161,7 +161,7 @@ fn text_compares_whatever_its_case() {
 
 #[test]
 fn booleans_order_false_before_true() {
-    // Ordering two booleans used to be `#TYPE!`, which left `=A1<TRUE` on a
+    // Ordering two booleans used to be `#VALUE!`, which left `=A1<TRUE` on a
     // blank cell answering a boolean while `=FALSE<TRUE` errored.
     assert_eq!(eval_formula("FALSE<TRUE").to_display(), "true");
     assert_eq!(eval_formula("TRUE>FALSE").to_display(), "true");
@@ -217,6 +217,15 @@ fn eval_range_over_cell_cap_yields_ref_error() {
         }
         other => panic!("expected a collapsed error range, got {other:?}"),
     }
+}
+
+/// `TRAME-037`: a chain of powers groups to the left, as Excel and Calc
+/// read it. A formula then keeps its value across an xlsx round trip.
+#[test]
+fn a_chain_of_powers_groups_to_the_left() {
+    assert_eq!(eval_formula("2^3^2").to_display(), "64");
+    assert_eq!(eval_formula("2^(3^2)").to_display(), "512");
+    assert_eq!(eval_formula("-2^2").to_display(), "4");
 }
 
 fn eval_formula(src: &str) -> CellValue {
@@ -388,16 +397,16 @@ fn precedence() {
     assert_eq!(eval_formula("(2+3)*4").to_display(), "20");
 }
 
-/// A text a formula would build past the bound reads `#TYPE!`, whatever
+/// A text a formula would build past the bound reads `#VALUE!`, whatever
 /// builds it: `REPT`, `&`, `CONCAT`, `TEXTJOIN` or `SUBSTITUTE`. A text at
 /// the bound is still built whole (`TRAME-313`, audit `P33`).
 #[test]
 fn a_text_past_the_bound_reads_an_error_and_allocates_nothing() {
     assert_eq!(
         eval_formula(r#"REPT("x",3000000000)"#).to_display(),
-        "#TYPE!"
+        "#VALUE!"
     );
-    assert_eq!(eval_formula(r#"REPT("xy",16384)"#).to_display(), "#TYPE!");
+    assert_eq!(eval_formula(r#"REPT("xy",16384)"#).to_display(), "#VALUE!");
     let at_bound = eval_formula(r#"REPT("x",32767)"#).to_display();
     assert_eq!(
         ambre_core::char_len(&at_bound),
@@ -411,15 +420,15 @@ fn a_text_past_the_bound_reads_an_error_and_allocates_nothing() {
         cache.insert(cell(0, 0), CellValue::Text("y".repeat(20_000)));
         cache
     };
-    assert_eq!(eval_with_cells("A1&A1", 1, long()), "#TYPE!");
-    assert_eq!(eval_with_cells("CONCAT(A1,A1)", 1, long()), "#TYPE!");
+    assert_eq!(eval_with_cells("A1&A1", 1, long()), "#VALUE!");
+    assert_eq!(eval_with_cells("CONCAT(A1,A1)", 1, long()), "#VALUE!");
     assert_eq!(
         eval_with_cells(r#"TEXTJOIN(",",TRUE,A1,A1)"#, 1, long()),
-        "#TYPE!"
+        "#VALUE!"
     );
     assert_eq!(
         eval_with_cells(r#"SUBSTITUTE(A1,"y","yy")"#, 1, long()),
-        "#TYPE!"
+        "#VALUE!"
     );
     assert_eq!(eval_with_cells("A1&\"z\"", 1, long()).len(), 20_001);
     assert_eq!(

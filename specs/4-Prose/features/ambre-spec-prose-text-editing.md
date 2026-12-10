@@ -63,7 +63,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-038` | `POST` | The new paragraph MUST carry the source's type and paragraph style. | this spec section 3 | `ambre_prose::logic::text::tests::the_new_paragraph_carries_the_sources_type_and_style` | none | verified |
+| `PROSE-038` | `POST` | Except at the end of a heading, the new paragraph MUST carry the source's type and paragraph style. | this spec section 3, the paragraph after a heading | `ambre_prose::logic::text::tests::the_new_paragraph_carries_the_sources_type_and_style` | none | verified |
+| `PROSE-148` | `POST` | A split at the end of a heading MUST open a body paragraph with the body style of a new document. | this spec section 3, the paragraph after a heading; `PROSE-UI-285`; `PROSE-UI-352` | `ambre_prose::logic::text::tests::enter_at_the_end_of_a_heading_opens_a_body_paragraph` -- a paragraph with no level, no centring, no indent and 9 points after | none | verified |
 | `PROSE-UI-141` | `POST` | The caret MUST be left at the start of the new paragraph. | this spec section 3 | `ambre_prose::ui::tests::a_split_leaves_the_caret_at_the_start_of_the_new_paragraph` | none | verified |
 | `PROSE-116` | `POST` | A mark covering the point the paragraph parts MUST cover, on each half, exactly the characters it covered before. | this spec section 3 | `ambre_prose::logic::text::tests::a_mark_across_the_cut_reaches_both_halves` | none | verified |
 | `PROSE-042` | `FRAME` | The split MUST NOT change the text the two paragraphs carry between them, marks included, or the identity of the source paragraph. | this spec section 3 | `ambre_prose::logic::text::tests::a_split_leaves_the_text_the_two_paragraphs_carry_between_them`; `::a_split_carries_the_marks_of_the_text_it_moves`; `ambre_prose::logic::convergence_tests::a_split_and_a_concurrent_insertion_both_survive` | none | verified |
@@ -98,7 +99,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the draft is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. Every mutation leaves as a command (`PROSE-UI-002`,
   `features/ambre-spec-prose-engine.md section 1`).
-* **Verification.** 45 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
+* **Verification.** 46 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
   started in is the one a deletion does not remove.
 
 ---
@@ -261,6 +262,12 @@ the insertion that replaced it. Whether the two are one undo item is undecided
 is that deletion with both endpoints at the boundary. A merge and a cross-paragraph delete are
 one code path and one convergence case (`PROSE-039`). Splitting is its inverse (`PROSE-038`,
 `PROSE-042`), and it leaves the caret on the new paragraph (`PROSE-UI-141`).
+
+**The paragraph after a heading.** A writer ends a heading to write under it. So a split at the
+end of a heading opens a body paragraph, with the body style of a new document (`PROSE-148`).
+Word and Writer do the same; `research/ambre-prose-choices-study.md` section 6 cites them. A split
+inside a heading keeps two headings, and a quote or a list item carries its type (`PROSE-038`).
+The owner ruled the style of that paragraph on 2026-12-10.
 
 **Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands,
 `crates/ambre-prose/src/view/draft.rs` the draft, and `crates/ambre-prose/src/ui.rs` the one send

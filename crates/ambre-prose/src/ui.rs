@@ -212,6 +212,9 @@ pub struct ProseUiState {
     pub(crate) picture_resize: Option<crate::view::picture_handles::PictureResize>,
     /// A drag in flight: its anchor is frozen while it lasts (`PROSE-UI-152`).
     pub(crate) dragging: Option<(BlockId, Pos<DocChar>)>,
+    /// The selection an Escape dismissed the format bar over. The bar stays
+    /// hidden until the selection changes (`PROSE-UI-164`).
+    pub(crate) bar_dismissed: Option<(crate::view::caret::Spot, crate::view::caret::Spot)>,
     /// The last pointer of the drag in flight, and its autoscroll
     /// (`PROSE-UI-038`). Both go with the drag.
     pub(crate) drag_pointer: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,

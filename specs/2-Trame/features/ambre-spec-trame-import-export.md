@@ -383,7 +383,6 @@ translation reaches one. A formula without a Trame text stays Excel's (`TRAME-IO
 | no leading `=` | a leading `=` | adds it on a read, drops it on a write |
 | `$A$1`, an anchored reference | no anchor | drops the anchor on a read, and reports it |
 | `_xlfn.IFS(`, a function newer than Excel 2007 | `IFS(` | drops the prefix on a read, adds it on a write |
-| `#VALUE!` | `#TYPE!` | renames it both ways |
 | `#NULL!`, `#NAME?`, `#SPILL!`, `#CALC!` in a formula | none | keeps the formula Excel's |
 | `{1,2}`, `T[Col]`, `[1]S!A1`, `S1:S3!A1`, `A1 B1`, `(A1,B1)`, `10%`, `A1#` | none | keeps the formula Excel's |
 | a legacy array formula over a range | none | keeps the formula Excel's, with its range |

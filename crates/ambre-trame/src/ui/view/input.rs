@@ -324,6 +324,7 @@ impl TrameView {
             // the cell, then applies the text.
             InputEvent::Text { text } => {
                 self.begin_edit(String::new());
+                self.edit_mode = EditMode::typed(text);
                 if let Some(ed) = self.editor.as_mut() {
                     ed.insert(text);
                 }
@@ -332,6 +333,7 @@ impl TrameView {
             }
             InputEvent::CompositionUpdate { text } => {
                 self.begin_edit(String::new());
+                self.edit_mode = EditMode::typed(text);
                 if let Some(ed) = self.editor.as_mut() {
                     ed.set_compose(text);
                 }
@@ -340,6 +342,7 @@ impl TrameView {
             }
             InputEvent::CompositionEnd { text } => {
                 self.begin_edit(String::new());
+                self.edit_mode = EditMode::typed(text);
                 if let Some(ed) = self.editor.as_mut() {
                     ed.insert(text);
                 }

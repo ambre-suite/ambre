@@ -130,7 +130,7 @@ fn error_len(text: &str) -> Option<usize> {
     crate::model::ErrorValue::ALL
         .iter()
         .map(|e| e.code())
-        .chain(["#TYPE!", "#CIRCULAR!"])
+        .chain(["#CIRCULAR!"])
         .find(|code| {
             text.get(..code.len())
                 .is_some_and(|head| head.eq_ignore_ascii_case(code))

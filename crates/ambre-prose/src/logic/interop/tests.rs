@@ -91,12 +91,19 @@ fn a_file_in_a_new_document_takes_the_space_after_each_paragraph() {
 
 /// `PROSE-UI-353`: a file that replaces the empty paragraph of a new
 /// document takes its space after, and never the first-line indent the
-/// seed wrote. A paragraph that names no indent lands with none.
+/// empty paragraph held. A paragraph that names no indent lands with none.
 #[test]
-fn a_file_in_a_new_document_takes_no_seeded_first_line_indent() {
+fn a_file_in_a_new_document_takes_no_first_line_indent_of_the_empty_paragraph() {
     let mut state = document();
     state.handle_command(ProseCommand::SeedNewDocument);
     let blank = state.root_blocks()[0];
+    state.handle_command(ProseCommand::SetParagraphStyle {
+        block_id: blank,
+        style: crate::events::ParagraphStyle {
+            indent_first: Some(ambre_core::PrintLength::<ambre_core::Pt>::new(14.0)),
+            ..crate::events::ParagraphStyle::default()
+        },
+    });
     assert!(state.paragraph_style_of(&blank).indent_first.is_some());
     import(&mut state, "One.\n\nTwo.\n");
     let nine = Some(ambre_core::PrintLength::<ambre_core::Pt>::new(9.0));

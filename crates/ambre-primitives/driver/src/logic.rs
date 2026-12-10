@@ -126,6 +126,11 @@ pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
         "the printed pages and their link areas, which the view's print path builds for the PDF export",
     ),
     (
+        "crates/ambre-trame/src/dimensions.rs",
+        "ambre_trame::render::sizes",
+        "the default body size the screen draws a cell with, which sets the height of a row never resized",
+    ),
+    (
         "crates/ambre-trame/src/logic/print.rs",
         "ambre_canvas::text_cache",
         "the PDF export shapes cell text through the text cache the screen walk takes, so a page prints the glyphs the sheet shows (CANVAS-074)",

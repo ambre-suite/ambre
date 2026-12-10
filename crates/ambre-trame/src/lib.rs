@@ -52,8 +52,8 @@ pub use crate::message::{
 };
 pub use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use dimensions::{
-    COL_WIDTH, LAST_COL, LAST_ROW, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT,
-    ROW_HEIGHT, TOTAL_COLS, TOTAL_ROWS,
+    BODY_LINE, CELL_PAD_Y, COL_WIDTH, LAST_COL, LAST_ROW, MAX_COL_WIDTH, MAX_ROW_HEIGHT,
+    MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT, TOTAL_COLS, TOTAL_ROWS,
 };
 pub use logic::docfile::{export_ambre_plaintext, import_ambre_plaintext};
 pub use logic::{

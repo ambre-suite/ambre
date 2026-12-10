@@ -337,17 +337,21 @@ fn a_query_marks_the_part_of_the_name_it_matches() {
 }
 
 /// The menu of a row offers Delete to the owner alone, and Rename to the
-/// owner and an editor alone (`CHROME-518`).
+/// owner and an editor alone (`CHROME-518`). Every member who does not
+/// own the document is offered Leave, last (`CHROME-540`).
 #[test]
 fn the_row_menu_offers_what_the_role_allows() {
-    use RowAction::{Delete, Open, OpenInNewTab, Rename};
+    use RowAction::{Delete, Leave, Open, OpenInNewTab, Rename};
     assert_eq!(
         row_actions(Role::Owner),
         [Open, OpenInNewTab, Rename, Delete]
     );
-    assert_eq!(row_actions(Role::Editor), [Open, OpenInNewTab, Rename]);
+    assert_eq!(
+        row_actions(Role::Editor),
+        [Open, OpenInNewTab, Rename, Leave]
+    );
     for role in [Role::Viewer, Role::Admin, Role::Member] {
-        assert_eq!(row_actions(role), [Open, OpenInNewTab], "{role:?}");
+        assert_eq!(row_actions(role), [Open, OpenInNewTab, Leave], "{role:?}");
     }
 }
 

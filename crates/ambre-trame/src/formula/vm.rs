@@ -364,7 +364,7 @@ impl<'a> EvalContext<'a> {
                     let a = stack.pop().unwrap_or(CellValue::Empty);
                     stack.push(match (a.as_number(), b.as_number()) {
                         // An operand's own error outranks the division rules:
-                        // `=1/A1` on a `#REF!` cell is `#REF!`, not `#TYPE!`.
+                        // `=1/A1` on a `#REF!` cell is `#REF!`, not `#VALUE!`.
                         (Err(e), _) | (_, Err(e)) => CellValue::Error(e),
                         (Ok(_), Ok(0.0)) => CellValue::Error(FormulaError::DivisionByZero),
                         (Ok(x), Ok(y)) => finite(x / y),
@@ -525,7 +525,7 @@ impl<'a> EvalContext<'a> {
     }
 }
 
-/// `a & b`, or `#TYPE!` when the text would pass its bound. A chain of
+/// `a & b`, or `#VALUE!` when the text would pass its bound. A chain of
 /// cells that each double the text before them then stops at the bound,
 /// and no cell allocates past it (`TRAME-313`).
 fn concat_bounded(a: &CellValue, b: &CellValue) -> CellValue {
@@ -567,7 +567,7 @@ fn first_error(a: &CellValue, b: &CellValue) -> Option<CellValue> {
 /// An empty operand takes the zero of whatever type it is weighed against: `0`
 /// for a number, `""` for text, `false` for a boolean. [`CellValue::as_number`]
 /// already reads `Empty` as `0`. Without this, the same blank cell answered `1`
-/// in `=A1+1` and `#TYPE!` in `=A1>0`. That is the case a formula hits the moment
+/// in `=A1+1` and `#VALUE!` in `=A1>0`. That is the case a formula hits the moment
 /// it is dragged one row past the end of its data. Excel coerces the same way.
 fn values_equal(a: &CellValue, b: &CellValue) -> bool {
     match (a, b) {
@@ -589,7 +589,7 @@ fn values_equal(a: &CellValue, b: &CellValue) -> bool {
     }
 }
 
-/// Order two operands, or `None` when the pair has no ordering (`#TYPE!`). Blanks
+/// Order two operands, or `None` when the pair has no ordering (`#VALUE!`). Blanks
 /// coerce as in [`values_equal`]; booleans order `false` before `true`. Mixed
 /// number/text/boolean pairs stay unordered: Excel ranks them by type, we would
 /// rather surface the mistake than answer a comparison nobody meant to write.

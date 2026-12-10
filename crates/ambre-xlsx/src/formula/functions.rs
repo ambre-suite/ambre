@@ -165,5 +165,5 @@ pub(super) const SHARED_ERRORS: &[(&str, &str)] = &[
     ("#DIV/0!", "#DIV/0!"),
     ("#NUM!", "#NUM!"),
     ("#N/A", "#N/A"),
-    ("#VALUE!", "#TYPE!"),
+    ("#VALUE!", "#VALUE!"),
 ];

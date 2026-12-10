@@ -49,7 +49,7 @@ fn the_dialect_differences_translate_on_import() {
     );
     assert_eq!(
         ambre("IF(ISERROR(A1),#VALUE!,1)").as_deref(),
-        Some("=IF(ISERROR(A1),#TYPE!,1)")
+        Some("=IF(ISERROR(A1),#VALUE!,1)")
     );
     assert_eq!(
         ambre("Sheet2!A1+'My Sheet'!B2").as_deref(),
@@ -100,7 +100,7 @@ fn a_newer_function_takes_its_prefix_on_export() {
         "_xlfn.IFS(A1>0,_xlfn.XOR(TRUE,FALSE),1)+SUM(A1:A2)"
     );
     assert_eq!(
-        Formula::from_ambre("=1/0+#TYPE!").map(|f| f.excel().to_owned()),
+        Formula::from_ambre("=1/0+#VALUE!").map(|f| f.excel().to_owned()),
         Ok("1/0+#VALUE!".to_owned())
     );
     assert_eq!(
@@ -130,7 +130,7 @@ fn trame_formula() -> impl Strategy<Value = String> {
         (0u32..1000).prop_map(|n| n.to_string()),
         "[a-z ]{0,6}".prop_map(|s| format!("\"{s}\"")),
         Just("#REF!".to_owned()),
-        Just("#TYPE!".to_owned()),
+        Just("#VALUE!".to_owned()),
         Just("TRUE".to_owned()),
         Just("A:C".to_owned()),
         Just("2:5".to_owned()),

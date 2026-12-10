@@ -125,6 +125,18 @@ impl PaperSize {
     /// Every size, in the order a menu lists them.
     pub const ALL: [Self; 4] = [Self::A4, Self::A3, Self::Letter, Self::Legal];
 
+    /// The paper a sheet that stores none prints on: Letter where the
+    /// document locale's region prints on it, A4 otherwise (`TRAME-IO-084`).
+    /// Every peer reads one locale register, so every peer prints one paper.
+    #[must_use]
+    pub fn of_locale(locale: &ambre_client_core::DocumentLocale) -> Self {
+        if locale.uses_letter_paper() {
+            Self::Letter
+        } else {
+            Self::A4
+        }
+    }
+
     /// The word `page_setup_{sheet}` stores for the size.
     #[must_use]
     pub fn word(self) -> &'static str {

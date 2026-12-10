@@ -90,24 +90,21 @@ fn unary(input: &str) -> nom::IResult<&str, Expr> {
     Ok((input, result))
 }
 
-/// `^` operator, right-associative.
+/// `^` operator, grouped to the left as Excel, Calc and OpenFormula group it, so
+/// `2^3^2` reads 64 on both sides of a round trip (`TRAME-037`). The loop also
+/// keeps a long chain off the call stack.
 fn pow_expr(input: &str) -> nom::IResult<&str, Expr> {
-    let (input, lhs) = unary.parse(input)?;
-    let (input, rest) = opt(ws(char('^'))).parse(input)?;
-    match rest {
-        Some(_) => {
-            let (input, rhs) = pow_expr(input)?;
-            Ok((
-                input,
-                Expr::BinOp {
-                    kind: BinOpKind::Pow,
-                    lhs: Box::new(lhs),
-                    rhs: Box::new(rhs),
-                },
-            ))
-        }
-        None => Ok((input, lhs)),
+    let (mut input, mut lhs) = unary.parse(input)?;
+    while let (rest, Some(_)) = opt(ws(char('^'))).parse(input)? {
+        let (rest, rhs) = unary.parse(rest)?;
+        lhs = Expr::BinOp {
+            kind: BinOpKind::Pow,
+            lhs: Box::new(lhs),
+            rhs: Box::new(rhs),
+        };
+        input = rest;
     }
+    Ok((input, lhs))
 }
 
 /// `*` `/` operators.

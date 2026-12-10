@@ -196,6 +196,8 @@ ambre-client-core | src/locale.rs | crate::locale | split_canonical(text) | para
 ambre-client-core | src/locale.rs | crate::locale | ungroup() | ret | Option<String>	local	the whole digits with the group marks dropped, read by in_forms() alone
 ambre-client-core | src/locale.rs | crate::locale | ungroup(whole) | param | &str	local	the whole part of a typed number
 ambre-docx | src/error.rs | crate::error | DocxError::MissingPart.0 | field | &'static str	free-text	the name of the missing part in words the user reads, never a name from the file
+ambre-client-core | src/locale.rs | crate::locale | DocumentLocale::uses_letter_paper() | ret | bool	generic	predicate result: whether the region of the locale prints on US Letter rather than A4
+ambre-client-core | src/locale.rs | crate::locale | LETTER_REGIONS | const | [&str;14]	foreign-api	the region subtags CLDR's measurementData names US-Letter, compared with the region of a BCP 47 tag
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-docx | src/model.rs | crate::model | <GridSpan as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
@@ -2925,6 +2927,7 @@ ambre-trame | src/logic/find.rs | crate::logic::find | Replacement::new(text) | 
 ambre-trame | src/logic/find.rs | crate::logic::find | Replacement::as_str() | ret | &str	newtype-inner	newtype inner, accessor or constructor
 ambre-trame | src/ui/view/browser.rs | crate::ui::view::browser | GridCursor::css() | ret | &'static str	newtype-inner	the enum's own CSS cursor word, the value the DOM style takes
 ambre-trame | src/ui/view/formula_bar.rs | crate::ui::view::formula_bar | FormulaBar::sync(seed) | param | &str	free-text	free text: user content, label, message or display string
+ambre-trame | src/ui/view/state.rs | crate::ui::view::state | EditMode::typed(first) | param | &str	free-text	the text a person types to open a cell editor, read only for its first character
 ambre-trame | src/columns.rs | crate::columns | ColumnParseError::Invalid.0 | field | String	generic	the column text it could not read, echoed in the message
 ambre-trame | src/columns.rs | crate::columns | ColumnParseError::Overflow.0 | field | String	generic	the column text past the last column, echoed in the message
 ambre-trame | src/formula/types.rs | crate::formula::types | ParseError::Near.0 | field | String	generic	the formula text where parsing stopped, echoed in the message

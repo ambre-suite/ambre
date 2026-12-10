@@ -166,13 +166,7 @@ fn render_node(expr: &Expr) -> String {
                     | BinOpKind::Gt
                     | BinOpKind::Ge
             );
-            let (lhs_min, rhs_min) = if *kind == BinOpKind::Pow {
-                (p + 1, p)
-            } else if is_cmp {
-                (p + 1, p + 1)
-            } else {
-                (p, p + 1)
-            };
+            let (lhs_min, rhs_min) = if is_cmp { (p + 1, p + 1) } else { (p, p + 1) };
             format!(
                 "{}{}{}",
                 emit(lhs, lhs_min),

@@ -216,7 +216,7 @@ pub(super) fn error_literal(input: &str) -> nom::IResult<&str, FormulaError> {
             value(FormulaError::BrokenRef, tag("REF!")),
             value(FormulaError::DivisionByZero, tag("DIV/0!")),
             value(FormulaError::CircularReference, tag("CIRCULAR!")),
-            value(FormulaError::TypeError, tag("TYPE!")),
+            value(FormulaError::TypeError, tag("VALUE!")),
             value(FormulaError::NumError, tag("NUM!")),
             value(FormulaError::NaError, tag("N/A")),
         )),

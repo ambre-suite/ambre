@@ -117,6 +117,57 @@ fn a_deletion_that_empties_the_first_paragraph_keeps_it() {
     assert_eq!(state.text_of(&ids[0]).as_deref(), Some(""));
 }
 
+/// `PROSE-148`: Enter at the end of a heading opens a body paragraph,
+/// with no level, no centring and the space after of a new document.
+/// The heading keeps its type.
+#[test]
+fn enter_at_the_end_of_a_heading_opens_a_body_paragraph() {
+    let mut state = ProseState::new().expect("a document is built");
+    let first = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(first),
+        init: BlockInit::Heading {
+            level: HeadingLevel::H2,
+        },
+        style_id: None,
+    });
+    let heading = state.root_blocks()[1];
+    state.handle_command(ProseCommand::InsertText {
+        block_id: heading,
+        pos: Pos::<DocChar>::ZERO,
+        text: "a title".to_owned(),
+    });
+    state.handle_command(ProseCommand::SetParagraphStyle {
+        block_id: heading,
+        style: crate::events::ParagraphStyle {
+            align: Some(crate::events::Align::Center),
+            ..crate::events::ParagraphStyle::default()
+        },
+    });
+    state.handle_command(ProseCommand::SplitBlock {
+        block_id: heading,
+        pos: Pos::<DocChar>::new(7),
+    });
+    let body = state.root_blocks()[2];
+    assert_eq!(
+        state.block_type_of(&body),
+        Some(crate::events::BlockType::Paragraph)
+    );
+    assert_eq!(state.heading_level_of(&body), None);
+    let style = state.paragraph_style_of(&body);
+    assert_eq!(style.align, None, "the heading's centring stays on it");
+    assert_eq!(style.indent_first, None);
+    assert_eq!(
+        style.space_after,
+        Some(ambre_core::PrintLength::<ambre_core::Pt>::new(9.0))
+    );
+    assert_eq!(
+        state.block_type_of(&heading),
+        Some(crate::events::BlockType::Heading)
+    );
+}
+
 #[test]
 fn the_join_keeps_the_first_paragraphs_identity_and_style() {
     let (mut state, ids) = document_of(&["one", "two"]);
