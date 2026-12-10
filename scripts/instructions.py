@@ -487,7 +487,7 @@ CEILINGS = [
     ),
     # The first key of a query over 2 000 listed documents: the arrangement
     # and the match each kept name marks. The update of the page runs in the
-    # browser and falls outside the count (`CHROME-579`, `CHROME-534`).
+    # browser and falls outside the count (`CHROME-581`, `CHROME-534`).
     Ceiling(
         crate="ambre-app",
         bench="instructions",

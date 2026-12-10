@@ -9,7 +9,7 @@
 //! The crate builds a `cdylib` alone, which a bench cannot link, so the bench
 //! compiles the pure module of the list beside itself. That module reads the
 //! rows the Sync thread listed and nothing of the page, so the native build
-//! counts the code the browser runs (`CHROME-579`).
+//! counts the code the browser runs (`CHROME-581`).
 //!
 //! Run with no operation named, as `cargo bench` does, every operation runs
 //! once: a smoke test.
