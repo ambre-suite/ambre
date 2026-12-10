@@ -1,3 +1,4 @@
+use crate::NodeId;
 use ambre_client_core::docfile::{
     AMBRE_VERSION, HEADER_LEN, read_ambre_plaintext_as, write_ambre_plaintext,
 };
