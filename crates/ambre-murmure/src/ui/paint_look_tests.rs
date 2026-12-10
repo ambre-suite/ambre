@@ -1,15 +1,36 @@
 //! The look of a row, as the mockup of the Murmure calls draws it. The
 //! message list spec and the calls spec state it in section 3.
 
+use super::cards::ago;
+use super::cards::card_parts;
+use super::cards::last_reply_words;
+use super::ink::CARD_BORDER;
+use super::ink::Inks;
+use super::ink::MENTION_GROUND;
+use super::ink::mix;
+use super::place::Days;
+use super::place::place;
 use super::tests::fonts;
 use super::*;
 use crate::message::{CallEnd, CallView, Mention, MentionTarget, MessageView, ThreadHead};
 use crate::ui::list::tests::message;
+use crate::ui::list::{ListRow, MessageList, OnScreen, ThreadWords};
+use crate::ui::select::Selecting;
+use ambre_bus::{Authored, Instant};
 use ambre_bus::{CallMembers, Char};
+use ambre_canvas::TextCache;
+use ambre_canvas::Theme;
 use ambre_canvas::theme::LIGHT;
+use ambre_core::Validated;
 use ambre_core::id::{Call, Document, Segment};
+use ambre_core::id::{Id, User};
+use ambre_core::index::Pos;
+use ambre_core::index::Span;
 use ambre_core::{Ms, TimeSpan};
+use ambre_core::{Px, Size, View};
+use ambre_draw::peer_color;
 use ambre_draw::testing::{DrawOp, RecordingSurface};
+use ambre_draw::{Color, Rect};
 
 /// A day of the tests, in milliseconds.
 const DAY: u64 = 86_400_000;

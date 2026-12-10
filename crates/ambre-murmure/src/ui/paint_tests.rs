@@ -5,10 +5,25 @@ use ambre_canvas::theme::LIGHT;
 use ambre_core::id::{Document, Segment};
 use ambre_draw::testing::{DrawOp, RecordingSurface};
 
+use super::ink::Inks;
+use super::ink::selection_tint;
 use super::*;
 use crate::ui::list::tests::message;
+use crate::ui::list::{ListRow, MessageList, OnScreen};
+use crate::ui::look;
+use crate::ui::pictures::Pictures;
+use crate::ui::select::{Selecting, Spot};
 use ambre_bus::{Authored, Instant, PageLoad};
+use ambre_bus::{ContentHash, Emoji};
+use ambre_canvas::TextCache;
+use ambre_canvas::Theme;
+use ambre_canvas::theme::{FONT_BODY, SPACE_2, SPACE_8};
+use ambre_core::Validated;
+use ambre_core::id::{Id, Message, User};
+use ambre_core::index::{Len, Pos, Span};
+use ambre_core::{Byte, Px, Size, View};
 use ambre_core::{Ms, TimeSpan};
+use ambre_draw::{Color, FontContext, Rect};
 
 /// The point of the list at `(x, y)`.
 fn view_at((x, y): (f32, f32)) -> ambre_core::Point<Px<View>> {
