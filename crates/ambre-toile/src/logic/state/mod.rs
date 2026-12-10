@@ -12,6 +12,8 @@
 mod accessors;
 /// The auto-layout spec register of a frame.
 mod autolayout;
+/// The settings of a board: locale, grid snap and ground.
+mod board_settings;
 /// The vector boolean operations on the board.
 mod boolean;
 /// The maintenance of the derived caches: bounds, spatial index and layers.
@@ -43,10 +45,14 @@ mod find;
 /// The fixture generators, public because the registry of `ambre-logic` names them.
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
-/// Grouping, frame membership and the group and frame tree.
+/// Frame membership: children, name and paint order.
+mod frames;
+/// Grouping and the group and frame tree.
 mod groups;
 /// The atomic import of a foreign file and the media map seeding.
 mod import;
+/// The apply pass of an import job, one unit at a time.
+mod import_apply;
 /// The names a board is addressed by: its roots and its keys.
 mod names;
 /// The board walk of the PowerPoint export.
