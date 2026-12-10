@@ -16,62 +16,38 @@
 //! model could not hold. The writer is a pure function: bytes out, no state,
 //! no clock, no network. The same deck gives the same bytes.
 
+/// The deck the writer reads and the readers build.
 pub mod model;
+/// What a reader approximated and dropped.
 pub mod report;
 
 /// The package layer the three OOXML codecs share.
 #[cfg(feature = "codec")]
 pub use ambre_opc as opc;
+/// The writer of a deck into a PresentationML package.
 #[cfg(feature = "codec")]
 mod pml;
+/// The readers of a PowerPoint file and an OpenDocument presentation.
 #[cfg(feature = "codec")]
 mod read;
+/// The XML writer of the parts.
 #[cfg(feature = "codec")]
 mod xml;
 
+/// Why the writer produced no file.
+mod error;
+
+pub use error::PptxError;
 #[cfg(feature = "codec")]
 pub use pml::write;
 #[cfg(feature = "codec")]
 pub use read::{read, read_odp};
 
-/// Why the writer produced no file.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum PptxError {
-    /// The deck holds no slide, or the file names none.
-    #[error("the deck holds no slide")]
-    NoSlide,
-    /// A picture named as PNG holds bytes that are no PNG file.
-    #[error("a picture is no PNG file")]
-    NotPng,
-    /// A picture named as JPEG holds bytes that are no JPEG file.
-    #[error("a picture is no JPEG file")]
-    NotJpeg,
-    /// The file is no presentation: its package names no presentation
-    /// part, or a part it names is missing.
-    #[error("the file holds no presentation")]
-    NoPresentation,
-    /// A part of the file is no well-formed XML.
-    #[error("a part of the file does not read")]
-    Unreadable,
-    /// The deck, its masters flattened onto every slide, passes a bound of
-    /// the reader.
-    #[error("the deck is larger than the reader accepts")]
-    TooLarge,
-    /// An XML part could not be written, in the writer's words.
-    #[error("a part could not be written: {0}")]
-    Xml(String),
-    /// A part name the writer builds breaks the grammar of a package.
-    #[error("a part name is malformed")]
-    PartName,
-    /// The package layer refused, in its own words.
-    #[cfg(feature = "codec")]
-    #[error(transparent)]
-    Package(#[from] opc::OpcError),
-}
-
+/// The writer's output read back, part by part, for the tests.
 #[cfg(test)]
 #[cfg(feature = "codec")]
 mod read_back;
+/// The tests of the writer and its package.
 #[cfg(test)]
 #[cfg(feature = "codec")]
 mod tests;
