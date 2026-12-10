@@ -145,6 +145,10 @@ pub(crate) mod tests {
                 json!([]),
             )
             .await;
+        // The drawn rectangle stays selected, and a printable key over a
+        // selected shape opens its label (`TOILE-UI-060`). So the selection
+        // clears before `V` arms the select tool for the click.
+        deselect(&page).await;
         page.browser.perform(json!([key("v")])).await;
         click(&page, (360.0, 250.0)).await;
         page.wait_announced("Rectangle").await;
