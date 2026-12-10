@@ -291,6 +291,7 @@ pub(crate) fn handle_unsubscribe(conn: &mut WsConnectionState, document_id: Id<D
     conn.doc_write.remove(&document_id);
     conn.clock_fences.forget(&document_id);
     conn.doc_channels.remove(&document_id);
+    conn.stored_counts.forget(&document_id);
 }
 
 /// Tell everyone still watching `document_id` that this connection's peer
@@ -411,6 +412,18 @@ pub(crate) async fn handle_update(
     if let Err(e) = verify_update_signature(&author_pubkey, &update) {
         let detail = format!("invalid signature: {e}");
         refuse_delta(outbound_tx, &update, RefusalCode::InvalidSignature, &detail).await;
+        return;
+    }
+
+    // A delta adds to the bytes of the owner of its document, whoever writes
+    // it. The refusal comes before the clock, so it takes no number
+    // (`SRV-384`). With no cap, nothing is read (`SRV-385`).
+    if let Err(e) = conn.stored_counts.admit(state, doc_id, cipher_len).await {
+        let code = e.code();
+        if e.is_infrastructure() {
+            tracing::error!("storage cap read failed: {e}");
+        }
+        refuse_delta(outbound_tx, &update, code, "storage cap").await;
         return;
     }
 
@@ -646,7 +659,20 @@ async fn store_index_row(
     if read_fence(state, &doc_id).await == redis_ops::DocumentFence::Gone {
         return Ok(Stored::Fenced);
     }
-    db::insert_update(&state.db, &doc_id, author, snapshot_id, clock, seq, s3_key).await?;
+    let size = ambre_core::Count::<ambre_core::Octets>::of(wire.len());
+    db::insert_update(
+        &state.db,
+        &db::NewUpdate {
+            document_id: &doc_id,
+            author_pubkey: author,
+            snapshot_id,
+            clock,
+            seq,
+        },
+        s3_key,
+        size,
+    )
+    .await?;
     if let Err(e) = put {
         // The object does not exist, so the row must not name it. Postgres is
         // durable where Redis is not, so the frame goes there.
@@ -1300,6 +1326,7 @@ mod ephemeral_binding_tests {
             msg_bucket: TokenBucket::of(1000, 1000),
             clock_fences: ClockFences::default(),
             doc_channels: HashMap::new(),
+            stored_counts: crate::storage_cap::StoredCounts::default(),
         }
     }
 
@@ -1632,6 +1659,7 @@ mod delta_size_cap_tests {
             msg_bucket: TokenBucket::of(1000, 1000),
             clock_fences: ClockFences::default(),
             doc_channels: HashMap::new(),
+            stored_counts: crate::storage_cap::StoredCounts::default(),
         }
     }
 
@@ -1906,6 +1934,7 @@ mod access_tests {
             msg_bucket: TokenBucket::of(1000, 1000),
             clock_fences: ClockFences::default(),
             doc_channels: HashMap::new(),
+            stored_counts: crate::storage_cap::StoredCounts::default(),
         }
     }
 
@@ -2783,6 +2812,7 @@ mod hot_tail_tests {
             msg_bucket: TokenBucket::of(1000, 1000),
             clock_fences: ClockFences::default(),
             doc_channels: HashMap::new(),
+            stored_counts: crate::storage_cap::StoredCounts::default(),
         };
         (state, conn, doc_id)
     }
@@ -2925,6 +2955,7 @@ mod hot_tail_tests {
             msg_bucket: TokenBucket::of(1000, 1000),
             clock_fences: ClockFences::default(),
             doc_channels: HashMap::new(),
+            stored_counts: crate::storage_cap::StoredCounts::default(),
         };
         let (tx, _rx) = mpsc::channel::<StoredPayload>(8);
         let (second_tx, mut second_rx) = mpsc::channel::<StoredPayload>(8);
@@ -3052,6 +3083,7 @@ mod channel_gate_tests {
             msg_bucket: TokenBucket::of(1000, 1000),
             clock_fences: ClockFences::default(),
             doc_channels: HashMap::new(),
+            stored_counts: crate::storage_cap::StoredCounts::default(),
         }
     }
 

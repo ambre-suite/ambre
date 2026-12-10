@@ -241,6 +241,7 @@ async fn one_delta(state: &Arc<AppState>, doc: &mut Doc, draw: &mut Draw, rec: &
             &doc.authors[0],
             &object,
             ambre_core::Seq::<ambre_core::Relay>::new(doc.seq),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await
         .expect("a snapshot row");
@@ -262,12 +263,15 @@ async fn insert_own_object(state: &AppState, doc: &Doc, key: &db::NewUpdate<'_>)
     let object = ambre_core::ObjectKey::new(format!("load/{}/delta/{}", doc.id, doc.seq));
     db::insert_update(
         &state.db,
-        key.document_id,
-        key.author_pubkey,
-        key.snapshot_id,
-        key.clock,
-        key.seq,
+        &db::NewUpdate {
+            document_id: key.document_id,
+            author_pubkey: key.author_pubkey,
+            snapshot_id: key.snapshot_id,
+            clock: key.clock,
+            seq: key.seq,
+        },
         &object,
+        ambre_core::Count::<ambre_core::Octets>::new(0),
     )
     .await
     .expect("an index row");

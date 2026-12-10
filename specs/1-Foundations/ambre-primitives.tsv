@@ -1999,6 +1999,7 @@ ambre-server | src/db/channels.rs | crate::db::channels | segment_locked() | ret
 ambre-server | src/db/content.rs | crate::db::content | SNAPSHOT_COLUMNS | const | &str	free-text	SQL column list
 ambre-server | src/db/content.rs | crate::db::content | KEEP_HIGH_WATER | const | &str	free-text	SQL query fragment
 ambre-server | src/db/content.rs | crate::db::content | GONE | const | &str	free-text	SQL column list a trim returns
+ambre-server | src/db/storage.rs | crate::db::storage | STORED_BYTES | const | &str	free-text	SQL query fragment: the sum the storage cap counts
 ambre-server | src/db/content.rs | crate::db::content | attach_wire() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | document_holds_media() | ret | Result<bool,AppError>	generic	predicate result
 ambre-server | src/db/content.rs | crate::db::content | parse_status(text) | param | &str	generic	generic codec/parser/bytes API
@@ -3410,6 +3411,7 @@ ambre-server | src/s3.rs | crate::s3 | StoreText.text | field | String	newtype-i
 ambre-server | src/s3.rs | crate::s3 | StoreText<K>::as_str() | ret | &str	newtype-inner	the text, as the object store's client takes it
 ambre-server | src/s3.rs | crate::s3 | StoreText<K>::new(text) | param | String	newtype-inner	the text StoreText wraps, read from the environment; no kind carries a rule
 ambre-server | src/state.rs | crate::state | ProxyTrust::from_setting(setting) | param | Option<&str>	generic	the TRUST_PROXY_HEADERS text before its parse into a ProxyTrust: a count of proxies or `true`; no family types an environment text before its parse
+ambre-server | src/storage_cap.rs | crate::storage_cap | StorageCap::from_setting(setting) | param | Option<&str>	generic	the STORAGE_CAP_BYTES text before its parse into a StorageCap: a whole count of bytes; no family types an environment text before its parse
 ambre-server | src/state.rs | crate::state | limit_from_env(value) | param | u64	generic	the 64-bit value an environment variable parses to, refused past 32 bits
 ambre-prose-form | src/kinds.rs | crate::kinds | <HeadingLevelCode as Refuses>::Raw | assoc | u8	generic	the refused value the error echoes
 ambre-prose | src/message/mod.rs | crate::message | <LineSpacingRatio as Refuses>::Raw | assoc | f32	generic	the refused value the error echoes
@@ -4932,7 +4934,6 @@ ambre-core | src/envelope.rs | crate::envelope | <ObjectChecksum as FixedRole>::
 ambre-core | src/envelope.rs | crate::envelope | crate::FixedBytes<ObjectChecksum>::to_base64() | ret | String	newtype-inner	FixedBytes<ObjectChecksum>'s own spelling, the text of x-amz-checksum-sha256
 ambre-murmure | src/logic/schema.rs | crate::logic::schema | held_root_map(name) | param | &str	foreign-api	the name of a Loro root, which the path lookup of loro takes as text
 ambre-murmure | src/logic/schema.rs | crate::logic::schema | blank() | ret | bool	generic	predicate result
-ambre-server | src/s3.rs | crate::s3 | holds_object() | ret | Result<bool,AppError>	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http.rs | crate::http | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http.rs | crate::http | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/json.rs | crate::json | <Objects<A> as de::VariantAccess<'de>>::struct_variant(_fields) | param | &'static[&'static str]	trait	serde VariantAccess signature: the field names a map read does not take, so the wrapper drops them

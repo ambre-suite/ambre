@@ -24,6 +24,7 @@ mod routes;
 mod s3;
 mod secrets;
 mod state;
+mod storage_cap;
 mod supervise;
 mod ws;
 
@@ -273,6 +274,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "EPHEMERAL_MAX_BYTES",
             64 * 1024,
         )),
+        // A cap the operator mistyped stops the start: it is never silently
+        // off (`SRV-385`).
+        storage_cap: storage_cap::StorageCap::from_setting(
+            std::env::var("STORAGE_CAP_BYTES").ok().as_deref(),
+        )?,
         call_sfu: std::env::var("CALL_SFU_URL")
             .ok()
             .map(|url| ambre_core::Validated::parse(url.trim()))

@@ -70,6 +70,11 @@ it renders nothing.
 * **No pod runs as root.** Every container drops each capability, escalates nothing and writes no
   root filesystem. `just chart-check` holds these rules on every push.
 
+## Limits of an instance
+
+`relay.storageCapBytes` caps the bytes each account stores, as `deploy/README.md` states for the
+compose stack. It is empty by default, which sets no cap.
+
 ## The stores
 
 Postgres, Redis and Garage run in the cluster by default, from the images of

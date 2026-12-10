@@ -89,6 +89,8 @@ services:
     restart: unless-stopped
     environment:
       DEV_MODE: ${AMBRE_DEV_MODE:-}
+      # The bytes each account may store; empty sets no cap (`SRV-384`).
+      STORAGE_CAP_BYTES: ${AMBRE_STORAGE_CAP_BYTES:-}
       DATABASE_URL: postgres://ambre:${POSTGRES_PASSWORD}@postgres:5432/ambre
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       S3_ENDPOINT: http://garage:3900

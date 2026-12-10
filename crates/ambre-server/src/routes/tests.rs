@@ -762,12 +762,17 @@ pub(super) mod handler_tests {
         insert(doc, 2).await;
         crate::db::insert_update(
             &state.db,
-            &doc,
-            &author,
-            &snap,
-            ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(3),
-            ambre_core::Seq::<ambre_core::Relay>::new(3),
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &author,
+                snapshot_id: &snap,
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    3,
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(3),
+            },
             &ambre_core::ObjectKey::new("updates/3".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(0),
         )
         .await
         .unwrap();
@@ -2334,12 +2339,20 @@ pub(super) mod handler_tests {
         for seq in 1..=1_005u64 {
             crate::db::insert_update(
                 &pool,
-                &doc,
-                &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([1u8; 32]),
-                &snapshot,
-                ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(seq),
-                ambre_core::Seq::<ambre_core::Relay>::new(seq),
+                &crate::db::NewUpdate {
+                    document_id: &doc,
+                    author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                        [1u8; 32],
+                    ),
+                    snapshot_id: &snapshot,
+                    clock:
+                        ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                            seq,
+                        ),
+                    seq: ambre_core::Seq::<ambre_core::Relay>::new(seq),
+                },
                 &ambre_core::ObjectKey::from("k"),
+                ambre_core::Count::<ambre_core::Octets>::new(0),
             )
             .await
             .unwrap();
@@ -5460,14 +5473,20 @@ pub(super) mod handler_tests {
         for seq in 1..=3i64 {
             crate::db::insert_update(
                 &state.db,
-                &document,
-                &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([3u8; 32]),
-                &Id::<Snapshot>::mint(),
-                ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
-                    seq.unsigned_abs(),
-                ),
-                ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                &crate::db::NewUpdate {
+                    document_id: &document,
+                    author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                        [3u8; 32],
+                    ),
+                    snapshot_id: &Id::<Snapshot>::mint(),
+                    clock:
+                        ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                            seq.unsigned_abs(),
+                        ),
+                    seq: ambre_core::Seq::<ambre_core::Relay>::new(seq.unsigned_abs()),
+                },
                 &ambre_core::ObjectKey::new(format!("k{seq}")),
+                ambre_core::Count::<ambre_core::Octets>::new(0),
             )
             .await
             .unwrap();
@@ -6555,5 +6574,63 @@ pub(super) mod handler_tests {
 
         // The intruder gained no membership: the owner still lists exactly itself.
         assert_eq!(list_members(&app, &owner, &doc_id).await.len(), 1);
+    }
+
+    /// `SRV-384`: a snapshot an editor uploads is refused when it takes the
+    /// owner of the document past the cap, though the editor owns nothing. A
+    /// snapshot that reaches the cap passes. The refusal names the cap.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor(pool: sqlx::PgPool) {
+        let mut state = test_app_state(pool.clone()).await;
+        let config = Config {
+            storage_cap: crate::storage_cap::StorageCap::Bytes(ambre_core::Count::<
+                ambre_core::Octets,
+            >::new(1000)),
+            ..(*state.config).clone()
+        };
+        Arc::get_mut(&mut state).unwrap().config = Arc::new(config);
+        let app = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&app).await;
+        let doc_id = create_test_doc(&app, &owner).await;
+        let editor_email = "editor@ambre.app";
+        let editor = setup_named(&app, editor_email, 7).await;
+        invite(&app, &owner, &doc_id, editor_email, "editor").await;
+        let doc = Id::<Document>::parse_str(&doc_id).unwrap();
+        crate::db::insert_update(
+            &pool,
+            &crate::db::NewUpdate {
+                document_id: &doc,
+                author_pubkey: &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                    [6u8; 32],
+                ),
+                snapshot_id: &Id::<Snapshot>::mint(),
+                clock: ambre_protocol::messages::Seq::<ambre_protocol::messages::DeltaAuthor>::new(
+                    1,
+                ),
+                seq: ambre_core::Seq::<ambre_core::Relay>::new(1),
+            },
+            &ambre_core::ObjectKey::new("updates/fill".to_owned()),
+            ambre_core::Count::<ambre_core::Octets>::new(900),
+        )
+        .await
+        .unwrap();
+
+        let ask = |size: u64| {
+            Request::post(format!("/api/documents/{doc_id}/snapshot/upload-id"))
+                .header("content-type", "application/json")
+                .header("authorization", &editor)
+                .body(Body::from(
+                    serde_json::json!({ "size_bytes": size }).to_string(),
+                ))
+                .unwrap()
+        };
+        let resp = app.clone().oneshot(ask(101)).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::INSUFFICIENT_STORAGE);
+        let body = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["error"], "STORAGE_FULL");
+        let resp = app.oneshot(ask(100)).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
     }
 }

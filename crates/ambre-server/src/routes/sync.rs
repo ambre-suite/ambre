@@ -341,6 +341,19 @@ pub async fn create_snapshot(
             s3::format_s3_kept_snapshot_key(&state.config.s3_env_prefix, &doc_id, &minted)
         }
     };
+    // A cap counts the length the store holds, read before the row. A link
+    // whose upload has not landed counts nothing, so its record waits for it
+    // (`SRV-383`). With no cap, the relay reads no length (`SRV-385`).
+    let size = match state.config.storage_cap {
+        crate::storage_cap::StorageCap::Unset => ambre_core::Count::<ambre_core::Octets>::new(0),
+        crate::storage_cap::StorageCap::Bytes(_) => {
+            s3::object_size(&state.s3, &state.s3_bucket, &req.s3_key)
+                .await?
+                .ok_or(AppError::NotFound {
+                    resource: crate::error::Resource::Snapshot,
+                })?
+        }
+    };
     let sid = db::create_snapshot(
         &state.db,
         &doc_id,
@@ -348,6 +361,7 @@ pub async fn create_snapshot(
         &s.signing_pubkey,
         &stored,
         covered,
+        size,
     )
     .await?;
     if stored != req.s3_key {
@@ -434,7 +448,9 @@ async fn may_upload_snapshot(
             state.config.snapshot_max_size.get()
         )));
     }
-    Ok(())
+    // A snapshot adds to the bytes of the owner of the document, whoever
+    // writes it (`SRV-384`).
+    crate::storage_cap::admit_write(state, doc_id, size).await
 }
 
 /// Mints the id of a snapshot to upload. The blob seals it before its digest

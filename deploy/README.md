@@ -40,6 +40,14 @@ Keep `.env`. Each secret in it guards a store of the stack, and a new secret loc
 its own data. Back up the volumes `pgdata`, `garagemeta` and `garagedata`, and `.env` with them.
 Redis keeps nothing that the relay cannot rebuild.
 
+## Limits of an instance
+
+An instance stores all that its users upload, unless the operator caps it. Set
+`AMBRE_STORAGE_CAP_BYTES` in `.env` to the bytes each account may store, then run
+`docker compose up -d` again. The cap counts the snapshots, the deltas and the media of every
+document an account owns. A write that takes the owner of its document past the cap is refused
+(`SRV-384`). An empty or absent value sets no cap.
+
 ## How the stack is wired
 
 ```mermaid
