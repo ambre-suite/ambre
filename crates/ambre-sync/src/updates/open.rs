@@ -1,0 +1,521 @@
+//! An open waits for the session keys, then fetches the members, the key
+//! links and the snapshot of the document, and unwraps its key.
+
+use super::*;
+
+impl SyncState {
+    /// Replay every open that arrived before the session was ready. Called once
+    /// the session keys land (`SessionReady` / `AccountCreated`), after the WS is
+    /// (re)opened, so each queued document fetches its real key and hydrates.
+    pub(crate) fn flush_pending_opens(&mut self) {
+        for (document_id, doc_type) in std::mem::take(&mut self.pending_opens) {
+            self.handle_open_document(document_id, doc_type);
+        }
+    }
+
+    pub(crate) fn handle_open_document(&mut self, document_id: Id<Document>, doc_type: DocType) {
+        // The type comes from the relay's word, and a Murmure label checks
+        // the key against a channel's log. An open under another type claims the document for the
+        // session and drops a key a Murmure open installed (`SYNC-260`).
+        if doc_type == DocType::Murmure && self.typed_opens.contains(&document_id) {
+            crate::log::warning!(
+                "Sync: open of {document_id:?} as Murmure refused: held as another type"
+            );
+            return;
+        }
+        if doc_type != DocType::Murmure {
+            self.typed_opens.insert(document_id);
+            if self
+                .documents
+                .get(&document_id)
+                .is_some_and(|doc| doc.doc_type == DocType::Murmure)
+            {
+                self.documents.remove(&document_id);
+            }
+        }
+        self.open_session(document_id, doc_type);
+    }
+
+    /// The open of `document_id` once its type claimed it, or with no claim
+    /// at all for a census (`SYNC-312`, `SYNC-314`).
+    pub(crate) fn open_session(&mut self, document_id: Id<Document>, doc_type: DocType) {
+        // Without session keys we cannot authenticate the members fetch or unwrap
+        // the document key. Opening now would insert a local-only doc with a
+        // throwaway key and never hydrate. Queue it until the session is ready.
+        // (Only in the real wasm path; the mock/host path has `event_tx == None`
+        // and seeds keys synchronously.)
+        if self.event_tx.is_some() && self.signing_key.is_none() {
+            crate::log::info!("Sync: queuing OpenDocument {document_id:?} until session ready");
+            self.pending_opens.push((document_id, doc_type));
+            return;
+        }
+        self.issue_session_identity(document_id);
+        // An evicted document resumes after what its local copy holds
+        // (`RESID-010`).
+        let resume = self.take_light(document_id);
+
+        let event_tx = self.event_tx.clone();
+
+        if let Some(tx) = event_tx {
+            let api_base = self.api_base.clone();
+            let url_scheme = self.url_scheme;
+            let doc_id = document_id;
+            let exchange_key = self.exchange_key.clone();
+            let auth = self.auth_context();
+            // Needed inside the task to pick our own row out of the members
+            // response. `None` only before the session is ready, which the guard
+            // above already excluded on the wasm path.
+            let my_user_id = self.user_id;
+            let rule = self.log_rule(document_id);
+            let log_document = self.log_document(document_id);
+            // A snapshot this user confirmed alone is this user's own work, and
+            // opens as it is (`AUTHOR-022` reads another user's).
+            let own_key = self.author_pub_key();
+            let roots = self.roots(document_id, doc_type);
+            // A footing outlives the close of its document, so a reopen in
+            // the same session stands on it (audit `W200`).
+            let held = self.log_footings.get(&log_document).copied();
+            crate::spawn(Self::open_from_relay(
+                RelayOpen {
+                    api_base,
+                    url_scheme,
+                    doc_id,
+                    doc_type,
+                    exchange_key,
+                    auth,
+                    my_user_id,
+                    rule,
+                    log_document,
+                    own_key,
+                    resume,
+                    roots,
+                    held,
+                    logic_tx: self.logic_tx.clone(),
+                },
+                tx,
+            ));
+        } else {
+            let doc_key = DocumentKey::generate();
+            self.documents.insert(
+                document_id,
+                SyncDocumentState::new(document_id, doc_key, doc_type, crate::Existence::LocalOnly),
+            );
+            if self.ws_connected() {
+                self.ws_send(&WsClientMsg::Subscribe { document_id });
+            }
+            crate::log::info!("Sync: OpenDocument {document_id:?}");
+        }
+    }
+
+    /// The open of `open.doc_id` from the relay, off the select loop. It
+    /// fetches the members, the key links and the snapshot, then answers
+    /// through `tx` with [`SyncEvent::OpenDocumentReady`] or
+    /// [`SyncEvent::OpenDocumentFailed`].
+    // The task runs in the `spawn_local` of the browser path, which no host
+    // test reaches, so cargo-mutants skips it.
+    #[cfg_attr(test, mutants::skip)]
+    async fn open_from_relay(open: RelayOpen, tx: ambre_bus::conduit::UnboundedSender<SyncEvent>) {
+        let RelayOpen {
+            api_base,
+            url_scheme,
+            doc_id,
+            doc_type,
+            exchange_key,
+            auth,
+            my_user_id,
+            rule,
+            log_document,
+            own_key,
+            resume,
+            roots,
+            held,
+            logic_tx,
+        } = open;
+        let members_url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
+            .route(format!("/documents/{doc_id}/members"));
+        // 404 -> the doc does not exist server-side yet (local-only):
+        // generate a fresh key and defer creation to the first update.
+        let mut writers = membership_log::Writers::Unchecked;
+        let mut confirmers = membership_log::Confirmers::Unchecked;
+        let mut departed = None;
+        let mut link_signers = membership_log::LinkSigners::Unchecked;
+        let mut named_key = None;
+        let mut vouch = None;
+        let mut word = None;
+        let mut members = Vec::new();
+        let answer = MembersAnswer::classify(
+            http::get_json_opt_auth::<http::MembersResponse>(&members_url, auth.clone()).await,
+        );
+        let (doc_key, existence, signing_keys, role, rotation_owed) = match answer {
+            MembersAnswer::Exists(resp) => match &exchange_key {
+                Some(ek) => match Self::opened_from_members(
+                    &resp,
+                    (log_document, doc_id),
+                    ek,
+                    my_user_id,
+                    &rule,
+                    &roots,
+                    held,
+                ) {
+                    Ok(o) => {
+                        writers = o.writers;
+                        confirmers = o.confirmers;
+                        departed = o.departed;
+                        link_signers = o.link_signers;
+                        members = o.members;
+                        named_key = o.named_key;
+                        vouch = Some(o.vouch);
+                        word = Some((o.word, o.heads));
+                        (
+                            o.doc_key,
+                            crate::Existence::OnRelay,
+                            o.signing_keys,
+                            o.role,
+                            o.rotation_owed,
+                        )
+                    }
+                    Err((cause, _)) => {
+                        crate::log::warning!("Sync: cannot unwrap the key of {doc_id:?}");
+                        let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                            document_id: doc_id,
+                            cause,
+                        });
+                        return;
+                    }
+                },
+                None => {
+                    crate::log::warning!("Sync: open of {doc_id:?}: session not ready");
+                    let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                        document_id: doc_id,
+                        cause: OpenFailure::Transient,
+                    });
+                    return;
+                }
+            },
+            // A document an invite link pinned exists on the relay: its
+            // inviter signed a log there. A 404 for it is the relay's word
+            // alone, so the open fails instead of minting a local copy
+            // (audit `W208`).
+            MembersAnswer::Absent if !absent_opens_local(&roots) => {
+                crate::log::warning!("Sync: open of {doc_id:?}: a pinned document reads absent");
+                let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                    document_id: doc_id,
+                    cause: OpenFailure::KeyNotReceived,
+                });
+                return;
+            }
+            // Not found: the document is local-only. No members response
+            // means no directory: a local-only doc has no peers to resolve
+            // presence for anyway, and its creator owns it.
+            MembersAnswer::Absent => (
+                DocumentKey::generate(),
+                crate::Existence::LocalOnly,
+                Vec::new(),
+                Role::Owner,
+                ambre_core::RotationDebt::Settled,
+            ),
+            // A failed request says nothing about the document. Opening it
+            // local-only would mint a throwaway key and edit a copy nobody
+            // receives, so the open fails and the user may retry (`SYNC-040`).
+            MembersAnswer::Failed(error) => {
+                log_members_failure(doc_id, &error);
+                let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                    document_id: doc_id,
+                    cause: members_failure_cause(&error),
+                });
+                return;
+            }
+        };
+        // The chain opens what was sealed before the last rotation,
+        // the snapshot among it (`SYNC-117`, `SYNC-119`).
+        // A link counts only when a writer the log names signed it
+        // (`SYNC-121`).
+        // The key must be one a writer named (`SYNC-200`). A failed fetch of
+        // the links thus fails the open as one a later open may clear.
+        let links = if existence == crate::Existence::OnRelay {
+            match http::try_fetch_key_links(url_scheme, &api_base, doc_id, auth.clone()).await {
+                Ok(links) => crate::chain::signed_by_writers(links, &link_signers),
+                Err(error) => {
+                    crate::log::warning!("Sync: key links of {doc_id:?} unavailable: {error}");
+                    let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                        document_id: doc_id,
+                        cause: OpenFailure::Transient,
+                    });
+                    return;
+                }
+            }
+        } else {
+            Vec::new()
+        };
+        if let Err((cause, message)) =
+            Self::named_key_holds(log_document, &doc_key, named_key, &links)
+        {
+            crate::log::warning!("Sync: open of {doc_id:?}: {message}");
+            let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                document_id: doc_id,
+                cause,
+            });
+            return;
+        }
+        let mut footing = None;
+        match vouch.map(|v| {
+            v.accept(log_document, &doc_key, &links)
+                .map(|accepted| (v.proved(), accepted))
+        }) {
+            Some(Err(refusal)) => {
+                crate::log::warning!("Sync: open of {doc_id:?}: key refused: {refusal:?}");
+                let cause = refusal.open_failure();
+                let _ = tx.send(SyncEvent::OpenDocumentFailed {
+                    document_id: doc_id,
+                    cause,
+                });
+                return;
+            }
+            // The members of an accepted log land before the open does, so
+            // no open the Logic thread asks after it misses them.
+            Some(Ok((proved, accepted))) => {
+                // Each write on the log stands on what the open accepted
+                // (audit `P26`).
+                footing = accepted;
+                if let Some(vouched) = roots_vouched(doc_type, members) {
+                    let _ = tx.send(vouched);
+                }
+                // The log proved the pin, or the root of a Murmure open, which
+                // then outlives the session (`SYNC-238`, `SYNC-242`).
+                if let Some(inviter) = proved {
+                    let _ = logic_tx.send(LogicEvent::InviterProven {
+                        document_id: doc_id,
+                        inviter,
+                    });
+                }
+            }
+            None => {}
+        }
+        // Download the latest snapshot (when one exists) so the open
+        // seeds from compacted state instead of replaying every delta
+        // since genesis. Two server round-trips: `GET /snapshot` for the
+        // latest id + key + covered seq (404 when never snapshotted), then
+        // `POST /snapshot/download-url` for a presigned S3 GET. Returns the
+        // sealed blob, the real snapshot id (to register as a known parent)
+        // and the covered seq (to gate the post-open `RequestMissing`).
+        //
+        // A snapshot is opened from whole only under a confirmation another
+        // member signed, or when this user built it (`AUTHOR-030`). Any other
+        // is held back until the replay is done, then checked. The open starts
+        // from a trusted reference, or from the first delta (`AUTHOR-022`).
+        let mut held_snapshot = None;
+        let mut fallback = None;
+        let (snapshot_payload, downloaded_snapshot_id, covered_seq) = if existence
+            == crate::Existence::OnRelay
+        {
+            let meta_url = crate::http::Url::<crate::http::ApiRoot>::of(url_scheme, &api_base)
+                .route(format!("/documents/{doc_id}/snapshot"));
+            match http::get_json_opt_auth::<http::SnapshotMetadataResponse>(&meta_url, auth.clone())
+                .await
+            {
+                Ok(Some(meta)) => {
+                    let plan =
+                        crate::snapshot_trust::open_start(&meta, own_key.as_ref(), &confirmers);
+                    if let Some(held) = plan.held {
+                        let blob = http::download_snapshot(
+                            url_scheme,
+                            &api_base,
+                            doc_id,
+                            held.snapshot_id,
+                            auth.clone(),
+                        )
+                        .await;
+                        held_snapshot = blob.map(|blob| HeldSnapshot {
+                            snapshot_id: held.snapshot_id,
+                            covered_seq: held.covered_seq,
+                            blob,
+                        });
+                    }
+                    let start_covered = plan
+                        .start
+                        .map_or(Seq::<Relay>::ZERO, |s| s.named.covered_seq);
+                    // The local copy already folds in the relay's
+                    // snapshot: no download, and the replay starts
+                    // after the copy's horizon (`RESID-010`).
+                    let resumed = resume.filter(|horizon| light::resumes(*horizon, start_covered));
+                    let payload = match (plan.start, resumed) {
+                        (Some(start), None) => match http::download_snapshot(
+                            url_scheme,
+                            &api_base,
+                            doc_id,
+                            start.named.snapshot_id,
+                            auth.clone(),
+                        )
+                        .await
+                        {
+                            // The confirmation names the blob downloaded
+                            // (`AUTHOR-031`, audit `W101`).
+                            Some(blob) if start.holds(doc_id, &blob) => Some(StartBlob {
+                                blob,
+                                author: start.named.author,
+                                proof: start.proof(),
+                            }),
+                            // A confirmation over another blob trusts
+                            // nothing. The open replays from the first
+                            // delta, and a latest snapshot is checked once
+                            // the replay is done (`AUTHOR-022`).
+                            Some(blob) => {
+                                crate::log::warning!(
+                                    "Sync: open of {doc_id:?}: the confirmation names another blob"
+                                );
+                                if plan.held.is_none() {
+                                    held_snapshot = Some(HeldSnapshot {
+                                        snapshot_id: start.named.snapshot_id,
+                                        covered_seq: start.named.covered_seq,
+                                        blob,
+                                    });
+                                }
+                                None
+                            }
+                            None => None,
+                        },
+                        _ => None,
+                    };
+                    // A start past a cap opens nothing (`SYNC-304`). The
+                    // reference beside it is fetched, so the open replays
+                    // from its horizon, not from the first delta
+                    // (`SYNC-307`).
+                    if let (Some(start), Some(start_named), Some(reference)) =
+                        (&payload, plan.start, plan.fallback)
+                    {
+                        let served = pipeline::ServedSnapshot {
+                            snapshot_id: start_named.named.snapshot_id,
+                            covered_seq: start_named.named.covered_seq,
+                        };
+                        if start_past_cap(start, doc_id, served, &writers) {
+                            fallback = http::download_snapshot(
+                                url_scheme,
+                                &api_base,
+                                doc_id,
+                                reference.named.snapshot_id,
+                                auth.clone(),
+                            )
+                            .await
+                            .filter(|blob| reference.holds(doc_id, blob))
+                            .map(|blob| FallbackStart {
+                                start: StartBlob {
+                                    blob,
+                                    author: reference.named.author,
+                                    proof: reference.proof(),
+                                },
+                                served: pipeline::ServedSnapshot {
+                                    snapshot_id: reference.named.snapshot_id,
+                                    covered_seq: reference.named.covered_seq,
+                                },
+                            });
+                        }
+                    }
+                    let snap_id = plan.start.map(|s| s.named.snapshot_id);
+                    // Only gate on the covered seq if the blob actually
+                    // downloaded; otherwise a failed fetch would skip
+                    // history that was never applied (data loss).
+                    match (payload, resumed) {
+                        (Some(payload), _) => (Some(payload), snap_id, start_covered),
+                        (None, Some(horizon)) => (None, snap_id, horizon),
+                        (None, None) => (None, None, Seq::<Relay>::ZERO),
+                    }
+                }
+                // No snapshot yet, or a transient error: fall back to the
+                // full delta replay (RequestMissing from seq 0) on open.
+                // With no snapshot on the relay, a local copy still
+                // spares the replay of what it holds (`RESID-010`).
+                Ok(None) => match resume {
+                    Some(horizon) => (None, None, horizon),
+                    None => (None, None, Seq::<Relay>::ZERO),
+                },
+                Err(_) => (None, None, Seq::<Relay>::ZERO),
+            }
+        } else {
+            (None, None, Seq::<Relay>::ZERO)
+        };
+        // Register the downloaded snapshot's real id as the known parent so
+        // post-snapshot deltas are not quarantined. Without a download, fall
+        // back to the deterministic genesis id (deltas authored before any
+        // snapshot upload are all parented on it). Genesis stays seeded in
+        // `SyncDocumentState::new` regardless, covering mixed histories.
+        let snapshot_id = downloaded_snapshot_id.unwrap_or_else(|| Id::<Snapshot>::genesis(doc_id));
+        let _ = tx.send(SyncEvent::OpenDocumentReady {
+            document_id: doc_id,
+            doc_key,
+            snapshot_payload,
+            snapshot_id,
+            covered_seq,
+            held_snapshot,
+            fallback,
+            doc_type,
+            existence,
+            signing_keys,
+            role,
+            rotation_owed,
+            links,
+            writers,
+            departed,
+        });
+        // After the open, which made the session the footing lands on.
+        if let Some(footing) = footing {
+            let _ = tx.send(SyncEvent::FootingAdvanced {
+                document_id: doc_id,
+                footing,
+            });
+        }
+        // After the open, which made the session the word lands on.
+        if let Some((word, heads)) = word {
+            let _ = tx.send(SyncEvent::LogWalked {
+                document_id: doc_id,
+                word,
+                heads,
+            });
+        }
+    }
+
+    /// Decrypts the DocumentKey from the server's member list using X25519 ECDH.
+    ///
+    /// 1. Computes the local exchange public key from `exchange_key`.
+    /// 2. Finds our own [`MemberEntry`] by matching `exchange_pub_key`.
+    /// 3. Hex-decodes the `doc_key_enc` blob (24-byte nonce + AEAD ciphertext
+    ///    with Poly1305 tag).
+    /// 4. Calls [`ambre_crypto::ecdh::unwrap_document_key`] to perform the
+    ///    ECDH shared-secret derivation, KEK derivation, and AEAD decryption.
+    ///
+    /// It runs no check of an open, so no product path calls it: a path that
+    /// unwraps a key calls [`members_key_via`] (audit `P45`).
+    #[cfg(test)]
+    pub(crate) fn unwrap_document_key(
+        exchange_key: &x25519_dalek::StaticSecret,
+        document: Id<Document>,
+        members: &[http::MemberEntry],
+    ) -> Result<DocumentKey, crate::error::SyncError> {
+        Self::unwrap_anchored(exchange_key, document, members).map(|(key, _)| key)
+    }
+
+    /// Unwraps our own copy of the key, and the anchor of the membership log
+    /// sealed beside it (`SYNC-104`). The copy must be a wrap for `document`.
+    /// That is the document whose rows the answer serves, the `meta` of a
+    /// document of a channel (`SRV-272`, audit `P59`).
+    pub(crate) fn unwrap_anchored(
+        exchange_key: &x25519_dalek::StaticSecret,
+        document: Id<Document>,
+        members: &[http::MemberEntry],
+    ) -> Result<
+        (DocumentKey, Option<FixedBytes<ambre_protocol::EntryDigest>>),
+        crate::error::SyncError,
+    > {
+        crate::sharing::unwrap_own(
+            exchange_key,
+            document,
+            // A row whose exchange key does not parse is no row of ours.
+            members.iter().filter_map(|m| {
+                Some((
+                    m.exchange_pub_key.key()?,
+                    &m.doc_key_enc,
+                    m.wrapper_exchange_pub_key.key(),
+                ))
+            }),
+        )
+    }
+}
