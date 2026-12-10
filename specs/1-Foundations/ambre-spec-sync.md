@@ -339,7 +339,9 @@ paid.
 
 * `crates/ambre-logic/src/send_window.rs` -- the send window, and the merge of what it releases;
 * `crates/ambre-sync/src/worker.rs` -- the start, the announcement and the two posted directions;
-* `crates/ambre-sync/src/lib.rs` -- the state, the loop and the command dispatch;
+* `crates/ambre-sync/src/state.rs` -- the state;
+* `crates/ambre-sync/src/run.rs` -- the loop;
+* `crates/ambre-sync/src/dispatch.rs` -- the command dispatch;
 * `crates/ambre-sync/src/websocket.rs` -- the socket, the callbacks, the backoff and the demultiplex;
 * `crates/ambre-sync/src/auth.rs` -- sign-in, sign-out and the derived keys;
 * `crates/ambre-sync/src/http.rs` -- the request helpers, and the renew-and-replay;
