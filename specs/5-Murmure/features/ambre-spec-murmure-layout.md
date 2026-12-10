@@ -360,8 +360,9 @@ The member list of a space takes the panel a thread takes, beside the public cha
 from (`ambre-spec-murmure-members.md`). Back from it shows that channel.
 
 **Code.** `crates/ambre-murmure/src/ui/layout.rs` holds the pane, and `crates/ambre-murmure/src/ui/sidebar.rs`
-the sidebar. `crates/ambre-murmure/src/chrome/mod.rs` maps them onto the regions of
-`crates/ambre-chrome/src/app_shell.rs`, and its relay absorbs the events. The launcher mounts them in
+the sidebar. `crates/ambre-murmure/src/chrome/shell.rs` maps them onto the regions of
+`crates/ambre-chrome/src/app_shell.rs`, and the relay absorbs the events, in
+`crates/ambre-murmure/src/chrome/relay/absorb.rs`. The launcher mounts them in
 `crates/ambre-app/src/shell/app_root.rs`, and `crates/ambre-app/styles.css` lays them out.
 
 ---

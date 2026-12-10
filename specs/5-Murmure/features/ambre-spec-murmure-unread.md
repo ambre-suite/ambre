@@ -135,9 +135,9 @@ truncated frame never imports.
 | the cursor moves owed, sent once a period | `crates/ambre-sync/src/cursors.rs` |
 | the number of each delivery | `crates/ambre-sync/src/updates/inbound.rs`, `crates/ambre-sync/src/websocket/inbound.rs` |
 | the number per message, the snapshot frame | `crates/ambre-murmure/src/logic/sequence.rs` |
-| the count, the first unread message and the segments after one | `crates/ambre-murmure/src/logic/channel.rs` |
-| the cursors, the count per channel, mark read and mark unread | `crates/ambre-murmure/src/logic/runtime/channels.rs` |
-| the mark read of a latest message drawn | `crates/ambre-murmure/src/ui/list.rs`, `crates/ambre-murmure/src/ui/view.rs` |
+| the count, the first unread message and the segments after one | `crates/ambre-murmure/src/logic/channel/reading.rs` |
+| the cursors, the count per channel, mark read and mark unread | `crates/ambre-murmure/src/logic/runtime/channels.rs`, `crates/ambre-murmure/src/logic/runtime/channels/command.rs`, `crates/ambre-murmure/src/logic/runtime/channels/reading.rs` |
+| the mark read of a latest message drawn | `crates/ambre-murmure/src/ui/list.rs`, `crates/ambre-murmure/src/ui/view/focus.rs` |
 
 **Mark read.** A live segment still grows. Its cursor moves to the last number the Sync worker
 delivered, so a message sequenced and not yet shown stays unread. A final segment no longer changes,

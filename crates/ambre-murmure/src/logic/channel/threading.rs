@@ -6,21 +6,19 @@
 //! (`MURMURE-107`), the one field of it another member may write
 //! (`MURMURE-255`).
 
-use crate::message::{Deletion, MessageDraft, MessageView, MurmureEvent, ReplyEcho, ThreadHead};
+use crate::message::{Deletion, MessageView, MurmureEvent, ThreadHead};
 use ambre_bus::{Authored, Instant};
-use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
+use ambre_core::id::{Channel, Document, Id, Message, Segment};
 use ambre_core::{DeltaBytes, Payload, PeerEntryBytes};
 use loro::LoroDoc;
 
 use super::{
     ChannelState, Created, Held, Sent, amending, message_map, reaction_summary, read_messages,
-    segment_entries, summary_of,
 };
 use crate::logic::delta::{self, Arrival, Rules};
 use crate::logic::error::MurmureError;
 use crate::logic::schema::{self, DocumentKind, HeaderKey, MessageKey, Root};
 use crate::logic::session::Session;
-use crate::logic::{mention, style};
 use ambre_core::Flag as _;
 
 /// A thread document the channel holds, with the segment of its root.
@@ -36,7 +34,7 @@ pub(super) struct Thread {
 pub(super) struct Pending {
     /// The segment of its root and that root, as a held segment names them.
     /// `None` for a probe: a seek reads its header, and nothing holds it.
-    named: Option<(Id<Segment>, Id<Message>)>,
+    pub(super) named: Option<(Id<Segment>, Id<Message>)>,
     /// Its payloads, in the order they came.
     pub(super) arrivals: Vec<Arrival>,
     /// The identity issued for it, adopted once it is admitted.
@@ -52,7 +50,7 @@ impl Pending {
         }
     }
 
-    fn probe() -> Self {
+    pub(super) fn probe() -> Self {
         Self {
             named: None,
             arrivals: Vec::new(),
@@ -66,18 +64,18 @@ impl Pending {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Seek {
     /// The thread document the copy names.
-    thread: Id<Document>,
+    pub(super) thread: Id<Document>,
     /// The segment its header names, once its probe is read.
-    target: Option<Id<Segment>>,
+    pub(super) target: Option<Id<Segment>>,
     /// The older segment the seek last asked for.
-    asked: Option<Id<Segment>>,
+    pub(super) asked: Option<Id<Segment>>,
     /// Whether its probe failed, or named no listed segment.
-    trail: Trail,
+    pub(super) trail: Trail,
 }
 
 ambre_core::define_flag! {
     /// Whether a seek for the root of a copy can still find it.
-    enum Trail {
+    pub(super) enum Trail {
         /// The seek goes on, a segment at a time.
         Open,
         /// Its probe failed, or named no listed segment: the next step says
@@ -450,157 +448,6 @@ impl ChannelState {
         }
     }
 
-    /// The held segment whose root names `thread`, with that root.
-    pub fn root_naming(&self, thread: Id<Document>) -> Option<(Id<Segment>, Id<Message>)> {
-        self.held_segments().into_iter().find_map(|segment| {
-            let mut named = named_threads(self.doc(segment.document_id())?);
-            if let Some(amendments) = self.amendments.get(&segment) {
-                named.extend(amending::recorded_threads(&amendments.doc));
-            }
-            named
-                .into_iter()
-                .find(|(_, id)| *id == thread)
-                .map(|(root, _)| (segment, root))
-        })
-    }
-
-    /// Look for the root of `thread`, which a copy names
-    /// (the Murmure threads spec). A new seek replaces the last one.
-    ///
-    /// Returns the probe to open, `None` when none is to open: a held
-    /// segment names the thread, or the thread is on its way already.
-    pub fn seek_root(&mut self, thread: Id<Document>) -> Option<Id<Document>> {
-        self.seek = Some(Seek {
-            thread,
-            target: None,
-            asked: None,
-            trail: Trail::Open,
-        });
-        // `is_thread` counts a thread still arriving, a probe among them.
-        if self.root_naming(thread).is_some() || self.is_thread(thread) {
-            return None;
-        }
-        self.threads_pending.insert(thread, Pending::probe());
-        Some(thread)
-    }
-
-    /// Whether `document_id` is a probe still arriving: a seek reads its
-    /// header, and nothing holds it.
-    pub fn is_probe(&self, document_id: Id<Document>) -> bool {
-        self.threads_pending
-            .get(&document_id)
-            .is_some_and(|pending| pending.named.is_none())
-    }
-
-    /// The probe `document_id` has all its bytes: its header names the
-    /// segment the seek loads down to. The probe is then dropped.
-    ///
-    /// # Errors
-    /// [`MurmureError::NotHeld`] for no such probe, every refusal of the
-    /// header check, and [`MurmureError::ForeignRoot`] for a header naming no
-    /// segment `meta` lists. The next step of the seek is then lost.
-    pub fn probe_ready(&mut self, document_id: Id<Document>) -> Result<(), MurmureError> {
-        let read = self.read_probe(document_id);
-        if let Some(seek) = self.seek.as_mut().filter(|seek| seek.thread == document_id) {
-            match &read {
-                Ok(segment) => seek.target = Some(*segment),
-                Err(_) => seek.trail = Trail::Lost,
-            }
-        }
-        read.map(|_| ())
-    }
-
-    fn read_probe(&mut self, document_id: Id<Document>) -> Result<Id<Segment>, MurmureError> {
-        if !self.is_probe(document_id) {
-            return Err(MurmureError::NotHeld(document_id));
-        }
-        let pending = self
-            .threads_pending
-            .remove(&document_id)
-            .ok_or(MurmureError::NotHeld(document_id))?;
-        self.sequences.remove(&document_id);
-        let doc = schema::admit_with(DocumentKind::Thread, self.channel_id, document_id, |doc| {
-            delta::import_arrivals(doc, pending.arrivals, document_id, Rules::Thread)
-        })?;
-        header_root(&doc)
-            .0
-            .filter(|segment| self.listed_as(*segment).is_some())
-            .ok_or(MurmureError::ForeignRoot(document_id))
-    }
-
-    /// The next move of the seek, `None` with no seek. A found root and a
-    /// lost one end it.
-    ///
-    /// It asks for one older segment at a time, so the list stays whole,
-    /// and never one older than the segment the header names. A segment
-    /// that failed is not asked for twice.
-    pub fn seek_step(&mut self) -> Option<SeekStep> {
-        let seek = self.seek?;
-        let thread = seek.thread;
-        let step = if seek.trail == Trail::Lost {
-            SeekStep::Lost { thread }
-        } else if let Some((segment, root)) = self.root_naming(thread) {
-            SeekStep::Found {
-                thread,
-                segment,
-                root,
-            }
-        } else if let Some(target) = seek.target {
-            self.seek_older(target, seek.asked)
-                .unwrap_or(SeekStep::Lost { thread })
-        } else {
-            SeekStep::Wait
-        };
-        match step {
-            SeekStep::Found { .. } | SeekStep::Lost { .. } => self.seek = None,
-            SeekStep::Load(segment) => {
-                if let Some(seek) = self.seek.as_mut() {
-                    seek.asked = Some(segment);
-                }
-            }
-            SeekStep::Wait => {}
-        }
-        Some(step)
-    }
-
-    /// The next older segment to load down to `target`. `None` when the
-    /// root is out of reach.
-    fn seek_older(&mut self, target: Id<Segment>, asked: Option<Id<Segment>>) -> Option<SeekStep> {
-        if self.held_segments().contains(&target) {
-            return None;
-        }
-        if !self.pending.is_empty() {
-            return Some(SeekStep::Wait);
-        }
-        let oldest = self.oldest_held()?;
-        let older = self
-            .older_than(oldest)
-            .filter(|older| Some(*older) != asked)?;
-        self.request_older(oldest);
-        Some(SeekStep::Load(older))
-    }
-
-    /// The thread `document_id` could not open: a seek still waiting on its
-    /// probe is lost.
-    pub(super) fn end_seek_of(&mut self, document_id: Id<Document>) {
-        if let Some(seek) = self
-            .seek
-            .as_mut()
-            .filter(|seek| seek.thread == document_id && seek.target.is_none())
-        {
-            seek.trail = Trail::Lost;
-        }
-    }
-
-    /// The held segment `meta` lists first: the oldest the list shows.
-    fn oldest_held(&self) -> Option<Id<Segment>> {
-        let held = self.held_segments();
-        segment_entries(&self.meta.doc)
-            .into_iter()
-            .map(|(id, _)| id)
-            .find(|id| held.contains(id))
-    }
-
     /// The replies of the held thread document `document_id`, for the view.
     /// `None` for any other document.
     pub fn thread_view(&self, document_id: Id<Document>) -> Option<MurmureEvent> {
@@ -662,190 +509,6 @@ impl ChannelState {
         Some(events)
     }
 
-    /// Reply to `root` with `draft` (`MURMURE-105`). A reply also sent to
-    /// the channel writes a copy in the active segment that names its
-    /// thread (`MURMURE-109`).
-    ///
-    /// # Errors
-    /// [`MurmureError::BadMention`] for a mention past the draft,
-    /// [`MurmureError::BadStyle`] for a style it refuses, and
-    /// [`MurmureError::NoThread`] before the channel holds the thread.
-    /// [`MurmureError::NoSession`] before the PeerID of the thread, or of
-    /// the active segment for a copy, landed. [`MurmureError::Crdt`] when
-    /// Loro refuses a write or the export.
-    pub fn reply(
-        &mut self,
-        root: Id<Message>,
-        draft: &MessageDraft,
-        author: Id<User>,
-        now: Instant<Authored>,
-        echo: ReplyEcho,
-    ) -> Result<Replied, MurmureError> {
-        if !mention::fits(&draft.mentions, &draft.text) {
-            return Err(MurmureError::BadMention);
-        }
-        if !style::fits(&draft.styles, &draft.text) {
-            return Err(MurmureError::BadStyle);
-        }
-        // Checked before the first write, so a reply never lands without
-        // the copy it was sent with.
-        if (echo == ReplyEcho::AlsoInChannel) && self.active.session.is_none() {
-            return Err(MurmureError::NoSession(self.active.id));
-        }
-        let channel = self.channel_id;
-        let thread = self
-            .threads
-            .get_mut(&root)
-            .ok_or(MurmureError::NoThread(root))?;
-        let segment = thread.segment;
-        let document = thread.held.id;
-        let (doc, session) = thread.held.session()?;
-        let (id, mentions, _) = super::write_message(doc, draft, &[], author, now, channel, None)?;
-        let delta = session.export_json(doc)?;
-        let event = self
-            .thread_view(document)
-            .ok_or(MurmureError::NoThread(root))?;
-        let reply = Sent {
-            segment,
-            document,
-            delta,
-            summary: summary_of(&mentions),
-            event,
-        };
-        let copy = if echo == ReplyEcho::AlsoInChannel {
-            Some(self.send_from(draft, &[], author, now, Some((document, id)))?)
-        } else {
-            None
-        };
-        let messages = self.read_segment(segment).unwrap_or_default();
-        let proof = self.root_proof(segment, root, document);
-        Ok(Replied {
-            reply,
-            copy,
-            head: MurmureEvent::Messages { segment, messages },
-            proof,
-        })
-    }
-
-    /// The receipts `root`, a message of `segment`, holds for `thread`, or
-    /// `None` while neither the root nor the amendments name that thread
-    /// (`MURMURE-741`).
-    pub(crate) fn root_proof(
-        &self,
-        segment: Id<Segment>,
-        root: Id<Message>,
-        thread: Id<Document>,
-    ) -> Option<RootProof> {
-        let doc = self.doc(segment.document_id())?;
-        let wanted = thread.to_string();
-        let in_root = message_map(doc, root)
-            .and_then(|map| schema::string(&map, MessageKey::Thread))
-            .is_some_and(|named| named == wanted);
-        let amendments = self.amendments.get(&segment).map(|held| &held.doc);
-        let recorded = amendments.is_some_and(|doc| {
-            schema::string_value(
-                crate::logic::schema::root_map(doc, Root::Threads).get(&root.to_string()),
-            )
-            .is_some_and(|named| named == wanted)
-        });
-        if !in_root && !recorded {
-            return None;
-        }
-        let receipts = named_receipts(doc)
-            .into_iter()
-            .chain(
-                amendments
-                    .map(amending::recorded_receipts)
-                    .unwrap_or_default(),
-            )
-            .filter(|receipt| receipt.thread == thread)
-            .collect();
-        Some(RootProof {
-            segment,
-            root,
-            thread,
-            receipts,
-        })
-    }
-
-    /// Write the relay's fresh `receipt` of `thread` under the key of `by`
-    /// (`MURMURE-741`). It goes into the `thread_receipts` root of `segment`,
-    /// or of its amendments once it is locked. `None` while `root` names no
-    /// such thread, when the root holds that receipt already, or when a
-    /// locked segment has no amendments yet.
-    ///
-    /// # Errors
-    /// [`MurmureError::NoSession`] before the PeerID of the document landed,
-    /// and [`MurmureError::Crdt`] when Loro refuses a write or the export.
-    pub fn write_fresh_receipt(
-        &mut self,
-        at: (Id<Segment>, Id<Message>),
-        thread: Id<Document>,
-        receipt: ambre_core::FixedBytes<ambre_core::Signature>,
-        by: Id<User>,
-    ) -> Result<Option<Sent>, MurmureError> {
-        let (segment, root) = at;
-        let held = self
-            .root_proof(segment, root, thread)
-            .is_some_and(|proof| proof.receipts.iter().all(|r| r.signature != receipt));
-        if !held {
-            return Ok(None);
-        }
-        let key = schema::FreshKey { thread, by }.spell();
-        let hex = receipt.to_hex();
-        let write = |doc: &LoroDoc| -> Result<bool, MurmureError> {
-            let fresh = crate::logic::schema::root_map(doc, Root::ThreadReceipts);
-            if schema::string_value(fresh.get(&key)).as_deref() == Some(hex.as_str()) {
-                return Ok(false);
-            }
-            fresh.insert(&key, hex.clone())?;
-            Ok(true)
-        };
-        if self.amendable(segment) {
-            let Some(amendments) = self.amendments.get_mut(&segment) else {
-                return Ok(None);
-            };
-            let document = amendments.id;
-            let (doc, session) = amendments.session()?;
-            if !write(doc)? {
-                return Ok(None);
-            }
-            let delta = session.export_json(doc)?;
-            let mut sent = self.changed(segment, delta);
-            sent.document = document;
-            return Ok(Some(sent));
-        }
-        let Some(held) = self.held_mut(segment.document_id()) else {
-            return Ok(None);
-        };
-        let (doc, session) = held.session()?;
-        if !write(doc)? {
-            return Ok(None);
-        }
-        let delta = session.export_json(doc)?;
-        Ok(Some(self.changed(segment, delta)))
-    }
-
-    /// The copy in the channel of `reply`, a reply to `root`, with the held
-    /// segment it lies in (`MURMURE-538`). `None` for a reply sent to its
-    /// thread alone, or a thread the channel does not hold.
-    ///
-    /// The copy is written after its root. The held segments run from the
-    /// active one back, so a held root leaves its copy held too.
-    pub fn copy_of(
-        &self,
-        root: Id<Message>,
-        reply: Id<Message>,
-    ) -> Option<(Id<Segment>, Id<Message>)> {
-        let thread = self.thread_id(root)?.to_string();
-        let copy = copy_id(reply);
-        self.held_segments().into_iter().find_map(|segment| {
-            let map = message_map(self.doc(segment.document_id())?, copy)?;
-            (schema::string(&map, MessageKey::AlsoInThread).as_deref() == Some(thread.as_str()))
-                .then_some((segment, copy))
-        })
-    }
-
     /// Read the head of each thread the held threads hold over the roots of
     /// `messages` (`MURMURE-106`). A thread not held keeps no count.
     pub(super) fn overlay_threads(&self, messages: &mut [MessageView]) {
@@ -898,7 +561,7 @@ fn thread_head(document: Id<Document>, thread: &LoroDoc, channel: Id<Channel>) -
 /// Every message of a segment whose `thread` field names a document, with
 /// that document, in list order.
 /// The segment and the root a thread document's header names.
-fn header_root(doc: &LoroDoc) -> (Option<Id<Segment>>, Option<Id<Message>>) {
+pub(super) fn header_root(doc: &LoroDoc) -> (Option<Id<Segment>>, Option<Id<Message>>) {
     let header = crate::logic::schema::header(doc);
     let segment =
         schema::string(&header, HeaderKey::Segment).and_then(|s| Id::<Segment>::parse_str(&s).ok());
@@ -960,27 +623,7 @@ pub(super) fn named_threads(doc: &LoroDoc) -> Vec<(Id<Message>, Id<Document>)> {
     named
 }
 
+/// The property tests of the copy identifier.
 #[cfg(all(test, not(target_arch = "wasm32")))]
-mod copy_id_tests {
-    use ambre_core::id::{Id, Message};
-    use proptest::prelude::*;
-
-    use super::copy_id;
-
-    proptest! {
-        /// A copy never takes the identifier of its reply, and the turn is its
-        /// own inverse, so two replies never share a copy (`MURMURE-538`).
-        #[test]
-        fn a_copy_differs_from_its_reply_and_from_every_other_copy(
-            bytes in any::<[u8; 16]>(),
-            other in any::<[u8; 16]>(),
-        ) {
-            let reply = Id::<Message>::from_bytes(bytes);
-            let copy = copy_id(reply);
-            prop_assert_ne!(copy, reply);
-            prop_assert_eq!(copy_id(copy), reply);
-            let other = Id::<Message>::from_bytes(other);
-            prop_assert_eq!(copy == copy_id(other), reply == other);
-        }
-    }
-}
+#[path = "threading_copy_id_tests.rs"]
+mod copy_id_tests;

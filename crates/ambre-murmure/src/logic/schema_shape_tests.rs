@@ -15,7 +15,7 @@
 //! out of the freeze unseen.
 //!
 //! **The scenario is fixed.** Its PeerIDs, its registry entries and its
-//! author are constants, so the reading belt in `schema_reading.rs` can
+//! author are constants, so the reading belt in `schema_reading_tests.rs` can
 //! freeze the values the same scenario stores.
 //!
 //! The same file holds the two `AUTHOR-024` belts. Murmure writes no

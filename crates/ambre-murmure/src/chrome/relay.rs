@@ -1,0 +1,473 @@
+//! The view state of a Murmure page, which the events of the Logic thread
+//! feed (`ARCH-018`).
+
+use crate::SpaceRanks;
+use crate::message::LogicCommand;
+use crate::message::{MemberView, SpaceCommand, TextStyle};
+use crate::ui::commands::{AskedAll, MessageTarget, PendingDelete, PendingEdit, Picking};
+use crate::ui::drafts::DraftShelf;
+use crate::ui::markers::MarkBar;
+use crate::ui::mention_list::{MentionEntry, MentionList};
+use crate::ui::uploads::PickedFile;
+use crate::{
+    Folds, LiveCalls, MurmurePane, Narrowing, PhoneTab, Region, Sidebar, SidebarGroup, SpaceHead,
+};
+use ambre_bus::{Authored, Instant};
+use ambre_core::id::{Channel, Document, Id, Space, User};
+use ambre_core::index::Pos;
+use ambre_core::{Name, StepDirection, Validated};
+use leptos::prelude::*;
+use std::collections::{HashMap, HashSet};
+
+/// How the relay takes in the events of the Logic thread.
+mod absorb;
+/// The palette, the message menu and the confirmations.
+mod actions;
+/// The members, their presence, and the invites.
+mod members;
+/// The search box state and its result groups.
+mod search;
+
+pub use absorb::Notice;
+pub use search::{SearchBox, SearchGroup, coverage};
+
+/// Whether the browser shows the page, so the user can read the channel
+/// the pane holds (`MURMURE-146`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageVisibility {
+    Hidden,
+    Visible,
+}
+
+impl PageVisibility {
+    /// [`PageVisibility::Visible`] when `visible` holds.
+    pub fn visible_if(visible: bool) -> Self {
+        if visible {
+            PageVisibility::Visible
+        } else {
+            PageVisibility::Hidden
+        }
+    }
+}
+
+/// The channel a removal left, with the threads it set apart for the
+/// owner's word (`MURMURE-737`).
+pub type UnprovenThreads = (Id<Channel>, Vec<Id<Document>>);
+
+/// The view state of a Murmure page, fed by the events of the Logic thread
+/// (`ARCH-018`). The launcher hands it every event, and sends the commands
+/// it answers. It names no variant itself.
+#[derive(Clone, Copy)]
+pub struct MurmureRelay {
+    /// What the sidebar is drawn from.
+    pub sidebar: RwSignal<Sidebar>,
+    /// The pane the user is in.
+    pub pane: RwSignal<MurmurePane>,
+    /// The channels this page asked the Logic thread to open.
+    opened: RwSignal<HashSet<Id<Channel>>>,
+    /// The member list of each open space, as its last event drew it.
+    members: RwSignal<HashMap<Id<Space>, Vec<MemberView>>>,
+    /// This user, once the session names them. The palette never offers a
+    /// direct message with oneself.
+    pub(super) me: RwSignal<Option<Id<User>>>,
+    /// The search box of the command bar, closed until the find chord.
+    pub search: RwSignal<SearchBox>,
+    /// The member whose key was fetched for an invite, and the channel it
+    /// goes into. The answer becomes that invite, not a direct message.
+    inviting: RwSignal<Option<(Id<User>, Id<Channel>)>>,
+    /// The members of each open channel by name, as the Logic thread last
+    /// listed them. The invite control offers none of them, and the `@`
+    /// list offers them all (`MURMURE-551`).
+    #[expect(
+        clippy::type_complexity,
+        reason = "each `Id<_>` names its kind, and no alias may hide it"
+    )]
+    channel_members: RwSignal<
+        HashMap<Id<Channel>, HashMap<Id<User>, ambre_core::Validated<ambre_core::DisplayName>>>,
+    >,
+    /// The `@` list a region of the page shows, `None` while none is open
+    /// (`MURMURE-555`).
+    pub mentions: RwSignal<Option<MentionList>>,
+    /// The entry a click picked in the `@` list, until its region takes it.
+    picked: RwSignal<Option<(Region, Pos<MentionEntry>)>>,
+    /// The format bar a region of the page shows, `None` while nothing is
+    /// selected (`MURMURE-432`).
+    pub mark_bar: RwSignal<Option<MarkBar>>,
+    /// The style a press on the format bar asked for, until its region takes
+    /// it.
+    pressed_mark: RwSignal<Option<(Region, TextStyle)>>,
+    /// What a press on a control of a composer asked, until its region takes
+    /// it (`MURMURE-792`, `MURMURE-793`).
+    pressed_bar: RwSignal<Option<(Region, crate::ui::composer::BarPress)>>,
+    /// The other members who watch each open channel, as the Logic thread
+    /// last heard them (`MURMURE-126`). A channel nobody watches has no entry.
+    watching: RwSignal<HashMap<Id<Channel>, HashSet<Id<User>>>>,
+    /// The message the actions are open on, as the view last found it under
+    /// a right-click or a long press. `None` once the menu closes.
+    pub target: RwSignal<Option<MessageTarget>>,
+    /// The deletion the dialog asks the member to confirm (`MURMURE-512`).
+    /// `None` once confirmed or cancelled.
+    pub deleting: RwSignal<Option<PendingDelete>>,
+    /// The message the member asked to edit, until the channel's region
+    /// loads it into the composer (`MURMURE-203`).
+    pub editing: RwSignal<Option<PendingEdit>>,
+    /// The list of keys shows (`MURMURE-540`).
+    pub keys: RwSignal<ambre_chrome::Openness>,
+    /// The `@channel` the dialog asks the author about (`MURMURE-557`).
+    /// `None` once sent or cancelled.
+    pub asking_all: RwSignal<Option<AskedAll>>,
+    /// The send the author cancelled, until its region takes the draft back
+    /// (`MURMURE-558`).
+    returned: RwSignal<Option<AskedAll>>,
+    /// The threads a removal from a channel set apart, which the dialog asks
+    /// the owner to erase or keep (`MURMURE-737`). `None` once answered.
+    pub unproven: RwSignal<Option<UnprovenThreads>>,
+    /// The drafts the device keeps. A lost channel takes its own, and a
+    /// sign-out takes them all (`MURMURE-215`, `MURMURE-216`).
+    drafts: StoredValue<DraftShelf, LocalStorage>,
+    /// What the emoji picker is open for, `None` while it is closed.
+    pub picking: RwSignal<Option<Picking>>,
+    /// The emoji the picker picked for a composer, until its region takes
+    /// it (`MURMURE-139`).
+    picked_emoji: RwSignal<Option<(Region, ambre_bus::Emoji)>>,
+    /// The files dropped on the channel's canvas, until its region takes
+    /// them to upload (`MURMURE-132`).
+    dropped_files: RwSignal<Vec<PickedFile>>,
+    /// The groups of the sidebar the user folded (`MURMURE-720`).
+    pub folds: RwSignal<Folds>,
+    /// The live calls the page knows, by channel, which the sidebar marks (`MURMURE-689`).
+    pub calls: RwSignal<LiveCalls>,
+    /// The space the user chose in the switcher, `None` for the first (`MURMURE-712`).
+    pub space: RwSignal<Option<Id<Space>>>,
+    /// The tab of the bar of the phone (`MURMURE-717`).
+    pub tab: RwSignal<PhoneTab>,
+    /// The view of the `Unread` shortcut: every channel, or the unread ones (`MURMURE-820`).
+    pub narrowing: RwSignal<Narrowing>,
+    /// When the open call message of each channel was written, which the line under the entry
+    /// of the channel shown counts from (`MURMURE-763`).
+    pub call_starts: RwSignal<HashMap<Id<Channel>, Instant<Authored>>>,
+    /// The screen that creates or joins a space shows (`MURMURE-756`).
+    pub space_screen: RwSignal<ambre_chrome::Openness>,
+    /// What that screen holds while it is open (`MURMURE-764`).
+    pub space_draft: RwSignal<crate::ui::space_screen::SpaceDraft>,
+    /// A join the page followed, until a new space opens or none does (`MURMURE-772`).
+    pub(super) pending_join: RwSignal<Option<crate::ui::space_screen::PendingJoin>>,
+}
+
+impl Default for MurmureRelay {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl MurmureRelay {
+    /// An empty sidebar on the channel list.
+    pub fn new() -> Self {
+        Self {
+            sidebar: RwSignal::new(Sidebar::default()),
+            pane: RwSignal::new(MurmurePane::default()),
+            opened: RwSignal::new(HashSet::new()),
+            members: RwSignal::new(HashMap::new()),
+            me: RwSignal::new(None),
+            search: RwSignal::new(SearchBox::default()),
+            inviting: RwSignal::new(None),
+            channel_members: RwSignal::new(HashMap::new()),
+            mentions: RwSignal::new(None),
+            picked: RwSignal::new(None),
+            mark_bar: RwSignal::new(None),
+            pressed_mark: RwSignal::new(None),
+            pressed_bar: RwSignal::new(None),
+            watching: RwSignal::new(HashMap::new()),
+            target: RwSignal::new(None),
+            deleting: RwSignal::new(None),
+            editing: RwSignal::new(None),
+            asking_all: RwSignal::new(None),
+            returned: RwSignal::new(None),
+            unproven: RwSignal::new(None),
+            keys: RwSignal::new(ambre_chrome::Openness::Closed),
+            drafts: StoredValue::new_local(DraftShelf::default()),
+            picking: RwSignal::new(None),
+            picked_emoji: RwSignal::new(None),
+            dropped_files: RwSignal::new(Vec::new()),
+            folds: RwSignal::new(Folds::default()),
+            calls: RwSignal::new(LiveCalls::default()),
+            space: RwSignal::new(None),
+            tab: RwSignal::new(PhoneTab::Channels),
+            narrowing: RwSignal::new(Narrowing::Whole),
+            call_starts: RwSignal::new(HashMap::new()),
+            space_screen: RwSignal::new(ambre_chrome::Openness::Closed),
+            space_draft: RwSignal::new(crate::ui::space_screen::SpaceDraft::default()),
+            pending_join: RwSignal::new(None),
+        }
+    }
+
+    /// The space the sidebar shows: the one the user chose, else the first (`MURMURE-711`).
+    pub fn shown_space(&self) -> Signal<Option<Id<Space>>> {
+        let (sidebar, space) = (self.sidebar, self.space);
+        Signal::derive(move || sidebar.with(|s| s.shown_space(space.get())))
+    }
+
+    /// Shows the space of `rank`, counted from zero in the order of the switcher. Nothing opens,
+    /// nothing is joined and no cursor moves (`MURMURE-712`, `MURMURE-713`).
+    pub fn show_space(&self, rank: Pos<SpaceRanks>) {
+        if let Some(space) = self
+            .sidebar
+            .with_untracked(|s| s.spaces().get(rank.to_usize()).copied())
+        {
+            self.space.set(Some(space));
+        }
+    }
+
+    /// Folds the group `group`, or unfolds it. Nothing leaves the page (`MURMURE-720`,
+    /// `MURMURE-724`).
+    pub fn toggle_fold(&self, group: SidebarGroup) {
+        self.folds.update(|f| f.toggle(group));
+    }
+
+    /// Shows the view of `tab` in place of the channel list of a phone. The search tab opens the
+    /// search box (`MURMURE-717`).
+    pub fn choose_tab(&self, tab: PhoneTab) {
+        self.tab.set(tab);
+        if tab == PhoneTab::Search {
+            self.search
+                .update(|s| s.open = ambre_chrome::Openness::Open);
+        }
+    }
+
+    /// The page read `file`, dropped on the channel's canvas.
+    pub fn drop_file(&self, file: PickedFile) {
+        self.dropped_files.update(|files| files.push(file));
+    }
+
+    /// The files dropped since the last call, taken once.
+    pub fn take_files(&self) -> Vec<PickedFile> {
+        self.dropped_files
+            .try_update_untracked(std::mem::take)
+            .unwrap_or_default()
+    }
+
+    /// A press on mention or send in the composer of `region`, which the
+    /// region takes on its next frame (`MURMURE-792`, `MURMURE-793`).
+    pub fn press_bar(&self, region: Region, press: crate::ui::composer::BarPress) {
+        self.pressed_bar.set(Some((region, press)));
+    }
+
+    /// The press on a control of the composer of `region`, taken once.
+    pub fn take_bar(&self, region: Region) -> Option<crate::ui::composer::BarPress> {
+        let (pressed, press) = self.pressed_bar.get_untracked()?;
+        if pressed != region {
+            return None;
+        }
+        self.pressed_bar.set(None);
+        Some(press)
+    }
+
+    /// The name the sidebar shows for `channel`, read once: the composer
+    /// names its channel while empty (`MURMURE-787`).
+    pub fn name_of(&self, channel: Id<Channel>) -> Option<Validated<Name>> {
+        self.sidebar.with_untracked(|s| s.name_of(channel))
+    }
+
+    /// Open the emoji picker on the composer of `region` (`MURMURE-139`).
+    pub fn ask_emoji(&self, region: Region) {
+        self.picking.set(Some(Picking::Composer { region }));
+    }
+
+    /// The member picked `emoji`, stamped `now`, and the picker closes. A
+    /// pick for a composer waits for its region, and a pick for a message
+    /// is the reaction to send (`MURMURE-139`, `MURMURE-140`). `None` with
+    /// the picker closed, or for a composer.
+    pub fn pick_emoji(
+        &self,
+        emoji: ambre_bus::Emoji,
+        now: Instant<Authored>,
+    ) -> Option<LogicCommand> {
+        let picking = self.picking.get_untracked()?;
+        self.picking.set(None);
+        match picking {
+            Picking::Composer { region } => {
+                self.picked_emoji.set(Some((region, emoji)));
+                None
+            }
+            Picking::Reaction(pending) => Some(pending.command(emoji, now)),
+        }
+    }
+
+    /// The emoji picked for the composer of `region`, taken once.
+    pub fn take_emoji(&self, region: Region) -> Option<ambre_bus::Emoji> {
+        let (picked, emoji) = self.picked_emoji.get_untracked()?;
+        if picked != region {
+            return None;
+        }
+        self.picked_emoji.set(None);
+        Some(emoji)
+    }
+
+    /// The drafts the device keeps, which every region of the page shares.
+    pub fn drafts(&self) -> DraftShelf {
+        self.drafts.get_value()
+    }
+
+    /// Delete the drafts of `channels`, which the user lost (`MURMURE-215`).
+    fn forget_drafts(&self, channels: &[Id<Channel>]) {
+        let shelf = self.drafts();
+        for channel in channels {
+            shelf.forget_channel(*channel);
+        }
+    }
+
+    /// The signed-in member, `None` before the session names them.
+    pub fn me(&self) -> Option<Id<User>> {
+        self.me.get_untracked()
+    }
+
+    /// What a Murmure page asks once its session is ready: the channels of
+    /// its user and their activity. Neither opens a channel.
+    pub fn boot() -> [LogicCommand; 2] {
+        [
+            LogicCommand::ListMemberChannels,
+            LogicCommand::FetchActivity,
+        ]
+    }
+
+    /// The name of the channel the pane shows, once known.
+    pub fn channel_name(&self) -> Signal<Option<Validated<Name>>> {
+        let (sidebar, pane) = (self.sidebar, self.pane);
+        Signal::derive(move || {
+            let channel = pane.get().shown_channel()?;
+            sidebar.with(|s| s.name_of(channel))
+        })
+    }
+
+    /// The topic the space lists for the channel the pane shows, if any
+    /// (`MURMURE-778`).
+    pub fn channel_topic(&self) -> Signal<Option<Validated<ambre_bus::ChannelTopic>>> {
+        let (sidebar, pane) = (self.sidebar, self.pane);
+        Signal::derive(move || {
+            let channel = pane.get().shown_channel()?;
+            sidebar.with(|s| s.topic_of(channel))
+        })
+    }
+
+    /// Whether the channel the pane shows is a channel of a space, which the
+    /// header names after a `#`. A direct message is named by its members.
+    pub fn shows_space_channel(&self) -> Signal<bool> {
+        let (sidebar, pane) = (self.sidebar, self.pane);
+        Signal::derive(move || {
+            pane.get()
+                .shown_channel()
+                .is_some_and(|channel| sidebar.with(|s| !s.is_direct(channel)))
+        })
+    }
+
+    /// Select a channel of the sidebar. A joined one shows in the content,
+    /// opened the first time only. One to join is joined first. Nothing is
+    /// sent for the channel left behind (`MURMURE-167`).
+    pub fn select(&self, channel: Id<Channel>) -> Option<LogicCommand> {
+        let to_join = self
+            .sidebar
+            .with_untracked(|s| (!s.is_member(channel)).then(|| s.listed_in(channel)));
+        match to_join {
+            Some(space) => space.map(|space_id| LogicCommand::Space {
+                space_id,
+                command: SpaceCommand::JoinChannel {
+                    channel_id: channel,
+                },
+            }),
+            None => self.show(channel),
+        }
+    }
+
+    /// Show the `@` list a region handed over, or close it. A region closes
+    /// only its own list, so the other region's stays (`MURMURE-555`).
+    pub fn show_mentions(&self, region: Region, list: Option<MentionList>) {
+        let theirs = self
+            .mentions
+            .with_untracked(|shown| shown.as_ref().is_some_and(|s| s.region != region));
+        if list.is_some() || !theirs {
+            self.mentions.set(list);
+        }
+    }
+
+    /// A click on the entry `index` of the `@` list shown: its region takes
+    /// the pick at its next frame (`MURMURE-555`).
+    pub fn pick_mention(&self, index: Pos<MentionEntry>) {
+        if let Some(region) = self
+            .mentions
+            .with_untracked(|m| m.as_ref().map(|m| m.region))
+        {
+            self.picked.set(Some((region, index)));
+        }
+    }
+
+    /// The pick of `region`, taken once.
+    pub fn take_pick(&self, region: Region) -> Option<Pos<MentionEntry>> {
+        let (picked, index) = self.picked.get_untracked()?;
+        if picked != region {
+            return None;
+        }
+        self.picked.set(None);
+        Some(index)
+    }
+
+    /// Show the format bar a region handed over, or close it. A region
+    /// closes only its own bar (`MURMURE-432`).
+    pub fn show_bar(&self, region: Region, bar: Option<MarkBar>) {
+        let theirs = self
+            .mark_bar
+            .with_untracked(|shown| shown.as_ref().is_some_and(|s| s.region != region));
+        if bar.is_some() || !theirs {
+            self.mark_bar.set(bar);
+        }
+    }
+
+    /// A press on the control of `style` in the format bar shown: its region
+    /// takes it at its next frame (`MURMURE-432`).
+    pub fn press_mark(&self, style: TextStyle) {
+        if let Some(region) = self
+            .mark_bar
+            .with_untracked(|bar| bar.as_ref().map(|bar| bar.region))
+        {
+            self.pressed_mark.set(Some((region, style)));
+        }
+    }
+
+    /// The press on the bar of `region`, taken once.
+    pub fn take_press(&self, region: Region) -> Option<TextStyle> {
+        let (pressed, style) = self.pressed_mark.get_untracked()?;
+        if pressed != region {
+            return None;
+        }
+        self.pressed_mark.set(None);
+        Some(style)
+    }
+
+    /// The spaces of the sidebar, each with the role of the user once known
+    /// (`MURMURE-583`).
+    pub fn space_heads(&self) -> Memo<Vec<SpaceHead>> {
+        let sidebar = self.sidebar;
+        Memo::new(move |_| sidebar.with(Sidebar::space_heads))
+    }
+
+    /// Open the next channel with activity after the shown one, or the
+    /// previous one (`MURMURE-176`). It sends no read cursor: the channel
+    /// opens as a click opens it (`MURMURE-177`).
+    pub fn jump(&self, direction: StepDirection) -> Option<LogicCommand> {
+        let from = self.pane.get_untracked().shown_channel();
+        let to = self
+            .sidebar
+            .with_untracked(|s| s.next_with_activity(from, direction))?;
+        self.select(to)
+    }
+
+    fn show(&self, channel: Id<Channel>) -> Option<LogicCommand> {
+        self.pane.set(MurmurePane::channel(channel));
+        let fresh = self
+            .opened
+            .try_update(|o| o.insert(channel))
+            .unwrap_or(false);
+        fresh.then_some(LogicCommand::OpenChannel {
+            channel_id: channel,
+        })
+    }
+}

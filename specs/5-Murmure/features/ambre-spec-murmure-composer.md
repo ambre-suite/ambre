@@ -245,7 +245,7 @@ the edit ends, the draft comes back (`MURMURE-259`). The edit keeps each mention
 changed text.
 
 **Code.** `crates/ambre-murmure/src/ui/composer.rs` holds the drafts and the band. The view in
-`crates/ambre-murmure/src/ui/view.rs` routes the pipe's events to it and sends the message.
+`crates/ambre-murmure/src/ui/view/input.rs` routes the pipe's events to it and sends the message.
 
 ---
 

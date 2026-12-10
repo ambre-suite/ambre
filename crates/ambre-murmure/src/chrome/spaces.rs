@@ -11,9 +11,9 @@ use ambre_core::index::Pos;
 use ambre_core::{Authored, Instant, StaticKey};
 use leptos::prelude::*;
 
-use super::{
-    INVITE_TO_SPACE, MurmureRelay, NEW_CHANNEL, PromptControl, PromptForm, SWITCHER_INVITE,
-    UNNAMED_SPACE,
+use super::MurmureRelay;
+use super::prompts::{
+    INVITE_TO_SPACE, NEW_CHANNEL, PromptControl, PromptForm, SWITCHER_INVITE, UNNAMED_SPACE,
 };
 use crate::message::LogicCommand;
 use crate::ui::commands::SHOW_SPACE;
