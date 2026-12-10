@@ -445,6 +445,10 @@ pub struct ProseUiState {
     /// The spelling popover a press on an underlined word opened, until the
     /// reader picks from it or presses elsewhere.
     pub spelling: Option<crate::view::annotate::SpellingPopover>,
+    /// The chip a tap on a cross reference or a contents entry showed,
+    /// until its Go action, another input or a scroll (`PROSE-UI-364`,
+    /// `PROSE-UI-365`).
+    pub(crate) go_to: Option<crate::view::annotate::GoTo>,
     /// The four band blocks and their settings, as last answered: the blocks
     /// the ordinary text commands aim at to edit a band.
     pub bands: BandSet,

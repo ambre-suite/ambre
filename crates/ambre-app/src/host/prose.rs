@@ -570,6 +570,11 @@ impl ProseView {
         if self.annotations.spelling.get_untracked() != self.state.spelling {
             self.annotations.spelling.set(self.state.spelling.clone());
         }
+        // So does the Go chip a tap showed (`PROSE-UI-364`, `PROSE-UI-365`).
+        let go_chip = self.state.go_chip();
+        if self.annotations.go_chip.get_untracked() != go_chip {
+            self.annotations.go_chip.set(go_chip);
+        }
     }
 
     /// Publish the threads the panel lists, lined up with their anchors.
@@ -969,13 +974,10 @@ impl ProseView {
             super::TouchPhase::Cancel => self.state.touch_cancel(),
             super::TouchPhase::Up => {
                 // The finger is the view's, so the click a tap replays
-                // answers nothing of its own.
+                // answers nothing of its own. A tap on a reference or an
+                // entry shows the Go chip (`PROSE-UI-364`, `PROSE-UI-365`).
                 if let Some(at) = self.state.touch_end(now) {
-                    let _ = self.feed(&ProseInput::Press {
-                        at,
-                        mods: ModifierKeys::NONE,
-                        now,
-                    });
+                    let _ = self.feed(&ProseInput::Tap { at, now });
                     let _ = self.feed(&ProseInput::Release);
                 }
             }

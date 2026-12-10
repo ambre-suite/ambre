@@ -968,6 +968,15 @@ body {
    bar keeps an open field of the link or of the comment alone
    (`PROSE-UI-339`). The narrow layout is the base, and a wider window shows
    the bar with every control. */
+/* The Go chip a tap on a cross reference or a contents entry shows
+   (`PROSE-UI-364`, `PROSE-UI-365`). It is the text action of the context
+   panel, the mockup's `.chip.tact`: the box, the icon and the label of
+   `.ambre-action-text`, 44 px high on a phone. It floats over the page, so
+   it takes the shadow of the mockup's popovers. */
+.ambre-prose-go > .ambre-icon-button.ambre-action-text {
+    box-shadow: var(--shadow-mid);
+}
+
 .ambre-prose-format-bar {
     display: contents;
 }
