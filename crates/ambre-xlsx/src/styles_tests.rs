@@ -1,22 +1,59 @@
 use super::*;
 
+/// A cell format of each wrapping reads back as that wrapping, and only
+/// a clip writes the extension.
+#[test]
+fn a_clip_survives_a_write_and_a_read() {
+    for wrap in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
+        let style = CellStyle {
+            wrap,
+            ..CellStyle::default()
+        };
+        let mut report = Report::default();
+        let part = write(&[CellStyle::default(), style.clone()], &mut report);
+        assert_eq!(
+            report
+                .count(XlsxConstruct::Clip, Outcome::Approximated)
+                .get(),
+            u32::from(wrap == Wrapping::Clip),
+            "{wrap:?}: the report names a clip alone"
+        );
+        assert_eq!(
+            part.contains("<ambre:clip/>"),
+            wrap == Wrapping::Clip,
+            "{wrap:?}: {part}"
+        );
+        let root = crate::xml::parse_tree(part.as_bytes()).expect("the part parses");
+        let xf = root
+            .child("cellXfs")
+            .and_then(|x| x.children("xf").nth(1))
+            .expect("the second cell format");
+        let mut back = CellStyle::default();
+        read_alignment(xf.child("alignment"), &mut back, &mut report);
+        read_clip(xf, &mut back);
+        assert_eq!(back.wrap, wrap, "{part}");
+    }
+}
+
 #[test]
 fn a_family_code_reads_as_its_family_and_any_other_as_a_pattern() {
     let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
-    assert_eq!(number_format_of("0.00"), NumberFormat::Number(d(2)));
-    assert_eq!(number_format_of("0%"), NumberFormat::Percent(d(0)));
+    let (plain, grouped) = (Grouping::Ungrouped, Grouping::Grouped);
+    assert_eq!(number_format_of("0.00"), NumberFormat::Number(d(2), plain));
+    assert_eq!(number_format_of("0%"), NumberFormat::Percent(d(0), plain));
     assert_eq!(
         number_format_of("0.000E+00"),
         NumberFormat::Scientific(d(3))
     );
     assert_eq!(number_format_of("@"), NumberFormat::Text);
     assert!(matches!(
-        number_format_of("#,##0.00"),
+        number_format_of("#,##0.00 \"kg\""),
         NumberFormat::Custom(_)
     ));
     for format in [
-        NumberFormat::Number(d(3)),
-        NumberFormat::Percent(d(1)),
+        NumberFormat::Number(d(3), plain),
+        NumberFormat::Percent(d(1), plain),
+        NumberFormat::Number(d(2), grouped),
         NumberFormat::Scientific(d(2)),
         NumberFormat::Date,
         NumberFormat::Time,
@@ -26,6 +63,28 @@ fn a_family_code_reads_as_its_family_and_any_other_as_a_pattern() {
     ] {
         assert_eq!(number_format_of(&code_of(&format).0), format);
     }
+}
+
+/// The `#,##0` family reads as a grouped family, and a
+/// grouped family writes back the code it was read from.
+#[test]
+fn the_grouped_family_round_trips_its_code() {
+    let d = |n: u8| Bounded::<Decimals>::new(n).unwrap_or(Bounded::MIN);
+    let grouped = Grouping::Grouped;
+    for (code, format) in [
+        ("#,##0", NumberFormat::Number(d(0), grouped)),
+        ("#,##0.00", NumberFormat::Number(d(2), grouped)),
+        ("#,##0%", NumberFormat::Percent(d(0), grouped)),
+        ("#,##0.0%", NumberFormat::Percent(d(1), grouped)),
+    ] {
+        assert_eq!(number_format_of(code), format, "{code}");
+        assert_eq!(code_of(&format).0, code);
+    }
+    // The built-in ids 3 and 4 are the same codes.
+    assert_eq!(builtin_code(3), Some("#,##0"));
+    assert_eq!(builtin_code(4), Some("#,##0.00"));
+    let plain_currency = NumberFormat::Currency(d(2), Grouping::Ungrouped);
+    assert_eq!(code_of(&plain_currency).0, "0.00 [$\u{a4}]");
 }
 
 #[test]

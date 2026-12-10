@@ -15,7 +15,6 @@ use ambre_draw::{Affine, DocumentWalk, DrawSurface, Line, Point, Rect};
 
 use crate::events::{BlockId, block_id};
 use crate::layout::measure::{EffectiveStyle, shape_draft};
-use crate::layout::place::NOTE_SEPARATOR;
 use crate::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
 use crate::ui::ProseUiState;
 use crate::view::cache::RunKey;
@@ -273,6 +272,11 @@ impl ProseUiState {
     /// (`PROSE-UI-118`).
     pub fn paint<S: DrawSurface>(&mut self, surface: &mut S, palette: &PagePalette) {
         self.caret_drawn = None;
+        // A canvas that waits for its flow draws nothing of the pages it
+        // will not show (`PROSE-UI-354`).
+        if self.shaped.layout.flow.is_none() && self.wanted_flow().is_some() {
+            return;
+        }
         let Some(pages) = self.column.built_pages(&self.viewport) else {
             return;
         };
@@ -287,9 +291,14 @@ impl ProseUiState {
 
         surface.push_transform(camera);
         let margins = margin_box(&self.shaped.layout);
+        let flow = self.shaped.layout.flow.is_some();
         for page in &frame.pages {
-            paint_sheet(surface, palette, page.top, width, height);
-            paint_margins(surface, palette, page.top, margins);
+            if flow {
+                paint_flow_slice(surface, palette, page.top, width, height);
+            } else {
+                paint_sheet(surface, palette, page.top, width, height);
+                paint_margins(surface, palette, page.top, margins);
+            }
         }
         // The cell fills go under the selections, so an opaque fill never
         // hides them (`PROSE-UI-283`).
@@ -510,19 +519,25 @@ impl ProseUiState {
                 (local, RemoteCarets::Hidden),
             )));
         }
-        // The footnote band at the foot of the body: a separator, then each
-        // note by ordinal, its number then its text (`PROSE-UI-187`).
-        let slots = self.note_slots(page);
-        if let Some(first) = slots.first() {
-            items.push(PageItem::Rule {
-                x0: Px::<Surface>::new(left),
-                x1: Px::<Surface>::new(left + content_width / 3.0),
-                y: Px::<Surface>::new(f64::from((first.top - NOTE_SEPARATOR / 2.0).get())),
-            });
-        }
-        for slot in slots {
+        // The footnotes: a separator, then each note by ordinal, its number
+        // then its text (`PROSE-UI-187`). A page stacks them at the foot of
+        // its body. A flow draws them under the block that calls them, each
+        // clipped to its slice (`PROSE-UI-362`).
+        let sheet_bottom = f64::from(layout.page_height.get());
+        for slot in self.note_slots(page) {
+            if let Some(rule) = slot.rule {
+                items.push(PageItem::Rule {
+                    x0: Px::<Surface>::new(left),
+                    x1: Px::<Surface>::new(left + content_width / 3.0),
+                    y: Px::<Surface>::new(f64::from(rule.get())),
+                });
+            }
             let (from, to) = (f64::from(slot.top.get()), f64::from(slot.bottom.get()));
-            let clip = Rect::new(left, from, right, to);
+            if from >= sheet_bottom {
+                // The rule closes this slice, and the note opens the next.
+                continue;
+            }
+            let clip = Rect::new(left, from.max(0.0), right, to.min(sheet_bottom));
             if let Some(number) = self.shaped.notes.get(&slot.footnote_id).cloned() {
                 items.push(PageItem::Block(BlockPaint {
                     key: RunKey::Note(slot.footnote_id),
@@ -750,6 +765,33 @@ fn paint_sheet<S: DrawSurface>(
         spread += 1.0;
     }
     surface.fill_rect(sheet, palette.sheet);
+    surface.pop_transform();
+}
+
+/// One slice of the sheet of a flow, at `top` down the column
+/// (`PROSE-UI-354`). The slices touch, so the sheet reads as one: the shadow
+/// falls on its two sides alone, and no margin is outlined.
+fn paint_flow_slice<S: DrawSurface>(
+    surface: &mut S,
+    palette: &PagePalette,
+    top: Px<Surface>,
+    width: Px<Surface>,
+    height: Px<Surface>,
+) {
+    surface.push_transform(Affine::translate((0.0, top.get())));
+    let ring = shadow_ring(palette);
+    let mut spread = 1.0;
+    while spread <= SHADOW_SPREAD.get() {
+        surface.fill_rect(
+            Rect::new(-spread, 0.0, width.get() + spread, height.get()),
+            ring,
+        );
+        spread += 1.0;
+    }
+    surface.fill_rect(
+        Rect::new(0.0, 0.0, width.get(), height.get()),
+        palette.sheet,
+    );
     surface.pop_transform();
 }
 

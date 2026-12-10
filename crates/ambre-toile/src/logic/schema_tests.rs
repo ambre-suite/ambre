@@ -184,6 +184,109 @@ fn two_peers_migrating_one_board_keep_both_edits() {
     assert_eq!(a.oplog_vv(), b.oplog_vv());
 }
 
+/// A version 2 board: a rectangle and a line, neither holding text, and a
+/// note with its body. Each element is keyed by its name.
+fn version_2_board() -> Vec<u8> {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    let elements = doc.get_map(Root::Elements.as_str());
+    for (key, kind, shape) in [
+        (
+            "rect",
+            ElementKind::Shape(crate::logic::model::ShapeKind::Rect),
+            Some("rect"),
+        ),
+        (
+            "line",
+            ElementKind::Shape(crate::logic::model::ShapeKind::Line),
+            Some("line"),
+        ),
+        ("note", ElementKind::Sticky, None),
+    ] {
+        let em = Fields::<ElementKey>::new(
+            elements
+                .insert_container(key, loro::LoroMap::new())
+                .expect("seed"),
+        );
+        em.insert(ElementKey::Type, kind.type_tag()).expect("seed");
+        if let Some(tag) = shape {
+            em.insert(ElementKey::Shape, tag).expect("seed");
+        } else {
+            em.insert_container(ElementKey::Body, LoroText::new())
+                .expect("seed")
+                .insert(0, "buy milk")
+                .expect("seed");
+        }
+    }
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64)
+        .expect("stamp");
+    doc.commit();
+    doc.export(ExportMode::Snapshot).expect("snapshot")
+}
+
+/// The body text of the element keyed `name`, when it holds one.
+fn text_of(live: &LoroDoc, name: &str) -> Option<LoroText> {
+    live.get_map(Root::Elements.as_str())
+        .get(name)
+        .and_then(|v| v.into_container().ok())
+        .and_then(|c| c.into_map().ok())
+        .and_then(|em| em.get(ElementKey::Body.as_str()))
+        .and_then(|v| v.into_container().ok())
+        .and_then(|c| c.into_text().ok())
+}
+
+/// `TOILE-309`, `SCHEMA-020`: two peers open one version 2 board through
+/// the shipping registry. The step seeds the rectangle's label, and each
+/// peer types into it before the two meet. Both words survive, so both
+/// peers seeded one text. The line gains no label, and the note keeps
+/// its body.
+#[test]
+fn two_peers_migrating_a_version_2_board_keep_both_label_edits() {
+    let bytes = version_2_board();
+    let open = |peer: ambre_core::PeerId| {
+        let live = LoroDoc::new();
+        live.set_peer_id(peer.get()).expect("a peer of its own");
+        live.import(
+            gate(&bytes.clone().into())
+                .expect("version 2 migrates")
+                .as_bytes(),
+        )
+        .expect("imports");
+        live
+    };
+    let (a, b) = (
+        open(ambre_core::PeerId::new(1)),
+        open(ambre_core::PeerId::new(2)),
+    );
+    assert_eq!(read_version(&a).expect("a version"), SCHEMA_VERSION);
+    let label = |live: &LoroDoc| text_of(live, "rect").expect("the label is a text");
+    assert_eq!(label(&a).to_string(), "", "the step writes no words");
+    label(&a).insert(0, "Disc").expect("a types");
+    a.commit();
+    label(&b).insert(0, "overy").expect("b types");
+    b.commit();
+    a.import(&b.export(ExportMode::all_updates()).expect("b's history"))
+        .expect("a merges");
+    b.import(&a.export(ExportMode::all_updates()).expect("a's history"))
+        .expect("b merges");
+    for (peer, live) in [("a", &a), ("b", &b)] {
+        let words = label(live).to_string();
+        assert!(
+            words.contains("Disc") && words.contains("overy") && words.len() == 9,
+            "{peer} kept both edits, read {words:?}"
+        );
+        assert!(text_of(live, "line").is_none(), "a line carries no label");
+        assert_eq!(
+            text_of(live, "note").map(|t| t.to_string()).as_deref(),
+            Some("buy milk"),
+            "the note keeps its body"
+        );
+    }
+    assert_eq!(label(&a).to_string(), label(&b).to_string());
+    assert_eq!(a.oplog_vv(), b.oplog_vv());
+}
+
 #[test]
 fn a_board_from_a_newer_client_is_refused_whole() {
     let bytes = snapshot_at(Some(SCHEMA_VERSION.next()));

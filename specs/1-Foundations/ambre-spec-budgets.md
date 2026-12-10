@@ -109,6 +109,7 @@
 | Keystroke to CRDT confirmation | 2 frames | -- | UI <-> Logic | counted in animation frames, not milliseconds: the first frame after the key paints the echo, and the answer is applied by the next one. The relay reads answers once a frame, so a time would measure the refresh rate, and reading sooner would move no pixel. The `ambre:confirm-frames` mark on the page's timeline, read by `scripts/keystroke_probes.mjs` over single keys, a burst and a 10 KB paste; `?probes` prints its median and 95th percentile. Read by hand on a desktop only, and never on the slow devices the target names |
 | Logic pass that answers a keystroke | < 4 ms | -- | Logic | from the pass taking the command to its answer leaving, the part of the confirmation the Logic thread holds: under a frame, with room for the relay. The `ambre:logic-pass` measure on the worker's timeline, read from a Chrome trace by `scripts/keystroke_probes.mjs` over single keys. Read by hand on a desktop only, and never on the slow devices the target names |
 | Keydown to a moved caret, end to end | < 50 ms | < 100 ms | UI <-> Logic | from the input handler to the end of the first frame that shows it -- the `ambre:caret` probe on the page's timeline, read by `scripts/keystroke_probes.mjs` over single keys, a burst and a 10 KB paste; `?probes` prints its median and 95th percentile. Read by hand on a desktop only, and never on the slow devices the target names |
+| Launcher search, one keystroke over 2 000 listed documents: the arrangement and the update of the list, to the end of the next frame (`CHROME-534`) | < 16 ms | -- | UI | the frame at 60 FPS: the list must keep up with typing. 2 000 is a member's list after a year of team work, an estimate set on 2026-12-08 -- **none exists** |
 | `ScrollViewport` send | < 1 ms | -- | UI | non-blocking -- **none exists** |
 | Receive and render `TrameEvent::ViewportData` | < 5 ms | -- | UI | typed value by move, plus the vertex batch build -- **none exists** |
 | Autocompletion, computation plus dropdown | < 2 ms | -- | UI | static lookup, no round trip -- **none exists** |
@@ -496,6 +497,60 @@
 | **`-Z merge-functions=trampolines`** | It grew the code of Main by 41 713 bytes: each folded copy keeps a thunk of its own. `ARCH-033` refuses a `-Z` flag in a rustflags list too |
 | **`-Z merge-functions=aliases`** | It wrote the same bytes: the build already merges functions this way |
 | **An `into_any` at each section of the panels** | `twiggy` shows the kit already builds one instance per value type, about 0.5 KB each. The estimate of 30 KB to 50 KB stays short of the 100 KB of the Story |
+| **A shared box for each reactive closure of `view!`, alone** | The vendored macro wrapped each closure child in one boxed type. Main lost 5 645 bytes of code: each closure returns a view type of its own, so the boxes share no render code |
+
+* **The cuts of the Win back room in Main Story (`ambre-roadmap.md`).** Each figure is
+  `just size` on the session container. The base is the branch base `adc4bd8`, where Main
+  read 20 639 bytes over its ceiling of 11 250 000.
+
+| Build | Main raw | Main brotli | Sync raw | Cut |
+|---|---|---|---|---|
+| `adc4bd8` | 11 270 639 | 3 029 193 | 1 350 471 | -- |
+| the shared `Show` | 11 144 567 | 3 020 563 | 1 350 471 | -126 072 raw |
+
+* **The shared `Show`.** The `Show` of leptos is generic over its condition and its content.
+  So each of its 54 call sites compiled its own build, mount and drop code, about 2.5 KB each.
+  The `Show` of `ambre-chrome` takes the condition as a `Callback` and the content as
+  `ChildrenFn`. Main then holds one copy of its render code. Each file that shows a view under a
+  condition imports it by name, with the props of the leptos one.
+* **Where the bytes of the shared `Show` came from.** The table below is `twiggy top` on builds
+  that keep the name section, before the bindings. The code lost 137 204 bytes in all.
+
+| Crate | Change | Why |
+|---|---|---|
+| `leptos` | -140 862 | The render closure of each `Show`, and the typed children of each call site |
+| `tachys`, `reactive_graph`, `core` | -116 343 | The render, mount and drop code of each `Show` type, and its memo |
+| `.rodata` | -4 096 | The type names and the vtables of the views that left |
+| `alloc` | +70 200 | The shared box of the content of each call site |
+| `tachys`, erased views | +50 999 | The erased view of the content of each call site |
+| the rest | +2 898 | The application crates |
+
+* **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
+  Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
+  home and the sign-in screens still have to fit. Each figure is `just size` on the session
+  container, over `bf59511`. Each cut keeps the behaviour, and the ceiling stays.
+
+| Build | Main raw | Main brotli | Sync raw | Cut |
+|---|---|---|---|---|
+| `bf59511` | 11 207 609 | 3 035 152 | 1 350 389 | -- |
+| the constant evaluator of naga once per arity | 11 034 435 | -- | 1 350 389 | -173 174 raw |
+| the shared `For` | 10 968 130 | 3 025 324 | 1 350 389 | -66 305 raw |
+
+* **The constant evaluator of naga.** The WebGL2 backend of wgpu links it into Main. Each
+  numeric built-in calls one generic function with a closure of its own, so the build held 40
+  copies of its body, about 228 KB. The vendored naga compiles that body once per pair of
+  arities, behind a trait object (`vendor/naga/PATCH.md`). Its row is the cargo build through
+  `wasm-bindgen` alone, which writes the bytes of `just size`. There, `brotli -q 11` moved by
+  795 bytes, inside the noise of brotli.
+* **The shared `For`.** The `For` of leptos is generic over its items, its key and its row
+  view. So each of its 11 call sites compiled its own keyed diff, build and drop code, about
+  94 KB in all. The `For` of `ambre-chrome` boxes each item and keeps its key behind a trait
+  object, which compares and hashes as the key type does. Each row view is an `AnyView`, so Main
+  holds one copy of the keyed list. Each file that shows a keyed list imports it by name, with
+  the props of the leptos one.
+* **What stays out.** `opt-level = "s"` on the `wasm-release` profile grew Main to 13 988 561 raw
+  bytes. A smaller PNG level for the thumbnails would drop a deflate encoder, but it changes the
+  bytes each thumbnail stores.
 
 * **A budget or the Main ceiling rises only through a story of its own (`ARCH-095`).** The ceiling
   of Main rose twice in a row, to 2.73 MB and then 2.74 MB, each time inside the merge of a feature
@@ -1363,6 +1418,8 @@
 | Document or channel name | 128 characters, sealed in at most 697 bytes | Every listing of documents and of channels serves each sealed name, so the cap bounds a listing. The same cap as a display name. `SealedName::MAX_CHARS` in `ambre_core` (`SRV-230`, `SYNC-178`) |
 | User settings document | < 256 KB, to measure | Pinned while the user is signed in (`SETTINGS-005`), and counted in the documents held in memory. The catalogue of `ambre-spec-user-settings.md section 3` weighs under 1 KB; the Murmure section takes the rest (`SETTINGS-006`) |
 | Prose page serif | fetched on the first open of a Prose page, never at boot; 405 000 bytes raw | Noto Serif in a Latin subset, regular, bold and italic, at `/fonts/` (`PROSE-UI-286`). Charged to the fonts row above. On 2026-12-02, `stat` read 131 516, 132 056 and 141 428 bytes, and `brotli -q 11` 52 915, 53 414 and 57 787. `pyftsubset` cut them from Noto Serif 2.004, the Latin and Latin Extended blocks with no hinting |
+| Sans medium | fetched the first time a text is shaped at weight 500 in the sans, never at boot; 283 272 bytes raw | Noto Sans Medium at `/fonts/`, the face of a shape label (`CANVAS-106`, `TOILE-315`). Charged to the fonts row above, and outside the first download: Main embeds none of its bytes (`CANVAS-018`). On 2026-12-10, `stat` read 283 272 bytes, and `brotli -q 11` 116 093, against 97 730 for the regular sans. `pyftsubset` cut it from Noto Sans 2.015, the unhinted file of `notofonts/notofonts.github.io` at `e454dbe`, to the codepoints of `NotoSans-Regular.ttf`, with no hinting |
+| Metric faces | fetched one style at a time, when a run in that style names the family a face stands in for, never at boot | The six faces of `CANVAS-101`, at `/fonts/`, unmodified upstream files (`CANVAS-102`). Charged to the fonts row above. On 2026-12-07, `stat` read the largest style of each face: Gelasio 160 812, Carlito 808 508, Caladea 84 492, Arimo 508 508, Tinos 597 880 and Cousine 308 292 bytes. A document in regular Calibri adds 628 032 bytes, and the four styles of Carlito 2 734 244. The UI thread holds a second copy until the `The UI thread holds one copy of each font face` Story (`ambre-roadmap.md`) lands. Every style of every face, 9 133 464 bytes, passes the fonts row on its own |
 | Color emoji font | loaded on first use, size to measure | Charged to the fonts row above. A full color emoji font weighs about 10 MB, so its size decides whether the fonts row still holds |
 
 ---
@@ -1415,6 +1472,7 @@ A duration a rule waits on before it acts. Each figure is a first estimate, to m
 | Period of the read cursor moves Sync sends | 1 s | the relay serves 300 REST requests a minute to one member. A member who reads a channel as it fills marks it read at each message, so a move per mark spends the whole budget at five messages a second. One move a second per document leaves most of it to the requests that carry content (`SYNC-269`) | `CURSOR_PERIOD` in `ambre_sync::cursors` |
 | Delay before Sync sends again a delta the relay failed to sequence | 1 s, doubled at each failure since the last echo, five failures at most | five failures wait 31 s in all, which outlasts a clock store that restarts. A relay that keeps failing is not hammered, and past the budget the document holds the delta (`SYNC-159`, `SYNC-156`) | `RESEND_RETRY_BASE` and `RESEND_RETRY_LIMIT` in `ambre_sync::updates` |
 | Send window of a document's deltas | 25 ms | the client share of the inter-user budget is 50 ms (README). Outside the window, one key spends 24.55 ms of it on the targets of section 1: 2 ms for the Prose insert and its export, two hops between the instances at 1 ms each, 0.2 ms for the seal, 0.35 ms for the open, 2 ms for the import, 3 ms for a partial reflow and 15 ms for the display. The window takes the 25 ms left. A key typed alone waits for nothing, and a document sends at most 40 deltas a second (`SYNC-192`, `SYNC-193`) | `SEND_WINDOW` in `ambre_logic::send_window`; `ambre_logic::send_window::tests::no_key_waits_past_the_window` holds the wait on a simulated clock, and `ambre_logic::window_tests::a_held_delta_leaves_with_no_message` holds the wake of the thread |
+| Warning window before the relay deletes a document on its retention | 7 days | a week leaves a user who opens the document weekly one chance to export it (`CHROME-480`) | **none exists** |
 | Coalescing delay of the user settings, per device | 1 s | a fold or a side clicked several times in a second is one choice, so one delta carries it, and the relay learns one instant instead of each click (`SETTINGS-036`) | **none exists** |
 | Margin before the announced expiry of an access token at which Sync renews it | 60 s | twice the request deadline of Sync: the renewal may take one, and a request sent under the old token just before it may take the other. Both land while the old token lives (`SYNC-183`) | `RENEWAL_MARGIN` in `ambre_sync::renewal` |
 | Delay before Sync renews a kept session again at boot, after a failure that is no `401` | 1 s, doubled at each failure, five failures at most | five failures wait 31 s in all, which outlasts a relay that restarts and most rate-limit windows, while the page waits on the sign-in screen. Past the budget the record stays for the next boot (`SRV-331`) | `RESUME_RETRY_BASE` and `RESUME_RETRY_LIMIT` in `ambre_sync::kept` |

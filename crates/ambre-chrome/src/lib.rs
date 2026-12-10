@@ -17,6 +17,8 @@
 // path to command types when convenient.
 pub use ambre_commands as commands;
 
+/// The button system of the context panel, shared by the apps.
+mod actions;
 /// The CSS-grid shell: header, command bar, status bar, canvas.
 mod app_shell;
 /// A user's initials on their identity colour.
@@ -43,11 +45,16 @@ mod debounce;
 mod dialog;
 /// The font-family picker.
 mod font;
+/// The keyed list of the suite, in place of the `For` of leptos.
+mod for_each;
 /// The text-format controls Trame cells and Toile elements share.
 mod format;
 /// The test page of every primitive in each state.
 #[cfg(feature = "gallery")]
 mod gallery;
+/// The macro that writes a local glyph in the stroke of the Lucide set.
+#[doc(hidden)]
+pub mod glyph;
 /// What an application hands the shell for its commands.
 mod handler;
 /// The pieces of the shared header.
@@ -55,18 +62,26 @@ mod header;
 /// The scan of the shell stylesheet for a control a hover alone reveals.
 #[cfg(test)]
 mod hover_scan;
+/// The on-screen keyboard of a phone, as the visual viewport reports it.
+pub mod keyboard;
 /// The typed widgets a panel section is written from.
 mod kit;
 /// The interface language of the page.
 mod language;
 /// The key map every menu shares, and two-state ARIA values.
 mod menu;
+/// The options dialog of an export.
+mod options_dialog;
 /// The command palette: every declared command, filtered.
 mod palette;
 /// The passphrase prompt of a sealed `.ambre` file.
 mod passphrase;
+/// The phone surfaces of Prose, Trame and Toile.
+mod phone;
 /// The keybinding presentation: the `<Kbd>` component.
 mod shortcut;
+/// The conditional view of the suite, in place of the `Show` of leptos.
+mod show;
 /// The building blocks of the status bar.
 mod status;
 /// The tooltip of an icon.
@@ -74,18 +89,23 @@ mod tip;
 /// Toasts: transient notifications in an ARIA live region.
 mod toast;
 
+pub use actions::{
+    ACTION_CLASS, ACTION_FLOW_CLASS, ActionButton, ActionFace, ActionFlow, ActionGroup, IconOf,
+    JOINED_CLASS, JoinedGroup,
+};
 pub use ambre_commands::CallVerb;
 pub use app_shell::{
     AppShell, CanvasCell, CanvasOverlay, ContextRegion, FormulaBar, Header, Panel, RowShown,
     ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
 };
 pub use avatar::{Avatar, avatar_initials};
-pub use color::{AlphaEdit, ColorPopover, InlineColour, PickedColour};
+pub use color::{AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour};
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
 pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
 pub use context_panel::{
-    ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth,
+    ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
+    show_panel,
 };
 pub use controls::{
     ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout, SegmentBar,
@@ -95,6 +115,7 @@ pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
 pub use font::{FONT_FAMILIES, FamilyChoice, FontPicker};
+pub use for_each::For;
 pub use format::{
     FONT_SIZES, FORMAT_BAR_LIFT, FontSizeSelect, FormatBar, FormatControl, FormatToggle, Pressed,
 };
@@ -112,14 +133,17 @@ pub use menu::{
     Checked, MenuKey, MenuRow, Openness, Selected, focus_first_item, initial, menu_key,
     on_menu_keydown,
 };
+pub use options_dialog::OptionsDialog;
 pub use palette::{
-    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, filter as filter_commands,
+    CommandPalette, PaletteEntry, PaletteKey, PaletteRow, ShellRow, filter as filter_commands,
     matches as command_matches, rows as palette_rows,
 };
 pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
-pub use shortcut::{Kbd, KeyCap, spaced_chord};
+pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
+pub use shortcut::Kbd;
+pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};
 pub use toast::{ToastHost, ToastKind, ToastVoice, Toasts};

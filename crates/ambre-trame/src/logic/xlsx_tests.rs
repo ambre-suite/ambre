@@ -650,6 +650,7 @@ fn the_style_twin_writes_the_bytes_trame_stores() {
                 size: Some(ambre_core::FontSize::from_whole_points(14)),
                 format: CellFormat::Custom("0.00\"x\"".to_owned()),
                 decimals: ambre_core::Bounded::new(3),
+                grouping: Some(ambre_core::Grouping::Grouped),
                 borders: Borders {
                     top: Some(CellBorder {
                         style: BorderStyle::Double,
@@ -669,6 +670,80 @@ fn the_style_twin_writes_the_bytes_trame_stores() {
         let bytes = postcard::to_allocvec(&record).unwrap();
         let twin: ambre_xlsx::book::TrameStyle = postcard::from_bytes(&bytes).unwrap();
         assert_eq!(postcard::to_allocvec(&twin).unwrap(), bytes);
+    }
+}
+
+/// `TRAME-IO-103`, `TRAME-IO-104`: the `#,##0` family lands as a grouped family, and
+/// leaves an xlsx and an OpenDocument file as the code it came from. A
+/// plain `0.00` stays ungrouped both ways. A currency reads as no family
+/// today, so its grouping is held by the code test of `ambre-xlsx`.
+#[test]
+fn the_grouped_family_round_trips_through_xlsx_and_ods() {
+    use crate::message::{CellFormat, Grouping};
+    use ambre_core::Bounded;
+    let d = |n: u8| Bounded::<xl::Decimals>::new(n).unwrap();
+    let formats = [
+        xl::NumberFormat::Number(d(2), Grouping::Grouped),
+        xl::NumberFormat::Percent(d(1), Grouping::Grouped),
+        xl::NumberFormat::Number(d(2), Grouping::Ungrouped),
+    ];
+    let mut book = workbook(vec![sheet(
+        "Grouped",
+        vec![
+            ("A1", num(1234.5)),
+            ("A2", num(1234.5)),
+            ("A3", num(1234.5)),
+        ],
+    )]);
+    for (slot, format) in formats.iter().enumerate() {
+        book.styles.push(xl::CellStyle {
+            format: format.clone(),
+            ..xl::CellStyle::default()
+        });
+        if let Some(cell) = book.sheets[0].cells.get_mut(slot) {
+            cell.style = xl::StyleId::at(Pos::new(slot as u32 + 1));
+        }
+    }
+    let mut state = TrameState::new();
+    import(&mut state, file(&book));
+    let style_at = |state: &TrameState, row: u32| {
+        state
+            .styles
+            .get(&CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(0)))
+            .cloned()
+            .unwrap_or_default()
+    };
+    let first = style_at(&state, 0);
+    assert_eq!(first.format, CellFormat::Number);
+    assert_eq!(first.shown_grouping(), Some(Grouping::Grouped));
+    assert_eq!(
+        style_at(&state, 1).shown_grouping(),
+        Some(Grouping::Grouped)
+    );
+    assert_eq!(
+        style_at(&state, 2).shown_grouping(),
+        Some(Grouping::Ungrouped)
+    );
+    for export in [TrameExport::Xlsx, TrameExport::Ods] {
+        let (back, _) = export_as(&mut state, export);
+        let sheet = back
+            .sheets
+            .iter()
+            .find(|s| s.name.as_str() == "Grouped")
+            .expect("the sheet leaves");
+        let left: Vec<_> = ["A1", "A2", "A3"]
+            .iter()
+            .map(|at| {
+                let cell = sheet
+                    .cells
+                    .iter()
+                    .find(|c| c.at == cell_ref(at))
+                    .expect("the cell leaves");
+                let slot = usize::try_from(cell.style.slot().get()).unwrap();
+                back.styles[slot].format.clone()
+            })
+            .collect();
+        assert_eq!(left, formats);
     }
 }
 

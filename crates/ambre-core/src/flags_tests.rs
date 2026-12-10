@@ -3,9 +3,9 @@ use super::{Flags, FlagsKind};
 #[derive(PartialEq, Eq)]
 enum Keys {}
 impl FlagsKind for Keys {
-    type Repr = u8;
+    type Repr = u32;
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("Modifiers");
-    const ALL: u8 = 0b11;
+    const ALL: u32 = 0b11;
 }
 
 const A: Flags<Keys> = Flags::of::<1>();
@@ -38,6 +38,24 @@ fn the_set_operations_hold_in_a_const_table() {
 fn a_member_constant_stands_in_a_pattern() {
     assert!(matches!(A.with(B), AB));
     assert!(!matches!(A, Flags::<Keys>::EMPTY | B));
+}
+
+#[derive(PartialEq, Eq)]
+enum Wide {}
+impl FlagsKind for Wide {
+    type Repr = u32;
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("Wide");
+    const ALL: u32 = (1 << 28) | 1;
+}
+
+#[test]
+fn a_set_holds_a_bit_past_the_sixteenth() {
+    const LOW: Flags<Wide> = Flags::of::<1>();
+    const HIGH: Flags<Wide> = Flags::of::<{ 1 << 28 }>();
+    let both = LOW.with(HIGH);
+    assert!(both.contains(HIGH) && !LOW.contains(HIGH));
+    assert_eq!(both.without(LOW), HIGH);
+    assert_eq!(Flags::<Wide>::new(0b10), None);
 }
 
 #[test]

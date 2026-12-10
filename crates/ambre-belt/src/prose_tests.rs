@@ -147,7 +147,7 @@ async fn a_pdf_export_reaches_the_download_directory() {
     let page = Page::new_document("prose").await;
     write(&page, "Hello from the belt").await;
     wait_counted(&page, "16 characters").await;
-    page.command("Export to PDF (.pdf)").await;
+    page.export_with_options("Export to PDF (.pdf)").await;
     let (name, bytes) = page.download().await;
     assert!(name.ends_with(".pdf"), "{name}");
     assert!(bytes.starts_with(b"%PDF-"), "a PDF header");
@@ -180,7 +180,7 @@ async fn a_native_prose_file_opens_from_the_home_screen() {
     reader
         .browser
         .script(
-            "document.querySelector('.ambre-open-file').click();",
+            "document.querySelector('.ambre-home-create-file, .ambre-home-alt-file').click();",
             json!([]),
         )
         .await;
@@ -729,7 +729,7 @@ async fn an_invitee_reopens_from_the_list_on_the_pin_its_link_proved() {
     bob.browser
         .wait_for(
             "the document in the list",
-            "const d = document.querySelector('.ambre-doc-list .ambre-doc-main');                  if (!d) return false; d.click(); return true;",
+            "const d = document.querySelector('.ambre-home-list .ambre-home-name');                  if (!d) return false; d.click(); return true;",
             BOOT,
         )
         .await;
@@ -840,7 +840,7 @@ async fn open_fixture_with_a_thread(page: &Page) {
     page.arm_picker().await;
     page.browser
         .script(
-            "document.querySelector('.ambre-open-file').click();",
+            "document.querySelector('.ambre-home-create-file, .ambre-home-alt-file').click();",
             json!([]),
         )
         .await;

@@ -15,6 +15,7 @@
 //! A member who follows a presenter reads the follow banner over the content: the face and the
 //! name of the presenter, and `Stop following` (`MURMURE-797`).
 
+use ambre_client_core::PanelSide;
 use ambre_core::id::{Channel, Id, User};
 use ambre_core::index::Pos;
 use ambre_core::{Css, FracMs, Point, Px, Size, TimeSpan, VideoSlots, View};
@@ -68,6 +69,17 @@ impl Corner {
             (true, false) => Self::TopRight,
             (false, true) => Self::BottomLeft,
             (false, false) => Self::BottomRight,
+        }
+    }
+
+    /// The corner the bubble rests in until a drag rests it elsewhere (`MURMURE-703`). A member
+    /// who follows a presenter reads the document beside its context panel. The bubble then
+    /// takes the bottom corner on the other side (`MURMURE-851`).
+    #[must_use]
+    pub const fn first(following: Following, panel: PanelSide) -> Self {
+        match (following, panel) {
+            (Following::Free, _) | (Following::Presenter(_), PanelSide::Left) => Self::BottomRight,
+            (Following::Presenter(_), PanelSide::Right) => Self::BottomLeft,
         }
     }
 

@@ -14,11 +14,12 @@
 //! | a rectangle, an ellipse, a triangle, a line | the shape of the same name, with its fill and its line | carried |
 //! | a rounded rectangle | a rectangle with that corner radius | carried |
 //! | a freeform path | a vector path of the same steps | carried |
-//! | the text of a shape | a text element over the shape, left editable | carried |
+//! | the text of a painted rectangle, ellipse or triangle, centred both ways | the label of the shape | carried |
+//! | the text of any other shape | a text element over the shape, left editable | carried |
 //! | a picture, PNG or JPEG | a picture and its blob | carried |
 //! | a connector bound to two shapes | a connector between them | carried |
 //! | a connector with a free end | a line between its two ends | approximated |
-//! | a centred or a middle text | a text at the top left | approximated |
+//! | a centred or a middle text that lands as a text element | a text at the top left | approximated |
 //! | a JPEG picture the module could not decode | nothing | dropped |
 //!
 //! Every slide lands one point to one world unit, the frames side by side
@@ -189,8 +190,11 @@ impl<'a> DeckMap<'a> {
         ))
     }
 
-    /// A shape, and the text it holds as a text element above it. A text
-    /// box with no paint lands as its text alone. Answers the slot a
+    /// A shape, and the text it holds. A painted rectangle, ellipse or
+    /// triangle takes a text centred across and down as its label, as the
+    /// board draws one (`TOILE-IO-203`). Any other text of a painted shape
+    /// stays a text element above it, where it stood (`TOILE-IO-204`). A
+    /// text box with no paint lands as its text alone. Answers the slot a
     /// connector holds on to: the shape's, or the text's for a text box.
     fn shape(
         &mut self,
@@ -201,26 +205,25 @@ impl<'a> DeckMap<'a> {
         let rect = self.rect(&shape.at, origin);
         let painted = shape.fill.is_some() || shape.line.is_some();
         let mut held = None;
-        if painted || shape.text.is_none() {
-            let (kind, content, corner) = match &shape.geometry {
-                Geometry::Rect => (ShapeKind::Rect, InitContent::None, None),
-                Geometry::RoundRect { radius } => {
-                    (ShapeKind::Rect, InitContent::None, Some(radius.get()))
-                }
-                Geometry::Ellipse => (ShapeKind::Ellipse, InitContent::None, None),
-                Geometry::Triangle => (ShapeKind::Triangle, InitContent::None, None),
-                Geometry::Line => (ShapeKind::Line, InitContent::None, None),
-                Geometry::Freeform(steps) => (
-                    ShapeKind::Path,
-                    InitContent::Path(self.path(steps, origin)),
-                    None,
-                ),
+        let mut text = shape.text.as_ref();
+        if painted || text.is_none() {
+            let (kind, corner) = match &shape.geometry {
+                Geometry::Rect => (ShapeKind::Rect, None),
+                Geometry::RoundRect { radius } => (ShapeKind::Rect, Some(radius.get())),
+                Geometry::Ellipse => (ShapeKind::Ellipse, None),
+                Geometry::Triangle => (ShapeKind::Triangle, None),
+                Geometry::Line => (ShapeKind::Line, None),
+                Geometry::Freeform(_) => (ShapeKind::Path, None),
+            };
+            let content = match &shape.geometry {
+                Geometry::Freeform(steps) => InitContent::Path(self.path(steps, origin)),
+                _ => InitContent::None,
             };
             let rect = match &content {
                 InitContent::Path(path) => self.limits.clamp_rect(path.bounding_box()),
                 _ => rect,
             };
-            let style = ElementStyle {
+            let mut style = ElementStyle {
                 fill: shape.fill,
                 stroke: shape.line.map(|l| l.colour),
                 stroke_w: shape.line.map_or(Px::<StoredBoard>::ZERO, |l| {
@@ -229,12 +232,29 @@ impl<'a> DeckMap<'a> {
                 corner: corner.map_or(Px::<StoredBoard>::ZERO, Px::<StoredBoard>::new),
                 ..ElementStyle::default()
             };
-            let slot = self.push(ElementKind::Shape(kind), rect, content, Some(style))?;
+            let kind = ElementKind::Shape(kind);
+            // A label draws centred across and down its box (`TOILE-310`),
+            // so a text set anywhere else keeps its own element and place.
+            let label = text.filter(|body| {
+                kind.carries_body()
+                    && !body.text.is_empty()
+                    && body.align == TextAlign::Centre
+                    && body.anchor == TextAnchor::Middle
+            });
+            let content = match label {
+                Some(body) => {
+                    text_style(body, &mut style);
+                    text = None;
+                    InitContent::Text(body.text.clone())
+                }
+                None => content,
+            };
+            let slot = self.push(kind, rect, content, Some(style))?;
             self.turn(slot, &shape.at);
             members.push(slot);
             held = Some(slot);
         }
-        if let Some(text) = &shape.text {
+        if let Some(text) = text {
             let slot = self.text(text, rect)?;
             self.turn(slot, &shape.at);
             members.push(slot);
@@ -254,25 +274,9 @@ impl<'a> DeckMap<'a> {
             fill: None,
             stroke: None,
             stroke_w: Px::<StoredBoard>::ZERO,
-            text_color: Some(text.colour),
             ..ElementStyle::default()
         };
-        let font = &mut style.font;
-        if !text.typeface.is_empty() {
-            font.family = Some(ambre_core::FontFamily::from_label(&text.typeface));
-        }
-        // One slide point is one world unit, and the board draws a size at
-        // its document pixels: the text keeps its share of the slide.
-        font.size = FontSize::from_px(ambre_core::Px::<ambre_core::Doc>::new(text.size.get()))
-            .and_then(FontSizeChoice::fixed)
-            .unwrap_or(FontSizeChoice::DEFAULT);
-        font.weight = match text.weight {
-            ambre_core::Weight::Bold => ambre_core::Bounded::<ambre_core::FontWeight>::BOLD,
-            ambre_core::Weight::Regular => ambre_core::Bounded::<ambre_core::FontWeight>::REGULAR,
-        };
-        font.italic = text.slant;
-        font.underline = text.underline;
-        font.strikethrough = text.strikethrough;
+        text_style(text, &mut style);
         self.push(
             ElementKind::Text,
             rect,
@@ -412,6 +416,28 @@ impl<'a> DeckMap<'a> {
         )?;
         Ok(())
     }
+}
+
+/// Write the ink, the face, the size and the emphasis of `text` into
+/// `style`, as a text element or a label draws them.
+fn text_style(text: &TextBody, style: &mut ElementStyle) {
+    style.text_color = Some(text.colour);
+    let font = &mut style.font;
+    if !text.typeface.is_empty() {
+        font.family = Some(ambre_core::FontFamily::from_label(&text.typeface));
+    }
+    // One slide point is one world unit, and the board draws a size at
+    // its document pixels: the text keeps its share of the slide.
+    font.size = FontSize::from_px(ambre_core::Px::<ambre_core::Doc>::new(text.size.get()))
+        .and_then(FontSizeChoice::fixed)
+        .unwrap_or(FontSizeChoice::DEFAULT);
+    font.weight = match text.weight {
+        ambre_core::Weight::Bold => ambre_core::Bounded::<ambre_core::FontWeight>::BOLD,
+        ambre_core::Weight::Regular => ambre_core::Bounded::<ambre_core::FontWeight>::REGULAR,
+    };
+    font.italic = text.slant;
+    font.underline = text.underline;
+    font.strikethrough = text.strikethrough;
 }
 
 /// The world point of a slide point, on the slide whose corner is `origin`.

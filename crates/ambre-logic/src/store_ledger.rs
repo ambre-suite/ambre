@@ -302,6 +302,16 @@ impl StoreLedger {
         self.residency.bytes()
     }
 
+    /// The documents whose copy holds bytes in the store: a snapshot, or
+    /// deltas. A document only shown, with nothing written, holds no copy
+    /// (`CHROME-529`).
+    pub fn copies(&self) -> impl Iterator<Item = Id<Document>> + '_ {
+        self.costs
+            .iter()
+            .filter(|(_, cost)| !cost.total().is_zero())
+            .map(|(id, _)| *id)
+    }
+
     /// The row the store keeps for `id`, if it holds it.
     #[must_use]
     pub fn meta(&self, id: Id<Document>) -> Option<Meta> {

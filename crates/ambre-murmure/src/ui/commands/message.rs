@@ -268,6 +268,7 @@ impl AskedAll {
             }) => MurmureCommand::Reply {
                 root,
                 draft,
+                attachments,
                 also_in_channel,
                 now,
                 confirmed: crate::message::Confirmation::Confirmed,

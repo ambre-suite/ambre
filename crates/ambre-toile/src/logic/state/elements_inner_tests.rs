@@ -16,6 +16,85 @@ use ambre_bus::Token;
 use ambre_core::id::{Element, Id, User};
 use ambre_core::{Authored, Instant};
 
+/// The label of `id`, or `None` when its map holds no body.
+fn label_of(st: &ToileState, id: &Id<Element>) -> Option<String> {
+    st.debug_viewport().nodes.into_iter().find_map(|n| match n {
+        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(str::to_owned),
+        _ => None,
+    })
+}
+
+/// The one element a create or a paste answers.
+fn made(out: &crate::logic::command::ToileOutcome) -> Id<Element> {
+    out.display
+        .iter()
+        .find_map(|e| match e {
+            ToileEvent::ElementCreated { id, .. } => Some(id.clone()),
+            _ => None,
+        })
+        .expect("an element is made")
+}
+
+/// `TOILE-313`: a shape keeps a label through a cut and its undo. A paste
+/// carries one too, even from a shape of version 2 that held none.
+#[test]
+fn a_shape_keeps_its_label_through_a_cut_undo_and_a_paste() {
+    let mut st = ToileState::new();
+    let id = made(&st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Shape(ShapeKind::Rect),
+        at: Point::ZERO,
+        size: Size::new(100.0, 60.0),
+        content: InitContent::None,
+        fill: None,
+        correlate: None,
+    }));
+    st.handle_command(ToileCommand::DeleteElements {
+        ids: vec![id.clone()],
+    });
+    assert_eq!(label_of(&st, &id), None, "the cut takes the shape");
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(
+        label_of(&st, &id).as_deref(),
+        Some(""),
+        "the undo brings the label back"
+    );
+    let wrote = st.handle_command(ToileCommand::SetText {
+        id: id.clone(),
+        base: String::new(),
+        text: "Discovery".to_owned(),
+    });
+    assert!(wrote.update.is_some(), "the restored label takes words");
+    assert_eq!(label_of(&st, &id).as_deref(), Some("Discovery"));
+
+    // A shape of version 2: its map holds no body.
+    let _ = st
+        .element_map(&id)
+        .expect("the shape")
+        .delete(super::ElementKey::Body);
+    st.doc.commit();
+    let copy = st.handle_command(ToileCommand::CopyElements {
+        ids: vec![id.clone()],
+    });
+    let payload = copy
+        .display
+        .iter()
+        .find_map(|e| match e {
+            ToileEvent::Clipboard(p) => Some(p.clone()),
+            _ => None,
+        })
+        .expect("a payload");
+    let pasted = made(&st.handle_command(ToileCommand::PasteElements {
+        payload,
+        at: Point::new(0.0, 200.0),
+    }));
+    assert_ne!(pasted, id);
+    assert_eq!(
+        label_of(&st, &pasted).as_deref(),
+        Some(""),
+        "the paste carries a label"
+    );
+}
+
 fn rect_at(st: &mut ToileState, x: f64) -> Id<Element> {
     st.create_element_inner(
         ElementKind::Shape(ShapeKind::Rect),

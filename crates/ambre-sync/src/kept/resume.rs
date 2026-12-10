@@ -334,8 +334,8 @@ impl SyncState {
 
     /// The page booted with no other sign-in: resumes the session the device
     /// keeps (`SRV-323`). A ready session answers `SessionReady`. Anything
-    /// else answers `NoKeptSession`, and the page stays on the sign-in
-    /// screen (`SRV-326`).
+    /// else answers the event [`Resumed::unresumed`] names, and the page says
+    /// why it shows the sign-in screen (`SRV-326`, `SRV-331`).
     pub(crate) fn handle_resume(&mut self, id: Seq<Request>) {
         crate::log::info!("Sync: ResumeSession");
         #[cfg(target_arch = "wasm32")]
@@ -347,24 +347,35 @@ impl SyncState {
             let api = http::Url::<http::ApiRoot>::of(self.url_scheme, &self.api_base);
             crate::spawn(async move {
                 let pause = |span| async move { http::Fetch.elapse(span).await };
-                match resume_via(&http::Fetch, &api, &vault, pause).await {
-                    Resumed::Ready { kept, tokens, me } => {
-                        let _ = tx.send(resumed_session(id, kept, tokens, me));
-                    }
-                    Resumed::Absent
-                    | Resumed::Unreadable
-                    | Resumed::Refused
-                    | Resumed::Unreachable => {
-                        let _ = logic_tx.send(LogicEvent::Rest {
-                            id: Some(id),
-                            evt: RestEvent::NoKeptSession,
-                        });
-                    }
+                let resumed = resume_via(&http::Fetch, &api, &vault, pause).await;
+                if let Some(evt) = resumed.unresumed() {
+                    let _ = logic_tx.send(LogicEvent::Rest { id: Some(id), evt });
+                } else if let Resumed::Ready { kept, tokens, me } = resumed {
+                    let _ = tx.send(resumed_session(id, kept, tokens, me));
                 }
             });
             return;
         }
         // No relay, or no device store: nothing resumes.
         self.reply(id, RestEvent::NoKeptSession);
+    }
+}
+
+impl Resumed {
+    /// The event the page reads for a resume that opened no session, or
+    /// `None` for a ready one. An absent or unreadable record is no session
+    /// at all. A refusal ended the session on this device (`CHROME-561`). A
+    /// relay out of reach keeps it (`CHROME-562`).
+    #[cfg_attr(
+        all(not(target_arch = "wasm32"), not(test)),
+        expect(dead_code, reason = "only the worker resumes a kept session")
+    )]
+    pub(crate) fn unresumed(&self) -> Option<RestEvent> {
+        match self {
+            Self::Absent | Self::Unreadable => Some(RestEvent::NoKeptSession),
+            Self::Refused => Some(RestEvent::KeptSessionEnded),
+            Self::Unreachable => Some(RestEvent::KeptSessionUnreachable),
+            Self::Ready { .. } => None,
+        }
     }
 }

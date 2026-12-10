@@ -10,7 +10,7 @@ use ambre_client_core::FileBytes;
 use ambre_core::index::{Len, Pos};
 use ambre_core::{
     Bounded, FontFamily, FontSize, Payload, Px, Rgb, Slant, Strikethrough, Underline, Validated,
-    Weight, WordBreak,
+    Weight, Wrapping,
 };
 use ambre_xlsx::cellref::{CellRange, CellRef};
 use ambre_xlsx::formula::Formula;
@@ -39,19 +39,29 @@ fn border() -> impl Strategy<Value = Option<CellBorder>> {
     )
 }
 
+/// Either grouping of a whole part: `0` or `#,##0`.
+fn grouping() -> impl Strategy<Value = ambre_core::Grouping> {
+    prop_oneof![
+        Just(ambre_core::Grouping::Ungrouped),
+        Just(ambre_core::Grouping::Grouped),
+    ]
+}
+
 fn number_format() -> impl Strategy<Value = NumberFormat> {
     let d = (0u8..=15).prop_map(|n| Bounded::new(n).unwrap_or(Bounded::MIN));
     prop_oneof![
         Just(NumberFormat::General),
-        d.clone().prop_map(NumberFormat::Number),
-        d.clone().prop_map(NumberFormat::Percent),
+        (d.clone(), grouping()).prop_map(|(d, g)| NumberFormat::Number(d, g)),
+        (d.clone(), grouping()).prop_map(|(d, g)| NumberFormat::Percent(d, g)),
         d.prop_map(NumberFormat::Scientific),
         Just(NumberFormat::Fraction),
         Just(NumberFormat::Date),
         Just(NumberFormat::Time),
         Just(NumberFormat::Text),
+        // A grouped pattern no family names: `#,##0.00` is now the
+        // grouped Number, drawn above.
         prop::sample::select(vec![
-            "#,##0.00",
+            "#,##0.0\" kg\"",
             "0.0\" kg\"",
             "[Red]0;-0",
             "d-mmm-yy hh:mm"
@@ -78,7 +88,7 @@ fn style() -> impl Strategy<Value = CellStyle> {
                 HAlign::Right,
             ]),
             prop::sample::select(vec![VAlign::Top, VAlign::Middle, VAlign::Bottom]),
-            prop::sample::select(vec![WordBreak::Whole, WordBreak::Anywhere]),
+            prop::sample::select(vec![Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip]),
         ),
         (
             prop::option::of(rgb()),
@@ -496,7 +506,10 @@ fn single_sectioned(workbook: &Workbook) -> Workbook {
         if let NumberFormat::Custom(code) = &style.format
             && code.as_str().contains(';')
         {
-            style.format = NumberFormat::Number(Bounded::new(1).unwrap_or(Bounded::MIN));
+            style.format = NumberFormat::Number(
+                Bounded::new(1).unwrap_or(Bounded::MIN),
+                ambre_core::Grouping::Ungrouped,
+            );
         }
     }
     out

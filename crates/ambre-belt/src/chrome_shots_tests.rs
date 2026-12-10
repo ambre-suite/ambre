@@ -321,10 +321,52 @@ async fn chord(page: &Page, held: &[&str], key: &str) {
         .await;
 }
 
+/// Clicks the element `sel` names with the pointer, at its centre, once
+/// it shows. A script `click()` leaves the page with no pointer press.
+/// The browser then lights the focus of the menu as a keyboard focus
+/// (`CHROME-373`). Answers whether the element showed.
+async fn click_el(page: &Page, sel: &str) -> bool {
+    let sel = Value::String(sel.to_owned());
+    let deadline = Instant::now() + STEP;
+    loop {
+        let at = page
+            .browser
+            .script(
+                &format!(
+                    "const b = document.querySelector({sel}); \
+                     if (!b || !b.checkVisibility()) return null; \
+                     const r = b.getBoundingClientRect(); \
+                     return [r.left + r.width / 2, r.top + r.height / 2];"
+                ),
+                json!([]),
+            )
+            .await;
+        if let (Some(x), Some(y)) = (at[0].as_f64(), at[1].as_f64()) {
+            page.browser.perform(json!([drag((x, y), (x, y), 0)])).await;
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            return true;
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(150)).await;
+    }
+}
+
 /// Clicks the canvas at `at`, in canvas pixels.
 async fn click_canvas(page: &Page, at: (f64, f64)) {
     let (ox, oy) = page.canvas_origin().await;
-    let p = (ox + at.0, oy + at.1);
+    // A phone window is narrower than the point a desktop pass aims at:
+    // the click stays inside the window, or WebDriver refuses the move.
+    let view = page
+        .browser
+        .script("return [innerWidth, innerHeight];", json!([]))
+        .await;
+    let edge = |i: usize| view[i].as_f64().unwrap_or(f64::MAX) - 2.0;
+    let p = (
+        (ox + at.0).clamp(1.0, edge(0)),
+        (oy + at.1).clamp(1.0, edge(1)),
+    );
     page.browser.perform(json!([drag(p, p, 0)])).await;
 }
 
@@ -386,8 +428,12 @@ async fn select(page: &Page, kind: &str, selected: bool, words: usize) {
                 chord(page, &[SHIFT, CONTROL], RIGHT).await;
             }
         }
+        // A press on the ground beside the page leaves nothing in focus,
+        // as the mockup's margin click does. The page fits the window,
+        // so the ground is the left edge of the canvas.
         ("prose", false) => {
             click_canvas(page, (300.0, 200.0)).await;
+            click_canvas(page, (3.0, 200.0)).await;
         }
         ("trame", _) => {
             // The grid scrolls back to its origin first. A pass on a
@@ -538,13 +584,17 @@ async fn rename(page: &Page, kind: &str) {
         .wait_for(
             &format!("the {kind} card named {name}"),
             &format!(
-                "const card = [...document.querySelectorAll('.ambre-doc-item')] \
-                   .find(c => c.querySelector('.ambre-doc-icon-' + {kind})); \
+                "const card = [...document.querySelectorAll('.ambre-home-row')] \
+                   .find(c => c.querySelector('.ambre-home-tile').dataset.kind === {kind}); \
                  if (!card) return false; \
-                 const shown = card.querySelector('.ambre-doc-name'); \
+                 const shown = card.querySelector('.ambre-home-name'); \
                  if (shown && shown.textContent === {name}) return true; \
-                 const input = card.querySelector('.ambre-doc-rename-input'); \
-                 if (!input) {{ card.querySelector('.ambre-doc-action').click(); return false; }} \
+                 const input = card.querySelector('.ambre-home-rename-field'); \
+                 if (!input) {{ \
+                   const item = document.querySelector('.ambre-home-rowmenu .ambre-home-rename'); \
+                   if (item) item.click(); else card.querySelector('.ambre-home-more').click(); \
+                   return false; \
+                 }} \
                  input.value = {name}; \
                  input.dispatchEvent(new Event('input', {{ bubbles: true }})); \
                  input.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Enter', bubbles: true }})); \
@@ -1438,31 +1488,26 @@ async fn open_over(page: &Page, state: &str) -> Option<&'static str> {
             (!ok).then_some("panel-open")
         }
         "file" => {
-            until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
+            click_el(page, ".ambre-brand .ambre-header-menu-button").await;
             None
         }
         // Export opens its submenu beside the Ambre menu, and a sheet on
         // a phone (`CHROME-300`, `CHROME-302`).
         "file-export" => {
-            until(page, &click(".ambre-brand .ambre-header-menu-button"), STEP).await;
-            until(page, &click(".ambre-menu-export"), STEP).await;
+            click_el(page, ".ambre-brand .ambre-header-menu-button").await;
+            click_el(page, ".ambre-menu-export").await;
             None
         }
         "account" => {
-            until(
-                page,
-                &click(".ambre-account-menu .ambre-header-menu-button"),
-                STEP,
-            )
-            .await;
+            click_el(page, ".ambre-account-menu .ambre-header-menu-button").await;
             None
         }
         "zoom" => {
-            let ok = until(page, &click(".statusbar-zoom-btn"), STEP).await;
+            let ok = click_el(page, ".statusbar-zoom-btn").await;
             (!ok).then_some("no-zoom-menu")
         }
         "palette" => {
-            until(page, &click(".ambre-command-search"), STEP).await;
+            click_el(page, ".ambre-command-search").await;
             None
         }
         "context" => {
@@ -1476,11 +1521,16 @@ async fn open_over(page: &Page, state: &str) -> Option<&'static str> {
             .await;
             (!ok).then_some("no-context-menu")
         }
-        // The phone sheets of the mockup have no control of their own in
-        // the app: the panel sheet shows the document or the selection.
-        "doc-sheet" => Some("panel-sheet"),
-        "insert-sheet" => Some("creation-bar"),
-        "format-sheet" => Some("panel-sheet-over-selection"),
+        // The properties of the document open the sheet of the document
+        // (`CHROME-268`). The insert button opens the Insert sheet
+        // (`CHROME-473`). The formatting button of Prose, or Show all of
+        // the quick sheet, opens the sheet of the selection (`CHROME-475`).
+        "doc-sheet" => (!click_el(page, ".ambre-doc-props").await).then_some("no-doc-props"),
+        "insert-sheet" => (!click_el(page, ".ambre-fab").await).then_some("no-insert-button"),
+        "format-sheet" => {
+            let opener = ".ambre-quick-all, .ambre-prose-text-bar [aria-label=\"Formatting\"]";
+            (!click_el(page, opener).await).then_some("no-format-opener")
+        }
         other => panic!("no state {other} in the mockup"),
     }
 }
@@ -1501,7 +1551,9 @@ async fn close_over(page: &Page, state: &str) {
     page.browser
         .script(
             "document.querySelectorAll('.ambre-header-menu-backdrop, .ambre-ctx-backdrop') \
-               .forEach(b => b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));",
+               .forEach(b => b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); \
+             document.querySelectorAll('.ambre-ctx-sheet-close, .ambre-sheet-scrim[data-open=\"true\"]') \
+               .forEach(b => { if (b.checkVisibility()) b.click(); });",
             json!([]),
         )
         .await;
@@ -1675,16 +1727,22 @@ async fn the_seed_holds_the_content_of_the_chrome_mockup() {
                 click_canvas(page, (170.0, 54.0)).await;
                 press(page, &[PAGE_DOWN, PAGE_DOWN, PAGE_DOWN]).await;
                 select(page, "trame", true, 0).await;
-                // The panel names the range, and the number format of
-                // its cells: the pattern of the workbook, which no
-                // family of the panel names.
+                // The panel names the range and the number format of
+                // its cells. The thousands pattern of the workbook reads
+                // as Number with grouped thousands, as in the mockup.
                 page.browser
                     .wait_for(
                         "the panel of B2:D5",
                         "const p = document.querySelector('.ambre-ctx-panel'); \
-                         return !!p && p.innerText.includes('B2:D5') \
+                         if (!p) return false; \
+                         const list = [...p.querySelectorAll('.ambre-select-trigger')] \
+                           .find(t => t.getAttribute('aria-label') === 'Number format'); \
+                         const group = [...p.querySelectorAll('button')] \
+                           .find(b => b.getAttribute('aria-label') === 'Group thousands'); \
+                         return p.innerText.includes('B2:D5') \
                            && p.innerText.includes('12 cells') \
-                           && p.innerText.includes('Custom');",
+                           && list?.querySelector('.ambre-select-value')?.textContent.trim() === 'Number' \
+                           && group?.getAttribute('aria-pressed') === 'true';",
                         STEP,
                     )
                     .await;

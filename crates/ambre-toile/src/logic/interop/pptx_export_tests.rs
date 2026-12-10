@@ -146,6 +146,73 @@ fn a_text_keeps_its_face_and_its_emphasis() {
     assert_eq!(body.strikethrough, ambre_core::Strikethrough::Struck);
 }
 
+/// `TOILE-IO-202`: the label of each shape with an area leaves as the
+/// text of its shape, centred across and down and wrapped. An automatic
+/// label leaves at the size and in the ink the board draws. A sized,
+/// inked and bold one keeps its own. An empty label, and a line, leave
+/// no text.
+#[test]
+fn a_shape_label_leaves_as_the_text_of_its_shape() {
+    let frame = Rect::new(0.0, 0.0, 960.0, 540.0);
+    let labelled = |kind, x: f64, label: &str| {
+        let mut el = element(kind, Rect::new(x, 0.0, x + 100.0, 60.0));
+        el.element.text = Some(label.to_owned());
+        el.element.style.fill = Some(Rgba::from_bits(0xFBE7_D2FF));
+        // A shape is born with an automatic size; the default style
+        // names the 12 points of a free text.
+        el.element.style.font.size = crate::message::FontSizeChoice::AUTO;
+        el
+    };
+    let mut bold = labelled(ElementKind::Shape(ShapeKind::Triangle), 400.0, "Done");
+    bold.element.style.text_color = Some(Rgba::from_bits(0x1122_33FF));
+    bold.element.style.font.weight = ambre_core::Bounded::<ambre_core::FontWeight>::BOLD;
+    bold.element.style.font.size =
+        ambre_core::FontSize::from_px(ambre_core::Px::<ambre_core::Doc>::new(20.0))
+            .and_then(crate::message::FontSizeChoice::fixed)
+            .expect("a fixed size");
+    let export = export_pptx(&[source(
+        frame,
+        vec![
+            labelled(ElementKind::Shape(ShapeKind::Rect), 0.0, "Plan"),
+            labelled(ElementKind::Shape(ShapeKind::Ellipse), 200.0, ""),
+            bold,
+            labelled(ElementKind::Shape(ShapeKind::Line), 600.0, "none"),
+        ],
+    )]);
+    let texts: Vec<Option<&TextBody>> = export
+        .deck
+        .slides
+        .first()
+        .expect("one slide")
+        .items
+        .iter()
+        .map(|item| match item {
+            Item::Shape(shape) => shape.text.as_ref(),
+            _ => None,
+        })
+        .collect();
+    let [Some(plan), None, Some(done), None] = texts.as_slice() else {
+        panic!("a label on the rectangle and the triangle alone: {texts:?}");
+    };
+    assert_eq!(plan.text, "Plan");
+    assert_eq!(
+        (plan.anchor, plan.align),
+        (TextAnchor::Middle, TextAlign::Centre)
+    );
+    assert_eq!(plan.inset, pt(4.0), "the padding the board draws");
+    assert_eq!(plan.size, pt(14.0), "the automatic size of a label");
+    assert_eq!(
+        plan.colour,
+        Rgba::from_bits(0x5B34_12FF),
+        "the ink of the fill"
+    );
+    assert_eq!(plan.weight, Weight::Regular);
+    assert_eq!(done.text, "Done");
+    assert_eq!(done.size, pt(20.0));
+    assert_eq!(done.colour, Rgba::from_bits(0x1122_33FF));
+    assert_eq!(done.weight, Weight::Bold);
+}
+
 #[test]
 fn a_sticky_and_a_stroke_are_approximated_and_named() {
     let mut sticky = element(ElementKind::Sticky, Rect::new(0.0, 0.0, 100.0, 100.0));

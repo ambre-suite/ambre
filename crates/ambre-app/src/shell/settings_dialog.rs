@@ -3,21 +3,81 @@
 // The settings dialog, which the Settings entry of the avatar menu opens
 // (`CHROME-313`). The avatar menu of the shared chrome mockup holds the name,
 // Settings, the theme and Sign out alone. So the interface language sits here
-// (`SETTINGS-042`). The devices of a call sit here too, so a person
+// (`SETTINGS-042`), and so does the side of the context panel
+// (`SETTINGS-057`). The devices of a call sit here too, so a person
 // chooses them out of a call (the Murmure calls spec, the devices).
+// `Ctrl+,` opens the dialog on every page of the shell (`CHROME-314`).
 // ============================================================================
 
 use super::super::*;
 
+/// The sides of the context panel, in the order the control shows them.
+const PANEL_SIDES: [ambre_chrome::DockSide; 2] =
+    [ambre_chrome::DockSide::Left, ambre_chrome::DockSide::Right];
+
 /// The settings of the person, in a dialog. A pick of the language redraws
 /// every label at once, then follows the account (`SETTINGS-024`).
+///
+/// `panel_side` is the side of the context panel of the page, `None` on a
+/// page that lays out no panel. A pick sets it, and the panel keeps it on the
+/// device and writes it to the account (`SETTINGS-041`, `SETTINGS-057`).
 #[component]
 pub(crate) fn SettingsDialog(
     open: RwSignal<ambre_chrome::Openness>,
     theme_sig: RwSignal<ambre_canvas::Theme>,
     to_logic: crate::outbox::ShellOutbox,
+    panel_side: Option<RwSignal<ambre_chrome::DockSide>>,
 ) -> impl IntoView {
     let to_logic = StoredValue::new_local(to_logic);
+    // The chord of the Settings entry opens the dialog from anywhere on the
+    // page, a text field included (`CHROME-314`).
+    let keys = window_event_listener(leptos::ev::keydown, move |ev| {
+        if ambre_chrome::keybinding_from_event(&ev) == Some(super::header::SETTINGS_CHORD) {
+            ev.prevent_default();
+            // A dialog that has left the page holds a disposed signal.
+            open.try_set(ambre_chrome::Openness::Open);
+        }
+    });
+    on_cleanup(move || keys.remove());
+    // A closure, since the body of a dialog draws again on each opening.
+    let side_control = move || {
+        panel_side.map(|side| {
+        let choices = vec![
+            ambre_chrome::ChoiceView::icon(
+                ambre_chrome::commands::tr!("Left", "\u{c0} gauche"),
+                icondata::LuPanelLeft,
+            ),
+            ambre_chrome::ChoiceView::icon(
+                ambre_chrome::commands::tr!("Right", "\u{c0} droite"),
+                icondata::LuPanelRight,
+            ),
+        ];
+        let shown = Signal::derive(move || {
+            let now = side.get();
+            PANEL_SIDES
+                .iter()
+                .position(|s| *s == now)
+                .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
+        });
+        let pick = Callback::new(move |p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
+            if let Some(picked) = p.to_index().and_then(|index| PANEL_SIDES.get(index)) {
+                side.set(*picked);
+            }
+        });
+        let title = ambre_chrome::commands::tr!("Context panel", "Panneau contextuel");
+        view! {
+            <section class="ambre-settings-panel-side" aria-label=title>
+                <h3>{title}</h3>
+                <ambre_chrome::SegmentBar
+                    label=ambre_chrome::commands::tr!("Side of the context panel", "C\u{f4}t\u{e9} du panneau contextuel")
+                    choices=choices
+                    selected=shown
+                    on_pick=pick
+                />
+            </section>
+        }
+        })
+    };
     let languages: Vec<ambre_chrome::ChoiceView> = ambre_chrome::commands::Locale::ALL
         .into_iter()
         .map(|locale| ambre_chrome::ChoiceView::text(ambre_chrome::endonym(locale).into_string()))
@@ -76,6 +136,7 @@ pub(crate) fn SettingsDialog(
                         on_pick=pick_language
                     />
                 </div>
+                {side_control}
                 <section
                     class="ambre-settings-devices"
                     aria-label=ambre_chrome::commands::tr!("Call devices", "P\u{e9}riph\u{e9}riques de l'appel")

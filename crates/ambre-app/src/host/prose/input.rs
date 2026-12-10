@@ -84,6 +84,17 @@ impl ProseView {
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;
                 };
+                // A typed character, Escape or a press on the page brings
+                // back the sections of the caret after Page setup...
+                // (`PROSE-UI-325`).
+                if closes_page_setup(&input)
+                    && self.annotations.page_setup.get_untracked()
+                        == ambre_prose::view::panel::PageSetup::Shown
+                {
+                    self.annotations
+                        .page_setup
+                        .set(ambre_prose::view::panel::PageSetup::Closed);
+                }
                 let start = super::super::probe::now();
                 let (outbox, document_id) = (&mut self.outbox, self.document_id);
                 let mut sent = false;
@@ -250,4 +261,18 @@ impl ProseView {
     pub fn drop_text(&mut self, at: Point<Px<View>>, text: String) -> Consumed {
         self.feed(&ProseInput::Drop { at, text })
     }
+}
+
+/// Whether `input` closes Page setup...: a typed character, Escape or a press
+/// on the page (`PROSE-UI-325`).
+pub(super) fn closes_page_setup(input: &ProseInput) -> bool {
+    matches!(
+        input,
+        ProseInput::Text(_)
+            | ProseInput::Press { .. }
+            | ProseInput::Key {
+                key: ProseKey::Escape,
+                ..
+            }
+    )
 }

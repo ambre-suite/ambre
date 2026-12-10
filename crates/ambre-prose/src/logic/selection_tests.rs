@@ -438,6 +438,37 @@ fn a_new_document_takes_the_serif_body_the_spacing_and_the_margins() {
     assert_eq!(state.paragraph_style_of(&root).space_after, nine);
 }
 
+/// A new document indents the first line of each body paragraph by
+/// 0.5 cm, a split carries the indent, and no undo retracts it
+/// (`PROSE-UI-352`).
+#[test]
+fn a_new_document_indents_the_first_line_of_its_body() {
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+    state.handle_command(ProseCommand::SeedNewDocument);
+    let half_cm = Some(super::NEW_FIRST_INDENT);
+    assert!(
+        (super::NEW_FIRST_INDENT.get() - 14.173_229).abs() < 1e-3,
+        "0.5 cm in points"
+    );
+    let root = state.root_blocks()[0];
+    assert_eq!(state.paragraph_style_of(&root).indent_first, half_cm);
+    state.handle_command(ProseCommand::InsertText {
+        block_id: root,
+        pos: Pos::<DocChar>::ZERO,
+        text: "hello world".to_owned(),
+    });
+    state.handle_command(ProseCommand::SplitBlock {
+        block_id: root,
+        pos: Pos::<DocChar>::new(5),
+    });
+    let second = state.root_blocks()[1];
+    assert_eq!(state.paragraph_style_of(&second).indent_first, half_cm);
+    for _ in 0..4 {
+        state.handle_command(ProseCommand::Undo);
+    }
+    assert_eq!(state.paragraph_style_of(&root).indent_first, half_cm);
+}
+
 /// The body font is written, read, resolved for each run, and one undo
 /// takes it back (`PROSE-UI-261`).
 #[test]

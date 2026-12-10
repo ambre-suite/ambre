@@ -149,7 +149,13 @@ impl PageColumn {
     pub fn with_breaks(layout: &PageLayout, breaks: PageBreaks) -> Self {
         let page_height = layout.page_height.max(Px::<Doc>::ZERO);
         let count = layout.page_count.get() as f32;
-        let gutter = breaks.gutter();
+        // A flow is one sheet: its slices touch, whatever the toggle
+        // (`PROSE-UI-355`).
+        let gutter = if layout.flow.is_some() {
+            Px::<Doc>::ZERO
+        } else {
+            breaks.gutter()
+        };
         let total_height = if layout.page_count.is_zero() {
             Px::<Doc>::ZERO
         } else {
@@ -305,6 +311,31 @@ impl PageColumn {
             self.left(viewport) + Px::<View>::new(x_in_page.get() * scale),
             Px::<View>::new(doc_y.get() * scale),
         )
+    }
+    /// Whether a canvas point lies on a sheet, and not on the ground around
+    /// the sheets or in a gap between two of them (`PROSE-UI-327`).
+    #[must_use]
+    pub fn on_sheet(&self, viewport: &Viewport, at: Point<Px<View>>) -> bool {
+        let scale = viewport.scale();
+        if self.page_count.is_zero() || scale <= 0.0 {
+            return false;
+        }
+        let x = (at.x - self.left(viewport)).get() / scale;
+        if !(0.0..=self.page_width.get()).contains(&x) {
+            return false;
+        }
+        let doc_y = Px::<Doc>::new(at.y.get() / scale) + viewport.scroll_y;
+        let below_inset = doc_y - self.inset;
+        let stride = self.stride();
+        if below_inset < Px::<Doc>::ZERO || stride <= Px::<Doc>::ZERO {
+            return false;
+        }
+        let index = (below_inset / stride).floor();
+        if index >= self.page_count.get() as f32 {
+            return false;
+        }
+        let within = below_inset - stride * index;
+        within <= self.page_height
     }
 
     /// A canvas point as a point of the document.

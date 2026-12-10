@@ -23,17 +23,41 @@ fn distinct_seeds_usually_differ() {
     assert_ne!(a, b);
 }
 
-/// A hue lies below 360 degrees, and the peer colour reads it as before:
-/// red at zero, green at 120, blue at 240.
+/// Every user takes one of the avatar colours of the mockups, and the
+/// hash reaches each of them (`PROFILE-002`).
 #[test]
-fn a_hue_lies_below_360_and_spans_the_wheel() {
-    assert_eq!(Bounded::<Hue>::new(360), None);
-    assert_eq!(Bounded::<Hue>::new(359), Some(Bounded::MAX));
-    let channels = |degrees| Bounded::<Hue>::new(degrees).map(|hue| hue_rgb(hue).channels());
-    assert_eq!(channels(0), Some([211, 69, 69]));
-    assert_eq!(channels(120), Some([69, 211, 69]));
-    assert_eq!(channels(240), Some([69, 69, 211]));
-    assert!(hue_of_user(&Id::<User>::from_bytes([9u8; 16])).get() < 360);
+fn a_user_takes_one_of_the_mockup_avatar_colours() {
+    let mut seen = [false; IDENTITY_COLOURS.len()];
+    for seed in 0..=u8::MAX {
+        let colour = peer_rgb(&Id::<User>::from_bytes([seed; 16]));
+        let at = IDENTITY_COLOURS.iter().position(|c| *c == colour);
+        assert!(at.is_some(), "{colour:?} is no avatar colour");
+        if let Some(slot) = at.and_then(|i| seen.get_mut(i)) {
+            *slot = true;
+        }
+    }
+    assert!(seen.iter().all(|s| *s), "each colour is reached: {seen:?}");
+    assert_eq!(IDENTITY_COLOURS.first(), Some(&OWN_GOLD));
+}
+
+/// The initials of each avatar colour read at 4.5 to 1 or more, white
+/// on the dark fills and black on the light ones (`PROFILE-010`).
+#[test]
+fn the_initials_of_each_avatar_colour_read_at_four_and_a_half_to_one() {
+    for colour in IDENTITY_COLOURS {
+        let ink = colour.initials_ink();
+        assert!(
+            colour.contrast(ink) >= 4.5,
+            "{colour:?} with {ink:?} reads at {}",
+            colour.contrast(ink)
+        );
+    }
+    assert_eq!(OWN_GOLD.initials_ink(), Rgb::BLACK, "the gold is light");
+    assert_eq!(
+        Rgb::from_channels(0x5b, 0x64, 0x72).initials_ink(),
+        Rgb::WHITE,
+        "the slate is dark"
+    );
 }
 
 #[test]

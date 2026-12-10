@@ -28,7 +28,7 @@ async fn the_setup_shows_the_words_once_and_the_recovery_reads_them() {
         "a word is not a lowercase list word: {phrase}"
     );
 
-    follow(&page, ".ambre-words-done").await;
+    confirm_words(&page).await;
     let gone = format!(
         "return !document.querySelector('.ambre-recovery-words') \
            && !document.body.innerHTML.includes({0}) \
@@ -55,7 +55,7 @@ async fn the_setup_shows_the_words_once_and_the_recovery_reads_them() {
         Value::Bool(true),
         "the words are readable after a reload"
     );
-    follow(&page, ".ambre-sign-out").await;
+    sign_out_from_home(&page).await;
     page.browser
         .wait_for(
             "the sign-in panel with no recovery link",
@@ -113,8 +113,8 @@ async fn a_setup_ends_in_the_session_once_the_words_are_confirmed() {
         .wait_for(
             "the session under the words",
             &format!(
-                "const user = document.querySelector('.ambre-landing-user'); \
-                 return !!user && user.textContent === {};",
+                "const user = document.querySelector('.ambre-home .ambre-avatar'); \
+                 return !!user && user.title === {};",
                 Value::String(name.clone())
             ),
             STEP,
@@ -123,7 +123,7 @@ async fn a_setup_ends_in_the_session_once_the_words_are_confirmed() {
     assert_eq!(
         page.browser
             .script(
-                "return !!document.querySelector('.ambre-doc-list') \
+                "return !!document.querySelector('.ambre-home') \
                    && !!document.querySelector('dialog[open] .ambre-recovery-words');",
                 json!([]),
             )
@@ -131,7 +131,7 @@ async fn a_setup_ends_in_the_session_once_the_words_are_confirmed() {
         Value::Bool(true),
         "the words show in no modal over the list"
     );
-    follow(&page, ".ambre-words-done").await;
+    confirm_words(&page).await;
     wait_list(&page, &name).await;
     assert_eq!(
         page.browser
@@ -167,7 +167,7 @@ async fn the_unlock_face_leads_to_a_recovery_that_opens_the_account() {
     let page = Page::home(Arc::new(Relay::start().await)).await;
     let name = unique("Ada");
     let phrase = set_up(&page, &name).await;
-    follow(&page, ".ambre-words-done").await;
+    confirm_words(&page).await;
     wait_list(&page, &name).await;
 
     // The provider comes back to this tab, with the state it was handed.

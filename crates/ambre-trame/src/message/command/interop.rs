@@ -74,8 +74,9 @@ pub struct CsvImport {
 
 /// What a PDF export of the active sheet prints, and how it cuts it into
 /// pages (`features/ambre-spec-trame-pdf-export.md section 3`). The paper,
-/// the orientation and the margins come from the page setup the sheet stores
-/// (`TRAME-IO-022`), unless `page` carries a one-off override.
+/// the orientation and the margins come from the stored page setup
+/// (`TRAME-IO-022`). `page` overrides each for this export alone
+/// (`TRAME-IO-100`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PdfExport {
     /// The cells the file holds.
@@ -84,9 +85,10 @@ pub struct PdfExport {
     pub fit: PrintFit,
     /// Whether the first row of the range heads every page.
     pub title_row: TitleRow,
-    /// The page format of this export alone. `None` prints on the stored
-    /// setup. An override writes nothing to the document (`TRAME-IO-031`).
-    pub page: Option<PageSetup>,
+    /// The fields of the page format this export alone overrides. A field
+    /// left `None` prints as the sheet stores it (`TRAME-IO-100`). An
+    /// override writes nothing to the document (`TRAME-IO-031`).
+    pub page: PageSetupPatch,
 }
 
 /// The page format of one sheet: the paper, its orientation and the four
@@ -229,6 +231,16 @@ impl FrozenPane {
     pub const fn is_none(self) -> bool {
         self.rows.is_zero() && self.cols.is_zero()
     }
+}
+
+/// The lines a [`TrameCommand::MergeSelectionLines`] joins, each into a
+/// block of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MergeLines {
+    /// Each row of the rectangle: merge horizontally.
+    Rows,
+    /// Each column of the rectangle: merge vertically.
+    Cols,
 }
 
 /// What a [`TrameCommand::Freeze`] does, against the active cell.

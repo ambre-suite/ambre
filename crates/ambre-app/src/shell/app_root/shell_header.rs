@@ -69,33 +69,13 @@ pub(super) fn ShellHeader(
     let theme_ctl = StoredValue::new_local(theme_ctl);
     let to_logic = StoredValue::new_local(to_logic);
     let toggle_theme = move |_| {
-        let next = theme_ctl.with_value(switch_theme);
-        theme_sig.set(next);
-        // The theme follows the account (`SETTINGS-023`).
-        to_logic.with_value(|outbox| {
-            outbox.send(LogicCommand::ChangeSetting {
-                change: ambre_client_core::SettingChange::Theme(crate::settings_view::chosen(next)),
-            });
+        theme_ctl.with_value(|ctl| {
+            to_logic.with_value(|outbox| toggle_theme(ctl, theme_sig, outbox, toasts));
         });
-        let label = if next == ambre_canvas::Theme::Dark {
-            ambre_chrome::commands::tr!("Dark theme", "Th\u{e8}me sombre")
-        } else {
-            ambre_chrome::commands::tr!("Light theme", "Th\u{e8}me clair")
-        };
-        toasts.info(label);
     };
     // The entry ends the session as the control of the home screen does
-    // (`CHROME-312`). The page boots home afresh once the Sync worker
-    // confirms, and a refused request leaves the menu to press again
-    // (`BUS-018`).
-    let sign_out = move |_| {
-        to_logic.with_value(|outbox| {
-            let _ = outbox.send(LogicCommand::Rest {
-                id: ambre_bus::next_request(),
-                cmd: RestCommand::Logout,
-            });
-        });
-    };
+    // (`CHROME-312`).
+    let sign_out = move |_| to_logic.with_value(sign_out);
     // A rename from the name field takes the path of the document list
     // (`CHROME-263`). The list follows at once, and again on the relay's
     // `DocumentRenamed`; a refused send keeps the old name (`BUS-018`).
@@ -139,6 +119,55 @@ pub(super) fn ShellHeader(
                 />
             </Show>
             // The account and the settings of the person (`CHROME-156`).
+            <AccountMenu account=AccountWiring {
+                username,
+                me,
+                members,
+                theme: theme_sig,
+                on_theme: Callback::new(move |()| toggle_theme(())),
+                settings_open,
+                on_sign_out: Callback::new(move |()| sign_out(())),
+            } />
+        </div>
+    }
+}
+
+/// What the avatar menu reads and runs: the user, the theme, the settings
+/// dialog and the sign-out.
+#[derive(Clone, Copy)]
+pub(crate) struct AccountWiring {
+    pub(crate) username: RwSignal<Option<ambre_core::Validated<ambre_core::DisplayName>>>,
+    pub(crate) me: RwSignal<Option<Id<User>>>,
+    /// The member list that names the address of the user (`CHROME-310`).
+    pub(crate) members: RwSignal<Vec<MemberInfo>>,
+    pub(crate) theme: RwSignal<ambre_canvas::Theme>,
+    pub(crate) on_theme: Callback<()>,
+    pub(crate) settings_open: RwSignal<ambre_chrome::Openness>,
+    pub(crate) on_sign_out: Callback<()>,
+}
+
+/// The avatar menu of the header: the account and the settings of the person
+/// (`CHROME-156`). The home adds the passphrase change before the sign-out
+/// (`CHROME-507`).
+#[component]
+pub(crate) fn AccountMenu(
+    account: AccountWiring,
+    /// Opens the passphrase form of the account, on the home alone.
+    #[prop(optional_no_strip)]
+    passphrase: Option<Callback<()>>,
+) -> impl IntoView {
+    let AccountWiring {
+        username,
+        me,
+        members,
+        theme: theme_sig,
+        on_theme,
+        settings_open,
+        on_sign_out,
+    } = account;
+    let toggle_theme = move |_| on_theme.run(());
+    let sign_out = move |_| on_sign_out.run(());
+    view! {
             <ambre_chrome::HeaderMenu
                 label=ambre_chrome::commands::tr!("Account", "Compte")
                 class={StaticKey::<ambre_core::CssClasses>::new("ambre-account-menu")}
@@ -150,6 +179,7 @@ pub(super) fn ShellHeader(
                             class="ambre-avatar"
                             title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())
                             style:background=move || me.get().map(|user| ambre_draw::peer_rgb(&user).to_string())
+                            style:color=move || me.get().map(|user| ambre_draw::peer_rgb(&user).initials_ink().to_string())
                         >
                             {move || ambre_chrome::avatar_initials(username.get().as_ref().map_or("", ambre_core::Validated::as_str))}
                         </span>
@@ -187,13 +217,18 @@ pub(super) fn ShellHeader(
                         }}
                     </span>
                 </button>
+                {passphrase.map(|open| view! {
+                    <button role="menuitem" class="ambre-menu-item ambre-change-passphrase" aria-haspopup="dialog" on:click=move |_| open.run(())>
+                        <Icon icon=icondata::LuKeyRound />
+                        <span>{ambre_chrome::commands::tr!("Change passphrase...", "Changer la phrase de passe...")}</span>
+                    </button>
+                })}
                 <hr class="ambre-menu-sep" />
                 <button role="menuitem" class="ambre-menu-item ambre-menu-sign-out" on:click=sign_out>
                     <Icon icon=icondata::LuLogOut />
                     <span>{ambre_chrome::commands::tr!("Sign out", "Se d\u{e9}connecter")}</span>
                 </button>
             </ambre_chrome::HeaderMenu>
-        </div>
     }
 }
 
@@ -298,6 +333,11 @@ pub(crate) fn HeaderTitle(
     // The list of the keyboard shortcuts outlives the menu that opens it
     // (`CHROME-371`).
     let shortcuts_open = RwSignal::new(ambre_chrome::Openness::Closed);
+    // The chords of Print, Rename and Keyboard shortcuts answer while the
+    // menu is closed (`CHROME-372`).
+    if let Some(menu) = file_menu {
+        super::super::header::listen_to_file_chords(menu, on_command, shortcuts_open);
+    }
     let disabled = disabled.unwrap_or_else(|| Signal::stored(Vec::new()));
     let navigate = leptos_router::hooks::use_navigate();
     let go_home = Callback::new(move |ev: web_sys::MouseEvent| {
@@ -366,7 +406,7 @@ pub(crate) fn HeaderTitle(
                             aria-haspopup="dialog"
                             on:click=move |_| about_open.set(ambre_chrome::Openness::Open)
                         >
-                            <Icon icon=icondata::AiQuestionCircleOutlined />
+                            <Icon icon=icondata::LuCircleHelp />
                             <span>{ambre_chrome::commands::tr!("About Ambre", "\u{c0} propos d'Ambre")}</span>
                         </button>
                 }
@@ -428,7 +468,7 @@ fn HeaderPeers(
                 .iter()
                 .map(|(user, name)| {
                     view! {
-                        <span class="ambre-avatar" aria-hidden="true" style:background=ambre_draw::peer_rgb(user).to_string()>
+                        <span class="ambre-avatar" aria-hidden="true" style:background=ambre_draw::peer_rgb(user).to_string() style:color=ambre_draw::peer_rgb(user).initials_ink().to_string()>
                             {ambre_chrome::avatar_initials(name)}
                         </span>
                     }
@@ -461,7 +501,12 @@ fn DocProperties(
                     label=Signal::stored(ambre_chrome::commands::tr!("Document properties", "Propri\u{e9}t\u{e9}s du document").to_owned())
                     class="ambre-doc-props"
                     look=ambre_chrome::IconLook::Ghost
-                    on_press=Callback::new(move |()| fold.set(ambre_chrome::Fold::Open))
+                    on_press=Callback::new(move |()| {
+                        fold.set(ambre_chrome::Fold::Open);
+                        // A page that holds its phone sheet back opens it
+                        // on this request (`CHROME-459`).
+                        ambre_chrome::show_panel();
+                    })
                 />
             }
         })

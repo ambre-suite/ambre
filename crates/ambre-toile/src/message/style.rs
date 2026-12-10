@@ -1,7 +1,7 @@
 //! The style register: one last-writer-wins binary per element
 //! (`toile-styles`).
 
-use super::ElementKind;
+use super::{ElementKind, ShapeKind};
 use ambre_core::FontFamily;
 use ambre_core::index::Len;
 use ambre_core::{FontSize, Px, Rgba, Slant, StoredBoard, Strikethrough, Underline};
@@ -125,6 +125,10 @@ pub const STICKY_DEFAULT_FILL: Rgba = Rgba::from_bits(0xFEF0_8AFF);
 /// shape spec-anchored and easy to revisit.
 pub const STICKY_CORNER: Px<StoredBoard> = Px::<StoredBoard>::ZERO;
 
+/// Corner radius (world units) a rectangle is born with, as the mockup draws
+/// it (`TOILE-UI-439`). Only the birth seeds it: a stored style keeps its own.
+pub const SHAPE_CORNER: Px<StoredBoard> = Px::<StoredBoard>::new(10.0);
+
 /// The size of a text body: automatic, or a positive size the style names.
 ///
 /// Automatic sizes a note's body from its card (`toile-styles`). A free text
@@ -223,7 +227,9 @@ ambre_core::define_layout_version! {
 
 impl ElementStyle {
     /// The style seeded at element birth (`toile-styles`, "Per-kind
-    /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky`. A
+    /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky` and
+    /// the three shapes that carry a label. Those are born with an automatic
+    /// font size, and the rectangle with [`SHAPE_CORNER`] too. A
     /// sticky gets the sticky yellow, no border, `corner = 0` (a plain card) and
     /// an automatic font size. A fresh, still-empty note is therefore
     /// visible at once, and its text tracks the card size. The Sticky tool
@@ -235,6 +241,22 @@ impl ElementStyle {
                 stroke: None,
                 stroke_w: Px::<StoredBoard>::ZERO,
                 corner: STICKY_CORNER,
+                font: FontSpec {
+                    size: FontSizeChoice::AUTO,
+                    ..FontSpec::default()
+                },
+                ..Self::default()
+            },
+            // A shape's label draws at its own automatic size (`TOILE-311`).
+            ElementKind::Shape(ShapeKind::Rect) => Self {
+                corner: SHAPE_CORNER,
+                font: FontSpec {
+                    size: FontSizeChoice::AUTO,
+                    ..FontSpec::default()
+                },
+                ..Self::default()
+            },
+            ElementKind::Shape(ShapeKind::Ellipse | ShapeKind::Triangle) => Self {
                 font: FontSpec {
                     size: FontSizeChoice::AUTO,
                     ..FontSpec::default()

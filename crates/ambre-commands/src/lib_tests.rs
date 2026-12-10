@@ -3,6 +3,8 @@ use ambre_core::{Categories, Commands, Count, Icons, Properties, StaticKey};
 
 /// `ZOOM-004`, `ZOOM-005`: the zoom chords are one decision, read by
 /// every application. A plain key and another modifier are no zoom.
+/// Shift is free for a step, and `Ctrl+Shift+0` stays Fit to window
+/// (`CHROME-387`).
 #[test]
 fn the_zoom_chords_step_the_zoom_in_every_application() {
     use ambre_core::ZoomStep;
@@ -15,14 +17,17 @@ fn the_zoom_chords_step_the_zoom_in_every_application() {
     ] {
         let key = Key::Char(KeyChar::new(c));
         assert_eq!(shared::zoom_step(key, ctrl), Some(step), "{c}");
+        let shifted = (step != ZoomStep::Reset).then_some(step);
         assert_eq!(
             shared::zoom_step(key, ctrl.with(ModifierKeys::SHIFT)),
-            Some(step)
+            shifted
         );
         assert_eq!(shared::zoom_step(key, ModifierKeys::NONE), None);
         assert_eq!(shared::zoom_step(key, ctrl.with(ModifierKeys::ALT)), None);
     }
     assert_eq!(shared::zoom_step(Key::Char(KeyChar::Z), ctrl), None);
+    let fit = shared::FIT_SHIFT_CHORD;
+    assert_eq!(shared::zoom_step(fit.key, fit.mods), None);
 }
 
 const BOLD_TITLE: crate::TitleWords = crate::TitleWords {
@@ -42,6 +47,7 @@ const COMMANDS: &[Command] = &[
         id: StaticKey::<Commands>::new("prose.format.bold"),
         title: BOLD_TITLE,
         icon: Some(StaticKey::<Icons>::new("bold")),
+        trigger: Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::B)],
         category: FORMAT,
         home: Home::ContextPanel,
@@ -51,6 +57,7 @@ const COMMANDS: &[Command] = &[
         id: StaticKey::<Commands>::new("prose.format.italic"),
         title: ITALIC_TITLE,
         icon: Some(StaticKey::<Icons>::new("italic")),
+        trigger: Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::I)],
         category: FORMAT,
         home: Home::ContextPanel,
@@ -66,6 +73,7 @@ const EDITING: &[Command] = &[
         id: StaticKey::<Commands>::new("prose.history.redo"),
         title: BOLD_TITLE,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: shared::REDO_CHORDS,
         category: FORMAT,
         home: Home::ContextPanel,
@@ -75,6 +83,7 @@ const EDITING: &[Command] = &[
         id: shared::COPY,
         title: BOLD_TITLE,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: shared::COPY_CHORDS,
         category: FORMAT,
         home: Home::ContextPanel,
@@ -84,6 +93,7 @@ const EDITING: &[Command] = &[
         id: shared::PASTE,
         title: BOLD_TITLE,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: shared::PASTE_CHORDS,
         category: FORMAT,
         home: Home::ContextPanel,
@@ -110,6 +120,109 @@ fn keymap_resolves_default_bindings() {
     // Shift state matters: Ctrl+Shift+B is not bound.
     assert_eq!(km.resolve(KeyBinding::primary_shift(KeyChar::B)), None);
     assert_eq!(km.resolve(KeyBinding::primary(KeyChar::Z)), None);
+}
+
+/// A table where `Ctrl+K` runs a command of its own and begins a
+/// two-step chord, as the palette and Link of Prose do.
+const TWO_STEPS: &[Command] = &[
+    Command {
+        id: StaticKey::<Commands>::new("prose.palette"),
+        title: BOLD_TITLE,
+        icon: None,
+        trigger: Trigger::Chords,
+        keybindings: &[KeyBinding::primary(KeyChar::K)],
+        category: FORMAT,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: StaticKey::<Commands>::new("prose.format.link"),
+        title: ITALIC_TITLE,
+        icon: None,
+        trigger: Trigger::TwoStep(LINK_STEPS),
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+];
+
+const LINK_STEPS: TwoStepChord = TwoStepChord {
+    first: KeyBinding::primary(KeyChar::K),
+    then: KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::K)),
+};
+
+/// `UI-THREAD-073`, `UI-THREAD-074`, `UI-THREAD-075`: the first step
+/// runs its own command and arms; the second step runs the two-step
+/// chord and disarms. Any other chord, Escape included, disarms and
+/// resolves alone.
+#[test]
+fn a_two_step_chord_runs_on_its_second_step() {
+    let palette = StaticKey::<Commands>::new("prose.palette");
+    let link = StaticKey::<Commands>::new("prose.format.link");
+    let km = Keymap::from_commands([TWO_STEPS]);
+    let k = LINK_STEPS.then;
+    let first = km.read(Armed::Idle, LINK_STEPS.first);
+    assert_eq!(
+        first.runs,
+        Runs::Chord(palette),
+        "the first step runs its own"
+    );
+    assert_eq!(first.armed, Armed::After(LINK_STEPS.first));
+    let second = km.read(first.armed, k);
+    assert_eq!(second.runs, Runs::SecondStep(link));
+    assert_eq!(second.armed, Armed::Idle, "the second step disarms");
+    assert_eq!(
+        km.read(Armed::Idle, k).runs,
+        Runs::Nothing,
+        "K alone runs nothing"
+    );
+    let escape = KeyBinding::new(ModifierKeys::NONE, Key::Escape);
+    let b = KeyBinding::new(ModifierKeys::NONE, Key::Char(KeyChar::B));
+    for other in [escape, b, KeyBinding::primary_shift(KeyChar::K)] {
+        let read = km.read(first.armed, other);
+        assert_eq!(read.runs, km.read(Armed::Idle, other).runs, "{other}");
+        assert_eq!(read.armed, Armed::Idle, "{other} disarms");
+        assert_eq!(km.read(read.armed, k).runs, Runs::Nothing, "{other}");
+    }
+    let again = km.read(first.armed, LINK_STEPS.first);
+    assert_eq!(again.runs, Runs::Chord(palette), "the first step again");
+    assert_eq!(again.armed, first.armed, "arms once more");
+}
+
+/// `UI-THREAD-076`, `UI-THREAD-078`: the chip is the first chord, else
+/// the two-step chord, else the slash word, lowercased after a slash in
+/// the interface language.
+#[test]
+fn the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word() {
+    let chip = |id: &'static str| {
+        find(TWO_STEPS, StaticKey::<Commands>::new(id))
+            .and_then(Command::chip)
+            .map(|c| c.to_string())
+    };
+    assert_eq!(chip("prose.palette").as_deref(), Some("Ctrl+K"));
+    assert_eq!(chip("prose.format.link").as_deref(), Some("Ctrl+K K"));
+    let table = Command {
+        id: StaticKey::<Commands>::new("prose.insert.table"),
+        title: BOLD_TITLE,
+        icon: None,
+        trigger: Trigger::Slash(words!("Table", "Tableau")),
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    };
+    assert_eq!(table.chord(), None, "no chord for aria-keyshortcuts");
+    let slash = table.chip().map(|c| c.to_string());
+    assert_eq!(slash.as_deref(), Some("/table"));
+    show_locale(Locale::Fr);
+    let slash = table.chip().map(|c| c.to_string());
+    show_locale(Locale::En);
+    assert_eq!(slash.as_deref(), Some("/tableau"));
+    assert_eq!(
+        COMMANDS.first().and_then(Command::chip),
+        Some(Chip::Chord(KeyBinding::primary(KeyChar::B)))
+    );
 }
 
 #[test]
@@ -188,6 +301,7 @@ fn a_command_on_the_file_or_the_account_homed_away_is_a_defect() {
         id,
         title: BOLD_TITLE,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: &[],
         category,
         home,
@@ -224,6 +338,7 @@ fn a_file_menu_places_each_command_on_the_file_once() {
         id,
         title: BOLD_TITLE,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: &[],
         category,
         home,
@@ -251,6 +366,7 @@ fn a_file_menu_places_each_command_on_the_file_once() {
         exports: NAMED,
         palette_only: &[SAVE],
         view_rows: &[],
+        setup_rows: &[],
     };
     assert_eq!(file_menu_defects(&good, &table), []);
     let bad = FileMenu {
@@ -258,6 +374,7 @@ fn a_file_menu_places_each_command_on_the_file_once() {
         exports: BARE,
         palette_only: &[IMPORT],
         view_rows: &[],
+        setup_rows: &[],
     };
     assert_eq!(
         file_menu_defects(&bad, &table),
@@ -294,6 +411,7 @@ fn print_runs_the_first_paged_row_of_export() {
         exports,
         palette_only: &[],
         view_rows: &[],
+        setup_rows: &[],
     };
     assert_eq!(
         menu(PAGED).print(),
@@ -326,6 +444,7 @@ fn the_export_rows_split_after_the_three_of_the_mockup() {
         exports,
         palette_only: &[],
         view_rows: &[],
+        setup_rows: &[],
     };
     let five = menu(FIVE).export_groups();
     assert_eq!(
@@ -356,6 +475,7 @@ fn the_creation_bar_homes_every_insert_and_tool_and_nothing_else() {
         id,
         title: BOLD_TITLE,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: &[],
         category,
         home,
@@ -397,6 +517,7 @@ fn a_table_names_each_missing_part_of_a_description() {
             id: bold,
             title: BLANK,
             icon: Some(StaticKey::<Icons>::new(" ")),
+            trigger: Trigger::Chords,
             keybindings: CHORD,
             category: StaticKey::<Categories>::new(""),
             home: Home::ContextPanel,
@@ -406,6 +527,7 @@ fn a_table_names_each_missing_part_of_a_description() {
             id: other,
             title: ENGLISH_ONLY,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: CHORD,
             category: FORMAT,
             home: Home::ContextPanel,
@@ -415,6 +537,7 @@ fn a_table_names_each_missing_part_of_a_description() {
             id: bold,
             title: BOLD_TITLE,
             icon: None,
+            trigger: Trigger::Chords,
             keybindings: &[],
             category: FORMAT,
             home: Home::ContextPanel,
@@ -488,6 +611,7 @@ const TABLE: &[Command] = &[
         id: BOLD,
         title: T,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new("format"),
         home: Home::ContextPanel,
@@ -497,6 +621,7 @@ const TABLE: &[Command] = &[
         id: SAVE,
         title: T,
         icon: None,
+        trigger: Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new("file"),
         home: Home::AmbreMenu,

@@ -1,0 +1,19 @@
+{
+  "generator": "trame/formula_dag",
+  "generator_version": 1,
+  "seed": 6840257678313259010,
+  "doc_type": "Trame",
+  "ambre_version": 1,
+  "schema_version": 7,
+  "digest": "21614dc4450ed95ffd1438dce491ebe9871fd88ad2db9ed7c7d2c739d51e00bc",
+  "shape": {
+    "peers": 1,
+    "body": {
+      "Trame": {
+        "cells": 83,
+        "sheets": 1,
+        "formulas": 43
+      }
+    }
+  }
+}

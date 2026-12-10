@@ -179,11 +179,14 @@ use peniko::Color;
 /// Deterministic per-user color, identical across all apps in the suite.
 /// Seeded on the **canonical `Id<User>`** (spoof-proof, resolved by `ambre-sync`)
 /// -- never on the per-device `pub_key`, which changes on key rotation. The id
-/// bytes are folded into a hue with FNV-1a and mapped through HSL at a fixed
-/// saturation/lightness, so every peer color is vivid, legible on light and
-/// dark backgrounds, and distinct from its neighbours; the result is always
-/// fully opaque (callers apply per-element alpha themselves).
+/// bytes are folded with FNV-1a, and the hash picks one of the nine avatar
+/// colours of the chrome mockups (`PROFILE-002`). The result is always fully
+/// opaque (callers apply per-element alpha themselves).
 pub fn peer_color(user_id: &Id<User>) -> Color;
+
+/// The avatar colours of the two chrome mockups of `research/mockups`:
+/// #c9a227, #2f6fd6, #2f8f5b, #8a4fd1, #138a86, #c23a78, #3f8a2f, #8f6a00, #5b6472.
+pub const IDENTITY_COLOURS: [Rgb; 9];
 ```
 
 Seeding on the `Id<User>` type rather than on a raw `Uuid` keeps the type end to end through every
@@ -218,6 +221,7 @@ must not draw a cursor sliding through thirty-nine pages they never visited.
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
+| The hash picks one of the nine avatar colours of the mockups | a hue spread over the whole wheel at a fixed lightness | the owner ruled on 2026-12-09 that an avatar takes a colour the mockups draw. A free hue drew colours no mockup shows |
 | One document for three applications | a presence section per application | it is what produced X59, X60, X30 and X15. The transport, the identity, the colour, the keying and the set semantics are one behaviour, and the review that read Prose against Trame found four defects with one root over two documents. Three copies drift in three directions, and the drift is invisible because no reader holds two of them at once. |
 | The anchor stays with the application | a shared anchor type parameterized over three models | it buys one type and forces every application through an indirection to reach its own ids. An anchor names the identities of one document model, and a spreadsheet has no text offset. |
 | Presence is ephemeral, never a document write | a presence container pruned on a timer | it grows the file and makes undo step over other people's gestures. A position changes on every gesture and matters for as long as it is on the screen; writing it would put a per-gesture operation into the history every peer keeps for good, and make a cursor a thing that merges (`PRESENCE-001`). |

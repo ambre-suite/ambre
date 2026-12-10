@@ -45,7 +45,7 @@ pub fn StatusBar(
     let grid = on_command.map(|on_command| {
         view_toggle(
             crate::ui::menu_bar::GRID,
-            icondata::MdiGrid,
+            icondata::LuGrid3x3,
             ambre_commands::words!("Grid", "Grille"),
             Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(
@@ -58,12 +58,16 @@ pub fn StatusBar(
     let snap = on_command.map(|on_command| {
         view_toggle(
             crate::ui::menu_bar::SNAP,
-            icondata::MdiRuler,
+            icondata::LuRuler,
             ambre_commands::words!("Snap", "Aimanter"),
+            // Pressed while the snap applies: the board asks it, and this
+            // user lets it. The toggle then never reads on beside a board
+            // whose snap the panel shows off (`CHROME-502`).
             Signal::derive(move || {
-                ambre_chrome::Pressed::from_bool(
-                    board.with(|b| b.user_snap == crate::ui::grid::UserSnap::On),
-                )
+                ambre_chrome::Pressed::from_bool(board.with(|b| {
+                    b.user_snap == crate::ui::grid::UserSnap::On
+                        && b.snap == crate::message::GridSnap::Snapped
+                }))
             }),
             on_command,
         )

@@ -21,6 +21,8 @@ pub mod column;
 pub(crate) mod draft;
 /// The finger drag and the fling that scroll the column.
 pub mod fling;
+/// The flow a narrow canvas reads, its lines broken to its width.
+pub mod flow;
 /// The inline highlights a block paint carries.
 mod highlight;
 /// From a point on the canvas to a place in the text.

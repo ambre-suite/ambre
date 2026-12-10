@@ -306,6 +306,72 @@ impl Confidential<RecoveryWords> {
     pub fn present_words<R>(&self, show: impl FnOnce(&str) -> R) -> R {
         show(self.secret.expose())
     }
+
+    /// Whether `typed` spells the word at `place` of these words, letter case
+    /// aside (`CHROME-555`). The check of a copy on paper reads the words the
+    /// face holds, on the device. The letters compare in constant time.
+    #[must_use]
+    pub fn word_matches(
+        &self,
+        place: crate::Ordinal<RecoveryWordPlaces>,
+        typed: &Confidential<RecoveryWords>,
+    ) -> bool {
+        let skip = usize::try_from(place.position()).unwrap_or(usize::MAX);
+        let (Some(held), typed) = (
+            self.secret.expose().split_whitespace().nth(skip),
+            typed.secret.expose().trim(),
+        ) else {
+            return false;
+        };
+        held.len() == typed.len()
+            && held
+                .bytes()
+                .zip(typed.bytes())
+                .fold(0_u8, |gap, (a, b)| {
+                    gap | (a.to_ascii_lowercase() ^ b.to_ascii_lowercase())
+                })
+                .ct_eq(&0)
+                .into()
+    }
+}
+
+/// The places of the 24 recovery words: `Ordinal<RecoveryWordPlaces>` names
+/// one by the number a reader sees, from 1 to 24 (`CHROME-553`).
+pub enum RecoveryWordPlaces {}
+
+impl crate::OrdinalKind for RecoveryWordPlaces {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("RecoveryWordPlace");
+}
+
+/// The two places the check of a copy asks for, drawn at random among the 24
+/// and in reading order (`CHROME-565`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct WordCheck {
+    /// The place read first.
+    pub first: crate::Ordinal<RecoveryWordPlaces>,
+    /// The place read second, past the first.
+    pub second: crate::Ordinal<RecoveryWordPlaces>,
+}
+
+impl WordCheck {
+    /// Two distinct places drawn from the entropy source: the first among
+    /// the 24, the second among the 23 left. A failed source still yields two
+    /// distinct places, the first two, and never panics.
+    #[must_use]
+    pub fn draw() -> Self {
+        let mut bytes = [0_u8; 2];
+        if getrandom::fill(&mut bytes).is_err() {
+            bytes = [0, 0];
+        }
+        let [a, b] = bytes;
+        let one = a % 24;
+        let other = (one + 1 + b % 23) % 24;
+        let place = |position: u8| crate::Ordinal::from_position(usize::from(position));
+        Self {
+            first: place(one.min(other)),
+            second: place(one.max(other)),
+        }
+    }
 }
 
 /// The role of a plaintext on its way to or from a seal. It crosses the
@@ -423,8 +489,9 @@ pub enum PassphraseWeakness {
 pub enum RecoveryWordsRefusal {
     /// The phrase does not hold exactly 24 words.
     WrongWordCount,
-    /// A word is not on the BIP39 English list.
-    UnknownWord,
+    /// The word at this place is not on the BIP39 English list. The place
+    /// names no letter of the word (`CHROME-569`).
+    UnknownWord(crate::Ordinal<RecoveryWordPlaces>),
     /// Every word is on the list, but the checksum the last word carries does
     /// not match the others.
     BadChecksum,

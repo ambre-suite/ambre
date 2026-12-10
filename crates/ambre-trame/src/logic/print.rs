@@ -375,11 +375,13 @@ impl TrameState {
             row_heights: &self.row_heights,
             hidden_rows: &hidden_rows,
         };
-        // The override of the gesture, or the format the sheet stores
-        // (`TRAME-IO-022`). Neither is written anywhere (`TRAME-IO-031`).
-        let setup = options
-            .page
-            .map_or_else(|| self.page_setup(&self.active_sheet), PageSetup::printable);
+        // The format the sheet stores, each field the gesture overrides in
+        // its place (`TRAME-IO-022`, `TRAME-IO-100`). Neither is written
+        // anywhere (`TRAME-IO-031`).
+        let setup = self
+            .page_setup(&self.active_sheet)
+            .patched(options.page)
+            .printable();
         let paper = setup.sheet();
         let Pagination { zoom, pages } = paginate(range, &axes, PrintArea::of(setup), options);
         let total = Count::<Steps>::of(pages.len());

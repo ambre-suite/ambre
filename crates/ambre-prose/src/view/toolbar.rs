@@ -93,6 +93,18 @@ impl ProseUiState {
         }
     }
 
+    /// The block of a caret with no selection, in the flow, which the head
+    /// of the context panel names (`PROSE-UI-319`). `None` over a selection,
+    /// and with nothing in focus (`PROSE-UI-327`).
+    #[must_use]
+    pub fn caret_paragraph(&self) -> Option<ambre_core::index::Pos<crate::layout::run::Flow>> {
+        if self.selection().is_some() {
+            return None;
+        }
+        let cursor = self.cursor.as_ref()?;
+        self.flow_index(&crate::events::tree_id(cursor.block_id))
+    }
+
     /// The words of the selected text, counted as the word count counts
     /// them, which the subtitle of the context panel shows (`CHROME-241`).
     /// `None` with no selection, or for one whose ends the flow of the
@@ -178,6 +190,23 @@ impl ProseUiState {
             // A command of the creation bar lands after the block the caret
             // sits in, as the slash menu's item does (`CHROME-254`).
             return Some(item.resolve(self.cursor.as_ref()?.block_id));
+        }
+        if let Some(align) = crate::commands::paragraph_align(id) {
+            // An alignment needs no range: the caret aligns its own
+            // paragraph, as in Google Docs (`CHROME-455`).
+            let (anchor, focus) = self.selection().or_else(|| {
+                let cursor = self.cursor.as_ref()?;
+                let spot = (cursor.block_id, cursor.offset);
+                Some((spot, spot))
+            })?;
+            return Some(ProseCommand::SetSelectionParagraph {
+                anchor,
+                focus,
+                style: crate::message::ParagraphStyle {
+                    align: Some(align),
+                    ..crate::message::ParagraphStyle::default()
+                },
+            });
         }
         let (anchor, focus) = self.selection()?;
         if id == crate::commands::CLEAR_FORMATTING {

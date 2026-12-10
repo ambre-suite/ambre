@@ -54,23 +54,24 @@ fn each_tool_names_the_command_that_arms_it() {
     );
 }
 
-/// `CHROME-389`, `CHROME-390`: Draw folds the pen and the highlighter,
-/// Insert folds the two embeds, and no other command of the bar sits in
-/// a menu. Draw reads pressed while one of its tools is armed.
+/// `CHROME-389`, `CHROME-390`: Insert folds the picture and the two
+/// embeds, and Draw folds the pen and the highlighter. No other command
+/// of the bar sits in a menu. Draw reads pressed while one of its tools
+/// is armed; Insert never does.
 #[test]
 fn the_bar_folds_the_pen_and_the_highlighter_under_draw_and_the_embeds_under_insert() {
     use crate::ui::menu_bar::{EMBED_DOC, EMBED_WEB, INSERT_PICTURE};
+    assert_eq!(
+        CreationMenu::ALL,
+        [CreationMenu::Insert, CreationMenu::Draw]
+    );
     assert_eq!(CreationMenu::of(TOOL_PEN), Some(CreationMenu::Draw));
     assert_eq!(CreationMenu::of(TOOL_LASER), Some(CreationMenu::Draw));
-    assert_eq!(CreationMenu::of(EMBED_WEB), Some(CreationMenu::Insert));
-    assert_eq!(CreationMenu::of(EMBED_DOC), Some(CreationMenu::Insert));
-    for id in [
-        TOOL_SELECT,
-        TOOL_DRAW,
-        TOOL_STICKY,
-        TOOL_COMMENT,
-        INSERT_PICTURE,
-    ] {
+    assert_eq!(
+        CreationMenu::Insert.members(),
+        [INSERT_PICTURE, EMBED_WEB, EMBED_DOC]
+    );
+    for id in [TOOL_SELECT, TOOL_DRAW, TOOL_STICKY, TOOL_COMMENT] {
         assert_eq!(CreationMenu::of(id), None, "{id:?} keeps its own button");
     }
     assert!(CreationMenu::Draw.holds(Tool::Pen));

@@ -191,8 +191,16 @@ fn content_walk_balances_transform_and_paints_each_node() {
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
-            elem("r", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-            elem("e", DisplayGeom::Ellipse, Rect::new(60.0, 0.0, 110.0, 50.0)),
+            elem(
+                "r",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(0.0, 0.0, 50.0, 50.0),
+            ),
+            elem(
+                "e",
+                DisplayGeom::Ellipse(String::new()),
+                Rect::new(60.0, 0.0, 110.0, 50.0),
+            ),
         ],
     };
     let mut surface = RecordingSurface::new();
@@ -250,8 +258,16 @@ fn content_walk_applies_animation_override() {
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
-            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-            elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
+            elem(
+                "a",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(0.0, 0.0, 50.0, 50.0),
+            ),
+            elem(
+                "b",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(60.0, 0.0, 110.0, 50.0),
+            ),
         ],
     };
     // Override "a" with a half-opacity blue fill at a tweened rect; leave "b".
@@ -594,7 +610,7 @@ fn only_the_unresolved_pictures_are_asked_for() {
         // The same picture twice: one request, not two.
         elem("c", DisplayGeom::Image(Some(hh('2'))), b),
         // Not a picture: it names no address at all.
-        elem("d", DisplayGeom::Rect, b),
+        elem("d", DisplayGeom::Rect(String::new()), b),
     ];
     let mut images = HashMap::default();
     images.insert(
@@ -707,7 +723,7 @@ fn overlay_draws_box_and_handles_for_single_selection() {
         viewport: Default::default(),
         nodes: vec![elem(
             "r",
-            DisplayGeom::Rect,
+            DisplayGeom::Rect(String::new()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         )],
     };
@@ -727,13 +743,70 @@ fn overlay_draws_box_and_handles_for_single_selection() {
         },
         PresentMode::Editing,
     );
-    // 4 corner handles + 1 rotate handle = 5 filled squares (corners-only).
-    let handle_fills = surface
+    // `TOILE-UI-229`: one outline around the shape, four hollow corner
+    // squares (a fill inside a border), and no rotate handle.
+    let count = |f: fn(&DrawOp) -> bool| surface.ops().iter().filter(|o| f(o)).count();
+    assert_eq!(
+        count(|o| matches!(o, DrawOp::StrokePath { .. })),
+        1,
+        "the outline"
+    );
+    assert_eq!(
+        count(|o| matches!(o, DrawOp::FillRect { .. })),
+        4,
+        "four squares"
+    );
+    assert_eq!(
+        count(|o| matches!(o, DrawOp::StrokeRect { .. })),
+        4,
+        "hollow"
+    );
+    assert_eq!(
+        count(|o| matches!(o, DrawOp::StrokeLine { .. })),
+        0,
+        "no stem"
+    );
+    let inside = surface.ops().iter().all(|o| match o {
+        DrawOp::FillRect { color, .. } => *color == LIGHT_PALETTE.content_bg,
+        _ => true,
+    });
+    assert!(inside, "each square is hollow");
+    let shape = world_rect_to_screen(Rect::new(0.0, 0.0, 50.0, 50.0), &cam());
+    let outline = surface
         .ops()
         .iter()
-        .filter(|o| matches!(o, DrawOp::FillRect { .. }))
-        .count();
-    assert_eq!(handle_fills, 5);
+        .find_map(|o| match o {
+            DrawOp::StrokePath { bounds, .. } => Some(*bounds),
+            _ => None,
+        })
+        .expect("the outline");
+    assert!(
+        outline.contains_rect(shape),
+        "the outline sits outside the shape"
+    );
+}
+
+/// `TOILE-UI-229`: the outline of a rounded rectangle follows its
+/// corners, and the outline of a square one stays square.
+#[test]
+fn the_outline_follows_the_rounded_corners_of_the_shape() {
+    let DisplayNode::Element(mut rounded) = elem(
+        "r",
+        DisplayGeom::Rect(String::new()),
+        Rect::new(0.0, 0.0, 100.0, 60.0),
+    ) else {
+        panic!("elem builds an element")
+    };
+    let curves = |e: &DisplayElement| {
+        shape_outline(e, e.bounds, &cam(), ambre_core::Radians::ZERO)
+            .elements()
+            .iter()
+            .filter(|el| matches!(el, kurbo::PathEl::CurveTo(..)))
+            .count()
+    };
+    assert_eq!(curves(&rounded), 0, "a square shape, a square outline");
+    rounded.style.corner = crate::message::SHAPE_CORNER;
+    assert_eq!(curves(&rounded), 4, "one arc per corner");
 }
 
 /// `TOILE-UI-391`: a selected group wears its box and the rotate handle,
@@ -786,14 +859,20 @@ fn overlay_draws_no_corner_square_for_a_selected_group() {
 /// upright rect, not four rotated edges, and the knob is the one square.
 #[test]
 fn a_multi_selection_wears_an_upright_union_box_and_no_resize_handle() {
-    let DisplayNode::Element(mut turned) =
-        elem("b", DisplayGeom::Rect, Rect::new(100.0, 0.0, 150.0, 50.0))
-    else {
+    let DisplayNode::Element(mut turned) = elem(
+        "b",
+        DisplayGeom::Rect(String::new()),
+        Rect::new(100.0, 0.0, 150.0, 50.0),
+    ) else {
         panic!("elem builds an element")
     };
     turned.transform = Affine::rotate_about(0.5, Point::new(125.0, 25.0));
     let vp = board(vec![
-        elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+        elem(
+            "a",
+            DisplayGeom::Rect(String::new()),
+            Rect::new(0.0, 0.0, 50.0, 50.0),
+        ),
         DisplayNode::Element(turned),
     ]);
     let mut surface = RecordingSurface::new();
@@ -819,13 +898,13 @@ fn a_multi_selection_wears_an_upright_union_box_and_no_resize_handle() {
     assert_eq!(count(|o| matches!(o, DrawOp::StrokeRect { .. })), 1);
     assert_eq!(
         count(|o| matches!(o, DrawOp::StrokeLine { .. })),
-        1,
-        "the stem"
+        0,
+        "no stem"
     );
     assert_eq!(
         count(|o| matches!(o, DrawOp::FillRect { .. })),
-        1,
-        "the knob"
+        0,
+        "no knob"
     );
     let union = surface
         .ops()
@@ -926,7 +1005,7 @@ fn overlay_paints_no_editing_surface_while_presenting() {
         viewport: Default::default(),
         nodes: vec![elem(
             "r",
-            DisplayGeom::Rect,
+            DisplayGeom::Rect(String::new()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         )],
     };
@@ -967,7 +1046,7 @@ fn overlay_box_follows_gesture_override_bounds() {
         viewport: Default::default(),
         nodes: vec![elem(
             "r",
-            DisplayGeom::Rect,
+            DisplayGeom::Rect(String::new()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
         )],
     };
@@ -1000,13 +1079,28 @@ fn overlay_box_follows_gesture_override_bounds() {
         },
         PresentMode::Editing,
     );
-    // The selection box is stroked at the preview bounds, not the committed rect.
+    // The outline wraps the preview bounds, not the committed rect: it
+    // sits the outline gap outside them, and the corner squares sit on
+    // their corners.
     let expected = world_rect_to_screen(preview_bounds, &cam);
-    let has_box = surface
+    let reach = f64::from(OUTLINE_GAP.get()) + f64::from(OUTLINE_WIDTH.get());
+    let outline = surface
         .ops()
         .iter()
-        .any(|o| matches!(o, DrawOp::StrokeRect { rect, .. } if *rect == expected));
-    assert!(has_box, "selection box must follow the live preview bounds");
+        .find_map(|o| match o {
+            DrawOp::StrokePath { bounds, .. } => Some(*bounds),
+            _ => None,
+        })
+        .expect("the outline");
+    assert!(
+        outline.contains_rect(expected) && expected.inflate(reach, reach).contains_rect(outline),
+        "the outline must follow the live preview bounds: {outline:?}"
+    );
+    let se = Point::new(expected.x1, expected.y1);
+    let has_corner = surface.ops().iter().any(
+        |o| matches!(o, DrawOp::StrokeRect { rect, .. } if (rect.center() - se).hypot() < 1e-6),
+    );
+    assert!(has_corner, "a corner square must sit on the preview corner");
 }
 
 /// A selected arrow is traced and gets exactly two handles, one per end, and
@@ -1079,7 +1173,7 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
 #[test]
 fn a_linked_element_gets_a_badge() {
     let bounds = Rect::new(0.0, 0.0, 50.0, 50.0);
-    let mut linked = elem("l", DisplayGeom::Rect, bounds);
+    let mut linked = elem("l", DisplayGeom::Rect(String::new()), bounds);
     if let DisplayNode::Element(e) = &mut linked {
         e.link = Some(crate::message::LinkTarget::Url("https://x.test/".into()));
     }
@@ -1091,7 +1185,7 @@ fn a_linked_element_gets_a_badge() {
         pins: Vec::new(),
         reactions: Default::default(),
         viewport: Default::default(),
-        nodes: vec![linked, elem("p", DisplayGeom::Rect, bounds)],
+        nodes: vec![linked, elem("p", DisplayGeom::Rect(String::new()), bounds)],
     };
     let mut surface = RecordingSurface::new();
     paint_overlay(
@@ -1162,8 +1256,16 @@ fn overlay_outlines_visible_find_hits() {
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
-            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-            elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
+            elem(
+                "a",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(0.0, 0.0, 50.0, 50.0),
+            ),
+            elem(
+                "b",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(60.0, 0.0, 110.0, 50.0),
+            ),
         ],
     };
     let mut surface = RecordingSurface::new();
@@ -1208,9 +1310,21 @@ fn the_current_match_is_outlined_apart_from_the_rest() {
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
-            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-            elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
-            elem("c", DisplayGeom::Rect, Rect::new(120.0, 0.0, 170.0, 50.0)),
+            elem(
+                "a",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(0.0, 0.0, 50.0, 50.0),
+            ),
+            elem(
+                "b",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(60.0, 0.0, 110.0, 50.0),
+            ),
+            elem(
+                "c",
+                DisplayGeom::Rect(String::new()),
+                Rect::new(120.0, 0.0, 170.0, 50.0),
+            ),
         ],
     };
     let mut surface = RecordingSurface::new();
@@ -1282,7 +1396,7 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
         viewport: Default::default(),
         nodes: vec![rotated_elem(
             "r",
-            DisplayGeom::Rect,
+            DisplayGeom::Rect(String::new()),
             Rect::new(0.0, 0.0, 50.0, 50.0),
             FRAC_PI_4,
         )],
@@ -1304,16 +1418,18 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
         },
         PresentMode::Editing,
     );
-    // The box must NOT be a `stroke_rect` (that degrades to an upright AABB on
-    // the WgpuSurface); it is drawn as rotated `stroke_line` edges instead.
+    // The outline must NOT be a `stroke_rect` (that degrades to an upright
+    // AABB on the WgpuSurface): it is a path turned with the shape. A
+    // `stroke_rect` is the border of a hollow handle square alone.
+    let side = f64::from(HANDLE_SIZE.get());
     assert!(
-        !surface
-            .ops()
-            .iter()
-            .any(|o| matches!(o, DrawOp::StrokeRect { .. })),
-        "a rotated box must not use stroke_rect"
+        surface.ops().iter().all(|o| match o {
+            DrawOp::StrokeRect { rect, .. } => (rect.width() - side).abs() < 1e-6,
+            _ => true,
+        }),
+        "a rotated outline must not use stroke_rect"
     );
-    // Still 5 handle squares (4 corners + rotate knob), each an axis-aligned
+    // Four handle squares at the corners, each an axis-aligned
     // (screen-aligned) square positioned at its rotated center.
     let b = world_rect_to_screen(Rect::new(0.0, 0.0, 50.0, 50.0), &cam);
     let expect_se = super::rotate_about(b.center(), ambre_core::Radians::new(FRAC_PI_4))
@@ -1338,7 +1454,7 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
         .iter()
         .filter(|o| matches!(o, DrawOp::FillRect { .. }))
         .count();
-    assert_eq!(handle_fills, 5);
+    assert_eq!(handle_fills, 4);
 }
 
 /// A context holding the shipped Noto Sans face alone, read from the tree.
@@ -1421,7 +1537,7 @@ fn runs(surface: &RecordingSurface) -> Vec<(Option<Color>, Affine, usize)> {
 }
 
 fn filled(id: &str, fill: Rgba, bounds: Rect) -> DisplayNode {
-    let DisplayNode::Element(mut e) = elem(id, DisplayGeom::Rect, bounds) else {
+    let DisplayNode::Element(mut e) = elem(id, DisplayGeom::Rect(String::new()), bounds) else {
         panic!("elem builds an element")
     };
     e.style.fill = Some(fill);
@@ -1800,13 +1916,21 @@ fn the_background_comes_first_and_focus_drops_the_grid() {
     }
 }
 
-/// `TOILE-UI-268`: several selected elements show their union box and the
-/// rotate knob, and no corner square.
+/// `TOILE-UI-268`: several selected elements show their union box, and
+/// neither a rotate knob nor a corner square.
 #[test]
 fn several_selected_elements_show_their_union_box_alone() {
     let vp = board(vec![
-        elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
-        elem("b", DisplayGeom::Rect, Rect::new(100.0, 80.0, 150.0, 120.0)),
+        elem(
+            "a",
+            DisplayGeom::Rect(String::new()),
+            Rect::new(0.0, 0.0, 50.0, 50.0),
+        ),
+        elem(
+            "b",
+            DisplayGeom::Rect(String::new()),
+            Rect::new(100.0, 80.0, 150.0, 120.0),
+        ),
     ]);
     let mut surface = RecordingSurface::new();
     let selection = [
@@ -1846,7 +1970,7 @@ fn several_selected_elements_show_their_union_box_alone() {
             _ => None,
         })
         .collect();
-    assert_eq!(squares, vec![rotate_handle_point(union)], "the knob alone");
+    assert!(squares.is_empty(), "no knob: {squares:?}");
 }
 
 /// `TOILE-UI-269`: a match the culled set does not hold is out of view,
@@ -1855,7 +1979,7 @@ fn several_selected_elements_show_their_union_box_alone() {
 fn a_match_out_of_view_gets_no_outline() {
     let vp = board(vec![elem(
         "a",
-        DisplayGeom::Rect,
+        DisplayGeom::Rect(String::new()),
         Rect::new(0.0, 0.0, 50.0, 50.0),
     )]);
     let mut surface = RecordingSurface::new();

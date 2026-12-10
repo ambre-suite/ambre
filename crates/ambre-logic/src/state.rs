@@ -101,6 +101,12 @@ pub(super) struct LogicState {
     /// Whether the store answered which settings document this device kept
     /// (`SETTINGS-031`).
     pub(super) kept_settings: settings_flow::KeptSettings,
+    /// The changes of the view made before the relay named the settings
+    /// document, in memory alone (`SETTINGS-058`, `SETTINGS-060`).
+    pub(super) held_settings: settings::HeldChanges,
+    /// Whether a change of the interface language waits for the local copy
+    /// to hold it before the page reloads (`SETTINGS-062`).
+    pub(super) settings_reload: settings_flow::SettingsReload,
     /// The locale each document this reader created waits to be seeded with,
     /// until it opens (`LOCALE-019`).
     pub(super) locale_seeds: HashMap<Id<Document>, ambre_client_core::DocumentLocale>,
@@ -221,6 +227,8 @@ impl LogicState {
             reader_locale: ambre_client_core::ReaderLocale::default(),
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
+            held_settings: settings::HeldChanges::default(),
+            settings_reload: settings_flow::SettingsReload::NotOwed,
             locale_seeds: HashMap::new(),
             creating: HashMap::new(),
             export_cx: None,

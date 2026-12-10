@@ -7,7 +7,9 @@ use ambre_chrome::commands::Keymap;
 
 use super::icons;
 
-/// The glyph a command of the board declares, resolved to its asset.
+/// The glyph a command of the board declares, resolved to its asset. The
+/// context panel, the context bar and the context menu each read this one map
+/// (`CHROME-450`).
 #[must_use]
 pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
     command.icon.and_then(icons::resolve)

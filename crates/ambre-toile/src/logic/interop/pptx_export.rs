@@ -10,6 +10,7 @@
 //! | On the board | In the file | Outcome |
 //! | :--- | :--- | :--- |
 //! | a shape, a vector path, a text | the same shape, text left editable | carried |
+//! | the label of a shape | the text of the shape, centred and wrapped | carried |
 //! | a picture with its pixels | an embedded PNG | carried |
 //! | a straight connector | a connection shape bound to its two shapes | carried |
 //! | a speaker note | the notes page of its slide | carried |
@@ -36,6 +37,7 @@ use super::ExportElement;
 use crate::logic::model::{Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind};
 use crate::message::{Cap, STICKY_DEFAULT_FILL, ToileConstruct, ToileReport};
 use crate::ui::label::{LABEL_H, LABEL_W};
+use crate::ui::walk::{TEXT_PAD, TextHost, resolved_text_ink, sticky_or_style_font_size};
 
 /// The width of every slide of the deck. PowerPoint opens a new deck on it.
 const SLIDE_WIDTH: PrintLength<Pt> = SlideSize::WIDESCREEN.width;
@@ -341,6 +343,11 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
         line: outline(),
         text: None,
     };
+    // A shape with an area holds its label as its own text (`TOILE-IO-202`).
+    let labelled = |name: &str, geometry: Geometry| Shape {
+        text: label_body(e, fit),
+        ..shape(name, geometry)
+    };
     let item = match e.kind {
         ElementKind::Shape(ShapeKind::Rect) => {
             let corner = style.corner.widened();
@@ -351,11 +358,13 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
             } else {
                 Geometry::Rect
             };
-            Item::Shape(shape("Rectangle", geometry))
+            Item::Shape(labelled("Rectangle", geometry))
         }
-        ElementKind::Shape(ShapeKind::Ellipse) => Item::Shape(shape("Ellipse", Geometry::Ellipse)),
+        ElementKind::Shape(ShapeKind::Ellipse) => {
+            Item::Shape(labelled("Ellipse", Geometry::Ellipse))
+        }
         ElementKind::Shape(ShapeKind::Triangle) => {
-            Item::Shape(shape("Triangle", Geometry::Triangle))
+            Item::Shape(labelled("Triangle", Geometry::Triangle))
         }
         // A line has no inside to fill.
         ElementKind::Shape(ShapeKind::Line) => Item::Shape(Shape {
@@ -508,6 +517,33 @@ fn text_body(text: String, style: &ElementStyle, fit: &Fit, layout: TextLayout) 
         align: layout.align,
         inset: layout.inset,
     }
+}
+
+/// The label of a shape as the board draws it (`TOILE-310`). It sits
+/// centred across and down its box, wrapped at its width, inside the
+/// padding of the board. Its size and its ink are the ones the board
+/// resolves (`TOILE-311`, `TOILE-312`). So a label of automatic size and
+/// ink leaves at 14 points, in the ink of its fill. An empty label leaves
+/// no text.
+fn label_body(e: &ExportElement, fit: &Fit) -> Option<TextBody> {
+    let text = e.text.as_deref().filter(|t| !t.is_empty())?;
+    let style = &e.style;
+    let size = sticky_or_style_font_size(TextHost::Shape, style, e.rect);
+    let ink = resolved_text_ink(TextHost::Shape, style.text_color, style.fill);
+    Some(TextBody {
+        size: fit.length(Px::<Board>::new(f64::from(size.get()))),
+        colour: ink.unwrap_or(DEFAULT_INK),
+        ..text_body(
+            text.to_owned(),
+            style,
+            fit,
+            TextLayout {
+                anchor: TextAnchor::Middle,
+                align: TextAlign::Centre,
+                inset: fit.length(TEXT_PAD),
+            },
+        )
+    })
 }
 
 /// The face PowerPoint draws a family in. The bundled faces of the board

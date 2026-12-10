@@ -1,13 +1,54 @@
 use super::*;
 
-/// `CHROME-387`: Fit to window answers `Ctrl+Alt+0` and `Shift+1`, and
-/// the palette shows the first. `Ctrl+0` stays the reset to one, which
-/// the view decodes.
+/// `CHROME-503`: the palette lists the table in its order, so the table
+/// opens on the rows of the mockup's palette.
 #[test]
-fn fit_to_window_answers_ctrl_alt_0_and_shift_1() {
+fn the_palette_opens_on_the_rows_of_the_mockup() {
+    let first: Vec<_> = COMMANDS.iter().take(13).map(|c| c.id).collect();
+    assert_eq!(
+        first,
+        [
+            menu::CUT,
+            menu::COPY,
+            menu::PASTE,
+            menu::DUPLICATE,
+            menu::GROUP,
+            menu::LOCK,
+            menu_bar::ZOOM_IN,
+            menu_bar::ZOOM_OUT,
+            menu_bar::ZOOM_RESET,
+            menu_bar::ZOOM_TO_SELECTION,
+            menu_bar::GRID,
+            menu_bar::IMPORT_FILE,
+            menu_bar::LINK_SET
+        ]
+    );
+}
+
+/// `CHROME-279`: the zoom to the selection answers `Shift+2`, and its
+/// zoom row shows the chord.
+#[test]
+fn zoom_to_selection_answers_shift_2() {
+    let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+    let shift_2 = KeyBinding::shift(Key::Char(KeyChar::new('2')));
+    assert_eq!(keymap.resolve(shift_2), Some(menu_bar::ZOOM_TO_SELECTION));
+    let row = ambre_commands::find(COMMANDS, menu_bar::ZOOM_TO_SELECTION)
+        .map(ambre_commands::Command::chord);
+    assert_eq!(row, Some(Some(shift_2)));
+}
+
+/// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, `Ctrl+Shift+0` and
+/// `Shift+1`, and the palette shows the first. `Ctrl+0` stays the reset
+/// to one, which the view decodes.
+#[test]
+fn fit_to_window_answers_ctrl_alt_0_ctrl_shift_0_and_shift_1() {
     let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
     let shift_1 = KeyBinding::shift(Key::Char(KeyChar::new('1')));
     assert_eq!(keymap.resolve(shared::FIT_CHORD), Some(menu_bar::ZOOM_FIT));
+    assert_eq!(
+        keymap.resolve(shared::FIT_SHIFT_CHORD),
+        Some(menu_bar::ZOOM_FIT)
+    );
     assert_eq!(keymap.resolve(shift_1), Some(menu_bar::ZOOM_FIT));
     let row =
         ambre_commands::find(COMMANDS, menu_bar::ZOOM_FIT).map(ambre_commands::Command::chord);
@@ -23,10 +64,10 @@ fn the_table_has_no_defect() {
     assert_eq!(ambre_commands::table_defects(COMMANDS), []);
 }
 
-/// `CHROME-288`, `CHROME-289`: the creation bar offers the nine modes of
-/// the mockup first, in its order and under its names. Then come the
-/// tools and the embeds the mockup does not draw: the two Draw folds,
-/// the comment, and the two Insert folds.
+/// `CHROME-288`, `CHROME-289`: the creation bar offers the eight modes
+/// of the mockup first, in its order and under its names. Then come the
+/// three Insert folds, and after the rule the two Draw folds and the
+/// comment.
 #[test]
 fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
     let names: Vec<String> = COMMANDS
@@ -46,11 +87,11 @@ fn the_creation_bar_offers_the_modes_of_the_mockup_first() {
             "Text",
             "Note",
             "Insert a picture",
+            "Embed a web page...",
+            "Embed a document...",
             "Pen",
             "Highlighter",
             "Comment",
-            "Embed a web page...",
-            "Embed a document...",
         ]
     );
 }

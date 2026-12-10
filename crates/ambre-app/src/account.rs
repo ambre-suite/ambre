@@ -24,10 +24,11 @@
 
 use ambre_bus::{AuthFailure, RestCommand};
 use ambre_chrome::commands::Locale;
-use ambre_core::{AddressStanding, Confidential, Passphrase, RecoveryWords};
+use ambre_core::{AddressStanding, Confidential, Passphrase, RecoveryWords, RecoveryWordsRefusal};
 use ambre_logic::app::LogicCommand;
 use leptos::prelude::*;
 
+use crate::before_home::{Entry, RECOVER_ALERT, SecretField, Validity, passphrase_field};
 use crate::outbox::ShellOutbox;
 
 /// The face of the account keys that covers the launcher.
@@ -332,48 +333,167 @@ fn change_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
     }
 }
 
-/// The recovery words, shown once (`CHROME-099`). The list is filled when it
-/// mounts, by the one call that reads the words. The confirmation closes the
-/// face, which takes the list off the page and drops the words.
+/// The stage of the face of the recovery words.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum WordsStage {
+    /// The numbered list, with Print and Continue.
+    List,
+    /// The check of two words typed back, with the list out of sight.
+    Check,
+}
+
+/// The recovery words, shown once (`CHROME-099`), step 2 of the setup
+/// (`CHROME-549`). The list is filled when it mounts, by the one call that
+/// reads the words, each word under its number (`CHROME-553`). The face offers
+/// Print and no copy or download (`CHROME-554`, `CHROME-564`). Continue asks
+/// for two words drawn at random, typed back from the copy. Only a match
+/// closes the face, which takes the list off the page and drops the words
+/// (`CHROME-555`, `CHROME-565`).
 fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl IntoView {
+    let words = std::rc::Rc::new(words);
     let list = NodeRef::<leptos::html::Ol>::new();
+    let shown = std::rc::Rc::clone(&words);
     list.on_load(move |list| {
-        words.present_words(|phrase| {
+        shown.present_words(|phrase| {
             let Some(document) = list.owner_document() else {
                 return;
             };
-            for word in phrase.split(' ') {
+            for (place, word) in phrase.split_whitespace().enumerate() {
                 if let Ok(item) = document.create_element("li") {
+                    let number =
+                        ambre_core::Ordinal::<ambre_core::RecoveryWordPlaces>::from_position(place);
+                    let _ = item.set_attribute("value", &number.to_string());
                     item.set_text_content(Some(word));
                     let _ = list.append_child(&item);
                 }
             }
         });
     });
+    let stage = RwSignal::new(WordsStage::List);
+    let check = ambre_core::WordCheck::draw();
+    let first = NodeRef::<leptos::html::Input>::new();
+    let second = NodeRef::<leptos::html::Input>::new();
+    let mismatch = RwSignal::new(None::<ambre_core::Ordinal<ambre_core::RecoveryWordPlaces>>);
+    // The fields are read at Done alone, on the device, against the words
+    // the face holds (`CHROME-557`).
+    let done = move |_| {
+        let typed = |field: NodeRef<leptos::html::Input>| {
+            Confidential::<RecoveryWords>::new(
+                field
+                    .get_untracked()
+                    .map(|input| input.value())
+                    .unwrap_or_default(),
+            )
+        };
+        let wrong = [(check.first, first), (check.second, second)]
+            .into_iter()
+            .find(|(place, field)| !words.word_matches(*place, &typed(*field)));
+        match wrong {
+            None => keys.close(),
+            Some((place, field)) => {
+                mismatch.set(Some(place));
+                if let Some(input) = field.get_untracked() {
+                    let _ = input.focus();
+                }
+            }
+        }
+    };
+    let print = move |_| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.print();
+        }
+    };
+    let word_field = move |field: NodeRef<leptos::html::Input>,
+                           place: ambre_core::Ordinal<ambre_core::RecoveryWordPlaces>,
+                           id: ambre_core::StaticKey<ambre_core::ElementIds>| {
+        view! {
+            <div class="ambre-fld">
+                <label for=id.as_str()>{ambre_chrome::commands::trf!("Word {}", "Mot {}", place)}</label>
+                <div class="ambre-inp" class:bad=move || mismatch.get() == Some(place)>
+                    <input
+                        id=id.as_str()
+                        class="ambre-word-check"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        aria-describedby=WORDS_ALERT.as_str()
+                        aria-invalid=move || if mismatch.get() == Some(place) { "true" } else { "false" }
+                        node_ref=field
+                    />
+                </div>
+            </div>
+        }
+    };
     view! {
-        <div class="ambre-keys ambre-keys-words">
-            <h2>{ambre_chrome::commands::tr!("Your recovery words", "Vos mots de r\u{e9}cup\u{e9}ration")}</h2>
-            <p class="ambre-keys-note">
-                {ambre_chrome::commands::tr!(
-                "Write these 24 words down, in order, and keep them offline. They are the \
-                 only way back into your account if you forget your passphrase. Ambre shows \
-                 them once, and cannot show them again.",
-                    "Notez ces 24 mots, dans l'ordre, et gardez-les hors ligne. Ils sont le seul moyen de revenir dans votre compte si vous oubliez votre phrase de passe. Ambre les affiche une fois, et ne peut plus les afficher ensuite."
-                )}
-            </p>
-            <ol node_ref=list class="ambre-recovery-words" aria-label="Recovery words"></ol>
-            <div class="ambre-keys-actions">
-                <button class="ambre-keys-submit ambre-words-done" on:click=move |_| keys.close()>
-                    {ambre_chrome::commands::tr!("I have written them down", "Je les ai not\u{e9}s")}
-                </button>
+        <div class="ambre-face ambre-keys ambre-keys-words">
+            <div class="ambre-words-list" hidden=move || stage.get() != WordsStage::List>
+                {crate::keys_gate::step(crate::keys_gate::SetupStep::Words)}
+                <h1>{ambre_chrome::commands::tr!("Write down your recovery words", "Notez vos mots de r\u{e9}cup\u{e9}ration")}</h1>
+                <p class="ambre-lede">
+                    {ambre_chrome::commands::tr!(
+                        "These 24 words are the only way back into your account if you forget your passphrase. Write them on paper, in order, and keep them offline. Ambre shows them once, and cannot show them again.",
+                        "Ces 24 mots sont le seul moyen de revenir dans votre compte si vous oubliez votre phrase de passe. \u{c9}crivez-les sur papier, dans l'ordre, et gardez-les hors ligne. Ambre les affiche une fois, et ne peut plus les afficher ensuite."
+                    )}
+                </p>
+                <ol node_ref=list class="ambre-recovery-words" aria-label=ambre_chrome::commands::tr!("Recovery words", "Mots de r\u{e9}cup\u{e9}ration")></ol>
+                <div class="ambre-face-actions">
+                    <button type="button" class="ambre-btn ambre-words-print" on:click=print>
+                        {ambre_chrome::commands::tr!("Print", "Imprimer")}
+                    </button>
+                    <button
+                        type="button"
+                        class="ambre-btn ambre-btn-primary ambre-words-continue"
+                        on:click=move |_| {
+                            mismatch.set(None);
+                            stage.set(WordsStage::Check);
+                        }
+                    >
+                        {ambre_chrome::commands::tr!("Continue", "Continuer")}
+                    </button>
+                </div>
+            </div>
+            <div class="ambre-words-check" hidden=move || stage.get() != WordsStage::Check>
+                {crate::keys_gate::step(crate::keys_gate::SetupStep::Words)}
+                <h1>{ambre_chrome::commands::tr!("Check two of your words", "V\u{e9}rifiez deux de vos mots")}</h1>
+                <p class="ambre-lede">{ambre_chrome::commands::trf!(
+                    "Type word {} and word {} from what you wrote down. This proves the copy can bring you back in.",
+                    "Saisissez le mot {} et le mot {} de ce que vous avez not\u{e9}. Cela prouve que la copie peut vous faire revenir.",
+                    check.first,
+                    check.second
+                )}</p>
+                <div class="ambre-check">
+                    {word_field(first, check.first, ambre_core::StaticKey::new("ambre-check-first"))}
+                    {word_field(second, check.second, ambre_core::StaticKey::new("ambre-check-second"))}
+                </div>
+                // The line names the place, never the word: a screen reader
+                // speaks it aloud.
+                <p id=WORDS_ALERT.as_str() class="ambre-alert ambre-words-refusal" role="alert">
+                    {move || mismatch.get().map(|place| ambre_chrome::commands::trf!(
+                        "Word {} does not match. Go back to the words and check it.",
+                        "Le mot {} ne correspond pas. Revenez aux mots et v\u{e9}rifiez-le.",
+                        place
+                    )).unwrap_or_default()}
+                </p>
+                <div class="ambre-face-actions">
+                    <button type="button" class="ambre-btn ambre-words-back" on:click=move |_| stage.set(WordsStage::List)>
+                        {ambre_chrome::commands::tr!("Back to the words", "Retour aux mots")}
+                    </button>
+                    <button type="button" class="ambre-btn ambre-btn-primary ambre-words-done" on:click=done>
+                        {ambre_chrome::commands::tr!("Done", "Terminer")}
+                    </button>
+                </div>
             </div>
         </div>
     }
 }
 
+/// The id of the alert line of the check of two words.
+const WORDS_ALERT: ambre_core::StaticKey<ambre_core::ElementIds> =
+    ambre_core::StaticKey::new("ambre-words-refusal");
+
 /// The recovery words in the shared modal over the launcher (`CHROME-137`).
-/// Only their confirmation closes it: Escape or a stray click on the backdrop
-/// would drop words shown once.
+/// Only the check of two words closes it: Escape or a stray click on the
+/// backdrop would drop words shown once.
 fn words_dialog(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Open);
     // The dialog asks its children as a function. The slot hands the words
@@ -384,6 +504,7 @@ fn words_dialog(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl I
             open=open
             dismissal=ambre_chrome::Dismissal::Explicit
             class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-words-dialog")}
+            label=ambre_chrome::commands::tr!("Recovery words", "Mots de r\u{e9}cup\u{e9}ration").to_owned()
         >
             {slot
                 .lock()
@@ -395,14 +516,16 @@ fn words_dialog(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl I
 }
 
 /// The recovery form (`CHROME-128`). The words stay in their field after a
-/// refusal, so the person corrects one word rather than typing 24 again.
+/// refusal, so the person corrects one word rather than typing 24 again. The
+/// field marks the unknown word at the place the refusal names (`CHROME-569`).
+/// The focus moves to the field the refusal names (`CHROME-559`).
 fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
     let words = NodeRef::<leptos::html::Textarea>::new();
+    let layer = NodeRef::<leptos::html::Div>::new();
     let first = NodeRef::<leptos::html::Input>::new();
     let second = NodeRef::<leptos::html::Input>::new();
     let local = RwSignal::new(None::<FieldRefusal>);
-    let submit = move |ev: leptos::ev::SubmitEvent| {
-        ev.prevent_default();
+    let submit = Callback::new(move |()| {
         keys.refusal.set(None);
         let new_passphrase = match take_passphrase(first, second) {
             Ok(passphrase) => passphrase,
@@ -422,31 +545,155 @@ fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
                 new_passphrase,
             },
         });
+    });
+    // A refusal of the words marks the unknown word and focuses the words.
+    // A refusal of the passphrase focuses the passphrase.
+    Effect::new(move |_| {
+        let worker = keys.refusal.get();
+        let typed = local.get();
+        if let Some(layer) = layer.get_untracked() {
+            layer.set_text_content(None);
+        }
+        match (worker, typed) {
+            (Some(AuthFailure::BadRecoveryWords(refusal)), _) => {
+                let Some(field) = words.get_untracked() else {
+                    return;
+                };
+                if let (RecoveryWordsRefusal::UnknownWord(place), Some(layer)) =
+                    (refusal, layer.get_untracked())
+                {
+                    // The field was read at the submission; it keeps the
+                    // words, and the layer under it draws the mark alone.
+                    let text = field.value();
+                    let skip = usize::try_from(place.position()).unwrap_or(usize::MAX);
+                    // The byte range of the word at `skip`, found on the
+                    // blanks alone, so a slice never splits a letter.
+                    let mut found = None;
+                    let mut count = 0_usize;
+                    let mut start = None;
+                    let ends = std::iter::once((text.len(), ' '));
+                    for (at, letter) in text.char_indices().chain(ends) {
+                        match (letter.is_whitespace(), start) {
+                            (false, None) => start = Some(at),
+                            (true, Some(from)) if count == skip => {
+                                found = Some((from, at));
+                                break;
+                            }
+                            (true, Some(_)) => {
+                                count += 1;
+                                start = None;
+                            }
+                            _ => {}
+                        }
+                    }
+                    let parts = found.and_then(|(start, end)| {
+                        Some((text.get(..start)?, text.get(start..end)?, text.get(end..)?))
+                    });
+                    if let (Some((before, word, after)), Some(document)) =
+                        (parts, layer.owner_document())
+                    {
+                        let _ = layer.append_child(&document.create_text_node(before));
+                        if let Ok(mark) = document.create_element("mark") {
+                            mark.set_text_content(Some(word));
+                            let _ = layer.append_child(&mark);
+                        }
+                        let _ = layer.append_child(&document.create_text_node(after));
+                    }
+                }
+                let _ = field.focus();
+            }
+            (Some(AuthFailure::ForeignRecoveryWords), _) => {
+                if let Some(field) = words.get_untracked() {
+                    let _ = field.focus();
+                }
+            }
+            (Some(_), _) | (None, Some(_)) => {
+                if let Some(input) = first.get_untracked() {
+                    let _ = input.focus();
+                }
+            }
+            (None, None) => {}
+        }
+    });
+    let words_bad = move || {
+        matches!(
+            keys.refusal.get(),
+            Some(AuthFailure::BadRecoveryWords(_) | AuthFailure::ForeignRecoveryWords)
+        )
     };
-    view! {
-        <form class="ambre-keys ambre-keys-recover" on:submit=submit>
-            <h2>{ambre_chrome::commands::tr!("Recover your account", "R\u{e9}cup\u{e9}rez votre compte")}</h2>
-            <p class="ambre-keys-note">
-                {ambre_chrome::commands::tr!("Type your 24 recovery words in order, then choose a new passphrase.", "Saisissez vos 24 mots de r\u{e9}cup\u{e9}ration dans l'ordre, puis choisissez une nouvelle phrase de passe.")}
+    let passphrase_bad = Signal::derive(move || {
+        if local.get().is_some()
+            || matches!(keys.refusal.get(), Some(AuthFailure::WeakPassphrase(_)))
+        {
+            Validity::Invalid
+        } else {
+            Validity::Valid
+        }
+    });
+    let quiet = Signal::derive(|| Validity::Valid);
+    let open = Signal::derive(|| Entry::Open);
+    let face = view! {
+        <form
+            class="ambre-face ambre-keys ambre-keys-recover"
+            on:submit=move |ev: leptos::ev::SubmitEvent| {
+                ev.prevent_default();
+                submit.run(());
+            }
+        >
+            {crate::before_home::brand()}
+            <h1>{ambre_chrome::commands::tr!("Recover your account", "R\u{e9}cup\u{e9}rez votre compte")}</h1>
+            <p class="ambre-lede">
+                {ambre_chrome::commands::tr!(
+                    "Type your 24 recovery words in order, then choose a new passphrase. Your documents and your keys stay as they are.",
+                    "Saisissez vos 24 mots de r\u{e9}cup\u{e9}ration dans l'ordre, puis choisissez une nouvelle phrase de passe. Vos documents et vos cl\u{e9}s restent tels quels."
+                )}
             </p>
-            <textarea node_ref=words class="ambre-keys-words-field" aria-label="Recovery words"
-                placeholder="24 recovery words" rows="4" autocomplete="off"
-                autocapitalize="off" spellcheck="false"></textarea>
-            <input node_ref=first class="ambre-keys-passphrase" type="password"
-                aria-label=ambre_chrome::commands::tr!("New passphrase", "Nouvelle phrase de passe") placeholder=ambre_chrome::commands::tr!("New passphrase", "Nouvelle phrase de passe")
-                autocomplete="new-password" />
-            <input node_ref=second class="ambre-keys-confirm" type="password"
-                aria-label=ambre_chrome::commands::tr!("Confirm the new passphrase", "Confirmez la nouvelle phrase de passe") placeholder=ambre_chrome::commands::tr!("Confirm the new passphrase", "Confirmez la nouvelle phrase de passe")
-                autocomplete="new-password" />
-            {refusal_line(keys, local)}
-            <div class="ambre-keys-actions">
-                <button type="button" class="ambre-keys-cancel" on:click=move |_| keys.close()>
+            <div class="ambre-fld">
+                <label for="ambre-recover-words">{ambre_chrome::commands::tr!("Recovery words", "Mots de r\u{e9}cup\u{e9}ration")}</label>
+                <div class="ambre-marked">
+                    <div node_ref=layer class="ambre-marked-layer" aria-hidden="true"></div>
+                    <textarea
+                        node_ref=words
+                        id="ambre-recover-words"
+                        class="ambre-keys-words-field"
+                        class:bad=words_bad
+                        aria-describedby=RECOVER_ALERT.as_str()
+                        aria-invalid=move || if words_bad() { "true" } else { "false" }
+                        placeholder=ambre_chrome::commands::tr!("24 words, separated by spaces", "24 mots, s\u{e9}par\u{e9}s par des espaces")
+                        rows="4"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        // A new letter moves the words: the mark goes, and
+                        // nothing reads the field.
+                        on:input=move |_| {
+                            if let Some(layer) = layer.get_untracked() {
+                                layer.set_text_content(None);
+                            }
+                        }
+                    ></textarea>
+                </div>
+            </div>
+            {passphrase_field(SecretField::Recover, first, passphrase_bad, open, submit)}
+            {passphrase_field(SecretField::RecoverAgain, second, quiet, open, submit)}
+            <p id=RECOVER_ALERT.as_str() class="ambre-alert ambre-keys-refusal" role="alert">
+                {move || match local.try_get().flatten() {
+                    Some(FieldRefusal::Empty) => ambre_chrome::commands::tr!("Type a passphrase.", "Saisissez une phrase de passe.").to_owned(),
+                    Some(FieldRefusal::Mismatch) => ambre_chrome::commands::tr!("The two passphrases do not match.", "Les deux phrases de passe ne correspondent pas.").to_owned(),
+                    None => keys.refusal.get().map(|cause| ambre_chrome::commands::failure::auth(&cause)).unwrap_or_default(),
+                }}
+            </p>
+            <div class="ambre-face-actions">
+                <button type="button" class="ambre-btn ambre-keys-cancel" on:click=move |_| keys.close()>
                     {ambre_chrome::commands::tr!("Cancel", "Annuler")}
                 </button>
-                <button type="submit" class="ambre-keys-submit">"Recover the account"</button>
+                <button type="submit" class="ambre-btn ambre-btn-primary ambre-keys-submit">
+                    {ambre_chrome::commands::tr!("Recover the account", "R\u{e9}cup\u{e9}rer le compte")}
+                </button>
             </div>
         </form>
-    }
+    };
+    crate::before_home::frame(crate::before_home::CardWidth::Wide, face)
 }
 
 // -- Tests (wasm tier) -------------------------------------------------------

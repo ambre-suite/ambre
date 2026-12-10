@@ -285,6 +285,16 @@ pub enum ProseCommand {
     ShowBlock {
         block_id: BlockId,
     },
+    /// Lay the view out as one flow `width` wide, or as the pages for
+    /// `None` (`PROSE-UI-354`). The view sends it when its canvas crosses
+    /// the width of the page, or when a narrow canvas changes width
+    /// (`PROSE-UI-359`). `anchor` is the block at the top of the canvas,
+    /// whose pages the next layout carries. It writes nothing
+    /// (`PROSE-UI-357`).
+    FlowWidth {
+        width: Option<ambre_core::Px<ambre_core::Doc>>,
+        anchor: Option<BlockId>,
+    },
 
     // -- Word count (`features/ambre-spec-prose-word-count.md`) --
     /// Recount the four text counts. The view sends it once a run of changes

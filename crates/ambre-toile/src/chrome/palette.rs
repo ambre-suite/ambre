@@ -1,13 +1,13 @@
 // ambre-toile/src/chrome/palette.rs
 // ============================================================================
 // The board's creation bar (`toile-tools`, `CHROME-152`), wasm-only. The board
-// lays out the shared `ambre_chrome::CreationBar` over its own table. The nine
-// modes of the mockup come first, then a rule, Draw, the comment and Insert
-// (`CHROME-288`, `CHROME-289`). Draw opens a menu of the pen and the
-// highlighter, and Insert a menu of the two embeds (`CHROME-389`,
+// lays out the shared `ambre_chrome::CreationBar` over its own table. The eight
+// modes of the mockup come first, then Insert, a rule, Draw and the comment
+// (`CHROME-288`, `CHROME-289`). Insert opens a menu of the picture and the two
+// embeds, and Draw a menu of the pen and the highlighter (`CHROME-389`,
 // `CHROME-390`). Exactly one tool reads pressed: the shared `RwSignal<Tool>`
 // names it, and Draw reads pressed for either of its tools. A press on a tool
-// arms it, and a press on an embed runs its command.
+// arms it, and a press on an insert runs its command.
 //
 // A menu is a slot of the bar. The slot of its first member draws the button
 // and the menu; the slot of every other member draws nothing. The items stay
@@ -27,6 +27,7 @@
 // Tool map, the swatch set) lives in the always-compiled, host-tested `ui::palette`.
 // ============================================================================
 
+use ambre_chrome::Show;
 use ambre_core::{Commands, StaticKey};
 use leptos::html;
 use leptos::prelude::*;
@@ -48,13 +49,8 @@ use super::icons;
 /// tool.
 fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
     let open = RwSignal::new(ambre_chrome::Openness::Closed);
-    // The picked colour tints the button's strip so the palette shows what the
-    // next note will be. Seeded from the current tool colour when Sticky is
-    // armed, else the default (the first swatch).
-    let strip_color = move || match active.get() {
-        Tool::Sticky(c) => c,
-        _ => STICKY_SWATCHES.first().copied().unwrap_or_default(),
-    };
+    // The button draws the glyph of the mockup alone, with no colour strip
+    // under it: the swatches show the colour the next note takes (`CHROME-294`).
     let is_active = move || matches!(active.get(), Tool::Sticky(_));
     // The words of the button are the ones the command describes (`CHROME-186`).
     let tip =
@@ -82,7 +78,7 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
         <span class="ambre-color" node_ref=root_ref>
             {tip.map(|tip| view! {
                 <ambre_chrome::IconButton
-                    icon=icondata::MdiNoteOutline
+                    icon=icons::NOTE
                     label=tip.title().as_str().to_owned()
                     chord=tip.chord()
                     description=tip.description().cloned()
@@ -92,12 +88,7 @@ fn sticky_button(active: RwSignal<Tool>) -> impl IntoView {
                     size=ambre_chrome::ControlSize::Large
                     look=ambre_chrome::IconLook::Ghost
                     on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
-                >
-                    <span
-                        class="swatch-strip"
-                        style:background-color=move || format!("#{:06x}", strip_color().rgb().bits())
-                    ></span>
-                </ambre_chrome::IconButton>
+                />
             })}
             <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
                 <div class="ambre-color-popover">
@@ -163,8 +154,8 @@ fn menu_button(
     });
     let label = ambre_commands::shown(&menu.words()).to_owned();
     let icon = match menu {
-        CreationMenu::Draw => icondata::MdiDraw,
-        CreationMenu::Insert => icondata::MdiPlusBoxOutline,
+        CreationMenu::Draw => icondata::LuPenTool,
+        CreationMenu::Insert => icondata::LuPlus,
     };
     // Draw is a mode: it reads pressed while one of its tools is armed.
     // Insert arms nothing, so it sets no `aria-pressed`.
@@ -207,7 +198,13 @@ fn menu_button(
                 size=ambre_chrome::ControlSize::Large
                 look=ambre_chrome::IconLook::Ghost
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
-            />
+            >
+                // The arrow of a split button: the entry opens a menu,
+                // as the mockup draws Insert and Draw (`CHROME-501`).
+                <span class="ambre-creation-arrow" aria-hidden="true">
+                    <leptos_icons::Icon icon=icondata::LuChevronDown />
+                </span>
+            </ambre_chrome::IconButton>
             <div
                 class="ambre-creation-menu-list"
                 role="menu"
@@ -226,9 +223,26 @@ fn menu_button(
     }
 }
 
+/// The path a creation command of the board runs: a tool arms `active`, and
+/// an insert runs `on_command`. The creation bar and the Insert sheet of a
+/// phone share it (`CHROME-473`).
+pub fn creation_run(
+    active: RwSignal<Tool>,
+    on_command: Option<Callback<StaticKey<Commands>>>,
+) -> Callback<StaticKey<Commands>> {
+    Callback::new(move |id: StaticKey<Commands>| match tool_for_command(id) {
+        Some(tool) => active.set(tool),
+        None => {
+            if let Some(on_command) = on_command {
+                on_command.run(id);
+            }
+        }
+    })
+}
+
 /// The board's creation bar. `active` is the shared active-tool signal, the
 /// same signal the keyboard chords write and the canvas view reads. A tool
-/// writes it on a press, and reads it for its pressed state. An embed runs
+/// writes it on a press, and reads it for its pressed state. An insert runs
 /// `on_command`. The bar publishes the box it covers into `cover`, which a fit
 /// reads (`CHROME-170`, `ZOOM-011`).
 #[component]
@@ -237,14 +251,7 @@ pub fn ToolPalette(
     cover: RwSignal<ambre_client_core::cover::Cover>,
     #[prop(optional)] on_command: Option<Callback<StaticKey<Commands>>>,
 ) -> impl IntoView {
-    let run = Callback::new(move |id: StaticKey<Commands>| match tool_for_command(id) {
-        Some(tool) => active.set(tool),
-        None => {
-            if let Some(on_command) = on_command {
-                on_command.run(id);
-            }
-        }
-    });
+    let run = creation_run(active, on_command);
     let armed = Signal::derive(move || command_for_tool(active.get()));
     let sticky = ambre_chrome::CreationSlot {
         command: TOOL_STICKY,

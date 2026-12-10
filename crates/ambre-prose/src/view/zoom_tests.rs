@@ -196,27 +196,6 @@ fn fit_to_window_fills_the_width_less_the_ground() {
     assert_eq!(empty.fit_to_window(), ZoomChange::Same);
 }
 
-/// `PROSE-UI-299`: the first layout of a page wider than its canvas
-/// fits the width, once. A canvas that holds the page keeps a hundred
-/// per cent.
-#[test]
-fn a_narrow_canvas_fits_the_first_layout_and_no_later_one() {
-    let mut phone = a_view(1, 370.0);
-    phone.fit_on_open();
-    let fitted = phone.viewport.zoom;
-    assert!(fitted < Scale::<Doc, View>::ONE, "{fitted:?}");
-    let _ = phone.zoom_to(Scale::<Doc, View>::ONE);
-    phone.fit_on_open();
-    assert_eq!(
-        phone.viewport.zoom,
-        Scale::<Doc, View>::ONE,
-        "a later layout never zooms"
-    );
-    let mut desktop = a_view(1, 1000.0);
-    desktop.fit_on_open();
-    assert_eq!(desktop.viewport.zoom, Scale::<Doc, View>::ONE);
-}
-
 /// `PROSE-UI-297`: hidden page breaks close the gutter, so the sheets
 /// touch and the column is shorter by one gutter per break. The toggle
 /// back restores it.
@@ -242,4 +221,54 @@ fn hidden_page_breaks_close_the_gutter_between_the_sheets() {
     assert_eq!(ui.set_page_breaks(PageBreaks::Hidden), ZoomChange::Moved);
     assert_eq!(ui.set_page_breaks(PageBreaks::Hidden), ZoomChange::Same);
     assert_eq!(PageBreaks::Hidden.toggled(), PageBreaks::Shown);
+}
+
+/// `CHROME-278`, `ZOOM-007`, `ZOOM-010`: a zoom to the selection fits
+/// the selected lines in the height of the canvas, inside the range. It
+/// stays no wider than the page fits its width. The first line
+/// lands at the top, and the selection stays. No selection moves nothing.
+#[test]
+fn a_zoom_to_the_selection_fits_its_lines_and_keeps_it() {
+    let (_, shaped) = crate::view::tests::laid_out(40, 20);
+    let mut ui = ProseUiState::default();
+    ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+    ui.apply_layout(shaped);
+    assert_eq!(ui.zoom_to_selection(), ZoomChange::Same, "no selection");
+    let blocks: Vec<_> = ui
+        .shaped
+        .layout
+        .blocks
+        .iter()
+        .filter(|block| !ui.shaped.blocks[&block.block_id].data().is_empty())
+        .map(|block| crate::events::block_id(block.block_id))
+        .collect();
+    for (first, last) in [(3, 3), (5, 6), (2, 12)] {
+        let (Some(&from), Some(&to)) = (blocks.get(first), blocks.get(last)) else {
+            panic!("the document holds the blocks");
+        };
+        ui.cursor = Some(crate::message::CursorPosition {
+            block_id: to,
+            offset: Pos::new(10),
+            anchor: Some((from, Pos::new(2))),
+        });
+        let _ = ui.zoom_to(Scale::<Doc, View>::ONE);
+        let selection = ui.selection();
+        let (top, bottom) = ui.selection_span().expect("the layout carries it");
+        let _ = ui.zoom_to_selection();
+        assert_eq!(ui.selection(), selection, "the selection stays");
+        let zoom = ui.viewport.zoom;
+        assert!(zoom >= ZOOM_RANGE.floor() && zoom <= ZOOM_RANGE.ceiling());
+        let fit = ui.column.fit_width(&ui.viewport).expect("a layout");
+        assert!(
+            zoom <= fit || zoom == ZOOM_RANGE.floor(),
+            "{zoom:?} over {fit:?}"
+        );
+        let tall = (bottom - top).get() * ui.viewport.scale();
+        assert!(
+            tall <= ui.viewport.height.get() + 1e-3 || zoom == ZOOM_RANGE.floor(),
+            "{tall} at {zoom:?}"
+        );
+        let scrolled = ui.column.clamp_scroll(&ui.viewport, top);
+        assert_eq!(ui.viewport.scroll_y, scrolled, "the first line at the top");
+    }
 }

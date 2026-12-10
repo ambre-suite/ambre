@@ -103,6 +103,7 @@ impl ProseState {
             ProseCommand::Noop | ProseCommand::Sync { .. } => ProseOutcome::nothing(),
             ProseCommand::ShowPages { first, last } => self.show_pages(first, last),
             ProseCommand::ShowBlock { block_id } => self.show_block(&tree_id(block_id)),
+            ProseCommand::FlowWidth { width, anchor } => self.set_flow_width(width, anchor),
             ProseCommand::InsertText {
                 block_id,
                 pos,

@@ -20,9 +20,9 @@ mod interop;
 mod names;
 
 pub use interop::{
-    CsvImport, FreezeIntent, FrozenPane, PageMargins, PageOrientation, PageSetup, PageSetupPatch,
-    PaperSize, PdfExport, PrintFit, PrintRange, TitleRow, TrameExport, TrameImport, TrameInterop,
-    WorkbookImport,
+    CsvImport, FreezeIntent, FrozenPane, MergeLines, PageMargins, PageOrientation, PageSetup,
+    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, TitleRow, TrameExport, TrameImport,
+    TrameInterop, WorkbookImport,
 };
 pub use names::{DefinedName, InvalidDefinedName, SheetName, SheetNameKey, SheetNameRefusal};
 
@@ -286,6 +286,11 @@ pub enum TrameCommand {
     /// `selection.bounds()`). Rejected with [`TrameEvent::MergeRejected`] on a
     /// single-cell selection or a non-empty covered cell.
     MergeSelection,
+    /// Merge each row, or each column, of the current selection rectangle
+    /// into a block of its own, in one commit (`TRAME-318`). Rejected with
+    /// [`TrameEvent::MergeRejected`] on a non-empty covered cell; a line of
+    /// one cell is no merge.
+    MergeSelectionLines { lines: MergeLines },
     /// Unmerge the merge containing the active cell (equivalent to
     /// [`UnmergeCells`](TrameCommand::UnmergeCells) at the active cell). A no-op outside a merge.
     UnmergeActive,
@@ -352,6 +357,11 @@ pub enum TrameCommand {
     /// [`TrameEvent::SortRange`](super::TrameEvent::SortRange). A read-only query:
     /// no CRDT delta.
     RequestSortRange,
+    /// Resolve the used range of the active sheet, for Fit to window of the
+    /// grid (`CHROME-278`). Only the Logic thread knows the used range. Replies
+    /// with [`TrameEvent::UsedRange`](super::TrameEvent::UsedRange). A
+    /// read-only query: no CRDT delta.
+    RequestUsedRange,
     /// Every non-empty cell of grid column `col`, all rows, for a column
     /// auto-fit (`TRAME-UI-128`). The canvas caches the loaded window only. A
     /// column is measured whole or not resized. Replies with

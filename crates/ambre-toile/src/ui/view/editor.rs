@@ -34,11 +34,9 @@ impl ToileView {
             .nodes
             .iter_mut()
             .find(|n| matches!(n, DisplayNode::Element(e) if &e.id == id))
+            && let Some(t) = e.geom.body_mut()
         {
-            match &mut e.geom {
-                DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => *t = merge_text(base, t, text),
-                _ => {}
-            }
+            *t = merge_text(base, t, text);
         }
     }
 
@@ -75,6 +73,7 @@ impl ToileView {
             EditTarget::Element(id) => {
                 let e = self.find_element(id)?;
                 let (origin, wrap_w, sb) = self.edit_geometry(e);
+                let origin = Point::new(origin.x, origin.y + self.edit_drop.get().get());
                 // Rotation from the element's own transform, not the culled
                 // display, so a pan off screen keeps the editor open
                 // (`TOILE-UI-210`).
@@ -249,32 +248,26 @@ impl ToileView {
             return None;
         };
         self.find_element(id)
-            .filter(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+            .filter(|e| e.kind.carries_body())
             .map(|_| id.clone())
     }
 
-    /// Open the inline editor on a Sticky / Text element (`toile-text-editing`).
-    /// No-op for any other kind or an unknown id.
+    /// Open the inline editor on a note, a text or a shape with an area
+    /// (`toile-text-editing`, `TOILE-UI-184`). No-op for any other kind or an
+    /// unknown id.
     pub(super) fn open_editor(&mut self, id: Id<Element>) {
         let editor = {
             let Some(e) = self.find_element(&id) else {
                 return;
             };
-            if !matches!(e.kind, ElementKind::Sticky | ElementKind::Text) {
+            let Some(host) = super::walk::TextHost::of(e.kind) else {
                 return;
-            }
-            let host = if matches!(e.kind, ElementKind::Sticky) {
-                super::walk::TextHost::Sticky
-            } else {
-                super::walk::TextHost::Text
             };
-            let text = match &e.geom {
-                DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => t.clone(),
-                _ => String::new(),
-            };
+            let text = e.geom.body().unwrap_or_default().to_owned();
             InlineEditor::open(e, &text, self.theme.palette(), host)
         };
         self.editor = Some(editor);
+        self.edit_drop.set(Px::ZERO);
         // The edited element is the selection, so leaving edit (Escape) leaves it
         // selected (`toile-text-editing`, feedback) and the style/float chrome
         // tracks it.
@@ -522,6 +515,30 @@ impl ToileView {
                     return;
                 };
                 ed.flush(font_cx, wrap_w, zoom);
+                // A label drops to the middle of its box as the board draws
+                // it, and the drop follows the lines typed (`TOILE-UI-443`).
+                let host = target
+                    .element()
+                    .and_then(|id| self.find_element(id))
+                    .and_then(|e| super::walk::TextHost::of(e.kind));
+                let pad = InlineEditor::pad(zoom).get();
+                let drop = match (
+                    host,
+                    self.editor.as_ref().and_then(InlineEditor::layout_height),
+                ) {
+                    (Some(host), Some(laid)) => super::walk::body_drop(
+                        host,
+                        Px::<ambre_core::Surface>::new(sb.height() - 2.0 * pad),
+                        Px::<ambre_core::Surface>::new(f64::from(laid.get())),
+                    ),
+                    _ => Px::ZERO,
+                };
+                let origin =
+                    Point::new(origin.x, origin.y - self.edit_drop.get().get() + drop.get());
+                self.edit_drop.set(drop);
+                let Some(ed) = self.editor.as_mut() else {
+                    return;
+                };
                 // Always paint the body -- including the closing frame. The
                 // content pass already ran this frame with the element's static
                 // text suppressed, the editor being still live. Skipping the

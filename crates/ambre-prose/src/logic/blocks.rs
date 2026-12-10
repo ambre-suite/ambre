@@ -449,7 +449,9 @@ impl ProseState {
     /// and paragraph style (`PROSE-038`). A heading carries its level too, or
     /// the copy would leave a heading with no level at all.
     /// Write the paragraph style of `source` on `target`, and nothing else:
-    /// its spacing, its indents, its alignment (`PROSE-UI-303`).
+    /// its spacing, its side indents, its alignment (`PROSE-UI-303`). The
+    /// first-line indent stays the file's: a file that names none lands with
+    /// none, whatever the seed of a new document wrote (`PROSE-UI-353`).
     pub(super) fn carry_paragraph_style(
         &self,
         source: &TreeID,
@@ -461,7 +463,11 @@ impl ProseState {
                 doc::RefusalCause::NewBlockVanished,
             ));
         };
-        doc::write_paragraph_style(&target_node, &doc::read_paragraph_style(&tree, source))
+        let carried = ParagraphStyle {
+            indent_first: None,
+            ..doc::read_paragraph_style(&tree, source)
+        };
+        doc::write_paragraph_style(&target_node, &carried)
     }
 
     pub(super) fn carry_style(

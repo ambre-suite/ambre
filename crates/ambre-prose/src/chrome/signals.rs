@@ -109,6 +109,17 @@ pub struct ProseSignals {
     /// The words of the selected text, which the subtitle of the context
     /// panel shows (`CHROME-241`). `None` with no selection.
     pub selection_words: RwSignal<Option<ambre_core::Count<crate::events::Words>>>,
+    /// The block of a caret with no selection, in the flow, which the head of
+    /// the panel names (`PROSE-UI-319`). `None` with a selection, or with
+    /// nothing in focus (`PROSE-UI-327`).
+    pub caret: RwSignal<Option<ambre_core::index::Pos<crate::layout::run::Flow>>>,
+    /// Whether Page setup... shows the page in the panel. A typed character
+    /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
+    pub page_setup: RwSignal<crate::view::panel::PageSetup>,
+    /// Whether the phone sheet of the context panel shows. A selection or a
+    /// caret leaves it closed; `Aa`, the properties of the document and
+    /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
+    pub sheet: RwSignal<ambre_chrome::PhoneSheet>,
 }
 
 /// What the local history holds, as the Logic thread last reported it. A
@@ -156,6 +167,9 @@ impl ProseSignals {
             fonts: RwSignal::new(None),
             prompt: RwSignal::new(None),
             selection_words: RwSignal::new(None),
+            caret: RwSignal::new(None),
+            page_setup: RwSignal::new(crate::view::panel::PageSetup::Closed),
+            sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
         }
     }
 

@@ -2,6 +2,7 @@ use ambre_bus::conduit::{self, Receiver};
 use ambre_bus::{Confidential, Plaintext, Request, RestCommand, RestEvent};
 use ambre_core::Seq;
 use ambre_core::{Payload, SealedRowBytes};
+use leptos::prelude::WithUntracked as _;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 use super::*;
@@ -83,6 +84,7 @@ async fn the_page_reloads_once_the_copy_before_the_reload_landed() {
         crate::outbox::ShellOutbox::new(logic_tx),
         Vault::new(crate::outbox::ShellOutbox::new(vault_tx.clone())),
         None,
+        RwSignal::new(HashSet::new()),
     )
     .await;
     local.inner.reloads.set(count_reload);
@@ -120,7 +122,8 @@ async fn the_page_reloads_once_the_copy_before_the_reload_landed() {
 /// A copy reaches the store sealed: the bytes the store holds are the
 /// worker's, and the plaintext comes back only through its open. A copy
 /// whose row does not open leaves the store, and Logic receives none
-/// (`RESID-025`, `RESID-027`).
+/// (`RESID-025`, `RESID-027`). The home reads the copy from the moment
+/// it lands until it leaves (`CHROME-529`).
 #[wasm_bindgen_test]
 async fn a_copy_lands_sealed_and_one_that_does_not_open_leaves() {
     let store = PersistenceStore::open().await.unwrap().unwrap();
@@ -133,11 +136,14 @@ async fn a_copy_lands_sealed_and_one_that_does_not_open_leaves() {
         crate::outbox::ShellOutbox::new(logic_tx),
         Vault::new(crate::outbox::ShellOutbox::new(vault_tx.clone())),
         None,
+        RwSignal::new(HashSet::new()),
     )
     .await;
     // The answers reach the vault as the switchboard hands them.
     let vault = local.inner.vault.clone();
+    let copies = local.inner.copies;
     let doc = Id::<Document>::mint();
+    assert!(!copies.with_untracked(|held| held.contains(&doc)));
 
     local.apply(
         doc,
@@ -177,6 +183,10 @@ async fn a_copy_lands_sealed_and_one_that_does_not_open_leaves() {
     assert_eq!(
         store.load_deltas(doc).await.unwrap(),
         [Payload::<SealedRowBytes>::new(b"sealed edit".to_vec())]
+    );
+    assert!(
+        copies.with_untracked(|held| held.contains(&doc)),
+        "the home reads no copy"
     );
 
     // A read back asks the worker to open both rows, in order.
@@ -226,5 +236,9 @@ async fn a_copy_lands_sealed_and_one_that_does_not_open_leaves() {
     assert_eq!(restored(&logic_rx).await, (None, Vec::new()));
     assert_eq!(store.load_snapshot(doc).await.unwrap(), None);
     assert!(store.load_deltas(doc).await.unwrap().is_empty());
+    assert!(
+        !copies.with_untracked(|held| held.contains(&doc)),
+        "the home reads a copy that left"
+    );
     drop(vault_tx);
 }

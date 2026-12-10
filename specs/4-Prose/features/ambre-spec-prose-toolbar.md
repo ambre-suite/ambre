@@ -35,29 +35,33 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-263` | `OBS` | A quote MUST be laid out italic and set in from the left, unless the paragraph names a left indent of its own. | this spec section 3; `ambre-spec-prose-schema.md section 5` | `ambre_prose::logic::selection::tests::a_quote_is_laid_out_italic_and_set_in` | none | verified |
 | `PROSE-UI-253` | `OBS` | With nothing in focus, the context panel MUST show the page format, the orientation and the four margins the document holds. | `ambre-spec-prose-schema.md section 3`; `CHROME-163` | `ambre_prose::tests::chrome_panel::with_no_selection_the_panel_shows_the_page_the_layout_holds` -- wasm tier, the paper, the orientation and the four margins of a landscape page; `ambre_prose::logic::bands::tests::a_page_write_sets_the_whole_format_and_one_undo_takes_it_back` -- the layout carries the format the panel reads | none | verified |
 | `PROSE-UI-290` | `OBS` | The bar MUST show a separator before the paragraph style list, the list MUST read `Heading` after the heading glyph whatever the selection holds, and the comment after it MUST open the comment field. | `chrome-audit-2026-12-01.md section 4`; `mockup-comparison-2026-12-02.md section 1`; `CHROME-150` | `ambre_prose::tests::chrome_ui::the_format_bar_follows_the_mockup_and_opens_its_fields` -- wasm tier, the trigger reads Heading after its glyph and a press of the comment opens its field; `ambre_prose::view::panel::tests::each_bar_reaches_the_panel_and_holds_no_clipboard` -- the comment of the bar is homed in the context panel | none | verified |
-| `PROSE-UI-291` | `OBS` | With nothing in focus, the panel MUST show the paper as a list in text, the orientation as two icons, the four margins with a note, then the default styles. | `CHROME-399`; `CHROME-400`; `PROSE-UI-253` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-291` | `OBS` | With nothing in focus, the panel MUST show the paper as a list in text, the orientation as two icons, the four margins with a note, then the default styles. | `CHROME-399`; `CHROME-400`; `PROSE-UI-253` | `ambre_prose::tests::chrome_panel::with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles` -- wasm tier, the paper as a list in text, the two orientation icons, the four margins and the note, then Default styles; `ambre_prose::tests::chrome_panel::with_no_selection_the_panel_shows_the_page_the_layout_holds` -- the values the layout holds; `ambre_prose::view::panel::tests::each_kind_shows_its_sections_in_the_order_of_the_mockup` | none | verified |
 | `PROSE-UI-292` | `OBS` | With text selected, the text section MUST show the font, the size beside a list of the place on the line, the style chips, four colour swatches with the page ink first, and the highlight. | `chrome-audit-2026-12-01.md section 4`; `CHROME-166`; `PROSE-UI-191` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the order of the style chips, the four swatches and the write of one; `ambre_prose::tests::chrome_panel::superscript_subscript_and_clearing_reach_a_control_of_the_panel` -- wasm tier, the list reaches superscript and subscript | none | verified |
-| `PROSE-UI-293` | `OBS` | With text selected, the paragraph section MUST show the alignment as chips, the line spacing, and the left and first-line indents side by side in centimetres. | `chrome-audit-2026-12-01.md section 4`; `PROSE-UI-259` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the Centre and Justified chips read their words, the indents read cm | none | verified |
-| `PROSE-UI-330` | `OBS` | Over text or a caret, the paragraph section MUST show the alignment as four icons, the three lists and two indent steps as icons, the line spacing, then the indents. | `CHROME-398`; `PROSE-UI-259` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-294` | `OBS` | With text selected, the panel MUST show the paragraph styles as five labelled chips, then the link, the comment and clearing the formatting as rows that each name their chord. | `chrome-audit-2026-12-01.md section 4`; `CHROME-250` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the five chips, the three rows in order and the chord of the comment | none | verified |
-| `PROSE-UI-331` | `OBS` | Over text or a caret, the panel MUST open on the paragraph style as one list in text. | this spec section 3, the panel of the caret; `CHROME-400` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-293` | `OBS` | With text selected, the paragraph section MUST show the line spacing, and the left and first-line indents side by side in centimetres. | `chrome-audit-2026-12-01.md section 4`; `PROSE-UI-259` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the indents read cm; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- the line spacing and the indents reached | none | verified |
+| `PROSE-UI-330` | `OBS` | Over text or a caret, the paragraph section MUST show the alignment as four icons, the three lists and two indent steps as icons, the line spacing, then the indents. | `CHROME-398`; `PROSE-UI-259` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, four alignment icons and the three lists and two steps as icons, the indents in cm; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- each writes its value | none | verified |
+| `PROSE-UI-294` | `OBS` | With text selected, the paragraph style list MUST offer Body, Heading 1, Heading 2, Quote and List, in that order. | `chrome-audit-2026-12-01.md section 4`; `CHROME-250` | `ambre_prose::view::panel::tests::the_paragraph_style_list_offers_five_styles` | none | verified |
+| `PROSE-UI-331` | `OBS` | Over text or a caret, the panel MUST open on the paragraph style as one list in text. | this spec section 3, the panel of the caret; `CHROME-400` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the paragraph style section first holds one list; `ambre_prose::tests::chrome_panel::with_a_selection_the_panel_shows_each_text_and_paragraph_control` -- the list reads the style of the selection | none | verified |
 | `PROSE-UI-295` | `OBS` | The panel MUST keep the controls the mockup omits and another row requires: strike-through and inline code after the three style chips, the highlight, the right alignment, and the two indent steps. | `CHROME-166`; `PROSE-UI-191`; `PROSE-UI-267`; `PROSE-UI-259` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, strike-through and code after underline, the Right chip; `ambre_prose::view::panel::tests::the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command` -- every formatting command stays a control of the panel | none | verified |
-| `PROSE-UI-309` | `OBS` | With a caret and no selection, the panel MUST show the sections it shows over a selection of text. | this spec section 3, the panel of the caret; `CHROME-164` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-310` | `OBS` | With a caret and no selection, the panel MUST end on a page section that starts folded. | this spec section 3, the panel of the caret; `CHROME-235` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-311` | `OBS` | Over a selection of text, the panel MUST show no page section. | this spec section 3, the panel of the caret | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-312` | `OBS` | Over text or a caret, the sections MUST read Paragraph style, Text, Paragraph and Actions, in that order. | this spec section 3, the panel of the caret | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-313` | `OBS` | The actions section MUST start folded. | this spec section 3, the panel of the caret; `CHROME-235` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-314` | `OBS` | The actions section MUST hold the link, the comment and clearing the formatting as text actions, in that order. | `CHROME-401`; `CHROME-402` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-315` | `OBS` | The size row MUST end on superscript and subscript, as two icons. | `CHROME-398`; `PROSE-UI-191` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-316` | `OBS` | The colour row MUST show the swatches of the text colour, then the highlight as an icon. | `CHROME-399`; `PROSE-UI-295` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-317` | `OBS` | With the caret in a suggestion, the suggestion section MUST come first, before the sections of the caret. | this spec section 3, the panel of the caret; `PROSE-UI-273` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-318` | `OBS` | The accept and the reject of the suggestion section MUST each show as a text action that leads with its icon. | `CHROME-401`; `PROSE-UI-273` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-319` | `OBS` | With a caret and no selection, the head of the panel MUST read `Caret` over `no selection` and the paragraph of the caret. | this spec section 3, the panel of the caret; `CHROME-241` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-320` | `OBS` | With nothing in focus, the head of the panel MUST read `Document` over `nothing in focus`. | this spec section 3, the panel of the caret; `CHROME-241` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-321` | `OBS` | The context panel MUST hold no control of the suggestion mode. | `features/ambre-spec-prose-track-changes.md section 4`; `PROSE-UI-332` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-322` | `OBS` | The Ambre menu MUST list Page setup... between Export and Print. | this spec section 3, the panel of the caret; `CHROME-307` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-309` | `OBS` | With a caret and no selection, the panel MUST show the sections it shows over a selection of text. | this spec section 3, the panel of the caret; `CHROME-164` | `ambre_prose::tests::chrome_panel::a_caret_shows_the_text_sections_then_a_folded_page` -- wasm tier, the four sections of a selection in their order; `ambre_prose::view::panel::tests::each_kind_shows_its_sections_in_the_order_of_the_mockup` | none | verified |
+| `PROSE-UI-310` | `OBS` | With a caret and no selection, the panel MUST end on a page section that starts folded. | this spec section 3, the panel of the caret; `CHROME-235` | `ambre_prose::tests::chrome_panel::a_caret_shows_the_text_sections_then_a_folded_page` -- wasm tier, Page last and folded; `ambre_prose::view::panel::tests::each_kind_shows_its_sections_in_the_order_of_the_mockup` | none | verified |
+| `PROSE-UI-311` | `OBS` | Over a selection of text, the panel MUST show no page section. | this spec section 3, the panel of the caret | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, no page section over a selection; `ambre_prose::view::panel::tests::each_kind_shows_its_sections_in_the_order_of_the_mockup` | none | verified |
+| `PROSE-UI-312` | `OBS` | Over text or a caret, the sections MUST read Paragraph style, Text, Paragraph and Actions, in that order. | this spec section 3, the panel of the caret | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the four heads in order; `ambre_prose::tests::chrome_panel::a_caret_shows_the_text_sections_then_a_folded_page` -- wasm tier | none | verified |
+| `PROSE-UI-313` | `OBS` | The actions section MUST start folded. | this spec section 3, the panel of the caret; `CHROME-235` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, the actions folded on their first showing; `ambre_prose::tests::chrome_panel::a_caret_shows_the_text_sections_then_a_folded_page` -- wasm tier; `ambre_prose::view::panel::tests::each_kind_shows_its_sections_in_the_order_of_the_mockup` | none | verified |
+| `PROSE-UI-314` | `OBS` | The actions section MUST hold the link, the comment and clearing the formatting as text actions, in that order. | `CHROME-401`; `CHROME-402` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, three text actions in order, each icon then label, the chord inside the tooltip alone | none | verified |
+| `PROSE-UI-315` | `OBS` | The size row MUST end on superscript and subscript, as two icons. | `CHROME-398`; `PROSE-UI-191` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, superscript and subscript end the size row as two icons | none | verified |
+| `PROSE-UI-316` | `OBS` | The colour row MUST show the swatches of the text colour, then the highlight as an icon. | `CHROME-399`; `PROSE-UI-295` | `ambre_prose::tests::chrome_panel::the_sections_of_a_selection_follow_the_mockup` -- wasm tier, four swatches then the highlight icon in one row | none | verified |
+| `PROSE-UI-317` | `OBS` | With the caret in a suggestion, the suggestion section MUST come first, before the sections of the caret. | this spec section 3, the panel of the caret; `PROSE-UI-273` | `ambre_prose::tests::chrome_panel::the_suggestion_section_comes_first_with_two_text_actions` -- wasm tier, Suggestion is the first head; `ambre_prose::view::panel::tests::the_suggestion_comes_first_and_no_section_holds_the_mode` | none | verified |
+| `PROSE-UI-318` | `OBS` | The accept and the reject of the suggestion section MUST each show as a text action that leads with its icon. | `CHROME-401`; `PROSE-UI-273` | `ambre_prose::tests::chrome_panel::the_suggestion_section_comes_first_with_two_text_actions` -- wasm tier, accept and reject each a text action with its icon and its label | none | verified |
+| `PROSE-UI-319` | `OBS` | With a caret and no selection, the head of the panel MUST read `Caret` over `no selection` and the paragraph of the caret. | this spec section 3, the panel of the caret; `CHROME-241` | `ambre_prose::tests::chrome_panel::a_caret_shows_the_text_sections_then_a_folded_page` -- wasm tier, the head and its subtitle; `ambre_prose::view::panel::tests::the_head_names_the_caret_and_its_paragraph_or_nothing_in_focus` | none | verified |
+| `PROSE-UI-320` | `OBS` | With nothing in focus, the head of the panel MUST read `Document` over `nothing in focus`. | this spec section 3, the panel of the caret; `CHROME-241` | `ambre_prose::tests::chrome_panel::with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles` -- wasm tier, the head and its subtitle; `ambre_prose::view::panel::tests::the_head_names_the_caret_and_its_paragraph_or_nothing_in_focus` | none | verified |
+| `PROSE-UI-321` | `OBS` | The context panel MUST hold no control of the suggestion mode. | `features/ambre-spec-prose-track-changes.md section 4`; `PROSE-UI-332` | `ambre_prose::tests::chrome_panel::the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_palette` -- wasm tier, no control reaches the mode over the page, a caret or a selection; `ambre_prose::view::panel::tests::the_suggestion_comes_first_and_no_section_holds_the_mode` | none | verified |
+| `PROSE-UI-322` | `OBS` | The Ambre menu MUST list Page setup... between Export and Print. | this spec section 3, the panel of the caret; `CHROME-307` | `ambre_app::shell::app_root::tests::the_header_links_home_and_names_the_open_document` -- wasm tier, Page setup... between Export and Print in the Prose menu; `ambre_prose::tests::chrome_panel::page_setup_shows_the_page_over_the_caret_and_writes_nothing` -- wasm tier, the file menu names it | none | verified |
 | `PROSE-UI-300` | `OBS` | With text selected, a font, a size or a line spacing the selection does not name MUST read as the document's own. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-258`; `PROSE-UI-261` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, Noto Serif, 11 and 1.5 where the selection names none | none | verified |
 | `PROSE-UI-301` | `OBS` | With text selected, the highlight MUST close the colour row, after the four swatches. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-295` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the highlight follows the swatches in one row | none | verified |
+| `PROSE-UI-348` | `OBS` | In the panel, a font size MUST name its unit, as `11 pt`. | this spec section 3; `PROSE-UI-300`; `CHROME-505` | `ambre_prose::tests::chrome_panel::a_selection_with_no_value_of_its_own_reads_the_document_defaults` -- wasm tier, the size of the document reads `11 pt` | none | verified |
+| `PROSE-UI-349` | `OBS` | In the panel, the lists and the indent steps MUST be two joined groups on one line, and the superscript and the subscript one joined group. | this spec section 3; `PROSE-UI-330` | `ambre_prose::tests::chrome_panel::the_lists_the_steps_and_the_scripts_join_their_icons` -- wasm tier | none | verified |
+| `PROSE-UI-350` | `OBS` | `Ctrl+Space` MUST clear the formatting of the selection, and the command MUST name that chord. | this spec section 3 | `ambre_prose::commands::tests::ctrl_space_clears_the_formatting` | none | verified |
+| `PROSE-UI-351` | `OBS` | The palette of Prose MUST open on Bold, Italic, Underline, Link, Import a file and Page setup, in that order. | this spec section 3; `CHROME-008` | `ambre_prose::commands::tests::the_palette_opens_on_the_rows_of_the_mockup` | none | verified |
 
 ### 1.2 Raise the bar
 
@@ -108,27 +112,56 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-323` | `POST` | Page setup... MUST show the page and the default styles sections, both open, and open a closed panel first. | this spec section 3, the panel of the caret; `CHROME-176` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-324` | `POST` | Page setup... MUST move the keyboard focus to the first control of the page section. | this spec section 3, the panel of the caret; `1-Foundations/ambre-spec-accessibility.md` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-325` | `POST` | After Page setup..., a typed character or Escape MUST bring back the sections of the caret. | this spec section 3, the panel of the caret | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-326` | `FRAME` | Page setup... MUST NOT move the caret, write to the document or open a dialog. | this spec section 3, the panel of the caret; `CHROME-208` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-323` | `POST` | Page setup... MUST show the page and the default styles sections, both open, and open a closed panel first. | this spec section 3, the panel of the caret; `CHROME-176` | `ambre_prose::tests::chrome_panel::page_setup_shows_the_page_over_the_caret_and_writes_nothing` -- wasm tier, Page and Default styles both open over a caret; `ambre_chrome::context_panel_ui::show_panel_opens_a_collapsed_panel` -- wasm tier, the call opens a collapsed panel; `ambre_prose::view::panel::tests::page_setup_shows_the_page_whatever_holds_the_focus` | none | verified |
+| `PROSE-UI-324` | `POST` | Page setup... MUST move the keyboard focus to the first control of the page section. | this spec section 3, the panel of the caret; `1-Foundations/ambre-spec-accessibility.md` | `ambre_prose::tests::chrome_panel::page_setup_shows_the_page_over_the_caret_and_writes_nothing` -- wasm tier, the focus in the page section one frame later | none | verified |
+| `PROSE-UI-325` | `POST` | After Page setup..., a typed character or Escape MUST bring back the sections of the caret. | this spec section 3, the panel of the caret | `ambre_app::host::prose::tests::a_typed_character_or_escape_closes_page_setup` -- wasm tier, the inputs that close it; `ambre_prose::view::panel::tests::page_setup_shows_the_page_whatever_holds_the_focus` -- the caret comes back once it closes; `ambre_prose::tests::chrome_panel::page_setup_shows_the_page_over_the_caret_and_writes_nothing` -- wasm tier, the sections of the caret after the close | none | verified |
+| `PROSE-UI-326` | `FRAME` | Page setup... MUST NOT move the caret, write to the document or open a dialog. | this spec section 3, the panel of the caret; `CHROME-208` | `ambre_prose::tests::chrome_panel::page_setup_shows_the_page_over_the_caret_and_writes_nothing` -- wasm tier, no action for the shell, no page or text write, the caret kept | none | verified |
 
 ### 1.7 Click the margin around the page
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-327` | `POST` | A click in the margin around the page, outside the text, MUST leave nothing in focus. | this spec section 3, the panel of the caret; `PROSE-UI-320` | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-328` | `FRAME` | A click in the margin around the page MUST NOT write to the document. | this spec section 3, the panel of the caret | not built | unbuilt -- lands with the `The Prose context panel of the chrome mockup` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-327` | `POST` | A click in the margin around the page, outside the text, MUST leave nothing in focus. | this spec section 3, the panel of the caret; `PROSE-UI-320` | `ambre_prose::input_tests::a_press_on_the_ground_around_the_page_leaves_nothing_in_focus` -- no caret after a press beside the sheet; `ambre_prose::view::column::tests::a_point_on_the_ground_around_the_sheets_is_on_no_sheet` | none | verified |
+| `PROSE-UI-328` | `FRAME` | A click in the margin around the page MUST NOT write to the document. | this spec section 3, the panel of the caret | `ambre_prose::input_tests::a_press_on_the_ground_around_the_page_leaves_nothing_in_focus` -- no command sent, the blocks kept | none | verified |
+
+### 1.8 The phone text bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-333` | `OBS` | On a phone, a selection or a caret in the page MUST NOT show the context panel. | this spec section 3, the phone text bar; `CHROME-459` | `ambre_app::shell::prose_phone::a_prose_phone_holds_the_panel_back_until_asked` -- wasm tier, frames of 370 and 800 px under the shell stylesheet: a held sheet hides the panel on the phone alone | none | verified |
+| `PROSE-UI-334` | `OBS` | While text is selected or the caret is in the page, the text bar MUST show Bold, Italic, Underline, Link and Bulleted list, then `Aa`, then the key that hides the keyboard, in that order. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::the_phone_text_bar_follows_the_mockup` -- wasm tier, the order of the seven buttons over a selection and over a caret, and no bar with neither | none | verified |
+| `PROSE-UI-335` | `OBS` | Bold, Italic, Underline and Link of the text bar MUST each report the state of the whole selection. | this spec section 3, the phone text bar; `PROSE-UI-054` | `ambre_prose::tests::chrome_ui::the_phone_text_bar_follows_the_mockup` -- wasm tier, on, mixed and off read from the marks of the selection | none | verified |
+| `PROSE-UI-336` | `OBS` | While the context panel shows as a sheet, the text bar MUST NOT show. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::aa_opens_the_sheet_and_hides_the_keyboard` -- wasm tier, the bar leaves with the open sheet and comes back once it closes | none | verified |
+| `PROSE-UI-337` | `OBS` | The text bar MUST rest on the top edge of the on-screen keyboard, as the visual viewport reports it. | this spec section 3, the phone text bar | `ambre_chrome::keyboard::tests::the_inset_is_the_strip_the_visual_viewport_leaves_at_the_bottom` -- the inset with no keyboard, under a keyboard and under a scrolled visual viewport | none | verified |
+| `PROSE-UI-338` | `OBS` | A window wider than a phone MUST show no text bar. | this spec section 3, the phone text bar; `ambre-spec-adaptive-layout.md section 2` | `ambre_app::shell::prose_phone::the_prose_text_bar_shows_on_a_phone_alone` -- wasm tier, frames of 370 and 800 px under the shell stylesheet | none | verified |
+| `PROSE-UI-339` | `OBS` | On a phone, the format bar over a selection MUST show no control. | this spec section 3, the phone text bar; `PROSE-UI-262` | `ambre_app::shell::prose_phone::a_phone_format_bar_shows_its_field_alone` -- wasm tier, frames of 370 and 800 px under the shell stylesheet: no bar on the phone until a field opens, and no control in it | none | verified |
+| `PROSE-UI-347` | `OBS` | On a phone, the format bar MUST show the field of the link or of the comment once one opens. | this spec section 3, the phone text bar; `PROSE-UI-339` | `ambre_app::shell::prose_phone::a_phone_format_bar_shows_its_field_alone` -- wasm tier, the open field of the link shows in a frame of 370 px | none | verified |
+
+### 1.9 Format from the text bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-340` | `POST` | A mark or the link of the text bar MUST hand the view the command id its chord hands it. | this spec section 3, the phone text bar; `PROSE-UI-056` | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, each press hands back its id | none | verified |
+| `PROSE-UI-341` | `POST` | The bulleted list of the text bar MUST write a bulleted list over the selection or the paragraph of the caret. | this spec section 3, the phone text bar; `PROSE-UI-260` | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, the press hands the view one write of the bulleted list | none | verified |
+| `PROSE-UI-342` | `FRAME` | A press on a control of the text bar MUST NOT take the keyboard focus from the text. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::a_text_bar_press_hands_its_command_back_and_keeps_the_keyboard` -- wasm tier, each button holds the default of its `mousedown` | none | verified |
+
+### 1.10 Open the sheet or hide the keyboard from the text bar
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-343` | `POST` | `Aa` MUST open the context panel as a sheet, and hide the keyboard. | this spec section 3, the phone text bar; `CHROME-212` | `ambre_prose::tests::chrome_ui::aa_opens_the_sheet_and_hides_the_keyboard` -- wasm tier, the sheet opens and the focused text field loses the focus | none | verified |
+| `PROSE-UI-344` | `POST` | The key that hides the keyboard MUST take the focus off the text of the page. | this spec section 3, the phone text bar | `ambre_prose::tests::chrome_ui::the_keyboard_key_hides_the_keyboard_and_writes_nothing` -- wasm tier, the focused text field loses the focus | none | verified |
+| `PROSE-UI-345` | `FRAME` | `Aa` and the key that hides the keyboard MUST NOT write to the document, or change the selection. | derived | `ambre_prose::tests::chrome_ui::the_keyboard_key_hides_the_keyboard_and_writes_nothing` -- wasm tier, no command, no write and the same selection after each press | none | verified |
 
 * **Budget.** none of its own. The bar is repositioned inside the frame that paints the page, the
   row of `ambre-spec-budgets.md section 2`. A static element over the canvas costs a compositor
   recomposition and no layout pass (`ambre-spec-ui.md section 4`).
 * **Boundary.** none: the bar reads view state and emits commands. It holds no key, opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 45 `verified`, 23 `unimplemented`. Every row runs on the host against the view
-  state and the Logic thread, with no browser. The wasm tier adds the bar and the panel elements:
-  their controls, their order and the value each hands to the view. The glyphs take the size, the
-  font, the colour and the highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
+* **Verification.** 86 `verified`. Every row runs on the host against the view state and the Logic
+  thread, with no browser. The wasm tier adds the bar and the panel elements: their controls, their
+  order and the value each hands to the view. The glyphs take the size, the font, the colour and the
+  highlight the panel writes (`PROSE-UI-210`, `PROSE-UI-280`).
 ---
 
 ## 2. WHAT EACH USER SEES
@@ -253,12 +286,12 @@ The creation bar keeps Add a comment, a command of its own (`CHROME-180`). Both 
 under this bar. With no text selected, no bar shows, and the press opens nothing (`PROSE-UI-282`).
 
 **The panel follows the chrome mockup.** `crates/ambre-prose/src/chrome/panel.rs` writes the
-sections of `research/mockups/shared-chrome.html` (`PROSE-UI-291` to `PROSE-UI-294`). A length
+sections of `research/mockups/shared-chrome.html` (`PROSE-UI-291`, `PROSE-UI-309` to `PROSE-UI-331`). A length
 reads in centimetres and stores millimetres or points as before. The panel keeps the controls the
 mockup omits and another row requires (`PROSE-UI-295`).
 
-**The panel of the caret.** The owner ruled on 2026-12-03 that a caret shows the formatting, as
-Word, Docs and Pages apply it at the caret. The study
+**The panel of the caret.** A caret shows the formatting, as Word, Docs and Pages apply it at the
+caret. The study
 `research/ambre-context-panel-study.md` (sections 6.1 and 7) gives the evidence. Three states
 pick the sections:
 
@@ -275,12 +308,24 @@ in the Ambre menu and the palette, shows the same view while the caret keeps its
 `CHROME-208`. The suggestion mode leaves the panel for the chip of the status bar
 (`PROSE-UI-332`, `PROSE-UI-321`).
 
-The size row ends on superscript and subscript, two icons in the place of the list the mockup named
-`Normal` (`PROSE-UI-315`).
+The size row ends on superscript and subscript, as two icons (`PROSE-UI-315`). The paragraph
+section shows the alignment, the lists and the indent steps as icons (`PROSE-UI-330`), and the
+paragraph style is one list in text (`PROSE-UI-331`). Each action is a text action of the button
+system of the shell, its chord in the tooltip (`PROSE-UI-314`).
 
-`PROSE-UI-293` and `PROSE-UI-294` hold the panel the code draws today, and a test cites each, so they
-stay `verified` until the story lands. Their successors are `PROSE-UI-330` and `PROSE-UI-331`, and
-the story that turns a successor `verified` narrows the earlier row in the same change.
+
+**The phone text bar.** On a phone, the keyboard and the panel share the bottom of the screen, as
+the phone of `research/mockups/shared-chrome.html` draws it. A selection or a caret raises no
+panel (`PROSE-UI-333`). A bar rests on the keyboard instead: Bold, Italic, Underline, Link and
+Bulleted list, then `Aa` and the key that hides the keyboard (`PROSE-UI-334`). `Aa` opens the
+panel as a sheet in place of the keyboard (`PROSE-UI-343`). The floating format bar keeps the
+field of the link and of the comment alone (`PROSE-UI-339`, `PROSE-UI-347`).
+
+The bar reads the visual viewport of the browser. The layout viewport keeps its height under the
+keyboard of a phone, and the visual viewport shrinks above it. The strip between the two is the
+height the bar rises by (`PROSE-UI-337`). The stylesheet shows the bar under the phone width alone,
+so a desktop keeps its layout (`PROSE-UI-338`). `ProseTextBar` in
+`crates/ambre-prose/src/chrome/text_bar.rs` is the element.
 
 ---
 
@@ -293,7 +338,8 @@ the story that turns a successor `verified` narrows the earlier row in the same 
 | the selection is emptied, or a click lands outside it | the bar disappears |
 | a control | applies or removes the formatting on the whole selection |
 | the overflow control | reveals the controls the bar has no room for |
-| a narrow window | the bar becomes a bottom sheet (`ambre-spec-adaptive-layout.md`) |
+| a phone, a selection or a caret | the format bar shows no control, and the text bar rests on the keyboard (`PROSE-UI-334`, `PROSE-UI-339`) |
+| `Aa` of the text bar | the context panel opens as a sheet, and the keyboard hides (`PROSE-UI-343`) |
 
 The element, its keyboard order and its dismissal are the shared chrome toolkit's, and are not
 respecified here (`ambre-spec-chrome.md`).

@@ -2,10 +2,10 @@
 //! it carries, and the font faces it shapes on
 //! (`features/ambre-spec-prose-pagination.md`).
 
-use super::state::{Faces, LayoutBasis, ProseState, WINDOW_MARGIN};
-use crate::events::{Page, ProseEvent, ProseOutcome};
+use super::state::{Faces, LayoutBasis, ProseState, Remeasure, Stamp, WINDOW_MARGIN};
+use crate::events::{Page, ProseEvent, ProseOutcome, tree_id};
 use crate::layout::pass::PageLayout;
-use crate::layout::reflow::Paginator;
+use crate::layout::reflow::{Paginator, Sheet};
 use crate::layout::run::ShapedLayout;
 use ambre_core::Count;
 use ambre_core::index::Pos;
@@ -23,14 +23,64 @@ impl ProseState {
     /// first call builds the paginator, since loading the faces costs more
     /// than a document that is never laid out should pay. The page count of
     /// the word count is stamped from the layout taken (`PROSE-FEAT-126`).
+    ///
+    /// While the view reads a flow, the paged layout keeps its edits pending.
+    /// They are taken here first: a page number read is never stale
+    /// (`PROSE-UI-363`).
     pub fn paginate(&mut self, dirty: &[TreeID]) -> &PageLayout {
+        let (dirty, edit) = self.take_dirty(dirty);
+        self.paginate_flow(&dirty, edit);
+        self.paginate_pages(dirty, edit)
+    }
+
+    /// The blocks written since the last layout, `dirty` added, and what
+    /// the edit asks a layout to re-measure.
+    fn take_dirty(&mut self, dirty: &[TreeID]) -> (Vec<TreeID>, Remeasure) {
         let mut dirty = dirty.to_vec();
         // Loro hands over the events of an import at the next commit, so
         // flush them first. A commit with nothing pending writes nothing.
         self.doc.commit();
         dirty.extend(self.touched.take(&self.doc));
         self.spelling_touched(&dirty);
-        let structural = self.touched.take_structural();
+        let edit = if self.touched.take_structural() {
+            Remeasure::Structure
+        } else {
+            Remeasure::Text
+        };
+        (dirty, edit)
+    }
+
+    /// Lay out what the view draws, and no more (`PROSE-UI-363`).
+    ///
+    /// While the view reads a flow, the paged layout is not on screen. It
+    /// keeps the edits pending. The next reader of a page number lays it out
+    /// through [`Self::paginate`]. A keystroke then pays one layout.
+    fn paginate_view(&mut self) {
+        if self.flow_width.is_none() {
+            let _ = self.paginate(&[]);
+            return;
+        }
+        let (dirty, edit) = self.take_dirty(&[]);
+        self.paginate_flow(&dirty, edit);
+        self.paged_dirty.extend(dirty);
+        if edit == Remeasure::Structure {
+            self.paged_edit = Remeasure::Structure;
+        }
+    }
+
+    /// Bring the paged layout up to date with `dirty` and with its pending
+    /// edits, then stamp its page count (`PROSE-FEAT-126`).
+    fn paginate_pages(&mut self, dirty: Vec<TreeID>, edit: Remeasure) -> &PageLayout {
+        self.paged_catch_up(dirty, edit, Stamp::Pages)
+    }
+
+    /// Bring the paged layout up to date, and stamp its page count when
+    /// `stamp` asks for it.
+    fn paged_catch_up(&mut self, dirty: Vec<TreeID>, edit: Remeasure, stamp: Stamp) -> &PageLayout {
+        let mut dirty = dirty;
+        dirty.extend(self.paged_dirty.drain());
+        let structural = edit == Remeasure::Structure
+            || std::mem::replace(&mut self.paged_edit, Remeasure::Text) == Remeasure::Structure;
         let faces = &self.faces;
         let window = self.window;
         let paginator = self.paginator.get_or_insert_with(|| {
@@ -46,8 +96,86 @@ impl ProseState {
         } else {
             paginator.reflow_text(&self.doc, &self.roots, &dirty)
         };
-        self.word_count.pages = layout.page_count;
+        if stamp == Stamp::Pages {
+            self.word_count.pages = layout.page_count;
+        }
         layout
+    }
+
+    /// Bring the paged layout up to date at a pause, without the stamp of
+    /// its page count a recount must not make (`PROSE-FEAT-125`,
+    /// `PROSE-UI-363`). Nothing is laid out when nothing is pending.
+    pub(super) fn settle_pages(&mut self) {
+        if !self.paged_dirty.is_empty() || self.paged_edit == Remeasure::Structure {
+            let _ = self.paged_catch_up(Vec::new(), Remeasure::Text, Stamp::Nothing);
+        }
+    }
+
+    /// Lay the flow the view reads out again, when it reads one
+    /// (`PROSE-UI-354`).
+    ///
+    /// The flow takes the edits the paged layout takes, so the same blocks
+    /// are dirty. Its tables of contents list the pages of the paged layout:
+    /// a slice of the flow is no page (`PROSE-UI-357`). A new width lays it
+    /// out whole (`PROSE-UI-359`).
+    fn paginate_flow(&mut self, dirty: &[TreeID], edit: Remeasure) {
+        let Some(width) = self.flow_width else {
+            self.flow = None;
+            return;
+        };
+        let faces = &self.faces;
+        let window = self.window;
+        let flow = self.flow.get_or_insert_with(|| {
+            let mut flow = Paginator::new();
+            for bytes in faces {
+                flow.register_faces(bytes);
+            }
+            flow.aim(window);
+            flow
+        });
+        let sheet = Sheet::Flow(width);
+        let edit = if flow.sheet() == sheet {
+            edit
+        } else {
+            Remeasure::Structure
+        };
+        flow.set_sheet(sheet);
+        if let Some(paged) = self.paginator.as_ref() {
+            flow.take_toc_pages(paged.toc_pages());
+        }
+        let _ = if edit == Remeasure::Structure {
+            flow.reflow(&self.doc, &self.roots, dirty)
+        } else {
+            flow.reflow_text(&self.doc, &self.roots, dirty)
+        };
+    }
+
+    /// The paginator whose layout the view draws: the flow when the view
+    /// asked for one, the pages otherwise.
+    fn shown_paginator(&mut self) -> Option<&mut Paginator> {
+        if self.flow_width.is_some() {
+            self.flow.as_mut()
+        } else {
+            self.paginator.as_mut()
+        }
+    }
+
+    /// Lay the view out as a flow `width` wide, or as the pages for `None`,
+    /// and carry the pages around `anchor` (`PROSE-UI-354`, `PROSE-UI-359`).
+    /// It writes nothing (`PROSE-UI-357`).
+    pub(super) fn set_flow_width(
+        &mut self,
+        width: Option<ambre_core::Px<ambre_core::Doc>>,
+        anchor: Option<crate::events::BlockId>,
+    ) -> ProseOutcome {
+        self.flow_width = width;
+        match anchor {
+            Some(block) => self.show_block(&tree_id(block)),
+            None => {
+                self.paginate_view();
+                ProseOutcome::nothing()
+            }
+        }
     }
 
     /// The layout as it stands, with the shaped runs the view draws on it
@@ -61,11 +189,15 @@ impl ProseState {
     /// of those pages are held first, and a run far from them is dropped
     /// (`PROSE-136`, `PROSE-137`).
     pub fn shaped_layout(&mut self) -> ShapedLayout {
-        self.paginate(&[]);
+        self.paginate_view();
         let window = self.window;
+        let shown = if self.flow_width.is_some() {
+            self.flow.as_mut()
+        } else {
+            self.paginator.as_mut()
+        };
         let document = &self.doc;
-        self.paginator
-            .as_mut()
+        shown
             .map(|paginator| {
                 let _ = paginator.hold(document, window);
                 paginator.window(window)
@@ -81,10 +213,9 @@ impl ProseState {
 
     /// Carry the pages around the one `block` starts on (`PROSE-UI-212`).
     pub(super) fn show_block(&mut self, block: &TreeID) -> ProseOutcome {
-        self.paginate(&[]);
+        self.paginate_view();
         let page = self
-            .paginator
-            .as_ref()
+            .shown_paginator()
             .and_then(|paginator| paginator.page_of(block));
         match page {
             Some(page) => self.show_pages(page - WINDOW_MARGIN, page + WINDOW_MARGIN),
@@ -105,6 +236,7 @@ impl ProseState {
             frontiers: self.doc.state_frontiers(),
             faces: self.face_count(),
             window: self.window,
+            flow: self.flow_width,
         };
         if self.handed.as_ref() == Some(&basis) {
             return None;
@@ -168,6 +300,9 @@ impl ProseState {
         if let Some(paginator) = self.paginator.as_mut() {
             copies.extend(paginator.face_copies());
         }
+        if let Some(flow) = self.flow.as_mut() {
+            copies.extend(flow.face_copies());
+        }
         copies
     }
 
@@ -190,6 +325,9 @@ impl ProseState {
         for bytes in faces {
             if let Some(paginator) = self.paginator.as_mut() {
                 paginator.register_faces(bytes);
+            }
+            if let Some(flow) = self.flow.as_mut() {
+                flow.register_faces(bytes);
             }
             self.faces.push(bytes.clone());
         }

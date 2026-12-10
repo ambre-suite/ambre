@@ -83,6 +83,7 @@ pub use presence::PRESENCE_TTL;
 
 use crate::logic::command::ToileEvent;
 use crate::logic::schema;
+pub(crate) use elements::seed_missing_bodies;
 pub(crate) use names::{BoardKey, ElementKey, Root};
 
 #[cfg(test)]

@@ -81,6 +81,10 @@ pub struct ToileView {
     /// The world box of the caption under edit, as last read on screen. A
     /// culled arrow keeps its editor at this box (`TOILE-UI-386`).
     pub(super) edit_caption_box: Cell<Option<Rect>>,
+    /// How far, in screen pixels, the body under edit drops below the top of
+    /// its box, as the last flush laid it out. A label is centred down its
+    /// box, and its editor drops with it (`TOILE-UI-443`).
+    pub(super) edit_drop: Cell<Px<ambre_core::Surface>>,
     /// The frame whose title is under edit, as the board last answered, off
     /// screen included. The title editor clears the selection, so it fetches
     /// its frame on its own, and a pan keeps it open (`TOILE-UI-390`).

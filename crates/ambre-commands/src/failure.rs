@@ -248,17 +248,21 @@ pub fn weakness(weakness: PassphraseWeakness) -> &'static str {
 #[must_use]
 pub fn auth(failure: &AuthFailure) -> String {
     match failure {
-        AuthFailure::BadPassphrase => tr!("Unlock failed: incorrect passphrase or corrupted account data", "\u{c9}chec du d\u{e9}verrouillage\u{a0}: phrase de passe incorrecte ou donn\u{e9}es du compte corrompues").to_owned(),
+        // A wrong passphrase names the passphrase alone: a corrupt account
+        // has a refusal of its own (`CHROME-568`).
+        AuthFailure::BadPassphrase => tr!("Unlock failed: incorrect passphrase", "\u{c9}chec du d\u{e9}verrouillage\u{a0}: phrase de passe incorrecte").to_owned(),
         AuthFailure::CorruptAccount => tr!("Unlock failed: account data is corrupted", "\u{c9}chec du d\u{e9}verrouillage\u{a0}: les donn\u{e9}es du compte sont corrompues").to_owned(),
         AuthFailure::SessionEnded => tr!("Unlock failed: the session ended", "\u{c9}chec du d\u{e9}verrouillage\u{a0}: la session a pris fin").to_owned(),
         AuthFailure::SeedNotWrapped => tr!("Sign-in failed: the account key did not seal", "\u{c9}chec de la connexion\u{a0}: la cl\u{e9} du compte ne s'est pas scell\u{e9}e").to_owned(),
         AuthFailure::Api(failure) => trf!("Sign-in failed: {}", "\u{c9}chec de la connexion\u{a0}: {}", api(failure)),
         AuthFailure::WeakPassphrase(why) => weakness(*why).to_owned(),
         AuthFailure::BadRecoveryWords(refusal) => {
+            // An unknown word is named by its place, never by its letters: a
+            // screen reader speaks the line aloud (`CHROME-569`).
             let why = match refusal {
-                RecoveryWordsRefusal::WrongWordCount => tr!("the recovery phrase holds 24 words.", "la phrase de r\u{e9}cup\u{e9}ration compte 24 mots."),
-                RecoveryWordsRefusal::UnknownWord => tr!("a word is not one of the recovery words. Check its spelling.", "un mot ne fait pas partie des mots de r\u{e9}cup\u{e9}ration. V\u{e9}rifiez son orthographe."),
-                RecoveryWordsRefusal::BadChecksum => tr!("the words do not match each other. Check each word and its order.", "les mots ne concordent pas entre eux. V\u{e9}rifiez chaque mot et leur ordre."),
+                RecoveryWordsRefusal::WrongWordCount => tr!("the recovery phrase holds 24 words.", "la phrase de r\u{e9}cup\u{e9}ration compte 24 mots.").to_owned(),
+                RecoveryWordsRefusal::UnknownWord(place) => trf!("word {} is not one of the recovery words. Check its spelling.", "le mot {} ne fait pas partie des mots de r\u{e9}cup\u{e9}ration. V\u{e9}rifiez son orthographe.", place),
+                RecoveryWordsRefusal::BadChecksum => tr!("the words do not match each other. Check each word and its order.", "les mots ne concordent pas entre eux. V\u{e9}rifiez chaque mot et leur ordre.").to_owned(),
             };
             trf!("Recovery failed: {why}", "\u{c9}chec de la r\u{e9}cup\u{e9}ration\u{a0}: {why}")
         }
@@ -317,5 +321,33 @@ mod tests {
             "Unlock failed: the session ended"
         );
         assert!(auth(&AuthFailure::StaleReseal).contains("Try again"));
+    }
+
+    /// `CHROME-568`: the words of a wrong passphrase name the passphrase and
+    /// no other cause, while a corrupt account keeps a refusal of its own.
+    #[test]
+    fn a_wrong_passphrase_names_the_passphrase_alone() {
+        show_locale(Locale::En);
+        let wrong = auth(&AuthFailure::BadPassphrase);
+        assert_eq!(wrong, "Unlock failed: incorrect passphrase");
+        assert!(!wrong.contains("corrupt"), "{wrong}");
+        assert_ne!(auth(&AuthFailure::CorruptAccount), wrong);
+    }
+
+    /// `CHROME-569`: an unknown recovery word reads by its place, in each
+    /// language.
+    #[test]
+    fn an_unknown_recovery_word_reads_by_its_place() {
+        let refusal = AuthFailure::BadRecoveryWords(RecoveryWordsRefusal::UnknownWord(
+            ambre_core::Ordinal::from_position(5),
+        ));
+        show_locale(Locale::Fr);
+        let fr = auth(&refusal);
+        show_locale(Locale::En);
+        assert_eq!(
+            auth(&refusal),
+            "Recovery failed: word 6 is not one of the recovery words. Check its spelling."
+        );
+        assert!(fr.contains("le mot 6 "), "{fr}");
     }
 }

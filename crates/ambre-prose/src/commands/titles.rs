@@ -1,6 +1,8 @@
 //! The title of each command, in every locale the shell shows
 //! (`ambre-spec-commands.md`).
 
+use ambre_commands::{KeyBinding, KeyChar};
+
 pub(super) const SUPERSCRIPT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Superscript",
     fr: "Exposant",
@@ -14,6 +16,26 @@ pub(super) const SUBSCRIPT_TITLE: ambre_commands::TitleWords = ambre_commands::T
 pub(super) const CLEAR_FORMATTING_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Clear formatting",
     fr: "Effacer la mise en forme",
+};
+
+pub(super) const ALIGN_LEFT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Align left",
+    fr: "Aligner \u{e0} gauche",
+};
+
+pub(super) const ALIGN_CENTRE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Centre",
+    fr: "Centrer",
+};
+
+pub(super) const ALIGN_RIGHT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Align right",
+    fr: "Aligner \u{e0} droite",
+};
+
+pub(super) const JUSTIFY_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Justify",
+    fr: "Justifier",
 };
 
 pub(super) const LINK_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
@@ -106,6 +128,11 @@ pub(super) const FIT_WINDOW_TITLE: ambre_commands::TitleWords = ambre_commands::
     fr: "Ajuster \u{e0} la fen\u{ea}tre",
 };
 
+pub(super) const ZOOM_TO_SELECTION_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Zoom to selection",
+    fr: "Zoomer sur la s\u{e9}lection",
+};
+
 pub(super) const PALETTE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Command palette",
     fr: "Palette de commandes",
@@ -176,6 +203,32 @@ pub(super) const INSERT_TABLE_TITLE: ambre_commands::TitleWords = ambre_commands
 pub(super) const INSERT_SEPARATOR_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Insert a separator",
     fr: "Ins\u{e9}rer un s\u{e9}parateur",
+};
+
+/// The label of the Table item of the slash menu. It is the slash word of
+/// Insert a table too, so the chip reads the word that picks the item
+/// (`CHROME-573`).
+pub const TABLE_ITEM: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Table",
+    fr: "Tableau",
+};
+
+/// The label of the Separator item of the slash menu. It is the slash word
+/// of Insert a separator too (`CHROME-573`).
+pub const SEPARATOR_ITEM: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Separator",
+    fr: "S\u{e9}parateur",
+};
+
+/// Link answers `Ctrl+K`, then `K`, as the mockup writes it. `Ctrl+K` alone
+/// opens the palette, which is what shows while the second step waits
+/// (`CHROME-575`).
+pub const LINK_CHORD: ambre_commands::TwoStepChord = ambre_commands::TwoStepChord {
+    first: KeyBinding::primary(KeyChar::K),
+    then: KeyBinding::new(
+        ambre_commands::ModifierKeys::NONE,
+        ambre_commands::Key::Char(KeyChar::K),
+    ),
 };
 
 pub(super) const IMPORT_HTML_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {

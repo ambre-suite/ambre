@@ -3264,6 +3264,7 @@ fn an_at_channel_past_the_threshold_asks_before_it_sends() {
     let reply = MurmureCommand::Reply {
         root,
         draft: draft.clone(),
+        attachments: Vec::new(),
         also_in_channel: ambre_murmure::message::ReplyEcho::AlsoInChannel,
         now: NOW,
         confirmed: ambre_murmure::message::Confirmation::Unconfirmed,
@@ -4689,6 +4690,16 @@ fn a_closed_channel_watches_a_segment_opened_since() {
 // --- The threads of a channel ---
 
 fn reply_to(root: Id<Message>, text: &str, also_in_channel: bool) -> MurmureCommand {
+    reply_with(root, text, also_in_channel, Vec::new())
+}
+
+/// [`reply_to`], the reply carrying `attachments`.
+fn reply_with(
+    root: Id<Message>,
+    text: &str,
+    also_in_channel: bool,
+    attachments: Vec<Attachment>,
+) -> MurmureCommand {
     MurmureCommand::Reply {
         root,
         draft: MessageDraft {
@@ -4696,6 +4707,7 @@ fn reply_to(root: Id<Message>, text: &str, also_in_channel: bool) -> MurmureComm
             mentions: Vec::new(),
             styles: Vec::new(),
         },
+        attachments,
         also_in_channel: if also_in_channel {
             ambre_murmure::message::ReplyEcho::AlsoInChannel
         } else {
@@ -5150,6 +5162,71 @@ fn a_copy_follows_the_edit_and_the_delete_of_its_reply() {
     );
 }
 
+/// A reply carries its file into its thread and into its copy (the
+/// Murmure attachments spec, a file on a reply). Its delete takes the copy with it,
+/// and asks the relay once to erase the file under the channel's meta.
+#[test]
+fn a_reply_carries_its_file_and_its_delete_erases_it() {
+    let (mut state, ui, sync) = harness();
+    signed_in(&mut state, Id::<User>::mint());
+    let (channel_id, active, root) = rooted_channel(&mut state, &sync);
+    let meta = state.rt().channels()[&channel_id].meta_id().document_id();
+    let hash = "cd".repeat(32);
+    let file = Attachment {
+        media_ref: Validated::<ContentHash>::parse(&hash).expect("a content hash"),
+        name: "plan.pdf".to_owned(),
+        media_type: MediaType::new("application/pdf".to_owned()),
+        size: Count::<Octets>::new(2048),
+    };
+    let reply = reply_with(root, "see", true, vec![file.clone()]);
+    command(&mut state, channel_id, reply);
+    let [(segment, _, thread)] = created_threads(&sync).try_into().expect("one create");
+    state.handle_logic_event(LogicEvent::ThreadLinked {
+        channel_id,
+        segment,
+        root,
+        thread,
+        receipt: None,
+    });
+    state.grant_identity(thread);
+    state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: thread,
+        role: ambre_bus::Role::Owner,
+    });
+    assert!(erases(&drain(&sync)).is_empty(), "a reply erases nothing");
+    drain(&ui);
+    let Some(MurmureEvent::ThreadMessages { messages, .. }) =
+        state.rt().channels()[&channel_id].thread_view(thread)
+    else {
+        panic!("the thread is held");
+    };
+    assert_eq!(
+        messages[0].attachments,
+        std::slice::from_ref(&file),
+        "the reply's file"
+    );
+    let copy = state.rt().channels()[&channel_id]
+        .messages(active)
+        .expect("held")[1]
+        .clone();
+    assert_eq!(copy.attachments, [file], "the copy's file");
+
+    command(
+        &mut state,
+        channel_id,
+        MurmureCommand::DeleteMessage {
+            at: ambre_murmure::message::MessageAt::Thread(root),
+            message: messages[0].id,
+            now: Instant::<Authored>::new(2),
+        },
+    );
+    let asked = erases(&drain(&sync));
+    let [(_, document_id, erased)] = asked.as_slice() else {
+        panic!("one erase, got {asked:?}");
+    };
+    assert_eq!((*document_id, erased.as_str()), (meta, hash.as_str()));
+}
+
 /// A link that lost its race names another member's thread. What waited
 /// on this client's own waits on the winner, which opens. A failed link
 /// drops this client's own, so the next reply creates again.
@@ -5581,6 +5658,61 @@ fn a_signal_on_a_held_thread_or_an_unopened_channel_watches_nothing() {
         state.handle_logic_event(LogicEvent::ThreadActivity { document_id });
     }
     assert!(drain(&sync).is_empty(), "channel {channel_id} watched");
+}
+
+/// Holds the mark rule of the Murmure unread spec: a reply in a thread
+/// lights no mark of its channel, so no space dot either. The thread
+/// keeps its own activity and cursor.
+#[test]
+fn a_thread_reply_lights_no_channel_mark() {
+    let (mut state, ui, _sync) = harness();
+    let channel_id = Id::<Channel>::mint();
+    let (segment, thread) = (Id::<Document>::mint(), Id::<Document>::mint());
+    let entry = |document_id, kind, active| DocumentActivity {
+        channel_id,
+        document_id,
+        kind,
+        active,
+        read: Seq::<Relay>::new(2),
+        last: None,
+    };
+
+    state.handle_logic_event(LogicEvent::ChannelActivity {
+        documents: vec![
+            entry(
+                thread,
+                ChannelDocumentKind::Thread,
+                ambre_bus::Activity::Active,
+            ),
+            entry(
+                segment,
+                ChannelDocumentKind::Segment,
+                ambre_bus::Activity::Quiet,
+            ),
+        ],
+    });
+
+    let shown: Vec<UiEvent> = drain(&ui);
+    let [UiEvent::ChannelActivity { channels }] = shown.as_slice() else {
+        panic!("one activity event, got {shown:?}");
+    };
+    assert_eq!(
+        *channels,
+        [ChannelActivity {
+            channel_id,
+            active: ambre_bus::Activity::Quiet,
+            unread: None,
+            mentions: None,
+        }]
+    );
+    assert_eq!(
+        state.rt().read_cursors().get(&thread),
+        Some(&ambre_murmure::logic::runtime::ReadCursor {
+            read: Seq::<Relay>::new(2),
+            active: ambre_bus::Activity::Active,
+        }),
+        "the thread keeps its own activity"
+    );
 }
 
 /// Holds the mention rule of the Murmure threads spec: a mention in a

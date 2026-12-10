@@ -25,6 +25,10 @@ use super::lists::{parent_of, previous_sibling};
 /// 12 CSS pixels of the chrome mockup (`PROSE-UI-285`).
 const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 
+/// The first-line indent of each body paragraph of a new document: 0.5 cm,
+/// as the Paragraph section of the chrome mockup reads it (`PROSE-UI-352`).
+const NEW_FIRST_INDENT: PrintLength<Pt> = PrintLength::<ambre_core::Mm>::new(5.0).in_unit::<Pt>();
+
 /// The four margins of a new document: 2.5 cm, as the Document panel of the
 /// chrome mockup reads them (`PROSE-UI-304`).
 const NEW_MARGIN: PrintLength<ambre_core::Mm> = PrintLength::<ambre_core::Mm>::new(25.0);
@@ -427,8 +431,9 @@ impl ProseState {
 
     /// Write the defaults of a new document. The body takes the page serif
     /// and the headings the sans. Each body paragraph of the root takes its
-    /// space after (`PROSE-UI-285`), and each margin 2.5 cm (`PROSE-UI-304`). A split carries that space to
-    /// each new paragraph (`PROSE-038`). The write is the document's opening,
+    /// space after (`PROSE-UI-285`) and its first-line indent (`PROSE-UI-352`),
+    /// and each margin 2.5 cm (`PROSE-UI-304`). A split carries both to each
+    /// new paragraph (`PROSE-038`). The write is the document's opening,
     /// so an undo never retracts it (`CommitOrigin::Load`). It is an ordinary
     /// edit, never the scaffold, so no schema version moves.
     pub(super) fn seed_new_document(&mut self) -> ProseOutcome {
@@ -460,6 +465,9 @@ impl ProseState {
             }
             let written = doc::node_of(&tree, &id).map(|node| {
                 node.insert(doc::NodeKey::SpaceAfter, f64::from(NEW_SPACE_AFTER.get()))
+                    .and_then(|()| {
+                        node.insert(doc::NodeKey::IndentFirst, f64::from(NEW_FIRST_INDENT.get()))
+                    })
             });
             if let Some(Err(e)) = written {
                 return Self::err_write(e);

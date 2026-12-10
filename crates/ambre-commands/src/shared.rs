@@ -87,16 +87,29 @@ pub const PASTE_PLAIN_CHORDS: &[KeyBinding] = &[KeyBinding::primary_shift(KeyCha
 /// application, so the chord is shared.
 pub const PANEL_TOGGLE_CHORDS: &[KeyBinding] = &[KeyBinding::primary(KeyChar::new('.'))];
 
-/// Fit to window answers one chord in every application that offers it,
-/// as the owner ruled on 2026-12-03 (`CHROME-387`). `Ctrl` with `0` alone
-/// stays the reset to one (`ZOOM-005`).
+/// The chord the mockup shows beside Settings, in the avatar menu and in
+/// the palette (`CHROME-314`, `CHROME-468`).
+pub const SETTINGS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new(','));
+
+/// The primary chord of Fit to window in every application that offers
+/// it (`CHROME-387`). A menu row shows it. `Ctrl` with `0` alone stays the reset to one (`ZOOM-005`).
 pub const FIT_CHORD: KeyBinding =
     KeyBinding::new(ModifierKeys::PRIMARY_ALT, Key::Char(KeyChar::new('0')));
 
+/// The second chord of Fit to window. Windows reports AltGr as `Ctrl`
+/// with `Alt`, and a French keyboard types `@` under AltGr and `0`, so
+/// [`FIT_CHORD`] stays text there (`CHROME-387`).
+pub const FIT_SHIFT_CHORD: KeyBinding = KeyBinding::primary_shift(KeyChar::new('0'));
+
+/// The chords of Fit to window, the primary first, in every application
+/// that offers it (`CHROME-387`).
+pub const FIT_CHORDS: &[KeyBinding] = &[FIT_CHORD, FIT_SHIFT_CHORD];
+
 /// The zoom step a chord asks for, in every application (`ZOOM-004`,
 /// `ZOOM-005`). `Ctrl` with `=` or `+` zooms in, and with `-` zooms out.
-/// `Ctrl` with `0` returns to one. Shift is free, as `+` is a shifted `=` on most
-/// layouts. Any other chord is `None`, so it stays the caller's.
+/// `Ctrl` with `0` returns to one. Shift is free for a step, as `+` is a shifted
+/// `=` on most layouts. `Ctrl` with Shift and `0` is Fit to window, never the
+/// reset ([`FIT_SHIFT_CHORD`]). Any other chord is `None`, so it stays the caller's.
 #[must_use]
 pub fn zoom_step(key: Key, mods: ambre_core::Flags<ModifierKeys>) -> Option<ambre_core::ZoomStep> {
     use ambre_core::ZoomStep;
@@ -108,7 +121,7 @@ pub fn zoom_step(key: Key, mods: ambre_core::Flags<ModifierKeys>) -> Option<ambr
         Key::Char(c) => match c.get() {
             '=' | '+' => Some(ZoomStep::In),
             '-' => Some(ZoomStep::Out),
-            '0' => Some(ZoomStep::Reset),
+            '0' if !mods.contains(ModifierKeys::SHIFT) => Some(ZoomStep::Reset),
             _ => None,
         },
         _ => None,

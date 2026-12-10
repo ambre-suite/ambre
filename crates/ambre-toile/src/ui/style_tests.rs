@@ -16,7 +16,7 @@ fn elem(id: &str, style: ElementStyle) -> DisplayNode {
         bounds: Rect::new(0.0, 0.0, 10.0, 10.0),
         locked: crate::message::LockState::Unlocked,
         style,
-        geom: DisplayGeom::Rect,
+        geom: DisplayGeom::Rect(String::new()),
         link: None,
         group: None,
     })
@@ -278,6 +278,25 @@ fn a_lone_element_carries_its_kind_and_its_text() {
         rect.map(|l| (l.kind, l.text)),
         Some((ElementKind::Shape(ShapeKind::Rect), String::new()))
     );
+    // A rectangle that holds a label carries it, trimmed (`TOILE-309`).
+    let mut labelled = elem("l", ElementStyle::default());
+    if let DisplayNode::Element(e) = &mut labelled {
+        e.geom = DisplayGeom::Rect(" Discovery  ".to_owned());
+    }
+    let dv_l = viewport(vec![labelled]);
+    assert_eq!(
+        style_scope_for(&[eid("l")], &els(&dv_l)).and_then(|m| m.lone),
+        Some(crate::ui::panel::Lone {
+            kind: ElementKind::Shape(ShapeKind::Rect),
+            text: "Discovery".to_owned(),
+        })
+    );
     let both = style_scope_for(&[eid("n"), eid("r")], &els(&dv)).expect("a model");
     assert_eq!(both.lone, None);
+    // `CHROME-435`: a selection of several carries the kind of each
+    // element, in the order of the selection.
+    assert_eq!(
+        both.kinds,
+        vec![ElementKind::Sticky, ElementKind::Shape(ShapeKind::Rect)]
+    );
 }

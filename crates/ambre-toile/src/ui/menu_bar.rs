@@ -186,6 +186,101 @@ pub fn menu_bar_edit(id: StaticKey<Commands>) -> Option<ToileCommand> {
     }
 }
 
+/// What the row `PDF (.pdf)...` asks before it writes the file
+/// (`CHROME-303`, `TOILE-IO-198`). The deck decides each page, so the dialog
+/// states what the file holds and asks nothing (`TOILE-IO-039`,
+/// `TOILE-IO-040`, `TOILE-IO-043`).
+#[must_use]
+pub fn pdf_options() -> ambre_commands::options::OptionsAsk<ToileCommand> {
+    ambre_commands::options::OptionsAsk {
+        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        notes: vec![
+            ambre_commands::words!(
+                "The file holds one page per slide, in the order of the presentation.",
+                "Le fichier contient une page par diapositive, dans l'ordre de la pr\u{e9}sentation."
+            ),
+            ambre_commands::words!(
+                "A board with no slide prints on one page.",
+                "Un tableau sans diapositive tient sur une page."
+            ),
+        ],
+        questions: ambre_core::index::IdxVec::new(),
+        build: Box::new(|_| Some(ToileCommand::export(ToileExport::Pdf))),
+    }
+}
+
+/// What a PNG export takes out of the board, as its options dialog offers
+/// it (`TOILE-IO-199`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PngChoice {
+    /// Every element of the board, inside a margin.
+    Board,
+    /// The frame selected alone, as its own entry takes it out.
+    Frame,
+}
+
+/// The choice of the whole board, which the options dialog of the PNG export
+/// always offers first.
+const PNG_BOARD: ambre_commands::options::Choice<PngChoice> = ambre_commands::options::Choice {
+    value: PngChoice::Board,
+    words: ambre_commands::words!("The whole board", "Tout le tableau"),
+};
+
+/// The scopes the options dialog of the PNG export offers over one lone
+/// frame: the board first, then the frame (`TOILE-IO-199`).
+pub const PNG_SCOPES: &[ambre_commands::options::Choice<PngChoice>] = &[
+    PNG_BOARD,
+    ambre_commands::options::Choice {
+        value: PngChoice::Frame,
+        words: ambre_commands::words!("The selected frame", "Le cadre s\u{e9}lectionn\u{e9}"),
+    },
+];
+
+/// The scope the options dialog of the PNG export offers when the selection
+/// is no lone frame: the board alone (`TOILE-IO-201`).
+pub const PNG_BOARD_ALONE: &[ambre_commands::options::Choice<PngChoice>] = &[PNG_BOARD];
+
+/// What the row `PNG image (.png)...` asks before it writes the file
+/// (`CHROME-303`, `TOILE-IO-199`): the whole board, or the frame selected
+/// alone. The view alone knows the selection. So `frame` takes the frame out
+/// through the path of the frame's own entry, and answers the command the
+/// shell sends, if any. `frame` is `None` when the selection is no lone
+/// frame: the dialog then offers the board alone, so Export always sends
+/// an export (`TOILE-IO-201`).
+#[must_use]
+pub fn png_options(
+    frame: Option<Box<dyn Fn() -> Option<ToileCommand>>>,
+) -> ambre_commands::options::OptionsAsk<ToileCommand> {
+    use ambre_commands::options::{Choice, OptionsAsk, Question, Questions};
+    let scopes = if frame.is_some() {
+        PNG_SCOPES
+    } else {
+        PNG_BOARD_ALONE
+    };
+    OptionsAsk {
+        title: ambre_commands::words!("Export as a PNG image", "Exporter en image PNG"),
+        notes: vec![ambre_commands::words!(
+            "The image draws two pixels per unit of the board.",
+            "L'image dessine deux pixels par unit\u{e9} du tableau."
+        )],
+        questions: [Question::of(
+            ambre_commands::words!("Image of", "Image de"),
+            scopes,
+        )]
+        .into_iter()
+        .collect(),
+        build: Box::new(move |answers| {
+            match Choice::chosen(
+                scopes,
+                answers.pick(ambre_core::index::Pos::<Questions>::ZERO),
+            )? {
+                PngChoice::Board => Some(ToileCommand::export(ToileExport::Png(PngScope::Board))),
+                PngChoice::Frame => frame.as_ref().and_then(|f| f()),
+            }
+        }),
+    }
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "menu_bar_tests.rs"]

@@ -29,20 +29,24 @@ mod keymap;
 mod locale;
 /// The modes of a selection and of a clipboard write.
 mod mode;
+/// The options an export asks before it writes its file (`CHROME-303`).
+pub mod options;
 /// What a bar or a menu reaches, and its checks.
 mod reach;
 /// The clipboard identities and the chords every application shares.
 pub mod shared;
 
 pub use command::{
-    CallVerb, Command, CommandDescription, CommandSource, CommandState, CommandTitle, Home,
-    Listing, RegionName, TableDefect, find, subject_home, table_defects,
+    CallVerb, Chip, Command, CommandDescription, CommandSource, CommandState, CommandTitle, Home,
+    Listing, RegionName, TableDefect, Trigger, find, subject_home, table_defects,
 };
 pub use file_menu::{
     ExportGlyph, ExportGroups, ExportRow, FileMenu, FileMenuDefect, file_menu_defects,
 };
-pub use keybinding::{FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys};
-pub use keymap::{Bindings, Keymap};
+pub use keybinding::{
+    FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys, TwoStepChord,
+};
+pub use keymap::{Armed, Bindings, KeyPress, Keymap, Runs};
 pub use locale::{Locale, TitleWords, show_locale, shown, shown_locale};
 pub use mode::{ClipboardWrite, PasteForm, SelectionMode};
 pub use reach::{

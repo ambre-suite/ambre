@@ -37,4 +37,4 @@ pub use relay::{
 };
 pub use search::MessageSearch;
 pub use shell::{focus_of, notify_event, panel_label, panel_open};
-pub use spaces::{SpaceList, SpaceReady, SpaceScreen};
+pub use spaces::{SpaceList, SpaceReady, SpaceScreen, head_name};

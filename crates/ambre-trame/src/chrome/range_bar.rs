@@ -45,9 +45,7 @@ pub fn RangeBar(
     let command = move |id: StaticKey<Commands>, pressed: Option<Signal<Pressed>>| {
         ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
             let label = c.title.pick(&ambre_chrome::language()).into_string();
-            let icon = registry::icon(id)
-                .and_then(super::icons::resolve)
-                .unwrap_or(icondata::LuSquare);
+            let icon = super::icons::of(c).unwrap_or(icondata::LuSquare);
             view! {
                 <IconButton
                     icon=icon
@@ -88,6 +86,61 @@ pub fn RangeBar(
             merge.into_any(),
             command(registry::SORT_RANGE_ASC, None).into_any(),
         ];
-        Some(view! { <FormatBar anchor=at>{controls}</FormatBar> })
+        // The wrapper lets a phone hide the bar: the quick sheet carries its
+        // entries there (`CHROME-477`).
+        Some(view! {
+            <div class="ambre-range-bar">
+                <FormatBar anchor=at>{controls}</FormatBar>
+            </div>
+        })
     }
+}
+
+/// The entries of the quick sheet of a phone: the entries of the range bar,
+/// with merge or unmerge as the active cell reads (`CHROME-474`). A property
+/// has no glyph in its table, so the entry takes the glyph the bar draws.
+pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>> {
+    Signal::derive(move || {
+        let hidden = match style.merged.get() {
+            crate::message::Merge::Single => registry::UNMERGE,
+            crate::message::Merge::Merged => registry::MERGE,
+        };
+        crate::ui::panel::BAR
+            .iter()
+            .filter(|&&reach| reach != Reach::Command(hidden))
+            .filter_map(|&reach| match reach {
+                Reach::Command(id) => {
+                    ambre_chrome::commands::find(registry::COMMANDS, id).map(|c| {
+                        ambre_chrome::QuickEntry {
+                            reach,
+                            title: c.title,
+                            icon: super::icons::of(c),
+                        }
+                    })
+                }
+                // A property takes the short name and the glyph the bar
+                // draws, as the mockup's chips read `Fill` and `Format`.
+                Reach::Property(id) => {
+                    ambre_chrome::commands::find_property(crate::ui::panel::PROPERTIES, id).map(
+                        |_| {
+                            let fill = id == crate::ui::panel::FILL;
+                            ambre_chrome::QuickEntry {
+                                reach,
+                                title: if fill {
+                                    ambre_commands::words!("Fill", "Remplissage")
+                                } else {
+                                    ambre_commands::words!("Format", "Format")
+                                },
+                                icon: Some(if fill {
+                                    icondata::LuPaintBucket
+                                } else {
+                                    icondata::LuPercent
+                                }),
+                            }
+                        },
+                    )
+                }
+            })
+            .collect()
+    })
 }

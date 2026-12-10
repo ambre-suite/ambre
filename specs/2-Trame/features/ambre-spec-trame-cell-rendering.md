@@ -24,6 +24,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-096` | `OBS` | A spill MUST run in the direction the text is aligned in. | this spec section 3 | `ambre_trame::render::tests::a_spill_runs_in_the_direction_of_the_alignment` | none | verified |
 | `TRAME-UI-204` | `OBS` | A line that does not wrap and that its room cannot hold MUST end on an ellipsis at the edge of that room. | this spec section 3; `TRAME-UI-095` | `ambre_trame::render::tests::a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis` -- a neighbour that holds text cuts the line to fewer glyphs; `ambre_trame::render::tests::a_cut_head_is_the_longest_that_fits_with_its_ellipsis` -- the longest head that fits, and never half a character | none | verified |
 | `TRAME-UI-097` | `OBS` | A cell that wraps MUST stay inside its own box. | this spec section 3 | `ambre_trame::render::tests::a_wrapped_cell_is_cut_at_its_own_box` | none | verified |
+| `TRAME-UI-211` | `OBS` | A cell that clips MUST draw its line whole, cut at its own box, with no spill and no ellipsis, whether its neighbours are empty or not. | this spec section 3; `TRAME-UI-095`, `TRAME-UI-204` | `ambre_trame::render::tests::a_clipped_cell_is_cut_at_its_own_box_with_no_ellipsis` -- beside empty and full neighbours, the clip is the cell's rect and the glyphs are those of the whole line | none | verified |
 | `TRAME-UI-098` | `OBS` | Text taller than its row MUST be cut, never painted over the row below. | this spec section 3 | `ambre_trame::render::tests::text_taller_than_its_row_is_cut_at_the_row` | none | verified |
 | `TRAME-UI-099` | `OBS` | A vertical alignment MUST NOT lift text above the top of its cell. | this spec section 3 | `ambre_trame::render::tests::a_vertical_alignment_never_lifts_text_above_the_top` | none | verified |
 | `TRAME-UI-100` | `OBS` | Glyphs MUST scale with the zoom, like the row heights and column widths. | this spec section 3 | `ambre_trame::render::tests::glyphs_scale_with_the_zoom` | none | verified |
@@ -38,10 +39,10 @@ status values are normative in `ambre-spec-template.md`.
   measures it.
 * **Boundary.** none: the renderer paints view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path.
-* **Verification.** 11 `verified`, 3 `unimplemented`. The render tests draw one cell into a
+* **Verification.** 12 `verified`, 3 `unimplemented`. The render tests draw one cell into a
   recording surface and read its decisions back. They read the clip a spill or a wrap pushes, the
-  fill rect, the border segments and the glyph origin under a zoom. The two alignment rows hold: the pack
-  decides once, on the **computed** value, and the renderer and the toolbar read that answer.
+  fill rect, the border segments and the glyph origin under a zoom. The two alignment rows hold: the
+  pack decides once, on the **computed** value, and the renderer and the toolbar read that answer.
 
 ---
 
@@ -66,7 +67,7 @@ pub struct CellContent<'a> {      // one cell, as the renderer sees it
     pub bg: Option<Rgb>,          // None = the palette's content background
     pub font: Option<&'a FontFamily>,
     pub size: Option<FontSize>,   // points, before zoom
-    pub wrap: WordBreak,          // Anywhere wraps inside the cell
+    pub wrap: Wrapping,           // Overflow, Wrap or Clip
     pub borders: Borders,
 }
 ```
@@ -101,7 +102,8 @@ the same calls whichever surface it holds.
 **Laying out one cell**, in steps:
 
 1. The cell is filled: its own colour if it carries one, the palette's content background otherwise.
-2. Wrap decides the layout width: the cell's content box when it wraps, unbounded when it does not.
+2. The wrapping decides the layout width: the cell's content box when it wraps, unbounded when it
+   overflows or clips.
 3. The glyph size is the cell's point size laid out at 96/72 px per point, or the grid default,
    multiplied by the zoom (`TRAME-UI-100`, `TRAME-UI-177`).
 4. The text is always shaped left-aligned; the renderer then positions the run itself.
@@ -117,8 +119,8 @@ the same calls whichever surface it holds.
 | left, centre, right | there, inside the cell's content box |
 | top, middle, bottom | there, inside the cell's height, never above its top (`TRAME-UI-099`) |
 
-**Overflow.** Only a single unwrapped line may spill. The walk stops at the first neighbour that
-holds text, at the grid edge, or once the overflow is covered.
+**Overflow.** Only a single line that overflows may spill: a line that clips never does. The walk
+stops at the first neighbour that holds text, at the grid edge, or once the overflow is covered.
 
 | The cell | What happens |
 |---|---|
@@ -126,6 +128,7 @@ holds text, at the grid edge, or once the overflow is covered.
 | does not wrap, one line, too wide | spills over the empty neighbours in its alignment's direction (`TRAME-UI-095`, `TRAME-UI-096`) |
 | does not wrap, and the room past the spill is still too narrow | its longest head that fits, then an ellipsis at the edge of the room (`TRAME-UI-204`) |
 | wraps | broken into lines inside its own box, and cut there (`TRAME-UI-097`) |
+| clips, and is too wide | one line, placed by its alignment, cut at its own box edge, with no ellipsis (`TRAME-UI-211`) |
 | holds newlines, or wraps taller than its row | cut at the row's bottom edge (`TRAME-UI-098`) |
 
 A fill and a border are always cut to the owning cell: only glyphs ever cross a column edge

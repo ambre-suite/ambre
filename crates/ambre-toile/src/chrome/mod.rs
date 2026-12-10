@@ -69,7 +69,7 @@ pub use find::{FindPanel, FindPanelState, FindRequest};
 // in `ui::comments` (like `ui::find`); the launcher names them through
 // `toile_chrome`.
 pub use crate::ui::comments::{CommentDraft, CommentIntent, CommentSignals, ThreadFilter};
-pub use floatbar::SelectionToolbar;
+pub use floatbar::{SelectionToolbar, quick_entries};
 pub use menu::context_entries_for;
 /// The asset of each glyph a command of the board declares.
 mod icons;
@@ -77,7 +77,7 @@ mod icons;
 mod launcher;
 pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label};
 
-pub use palette::ToolPalette;
+pub use palette::{ToolPalette, creation_run};
 pub use presenter::PresenterPanel;
 pub use status::StatusBar;
 

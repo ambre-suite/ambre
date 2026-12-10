@@ -459,6 +459,21 @@ impl ChannelState {
         })
     }
 
+    /// The replies of the held thread of `root`, `None` for a thread the
+    /// channel does not hold.
+    pub(super) fn replies_of(&self, root: Id<Message>) -> Option<Vec<MessageView>> {
+        let thread = self.threads.get(&root)?;
+        Some(read_messages(&thread.held.doc, self.channel_id))
+    }
+
+    /// The replies of every held thread, in no order.
+    pub(super) fn held_replies(&self) -> Vec<MessageView> {
+        self.threads
+            .values()
+            .flat_map(|thread| read_messages(&thread.held.doc, self.channel_id))
+            .collect()
+    }
+
     /// What a reaction delta in the thread of `root` produced: the delta,
     /// its summary of kind reaction, and the replies for the view
     /// (`MURMURE-485`).

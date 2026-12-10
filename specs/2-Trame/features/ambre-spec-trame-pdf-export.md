@@ -34,6 +34,8 @@ format, and an override that must not become an edit.
 | `TRAME-IO-031` | `FRAME` | An export MUST NOT change the document, the stored page setup of a one-off override included. | this spec section 2; section 5 | `ambre_trame::logic::print::tests::an_override_prints_once_and_writes_nothing` -- the override prints landscape, no slice answers a delta, the version vector and the stored setup stay, and the next export prints portrait | none | verified |
 | `TRAME-IO-084` | `POST` | A sheet that stores no page setup MUST print on A4 in portrait, inside a margin of 12.7 mm on each edge. A field that is absent, or that holds a value no build writes, MUST read as the default of that field. | this spec section 3; `ambre-spec-trame-schema.md section 7` | `ambre_trame::logic::print::tests::a_sheet_with_no_stored_setup_prints_on_a4_portrait` -- the read and the `MediaBox` of each page; `::margins_that_leave_no_printable_area_are_refused_and_read_as_default` -- an unknown paper word reads as A4 | none | verified |
 | `TRAME-IO-087` | `POST` | A change to a page setup MUST be one undo item. | this spec section 3; `TRAME-017` | `ambre_trame::logic::print::tests::a_page_setup_change_is_one_undo_item` -- paper and margins in one change, undone and redone together | none | verified |
+| `TRAME-IO-099` | `POST` | The options dialog of the PDF export MUST offer the cells, the scale, the repeated first row, the paper, the orientation and the margins of the file. | this spec section 4; `CHROME-303` | `ambre_trame::ui::commands::tests::the_pdf_options_offer_each_field_and_send_them` -- the six questions in order, the first choices send the export the row wrote before it asked, and each other choice reaches the request | none | verified |
+| `TRAME-IO-100` | `POST` | A field of the page format that an export does not override MUST print as the sheet stores it. | this spec section 3; `TRAME-IO-022` | `ambre_trame::logic::print::tests::an_override_of_one_field_keeps_the_stored_others` -- the sheet stores A3, an export overrides the orientation alone, and the file reads A3 landscape from its `MediaBox` | none | verified |
 
 ### 1.3 Cut a range into pages
 
@@ -57,7 +59,7 @@ format the export prints on (`TRAME-IO-022`).
   writer's weight is `ambre-spec-pdf-export.md`.
 * **Boundary.** the finished file reaches the browser and nothing else, on the shared export path
   (`ambre-spec-pdf-export.md`, `PDF-002`, `PDF-003`).
-* **Verification.** 17 `verified`. The pagination holds whole: a page and its merged blocks, the
+* **Verification.** 19 `verified`. The pagination holds whole: a page and its merged blocks, the
   fit, the repeated row, the range, the slices and the view. The stored page format reads its paper
   size back from the written file, and converges over two crossed deltas. `PDF-001` binds the walk
   that draws a page, and `TRAME-IO-021` binds that walk's primitives, which carry no screen state.
@@ -87,7 +89,7 @@ sheet, one key per field (`ambre-spec-trame-schema.md section 3`). The export ow
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::Interop(Export(TrameExport::Pdf(PdfExport { range, fit, title_row, page })))` | UI to Logic | the range, the fit, the repeated row, and a one-off page format or none |
+| `TrameCommand::Interop(Export(TrameExport::Pdf(PdfExport { range, fit, title_row, page })))` | UI to Logic | the range, the fit, the repeated row, and the fields of the page format this export alone overrides |
 | `TrameCommand::SetPageSetup { sheet_id, patch }` | UI to Logic | the sheet, the active one when absent, and the fields that change |
 | `TrameEvent::Error { refusal: NoPrintableArea }` | Logic to UI | a change refused by `TRAME-IO-085` |
 | `TrameEvent::Interop(Progress(..))` | Logic to UI | the pages drawn and the pages in all, after each slice short of the end |
@@ -95,7 +97,12 @@ sheet, one key per field (`ambre-spec-trame-schema.md section 3`). The export ow
 
 **The options of one export.** `PrintRange` is the used range or the selection. `PrintFit` is the
 size on screen at zoom 1, or the width of the page. `TitleRow` is off, or the first row repeated.
-The default of each is the first; the menu entries ask for the width and the repeated row.
+The default of each is the first. The options dialog starts on the width and the repeated row,
+which the palette entries send too.
+
+`PdfExport::page` is a `PageSetupPatch`: each field it sets
+overrides the stored one for this export alone, and each field it leaves prints as stored
+(`TRAME-IO-100`).
 
 **The stored page format.** Each field is one key of `page_setup_{sheet}`, so two peers that
 change two fields keep both (`TRAME-IO-086`). A change writes the fields it moves alone.
@@ -121,8 +128,8 @@ reads one format (`TRAME-IO-085`). The scale and the print flags are not stored 
 **Steps, on an export** (the shared flow is `ambre-spec-pdf-export.md section 3`; Trame adds the
 page format and the pagination, steps 0 to 3):
 
-0. take the override of the gesture, or else read the sheet's stored format (`TRAME-IO-022`). Neither
-   is written (`TRAME-IO-031`);
+0. read the sheet's stored format, and put each field the gesture overrides in its place
+   (`TRAME-IO-022`, `TRAME-IO-100`). Neither is written (`TRAME-IO-031`);
 1. resolve the range (`TRAME-IO-075`). It is the used range of the active sheet, or the
    selection cut to it. The used range runs from A1 to the last cell with a value, a style or a
    merged block;
@@ -164,7 +171,8 @@ Its text is laid out over the whole block, so a label on a break prints cut on b
 | `Page setup: portrait` and `Page setup: landscape`, in the command palette | store the orientation of the active sheet |
 | `Page setup: A4 paper`, `A3`, `Letter`, `Legal`, in the command palette | store the paper of the active sheet |
 | `Page setup: normal margins`, `narrow` (6.35 mm), `wide` (25.4 mm), in the command palette | store the four margins of the active sheet |
-| a page setup dialog, with free margins and a one-off override | not built: no gesture carries an override, and no view shows the stored format |
+| `PDF (.pdf)...`, in the Export submenu, or `Export PDF` in the palette | the options dialog asks the cells, the scale, the first row and a one-off paper, orientation and margins, then sends the export (`TRAME-IO-099`, `CHROME-303`) |
+| a page setup dialog, with free margins | not built: the options dialog offers the three sets of margins alone |
 
 ---
 
@@ -179,6 +187,7 @@ source range are shared too. Trame's own:
 | The PDF surface belongs to no application | a PDF module inside `ambre-trame` | it is where the design first put it, and it would make the other two applications depend on Trame. The surface translates drawing primitives into a page and knows nothing about a grid |
 | The page format is persisted | passing the format with the export command | it is a per-user setting that nobody can see or agree on, and two peers exporting one sheet must produce one layout |
 | One key per field of the page format | one register holding the whole format, as `cellstyle_{sheet}` does | a paper size and an orientation set by two peers are two decisions, and one register would drop one. Every field is valid alone, and the one blend that is not, margins too wide, reads back the same on every peer (`TRAME-IO-085`) |
+| An override is a patch of the fields it sets | an override of the whole page format | the dialog would need the stored format to fill each field the person leaves, and a field filled then freezes a value a peer may change before the export |
 | An override does not write the container | writing the override | it makes every trial print a shared edit. Printing one copy in landscape is not a decision about the document, and it must not reach the other peers |
 | Wide text is elided as on screen | a cut or an ellipsis of the page's own | it reads better and matches nothing: the page must match the screen, and the screen ends a cut line on an ellipsis (`TRAME-UI-204`). A treatment of the page alone would break the promise the export exists for |
 | Each slice packs its own page, and a command lands the export first | packing the whole range when the export starts, so the walk never waits on the document | a sheet of 100 000 rows would hold every display cell at once, past the memory budget, and the first slice would pay the whole pack. Landing the export before a command keeps the document still at the cost of one wait |
@@ -190,8 +199,8 @@ source range are shared too. Trame's own:
 The shared gaps are in `ambre-spec-pdf-export.md section 6`. Trame's own:
 
 * **The format has no view.** The palette sets four papers, two orientations and three sets of
-  margins. No dialog shows the stored format or takes a free margin. No view sends a one-off override,
-  so `TRAME-IO-031` holds for a gesture the logic accepts and no view sends yet.
+  margins. No dialog shows the stored format or takes a free margin. The options dialog sends a
+  one-off override, and names a field it leaves as the stored setup without its value.
 * **An import keeps no page format.** An Excel or OpenDocument workbook carries a paper, an
   orientation and margins per sheet, and the import drops them. The export writes none back.
 * **No scale is stored.** Fit to width is a choice of the gesture, and a fixed print scale has no key.

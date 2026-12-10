@@ -20,6 +20,7 @@ const TABLE: &[Command] = &[
         id: StaticKey::<Commands>::new("t.format.bold"),
         title: BOLD,
         icon: Some(StaticKey::<Icons>::new("format-bold")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::B)],
         category: StaticKey::<Categories>::new("format"),
         home: ambre_commands::Home::ContextPanel,
@@ -29,6 +30,7 @@ const TABLE: &[Command] = &[
         id: StaticKey::<Commands>::new("t.sort.asc"),
         title: SORT_ASC,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new("sort"),
         home: ambre_commands::Home::ContextPanel,
@@ -38,6 +40,7 @@ const TABLE: &[Command] = &[
         id: StaticKey::<Commands>::new("t.interop.export"),
         title: EXPORT,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new("interop"),
         home: ambre_commands::Home::AmbreMenu,
@@ -78,13 +81,80 @@ fn entry(key: u8, label: &str) -> PaletteEntry {
 
 /// Each row as the label of its entry or the id of its command.
 fn shown(entries: &[PaletteEntry], query: &str) -> Vec<String> {
-    rows(entries, TABLE, query, &Locale::En)
+    rows(entries, TABLE, &[], query, &Locale::En)
         .into_iter()
         .map(|row| match row {
             PaletteRow::Entry(e) => e.label.clone(),
             PaletteRow::Command(c) => c.id.as_str().to_owned(),
+            PaletteRow::Shell(row) => row.title().en.to_owned(),
         })
         .collect()
+}
+
+/// The five rows of the shell follow the table in the mockup order. Each
+/// row reads the words, the tag and the chord of the mockup
+/// (`CHROME-008`, `CHROME-465` to `CHROME-469`).
+#[test]
+fn the_shell_rows_follow_the_table_in_the_mockup_order() {
+    let listed = rows(&[], TABLE, &ShellRow::ALL, "", &Locale::En);
+    assert_eq!(listed.len(), TABLE.len() + ShellRow::ALL.len());
+    let shell: Vec<ShellRow> = listed
+        .iter()
+        .filter_map(|row| match row {
+            PaletteRow::Shell(row) => Some(*row),
+            PaletteRow::Entry(_) | PaletteRow::Command(_) => None,
+        })
+        .collect();
+    assert_eq!(shell, ShellRow::ALL);
+    assert!(
+        listed
+            .iter()
+            .take(TABLE.len())
+            .all(|row| matches!(row, PaletteRow::Command(_))),
+        "the table comes first"
+    );
+    let words: Vec<&str> = ShellRow::ALL.iter().map(|row| row.title().en).collect();
+    assert_eq!(
+        words,
+        [
+            "Show the panel",
+            "Back to home",
+            "Dark theme",
+            "Settings",
+            "Sign out"
+        ]
+    );
+    let homes: Vec<Home> = ShellRow::ALL.iter().map(|row| row.home()).collect();
+    assert_eq!(
+        homes,
+        [
+            Home::StatusBar,
+            Home::AmbreMenu,
+            Home::AvatarMenu,
+            Home::AvatarMenu,
+            Home::AvatarMenu
+        ]
+    );
+    let chords: Vec<Option<String>> = ShellRow::ALL
+        .iter()
+        .map(|row| row.chord().map(|kb| kb.to_string()))
+        .collect();
+    assert_eq!(
+        chords,
+        [
+            Some(KeyBinding::primary(KeyChar::new('.')).to_string()),
+            None,
+            None,
+            Some(KeyBinding::primary(KeyChar::new(',')).to_string()),
+            None
+        ]
+    );
+    // A query narrows the rows of the shell as it narrows the table.
+    let narrowed = rows(&[], TABLE, &ShellRow::ALL, "theme", &Locale::En);
+    assert!(matches!(
+        narrowed.as_slice(),
+        [PaletteRow::Shell(ShellRow::DarkTheme)]
+    ));
 }
 
 /// The entries an application supplies come before its commands, each

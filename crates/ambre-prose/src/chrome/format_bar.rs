@@ -5,6 +5,7 @@ use crate::events::TriState;
 use crate::view::annotate::AnnotationIntent;
 use crate::view::toolbar::state_of;
 use ambre_chrome::{FormatBar, FormatControl, Pressed};
+use ambre_core::Flag as _;
 use ambre_core::index::Pos;
 use ambre_core::{Commands, StaticKey};
 use leptos::prelude::*;
@@ -51,13 +52,24 @@ pub fn ProseFormatBar(
             crate::commands::LINK,
             Pressed::from_bool(linked),
         ));
+        // On a phone the stylesheet hides the controls of the bar, which
+        // the text bar carries, and keeps an open field (`PROSE-UI-339`).
+        let field = move || {
+            if signals.prompt.with(Option::is_some) {
+                "open"
+            } else {
+                "closed"
+            }
+        };
         Some(view! {
+            <div class="ambre-prose-format-bar" data-field=field>
             <FormatBar anchor=anchor controls=controls cover=cover>
                 <span class="ambre-format-sep" aria-hidden="true"></span>
                 {bar_kind_list(signals)}
                 {bar_comment(signals)}
                 {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
             </FormatBar>
+            </div>
         })
     }
 }
@@ -188,17 +200,31 @@ fn bar_prompt(
     }
 }
 
-/// The fit row of the zoom menu of the page: Fit to window, always offered
-/// (`PROSE-UI-298`).
+/// The rows of the zoom menu of the page. Fit to window is always offered
+/// (`PROSE-UI-298`). The zoom to the selection follows while text is
+/// selected (`CHROME-278`).
 #[must_use]
-pub fn zoom_foot() -> Vec<ambre_chrome::ZoomFoot> {
-    ambre_commands::find(crate::commands::COMMANDS, crate::commands::FIT_WINDOW)
-        .map(|command| ambre_chrome::ZoomFoot {
+pub fn zoom_foot(signals: ProseSignals) -> Vec<ambre_chrome::ZoomFoot> {
+    [
+        (
+            crate::commands::FIT_WINDOW,
+            Signal::stored(ambre_core::Availability::Enabled),
+        ),
+        (
+            crate::commands::ZOOM_TO_SELECTION,
+            Signal::derive(move || {
+                ambre_core::Availability::from_bool(signals.selection.with(Option::is_some))
+            }),
+        ),
+    ]
+    .into_iter()
+    .filter_map(|(id, availability)| {
+        ambre_commands::find(crate::commands::COMMANDS, id).map(|command| ambre_chrome::ZoomFoot {
             command,
-            availability: Signal::stored(ambre_core::Availability::Enabled),
+            availability,
         })
-        .into_iter()
-        .collect()
+    })
+    .collect()
 }
 
 /// The current mode of the creation bar of the page: the keyboard writes text
@@ -213,56 +239,75 @@ pub const fn creation_mode() -> ambre_core::StaticKey<ambre_core::Commands> {
 #[must_use]
 pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
     Some(match command.icon?.as_str() {
-        "format-bold" => icondata::BsTypeBold,
-        "format-italic" => icondata::BsTypeItalic,
-        "format-underline" => icondata::BsTypeUnderline,
-        "format-strikethrough" => icondata::BsTypeStrikethrough,
-        "code-tags" => icondata::MdiCodeTags,
-        "format-superscript" => icondata::MdiFormatSuperscript,
-        "format-subscript" => icondata::MdiFormatSubscript,
-        "format-clear" => icondata::MdiFormatClear,
-        "file-document-edit-outline" => icondata::MdiFileDocumentEditOutline,
-        "format-text" => icondata::MdiFormatText,
-        "image-outline" => icondata::MdiImageOutline,
-        "table-plus" => icondata::MdiTablePlus,
+        "format-bold" => icondata::LuBold,
+        "format-italic" => icondata::LuItalic,
+        "format-underline" => icondata::LuUnderline,
+        "format-strikethrough" => icondata::LuStrikethrough,
+        "code-tags" => icondata::LuCode,
+        "format-superscript" => icondata::LuSuperscript,
+        "format-subscript" => icondata::LuSubscript,
+        "format-clear" => icondata::LuRemoveFormatting,
+        "format-align-left" => icondata::LuAlignLeft,
+        "format-align-center" => icondata::LuAlignCenter,
+        "format-align-right" => icondata::LuAlignRight,
+        "format-align-justify" => icondata::LuAlignJustify,
+        "file-document-edit-outline" => icondata::LuFilePen,
+        "format-text" => icondata::LuType,
+        "image-outline" => icondata::LuImage,
+        "table-plus" => icondata::LuTable,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
-        "link" => icondata::MdiLink,
-        "comment-outline" => icondata::MdiCommentOutline,
-        "content-cut" => icondata::MdiContentCut,
-        "content-copy" => icondata::MdiContentCopy,
-        "content-paste" => icondata::MdiContentPaste,
+        "link" => icondata::LuLink,
+        "comment-outline" => icondata::LuMessageSquare,
+        "page-setup" => icondata::LuSlidersVertical,
+        "suggestion-accept" => icondata::LuCheck,
+        "suggestion-reject" => icondata::LuX,
+        "content-cut" => icondata::LuScissors,
+        "content-copy" => icondata::LuCopy,
+        "content-paste" => icondata::LuClipboard,
         _ => return None,
     })
 }
 
-/// The suggestion-mode chip of the status bar, shown while this session
-/// suggests (`PROSE-UI-275`). The context panel folds, and the status bar
-/// never does, so the mode stays in view. The chip is a reach of the
-/// command, never a second home: a press turns the mode off.
+/// The mode chip of the status bar, in both modes: it reads `Editing` or
+/// `Suggesting`, and a press turns suggestion mode (`PROSE-UI-329`,
+/// `PROSE-UI-332`). The status bar never folds, so the mode stays in view
+/// (`PROSE-UI-275`). The context panel holds no control of the mode
+/// (`PROSE-UI-321`). The tooltip names the command and its chord.
 #[component]
 pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
     let command = ambre_commands::find(crate::commands::COMMANDS, crate::commands::SUGGEST_CHANGES);
-    let on_command = Callback::new(move |id| {
-        if let Some(intent) = crate::view::annotate::review_intent(id, None) {
+    let on_press = Callback::new(move |()| {
+        if let Some(intent) =
+            crate::view::annotate::review_intent(crate::commands::SUGGEST_CHANGES, None)
+        {
             signals.intent.set(Some(intent));
         }
     });
-    move || {
-        let command = command?;
-        (signals.mode.get() == crate::events::EditMode::Suggesting).then(|| {
-            view! {
-                <span class="statusbar-mode" role="status">
-                    <ambre_chrome::CommandButton
-                        command=command
-                        icon=icon_of(command)
-                        on_command=on_command
-                        pressed=Some(Signal::derive(|| Pressed::On))
-                        labelled=ambre_chrome::Labelled::Text
-                    />
-                </span>
-            }
-        })
-    }
+    let suggesting = move || signals.mode.get() == crate::events::EditMode::Suggesting;
+    let words = move || {
+        if suggesting() {
+            ambre_commands::tr!("Suggesting", "Suggestion")
+        } else {
+            ambre_commands::tr!("Editing", "\u{c9}dition")
+        }
+    };
+    command.map(|command| {
+        let pressed = Signal::derive(move || Pressed::from_bool(suggesting()));
+        let icon = icon_of(command).unwrap_or(icondata::LuPen);
+        view! {
+            <span class="statusbar-mode" role="status">
+                <ambre_chrome::IconButton
+                    icon=icon
+                    tip=Signal::stored(ambre_chrome::CommandTip::of(command))
+                    pressed=Some(pressed)
+                    on_press=on_press
+                    class="ambre-mode-chip"
+                >
+                    <span class="ambre-mode-chip-label">{words}</span>
+                </ambre_chrome::IconButton>
+            </span>
+        }
+    })
 }
 
 /// One control, announced by its command's title, chord and description

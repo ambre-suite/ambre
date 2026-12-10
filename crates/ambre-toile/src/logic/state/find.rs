@@ -2,9 +2,9 @@
 //!
 //! `Find` is **non-mutating** and runs entirely on the Logic thread. The UI only
 //! holds the culled `DisplayViewport`, so a match on an off-screen sticky is
-//! invisible to it. The handler walks the text-bearing elements (sticky / text
-//! bodies, frame titles) in z-order and returns their ids plus the next hit to
-//! recenter on. Matches are local view state, never synced and never an undo
+//! invisible to it. The handler walks the elements that hold text in z-order:
+//! a sticky or a text body, a shape label and a frame title. It returns their
+//! ids plus the next hit to recenter on. Matches are local view state, never synced and never an undo
 //! item.
 
 use ambre_bus::app::find::Match;
@@ -17,8 +17,8 @@ use ambre_bus::app::find::FindQuery;
 use ambre_core::id::{Element, Id};
 
 use super::ToileState;
-use super::codec::has_type;
 use super::codec::{body_of, str_of};
+use super::codec::{has_type, kind_of};
 use super::names::ElementKey;
 use crate::logic::model::ElementKind;
 
@@ -65,14 +65,16 @@ impl ToileState {
         hits
     }
 
-    /// Whether the element's searchable text (sticky / text body, frame title)
-    /// matches `query` under the given options. Non-text elements never match.
+    /// Whether the element's searchable text (sticky / text body, shape label,
+    /// frame title) matches `query` under the given options. Elements with no
+    /// text never match.
     fn element_matches(&self, id: &Id<Element>, query: &FindQuery<FindOptions>) -> bool {
         let Some(em) = self.element_map(id) else {
             return false;
         };
-        let body = if has_type(&em, ElementKind::Sticky) || has_type(&em, ElementKind::Text) {
-            // A text element that stores no body holds no text to match.
+        let body = if kind_of(&em).carries_body() {
+            // A note, a text and a shape's label (`TOILE-314`). A body the map
+            // lacks holds no text to match.
             body_of(&em).unwrap_or_default()
         } else if has_type(&em, ElementKind::Frame) {
             // A frame title lives in its `name` field (empty until named).

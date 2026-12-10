@@ -239,7 +239,8 @@ pub(super) fn edge_handle_at(screen_b: Rect, screen: Point) -> Option<Handle> {
 /// The handle a de-rotated screen point targets on the single selection `id`.
 /// A group offers its rotate handle alone: its box is the union of its members,
 /// so there is nothing to stretch (`TOILE-UI-392`, `TOILE-155`). A press on its
-/// edge falls through to the board hit test instead.
+/// edge falls through to the board hit test instead. A shape offers no rotate
+/// handle: the angle field of the context panel turns it (`TOILE-UI-442`).
 pub(super) fn selection_handle_at(
     id: &Id<Element>,
     display: &DisplayViewport,
@@ -247,7 +248,11 @@ pub(super) fn selection_handle_at(
     pick: Point,
 ) -> Option<Handle> {
     let h = edge_handle_at(screen_b, pick)?;
-    (h == Handle::Rotate || !is_group(id, display)).then_some(h)
+    let group = is_group(id, display);
+    match h {
+        Handle::Rotate => group.then_some(h),
+        _ => (!group).then_some(h),
+    }
 }
 
 /// Resize `base` by dragging `handle` to world point `to`; the opposite edge(s)

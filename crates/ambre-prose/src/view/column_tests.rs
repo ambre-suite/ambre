@@ -1,6 +1,34 @@
 use super::*;
 use proptest::prelude::*;
 
+/// `PROSE-UI-327`: a point on a sheet is on it. The ground beside the
+/// sheet, above the first one and between two is on none.
+#[test]
+fn a_point_on_the_ground_around_the_sheets_is_on_no_sheet() {
+    let column = column(2);
+    let viewport = Viewport {
+        width: Px::<View>::new(1000.0),
+        height: Px::<View>::new(800.0),
+        ..Viewport::default()
+    };
+    let left = column.left(&viewport).get();
+    let top = column.page_top_y(Pos::<Page>::ZERO).get();
+    assert!(column.on_sheet(&viewport, point(left + 10.0, top + 10.0)));
+    assert!(
+        !column.on_sheet(&viewport, point(left - 10.0, top + 10.0)),
+        "beside"
+    );
+    assert!(
+        !column.on_sheet(&viewport, point(left + 10.0, top - 10.0)),
+        "above"
+    );
+    let gap = column.page_top_y(Pos::<Page>::new(1)).get() - column.gutter.get() / 2.0;
+    assert!(
+        !column.on_sheet(&viewport, point(left + 10.0, gap)),
+        "between"
+    );
+}
+
 fn point(x: f32, y: f32) -> Point<Px<View>> {
     Point::new(
         ambre_core::Px::<ambre_core::View>::new(x),

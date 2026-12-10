@@ -110,31 +110,32 @@ pub fn command_for_tool(tool: Tool) -> Option<StaticKey<Commands>> {
 }
 
 /// A button of the creation bar that opens a menu of several commands
-/// instead of running one (`CHROME-289`, the owner's ruling of 2026-12-03).
-/// Draw folds the pen and the highlighter, and Insert folds the two embeds.
-/// Each member keeps its home in the creation bar (`CHROME-152`): the menu
-/// is the place the bar draws it.
+/// instead of running one (`CHROME-289`).
+/// Insert folds the picture and the two embeds, and Draw folds the pen and
+/// the highlighter. Each member keeps its home in the creation bar
+/// (`CHROME-152`): the menu is the place the bar draws it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CreationMenu {
+    /// The picture, the web page and the document embeds (`CHROME-390`).
+    Insert,
     /// The pen and the highlighter (`CHROME-389`).
     Draw,
-    /// The web page and the document embeds (`CHROME-390`).
-    Insert,
 }
 
 impl CreationMenu {
     /// Every menu of the bar, in the order the bar draws them.
-    pub const ALL: [Self; 2] = [Self::Draw, Self::Insert];
+    pub const ALL: [Self; 2] = [Self::Insert, Self::Draw];
 
     /// The commands the menu lists, in the order of the command table.
     #[must_use]
     pub const fn members(self) -> &'static [StaticKey<Commands>] {
         match self {
-            Self::Draw => &[TOOL_PEN, TOOL_LASER],
             Self::Insert => &[
+                crate::ui::menu_bar::INSERT_PICTURE,
                 crate::ui::menu_bar::EMBED_WEB,
                 crate::ui::menu_bar::EMBED_DOC,
             ],
+            Self::Draw => &[TOOL_PEN, TOOL_LASER],
         }
     }
 

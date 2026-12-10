@@ -249,6 +249,153 @@ fn a_change_before_the_identity_shows_at_once_and_lands_after() {
     assert_eq!(updates(&rig.sync).len(), 1);
 }
 
+/// `SETTINGS-058`, `SETTINGS-060`: changes made before the relay names
+/// the settings document reach neither Sync nor the store. Once it
+/// opens, the view shows them over the local copy. They leave in the
+/// first delta after the identity, a setting changed twice at its later
+/// value.
+#[test]
+fn a_change_before_the_name_leaves_in_the_first_delta_after() {
+    // An earlier page left the dark theme in the local copy.
+    let mut page = rig(0.0);
+    restore(&mut page, None, Vec::new());
+    let first = identify(&mut page, FixedBytes::from_array([2; 16]));
+    page.state
+        .handle_logic_command(LogicCommand::ChangeSetting {
+            change: SettingChange::Theme(ThemeChoice::Dark),
+        });
+    let copy = last_copy(&page).expect("the copy holds the dark theme");
+    later(&mut page, 1500.0);
+    let earlier = updates(&page.sync);
+    assert_eq!(earlier.len(), 1, "the earlier page sent the dark theme");
+
+    let mut rig = bare(0.0);
+    rig.document_id = page.document_id;
+    for change in [
+        SettingChange::Theme(ThemeChoice::System),
+        SettingChange::PanelSide(PanelSide::Left),
+        SettingChange::Theme(ThemeChoice::Light),
+    ] {
+        rig.state
+            .handle_logic_command(LogicCommand::ChangeSetting { change });
+    }
+    assert_eq!(
+        rig.sync.try_iter().count(),
+        0,
+        "nothing leaves before the name"
+    );
+    assert_eq!(
+        rig.persist.try_iter().count(),
+        0,
+        "nothing reaches the store before the name"
+    );
+    assert_eq!(last_settings(&rig.ui), None, "the view keeps its own state");
+
+    rig.state
+        .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
+    named(&mut rig.state, rig.document_id);
+    restore(&mut rig, Some(copy), Vec::new());
+    let shown = last_settings(&rig.ui).expect("the copy landed");
+    assert_eq!(
+        shown.theme,
+        ThemeChoice::Light,
+        "the held change shows over the copy"
+    );
+    assert_eq!(shown.panel_side, PanelSide::Left);
+
+    let peer = identify(&mut rig, FixedBytes::from_array([3; 16]));
+    later(&mut rig, 1500.0);
+    let sent = updates(&rig.sync);
+    assert_eq!(sent.len(), 1, "the held changes leave as one delta");
+    // The second device holds what the earlier page sent, as the relay
+    // served it.
+    let mut phone = crate::settings::SettingsDoc::opened();
+    phone_takes(&mut phone, &earlier[0], first);
+    assert_eq!(phone.settings().theme, ThemeChoice::Dark);
+    phone_takes(&mut phone, &sent[0], peer);
+    assert_eq!(phone.settings().theme, ThemeChoice::Light);
+    assert_eq!(phone.settings().panel_side, PanelSide::Left);
+}
+
+/// `SETTINGS-061`: signing out drops the changes still held, so the next
+/// session opens the settings without them.
+#[test]
+fn signing_out_drops_the_changes_still_held() {
+    let mut rig = bare(0.0);
+    rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+        change: SettingChange::Theme(ThemeChoice::Dark),
+    });
+    rig.state.handle_logic_command(LogicCommand::Rest {
+        id: ambre_bus::next_request(),
+        cmd: ambre_bus::RestCommand::Logout,
+    });
+    rig.state
+        .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
+    named(&mut rig.state, rig.document_id);
+    restore(&mut rig, None, Vec::new());
+    assert_eq!(
+        last_settings(&rig.ui).map(|settings| settings.theme),
+        Some(ThemeChoice::System),
+        "the dropped change shows nowhere"
+    );
+    let peer = identify(&mut rig, FixedBytes::from_array([4; 16]));
+    later(&mut rig, 1500.0);
+    let mut phone = crate::settings::SettingsDoc::opened();
+    for delta in updates(&rig.sync) {
+        phone_takes(&mut phone, &delta, peer);
+    }
+    assert_eq!(phone.settings().theme, ThemeChoice::System);
+}
+
+/// `SETTINGS-062`: a change of the interface language made before the
+/// name asks for no reload until the local copy holds it. That copy
+/// follows the identity, and the reload is asked once.
+#[test]
+fn a_held_language_change_reloads_once_the_copy_holds_it() {
+    let reloads = |writes: &[PersistWrite]| {
+        writes
+            .iter()
+            .filter(|write| matches!(write, PersistWrite::Reload))
+            .count()
+    };
+    let mut rig = bare(0.0);
+    let french = ambre_client_core::DocumentLocale::parse("fr").expect("a tag");
+    rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+        change: SettingChange::InterfaceLanguage(french.clone()),
+    });
+    rig.state
+        .handle_logic_command(LogicCommand::KeptSettings { document_id: None });
+    named(&mut rig.state, rig.document_id);
+    restore(&mut rig, None, Vec::new());
+    let before: Vec<PersistWrite> = rig.persist.try_iter().map(|(_, write)| write).collect();
+    assert_eq!(reloads(&before), 0, "no copy holds the change yet");
+
+    identify(&mut rig, FixedBytes::from_array([5; 16]));
+    let writes: Vec<PersistWrite> = rig.persist.try_iter().map(|(_, write)| write).collect();
+    assert_eq!(reloads(&writes), 1, "{writes:?}");
+    let reload = writes
+        .iter()
+        .position(|write| matches!(write, PersistWrite::Reload))
+        .expect("the reload");
+    let copy = writes[..reload]
+        .iter()
+        .rev()
+        .find_map(|write| match write {
+            PersistWrite::Snapshot(snapshot) => Some(snapshot.clone()),
+            _ => None,
+        })
+        .expect("a copy before the reload");
+    let mut reread = crate::settings::SettingsDoc::opened();
+    reread.restore(Some(&copy), &[]);
+    assert_eq!(reread.settings().interface_language, french);
+
+    rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+        change: SettingChange::Theme(ThemeChoice::Dark),
+    });
+    let after: Vec<PersistWrite> = rig.persist.try_iter().map(|(_, write)| write).collect();
+    assert_eq!(reloads(&after), 0, "the reload is asked once");
+}
+
 /// `SETTINGS-001`: a delta of another device of the
 /// user moves the view; a delta signed by another user changes nothing.
 #[test]

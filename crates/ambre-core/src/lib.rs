@@ -204,8 +204,8 @@ pub use fixtures::{
 pub use flag::Flag;
 pub use flags::{Flags, FlagsKind, FlagsRepr};
 pub use font::{
-    FontFamily, FontPoints, FontSize, FontWeight, Slant, Strikethrough, Underline, Weight,
-    WordBreak,
+    FontFamily, FontPoints, FontSize, FontWeight, MetricFace, Slant, Strikethrough, Underline,
+    Weight, WordBreak, Wrapping,
 };
 pub use id::{DocumentScoped, Entity, Id, IdRepr, TextKeyed, UuidEntity};
 pub use key_id::{KEY_ID_LEN, KeyId};
@@ -218,8 +218,8 @@ pub use media::{
 pub use member_count::Members;
 pub use mode::{
     AddressStanding, AfterDrop, Availability, CaseMatch, Creation, DocumentScope, EmailProof,
-    FinalizeEnd, HistoryStep, LinkState, PasteForm, RotationDebt, StepDirection, ThreadState,
-    Toggle, Visibility, WordMatch,
+    FinalizeEnd, Grouping, HistoryStep, LinkState, PasteForm, RotationDebt, StepDirection,
+    ThreadState, Toggle, Visibility, WordMatch,
 };
 pub use name::{
     DisplayName, InvalidDisplayName, NAME_MAX_CHARS, NAME_TOO_LONG, Name, NameTooLong,
@@ -249,9 +249,9 @@ pub use schema::{
 pub use search::{SearchQuery, UserSearch};
 pub use secret::{
     AccessToken, CallAdmission, Confidential, ConfidentialKind, Credential, CredentialKind,
-    OidcCode, OidcState, Passphrase, PassphraseWeakness, Plaintext, PresignedUrl, RecoveryWords,
-    RecoveryWordsRefusal, RefreshToken, ScrapeToken, Secret, TurnPassword, WireConfidential,
-    WireCredential,
+    OidcCode, OidcState, Passphrase, PassphraseWeakness, Plaintext, PresignedUrl,
+    RecoveryWordPlaces, RecoveryWords, RecoveryWordsRefusal, RefreshToken, ScrapeToken, Secret,
+    TurnPassword, WireConfidential, WireCredential, WordCheck,
 };
 pub use seq::{
     Before, CountsSince, Deltas, Issuer, LogPlaces, Relay, Seq, SeqColumn, SeqKind, SharedIssuer,

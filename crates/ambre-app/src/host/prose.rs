@@ -523,6 +523,13 @@ impl ProseView {
         if self.annotations.selection.get_untracked() != selection {
             self.annotations.selection.set(selection);
         }
+        // The block of a caret with no selection, which the head of the
+        // panel names; none with nothing in focus (`PROSE-UI-319`,
+        // `PROSE-UI-327`).
+        let caret = self.state.caret_paragraph();
+        if self.annotations.caret.get_untracked() != caret {
+            self.annotations.caret.set(caret);
+        }
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
         let page = Some(self.state.shaped.layout.format);
@@ -715,6 +722,13 @@ impl ProseView {
         _text_cache: &mut TextCache,
         _stats: &FrameStats,
     ) {
+    }
+
+    /// The lazy faces the layout in force measured without (`PROSE-110`,
+    /// `CANVAS-102`). Each is a family in a style, or a script, that the
+    /// document names and no face of the Logic thread covered.
+    pub fn missing_faces(&self) -> ambre_core::Flags<ambre_draw::LazyScripts> {
+        self.state.shaped.layout.missing_scripts
     }
 
     /// The canvas now lays out at `size` logical pixels (`CANVAS-044`).

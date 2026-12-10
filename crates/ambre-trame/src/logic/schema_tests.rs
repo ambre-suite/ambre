@@ -168,6 +168,256 @@ fn a_version_4_build_refuses_a_workbook_that_hides_lines() {
     assert_eq!(reader.index.row_len(), Len::<Row>::new(2));
 }
 
+/// The cell A1 as the grid receives it.
+fn first_cell(state: &mut TrameState) -> crate::DisplayCell {
+    let out = state.handle_command(crate::message::TrameCommand::ScrollViewport {
+        version: ambre_core::Seq::nth(1),
+        row_start: Pos::<Row>::new(0),
+        row_end: Pos::<Row>::new(0),
+        col_start: Pos::<Col>::new(0),
+        col_end: Pos::<Col>::new(0),
+    });
+    out.display
+        .into_iter()
+        .find_map(|e| match e {
+            crate::TrameEvent::ViewportData { cells, .. } => cells.into_iter().next(),
+            _ => None,
+        })
+        .expect("A1 is materialized")
+}
+
+/// `TRAME-325`: a build of version 7, its registry of six steps, cannot
+/// decode a clipped style. It refuses the workbook whole, and the build of
+/// version 8 reads the same bytes with the clip.
+#[test]
+fn a_version_7_build_refuses_a_workbook_that_clips() {
+    use crate::message::{StylePatch, TrameCommand, Wrapping};
+    let mut st = TrameState::new();
+    st.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "a label".to_owned(),
+    });
+    st.handle_command(TrameCommand::SetCellStyle {
+        patch: StylePatch {
+            wrap: Some(Wrapping::Clip),
+            ..StylePatch::default()
+        },
+    });
+    let bytes = st.export_snapshot();
+    let version_7 = Version::<Schema>::new(7);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..6], version_7, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_7,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 8 reads it");
+    assert_eq!(first_cell(&mut reader).wrap, Wrapping::Clip);
+}
+
+/// `TRAME-335`: a build of version 9, its registry of eight steps, would
+/// drop the grouping of a style. It refuses the workbook whole, and the
+/// build of version 10 reads the same bytes with the grouping.
+#[test]
+fn a_version_9_build_refuses_a_workbook_that_groups() {
+    use crate::message::{CellFormat, Grouping, StylePatch, TrameCommand};
+    let mut st = TrameState::new();
+    st.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "1234.5".to_owned(),
+    });
+    st.handle_command(TrameCommand::SetCellStyle {
+        patch: StylePatch {
+            format: Some(CellFormat::Number),
+            grouping: Some(Grouping::Grouped),
+            ..StylePatch::default()
+        },
+    });
+    let bytes = st.export_snapshot();
+    let version_9 = Version::<Schema>::new(9);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..8], version_9, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_9,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 10 reads it");
+    let style = reader.styles.values().next().expect("one styled cell");
+    assert_eq!(style.grouping, Some(Grouping::Grouped));
+}
+
+/// `TRAME-334`: a version-9 style record holds no grouping byte. It opens
+/// under version 10 with every field in place and no grouping. A
+/// currency still groups and a number still does not, as version 9 drew
+/// them.
+#[test]
+fn a_version_9_workbook_reads_its_styles_unchanged() {
+    use crate::message::{CellFormat, CellStyle, Grouping, TrameCommand};
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    let _ = doc
+        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 9_i64);
+    let row = "0000000000000001_00000000";
+    let cols = ["0000000000000001_00000001", "0000000000000001_00000002"];
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    for (col, family) in cols.iter().zip([CellFormat::Currency, CellFormat::Number]) {
+        doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+            .push(*col)
+            .expect("a column");
+        doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+            .insert(&format!("{row}:{col}"), "1234.5")
+            .expect("a cell");
+        // A version-9 record: the version-10 bytes of a style with no
+        // grouping, less the one byte of that absent grouping.
+        let mut bytes = postcard::to_allocvec(&super::super::styles::StyleRecord {
+            bold: ambre_core::Weight::Bold,
+            italic: ambre_core::Slant::Upright,
+            style: CellStyle {
+                format: family,
+                decimals: ambre_core::Bounded::new(1),
+                ..CellStyle::default()
+            },
+        })
+        .expect("encodes");
+        assert_eq!(bytes.pop(), Some(0));
+        doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &default_sheet()).as_str())
+            .insert(&format!("{row}:{col}"), bytes)
+            .expect("a style");
+    }
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 10 migrates a version-9 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(reader.styles.len(), 2, "both records decode");
+    assert!(reader.styles.values().all(|s| s.grouping.is_none()));
+    let shown: Vec<_> = reader
+        .styles
+        .values()
+        .map(|s| (s.format.clone(), s.shown_grouping()))
+        .collect();
+    assert!(shown.contains(&(CellFormat::Currency, Some(Grouping::Grouped))));
+    assert!(shown.contains(&(CellFormat::Number, Some(Grouping::Ungrouped))));
+    assert_eq!(reader.bold.len(), 2);
+    reader.handle_command(TrameCommand::SetDocumentLocale {
+        locale: ambre_client_core::DocumentLocale::parse("en").expect("a tag"),
+    });
+    assert_eq!(first_cell(&mut reader).text, "\u{20ac}1,234.5");
+}
+
+/// `TRAME-328`: a cell of a version-8 workbook that stores no style
+/// opens under version 9 in the middle, as version 8 drew it. A cell set
+/// to the bottom there stores its bottom and keeps it across a reload. A
+/// new workbook writes no defaults, so its cell sits at the bottom.
+#[test]
+fn a_version_8_workbook_keeps_its_unstyled_cells_in_the_middle() {
+    use crate::message::{StylePatch, TrameCommand, VAlign};
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    let _ = doc
+        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 8_i64);
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "a label")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 9 migrates a version-8 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).v_align, VAlign::Middle);
+    // The bottom is no default in this workbook, so it is stored.
+    reader.handle_command(TrameCommand::SetCellStyle {
+        patch: StylePatch {
+            v_align: Some(VAlign::Bottom),
+            ..StylePatch::default()
+        },
+    });
+    let mut again = TrameState::new();
+    again
+        .import_snapshot(&reader.export_snapshot())
+        .expect("the same version reads it");
+    assert_eq!(first_cell(&mut again).v_align, VAlign::Bottom);
+    assert_eq!(first_cell(&mut TrameState::new()).v_align, VAlign::Bottom);
+}
+
+/// `TRAME-324`: a workbook of version 7 stores a wrapped style in the byte
+/// of the two-way word break. It opens under version 8 with the cell
+/// still wrapped, and the migration writes nothing to the style map.
+#[test]
+fn a_version_7_workbook_reads_its_wraps_unchanged() {
+    use crate::message::{CellStyle, Wrapping};
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    let _ = doc
+        .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 7_i64);
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "a label")
+        .expect("a cell");
+    // A wrapped style as a version-7 build stores it: the wrap keeps the
+    // byte of the word break flag (`TRAME-317`).
+    let bytes = postcard::to_allocvec(&super::super::styles::StyleRecord {
+        bold: ambre_core::Weight::Regular,
+        italic: ambre_core::Slant::Upright,
+        style: CellStyle {
+            wrap: Wrapping::Wrap,
+            ..CellStyle::default()
+        },
+    })
+    .expect("encodes");
+    let styles = doc.get_map(SheetContainer::of(SheetRoot::CellStyle, &default_sheet()).as_str());
+    styles
+        .insert(&format!("{row}:{col}"), bytes.clone())
+        .expect("a style");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 8 migrates a version-7 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).wrap, Wrapping::Wrap);
+    let stored = reader
+        .doc
+        .get_map(SheetContainer::of(SheetRoot::CellStyle, &default_sheet()).as_str())
+        .get(&format!("{row}:{col}"))
+        .and_then(|v| v.into_value().ok());
+    assert_eq!(stored, Some(LoroValue::Binary(bytes.into())));
+}
+
 /// `TRAME-312`: a build of version 6, its registry of five steps, would
 /// scroll the frozen rows of a sheet away. It refuses the workbook whole,
 /// and the build of version 7 reads the same bytes with the pane.

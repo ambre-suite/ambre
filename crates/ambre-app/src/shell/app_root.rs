@@ -14,6 +14,7 @@ use super::share::{InviteLink, MurmureInviteLink, ShareInviteLink, ShareMembers}
 use super::sync_badge::{SyncBadge, SyncShown};
 use ambre_bus::DocType;
 use ambre_bus::{Authored, Instant};
+use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
 use ambre_core::{Commands, StaticKey};
 use ambre_murmure::MurmurePane;
@@ -25,17 +26,26 @@ use ambre_murmure::chrome::{
 
 /// The shell of a Murmure page.
 mod murmure_shell;
+/// The phone surfaces of a document page: the insert button, the pinch chip, the sheets.
+mod phone;
 /// The header of a document: its title, its peers, its properties and its rows.
 mod shell_header;
+/// What the rows of the shell in the palette act on.
+mod shell_reach;
 /// The tables each document kind hands the palette, the menus and the creation bar.
 mod tables;
 
 pub(crate) use murmure_shell::MurmureShell;
+pub(crate) use phone::{PhoneSurfaces, phone_surfaces};
 #[cfg(test)]
 pub(crate) use shell_header::HeaderTitle;
 use shell_header::ShellHeader;
 pub(crate) use shell_header::shell_rows;
-pub(crate) use tables::{creation_bar, file_menu, palette_command, palette_icon, palette_table};
+pub(crate) use shell_header::{AccountMenu, AccountWiring};
+use shell_reach::{ShellReach, shell_row_sink, sign_out, toggle_theme};
+pub(crate) use tables::{
+    creation_bar, file_menu, palette_command, palette_icon, palette_shell, palette_table,
+};
 
 /// Perform the half of a followed link that leaves the board (`TOILE-065`,
 /// `TOILE-114`). An address opens in a fresh tab with `noopener,noreferrer`, so
@@ -114,6 +124,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         me,
         peers,
         gate,
+        home,
         sel_stats,
         trame_locale,
         sel_stats_toile,
@@ -432,6 +443,18 @@ pub(crate) fn AppRoot() -> impl IntoView {
             h.choose(key);
         }
     });
+    // The rows of the shell the palette lists after the table (`CHROME-008`).
+    let on_shell_row = shell_row_sink(ShellReach {
+        theme_ctl: theme_ctl.clone(),
+        theme_sig,
+        to_logic: to_logic.clone(),
+        toasts,
+        settings_open,
+        home: Callback::new({
+            let navigate = leptos_router::hooks::use_navigate();
+            move |()| navigate("/", Default::default())
+        }),
+    });
 
     // A panel's intent becomes its application's command in that application's
     // crate (`ARCH-018`). The shell only sends it to the routed document.
@@ -538,6 +561,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
             });
         }
     });
+    // The theme entry of the avatar menu of the home, as the header's.
+    let home_theme = {
+        let theme_ctl = StoredValue::new_local(theme_ctl.clone());
+        let to_logic = StoredValue::new_local(to_logic.clone());
+        Callback::new(move |()| {
+            theme_ctl.with_value(|ctl| {
+                to_logic.with_value(|outbox| toggle_theme(ctl, theme_sig, outbox, toasts));
+            });
+        })
+    };
     let landing_signals = LandingSignals {
         docs,
         username,
@@ -547,6 +580,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
         opened_file,
         keys,
         gate,
+        home: crate::home::HomeWiring {
+            state: home,
+            murmure: murmure_relay,
+            me,
+            members,
+            theme: theme_sig,
+            on_theme: home_theme,
+            settings_open,
+            about_open,
+            table: palette_table(booted),
+        },
     };
     let landing_tx = to_logic.clone();
 
@@ -613,6 +657,36 @@ pub(crate) fn AppRoot() -> impl IntoView {
         ambre_chrome::PanelContent::empty()
     };
 
+    // On a phone the three applications hold their panel back until a
+    // request opens its sheet (`CHROME-459`, `CHROME-470`). Prose keeps the
+    // sheet among its signals, which its page commands read.
+    let phone_sheet = if boot_is_prose {
+        prose_signals.sheet
+    } else {
+        RwSignal::new(ambre_chrome::PhoneSheet::Closed)
+    };
+    let phone_surfaces = phone_surfaces(PhoneSurfaces {
+        kind: booted,
+        selection,
+        sheet: phone_sheet,
+        content: panel_content,
+        on_command,
+        tool: toile_active_tool,
+        prose: prose_signals,
+        prose_zoom,
+        board_zoom,
+        quick: if boot_is_trame {
+            Some(trame_chrome::quick_entries(style_state))
+        } else if boot_is_toile {
+            Some(toile_chrome::quick_entries(
+                toile_float_bar,
+                toile_style_model,
+            ))
+        } else {
+            None
+        },
+    });
+
     // The phone sheet of the context menu names the selection as the
     // panel does (`CHROME-359`). Murmure lays out no panel, and its menu no
     // head.
@@ -672,8 +746,21 @@ pub(crate) fn AppRoot() -> impl IntoView {
     let shell = if boot_is_murmure {
         let send = super::commands::murmure_send(to_logic.clone());
         let sidebar_open = super::panel::sidebar_fold(account_settings, to_logic.clone());
+        let panel_side = Signal::derive(move || {
+            account_settings
+                .get()
+                .map(|settings| settings.panel_side)
+                .unwrap_or_default()
+        });
         view! {
-            <MurmureShell relay=murmure_relay send=send invite_link=invite_link cover=shell_cover sidebar_open=sidebar_open>
+            <MurmureShell
+                relay=murmure_relay
+                send=send
+                invite_link=invite_link
+                cover=shell_cover
+                sidebar_open=sidebar_open
+                panel_side=panel_side
+            >
                 {header.clone()}
             </MurmureShell>
         }
@@ -692,6 +779,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             subtitle=panel_content.subtitle
                             sections=panel_content.sections
                             cover=shell_cover
+                            sheet=Some(phone_sheet)
                         />
                     </Show>
                 })}
@@ -701,14 +789,20 @@ pub(crate) fn AppRoot() -> impl IntoView {
             // that presents shows none.
             <CanvasOverlay slot>
                 {if boot_is_toile {
+                    let phone_surfaces = phone_surfaces.clone();
                     view! {
                         <toile_chrome::EditingSurfaces present=present_toile>
                             {creation_bar(booted, toile_active_tool, on_command, shell_cover)}
+                            {phone_surfaces.run()}
                         </toile_chrome::EditingSurfaces>
                     }
                     .into_any()
                 } else {
-                    creation_bar(booted, toile_active_tool, on_command, shell_cover)
+                    view! {
+                        {creation_bar(booted, toile_active_tool, on_command, shell_cover)}
+                        {phone_surfaces.run()}
+                    }
+                    .into_any()
                 }}
             </CanvasOverlay>
             // Each application lays out its own rows (`CHROME-199`). The formula
@@ -790,7 +884,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
             })
         />
 
-        <super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() />
+        <super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) />
+
+        // A row of Export whose label ends on an ellipsis asks its options
+        // here first (`CHROME-303`).
+        <ambre_chrome::OptionsDialog
+            ask=commands.options
+            on_answer=Callback::new({
+                let commands = commands.clone();
+                move |command: AppCommand| commands.answer(command)
+            })
+        />
 
         <Dialog open=about_open class={StaticKey::<ambre_core::CssClasses>::new("ambre-about")}>
             <div class="ambre-about-panel">
@@ -947,6 +1051,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
             on_command=on_command
             entries=palette_entries
             on_entry=on_palette_entry
+            shell=palette_shell(booted)
+            on_shell=on_shell_row
         />
         // Find panel, pinned top-right. Trame ships `trame-find-replace`;
         // Toile ships a find-only panel (`toile-find`). The booted app kind
@@ -1050,6 +1156,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
+            <ambre_prose::chrome::ProseTextBar signals=prose_signals />
         })}
 
         // The deck panel (`toile-presentation`): the surface that adds a frame

@@ -25,7 +25,7 @@ fn rect_elem(id: &str, bounds: Rect) -> DisplayNode {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect,
+        geom: DisplayGeom::Rect(String::new()),
         link: None,
         group: None,
     })
@@ -539,7 +539,12 @@ fn gesture_overrides_track_resize_move_and_rotate() {
     let ov = tool.gesture_overrides(&disp);
     assert_eq!(ov[0].1, Rect::new(20.0, 10.0, 120.0, 110.0));
 
-    // Rotate: bounds hold, rotation follows the pointer angle about the center.
+    // Rotate, on a group, the one selection with a rotate handle: bounds
+    // hold, rotation follows the pointer angle about the center.
+    let disp = viewport(vec![
+        member_elem("m", bounds, "a"),
+        group_node("a", bounds, None),
+    ]);
     let mut tool = SelectTool::new();
     let rot_screen = to_screen(&cam, Point::new(50.0, 0.0)); // top-center world
     let rot_screen = Point::new(rot_screen.x, rot_screen.y - f64::from(ROTATE_OFFSET.get()));
@@ -635,12 +640,14 @@ fn gesture_cursor_reflects_the_in_flight_drag() {
     m.pointer_down(Point::new(100.0, 100.0), se, &sel, &disp, &cam, None);
     assert_eq!(m.gesture_cursor(), Some(GestureCursor::Handle(Handle::Se)));
 
-    // Rotate -> the rotate handle.
+    // A shape offers no rotate handle: a press where a knob would sit
+    // starts no rotation (`TOILE-UI-442`).
     let mut m = ToolMachine::new();
     let rot = to_screen(&cam, Point::new(50.0, 0.0));
     let rot = Point::new(rot.x, rot.y - f64::from(ROTATE_OFFSET.get()));
+    assert_eq!(m.hover_handle(&sel, &disp, &cam, rot), None);
     m.pointer_down(Point::new(50.0, 0.0), rot, &sel, &disp, &cam, None);
-    assert_eq!(
+    assert_ne!(
         m.gesture_cursor(),
         Some(GestureCursor::Handle(Handle::Rotate))
     );
@@ -951,7 +958,7 @@ fn connector_release_on_empty_emits_nothing() {
 #[test]
 fn an_arrow_end_binds_the_outline_under_it_not_the_box() {
     let oval = Rect::new(200.0, 0.0, 370.0, 110.0);
-    let drawn = (ShapeKind::Ellipse, DisplayGeom::Ellipse);
+    let drawn = (ShapeKind::Ellipse, DisplayGeom::Ellipse(String::new()));
     let imported = (
         ShapeKind::Path,
         DisplayGeom::Path(kurbo::Shape::to_path(&kurbo::Ellipse::from_rect(oval), 0.1)),
@@ -1257,11 +1264,15 @@ fn press_on_a_resize_handle_without_movement_emits_no_command() {
     ));
 }
 
-/// `TOILE-UI-252`, the rotate handle: the same press, the same silence.
+/// `TOILE-UI-252`, the rotate handle of a group: the same press, the same
+/// silence.
 #[test]
 fn press_on_the_rotate_handle_without_movement_emits_no_command() {
     let bounds = Rect::new(-50.0, -50.0, 50.0, 50.0);
-    let disp = viewport(vec![rect_elem("a", bounds)]);
+    let disp = viewport(vec![
+        member_elem("m", bounds, "a"),
+        group_node("a", bounds, None),
+    ]);
     let cam = cam();
     let mut tool = SelectTool::new();
     let sel = vec![Id::<Element>::from_text("a".into())];
@@ -1277,10 +1288,14 @@ fn press_on_the_rotate_handle_without_movement_emits_no_command() {
     ));
 }
 
+/// A group turns by its rotate handle, the one handle left on the board.
 #[test]
 fn drag_rotate_handle_emits_rotate() {
     let bounds = Rect::new(-50.0, -50.0, 50.0, 50.0);
-    let disp = viewport(vec![rect_elem("a", bounds)]);
+    let disp = viewport(vec![
+        member_elem("m", bounds, "a"),
+        group_node("a", bounds, None),
+    ]);
     let cam = cam();
     let mut tool = SelectTool::new();
     let sel = vec![Id::<Element>::from_text("a".into())];

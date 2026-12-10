@@ -8,6 +8,21 @@ use ambre_core::{
 };
 use kurbo::{BezPath, Point, Rect, Size};
 
+/// A rectangle is born with the corner of the mockup, while a note, an
+/// ellipse and a decoded fallback keep square corners (`TOILE-UI-439`).
+#[test]
+fn a_rectangle_is_born_with_rounded_corners() {
+    let corner = |kind| ElementStyle::for_kind(kind).corner;
+    assert_eq!(corner(ElementKind::Shape(ShapeKind::Rect)), SHAPE_CORNER);
+    assert_eq!(SHAPE_CORNER, Px::<StoredBoard>::new(10.0));
+    assert_eq!(corner(ElementKind::Sticky), Px::<StoredBoard>::ZERO);
+    assert_eq!(
+        corner(ElementKind::Shape(ShapeKind::Ellipse)),
+        Px::<StoredBoard>::ZERO
+    );
+    assert_eq!(ElementStyle::default().corner, Px::<StoredBoard>::ZERO);
+}
+
 /// A minted id spells its peer and its counter in fixed-width hex, as the
 /// board stores it. An id written before the counter was typed reads the
 /// same.

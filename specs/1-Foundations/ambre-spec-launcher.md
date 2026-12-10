@@ -21,26 +21,74 @@ other six documents of the DOM side.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `CHROME-035` | `INV` | The home screen MUST list every kind of document through one view: it MUST NOT belong to an application. | this spec section 2 | `ambre_app::landing::tests::creatable_types_round_trip_through_doc_path` -- every creatable kind walks one path builder and one parser, so a kind the view named separately would not round-trip | none | verified |
-| `CHROME-038` | `INV` | The kind picker MUST offer exactly the kinds whose engine can be instantiated, naming no kind of its own. | this spec section 2 | `ambre_app::landing::tests::picker_lists_creatable_types_and_reports_pick` -- the picker mounted in a real document carries one entry per creatable kind in order under its generic label, and the pick is reported | none | verified |
+| `CHROME-038` | `INV` | The kind picker MUST offer exactly the kinds whose engine can be instantiated, naming no kind of its own. | this spec section 2 | `ambre_app::home::tests::the_creation_row_offers_each_kind_then_the_open_of_a_file` -- the creation row mounted in a real document carries one control per creatable kind in order under its generic label, and a press creates that kind; `ambre_app::home::tests::the_ambre_menu_lists_its_entries_in_order` -- New document of the Ambre menu offers the same kinds | none | verified |
 | `CHROME-044` | `INV` | The home screen MUST perform no cryptography: a name MUST reach it already decrypted. | `ambre-spec-zero-knowledge.md` (`ZK-001`); `UI-THREAD-004` | cargo-deny -- `deny.toml` lets only `ambre-sync` and `ambre-logic` declare `ambre-crypto`, and only the crypto wrappers declare a cipher, so the page's crate cannot name one | none | verified |
 | `CHROME-080` | `INV` | A composed name MUST NOT be stored. | this spec section 2; `ambre-spec-zero-knowledge.md` | type-level -- every composition returns a `ComposedName`, with no `Debug`, no `Display`, no `AsRef<str>` and no `Into<String>`, in a crate that takes no `serde`. Its four `compile_fail` doctests show a conversion refused, and its text reaches the tab title and a view alone; `ambre_chrome::composed::tests::only_a_missing_or_blank_name_is_the_placeholder`; ci-gate -- `scripts/crate_boundaries.py` refuses the placeholder spelled outside `composed.rs`, so no composition can be rebuilt as a `String` | none | verified |
-| `CHROME-036` | `OBS` | A card MUST show the document's decrypted name. | this spec section 2; `ambre-spec-zero-knowledge.md` | `ambre_app::landing::tests::a_card_shows_the_name_or_the_placeholder` -- a named card mounted and read back | none | verified |
-| `CHROME-079` | `OBS` | An unnamed document MUST show a placeholder -- never an identifier, a hash, or the kind's own word. | this spec section 2; `ambre-spec-zero-knowledge.md` | `ambre_app::landing::tests::a_card_shows_the_name_or_the_placeholder` -- an unnamed card reads the placeholder, which is no creatable kind's word | none | verified |
+| `CHROME-036` | `OBS` | A row of the list MUST show the document's decrypted name. | this spec section 2; `ambre-spec-zero-knowledge.md` | `ambre_app::home::tests::a_row_shows_the_name_or_the_placeholder` -- a named row mounted and read back | none | verified |
+| `CHROME-079` | `OBS` | An unnamed document MUST show a placeholder -- never an identifier, a hash, or the kind's own word. | this spec section 2; `ambre-spec-zero-knowledge.md` | `ambre_app::home::tests::a_row_shows_the_name_or_the_placeholder` -- an unnamed row reads the placeholder, which is no creatable kind's word | none | verified |
 | `CHROME-043` | `OBS` | A context that carries no kind icon MUST compose the name with the generic kind label, at the point of use. | this spec section 2 | `ambre_chrome::composed::tests::a_tab_title_composes_the_name_with_the_kind_label` -- the one function the tab title is set from | none | verified |
-| `CHROME-045` | `OBS` | The sign-in panel MUST show neither route until the server has answered which one applies. | this spec section 2 | `ambre_app::landing::tests::the_sign_in_waits_for_the_answer` -- the panel mounted with no answer shows neither route, then the answer shows its own | none | verified |
+| `CHROME-045` | `OBS` | The sign-in panel MUST show neither route until the server has answered which one applies. | this spec section 2 | `ambre_app::before_home::tests::the_sign_in_waits_for_the_answer` -- the panel mounted with no answer shows neither route, then the answer shows its own | none | verified |
 | `CHROME-099` | `OBS` | The recovery words MUST be shown once, at the setup, and be readable nowhere afterwards. | this spec section 2; `ambre-spec-zero-knowledge.md` section 3 | `ambre_belt::account::tests::the_setup_shows_the_words_once_and_the_recovery_reads_them` -- browser tier, the setup shows 24 words, and after the confirmation neither the page, a reload nor the web storage holds them; `ambre_app::account::tests::the_words_show_once_and_leave_with_the_confirmation` -- wasm tier, the list reads the words in order, and the confirmation empties the face; `ambre_app::switchboard::tests::the_words_and_a_refusal_reach_the_keys_face` -- the words reach the keys face alone; type-level -- the words cross the UI thread as a `Confidential<RecoveryWords>`, and `present_words`, named in `account.rs` alone (`ARCH-049`), is the one read of them | none | verified |
 | `CHROME-130` | `OBS` | The recovery form MUST show the refusal the Sync worker answers, in the words of that refusal. | this spec section 2; `ambre-spec-zero-knowledge.md`, `ZK-043`; `CHROME-128` | `ambre_belt::account::tests::the_setup_shows_the_words_once_and_the_recovery_reads_them` -- browser tier, a mistyped word, a wrong count and a bad checksum each show their own words; `ambre_app::account::tests::the_recovery_sends_the_words_and_shows_the_refusal` -- wasm tier, the refusal reads as its words, and one with no form shown changes nothing; `ambre_app::switchboard::tests::the_words_and_a_refusal_reach_the_keys_face` -- a refusal of the worker reaches the form | none | verified |
 | `CHROME-131` | `OBS` | The setup MUST show the words of a refused passphrase, its reason included, in a line a screen reader announces. | this spec section 2; `ambre-spec-zero-knowledge.md`, `ZK-036`; `ambre-spec-accessibility.md` | `ambre_app::keys_gate::view::tests::a_weak_setup_passphrase_is_announced_with_its_reason` -- wasm tier, the alert line reads the words of the refusal, and each field names it as its description; `ambre_app::switchboard::tests::a_refused_passphrase_reads_on_the_gate_that_asked` -- the refusal reaches the gate, and a toast when no gate shows | none | verified |
 | `CHROME-136` | `OBS` | A passphrase the Sync worker refuses, wrong or weak, MUST raise an error toast in the words of the refusal, beside the line of the face that asked. A screen reader MUST NOT announce that toast: the alert line of the face is the one announcement. | this spec section 2; `CHROME-097`; `CHROME-131`; `ambre-spec-accessibility.md`, `CHROME-006` | `ambre_app::switchboard::tests::a_refused_passphrase_raises_a_toast_no_screen_reader_announces` -- a wrong and a weak passphrase on the gate or a form each raise one visual error toast in their words, and a refusal of the recovery words reads on the form alone; `ambre_chrome::chrome_ui::a_visual_toast_is_hidden_from_a_screen_reader` -- it reads the hidden state of a visual and of an announced toast back off a real `document`; `ambre_bus::event::tests::only_a_wrong_or_weak_passphrase_refuses_the_passphrase` -- the match on the failure has no wildcard, so a new failure takes a decision | none | verified |
 | `CHROME-137` | `OBS` | The recovery words MUST show in the shared modal over the launcher, and only their confirmation MAY close it: Escape and the backdrop MUST NOT. | this spec section 2; `CHROME-099`; `CHROME-132`; `ambre-spec-accessibility.md`, `CHROME-028` | `ambre_app::account::tests::the_words_open_in_a_modal_that_only_their_confirmation_closes` -- wasm tier, the words show in an open modal that leaves the launcher in place, a native close shows them again, and the confirmation removes the modal; `ambre_chrome::chrome_ui::an_explicit_modal_closes_on_its_signal_alone` -- wasm tier, a modal only its caller closes refuses the cancel of Escape, ignores the backdrop and opens again after a native close | none | verified |
 | `CHROME-134` | `OBS` | A refusal of the recovery form opened from the unlock face MUST read on that form, never on the hidden gate. | this spec section 2; `CHROME-130`; `CHROME-133` | `ambre_app::switchboard::tests::the_words_and_a_refusal_reach_the_keys_face` -- a refusal with the gate and a form shown reaches the form; `ambre_belt::account::tests::the_unlock_face_leads_to_a_recovery_that_opens_the_account` -- browser tier, a bad checksum reads on the form opened from the unlock face | none | verified |
-| `CHROME-144` | `OBS` | Each face of the keys gate MUST name the account the provider signed in, by the name and the address it gave, and the setup MUST NOT ask for either. | this spec section 2; `CHROME-096`; `CHROME-098` | `ambre_app::switchboard::tests::a_provider_sign_in_names_its_account_on_the_gate` -- a provider sign-in hands the gate its name and address before the face; `ambre_app::keys_gate::view::tests::each_face_names_the_provider_account_and_asks_for_no_identity` -- wasm tier, both faces name the account, hold no field but passphrases, and the setup sends the passphrase alone | none | verified |
+| `CHROME-144` | `OBS` | Each face of the keys gate MUST name the account the provider signed in, by the name and the address it gave, and the setup MUST NOT ask for either. | this spec section 2; `CHROME-096`; `CHROME-098` | `ambre_app::switchboard::tests::a_provider_sign_in_names_its_account_on_the_gate` -- a provider sign-in hands the gate its name and address before the face; `ambre_app::keys_gate::view::tests::each_face_names_the_provider_account_and_asks_for_no_identity` -- wasm tier, both faces name the account and hold the address in a read-only user name field, every field the person types in is a passphrase, and the setup sends the passphrase alone | none | verified |
 | `CHROME-143` | `OBS` | The passphrase form of the account settings MUST show each refusal the Sync worker answers, in the words of that refusal. | this spec section 2; `ambre-spec-sync.md`, `SYNC-252`, `SYNC-295`; `CHROME-130` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, a wrong, a weak and a stale refusal each read on the form; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- each refusal reaches the form | none | verified |
 | `CHROME-146` | `OBS` | Given an account whose address a provider sign-in reclaimed, the launcher MUST name the reclaim. | this spec section 2; `ambre-spec-session.md`, `SRV-029`, `SRV-321` | `ambre_app::landing::tests::the_launcher_names_a_reclaimed_address_and_what_it_means` -- wasm tier, the mounted launcher of a session shows no notice, then an alert that names the reclaim; `ambre_app::switchboard::tests::a_reclaimed_address_reaches_the_launcher` -- the reclaim reaches the launcher alone; `ambre_sync::auth::set_up_keys_tests::a_reclaimed_address_follows_the_session_it_belongs_to` -- the account answer reads its flag, and the worker tells the reclaim after the session, never for an address the account holds | none | verified |
 | `CHROME-147` | `OBS` | Given a launcher that names a reclaim of the address, the notice MUST say that shares to the address now reach the verified account. | this spec section 2; `CHROME-146` | `ambre_app::landing::tests::the_launcher_names_a_reclaimed_address_and_what_it_means` -- wasm tier, the alert says where a share goes | none | verified |
-| `CHROME-135` | `INV` | The development panel MUST link to the recovery form only while a session holds: signed out, a recovery fails as not signed in. In a session on a development relay, the panel MUST show that link, and no sign-in field. | this spec section 2; `CHROME-128`; `CHROME-133` | `ambre_app::landing::tests::the_recovery_link_shows_only_in_a_session` -- wasm tier, the panel signed out shows the setup link and no recovery link, and in a session the recovery link and no sign-in field; `ambre_belt::account::tests::the_setup_shows_the_words_once_and_the_recovery_reads_them` -- browser tier, the panel after a reload shows no recovery link, and the recovery runs from the unlock face; `ambre_belt::account::tests::a_setup_ends_in_the_session_once_the_words_are_confirmed` -- browser tier, the session the setup ends in shows the recovery link | none | verified |
-| `CHROME-123` | `OBS` | The search field MUST carry an accessible name inside a search landmark, and the count a query lists MUST be announced to a screen reader. | this spec section 2; `ambre-spec-accessibility.md` | `ambre_app::landing::tests::the_search_field_is_named_announces_its_count_and_clears_on_escape` -- wasm tier, the name, the landmark and the status line read back: it says nothing before a search, then two documents, one, and that nothing matches | none | verified |
-| `CHROME-124` | `OBS` | A query that answers nothing MUST say so, never the invitation an empty list shows. | this spec section 2 | `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the one message shown is the search's own | none | verified |
+| `CHROME-488` | `OBS` | On an instance that applies a retention, a row MUST show the date its document expires, and inside the warning window the days left in the accent colour. | this spec section 2, a row; `ambre-spec-server.md`, `SRV-379`; `ambre-spec-shell.md`, `CHROME-479`, `CHROME-480` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-135` | `INV` | The development panel MUST link to the recovery form only while a session holds: signed out, a recovery fails as not signed in. In a session on a development relay, the panel MUST show that link, and no sign-in field. | this spec section 2; `CHROME-128`; `CHROME-133` | `ambre_app::before_home::tests::the_recovery_link_shows_only_in_a_session` -- wasm tier, the panel signed out shows the setup link and no recovery link, and in a session the recovery link and no sign-in field; `ambre_belt::account::tests::the_setup_shows_the_words_once_and_the_recovery_reads_them` -- browser tier, the panel after a reload shows no recovery link, and the recovery runs from the unlock face; `ambre_belt::account::tests::a_setup_ends_in_the_session_once_the_words_are_confirmed` -- browser tier, the session the setup ends in shows the recovery link | none | verified |
+| `CHROME-123` | `OBS` | The search field MUST carry an accessible name inside a search landmark, and the count a query lists MUST be announced to a screen reader. | this spec section 2; `ambre-spec-accessibility.md` | `ambre_app::home::tests::the_search_field_is_named_announces_its_count_and_clears_on_escape` -- wasm tier, the name, the landmark and the status line read back: it says nothing before a search, then two documents, one, and that nothing matches | none | verified |
+| `CHROME-124` | `OBS` | A query that answers nothing MUST say so, never the invitation an empty list shows. | this spec section 2 | `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, the one message shown is the search's own | none | verified |
+| `CHROME-506` | `OBS` | Once a session holds, the header of the home MUST show the Ambre menu, the search field and the avatar menu, in that order, and no labelled button. | this spec section 2, the header; `ambre-spec-shell.md` section 2 | `ambre_app::home::tests::the_header_holds_the_ambre_menu_the_search_and_the_avatar_menu` -- wasm tier, the header holds the Ambre menu, the search field and the avatar menu in that order, and each other control of it is an icon | none | verified |
+| `CHROME-507` | `OBS` | The avatar menu of the home MUST offer the passphrase change and the sign-out. | this spec section 2, the header; `ambre-spec-shell.md`, `CHROME-309`; `CHROME-107`; `CHROME-145` | `ambre_app::home::tests::the_avatar_menu_offers_the_passphrase_change_and_the_sign_out` -- wasm tier, the entry opens the passphrase form and the other sends the sign-out | none | verified |
+| `CHROME-508` | `OBS` | The Ambre menu of the home MUST list Ambre home, New document, Open a file..., Keyboard shortcuts and Help, in that order. | this spec section 2, the header; `ambre-spec-shell.md`, `CHROME-296` | `ambre_app::home::tests::the_ambre_menu_lists_its_entries_in_order` -- wasm tier, the five entries read in order, New document lists each creatable kind and a pick creates it | none | verified |
+| `CHROME-510` | `OBS` | Above the list, the home MUST offer one control per creatable kind under its generic label, then a control that opens a file. | this spec section 2, the creation row; `CHROME-038` | `ambre_app::home::tests::the_creation_row_offers_each_kind_then_the_open_of_a_file` -- wasm tier, one control per creatable kind in order under its generic label, then Open a file..., and each runs its own action | none | verified |
+| `CHROME-511` | `OBS` | The navigation of the home MUST offer two views of the list: every document, and the documents shared with the user. | this spec section 2, the navigation | `ambre_app::home::tests::the_navigation_offers_every_document_and_the_shared_ones` -- wasm tier, Documents and Shared with me with their counts, and a press on the second lists its view | none | verified |
+| `CHROME-513` | `OBS` | In the view of the documents shared with the user, a row MUST show the role of the user: editor or viewer. | this spec section 2, the navigation; `ambre-spec-server.md`, `SRV-243` | `ambre_app::home::tests::the_navigation_offers_every_document_and_the_shared_ones` -- wasm tier, each row of Shared with me reads Editor or Viewer | none | verified |
+| `CHROME-538` | `OBS` | A row of a document the user does not own MUST name its owner: Shared by, then the owner's display name. | this spec section 2, a row; `ambre-spec-session.md`, `SRV-234` | `ambre_app::home::tests::a_shared_row_names_its_owner_asked_once_per_owner` -- wasm tier, the row and its accessible name read Shared by and the name once the member list answers; `ambre_app::doc_list::tests::each_owner_is_asked_once_and_named_from_the_members` -- the owner member of the list names the owner | none | verified |
+| `CHROME-524` | `OBS` | The navigation MUST list the spaces of the user under Murmure, and a press on a space MUST open Murmure on that space. | this spec section 2, the navigation; `5-Murmure/features/ambre-spec-murmure-spaces.md`, `MURMURE-031` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, each space of the user is a link to the Murmure page of that space; `ambre_app::route::tests::a_murmure_path_names_the_space_it_shows` -- that path chooses the space; `ambre_murmure::ui::sidebar::tests::the_sidebar_shows_one_space_and_every_direct_message` -- the sidebar shows a chosen space of the user | none | verified |
+| `CHROME-541` | `OBS` | Once the home loads, a space MUST show one dot while a segment of one of its channels is past the user's read cursor. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-109` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, no dot before the answer, then one dot on the space of the channel the answer marks and none on the other | none | verified |
+| `CHROME-544` | `OBS` | Once the home loads, a space MUST show its dot while a thread the user follows is past the user's read cursor. | this spec section 2, Murmure; `CHROME-541`; `5-Murmure/features/ambre-spec-murmure-threads.md`, `MURMURE-291` | not built | unbuilt -- lands with the `Followed threads` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `CHROME-514` | `OBS` | The name of a row MUST be a link to the path of its document. | this spec section 2, a row; `CHROME-040` | `ambre_app::home::tests::a_row_is_a_link_that_reads_its_whole_row` -- wasm tier, the name is a link whose address is the path of its document | none | verified |
+| `CHROME-515` | `OBS` | The accessible name of a row MUST read its name, its generic kind label and its last write, then the owner, the members, the role and the expiry it shows. | this spec section 2, a row; `ambre-spec-accessibility.md` | `ambre_app::home::tests::a_row_is_a_link_that_reads_its_whole_row` -- wasm tier, the link reads the name, the kind label, the last write and the members; `ambre_app::home::tests::a_shared_row_names_its_owner_asked_once_per_owner` -- and the owner | none | verified |
+| `CHROME-537` | `OBS` | A kind tile MUST NOT take the accent colour. | this spec section 2, a row; `ambre-spec-design-tokens.md` | `ambre_app::home::tests::the_rows_read_at_four_and_a_half_to_one_and_no_tile_takes_the_accent` -- wasm tier, the shell stylesheet in a frame, in both themes: no tile takes the accent as its ink, its ground or its border | none | verified |
+| `CHROME-536` | `OBS` | The text of a row and of a band heading MUST hold a contrast of 4.5:1 against its background, in both themes. | this spec section 2, a row; `ambre-spec-accessibility.md` | `ambre_app::home::tests::the_rows_read_at_four_and_a_half_to_one_and_no_tile_takes_the_accent` -- wasm tier, the shell stylesheet in a frame, in both themes: the name, the placeholder, the band heading, the sharing, the owner and the last write each read at 4.5:1 or more on the ground of the list and of a lit row | none | verified |
+| `CHROME-516` | `OBS` | The menu of a row MUST open from its More control, a right click, a long press and Shift+F10 on the focused row. | this spec section 2, a row; `ambre-spec-shell.md`, `CHROME-183` | `ambre_app::home::tests::the_row_menu_opens_four_ways_and_the_row_takes_one_tab_stop` -- wasm tier, More, a right click the browser menu does not answer, Shift+F10 on the name and a touch held past the long press each open the menu | none | verified |
+| `CHROME-517` | `OBS` | A row MUST take one stop of the Tab key: its More control MUST take none. | this spec section 2, a row; `ambre-spec-accessibility.md` | `ambre_app::home::tests::the_row_menu_opens_four_ways_and_the_row_takes_one_tab_stop` -- wasm tier, the name is the one control of the row the Tab key reaches | none | verified |
+| `CHROME-518` | `OBS` | The menu of a row MUST offer Delete to the owner alone, and Rename to the owner and an editor alone. | this spec section 2, a row; `CHROME-041` | `ambre_app::doc_list::tests::the_row_menu_offers_what_the_role_allows` -- the entries of each role; `ambre_app::home::tests::the_row_menu_offers_what_the_role_allows` -- wasm tier, the menu of the owner, of an editor and of a viewer | none | verified |
+| `CHROME-540` | `OBS` | The menu of a row MUST offer Leave to a member who does not own its document. | this spec section 2, a row; `ambre-spec-membership.md` | not built | unbuilt -- lands with the `A member leaves a shared document from its row` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-535` | `INV` | The list MUST hold a row for each document it lists, off-screen rows included. | this spec section 2, a long list; `ambre-spec-accessibility.md` | `ambre_app::home::tests::every_listed_document_has_a_row_in_the_page` -- wasm tier, 300 documents give 300 rows, none left out of the page | none | verified |
+| `CHROME-519` | `OBS` | A home with no document MUST show each creatable kind with a line that says what it makes, the open of a file, and what the relay cannot read. | this spec section 2, the first launch; `ambre-spec-zero-knowledge.md`, `ZK-001` | `ambre_app::home::tests::a_home_with_no_document_shows_the_kinds_the_file_and_the_guarantee` -- wasm tier, each creatable kind with its line, the open of a file, and the line on what the server reads | none | verified |
+| `CHROME-520` | `OBS` | Until the first listing of the session arrives, the list MUST show placeholder rows, and the creation controls MUST stay usable. | this spec section 2, loading and offline | `ambre_app::home::tests::until_the_first_listing_placeholders_show_and_creation_works` -- wasm tier, seven placeholder rows and a status line before the listing, a creation control that creates, then the rows | none | verified |
+| `CHROME-528` | `OBS` | While the link is down, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `ambre-spec-shell.md`, `CHROME-257`; `ambre-spec-sync.md`, `SYNC-337` | `ambre_app::home::tests::a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits` -- wasm tier, a link of the session reported down shows the state in the header and the notice while the browser reports a network, and a link back up removes both; `ambre_app::switchboard::tests::the_link_of_the_session_reaches_the_home` -- the report reaches the home on each page | none | verified |
+| `CHROME-577` | `OBS` | While the browser reports no network, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `CHROME-528` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, the window's `offline` event shows the state in the header, and its `online` event removes it | none | verified |
+| `CHROME-525` | `OBS` | On a phone, the home MUST lay out a tab bar on the bottom edge: the documents, the shared documents and Murmure. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md` | `ambre_app::home::tests::a_phone_lays_out_a_tab_bar_and_rows_of_two_lines` -- wasm tier, the shell stylesheet in a frame 390 px wide: the bar sits on the bottom edge with its three places, and at 1100 px it is gone and the navigation column shows | none | verified |
+| `CHROME-526` | `OBS` | On a phone, a creation button over the tab bar MUST open a sheet of the creatable kinds and of the open of a file. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md`, `CHROME-032` | `ambre_app::home::tests::the_creation_button_opens_a_sheet_of_the_kinds_and_the_file` -- wasm tier, the button opens a sheet of each creatable kind and of the open of a file, and a pick creates and closes it; `ambre_app::home::tests::a_phone_lays_out_a_tab_bar_and_rows_of_two_lines` -- the button shows on a phone alone | none | verified |
+| `CHROME-527` | `OBS` | On a phone, a row MUST take two lines: the name, then the kind label, the last write, the members and the expiry. | this spec section 2, the phone | `ambre_app::home::tests::a_phone_lays_out_a_tab_bar_and_rows_of_two_lines` -- wasm tier, at 390 px the rest of a row starts under its name, and at 1100 px a row is one line of 44 px | none | verified |
+| `CHROME-531` | `OBS` | On an instance that applies a cap, the foot of the navigation MUST show the space used and the cap, in the danger colour once the cap is reached. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377`; `ambre-spec-shell.md`, `CHROME-484` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-532` | `OBS` | On an instance that applies a retention, the foot of the navigation MUST state how long the instance keeps a document. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-533` | `OBS` | Given a document inside the warning window, one line above the list MUST name each such document with its days left. | this spec section 2, the limits; `ambre-spec-budgets.md` section 8; `CHROME-488` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-545` | `OBS` | Before a session holds, the home MUST show one panel under the Ambre mark, and no header. | this spec section 2, the screens before the home; `CHROME-507` | `ambre_app::landing::tests::before_a_session_the_home_shows_one_panel_and_no_header` -- wasm tier, the home signed out holds one card under the mark and no header, and the header shows once signed in | none | verified |
+| `CHROME-546` | `OBS` | The provider sign-in panel MUST say that a first sign-in creates the account. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-319` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads the line on the account creation | none | verified |
+| `CHROME-547` | `OBS` | The sign-in panel MUST say that the relay reads no document and never receives the passphrase. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-001`, `ZK-012` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads that the server can read no document and never receives the passphrase | none | verified |
+| `CHROME-548` | `OBS` | The development sign-in panel MUST say that a name alone signs in, with no secret. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-045` | `ambre_app::before_home::tests::the_development_panel_says_a_name_alone_signs_in` -- wasm tier, the development panel carries the band | none | verified |
+| `CHROME-549` | `OBS` | The setup face MUST name its step and the step that follows: the passphrase, then the recovery words. | this spec section 2, the screens before the home; `CHROME-098`; `CHROME-099` | `ambre_app::keys_gate::view::tests::the_setup_names_its_step_and_the_next` -- wasm tier, the setup reads step 1 of 2 and the recovery words next, the unlock no step; `ambre_app::account::tests::the_words_show_numbered_with_print_and_no_copy` -- wasm tier, the words read step 2 of 2 | none | verified |
+| `CHROME-550` | `OBS` | Each passphrase field of the keys gate and of the recovery form MUST carry a visible label. | this spec section 2, the screens before the home; `ambre-spec-accessibility.md` | `ambre_app::keys_gate::view::tests::each_passphrase_field_has_a_label_a_show_control_and_a_caps_lock_line` -- wasm tier, each field of both faces has a label and no placeholder; `ambre_app::account::tests::a_refused_recovery_names_and_marks_the_unknown_word` -- wasm tier, each field of the recovery form has a label | none | verified |
+| `CHROME-551` | `OBS` | Each passphrase field of the keys gate and of the recovery form MUST offer a control that shows its text in place. | this spec section 2, the screens before the home; `CHROME-100` | `ambre_app::keys_gate::view::tests::each_passphrase_field_has_a_label_a_show_control_and_a_caps_lock_line` -- wasm tier, the control flips each field of both faces to text and back, and says so by `aria-pressed`; `ambre_app::account::tests::a_refused_recovery_names_and_marks_the_unknown_word` -- wasm tier, the same on the recovery form | none | verified |
+| `CHROME-552` | `OBS` | While Caps Lock is on, a focused passphrase field MUST say so. | this spec section 2, the screens before the home | `ambre_app::keys_gate::view::tests::each_passphrase_field_has_a_label_a_show_control_and_a_caps_lock_line` -- wasm tier, a key with Caps Lock on shows the line, and a key without it takes the line away; `ambre_app::account::tests::a_refused_recovery_names_and_marks_the_unknown_word` -- wasm tier, the line on the recovery form leaves with the focus | none | verified |
+| `CHROME-553` | `OBS` | The recovery words MUST show numbered by their place, from 1 to 24. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-043`; `CHROME-099` | `ambre_app::account::tests::the_words_show_numbered_with_print_and_no_copy` -- wasm tier, an ordered list of 24 items, each item valued by its place | none | verified |
+| `CHROME-554` | `OBS` | The face of the recovery words MUST offer no control that copies or downloads them. | this spec section 2, the screens before the home; `CHROME-099` | `ambre_app::account::tests::the_words_show_numbered_with_print_and_no_copy` -- wasm tier, the face holds Print and Continue alone, no download link and no word of a copy | none | verified |
+| `CHROME-555` | `OBS` | The modal of the recovery words MUST close only once the user types back the two words it asks for by their place. | this spec section 2, the screens before the home; `CHROME-137` | `ambre_app::account::tests::the_modal_closes_only_once_two_words_are_typed_back` -- wasm tier, a wrong word keeps the modal and names its place, two matching words close it; `ambre_core::secret::tests::a_typed_word_matches_the_word_at_its_place_alone` | none | verified |
+| `CHROME-556` | `OBS` | The text of each face before the home MUST hold a contrast of 4.5:1 against its background, in both themes. | this spec section 2, the screens before the home; `ambre-spec-accessibility.md`; `CHROME-536` | `ambre_canvas::theme::canvas_palette_tests::the_faces_before_the_home_pass_aa_in_both_themes` -- each pair of an ink and a ground the sheet draws the faces in passes 4.5:1 in both themes, and the faint ink draws no text there | none | verified |
+| `CHROME-564` | `OBS` | The face of the recovery words MUST offer a Print action that prints the words alone. | this spec section 2, the screens before the home; `CHROME-099` | `ambre_app::account::tests::print_prints_the_words_alone` -- wasm tier, Print prints once, and the print sheet hides every element but the list of the words while their modal is open | none | verified |
+| `CHROME-565` | `OBS` | The check of the recovery words MUST ask for two places drawn at random among the 24. | this spec section 2, the screens before the home; `CHROME-555` | `ambre_core::secret::tests::a_check_draws_two_distinct_places_among_the_24`; `ambre_app::account::tests::the_modal_closes_only_once_two_words_are_typed_back` -- wasm tier, the check asks for two places in reading order among the 24 | none | verified |
+| `CHROME-566` | `OBS` | The unlock and the setup faces MUST hold the account address in a read-only field marked as the user name. | this spec section 2, the screens before the home; `CHROME-144` | `ambre_app::keys_gate::view::tests::each_face_names_the_provider_account_and_asks_for_no_identity` -- wasm tier, both faces hold the address in a read-only field marked `username` | none | verified |
+| `CHROME-567` | `OBS` | The passphrase field MUST be marked as the current password on the unlock face, and as a new password on the setup face. | this spec section 2, the screens before the home; `CHROME-566` | `ambre_app::keys_gate::view::tests::the_passphrase_tells_a_password_manager_its_role` -- wasm tier | none | verified |
+| `CHROME-568` | `OBS` | The words of a wrong passphrase MUST name no cause but the passphrase. | this spec section 2, the screens before the home; `CHROME-097` | `ambre_commands::failure::tests::a_wrong_passphrase_names_the_passphrase_alone` | none | verified |
+| `CHROME-570` | `OBS` | Before a session holds, the foot of the panel MUST offer a language picker. | this spec section 2, the screens before the home; `ambre-spec-user-settings.md`, `SETTINGS-033` | `ambre_app::before_home::tests::the_foot_of_each_panel_offers_a_language_picker` -- wasm tier, the sign-in, the unlock and the recovery form | none | verified |
 
 ### 1.2 Resolve a path
 
@@ -64,6 +112,9 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-116` | `POST` | Opening a page MUST let its canvas render, a Murmure page included, though it binds no document. | this spec section 2; `CHROME-042` | `ambre_app::route::tests::a_murmure_page_renders_and_home_freezes` -- wasm tier, a Murmure page and a document page render, and home alone freezes; `ambre_belt::murmure::tests::a_message_one_member_sends_reaches_the_other` -- browser tier, the composer of a Murmure page is drawn and takes the keys | none | verified |
 | `CHROME-104` | `POST` | An open that failed MUST end its loading screen and tell the user the document could not open. | this spec section 2; `ambre-spec-message-bus.md`, `BUS-030` | `ambre_app::switchboard::tests::a_failed_open_ends_the_loading_screen` -- the active document's failed open lowers the screen and raises a notice, and another document's leaves it | none | verified |
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
+| `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-487` | `FAIL` | Given an open that failed on a document this device never listed, on an instance that applies a retention, the notice MUST name the retention among the causes. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-529` | `FAIL` | Given a link down, a row whose document this device holds no copy of MUST say it needs the network, a press on it MUST open nothing, and its menu MUST show Open and Open in a new tab unavailable. | this spec section 2, loading and offline; `ambre-spec-residency.md` | `ambre_app::home::tests::with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothing` -- wasm tier, the row reads Needs the network in its text and its accessible name, a press keeps the address, its menu shows both opens disabled, and a held row keeps its last write; `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- wasm tier, the home reads a copy from its landing until it leaves; `ambre_logic::store_ledger::tests::a_copy_is_a_document_with_bytes_in_the_store` | none | verified |
 
 ### 1.4 Create a document
 
@@ -80,7 +131,7 @@ There is no recovery, so the gesture is gated on the user reading the name back.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-041` | `FAIL` | A delete MUST be confirmed against the document's own name before anything is dispatched. | this spec section 2; README pillar "E2EE" | `ambre_app::landing::tests::a_delete_waits_for_the_confirmation_on_the_name` -- the card's delete dispatches nothing, the modal names the document, and only its confirm dispatches | none | verified |
+| `CHROME-041` | `FAIL` | A delete MUST be confirmed against the document's own name before anything is dispatched. | this spec section 2; README pillar "E2EE" | `ambre_app::home::tests::a_delete_waits_for_the_confirmation_on_the_name` -- the row's delete dispatches nothing, the modal names the document, and only its confirm dispatches | none | verified |
 
 ### 1.6 Sign in, then unlock or set up
 
@@ -88,7 +139,7 @@ The provider says who the person is; a passphrase opens their keys, or a setup c
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-095` | `POST` | The provider control MUST hand the browser to the authorization address the relay answers. | this spec section 2; `ambre-spec-session.md`, `SRV-172` | `ambre_app::landing::tests::the_provider_control_asks_for_the_address` -- the control sends one request for the address and leaves the page where it is; `ambre_app::signin::tests::the_provider_address_is_followed_and_its_state_kept` -- the answered address is followed, and one that is not `https` is not; `ambre_core::provider::tests::a_provider_parses_from_its_word_alone` -- a word that could reach another relay route names no provider, and the bus carries a provider only as one of the closed set | none | verified |
+| `CHROME-095` | `POST` | The provider control MUST hand the browser to the authorization address the relay answers. | this spec section 2; `ambre-spec-session.md`, `SRV-172` | `ambre_app::before_home::tests::the_provider_control_asks_for_the_address` -- the control sends one request for the address and leaves the page where it is; `ambre_app::signin::tests::the_provider_address_is_followed_and_its_state_kept` -- the answered address is followed, and one that is not `https` is not; `ambre_core::provider::tests::a_provider_parses_from_its_word_alone` -- a word that could reach another relay route names no provider, and the bus carries a provider only as one of the closed set | none | verified |
 | `CHROME-139` | `FAIL` | Given an authorization address off the authorization host of every known provider, the sign-in MUST NOT follow it. | this spec section 3; `CHROME-095` | `ambre_app::signin::tests::the_provider_address_is_followed_and_its_state_kept` -- browser tier: an address on another host, on a host that only starts with the provider's, behind a user part or on another port is refused and keeps no state; `ambre_core::provider::tests::each_provider_pins_the_host_of_its_authorization_endpoint` -- each provider names its one host | none | verified |
 | `CHROME-096` | `POST` | A return from the provider MUST establish the session on the live threads, its tokens reaching the Sync worker alone. | this spec section 2; `ambre-spec-sync.md`, `SYNC-060` | `ambre_app::signin::tests::a_provider_return_is_read_from_its_address` -- the page reads the code and the state and hands them on; `ambre_sync::auth::provider_tests::a_provider_sign_in_keeps_its_tokens_on_the_worker` -- the worker stores both tokens, and what Logic hears names the person with no byte of a token | none | verified |
 | `CHROME-101` | `FAIL` | A return from the provider MUST be refused unless it carries the state this tab was handed. | this spec section 2; `ambre-spec-session.md`, `SRV-022` | `ambre_app::signin::tests::a_return_this_tab_did_not_start_is_refused` | none | verified |
@@ -100,6 +151,15 @@ The provider says who the person is; a passphrase opens their keys, or a setup c
 | `CHROME-132` | `POST` | An account setup MUST end in the session of the account it created: once the recovery words are confirmed, the list MUST show, never the sign-in panel. | this spec section 2; `ambre-spec-sync.md`, `SYNC-261`; `CHROME-099` | `ambre_belt::account::tests::a_setup_ends_in_the_session_once_the_words_are_confirmed` -- browser tier, the words show in a modal over the list of the new user, and their confirmation leaves that list with no sign-in panel | none | verified |
 | `CHROME-133` | `POST` | The unlock face MUST link to the recovery form, and a recovery there MUST open the list on the recovered keys, never the unlock face again. | this spec section 2; `ambre-spec-zero-knowledge.md`, `ZK-043`; `CHROME-097`; `CHROME-128`; `ambre-spec-sync.md`, `SYNC-293` | `ambre_app::keys_gate::view::tests::the_unlock_face_links_to_the_recovery_form` -- wasm tier, the unlock face links to the form and the setup face does not; `ambre_app::switchboard::tests::the_words_and_a_refusal_reach_the_keys_face` -- the answer of a recovery closes the form; `ambre_belt::account::tests::the_unlock_face_leads_to_a_recovery_that_opens_the_account` -- browser tier, a provider account recovers from the unlock face, and the list then shows with no gate | none | verified |
 | `CHROME-142` | `POST` | Each face of the keys gate MUST offer a sign-out, which ends the session on the live threads. | this spec section 2; `CHROME-107` | `ambre_app::keys_gate::view::tests::each_face_offers_a_sign_out` -- wasm tier, the unlock and the setup faces each send one sign-out, however many clicks | none | verified |
+| `CHROME-557` | `FRAME` | Before its submission, the page MUST NOT read a passphrase field or the recovery words field. | this spec section 2, the screens before the home; `CHROME-100`; `CHROME-129`; `ambre-spec-zero-knowledge.md`, `ZK-036` | `ambre_app::keys_gate::view::tests::a_passphrase_field_is_read_at_its_submission_alone` -- wasm tier, a getter on each field counts no read through a keystroke, the Show control and the Caps Lock line, then counts the submission; `ambre_app::account::tests::the_recovery_form_reads_its_fields_at_the_submission_alone` -- wasm tier, the same on the words and the new passphrase | none | verified |
+| `CHROME-558` | `POST` | While an unlock or a setup waits on the Sync worker, its action MUST name the wait in its label. | this spec section 2, the screens before the home; `CHROME-097`; `CHROME-098` | `ambre_app::keys_gate::view::tests::a_wait_on_the_worker_names_itself_on_the_action` -- wasm tier, the unlock and the setup each name the wait on the disabled action until the answer | none | verified |
+| `CHROME-559` | `POST` | After a refusal on a face of the keys gate or on the recovery form, the focus MUST move to the field the refusal names. | this spec section 2, the screens before the home; `CHROME-130`; `CHROME-131` | `ambre_app::keys_gate::view::tests::a_refusal_moves_the_focus_to_its_field` -- wasm tier, the emptied passphrase takes the focus; `ambre_app::account::tests::a_refused_recovery_names_and_marks_the_unknown_word` -- wasm tier, the words take it on a refusal of the words, the new passphrase on a weak one | none | verified |
+| `CHROME-560` | `FAIL` | Given a provider return the tab drops, or one that carries an error, the sign-in panel MUST say that the sign-in did not finish. | this spec section 2, the screens before the home; `CHROME-101` | `ambre_app::signin::tests::a_return_with_an_error_or_from_another_tab_is_dropped` -- wasm tier; `ambre_app::switchboard::tests::a_refused_passphrase_reads_on_the_gate_that_asked` -- a refusal with no face shown refuses the arrival; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session` -- a refused return did not finish; `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier, the panel says so over the provider control | none | verified |
+| `CHROME-561` | `FAIL` | Given a kept session the relay refuses at boot, the sign-in panel MUST say that the session on this device ended. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-326` | `ambre_sync::kept::tests::a_refused_or_unreadable_record_is_erased_and_resumes_nothing` -- a refusal answers that the session ended; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session`; `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier | none | verified |
+| `CHROME-562` | `FAIL` | Given a renewal at boot that fails with anything but `401`, the home MUST say that it cannot reach the relay and tries again, and MUST NOT show the provider control. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-331` | `ambre_sync::kept::tests::a_transient_failure_keeps_the_record_and_retries` -- past the last retry the answer is a relay out of reach; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session`; `ambre_app::before_home::tests::an_unreachable_relay_offers_try_now_and_no_provider_control` -- wasm tier, the face says so, shows no provider control, and Try now asks again | none | verified |
+| `CHROME-563` | `POST` | Given a kept session at boot, the home MUST show the neutral placeholder until the renewal answers. | this spec section 2, the screens before the home; `CHROME-045`; `ambre-spec-session.md`, `SRV-323` | `ambre_app::before_home::tests::a_kept_session_shows_the_placeholder_until_the_renewal_answers` -- wasm tier, the placeholder stands with the route answered, until the resume answers; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session` | none | verified |
+| `CHROME-569` | `FAIL` | Given a recovery word outside the list, the recovery form MUST name its place and mark that word in the field. | this spec section 2, the screens before the home; `CHROME-130`; `ambre-spec-zero-knowledge.md`, `ZK-043` | `ambre_crypto::keys::recovery::tests::a_mistyped_recovery_word_is_refused` -- the refusal carries the place of the word; `ambre_commands::failure::tests::an_unknown_recovery_word_reads_by_its_place`; `ambre_app::account::tests::a_refused_recovery_names_and_marks_the_unknown_word` -- wasm tier, the line names the place and not the word, the field keeps the words and marks that one | none | verified |
+| `CHROME-571` | `POST` | A language picked before a session holds MUST join the settings of the user once that session opens them. | this spec section 2, the screens before the home; `ambre-spec-user-settings.md`, `SETTINGS-058`; `SETTINGS-028`; `SETTINGS-064` | `ambre_app::before_home::tests::a_pick_before_the_session_joins_the_settings_and_a_written_hint_does_not` -- wasm tier, the pick writes the boot hint and leaves as one change once signed in; `ambre_logic::settings_flow::tests::a_change_before_the_name_leaves_in_the_first_delta_after` -- the Logic thread holds the change until the settings document opens | none | verified |
 
 ### 1.7 Sign out
 
@@ -107,7 +167,7 @@ The session ends where it was opened: on this screen. So does a change of the ac
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-107` | `POST` | A sign-out control MUST end the session on the live threads and show the sign-in panel. | this spec section 3; `ambre-spec-session.md`, `SRV-026`; `ambre-spec-sync.md`, `SYNC-066`, `SYNC-177` | `ambre_app::landing::tests::the_sign_out_control_ends_the_session_once` -- the control sends one sign-out however often it is clicked, and the page stays put until the worker confirms; `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the confirmation boots `/`, where no user is left to sign in | none | verified |
+| `CHROME-107` | `POST` | A sign-out control MUST end the session on the live threads and show the sign-in panel. | this spec section 3; `ambre-spec-session.md`, `SRV-026`; `ambre-spec-sync.md`, `SYNC-066`, `SYNC-177` | `ambre_app::keys_gate::view::tests::each_face_offers_a_sign_out` -- wasm tier, the control sends one sign-out however often it is clicked, and the page stays put until the worker confirms; `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the confirmation boots `/`, where no user is left to sign in | none | verified |
 | `CHROME-108` | `FRAME` | A sign-out MUST leave nothing of the session it ended on screen: no list, no open document, no draft. | this spec section 3; `MURMURE-216` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- the page is replaced by a fresh boot, which holds no state of the one it replaced, and that boot signs no one in; `ambre_murmure::ui::drafts::tests::a_sign_out_deletes_every_draft` | none | verified |
 | `CHROME-145` | `POST` | The passphrase form of the account settings MUST send the current and the new passphrase to the Sync worker. | this spec section 2; `ambre-spec-sync.md`, `SYNC-251`; `CHROME-129` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, one change carries both passphrases and empties the three fields, and refused fields send nothing; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- the answer closes the form with a notice | none | verified |
 
@@ -118,25 +178,43 @@ first, in bands of age, and narrows it by a query that never leaves the page.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-118` | `POST` | The list MUST order documents by the relay's last write, the most recent first, then by name, a named document before an unnamed one, then by identifier. | this spec section 2 | `ambre_app::doc_list::tests::the_most_recent_write_comes_first_and_a_tie_is_broken_by_name` -- a tie on the write reads the folded name, then the identifier, and the reversed input reads the same; `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the mounted list reads its cards in that order | none | verified |
-| `CHROME-119` | `POST` | The list MUST group documents by the age of their last write: the past day, week and month, older, then those no relay listed. | this spec section 2 | `ambre_app::doc_list::tests::each_document_lands_in_the_band_of_its_age` -- each band at its bounds, in display order; `::a_write_ahead_of_the_reader_clock_is_in_the_first_band`; `::each_band_has_a_heading_of_its_own`; `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the mounted list shows each band under its heading | none | verified |
-| `CHROME-126` | `POST` | The list MUST NOT show a group that holds no document. | this spec section 2; `CHROME-119` | `ambre_app::doc_list::tests::an_empty_band_is_not_shown` -- two documents far apart show two bands, and an empty list none; `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the mounted list shows the headings of its two bands alone, and a query that keeps nothing shows no heading | none | verified |
-| `CHROME-120` | `POST` | A query MUST list exactly the documents whose name contains it in any case, in the order and the groups of the whole list; a blank query MUST list every document. | this spec section 2; `CHROME-008` | `ambre_app::doc_list::tests::a_query_keeps_the_names_that_contain_it_in_list_order` -- the case, the surrounding blanks and the bands; `ambre_chrome::palette::tests::a_query_matches_any_case_and_any_position` -- the one matching rule the list shares with the command palette; `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, a query typed in the field | none | verified |
+| `CHROME-118` | `POST` | The list MUST order documents by the relay's last write, the most recent first, then by name, a named document before an unnamed one, then by identifier. | this spec section 2 | `ambre_app::doc_list::tests::the_most_recent_write_comes_first_and_a_tie_is_broken_by_name` -- a tie on the write reads the folded name, then the identifier, and the reversed input reads the same; `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, the mounted list reads its cards in that order | none | verified |
+| `CHROME-119` | `POST` | The list MUST group documents by the age of their last write: the past day, week and month, older, then those no relay listed. | this spec section 2 | `ambre_app::doc_list::tests::each_document_lands_in_the_band_of_its_age` -- each band at its bounds, in display order; `::a_write_ahead_of_the_reader_clock_is_in_the_first_band`; `::each_band_has_a_heading_of_its_own`; `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, the mounted list shows each band under its heading | none | verified |
+| `CHROME-126` | `POST` | The list MUST NOT show a group that holds no document. | this spec section 2; `CHROME-119` | `ambre_app::doc_list::tests::an_empty_band_is_not_shown` -- two documents far apart show two bands, and an empty list none; `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, the mounted list shows the headings of its two bands alone, and a query that keeps nothing shows no heading | none | verified |
+| `CHROME-120` | `POST` | A query MUST list exactly the documents whose name contains it in any case, in the order and the groups of the whole list; a blank query MUST list every document. | this spec section 2; `CHROME-008` | `ambre_app::doc_list::tests::a_query_keeps_the_names_that_contain_it_in_list_order` -- the case, the surrounding blanks and the bands; `ambre_chrome::palette::tests::a_query_matches_any_case_and_any_position` -- the one matching rule the list shares with the command palette; `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, a query typed in the field | none | verified |
 | `CHROME-121` | `POST` | An unnamed document MUST answer the blank query alone: the placeholder it shows is no name. | this spec section 2; `CHROME-079` | `ambre_app::doc_list::tests::an_unnamed_document_answers_only_the_blank_query` -- an absent and an empty name, against the placeholder's own word | none | verified |
-| `CHROME-122` | `FRAME` | Ordering, grouping and searching the list MUST NOT send anything off the UI thread, and MUST NOT open or decrypt a document. | this spec section 2; `ambre-spec-zero-knowledge.md` (`ZK-001`); `CHROME-044` | type-level -- `doc_list::arrange` is a pure function of the listed rows, the query and the clock, and holds no outbox, no handle and no key, so a search has nothing in scope to send or to open; `ambre_app::landing::tests::a_search_filters_the_bands_and_sends_nothing` -- wasm tier, the list's outbox hears nothing while queries are typed | none | verified |
-| `CHROME-125` | `POST` | Escape in the search field MUST empty the query and list every document again. | this spec section 2 | `ambre_app::landing::tests::the_search_field_is_named_announces_its_count_and_clears_on_escape` -- wasm tier, the key empties the field, the three cards return and the status goes quiet | none | verified |
+| `CHROME-122` | `FRAME` | Ordering, grouping and searching the list MUST NOT send anything off the UI thread, and MUST NOT open or decrypt a document. | this spec section 2; `ambre-spec-zero-knowledge.md` (`ZK-001`); `CHROME-044` | type-level -- `doc_list::arrange` is a pure function of the listed rows, the query and the clock, and holds no outbox, no handle and no key, so a search has nothing in scope to send or to open; `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, the list's outbox hears nothing while queries are typed | none | verified |
+| `CHROME-125` | `POST` | Escape in the search field MUST empty the query and list every document again. | this spec section 2 | `ambre_app::home::tests::the_search_field_is_named_announces_its_count_and_clears_on_escape` -- wasm tier, the key empties the field, the three cards return and the status goes quiet | none | verified |
+| `CHROME-509` | `POST` | On the home, Ctrl+K MUST move the focus to the search field. | this spec section 2, the header; `ambre-spec-shell.md`, `CHROME-239` | `ambre_app::home::tests::ctrl_k_moves_the_focus_to_the_search_field` -- wasm tier, the chord on the page puts the focus in the field | none | verified |
+| `CHROME-523` | `POST` | A query MUST list from every document, whichever view of the list shows. | this spec section 2, the order, the bands and the search; `CHROME-120` | `ambre_app::doc_list::tests::a_query_lists_from_every_document_whichever_view_shows`; `ambre_app::home::tests::a_query_lists_from_every_document_in_the_shared_view` -- wasm tier, a query typed in Shared with me lists the documents of the user too | none | verified |
+| `CHROME-522` | `POST` | A query MUST mark, in each name it lists, the part that matches it. | this spec section 2, the order, the bands and the search; `CHROME-120` | `ambre_app::doc_list::tests::a_query_marks_the_part_of_the_name_it_matches` -- any case, an accented letter, a miss and a blank query; `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, each listed name marks its match | none | verified |
+| `CHROME-521` | `POST` | A query that answers nothing MUST say that the search reads the names alone. | this spec section 2, the order, the bands and the search; `CHROME-124`; `ambre-spec-zero-knowledge.md`, `ZK-001` | `ambre_app::home::tests::a_search_filters_the_bands_marks_the_match_and_sends_nothing` -- wasm tier, a query that answers nothing names the query and says that the search reads the names alone | none | verified |
+| `CHROME-512` | `POST` | The view of the documents shared with the user MUST list exactly the documents whose listing names a role other than owner. | this spec section 2, the navigation; `ambre-spec-server.md`, `SRV-243` | `ambre_app::doc_list::tests::the_shared_view_lists_the_documents_another_member_owns` -- the view keeps a role other than owner, and no document of a channel; `ambre_app::home::tests::the_navigation_offers_every_document_and_the_shared_ones` -- wasm tier, the view lists the two shared documents | none | verified |
+| `CHROME-539` | `FRAME` | Naming the owners of the list MUST send at most one request per distinct owner in a session. | this spec section 2, a row; `CHROME-538` | `ambre_app::doc_list::tests::each_owner_is_asked_once_and_named_from_the_members` -- two documents of one owner ask once, and a second listing asks nothing; `ambre_app::home::tests::a_shared_row_names_its_owner_asked_once_per_owner` -- wasm tier, three shared rows of two owners send two member requests, and a new row of a known owner sends none | none | verified |
+| `CHROME-542` | `FRAME` | The mark of a space MUST NOT carry a count. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-110`; `5-Murmure/features/ambre-spec-murmure-unread.md`, `MURMURE-495` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, an answer of seven messages gives one empty dot and no count | none | verified |
+| `CHROME-543` | `FRAME` | Marking the spaces MUST read the activity answer alone, and MUST NOT open or load a document. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-109`; `ambre-spec-zero-knowledge.md`, `ZK-015` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, the dot shows from the listing of the channels and the activity answer alone, and the answer asks for nothing | none | verified |
+| `CHROME-534` | `POST` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | this spec section 2, a long list; `CHROME-122` | not built | unbuilt -- lands with the `The home search answers within budget on a long list` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
-* **Budget.** none of its own: the list is a handful of rows of DOM and `ambre-spec-budgets.md`
-  budgets no chrome operation. The frame the home screen does not draw is a saving, charged to
+### 1.9 Rename or delete a row while the link is down
+
+The relay is out of reach. The list stays, and what would change the relay waits.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `CHROME-530` | `FAIL` | Given a link down, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-041` | `ambre_app::home::tests::a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits` -- wasm tier, with the link of the session down, the menu of a row shows both disabled, Open live, and the note | none | verified |
+| `CHROME-578` | `FAIL` | Given a browser that reports no network, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-530` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, after the window's `offline` event the menu of a row shows both disabled, Open live, and the note | none | verified |
+
+* **Budget.** one row: a keystroke in the search field, in `ambre-spec-budgets.md` section 1
+  (`CHROME-534`). The frame the home screen does not draw is a saving, charged to
   `ambre-spec-frame.md`.
 * **Boundary.** the routing metadata the list shows is plaintext by design, and the name beside it
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 55 `verified`. What holds is what a pure function or one mounted control
-  carries, and what a scan of the source refuses. Creation is held by the gate that keeps the named
-  command off the page. A composed name is held by its type, which converts to no `String`
-  (`CHROME-080`).
+* **Verification.** 117 `verified`, 9 `unimplemented`. What holds is what a pure function or one
+  mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
+  keeps the named command off the page. A composed name is held by its type, which converts to no
+  `String` (`CHROME-080`).
 ---
 
 ## 2. MODEL
@@ -154,7 +232,7 @@ surface, and which face it shows is decided by the state of the session.
 | unknown, otherwise | a single button that hands the browser to the identity provider (`CHROME-095`) |
 | signed in with the provider, keys stored | the account the provider named (`CHROME-144`), a passphrase field that opens its keys (`CHROME-097`), a link to the recovery form (`CHROME-133`) and a sign-out (`CHROME-142`) |
 | signed in with the provider, keys owed | the account the provider named (`CHROME-144`), the setup: a passphrase, then the recovery words once (`CHROME-098`, `CHROME-099`), and a sign-out (`CHROME-142`) |
-| known | the header, the kind picker and the document list. A notice over them names a reclaim of the address (`CHROME-146`) |
+| known | the header, the navigation, the creation row and the list (`CHROME-506`, `CHROME-510`, `CHROME-511`). A notice over them names a reclaim of the address (`CHROME-146`) |
 
 **Why a provider sign-in is not yet a session.** The provider vouches for who the person is, and
 the relay answers a token pair for that. Neither can open a key. A development sign-in derives its
@@ -190,8 +268,8 @@ name the reason, and a screen reader announces them where a sighted user reads t
 
 Each face names the account the provider signed in, by the name and the address the provider gave
 (`CHROME-144`). The relay already holds both, so the setup asks for neither. A person who signed in
-with the wrong account sees it, and each face offers a sign-out (`CHROME-142`). The header, which
-holds the other sign-out, shows only once a session holds.
+with the wrong account sees it, and each face offers a sign-out (`CHROME-142`).
+The avatar menu, which holds the other sign-out, shows only once a session holds (`CHROME-507`).
 
 **The way back in.** The unlock face links to the recovery form, which covers the gate
 (`CHROME-133`). A refusal of the form reads on the form, because the gate under it is hidden
@@ -199,7 +277,7 @@ holds the other sign-out, shows only once a session holds.
 that seed (`ambre-spec-sync.md`, `SYNC-293`). The form closes and the list shows, with no second
 unlock (`CHROME-133`).
 
-**Changing the passphrase.** The header of a session links to the passphrase form of the account
+**Changing the passphrase.** The avatar menu of a session links to the passphrase form of the account
 settings, which covers the launcher. The form takes the current passphrase, then the new one twice.
 It sends both to the Sync worker, which re-seals the seed (`CHROME-145`, `SYNC-251`). The answer
 closes the form.
@@ -218,13 +296,55 @@ A toast would leave before a person reads it.
 announces the session of the user the relay names (`SYNC-261`). The words cover the list until
 the person confirms them, and the list of the new account then shows (`CHROME-132`).
 
+**The screens before the home.** `research/mockups/signin.html` draws each face, in each state,
+on a desktop and a phone. `research/ambre-signin-study.md` gives the reason for each choice. No
+session exists yet, so the faces show one panel under the Ambre mark, and no header
+(`CHROME-545`). The table gives what each face adds to the rows above.
+
+| Face | What it adds | Reason |
+|---|---|---|
+| the provider sign-in | a line that a first sign-in creates the account (`CHROME-546`), a line on what the relay reads (`CHROME-547`) | no sign-up form exists (`SRV-319`); the guarantee shows where a person meets it first |
+| the development sign-in | a band that a name alone signs in (`CHROME-548`) | a screenshot of a development build must not pass for a release |
+| the setup | its step and the next one (`CHROME-549`) | the recovery words then come as a planned step |
+| each passphrase field | a visible label, a Show control, a Caps Lock line (`CHROME-550` to `CHROME-552`) | a placeholder vanishes as the person types; the text stays in its field |
+| the recovery words | their numbers, a Print action, no copy and no download (`CHROME-553`, `CHROME-564`, `CHROME-554`); two places drawn at random to type back before the modal closes (`CHROME-555`, `CHROME-565`) | the order is part of the secret. Paper is offline, while a clipboard syncs and a download lands in a folder a backup sweeps. A typed word proves the copy, where a tick proved nothing |
+| the unlock and the setup | the address in a read-only user name field, the passphrase marked as current or new (`CHROME-566`, `CHROME-567`) | a password manager files the passphrase under the right account |
+| a wrong passphrase | words that name the passphrase alone (`CHROME-568`) | a corrupt account has a refusal of its own |
+| an unknown recovery word | its place, and a mark on it in the field (`CHROME-569`) | the person corrects one word among 24 |
+| the foot of each panel | a language picker (`CHROME-570`) | a first visit reads the language of the browser, which may not be the one of the person |
+| a wait on the worker | the action names it (`CHROME-558`) | the derivation takes up to 2 s on a phone, by design |
+| a refusal | the focus on the field it names (`CHROME-559`) | the person corrects the field without a search for it |
+
+**Read once, at the submission.** The page reads a secret field at its submission alone
+(`CHROME-557`). So no strength meter runs as the person types. The estimator lives in the Sync
+worker (`ZK-036`), and a meter would read the passphrase at each keystroke. A Caps Lock line reads
+the state of the key, never the text. The check of two recovery words reads its fields at Done.
+
+**What the user name field asks.** Nothing: the field is read-only, and shows the address the
+provider gave. The setup still asks for neither the name nor the address, and its command carries
+the passphrase alone (`CHROME-144`). The test of `CHROME-144` then looks for a field the person
+types in, not for any field.
+
+**A language before the session.** A first visit takes the language of the browser
+(`SETTINGS-033`). A pick on the panel writes the boot hint, which outlives the round trip to the
+provider. Once the session opens the settings of the user, the pick joins them as a change made
+before the name (`ambre-spec-user-settings.md`, `SETTINGS-058`; `CHROME-571`). A pick record in the
+storage of the tab tells the pick from a hint the client wrote back (`SETTINGS-064`).
+
+**The failures of a sign-in.** Three return the person to the panel, and each says why. A return
+the tab drops, or one that carries an error, did not finish (`CHROME-560`). A kept session the
+relay refuses ended on this device (`CHROME-561`). A renewal that fails otherwise keeps the
+session, so the home says that it cannot reach the relay and shows no provider control
+(`CHROME-562`). Until a kept session renews, the placeholder stands (`CHROME-563`): a provider
+control that shows, then leaves, reads as a fault.
+
 The development route matters for a reason that is not convenience. It signs in on the live
 threads, so the Sync worker keeps the keys it already holds instead of losing them to a page
 reload.
 
-**Signing out.** The control sits beside the user's name in the header, and sends one sign-out to
-the live threads. The Logic thread drops every document. The Sync worker clears its keys, then asks
-the relay to revoke the refresh token (`SYNC-177`). Its confirmation deletes the drafts
+**Signing out.** The control sits in the avatar menu, under the name of the user, and sends one
+sign-out to the live threads. The Logic thread drops every document. The Sync worker clears its
+keys, then asks the relay to revoke the refresh token (`SYNC-177`). Its confirmation deletes the drafts
 (`MURMURE-216`). Once that write has landed, the page forgets who it signed in and boots `/` afresh
 (`CHROME-108`).
 
@@ -233,18 +353,116 @@ application fills, and the next application would forget one. The fresh boot emp
 at the cost of one boot per sign-out. It also ends the Sync worker, so no byte of a key outlives
 the session in that worker's memory.
 
-**A card.** One row per document, and four things on it.
+**The home, part by part.** `research/mockups/launcher.html` draws each part, in each state, on a
+desktop and a phone. `research/ambre-launcher-study.md` gives the evidence and the comparison
+with other products. The table gives the reason for each part.
+
+| Part | What it holds | Reason |
+|---|---|---|
+| the header | the Ambre menu, the search field, the avatar menu, in that order; no labelled button (`CHROME-506`) | the header of every application (`ambre-spec-shell.md` section 2). The home is one more page of the shell |
+| the avatar menu | the account, the space used, Settings, the theme, the passphrase change, the sign-out (`CHROME-507`) | it answers "who I am". Four labelled buttons gave the header no hierarchy |
+| the Ambre menu | Ambre home, New document, Open a file..., Keyboard shortcuts, Help (`CHROME-508`) | the file menu, without the entries that need an open document |
+| the search field | the query of the list; `Ctrl+K` moves the focus to it (`CHROME-509`) | the chord of the palette in an application: one gesture to find something |
+| the navigation | Documents, Shared with me, then the spaces of Murmure; the limits at its foot (`CHROME-511`, `CHROME-524`) | the places a user goes, by frequency. A column costs no height in the list |
+| the creation row | one control per creatable kind, then the open of a file (`CHROME-510`) | creating is the second task of the home: one click, no dialog, no name prompt |
+| the list | one row per document, in the bands of age | reopening is the first task, so the list takes the rest of the page |
+
+**Shared with me.** The view lists the documents whose listing names a role other than owner
+(`CHROME-512`). The listing already carries the role, so the view costs no request. Its rows give the
+role, editor or viewer, where the other view gives the member count (`CHROME-513`). The role says
+what the user may do. The view holds no creation row, because a new document is shared with nobody.
+
+**The owner of a shared row.** A row of a document the user does not own names its owner, so a team
+sees who shared it (`CHROME-538`). The listing carries the identifier of the owner, and the name
+comes from the relay, which holds display names in the clear (`ambre-spec-session.md`). The page
+asks once per distinct owner, and keeps the answer for the session (`CHROME-539`). The relay learns
+nothing new: the member already shares the document with that owner, and the relay holds that
+membership.
+
+**Murmure.** The spaces of the user head the second part of the navigation (`CHROME-524`). A team
+moves between its documents and its channels many times a day, so a space is one press away. The
+name of a space is sealed in the space document, and the device decrypts it. So the home lists the
+channels of the user and opens each space for its name, as a Murmure page does at its boot. A space
+links to the Murmure page whose path names it, and that page shows it first.
+
+**The mark of a space.** Once the home loads, it asks the relay once for the activity answer,
+`GET /api/activity` (`ambre-spec-server.md`, `SRV-109`). A space shows one dot while a segment of
+one of its channels is past the user's read cursor (`CHROME-541`). A thread lights the dot only when
+the user follows it (`CHROME-544`), which waits on the threads a user follows
+(`5-Murmure/features/ambre-spec-murmure-threads.md`, `MURMURE-291`). The dot
+carries no count, as the relay sends none (`CHROME-542`, `SRV-110`).
+
+The page reads that answer alone, and opens no document to compute the mark (`CHROME-543`). The
+relay learns nothing new: it already holds the cursors and the space of each channel (`ZK-015`).
+The dot repeats the bold name of the space, so the mark never rests on a colour alone.
+
+**A row.** One row per document, 44 CSS pixels tall on a desktop. A grid of cards needs a preview,
+which is content (section 4). The list holds the kinds the home creates: a space and the documents
+of a channel show under Murmure.
 
 | Field | Source | Note |
 |---|---|---|
-| the kind tile | the document's kind | one monogram per kind, coloured. It stands in for an icon the icon pipeline does not build yet |
-| the name | the decrypted title | absent means never named, never opened, or no key yet -- all three render the placeholder (`CHROME-036`) |
+| the kind tile | the document's kind | one monogram per kind, on a tint of its own hue. No kind takes the accent, which marks the primary action and a warning (`CHROME-537`) |
+| the name | the decrypted title | a link to the document (`CHROME-514`). Absent means never named, never opened, or no key yet -- all three render the placeholder (`CHROME-036`) |
+| the members, or the owner | the member count of a document the user owns; Shared by and the owner's name otherwise | the count is routing metadata. The name is the display name the relay holds in the clear (`CHROME-538`) |
+| the role | in Shared with me, editor or viewer | routing metadata the relay lists (`CHROME-513`) |
 | the modification time | the server's own timestamp | relative wording, and routing metadata rather than content |
-| the shared badge | more than one member | a member count is routing metadata too |
+| the expiry date | the expiry time the relay lists, on an instance with a retention (`CHROME-488`) | *Kept until 7 Jan*, or *Deleted in 3 days* in the accent inside the warning window: the words of the header (`CHROME-479`, `CHROME-480`) |
+| the More control | the row | it opens the row menu, and shows without a hover (`CHROME-516`) |
 
-Each card carries an inline rename and a delete. The delete is irreversible: there is no
-server-side recovery of a ciphertext whose keys are gone. It passes through a modal that names the
-document first (`CHROME-041`).
+The name is a link, so a middle click, `Ctrl+click` and a copied address work as the browser makes
+them work. The accessible name of the link reads the whole row (`CHROME-515`). A row takes one stop
+of the Tab key, and `Shift+F10` opens its menu, as on the content (`CHROME-517`). The text of a row
+uses the muted ink: the faint ink gives about 3:1, under the 4.5:1 small text needs (`CHROME-536`).
+
+The row menu holds Open, Open in a new tab, Rename and Delete. Delete shows to the owner alone, and
+Rename to the owner and an editor (`CHROME-518`). The relay refuses any other member, so a control
+would lead only to a refusal. A member who does not own the document sees Leave instead, which lands
+with a story of its own (`CHROME-540`).
+
+A rename edits the name in place. The delete is
+irreversible: there is no server-side recovery of a ciphertext whose keys are gone. It passes
+through a modal that names the document first (`CHROME-041`).
+
+**The first launch.** A home with no document shows each creatable kind with a line that says what
+it makes (`CHROME-519`). The open of a file and the join of a space follow. One line says that the
+relay stores the names and the contents and can read none of them. A user meets the guarantee of
+Ambre on this page first. No illustration and no tour: the page shows the actions themselves.
+
+**Loading and offline.** Until the first listing arrives, placeholder rows hold the layout still,
+and the creation row works (`CHROME-520`). A user who came to create waits for nothing. While the
+link is down, the header shows the offline state, as an application does (`CHROME-528`). The list
+stays as this device last received it.
+
+The home opens no document, so it reads the link of the session, which the Sync worker reports
+apart from any document (`ambre-spec-sync.md`, `SYNC-337`). It also reads the network the browser
+reports, which drops before the socket notices (`CHROME-577`, `CHROME-578`).
+
+A row whose document this device holds no copy of says it needs the network, and opens nothing,
+from its name or its menu (`CHROME-529`). The Main thread runs the ledger of the local store, so
+the home reads the copies there and asks no worker. A rename and a delete wait for the network
+(`CHROME-530`). A new document still opens: the Logic thread mints it, and the relay learns of it at
+the first send.
+
+**The limits.** On an instance with a cap, the foot of the navigation shows the space used and the
+cap (`CHROME-531`). Once the cap is reached, the line turns to the danger colour and names the way
+out: delete a document you own. The home is where a user frees space, and the avatar menu keeps the
+same line (`CHROME-484`). On an instance with a retention, the foot states how long the instance
+keeps a document (`CHROME-532`).
+
+One line above the list names each document inside the warning window, with its days left
+(`CHROME-533`). The row of an old document may sit below the fold, and the line catches it. On an
+instance with no limit, the home shows none of it (`ambre-spec-shell.md`, `CHROME-485`).
+
+**The phone.** A phone has no room for the navigation column, and the thumb reaches the bottom edge
+first. A tab bar on that edge holds the documents, the shared documents and Murmure (`CHROME-525`). A
+creation button over it opens a sheet of the kinds and of the open of a file (`CHROME-526`). A row
+takes two lines: the name, then the rest (`CHROME-527`). The row menu is a sheet (`CHROME-032`).
+
+**A long list.** A member may list 2 000 documents after a year. The list keeps every row in the
+page (`CHROME-535`), so the find of the browser and a screen reader read all of it. Each band skips
+the layout of its rows off screen, through `content-visibility`. A keystroke in the search field
+holds the budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`).
 
 **The order, the bands and the search.** The list arranges the rows the Sync thread listed, and
 nothing else. Each row already carries its decrypted name and the relay's time of its last write.
@@ -279,28 +497,36 @@ life of that page. It can be handed another document, but not another kind of do
    worker and its session;
 4. different kind -- the browser navigates, and the page boots the right view.
 
-The cards and the kind picker share that predicate, so creating and opening cannot disagree
-(`CHROME-039`).
+The rows, the creation row and the Ambre menu share that predicate, so creating and opening cannot
+disagree (`CHROME-039`).
 
 **An open that fails.** The loading screen comes down, and a notice says the document could not
 open (`CHROME-104`). One cause changes the notice: a key no member signed. The relay chose that key,
 so the notice is an error that names a security fault, and never the warning of a wait
 (`CHROME-127`).
 
-**Creating one.** The picker is derived from the list of kinds whose engine can actually be
-instantiated. It never names a kind, and gains the next one for free (`CHROME-038`). Picking a
-kind asks the Logic thread for a document. That thread mints the identifier and writes the first
-state, and the launcher opens the document once the local store holds it (`BUS-047`). There is no
-name prompt: the prompt is friction on every single creation, and the honest default is an unnamed
-document.
+An instance with a retention adds a second cause. The relay answers a deleted document as one it
+never held (`ambre-spec-server.md`, `SRV-381`). A device that listed the document kept its expiry
+time, so a date now past names the expiry and the date (`CHROME-486`). A device that never listed
+it cannot tell an expiry from a missing access. The notice then names the retention among the
+causes (`CHROME-487`).
+
+**Creating one.** The creation row is derived from the list of kinds whose engine can actually be
+instantiated. It never names a kind, and gains the next one for free (`CHROME-038`). The kinds come
+in the order of the mockup: a document, a spreadsheet, then a whiteboard.
+
+Picking a kind asks the Logic thread for a document. That thread mints the identifier and writes
+the first state, and the launcher opens the document once the local store holds it (`BUS-047`).
+There is no name prompt: the prompt is friction on every single creation, and the honest default is
+an unnamed document.
 
 **Opening one from a file.** The same two steps in the other order. The file is read first, because
 its header names the application, and only then is a path built and navigated to. So this screen
 holds the gesture and owns none of its rules. The header read, the migration, the refusals and the
 hand-off through the local snapshot store all belong to `ambre-spec-docfile.md section 4`.
 
-One thing is shared rather than restated: the predicate that says which kinds have an engine. The picker
-offers those kinds and the file path refuses the others. A file cannot open a document the screen
+One thing is shared rather than restated: the predicate that says which kinds have an engine. The
+creation row offers those kinds and the file path refuses the others. A file cannot open a document the screen
 would not have let the user create (`CHROME-038`).
 
 **Naming, and why the default is nothing.**
@@ -315,9 +541,10 @@ would not have let the user create (`CHROME-038`).
 The generic label is the kind described plainly: a spreadsheet, a whiteboard, a document. It is
 deliberately not the product name for that kind, which is what the tile carries.
 
-**Code:** `crates/ambre-app/src/landing.rs` holds the overlay, the cards, the search field, the picker
-and the sign-in panel. `crates/ambre-app/src/doc_list.rs` holds the order, the bands and the
-search, as one pure function.
+**Code:** `crates/ambre-app/src/landing.rs` holds the overlay and the sign-in panel.
+`crates/ambre-app/src/home.rs` holds the home: the header, the navigation, the creation row, the
+rows and their menu. `crates/ambre-app/src/doc_list.rs` holds the pure functions under them. They
+are the order, the bands, the views, the search and its mark, the row menu and the owners asked.
 
 `crates/ambre-app/src/keys_gate.rs` holds the unlock and the setup faces.
 `crates/ambre-app/src/route.rs` holds the path mapping and the reload predicate.
@@ -338,6 +565,9 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a name is entered in the development panel | the session is established on the live threads, with no page reload |
 | the identity provider button | the browser leaves for the provider and comes back signed in (`CHROME-095`, `CHROME-096`) |
 | a return this tab did not start | it is dropped, its address cleared, and the sign-in panel shows again (`CHROME-101`) |
+| a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
+| a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
+| a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
 | a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |
 | the recovery link of the unlock face | the recovery form; once it succeeds, the list of the account shows (`CHROME-133`, `CHROME-134`) |
 | a provider account owes its keys, or the relay refuses it for that later | the setup: a passphrase, then the recovery words, shown once (`CHROME-098`, `CHROME-099`) |
@@ -346,19 +576,31 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a setup passphrase the worker refuses as weak | the line under the fields says why, and a screen reader announces it (`CHROME-131`) |
 | the sign-out control | the session ends, and the sign-in panel shows over nothing of it (`CHROME-107`, `CHROME-108`) |
 | the sign-out of a keys gate face | the session ends, and the sign-in panel shows (`CHROME-142`) |
-| the passphrase control of the header | the passphrase form; once the change lands, the form closes with a notice, and a refusal reads on the form (`CHROME-145`) |
-| the list is empty | a placeholder invites creating one, rather than a bare empty list |
+| the passphrase entry of the avatar menu | the passphrase form; once the change lands, the form closes with a notice, and a refusal reads on the form (`CHROME-145`) |
+| the list is empty | each kind, with the line that says what it makes, the open of a file and the line on encryption (`CHROME-519`) |
+| the listing has not arrived | placeholder rows; the creation row already works (`CHROME-520`) |
 | the list is shown | the documents, most recently written first, under the heading of their band (`CHROME-118`, `CHROME-119`) |
 | a query is typed in the search field | the list keeps the documents whose name contains it, in their order and bands, and the count is announced (`CHROME-120`, `CHROME-123`) |
-| a query answers nothing | a message says that no name contains it (`CHROME-124`) |
+| a query answers nothing | a message says that no name contains it, and that the search reads the names alone (`CHROME-124`, `CHROME-521`) |
+| `Ctrl+K` on the home | the focus moves to the search field (`CHROME-509`) |
 | Escape in the search field | the query empties, and every document is listed again (`CHROME-125`) |
-| a card is clicked | the document opens, in place or after a reload depending on its kind |
-| the kind picker is opened | one entry per creatable kind, each under its generic label |
+| a row is clicked | the document opens, in place or after a reload depending on its kind |
+| a row is clicked with `Ctrl`, or with the middle button | the browser opens the document in a new tab (`CHROME-514`) |
+| Shared with me in the navigation | the documents another member owns, with the role of the user (`CHROME-512`, `CHROME-513`) |
+| a row of a document another member owns | Shared by and the owner's name, asked once per owner in the session (`CHROME-538`, `CHROME-539`) |
+| a space under Murmure | Murmure opens on that space (`CHROME-524`) |
+| the home loads | a space whose channels hold something past the read cursor shows one dot, with no count (`CHROME-541`, `CHROME-542`) |
+| the creation row is shown | one control per creatable kind, each under its generic label, then the open of a file (`CHROME-510`) |
+| New document in the Ambre menu | one entry per creatable kind, each under its generic label (`CHROME-508`) |
 | a kind is picked | a document of that kind opens immediately, unnamed |
 | the open-a-file control is used | a picker accepts an `.ambre` file, and the document it carries opens -- in the application the file's own header names, not in the one the picker was clicked from. The rule and its refusals belong to `ambre-spec-docfile.md section 4`; what this screen owns is holding the gesture, because at the moment of picking no document is open and no engine is booted |
-| a card is renamed inline | the new name is sent, encrypted by the Sync thread, and the card updates |
-| a card's delete is chosen | a modal names the document and asks; confirming removes the card at once |
-| a document is open and renamed from its header | the same path as the card's rename |
+| the More control of a row, a right click, a long press, `Shift+F10` | the row menu: Open, Open in a new tab, Rename, Delete, as the role allows (`CHROME-516`, `CHROME-518`) |
+| a row is renamed | the name turns into a field in place; the new name is sent, encrypted by the Sync thread, and the row updates |
+| a row's delete is chosen | a modal names the document and asks; confirming removes the row at once |
+| the link goes down | the header shows the offline state; a row with no copy on this device needs the network; Rename and Delete wait (`CHROME-528` to `CHROME-530`) |
+| the browser reports no network | the header shows the offline state; Rename and Delete wait (`CHROME-577`, `CHROME-578`) |
+| a document is open and renamed from its header | the same path as the row's rename |
+| the home on a phone | a tab bar on the bottom edge, a creation button over it, rows of two lines (`CHROME-525` to `CHROME-527`) |
 | the tab is looked at | the document's name and its generic kind label, or the product name on the home screen |
 
 ---
@@ -375,18 +617,33 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | No counters in a default name | numbering new documents per kind | there is no server authority over names, and each device decrypts its own list, so two offline devices both create the same numbered name. Deletions then leave holes the counter never reclaims. |
 | A cross-kind open reloads the page | swapping the view at run time | it means every view is always linked and always mountable. The booted view is a closed choice made at page load, and swapping a document inside it cannot change which view is mounted: a reload is honest and costs a session the worker rebuilds, while a push that leaves the wrong view mounted is a blank document. |
 | The content surface is covered, never unmounted | unmounting the canvas while the home screen is shown | it destroys the GPU surface, the offscreen pair and the atlases, and rebuilding them is the slowest thing the client does. Covering it and pausing the loop costs a paused frame. |
-| The card shows an icon, a name and a date | encrypted thumbnails on the cards | a preview of an end-to-end encrypted document is a whole pipeline: an offscreen render on save, an invalidation policy across peers, an extra encrypted object per document, and a decrypt of every image when the list loads. The gain over a tile and a name is cosmetic. |
-| The list shows no content statistics | counts of cells, words or pages on the cards | a modification time, a role and a member count are routing metadata the server already holds in plaintext and hands over for free. A word count or a cell count is content, so it must be computed on the client and stored encrypted -- a second coherent object to maintain, for a number. |
+| The row shows an icon, a name and a date | encrypted thumbnails on the rows | a preview of an end-to-end encrypted document is a whole pipeline: an offscreen render on save, an invalidation policy across peers, an extra encrypted object per document, and a decrypt of every image when the list loads. The gain over a tile and a name is cosmetic. |
+| The list shows no content statistics | counts of cells, words or pages on the rows | a modification time, a role and a member count are routing metadata the server already holds in plaintext and hands over for free. A word count or a cell count is content, so it must be computed on the client and stored encrypted -- a second coherent object to maintain, for a number. |
 | The worker exchanges the provider's code | the page posting the code and handing the tokens on | the answer to that exchange carries both tokens. Posted from the page, they would sit on the UI thread, which `SYNC-060` forbids. The page reads the code from its address and passes it on |
 | The tab keeps the state it was handed | trusting the relay's check of the state | the relay knows it issued the state, not to whom. A third party starts a sign-in of their own and sends the link back to the person, who is then signed in as the third party. |
 | The kind tile is a monogram | waiting for the icon pipeline before shipping the list | the icon pipeline does not exist, and a monogram is a tile of text that needs nothing. It is a stand-in and it is legible about being one. |
 | The list orders by the last write | an order the user picks: by name, by kind, by creation | one order and no control is the smaller screen. A second order is a control, a stored choice and a second test of every band, for a list a search already narrows. |
 | The list groups by the age of the last write | groups by kind | the tile already carries the kind. A group per kind splits the recency order: the last document written sits under every document of another kind. |
-| The list groups by the age of the last write | groups by calendar day: today, yesterday | a calendar day needs the reader's time zone at every render, and a band that disagrees with the card's relative time reads as a bug. Elapsed time needs neither. |
+| The list groups by the age of the last write | groups by calendar day: today, yesterday | a calendar day needs the reader's time zone at every render, and a band that disagrees with the row's relative time reads as a bug. Elapsed time needs neither. |
 | The list groups by the age of the last write | folders or tags | a folder name is content, so it is sealed and stored like a document name: a second encrypted object kept coherent across peers, for a list a query already narrows. |
 | The search runs on the client | a search on the relay, over an index | the relay holds no name, by `ZK-001`. A blind index of names leaks the equality and the frequency of words, which is content. The client already holds every decrypted name of the list. |
 | The search matches a substring, in any case | a fuzzy or subsequence match | the command palette rejected it first: three typed letters must list the rows that contain them, and one assertion falsifies that. |
 | The search reads the name alone | the search also reads the content of each document | it opens and decrypts every document at each listing. The screen today decrypts one short name per row. |
+| The home takes the header of an application | a header of its own, with labelled buttons for the account | a user learns two shells, and four buttons of equal weight hide the primary action. The avatar menu already answers who the user is (`ambre-spec-shell.md` section 2) |
+| The list is rows | a grid of cards | a card without a preview repeats a row in three times the height, and a preview is content (the row on thumbnails above). A team scans a list faster |
+| One creation control per kind above the list | one New button that opens a menu of the kinds | two clicks for the second task of the page. Three kinds fit one row, and the row gains the next kind as the menu would |
+| The search filters the list in place | a popup of results, as the command palette | the list is already on screen. A popup hides it, and shows the same rows a second time |
+| A rename and a delete sit in a row menu | text buttons on the row, revealed by a hover | a touch screen has no hover, and two buttons per row crowd a dense list (`ambre-spec-shell.md`, `CHROME-183`) |
+| The navigation holds Shared with me | a filter by owner above the list | a filter is a control on every visit; a view is one press, and the navigation also carries Murmure |
+| Every row stays in the page | a virtual list that renders the rows on screen alone | the find of the browser misses the rows off screen, and a screen reader announces a wrong count. `content-visibility` keeps most of the gain |
+| A phone takes a tab bar on its bottom edge | the navigation column in a drawer from the side | a drawer hides the places behind a gesture. The thumb reaches the bottom edge first, as in Apple Pages and Google Drive |
+| No kind takes the accent | the accent for the first kind | the accent marks the primary action and a warning. A kind on the accent reads as either |
+| The page reads a secret field at its submission | a strength meter that updates as the person types | the estimator lives in the Sync worker (`ZK-036`). A meter on the page reads the passphrase at each keystroke, and a meter in the worker sends it there before the person chose it |
+| The first sign-in with a provider creates the account | a sign-up form with an address and a password | the relay creates no account that no provider vouched for (`SRV-319`) |
+| The recovery words show with Print alone | a Copy or a Download control | a clipboard syncs to other devices, and a download lands in a folder a backup sweeps. Each copy outlives the screen that shows the words once. Paper is offline |
+| The person types back two words drawn at random | a tick that the words are written down | a tick proves nothing: a person ticks it with no copy made |
+| The face carries a read-only user name field | the passphrase field alone | a password manager then files the passphrase under no account, or under the wrong one |
+| One field takes the 24 recovery words | one field per word | a paste then fills one field, and the keyboard crosses one Tab stop, not 24 |
 
 ---
 
@@ -397,9 +654,9 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
   takes the palette's.
 * **The bands never refresh.** As the relative time, a band is computed when the list or the query
   changes. A list left open for a day keeps a write of the day before in the past day.
-* **Nothing rules on a failed sign-in.** A refused development name, an identity provider that
-  returns an error and an expired session have no stated behaviour on this screen.
-* **The delete is optimistic and unrolled.** The card is removed as soon as the confirmation is
+* **Nothing rules on a refused development name.** The relay may refuse a name, and this screen
+  states no behaviour for it.
+* **The delete is optimistic and unrolled.** The row is removed as soon as the confirmation is
   taken, and a delete the server refuses leaves the list wrong until the next listing.
 * **A relative time never refreshes.** It is computed when the row renders, so a list left open
   keeps saying five minutes ago.

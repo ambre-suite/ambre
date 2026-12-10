@@ -56,15 +56,6 @@ impl Flip for ambre_core::Strikethrough {
     }
 }
 
-impl Flip for ambre_core::WordBreak {
-    fn flipped(self) -> Self {
-        match self {
-            Self::Whole => Self::Anywhere,
-            Self::Anywhere => Self::Whole,
-        }
-    }
-}
-
 /// The Send toggle signals the Trame chrome components subscribe to, resolved
 /// once from the launcher's `CommandStates` store. Plain `RwSignal`s, so this is
 /// `Copy` and `Send` and may live inside the `<Router>` subtree. The `!Send`
@@ -106,7 +97,7 @@ pub struct StyleState {
     pub italic: RwSignal<ambre_core::Slant>,
     pub underline: RwSignal<ambre_core::Underline>,
     pub strikethrough: RwSignal<ambre_core::Strikethrough>,
-    pub wrap: RwSignal<ambre_core::WordBreak>,
+    pub wrap: RwSignal<ambre_core::Wrapping>,
     pub h_align: RwSignal<HAlign>,
     pub v_align: RwSignal<VAlign>,
     /// What the active cell's value is. Lets the alignment control resolve
@@ -114,6 +105,9 @@ pub struct StyleState {
     /// so an `Auto` cell shows its de-facto alignment.
     pub numeric: RwSignal<crate::message::CellValueKind>,
     pub format: RwSignal<CellFormat>,
+    /// The grouping the active cell renders a number with, `None` for a
+    /// family that never groups (`TRAME-331`).
+    pub grouping: RwSignal<Option<crate::message::Grouping>>,
     /// Borders popover picker state: the stroke style and colour the next preset
     /// click applies. Seeded (best-effort) from the active cell's first present
     /// edge so reopening the popover shows the cell's current pen.
@@ -142,11 +136,12 @@ impl StyleState {
             italic: RwSignal::new(ambre_core::Slant::Upright),
             underline: RwSignal::new(ambre_core::Underline::Plain),
             strikethrough: RwSignal::new(ambre_core::Strikethrough::Plain),
-            wrap: RwSignal::new(ambre_core::WordBreak::Whole),
+            wrap: RwSignal::new(ambre_core::Wrapping::Overflow),
             h_align: RwSignal::new(HAlign::Auto),
-            v_align: RwSignal::new(VAlign::Middle),
+            v_align: RwSignal::new(VAlign::Bottom),
             numeric: RwSignal::new(crate::message::CellValueKind::Text),
             format: RwSignal::new(CellFormat::General),
+            grouping: RwSignal::new(None),
             border_line: RwSignal::new(BorderStyle::Solid),
             border_color: RwSignal::new(None),
             fg: RwSignal::new(None),
@@ -182,6 +177,7 @@ pub fn apply_style_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         s.v_align.set(style.v_align);
         s.numeric.set(*numeric);
         s.format.set(style.format.clone());
+        s.grouping.set(style.shown_grouping());
         // The borders pen (line style + colour) is user-owned and sticky: it is
         // NOT reseeded from the selected cell. Seeding it here would clobber an
         // explicit pick every time the selection emits `StyleApplied`, making the

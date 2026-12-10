@@ -24,7 +24,7 @@ fn elem(
         geom: match kind {
             ElementKind::Group => DisplayGeom::Group,
             ElementKind::Frame => DisplayGeom::Frame(String::new()),
-            _ => DisplayGeom::Rect,
+            _ => DisplayGeom::Rect(String::new()),
         },
         link: None,
         group: None,
@@ -128,8 +128,9 @@ fn an_entry_that_does_not_apply_is_left_out() {
 
 /// `CHROME-216`: over a lone unlocked element, the menu lists the rows of
 /// the mockup in its groups. The clipboard comes first, then duplicate and
-/// delete, then the order and the lock. Group joins two elements or more,
-/// so a lone shape shows none. No reaction and no single step shows.
+/// delete, then the order, the group and the lock. Group joins two
+/// elements or more, so the entry builder disables it for a lone shape
+/// (`TOILE-UI-441`). No reaction and no single step shows.
 #[test]
 fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
     let dv = viewport(vec![elem(
@@ -151,8 +152,14 @@ fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
             None,
             Some(BRING_FRONT),
             Some(SEND_BACK),
+            Some(GROUP),
             Some(LOCK),
         ]
+    );
+    assert!(
+        resolve_menu_command(GROUP, &[eid("a")], None, &els(&dv), &dv)
+            .is_some_and(|commands| commands.is_empty()),
+        "one element forms no group, and the entry sends nothing"
     );
     let dv = viewport(vec![
         elem(
@@ -173,7 +180,7 @@ fn a_lone_shape_menu_lists_the_rows_of_the_mockup() {
     assert_eq!(
         ids.get(7..11),
         Some(&[Some(BRING_FRONT), Some(SEND_BACK), Some(GROUP), Some(LOCK)][..]),
-        "a pair adds group between the order and the lock"
+        "a pair keeps group between the order and the lock"
     );
 }
 

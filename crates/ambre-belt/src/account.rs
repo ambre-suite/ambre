@@ -39,6 +39,36 @@ pub(crate) async fn follow(page: &Page, selector: &str) {
         .await;
 }
 
+/// Passes the check of the recovery words (`CHROME-555`). It presses
+/// Continue, types the two words the face asks for, read from its own list,
+/// then presses Done.
+pub(crate) async fn confirm_words(page: &Page) {
+    follow(page, ".ambre-words-continue").await;
+    page.browser
+        .script(
+            "const words = [...document.querySelectorAll('.ambre-recovery-words li')] \
+               .map(li => li.textContent); \
+             for (const id of ['ambre-check-first', 'ambre-check-second']) { \
+               const label = document.querySelector(`label[for='${id}']`).textContent; \
+               const n = parseInt(label.replace(/[^0-9]/g, ''), 10); \
+               document.getElementById(id).value = words[n - 1]; \
+             } \
+             document.querySelector('.ambre-words-done').click();",
+            json!([]),
+        )
+        .await;
+}
+
+/// Signs out from the avatar menu of the home (`CHROME-507`).
+pub(crate) async fn sign_out_from_home(page: &Page) {
+    follow(
+        page,
+        ".ambre-home .ambre-account-menu .ambre-header-menu-button",
+    )
+    .await;
+    follow(page, ".ambre-home .ambre-menu-sign-out").await;
+}
+
 /// Types `fields`, pairs of a selector and a text, into the form shown, then
 /// submits it.
 async fn submit(page: &Page, fields: Value) {
@@ -172,10 +202,10 @@ pub(crate) async fn wait_list(page: &Page, name: &str) {
         .wait_for(
             "the document list of the user",
             &format!(
-                "const user = document.querySelector('.ambre-landing-user'); \
-                 return !!document.querySelector('.ambre-doc-list') \
+                "const user = document.querySelector('.ambre-home .ambre-avatar'); \
+                 return !!document.querySelector('.ambre-home') \
                    && !document.querySelector('.ambre-keys') \
-                   && !!user && user.textContent === {};",
+                   && !!user && user.title === {};",
                 Value::String(name.to_owned())
             ),
             SETUP,
@@ -184,8 +214,9 @@ pub(crate) async fn wait_list(page: &Page, name: &str) {
 }
 
 /// The words of a refusal of the recovery words, as `AuthFailure` spells them.
+/// The mistyped word of the test stands first (`CHROME-569`).
 const UNKNOWN_WORD: &str =
-    "Recovery failed: a word is not one of the recovery words. Check its spelling.";
+    "Recovery failed: word 1 is not one of the recovery words. Check its spelling.";
 const BAD_CHECKSUM: &str =
     "Recovery failed: the words do not match each other. Check each word and its order.";
 const WRONG_COUNT: &str = "Recovery failed: the recovery phrase holds 24 words.";

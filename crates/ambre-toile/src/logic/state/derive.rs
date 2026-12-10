@@ -273,9 +273,17 @@ impl ToileState {
 
     fn geom_for(&self, em: &Fields<ElementKey>, kind: ElementKind, bounds: Rect) -> DisplayGeom {
         match kind {
-            ElementKind::Shape(ShapeKind::Rect) => DisplayGeom::Rect,
-            ElementKind::Shape(ShapeKind::Ellipse) => DisplayGeom::Ellipse,
-            ElementKind::Shape(ShapeKind::Triangle) => DisplayGeom::Triangle,
+            // A shape with an area carries its label (`TOILE-309`). A label
+            // the map lacks draws as none, as on a board of version 2.
+            ElementKind::Shape(ShapeKind::Rect) => {
+                DisplayGeom::Rect(body_of(em).unwrap_or_default())
+            }
+            ElementKind::Shape(ShapeKind::Ellipse) => {
+                DisplayGeom::Ellipse(body_of(em).unwrap_or_default())
+            }
+            ElementKind::Shape(ShapeKind::Triangle) => {
+                DisplayGeom::Triangle(body_of(em).unwrap_or_default())
+            }
             ElementKind::Shape(ShapeKind::Line) => {
                 let mut p = BezPath::new();
                 p.move_to((bounds.x0, bounds.y0));

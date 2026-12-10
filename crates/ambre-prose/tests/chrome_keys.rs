@@ -19,6 +19,7 @@ fn handler() -> ProseHandler {
         format: RwSignal::new(None),
         at_caret: RwSignal::new(None),
         intent: RwSignal::new(None),
+        page_setup: RwSignal::new(ambre_prose::view::panel::PageSetup::Closed),
         now: || ambre_core::Instant::<ambre_core::Authored>::new(0),
         zone: || ambre_prose::message::TimeZone::UTC,
     }
@@ -41,4 +42,63 @@ fn the_fit_chord_reaches_the_view() {
     let h = handler();
     assert!(h.on_command(FIT_WINDOW).is_empty());
     assert_eq!(h.format.get_untracked(), Some(FIT_WINDOW));
+}
+
+/// `CHROME-278`: the zoom menu of the page offers Fit to window, then the
+/// zoom to the selection while text is selected. The palette lands the zoom
+/// to the selection where its row leaves the id.
+#[wasm_bindgen_test]
+fn the_zoom_menu_of_the_page_offers_the_zoom_to_the_selection() {
+    use ambre_core::Availability;
+    use ambre_prose::commands::ZOOM_TO_SELECTION;
+    let signals = ambre_prose::chrome::ProseSignals::new();
+    let foot = ambre_prose::chrome::zoom_foot(signals);
+    let ids: Vec<_> = foot.iter().map(|row| row.command.id).collect();
+    assert_eq!(ids, [FIT_WINDOW, ZOOM_TO_SELECTION]);
+    let shown = |row: usize| foot.get(row).map(|r| r.availability.get_untracked());
+    assert_eq!(shown(0), Some(Availability::Enabled));
+    assert_eq!(shown(1), Some(Availability::Disabled), "no selection");
+    let block = ambre_prose::events::block_id(loro::TreeID::new(1, 0));
+    signals
+        .selection
+        .set(Some(ambre_prose::view::panel::PickedSelection {
+            anchor: (block, ambre_core::index::Pos::new(0)),
+            focus: (block, ambre_core::index::Pos::new(4)),
+        }));
+    assert_eq!(shown(1), Some(Availability::Enabled), "text selected");
+    let h = handler();
+    assert!(h.on_command(ZOOM_TO_SELECTION).is_empty());
+    assert_eq!(h.format.get_untracked(), Some(ZOOM_TO_SELECTION));
+}
+
+/// `CHROME-303`: each row of Export whose label ends on an ellipsis asks its
+/// options in the shell's dialog first, and no other row does.
+#[wasm_bindgen_test]
+fn each_export_row_with_an_ellipsis_asks_its_options_first() {
+    use ambre_chrome::ShellAction;
+    let h = handler();
+    for row in ambre_prose::commands::FILE_MENU.exports {
+        let asks = matches!(
+            h.on_command(row.command).as_slice(),
+            [ShellAction::AskOptions(_)]
+        );
+        assert_eq!(asks, row.label.en.ends_with("..."), "{}", row.label.en);
+    }
+}
+
+/// `CHROME-575`: the second step of Link lands where the control leaves the
+/// id, on the page and in the palette field the first step focused. The
+/// key is taken from the field, so it types no K.
+#[wasm_bindgen_test]
+fn the_second_step_of_link_reaches_the_view_from_a_field() {
+    use ambre_prose::commands::LINK;
+    for target in [KeyTarget::Canvas, KeyTarget::TextField] {
+        let h = handler();
+        let route = h.on_key(LINK, target);
+        assert!(
+            matches!(route, KeyRoute::Run(ref a) if a.is_empty()),
+            "{target:?}"
+        );
+        assert_eq!(h.format.get_untracked(), Some(LINK), "{target:?}");
+    }
 }

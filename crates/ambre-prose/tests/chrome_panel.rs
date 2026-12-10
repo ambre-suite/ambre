@@ -415,9 +415,11 @@ async fn the_history_follows_the_reported_state() {
 /// Mount the page's context panel over `signals`, and return the container.
 fn mount_prose_panel(signals: ProseSignals) -> web_sys::Element {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
-    let content = chrome::prose_panel(signals);
     let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    // The panel builds its effects under the mount, whose start sets up the
+    // executor they run on.
     mount_in_container(move || {
+        let content = chrome::prose_panel(signals);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
     })
 }
@@ -473,13 +475,13 @@ async fn with_no_selection_the_panel_shows_the_page_the_layout_holds() {
         .unwrap()
         .unwrap();
     assert_eq!(checked.get_attribute("aria-label").unwrap(), "Landscape");
-    // The orientation reads as two labelled chips (`PROSE-UI-291`).
+    // The orientation reads as two icons (`PROSE-UI-291`).
     for name in ["Portrait", "Landscape"] {
         let chip = root
             .query_selector(&format!("[role=\"radio\"][aria-label=\"{name}\"]"))
             .unwrap()
             .unwrap();
-        assert_eq!(chip.text_content().unwrap(), name);
+        assert!(chip.query_selector("svg").unwrap().is_some(), "{name}");
     }
     // A margin reads in centimetres, with no stepper.
     let left: web_sys::HtmlInputElement = root
@@ -613,14 +615,17 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
 }
 
 /// The sections of a selection follow the mockup (`PROSE-UI-292`,
-/// `PROSE-UI-293`, `PROSE-UI-294`). The test reads the style row, the four
-/// swatches and the chips. It reads the indents and the three actions too.
+/// `PROSE-UI-293`, `PROSE-UI-311` to `PROSE-UI-316`,
+/// `PROSE-UI-330`, `PROSE-UI-331`). The test reads the order of the
+/// sections, the style row, the size row and the four swatches. It reads the
+/// alignment and the list icons, the indents, and the three actions.
 #[wasm_bindgen_test]
 async fn the_sections_of_a_selection_follow_the_mockup() {
     use ambre_prose::commands::{
-        BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, ITALIC, LINK, STRIKETHROUGH, UNDERLINE,
+        BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, ITALIC, LINK, STRIKETHROUGH, SUBSCRIPT,
+        SUPERSCRIPT, UNDERLINE,
     };
-    use ambre_prose::view::panel::TextValue;
+    use ambre_prose::view::panel::{self, TextValue};
     let signals = ProseSignals::new();
     signals
         .toolbar
@@ -630,18 +635,25 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
-    let heads: Vec<String> = {
-        let found = root
-            .query_selector_all(".ambre-ctx-section-head > span")
-            .unwrap();
-        (0..found.length())
-            .filter_map(|i| found.item(i)?.text_content())
-            .collect()
-    };
     assert_eq!(
-        heads[..4],
-        ["Text", "Paragraph", "Paragraph style", "Actions"].map(str::to_owned)
+        section_heads(&root),
+        ["Paragraph style", "Text", "Paragraph", "Actions"].map(str::to_owned),
+        "a selection shows no page section"
     );
+    assert_eq!(
+        folded(&root, panel::ACTIONS),
+        Some(true),
+        "the actions start folded"
+    );
+    assert_eq!(folded(&root, panel::TEXT), Some(false));
+    // The paragraph style is one list in text, first.
+    let style = root
+        .query_selector(&format!(
+            "[data-section=\"{}\"] .ambre-select-trigger",
+            panel::PARAGRAPH_STYLE.as_str()
+        ))
+        .unwrap();
+    assert!(style.is_some(), "a list in text");
     // The style row: the three marks of the mockup, then the two marks no
     // other control reaches.
     let markers = ambre_chrome::reach_markers(&root);
@@ -656,11 +668,50 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         })
         .collect();
     assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?}");
-    // Four swatches, the ink first; a swatch writes its colour.
-    let swatches = root
-        .query_selector_all(".ambre-prose-chips > .ambre-swatch")
+    // The size row ends on superscript and subscript, as two icons.
+    let size_row = root
+        .query_selector(".ambre-prose-pair")
+        .unwrap()
+        .expect("the size row");
+    let icons: Vec<String> = {
+        let found = size_row.query_selector_all(".ambre-icon-button").unwrap();
+        (0..found.length())
+            .filter_map(|i| found.item(i)?.dyn_into::<web_sys::Element>().ok())
+            .filter_map(|e| e.get_attribute("data-reach"))
+            .collect()
+    };
+    let scripts: Vec<String> = [SUPERSCRIPT, SUBSCRIPT]
+        .into_iter()
+        .map(|id| {
+            ambre_chrome::commands::Reach::Command(id)
+                .marker()
+                .to_string()
+        })
+        .collect();
+    assert_eq!(icons[icons.len().saturating_sub(2)..], scripts[..]);
+    // Four swatches, the ink first, then the highlight as an icon.
+    let colour_row = root
+        .query_selector(&format!(
+            "[data-reach=\"{}\"]",
+            ambre_chrome::commands::Reach::Property(panel::COLOUR).marker()
+        ))
+        .unwrap()
+        .unwrap()
+        .parent_element()
         .unwrap();
+    let swatches = colour_row.query_selector_all(".ambre-swatch").unwrap();
     assert_eq!(swatches.length(), 4);
+    let highlight = colour_row
+        .query_selector(&format!(
+            "[data-reach=\"{}\"]",
+            ambre_chrome::commands::Reach::Property(panel::HIGHLIGHT).marker()
+        ))
+        .unwrap()
+        .expect("the highlight ends the colour row");
+    assert!(
+        highlight.query_selector("svg").unwrap().is_some(),
+        "an icon"
+    );
     let amber: web_sys::HtmlElement = root
         .query_selector("[aria-label=\"Amber\"]")
         .unwrap()
@@ -674,30 +725,25 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
             0xb453_0bff
         ))))
     );
-    // The chips of a choice read their words.
-    let chip = |name: &str| {
-        root.query_selector(&format!(
-            ".ambre-prose-chips [role=\"radio\"][aria-label=\"{name}\"]"
-        ))
-        .unwrap()
-        .expect("the chip")
-    };
+    // The alignment and the lists show icons alone, their names in the
+    // tooltip (`CHROME-398`).
     for name in [
+        "Align left",
         "Centre",
-        "Justified",
-        "Body",
-        "Heading 1",
-        "Heading 2",
-        "Quote",
-        "List",
+        "Align right",
+        "Justify",
+        "Bulleted list",
+        "Numbered list",
+        "Checklist",
+        "Decrease indent",
+        "Increase indent",
     ] {
-        assert_eq!(chip(name).text_content().unwrap(), name);
-    }
-    for name in ["Left", "Right"] {
-        assert!(
-            chip(name).query_selector("svg").unwrap().is_some(),
-            "{name} keeps its glyph"
-        );
+        let icon = root
+            .query_selector(&format!("[aria-label=\"{name}\"]"))
+            .unwrap()
+            .expect("each control of the paragraph section shows");
+        assert!(icon.query_selector("svg").unwrap().is_some(), "{name}");
+        assert_eq!(face_text(&icon), "", "{name} shows no words");
     }
     // The indents read in centimetres.
     let unit = root
@@ -707,11 +753,19 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         .text_content()
         .unwrap();
     assert_eq!(unit, "cm");
-    // The actions: the link, the comment and clearing, each a labelled row.
-    let rows = root.query_selector_all(".ambre-kit-command").unwrap();
-    let named: Vec<String> = (0..rows.length().min(3))
-        .filter_map(|i| rows.item(i))
-        .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+    // The actions: the link, the comment and clearing, each a text action
+    // that leads with its icon, its chord in the tooltip alone.
+    let actions = root
+        .query_selector_all(&format!(
+            "[data-section=\"{}\"] .ambre-action",
+            panel::ACTIONS.as_str()
+        ))
+        .unwrap();
+    let actions: Vec<web_sys::Element> = (0..actions.length())
+        .filter_map(|i| actions.item(i)?.dyn_into().ok())
+        .collect();
+    let named: Vec<String> = actions
+        .iter()
         .filter_map(|e| e.get_attribute("data-reach"))
         .collect();
     let expected: Vec<String> = [LINK, COMMENT_SELECTION, CLEAR_FORMATTING]
@@ -723,18 +777,58 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         })
         .collect();
     assert_eq!(named, expected);
-    let comment = root
-        .query_selector(&format!(
-            "[data-reach=\"{}\"]",
-            ambre_chrome::commands::Reach::Command(COMMENT_SELECTION).marker()
-        ))
-        .unwrap()
-        .unwrap();
-    assert!(
-        comment.query_selector(".ambre-kbd, kbd").unwrap().is_some(),
-        "the chord shows"
-    );
+    for action in &actions {
+        assert!(action.class_list().contains("ambre-action-text"));
+        assert!(
+            action.query_selector("svg").unwrap().is_some(),
+            "the icon leads"
+        );
+        assert!(!face_text(action).is_empty(), "the label follows");
+        let chords = action.query_selector_all(".ambre-kbd").unwrap();
+        for i in 0..chords.length() {
+            let chord: web_sys::Element = chords.item(i).unwrap().dyn_into().unwrap();
+            assert!(
+                chord.closest(".ambre-tip").unwrap().is_some(),
+                "no chord on the face"
+            );
+        }
+    }
     root.remove();
+}
+
+/// The labels of the section heads, in order.
+fn section_heads(root: &web_sys::Element) -> Vec<String> {
+    let found = root
+        .query_selector_all(".ambre-ctx-section-head > span")
+        .unwrap();
+    (0..found.length())
+        .filter_map(|i| found.item(i)?.text_content())
+        .collect()
+}
+
+/// Whether the section `key` shows folded, or `None` when it does not show.
+fn folded(
+    root: &web_sys::Element,
+    key: ambre_core::StaticKey<ambre_core::PanelSections>,
+) -> Option<bool> {
+    let section = root
+        .query_selector(&format!("[data-section=\"{}\"]", key.as_str()))
+        .unwrap()?;
+    Some(section.get_attribute("data-folded").as_deref() == Some("true"))
+}
+
+/// The words a button shows on its face, the tooltip and the hidden
+/// description left out.
+fn face_text(button: &web_sys::Element) -> String {
+    let face = button.clone_node_with_deep(true).unwrap();
+    let face: web_sys::Element = face.dyn_into().unwrap();
+    let hidden = face.query_selector_all(".ambre-tip, [hidden]").unwrap();
+    for i in 0..hidden.length() {
+        if let Some(node) = hidden.item(i) {
+            let _ = node.parent_node().map(|p| p.remove_child(&node));
+        }
+    }
+    face.text_content().unwrap_or_default().trim().to_owned()
 }
 
 /// `PROSE-UI-273`, `CHROME-183`: with the caret in a suggestion and no
@@ -804,48 +898,338 @@ async fn the_caret_in_a_suggestion_shows_its_accept_and_reject_in_the_panel() {
     root.remove();
 }
 
-/// `PROSE-UI-275`, `PROSE-UI-276`: the review section shows the
-/// suggestion-mode control over the page, in the tab order. It is pressed
-/// exactly while the reported mode is suggesting. A press, the chord and the
-/// palette each hand the view the toggle.
+/// `PROSE-UI-309`, `PROSE-UI-310`, `PROSE-UI-312`, `PROSE-UI-319`: a caret
+/// shows the sections of a selection, then a folded page section. The head
+/// names the caret and its paragraph.
 #[wasm_bindgen_test]
-async fn the_suggestion_mode_control_shows_the_mode_and_hands_its_toggle() {
-    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
-    use ambre_prose::commands::SUGGEST_CHANGES;
-    use ambre_prose::events::EditMode;
-    use ambre_prose::view::annotate::AnnotationIntent;
+async fn a_caret_shows_the_text_sections_then_a_folded_page() {
+    use ambre_prose::view::panel;
     let signals = ProseSignals::new();
-    let root = mount_prose_panel(signals);
+    signals.caret.set(Some(ambre_core::index::Pos::new(1)));
+    let root = mount_prose_panel_with_subtitle(signals);
     leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root),
+        ["Paragraph style", "Text", "Paragraph", "Actions", "Page"].map(str::to_owned)
+    );
+    assert_eq!(folded(&root, panel::PAGE_AT_CARET), Some(true));
+    assert_eq!(folded(&root, panel::ACTIONS), Some(true));
+    assert_eq!(head_text(&root, ".ambre-ctx-title"), "Caret");
+    assert_eq!(
+        head_text(&root, ".ambre-ctx-subtitle"),
+        "no selection \u{b7} paragraph 2"
+    );
     assert_eq!(ambre_chrome::repeated_title(&root), None);
     assert_eq!(
         ambre_chrome::unreached_controls(&root),
         Vec::<String>::new()
     );
+    root.remove();
+}
+
+/// `PROSE-UI-317`, `PROSE-UI-318`: with the caret in a suggestion, the
+/// suggestion section comes first. Accept and reject each show as a text
+/// action that leads with its icon.
+#[wasm_bindgen_test]
+async fn the_suggestion_section_comes_first_with_two_text_actions() {
+    use ambre_core::id::Suggestion;
+    use ambre_core::{Px, View};
+    use ambre_prose::commands::{ACCEPT_SUGGESTION, REJECT_SUGGESTION};
+    use ambre_prose::events::SuggestionKind;
+    use ambre_prose::view::annotate::{HoveredSuggestion, ScreenRect};
+    let signals = ProseSignals::new();
+    signals.caret.set(Some(ambre_core::index::Pos::new(0)));
+    let at = |x: f32| Px::<View>::new(x);
+    signals.at_caret.set(Some(HoveredSuggestion {
+        suggestion_id: Id::<Suggestion>::mint(),
+        kind: SuggestionKind::Insertion,
+        rect: ScreenRect {
+            x0: at(10.0),
+            y0: at(10.0),
+            x1: at(20.0),
+            y1: at(30.0),
+        },
+    }));
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root).first().map(String::as_str),
+        Some("Suggestion")
+    );
+    for id in [ACCEPT_SUGGESTION, REJECT_SUGGESTION] {
+        let marker = ambre_chrome::commands::Reach::Command(id).marker();
+        let action = root
+            .query_selector(&format!(".ambre-action[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .expect("a text action");
+        assert!(action.class_list().contains("ambre-action-text"), "{id:?}");
+        assert!(
+            action.query_selector("svg").unwrap().is_some(),
+            "{id:?} leads with its icon"
+        );
+        assert!(!face_text(&action).is_empty(), "{id:?} names itself");
+    }
+    root.remove();
+}
+
+/// `PROSE-UI-291`, `PROSE-UI-320`: with nothing in focus, the head reads
+/// `Document` over `nothing in focus`. The page shows the paper as a list in
+/// text, the orientation as two icons and the four margins with a note. The
+/// default styles follow.
+#[wasm_bindgen_test]
+async fn with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles() {
+    use ambre_prose::doc::PageFormat;
+    let signals = ProseSignals::new();
+    signals.page.set(Some(PageFormat::default()));
+    let root = mount_prose_panel_with_subtitle(signals);
+    leptos::task::tick().await;
+    assert_eq!(head_text(&root, ".ambre-ctx-title"), "Document");
+    assert_eq!(head_text(&root, ".ambre-ctx-subtitle"), "nothing in focus");
+    assert_eq!(
+        section_heads(&root),
+        ["Page", "Default styles"].map(str::to_owned)
+    );
+    assert!(
+        root.query_selector("[aria-label=\"Paper\"] .ambre-select-value")
+            .unwrap()
+            .is_some(),
+        "the paper is a list in text"
+    );
+    for name in ["Portrait", "Landscape"] {
+        let icon = root
+            .query_selector(&format!("[role=\"radio\"][aria-label=\"{name}\"]"))
+            .unwrap()
+            .unwrap();
+        assert!(icon.query_selector("svg").unwrap().is_some(), "{name}");
+        assert_eq!(face_text(&icon), "", "{name} shows its icon alone");
+    }
+    let minis = root
+        .query_selector_all(".ambre-prose-minis-4 .ambre-prose-mini")
+        .unwrap();
+    assert_eq!(minis.length(), 4, "four margins");
+    assert!(
+        root.query_selector(".ambre-prose-hint").unwrap().is_some(),
+        "the note"
+    );
+    root.remove();
+}
+
+/// `PROSE-UI-322` to `PROSE-UI-326`: Page setup... opens the page and the
+/// default styles over a caret, both open, and moves the focus to the first
+/// control of the page. It writes nothing, moves no caret and opens no
+/// dialog. Closing it brings back the sections of the caret.
+#[wasm_bindgen_test]
+async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
+    use ambre_chrome::CommandHandler;
+    use ambre_prose::commands::{FILE_MENU, PAGE_SETUP};
+    use ambre_prose::view::panel::{self, PageSetup};
+    assert_eq!(FILE_MENU.setup_rows, [PAGE_SETUP]);
+    let signals = ProseSignals::new();
+    signals
+        .page
+        .set(Some(ambre_prose::doc::PageFormat::default()));
+    let caret = Some(ambre_core::index::Pos::new(2));
+    signals.caret.set(caret);
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let handler = chrome::ProseHandler {
+        format: signals.format,
+        at_caret: signals.at_caret,
+        intent: signals.intent,
+        page_setup: signals.page_setup,
+        now: || Instant::<Authored>::new(0),
+        zone: ambre_prose::message::TimeZone::default,
+    };
+    assert!(
+        handler.on_command(PAGE_SETUP).is_empty(),
+        "no dialog, no command"
+    );
+    assert_eq!(signals.page_setup.get_untracked(), PageSetup::Shown);
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root),
+        ["Page", "Default styles"].map(str::to_owned)
+    );
+    assert_eq!(folded(&root, panel::PAGE), Some(false));
+    assert_eq!(folded(&root, panel::DEFAULT_STYLES), Some(false));
+    // The focus lands on the first control of the page, a frame later.
+    let frame = js_sys::Promise::new(&mut |resolve, _| {
+        let _ = web_sys::window().unwrap().request_animation_frame(&resolve);
+    });
+    wasm_bindgen_futures::JsFuture::from(frame).await.unwrap();
+    let focused = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .active_element()
+        .unwrap();
+    assert!(
+        focused
+            .closest(&format!("[data-section=\"{}\"]", panel::PAGE.as_str()))
+            .unwrap()
+            .is_some(),
+        "the focus is in the page section"
+    );
+    assert_eq!(signals.caret.get_untracked(), caret, "the caret stays");
+    assert_eq!(signals.page_write.get_untracked(), None, "nothing written");
+    assert_eq!(signals.format.get_untracked(), None);
+    assert_eq!(signals.text_write.get_untracked(), None);
+    // A key closes it: the sections of the caret come back.
+    signals.page_setup.set(PageSetup::Closed);
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root).first().map(String::as_str),
+        Some("Paragraph style")
+    );
+    root.remove();
+}
+
+/// Mount the panel with its subtitle line.
+fn mount_prose_panel_with_subtitle(signals: ProseSignals) -> web_sys::Element {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    // The panel builds its effects under the mount, whose start sets up the
+    // executor they run on.
+    mount_in_container(move || {
+        let content = chrome::prose_panel(signals);
+        view! { <ContextPanel prefs=prefs title=content.title subtitle=content.subtitle sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    })
+}
+
+/// The text of the one element of the head `selector` names.
+fn head_text(root: &web_sys::Element, selector: &str) -> String {
+    root.query_selector(selector)
+        .unwrap()
+        .and_then(|e| e.text_content())
+        .unwrap_or_default()
+}
+
+/// `CHROME-411`: a command shows one icon in the context panel, the context
+/// bar and the context menu. A command the panel and the menu share draws
+/// the glyph of its menu entry in the panel. The bar draws it too.
+#[wasm_bindgen_test]
+async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
+    use ambre_prose::chrome::{MenuSelection, context_entries};
+    let signals = ProseSignals::new();
+    signals
+        .toolbar
+        .set(ambre_prose::view::toolbar::ToolbarState {
+            anchor: Some(ambre_core::Point::new(
+                ambre_core::Px::<ambre_core::View>::new(200.0),
+                ambre_core::Px::<ambre_core::View>::new(100.0),
+            )),
+            active: None,
+        });
+    let panel = mount_prose_panel(signals);
+    let bar = mount_in_container(
+        move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
+    );
+    leptos::task::tick().await;
+    // The paths of a glyph. The DOM wraps them in groups and closes each tag
+    // in its own way, so the markup differs while the drawing is the same.
+    let paths = |markup: &str| -> Vec<String> {
+        markup
+            .split("d=\"")
+            .skip(1)
+            .filter_map(|rest| rest.split('"').next().map(str::to_owned))
+            .collect()
+    };
+    let glyph = |root: &web_sys::Element, marker: &str| {
+        root.query_selector(&format!("[data-reach=\"{marker}\"] svg"))
+            .unwrap()
+            .map(|svg| paths(&svg.inner_html()))
+    };
+    let mut shared = 0;
+    for entry in context_entries(MenuSelection::Text) {
+        let ambre_chrome::MenuEntry::Item(item) = entry else {
+            continue;
+        };
+        let marker = ambre_chrome::commands::Reach::Command(item.command()).marker();
+        let Some(in_panel) = glyph(&panel, &marker) else {
+            continue;
+        };
+        let menu = item
+            .icon()
+            .expect("a menu row the panel shares draws an icon");
+        assert_eq!(
+            in_panel,
+            paths(menu.data),
+            "{:?}: the panel and the menu",
+            item.command()
+        );
+        if let Some(in_bar) = glyph(&bar, &marker) {
+            assert_eq!(
+                in_bar,
+                paths(menu.data),
+                "{:?}: the bar and the menu",
+                item.command()
+            );
+        }
+        shared += 1;
+    }
+    assert!(
+        shared >= 5,
+        "the marks, the link, the comment and clearing: {shared}"
+    );
+    panel.remove();
+    bar.remove();
+}
+
+/// `PROSE-UI-321`, `PROSE-UI-332`: no control of the panel reaches the
+/// suggestion mode, over the page, a caret or a selection. The mode chip of
+/// the status bar, the chord and the palette each hand the view the toggle.
+#[wasm_bindgen_test]
+async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_palette() {
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
+    use ambre_prose::commands::SUGGEST_CHANGES;
+    use ambre_prose::view::annotate::AnnotationIntent;
+    let signals = ProseSignals::new();
+    let root = mount_prose_panel(signals);
     let marker = ambre_chrome::commands::Reach::Command(SUGGEST_CHANGES).marker();
-    let control: web_sys::HtmlElement = root
+    let in_panel = || {
+        root.query_selector(&format!("[data-reach=\"{marker}\"]"))
+            .unwrap()
+            .is_some()
+    };
+    leptos::task::tick().await;
+    assert!(!in_panel(), "nothing in focus");
+    signals.caret.set(Some(ambre_core::index::Pos::new(0)));
+    leptos::task::tick().await;
+    assert!(!in_panel(), "a caret");
+    signals
+        .toolbar
+        .set(ambre_prose::view::toolbar::ToolbarState {
+            anchor: Some(ambre_core::Point::default()),
+            active: None,
+        });
+    leptos::task::tick().await;
+    assert!(!in_panel(), "a selection");
+    root.remove();
+
+    // The chip of the status bar.
+    let bar = mount_in_container(move || view! { <chrome::ProseModeChip signals=signals /> });
+    leptos::task::tick().await;
+    let chip: web_sys::HtmlElement = bar
         .query_selector(&format!("[data-reach=\"{marker}\"]"))
         .unwrap()
-        .expect("the control shows over the page")
+        .expect("the chip")
         .dyn_into()
         .unwrap();
-    assert!(control.tab_index() >= 0, "the control takes the focus");
-    assert_eq!(control.get_attribute("aria-pressed").unwrap(), "false");
-    control.click();
+    assert!(chip.tab_index() >= 0, "the chip takes the focus");
+    chip.click();
     assert_eq!(
         signals.intent.get_untracked(),
         Some(AnnotationIntent::ToggleSuggesting)
     );
     signals.intent.set(None);
-    signals.mode.set(EditMode::Suggesting);
-    leptos::task::tick().await;
-    assert_eq!(control.get_attribute("aria-pressed").unwrap(), "true");
+    bar.remove();
 
-    // The chord and the palette take the control's path.
+    // The chord and the palette take the chip's path.
     let handler = chrome::ProseHandler {
         format: signals.format,
         at_caret: signals.at_caret,
         intent: signals.intent,
+        page_setup: signals.page_setup,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -863,43 +1247,82 @@ async fn the_suggestion_mode_control_shows_the_mode_and_hands_its_toggle() {
         signals.intent.get_untracked(),
         Some(AnnotationIntent::ToggleSuggesting)
     );
-    root.remove();
 }
 
-/// `PROSE-UI-275`: the status chip shows while the session suggests and
-/// leaves when it stops, so a folded panel never hides the mode. The chip
-/// is a pressed reach of the command, and a press hands the toggle.
+/// `CHROME-455`, `CHROME-456`: an alignment chord takes the key from the
+/// browser over the page and in a chrome field alike. So `Ctrl+Shift+R`
+/// reloads nothing and `Ctrl+Shift+J` opens no console. Over the page it
+/// hands the view its id; a chrome field aligns nothing.
 #[wasm_bindgen_test]
-async fn the_status_chip_shows_while_suggesting_alone() {
+fn the_alignment_chords_take_the_key_from_the_browser() {
+    use ambre_chrome::{CommandHandler, KeyRoute, KeyTarget};
+    use ambre_prose::commands::ALIGNMENTS;
+    let signals = ProseSignals::new();
+    let handler = chrome::ProseHandler {
+        format: signals.format,
+        at_caret: signals.at_caret,
+        intent: signals.intent,
+        page_setup: signals.page_setup,
+        now: || Instant::<Authored>::new(0),
+        zone: ambre_prose::message::TimeZone::default,
+    };
+    for (id, _) in ALIGNMENTS {
+        assert!(
+            matches!(handler.on_key(id, KeyTarget::TextField), KeyRoute::Run(actions) if actions.is_empty()),
+            "{id:?} in a chrome field"
+        );
+        assert_eq!(
+            signals.format.get_untracked(),
+            None,
+            "{id:?} in a chrome field"
+        );
+        assert!(
+            matches!(handler.on_key(id, KeyTarget::Canvas), KeyRoute::Run(actions) if actions.is_empty()),
+            "{id:?} over the page"
+        );
+        assert_eq!(signals.format.get_untracked(), Some(id));
+        signals.format.set(None);
+        assert!(handler.on_command(id).is_empty());
+        assert_eq!(
+            signals.format.get_untracked(),
+            Some(id),
+            "{id:?} from the palette"
+        );
+        signals.format.set(None);
+    }
+}
+
+/// `PROSE-UI-329`, `PROSE-UI-275`: the status bar shows the mode chip in
+/// both modes. It reads `Editing`, then `Suggesting` pressed in a live
+/// region, so a folded panel never hides the mode.
+#[wasm_bindgen_test]
+async fn the_mode_chip_reads_editing_or_suggesting() {
     use ambre_prose::commands::SUGGEST_CHANGES;
     use ambre_prose::events::EditMode;
-    use ambre_prose::view::annotate::AnnotationIntent;
     let signals = ProseSignals::new();
     let root = mount_in_container(move || view! { <chrome::ProseModeChip signals=signals /> });
     leptos::task::tick().await;
     let marker = ambre_chrome::commands::Reach::Command(SUGGEST_CHANGES).marker();
-    let chip = || {
+    let chip = || -> web_sys::Element {
         root.query_selector(&format!("[role=\"status\"] [data-reach=\"{marker}\"]"))
             .unwrap()
+            .expect("the chip shows in both modes")
     };
-    assert!(chip().is_none(), "no chip while editing");
+    assert_eq!(face_text(&chip()), "Editing");
+    assert_eq!(
+        chip().get_attribute("aria-pressed").as_deref(),
+        Some("false")
+    );
     signals.mode.set(EditMode::Suggesting);
     leptos::task::tick().await;
-    let shown: web_sys::HtmlElement = chip().expect("the chip shows").dyn_into().unwrap();
-    assert_eq!(shown.get_attribute("aria-pressed").unwrap(), "true");
-    assert!(shown.tab_index() >= 0, "the chip takes the focus");
-    assert!(
-        shown.text_content().unwrap().contains("Suggest changes"),
-        "the chip names the mode in words"
-    );
-    shown.click();
+    assert_eq!(face_text(&chip()), "Suggesting");
     assert_eq!(
-        signals.intent.get_untracked(),
-        Some(AnnotationIntent::ToggleSuggesting)
+        chip().get_attribute("aria-pressed").as_deref(),
+        Some("true")
     );
     signals.mode.set(EditMode::Editing);
     leptos::task::tick().await;
-    assert!(chip().is_none(), "the chip leaves with the mode");
+    assert_eq!(face_text(&chip()), "Editing");
     root.remove();
 }
 
@@ -986,11 +1409,14 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
             .as_deref(),
         Some("true")
     );
+    // The paragraph style is one list in text (`PROSE-UI-331`).
     assert_eq!(
-        radio(&root, "Heading 2")
-            .get_attribute("aria-checked")
+        root.query_selector("[aria-label=\"Paragraph style\"] .ambre-select-value")
+            .unwrap()
+            .unwrap()
+            .text_content()
             .as_deref(),
-        Some("true")
+        Some("Heading 2")
     );
 
     // A pick carries the selection the view published (`PROSE-UI-281`).
@@ -1003,7 +1429,7 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
         focus: (block, ambre_core::index::Pos::new(5)),
     };
     signals.selection.set(Some(picked));
-    radio(&root, "Justified").click();
+    radio(&root, "Justify").click();
     assert_eq!(
         signals.text_write.get_untracked().and_then(|w| w.selection),
         Some(picked),
@@ -1016,12 +1442,13 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
             ..ParagraphStyle::default()
         }))
     );
-    radio(&root, "Quote").click();
-    assert_eq!(
-        signals.text_write.get_untracked().map(|w| w.value),
-        Some(TextValue::Kind(ParagraphKind::Quote))
-    );
-    radio(&root, "List").click();
+    let bullets: web_sys::HtmlElement = root
+        .query_selector("[aria-label=\"Bulleted list\"]")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    bullets.click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
         Some(TextValue::Kind(ParagraphKind::List(ListStyle::Bullet)))
@@ -1088,7 +1515,7 @@ async fn a_mixed_paragraph_reads_mixed_in_the_panel() {
     );
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
-    for label in ["Left", "Centre", "Right", "Justified"] {
+    for label in ["Align left", "Centre", "Align right", "Justify"] {
         assert_eq!(
             radio(&root, label).get_attribute("aria-checked").as_deref(),
             Some("false")
@@ -1123,7 +1550,8 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
         .unwrap_or_default()
     };
     assert_eq!(shown(panel::FONT), "Noto Serif");
-    assert_eq!(shown(panel::SIZE), "11");
+    // The size names its unit (`PROSE-UI-348`).
+    assert_eq!(shown(panel::SIZE), "11 pt");
     assert_eq!(shown(panel::LINE_SPACING), "1.5");
     // The highlight sits in the row of the swatches, after them.
     let highlight = root
@@ -1256,6 +1684,7 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
         format: signals.format,
         at_caret: signals.at_caret,
         intent: signals.intent,
+        page_setup: signals.page_setup,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1276,6 +1705,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
         format: signals.format,
         at_caret: signals.at_caret,
         intent: signals.intent,
+        page_setup: signals.page_setup,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1349,7 +1779,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         if let MenuEntry::Item(item) = entry {
             assert!(item.icon().is_some(), "{:?} has an icon", item.command());
             let declared = ambre_commands::find(c::COMMANDS, item.command())
-                .and_then(|d| d.keybindings.first().copied());
+                .and_then(ambre_commands::Command::chip);
             assert_eq!(item.shortcut(), declared, "{:?}", item.command());
         }
     }
@@ -1375,4 +1805,79 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         caret.last(),
         Some(MenuEntry::Note(MenuNote::ClipboardOnly))
     ));
+}
+
+/// `PROSE-UI-349`: the lists and the indent steps are two joined groups on
+/// one line, and the superscript and the subscript one joined group.
+#[wasm_bindgen_test]
+async fn the_lists_the_steps_and_the_scripts_join_their_icons() {
+    use ambre_prose::view::panel;
+    let signals = ProseSignals::new();
+    selection_with(signals, ambre_prose::message::SelectionValues::default());
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let groups = |selector: &str| {
+        root.query_selector(selector)
+            .unwrap()
+            .expect("the control")
+            .query_selector_all(".ambre-joined")
+            .unwrap()
+            .length()
+    };
+    let lists = ambre_chrome::commands::Reach::Property(panel::KIND).marker();
+    let row = root
+        .query_selector(&format!(".ambre-joined-row [data-reach=\"{lists}\"]"))
+        .unwrap()
+        .expect("a list in a joined row")
+        .closest(".ambre-joined-row")
+        .unwrap()
+        .expect("the joined row");
+    assert_eq!(row.query_selector_all(".ambre-joined").unwrap().length(), 2);
+    let script = ambre_chrome::commands::Reach::Property(panel::SCRIPT).marker();
+    assert_eq!(groups(&format!("[data-reach=\"{script}\"]")), 1);
+}
+
+/// `CHROME-573`, `CHROME-574`: the palette of Prose shows `/table` and
+/// `/separator` on the two inserts of the slash menu. It shows `Ctrl+K K`
+/// on Link, in the key cap where a chord sits.
+#[wasm_bindgen_test]
+fn the_palette_shows_the_slash_word_of_an_insert_and_the_two_steps_of_link() {
+    use ambre_prose::commands::{COMMANDS, INSERT_PICTURE, INSERT_SEPARATOR, INSERT_TABLE, LINK};
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(ambre_chrome::Openness::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=COMMANDS
+                on_command=Callback::new(move |_| {})
+            />
+        }
+    });
+    let chip_of = |id| {
+        let title = ambre_commands::find(COMMANDS, id)
+            .expect("declared")
+            .title
+            .en;
+        let rows = root.query_selector_all(".ambre-palette-row").expect("rows");
+        (0..rows.length())
+            .filter_map(|i| rows.item(i))
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .find(|row| {
+                row.query_selector(".ambre-palette-label")
+                    .ok()
+                    .flatten()
+                    .and_then(|l| l.text_content())
+                    .as_deref()
+                    == Some(title)
+            })
+            .and_then(|row| row.query_selector(".ambre-palette-kbd").ok().flatten())
+            .and_then(|chip| chip.text_content())
+    };
+    assert_eq!(chip_of(INSERT_TABLE).as_deref(), Some("/table"));
+    assert_eq!(chip_of(INSERT_SEPARATOR).as_deref(), Some("/separator"));
+    assert_eq!(chip_of(LINK).as_deref(), Some("Ctrl+K K"));
+    assert_eq!(chip_of(INSERT_PICTURE), None, "no item of the menu yet");
+    root.remove();
 }

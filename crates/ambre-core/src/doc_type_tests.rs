@@ -41,7 +41,7 @@ fn test_creatable_matches_logic_support() {
     // Murmure is excluded until its Logic state exists.
     assert_eq!(
         DocType::creatable(),
-        &[DocType::Trame, DocType::Toile, DocType::Prose]
+        &[DocType::Prose, DocType::Trame, DocType::Toile]
     );
     assert!(!DocType::creatable().contains(&DocType::Murmure));
 }

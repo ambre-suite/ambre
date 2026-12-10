@@ -225,6 +225,11 @@ pub enum TrameEvent {
         c2: Pos<Col>,
     },
 
+    /// The used range of the active sheet, replying to
+    /// [`RequestUsedRange`](super::TrameCommand::RequestUsedRange). `None`
+    /// while the sheet holds no line. Fit to window frames it (`CHROME-278`).
+    UsedRange { range: Option<CellRect> },
+
     /// Every non-empty cell of grid column `col`, all rows, replying to
     /// [`RequestColumnContent`](super::TrameCommand::RequestColumnContent). The
     /// canvas measures them for an auto-fit (`TRAME-UI-128`).
@@ -443,8 +448,8 @@ pub struct DisplayCell {
     pub numeric: CellValueKind,
     /// Vertical text alignment.
     pub v_align: super::VAlign,
-    /// Wrap long text onto multiple lines inside the cell.
-    pub wrap: super::WordBreak,
+    /// Whether a line wider than the cell overflows, wraps or is clipped.
+    pub wrap: super::Wrapping,
     /// Text colour, packed `0xRRGGBB` (`None` = theme default).
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = transparent).

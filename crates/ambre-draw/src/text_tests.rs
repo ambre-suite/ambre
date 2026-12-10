@@ -15,9 +15,55 @@ fn a_face_name_resolves_to_itself() {
         BundledFamily::Serif,
         BundledFamily::Mono,
         BundledFamily::PageSerif,
-    ] {
+    ]
+    .into_iter()
+    .chain(ambre_core::MetricFace::ALL.map(BundledFamily::Metric))
+    {
         assert_eq!(resolve_label(family.face_name()), family);
     }
+}
+
+/// A family a metric face stands in for resolves to that face, and the
+/// answer reads the label alone: no context is consulted.
+#[test]
+fn each_named_family_resolves_to_its_metric_face() {
+    use ambre_core::MetricFace;
+    let map = [
+        ("Georgia", MetricFace::Gelasio),
+        ("Calibri", MetricFace::Carlito),
+        ("Cambria", MetricFace::Caladea),
+        ("Arial", MetricFace::Arimo),
+        ("Times New Roman", MetricFace::Tinos),
+        ("Courier New", MetricFace::Cousine),
+    ];
+    for (label, face) in map {
+        let family = resolve_label(label);
+        assert_eq!(family, BundledFamily::Metric(face), "{label}");
+        for style in super::MetricStyle::ALL {
+            let lazy = family.lazy_face(style);
+            assert_eq!(lazy, Some(LazyFont::Metric(face, style)), "{label}");
+        }
+    }
+    for base in [
+        BundledFamily::Sans,
+        BundledFamily::Serif,
+        BundledFamily::Mono,
+    ] {
+        assert_eq!(base.lazy_face(super::MetricStyle::Bold), None);
+    }
+}
+
+/// Each lazy face holds a bit of its own, so a layout names each face it
+/// missed apart.
+#[test]
+fn each_lazy_face_holds_its_own_bit() {
+    let mut seen = Flags::<LazyScripts>::EMPTY;
+    for face in LazyFont::ALL {
+        assert!(!seen.contains(face.as_set()), "{face:?}");
+        seen.insert(face.as_set());
+    }
+    assert_eq!(seen, Flags::<LazyScripts>::ALL);
+    assert!(LazyScripts::iter(Flags::ALL).eq(LazyFont::ALL));
 }
 
 #[test]

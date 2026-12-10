@@ -402,7 +402,10 @@ pub fn context_menu_ids(scope: &CtxScope) -> Vec<Option<StaticKey<Commands>>> {
     if !any_locked {
         ids.extend([Some(BRING_FRONT), Some(SEND_BACK)]);
     }
-    if multi {
+    // Group shows over any selection but a lone group, as the mockup draws
+    // it. The entry builder disables it for one element, which forms no group
+    // (`TOILE-UI-441`).
+    if multi || !group {
         ids.push(Some(GROUP));
     }
     if group {
@@ -495,6 +498,9 @@ pub fn resolve_menu_command(
             ids: ids(),
             delta: duplicate_delta(),
         }],
+        // One element forms no group: the entry is disabled, and its chord
+        // sends nothing (`TOILE-UI-441`).
+        GROUP if selection.len() < 2 => Vec::new(),
         GROUP => vec![ToileCommand::GroupElements { ids: ids() }],
         // One ungroup over every selected group node, so one undo item
         // (`TOILE-094`). A non-group id is skipped here, not left for Logic to

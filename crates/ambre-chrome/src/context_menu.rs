@@ -13,7 +13,7 @@
 // "Bold" therefore runs the exact same command, decoupled from the trigger.
 // ============================================================================
 
-use ambre_commands::{Command, KeyBinding, Locale};
+use ambre_commands::{Chip, Command, Locale};
 use ambre_core::{Commands, StaticKey};
 use ambre_core::{Css, Point, Px, Vector};
 use leptos::html;
@@ -80,7 +80,7 @@ pub struct MenuItem {
     command: StaticKey<Commands>,
     label: String,
     icon: Option<icondata::Icon>,
-    shortcut: Option<KeyBinding>,
+    shortcut: Option<Chip>,
     disabled: bool,
 }
 
@@ -113,9 +113,10 @@ impl MenuItem {
         }
     }
 
-    /// The chord the row ends on, if it shows one (`CHROME-353`).
+    /// The chip the row ends on, if it shows one: a chord, a two-step
+    /// chord or a slash word (`CHROME-353`, `CHROME-574`).
     #[must_use]
-    pub const fn shortcut(&self) -> Option<KeyBinding> {
+    pub const fn shortcut(&self) -> Option<Chip> {
         self.shortcut
     }
 }
@@ -135,13 +136,15 @@ impl MenuEntry {
     }
 
     /// The entry for `command`, as [`MenuEntry::command`] makes it, with the
-    /// first chord the command declares as its trailing chip (`CHROME-353`).
-    /// A command with no chord shows none.
+    /// chip of the command as its trailing chip. The chip is its first
+    /// chord, else its two-step chord, else its slash word (`CHROME-353`,
+    /// `CHROME-574`).
+    /// A command with none of the three shows none.
     #[must_use]
     pub fn command_chorded(command: &Command, locale: &Locale) -> Self {
         let entry = Self::command(command, locale);
-        match command.keybindings.first() {
-            Some(binding) => entry.shortcut(*binding),
+        match command.chip() {
+            Some(chip) => entry.shortcut(chip),
             None => entry,
         }
     }
@@ -160,9 +163,9 @@ impl MenuEntry {
     /// A menu-bar row shows its accelerator (`toile-menus`), and a
     /// context-menu row stays chip-less.
     #[must_use]
-    pub fn shortcut(mut self, binding: KeyBinding) -> Self {
+    pub fn shortcut(mut self, binding: impl Into<Chip>) -> Self {
         if let Self::Item(item) = &mut self {
-            item.shortcut = Some(binding);
+            item.shortcut = Some(binding.into());
         }
         self
     }

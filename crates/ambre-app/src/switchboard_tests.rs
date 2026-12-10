@@ -905,6 +905,24 @@ fn a_reclaimed_address_reaches_the_launcher() {
     );
 }
 
+/// `CHROME-528`: the link of the session reaches the home as the worker
+/// reported it, on a document page and a Murmure page alike. It changes
+/// no header status: the routed document's own link does that.
+#[test]
+fn the_link_of_the_session_reaches_the_home() {
+    for page in [Page::Document, Page::Murmure] {
+        let mut switchboard = Switchboard::new(page);
+        for link in [LinkState::Disconnected, LinkState::Connected] {
+            let reported = UiEvent::RelayLink { connected: link };
+            let effects = switchboard.service(&reported, on(None), &nobody());
+            assert!(
+                matches!(effects.as_slice(), [Effect::RelayLink(shown)] if *shown == link),
+                "the link did not reach the home alone"
+            );
+        }
+    }
+}
+
 /// A Murmure page asks its channels once signed in, after the document
 /// list. A second session event shows the user again and asks nothing.
 #[test]
@@ -1617,11 +1635,42 @@ fn a_refused_passphrase_reads_on_the_gate_that_asked() {
     ));
     let words = ambre_chrome::commands::failure::auth(&cause);
     let shown = switchboard.service(&ev, on(None), &nobody());
-    assert_eq!(shown.len(), 1, "one toast with no gate shown");
+    let toasts: Vec<_> = shown.iter().filter_map(notice).collect();
     assert_eq!(
-        shown.first().and_then(notice),
-        Some((Tone::Error, words.as_str()))
+        toasts,
+        [(Tone::Error, words.as_str())],
+        "one toast with no gate shown"
     );
+    // A sign-in on its way in was refused (`CHROME-560`).
+    assert!(matches!(shown.last(), Some(Effect::SignInRefused)));
+}
+
+/// `CHROME-560` to `CHROME-562`: why the boot opened no session reaches
+/// the sign-in panel. No kept session shows the plain panel, a refused
+/// one ended, and a relay out of reach keeps it.
+#[test]
+fn the_boot_says_why_it_opened_no_session() {
+    use crate::keys_gate::Arrival;
+    let mut switchboard = Switchboard::new(Page::Document);
+    for (evt, arrived) in [
+        (RestEvent::NoKeptSession, Arrival::SignedOut),
+        (RestEvent::KeptSessionEnded, Arrival::Ended),
+        (RestEvent::KeptSessionUnreachable, Arrival::Unreachable),
+    ] {
+        let ev = rest(evt);
+        assert!(
+            matches!(
+                switchboard.service(&ev, on(None), &nobody()).as_slice(),
+                [Effect::Arrive(shown)] if *shown == arrived
+            ),
+            "{arrived:?}"
+        );
+    }
+    // A refused return did not finish; a refused boot sign-in shows the
+    // panel; a refusal past the boot moves nothing.
+    assert_eq!(Arrival::Returning.refused(), Arrival::Unfinished);
+    assert_eq!(Arrival::Waiting.refused(), Arrival::SignedOut);
+    assert_eq!(Arrival::Ended.refused(), Arrival::Ended);
 }
 
 /// `CHROME-136`: a refused passphrase raises an error toast in the words

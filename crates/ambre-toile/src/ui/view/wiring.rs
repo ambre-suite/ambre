@@ -170,6 +170,7 @@ impl ToileView {
             editor: None,
             edit_written: None,
             edit_caption_box: Cell::new(None),
+            edit_drop: Cell::new(Px::ZERO),
             edit_frame: None,
             edit_pending_open: None,
             edit_open_on_create: None,

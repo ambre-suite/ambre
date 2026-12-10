@@ -55,6 +55,8 @@ pub(super) struct Wiring {
     pub(super) peers: RwSignal<Option<crate::shell::DocPeers>>,
     /// The keys gate of the home screen (`CHROME-097`, `CHROME-098`).
     pub(super) gate: keys_gate::KeysGate,
+    /// What the home keeps for the session: the first listing, the owners.
+    pub(super) home: home::HomeState,
     /// Whether the server enables dev login; `None` until `/api/auth/config` answers.
     pub(super) dev_mode: RwSignal<Option<landing::SignInMode>>,
     /// The currently routed document, or `None` on the landing route. Read by

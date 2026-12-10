@@ -1,5 +1,20 @@
 use super::*;
 
+/// `CHROME-572`: the delete of a row and of a column name the glyphs of
+/// the mockup, never the trash of a lone delete.
+#[test]
+fn the_row_and_column_deletes_name_the_glyphs_of_the_mockup() {
+    let icon = |id| ambre_commands::find(COMMANDS, id).and_then(|c| c.icon);
+    assert_eq!(
+        icon(DELETE_ROWS),
+        Some(StaticKey::<Icons>::new("table-row-remove"))
+    );
+    assert_eq!(
+        icon(DELETE_COLS),
+        Some(StaticKey::<Icons>::new("table-column-remove"))
+    );
+}
+
 /// The registry is the single declaration site, so two commands that share
 /// an identity would make one of them unreachable through `find`.
 #[test]
@@ -8,6 +23,81 @@ fn every_identity_is_declared_once() {
         let twin = COMMANDS.iter().skip(i + 1).find(|c| c.id == cmd.id);
         assert!(twin.is_none(), "{:?} is declared twice", cmd.id);
     }
+}
+
+/// `CHROME-498`: the palette lists the table in its order, so the table
+/// opens on the rows of the mockup's palette.
+#[test]
+fn the_palette_opens_on_the_rows_of_the_mockup() {
+    let first: Vec<_> = COMMANDS.iter().take(10).map(|c| c.id).collect();
+    assert_eq!(
+        first,
+        [
+            BOLD,
+            ITALIC,
+            MERGE,
+            SORT_RANGE_ASC,
+            SORT_RANGE_DESC,
+            FILTER_COLUMN,
+            COPY,
+            CUT,
+            PASTE,
+            IMPORT
+        ]
+    );
+}
+
+/// `TRAME-IO-099`: the row `PDF (.pdf)...` asks the range,
+/// the scale, the first row and the page format. Changing nothing sends
+/// what the row wrote before it asked, and each page field reaches the
+/// one-off override alone.
+#[test]
+fn the_pdf_options_offer_each_field_and_send_them() {
+    use crate::message::{
+        PageMargins, PageOrientation, PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange,
+        TitleRow, TrameExport,
+    };
+    use ambre_bus::interop::InteropRequest;
+    use ambre_commands::options::Answers;
+    use ambre_core::index::Pos;
+    let ask = pdf_options();
+    let labels: Vec<&str> = ask.questions.iter().map(|q| q.label.en).collect();
+    assert_eq!(
+        labels,
+        [
+            "Cells",
+            "Scale",
+            "First row",
+            "Paper",
+            "Orientation",
+            "Margins"
+        ]
+    );
+    let pdf = |command: Option<TrameCommand>| match command {
+        Some(TrameCommand::Interop(InteropRequest::Export(TrameExport::Pdf(options)))) => {
+            Some(options)
+        }
+        _ => None,
+    };
+    // The defaults are the export the row wrote before it asked.
+    assert_eq!(pdf(ask.default_command()), pdf(command_to_app(EXPORT_PDF)));
+    let mut answers = Answers::first(&ask.questions);
+    for (question, choice) in [(0, 1), (1, 1), (2, 1), (3, 2), (4, 2), (5, 2)] {
+        answers.set(Pos::new(question), Pos::new(choice));
+    }
+    assert_eq!(
+        pdf((ask.build)(&answers)),
+        Some(PdfExport {
+            range: PrintRange::Selection,
+            fit: PrintFit::ActualSize,
+            title_row: TitleRow::Off,
+            page: PageSetupPatch {
+                paper: Some(PaperSize::A3),
+                orientation: Some(PageOrientation::Landscape),
+                margins: Some(PageMargins::NARROW),
+            },
+        })
+    );
 }
 
 /// Each command is described once, with a title in every locale, a
@@ -57,6 +147,48 @@ fn declared_chords_are_distinct() {
         assert!(
             !chords[i + 1..].contains(chord),
             "{chord:?} is declared twice"
+        );
+    }
+}
+
+/// `CHROME-457`: the five chords of the mockup resolve to their
+/// commands through the keymap the launcher builds, and each prints as
+/// the mockup writes it.
+#[test]
+fn the_chords_of_the_mockup_resolve_to_their_commands() {
+    let mut keymap = Keymap::new();
+    bind_keys(&mut keymap);
+    for (id, text) in [
+        (SORT_RANGE_ASC, "Alt+S"),
+        (SORT_RANGE_DESC, "Alt+Shift+S"),
+        (FILTER_COLUMN, "Ctrl+Shift+F"),
+        (MERGE, "Ctrl+Shift+M"),
+        (ADD_SHEET, "Shift+F11"),
+    ] {
+        let chord = ambre_commands::find(COMMANDS, id)
+            .and_then(Command::chord)
+            .expect("the command declares a chord");
+        assert_eq!(chord.to_string(), text, "{id:?}");
+        assert_eq!(keymap.resolve(chord), Some(id), "{id:?}");
+    }
+}
+
+/// `CHROME-457`: Add a sheet names the new sheet after the count of the
+/// open ones, as the `+` of the tab strip does.
+#[test]
+fn add_a_sheet_names_the_sheet_after_the_open_count() {
+    let tab = |n: usize| crate::message::SheetTab {
+        id: ambre_core::id::Id::<ambre_core::id::Sheet>::from_text(format!("s{n}")),
+        name: crate::message::SheetName::numbered(n),
+    };
+    for (open, expected) in [(0, "Sheet1"), (1, "Sheet2"), (3, "Sheet4")] {
+        let tabs: Vec<_> = (1..=open).map(tab).collect();
+        assert!(
+            matches!(
+                add_sheet_command(&tabs),
+                TrameCommand::CreateSheet { name } if name.as_str() == expected
+            ),
+            "{open} open sheets"
         );
     }
 }
@@ -174,6 +306,37 @@ fn the_filter_entry_switches_with_the_filter_state() {
     let cell = context_layout(CtxScope::Cell, SheetFilter::Filtered);
     assert!(cell.contains(&MenuRow::Command(CLEAR_FILTER)));
     assert!(!cell.contains(&MenuRow::Command(FILTER_COLUMN)));
+}
+
+/// `CHROME-388`: Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0`,
+/// the palette shows the first, and the row asks the Logic thread for
+/// the used range (`CHROME-278`). `Ctrl+0` stays the reset to one.
+#[test]
+fn fit_to_window_answers_ctrl_alt_0_and_ctrl_shift_0() {
+    let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+    let fit = shared::FIT_CHORD;
+    assert_eq!(keymap.resolve(fit), Some(FIT_WINDOW));
+    assert_eq!(keymap.resolve(shared::FIT_SHIFT_CHORD), Some(FIT_WINDOW));
+    assert_eq!(keymap.resolve(KeyBinding::primary(KeyChar::new('0'))), None);
+    let row = ambre_commands::find(COMMANDS, FIT_WINDOW).map(Command::chord);
+    assert_eq!(row, Some(Some(fit)));
+    assert!(matches!(
+        command_to_app(FIT_WINDOW),
+        Some(TrameCommand::RequestUsedRange)
+    ));
+}
+
+/// `CHROME-279`: `Shift+1` and `Shift+2` stay characters a cell takes,
+/// and the zoom to the selection declares no chord.
+#[test]
+fn shift_1_and_shift_2_stay_characters_of_the_grid() {
+    let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+    for digit in ['1', '2'] {
+        let chord = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new(digit)));
+        assert_eq!(keymap.resolve(chord), None, "{digit}");
+    }
+    let row = ambre_commands::find(COMMANDS, ZOOM_TO_SELECTION).map(Command::chord);
+    assert_eq!(row, Some(None));
 }
 
 /// `DOCFILE-009`: the surface that offers the export says the file carries

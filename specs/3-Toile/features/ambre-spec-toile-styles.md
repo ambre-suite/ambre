@@ -41,6 +41,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 | `TOILE-UI-171` | `OBS` | The bar MUST offer lock and unlock according to what is selected; the context panel offers group and ungroup. | this spec section 4 | `ambre_toile::ui::floatbar::tests::flags_track_group_and_lock_state` -- the group flag and both lock flags on a mixed pair | none | verified |
 | `TOILE-UI-070` | `OBS` | Both surfaces MUST read the whole selection, not the part on screen. | this spec section 6 | `ambre_toile::ui::style::tests::off_screen_selection_contributes_its_style` -- an off-screen member's differing fill still flags mixed; `ambre_toile::logic::convergence_tests::selection_data_includes_offscreen_elements` -- Logic answers the whole selection | none | verified |
 | `TOILE-UI-071` | `IO` | A style written by an older build MUST survive a change to the value's layout. | this spec section 6; `SCHEMA-018` | `ambre_toile::message::tests::a_style_round_trips_through_its_version` -- the register carries its layout version and a style reads back whole; `::a_style_from_an_unknown_layout_is_reported` -- a layout this build does not know is reported, never reset | none | verified |
+| `TOILE-UI-439` | `INV` | A rectangle MUST be born with corners of a 10 px radius, and a note and an ellipse with square corners. A stored corner MUST keep its value. | this spec section 3 | `ambre_toile::message::tests::a_rectangle_is_born_with_rounded_corners` -- the birth style of each kind, and the decode fallback keeps square corners | none | verified |
 
 ### 1.2 Restyle the selection from the panel
 
@@ -71,7 +72,7 @@ format's rule (`TOILE-018`), and the tear a per-attribute layout suffers is
 * **Boundary.** none: both surfaces are chrome on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The value they emit enters the document and leaves as bytes the Sync
   worker seals (`ZK-001`).
-* **Verification.** 33 `verified`. What holds is the read: the base value, the flags, the anchor,
+* **Verification.** 34 `verified`. What holds is the read: the base value, the flags, the anchor,
   the one-field mapping, and a selection read whole (`TOILE-UI-070`). The write holds: each surface
   writes one field, a restyle undoes as one step, and two bar edits compose. A style carries its own
   layout version (`TOILE-UI-071`). The lock itself is `TOILE-033`.
@@ -139,9 +140,14 @@ weight (`TOILE-UI-174`).
 5. the locked members are refused by the engine, not filtered by the surface (`TOILE-UI-182`).
 
 **Per-kind defaults.** Birth seeds a per-kind style rather than a bare default. Everything is white with no
-border except a note, which is born a plain yellow card with no border and square corners. Its automatic
+border except a note, which is born a plain yellow card with no border and square corners. The
+automatic
 size makes its body track the card (`features/ambre-spec-toile-elements.md`,
 `features/ambre-spec-toile-text-editing.md`).
+
+**Corners at birth.** A rectangle is born with corners of a 10 px radius, as the mockup draws it
+(`TOILE-UI-439`). The style register stores the corner at birth, so an element drawn before keeps its
+own. A rectangle an import lands keeps the corners its file draws.
 
 **Code:**
 

@@ -83,8 +83,8 @@ pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
 };
 pub use style::{
-    ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, STICKY_CORNER, STICKY_DEFAULT_FILL,
-    Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,
+    ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, SHAPE_CORNER, STICKY_CORNER,
+    STICKY_DEFAULT_FILL, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,
 };
 
 /// The unit tests of this module.

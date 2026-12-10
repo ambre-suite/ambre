@@ -11,6 +11,7 @@ const fn entry(id: &'static str, home: Home) -> Command {
         id: StaticKey::<Commands>::new(id),
         title: TITLE,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new("t"),
         home,

@@ -2,6 +2,7 @@
 //! them, and the mark each format control sets (`ambre-spec-commands.md`).
 
 use crate::mark::MarkRoot;
+use ambre_commands::{KeyBinding, KeyChar};
 use ambre_core::{Categories, Commands, StaticKey};
 
 /// Taking the document out as a file.
@@ -16,6 +17,8 @@ pub(super) const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("
 pub(super) const HISTORY: StaticKey<Categories> = StaticKey::<Categories>::new("history");
 /// Adding a new object to the page, such as a picture.
 pub(super) const INSERT: StaticKey<Categories> = ambre_commands::shared::INSERT;
+/// Paragraph formatting: the alignment of the paragraphs of the selection.
+pub(super) const PARAGRAPH: StaticKey<Categories> = StaticKey::<Categories>::new("paragraph");
 /// Ruling on the suggestions of a review.
 pub(super) const REVIEW: StaticKey<Categories> = StaticKey::<Categories>::new("review");
 
@@ -28,6 +31,11 @@ pub const REJECT_SUGGESTION: StaticKey<Commands> =
 /// Turn suggestion mode on when it is off, and off when it is on
 /// (`PROSE-UI-274`).
 pub const SUGGEST_CHANGES: StaticKey<Commands> = StaticKey::<Commands>::new("prose.review.suggest");
+/// The chord of suggestion mode, `Ctrl+Alt+Shift+Z` (`PROSE-UI-332`).
+pub const SUGGEST_CHANGES_CHORD: KeyBinding = KeyBinding::new(
+    ambre_commands::ModifierKeys::PRIMARY_ALT.with(ambre_commands::ModifierKeys::SHIFT),
+    ambre_commands::Key::Char(KeyChar::Z),
+);
 
 /// Undo this peer's last change (`UNDO-001`).
 pub const UNDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.undo");
@@ -39,6 +47,12 @@ pub const REDO: StaticKey<Commands> = StaticKey::<Commands>::new("prose.history.
 /// `!` on a page.
 pub const FIT_WINDOW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.view.fit_window");
 
+/// Zoom so the selected lines fill the canvas: a row of the zoom menu while
+/// text is selected, view state alone (`CHROME-278`). It declares no chord:
+/// `Shift 2` types a character on a page (`CHROME-279`).
+pub const ZOOM_TO_SELECTION: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.view.zoom_to_selection");
+
 /// Showing the document to this user alone: the zoom, the page breaks.
 pub(super) const VIEW: StaticKey<Categories> = StaticKey::<Categories>::new("view");
 
@@ -48,6 +62,9 @@ pub const PALETTE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.palet
 
 /// Save the document to a native `.ambre` file (`PROSE-IO-028`).
 pub const SAVE_FILE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.save");
+/// Show the page and the default styles in the context panel, with the caret
+/// where it is (`PROSE-UI-322` to `PROSE-UI-326`).
+pub const PAGE_SETUP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.file.page_setup");
 
 /// Bring a file in after the last block, through one picker that takes every
 /// format Prose reads. The bytes name their format (`CHROME-298`,
@@ -181,6 +198,35 @@ pub const COMMENT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.comme
 pub const COMMENT_SELECTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.comment.selection");
 
+/// The four paragraph alignments, the Google Docs family of chords
+/// (`CHROME-455`). Each aligns every paragraph the selection touches, or the
+/// paragraph of the caret.
+pub const ALIGN_LEFT: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.paragraph.align_left");
+pub const ALIGN_CENTRE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.paragraph.align_centre");
+pub const ALIGN_RIGHT: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.paragraph.align_right");
+pub const JUSTIFY: StaticKey<Commands> = StaticKey::<Commands>::new("prose.paragraph.justify");
+
+/// Each alignment command, in the order of the mockup, with the alignment it
+/// writes.
+pub const ALIGNMENTS: [(StaticKey<Commands>, crate::message::Align); 4] = [
+    (ALIGN_LEFT, crate::message::Align::Left),
+    (ALIGN_CENTRE, crate::message::Align::Center),
+    (ALIGN_RIGHT, crate::message::Align::Right),
+    (JUSTIFY, crate::message::Align::Justify),
+];
+
+/// The alignment an alignment command writes, or `None` for any other id.
+#[must_use]
+pub fn paragraph_align(id: StaticKey<Commands>) -> Option<crate::message::Align> {
+    ALIGNMENTS
+        .iter()
+        .find(|(command, _)| *command == id)
+        .map(|(_, align)| *align)
+}
+
 /// The three marks the floating bar shows, in the mockup's order. The bar
 /// adds the link and the paragraph style list after them.
 pub const BAR_MARKS: [(StaticKey<Commands>, MarkRoot); 3] = [
@@ -215,10 +261,11 @@ pub fn mark_key(id: StaticKey<Commands>) -> Option<MarkRoot> {
         .map(|(_, key)| *key)
 }
 
-/// Whether `id` formats the selection: a mark, or clearing every mark. The
-/// view drains such an id from the one signal a control, a chord and a menu
-/// entry each set (`PROSE-UI-056`, `CHROME-214`).
+/// Whether `id` formats the selection: a mark, clearing every mark, or an
+/// alignment of its paragraphs. The view drains such an id from the one
+/// signal a control, a chord and a menu entry each set (`PROSE-UI-056`,
+/// `CHROME-214`, `CHROME-455`).
 #[must_use]
 pub fn formats_selection(id: StaticKey<Commands>) -> bool {
-    id == CLEAR_FORMATTING || mark_key(id).is_some()
+    id == CLEAR_FORMATTING || mark_key(id).is_some() || paragraph_align(id).is_some()
 }

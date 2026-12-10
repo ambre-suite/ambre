@@ -92,6 +92,9 @@ mod account;
 /// The selection anchor, mirrored from the canvas into the chrome.
 #[cfg(target_arch = "wasm32")]
 mod anchor;
+/// The screens before the home: the sign-in panel, its passphrase and language.
+#[cfg(target_arch = "wasm32")]
+mod before_home;
 /// The client of a call on the UI thread.
 #[cfg(target_arch = "wasm32")]
 mod call;
@@ -125,6 +128,9 @@ mod doc_list;
 /// The gallery page of the visual system, behind `chrome-gallery`.
 #[cfg(all(feature = "chrome-gallery", target_arch = "wasm32"))]
 mod gallery;
+/// The home screen once a session holds.
+#[cfg(target_arch = "wasm32")]
+mod home;
 /// The frame driver: the closed registry of views and the host that runs one.
 #[cfg(target_arch = "wasm32")]
 mod host;

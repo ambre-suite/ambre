@@ -162,23 +162,32 @@ pub fn StatusBar(
             })
         />
     };
-    // A zoom to the selection frames a range, so it shows while one is
-    // selected (`CHROME-271`).
-    let foot = on_command
-        .and_then(|_| {
-            ambre_chrome::commands::find(
-                super::commands::COMMANDS,
+    // Fit to window is always offered. The zoom to the selection frames a
+    // range, so it shows while one is selected (`CHROME-271`, `CHROME-278`).
+    let foot: Vec<ambre_chrome::ZoomFoot> = on_command.map_or_else(Vec::new, |_| {
+        [
+            (
+                super::commands::FIT_WINDOW,
+                Signal::stored(ambre_core::Availability::Enabled),
+            ),
+            (
                 super::commands::ZOOM_TO_SELECTION,
-            )
-        })
-        .map(|command| ambre_chrome::ZoomFoot {
-            command,
-            availability: Signal::derive(move || {
-                ambre_core::Availability::from_bool(stats.with(Option::is_some))
-            }),
-        })
+                Signal::derive(move || {
+                    ambre_core::Availability::from_bool(stats.with(Option::is_some))
+                }),
+            ),
+        ]
         .into_iter()
-        .collect::<Vec<_>>();
+        .filter_map(|(id, availability)| {
+            ambre_chrome::commands::find(super::commands::COMMANDS, id).map(|command| {
+                ambre_chrome::ZoomFoot {
+                    command,
+                    availability,
+                }
+            })
+        })
+        .collect()
+    });
 
     view! {
         // The sheet tabs take the room the band leaves, so a long list

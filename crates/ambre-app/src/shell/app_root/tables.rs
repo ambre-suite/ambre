@@ -30,6 +30,15 @@ pub(crate) fn palette_icon(
     }
 }
 
+/// The rows of the shell the palette of `kind` lists after its table
+/// (`CHROME-008`). A Murmure page keeps the palette of its own mockup.
+pub(crate) fn palette_shell(kind: DocType) -> &'static [ambre_chrome::ShellRow] {
+    match kind {
+        DocType::Toile | DocType::Prose | DocType::Trame => &ambre_chrome::ShellRow::ALL,
+        DocType::Murmure | DocType::Settings => &[],
+    }
+}
+
 /// The file entries of the Ambre menu of a page of `kind`, after the shared
 /// chrome mockup (`CHROME-296`). A Murmure page keeps the menu of its own
 /// mockup, so it declares none.

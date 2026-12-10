@@ -16,3 +16,18 @@ fn a_cell_size_past_the_cap_reads_as_the_cap() {
     let read = postcard::from_bytes::<CellStyle>(&twelve).expect("decodes");
     assert_eq!(postcard::to_allocvec(&read).expect("encodes"), twelve);
 }
+
+/// A cell with no stored alignment sits at the bottom. A stored `Middle`
+/// keeps its byte, so an existing document reads as it was written
+/// (`TRAME-326`).
+#[test]
+fn a_cell_with_no_stored_alignment_sits_at_the_bottom() {
+    use super::VAlign;
+    assert_eq!(CellStyle::default().v_align, VAlign::Bottom);
+    let bytes = |v: VAlign| postcard::to_allocvec(&v).expect("encodes");
+    assert_eq!(bytes(VAlign::Top), [0]);
+    assert_eq!(bytes(VAlign::Middle), [1]);
+    assert_eq!(bytes(VAlign::Bottom), [2]);
+    let read = postcard::from_bytes::<VAlign>(&[1]).expect("decodes");
+    assert_eq!(read, VAlign::Middle);
+}

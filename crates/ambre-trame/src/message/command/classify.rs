@@ -40,6 +40,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DeleteSelectedRows
             | Self::DeleteSelectedCols
             | Self::MergeSelection
+            | Self::MergeSelectionLines { .. }
             | Self::UnmergeActive
             | Self::SortSelectionAsc
             | Self::SortSelectionDesc
@@ -48,6 +49,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::SortSelectionMulti { .. }
             | Self::RequestActiveColumnValues
             | Self::RequestSortRange
+            | Self::RequestUsedRange
             | Self::RequestColumnContent { .. }
             | Self::CopyRange
             | Self::ApplyFilterToActiveColumn { .. }
@@ -145,6 +147,7 @@ impl TrameCommand {
                 | Self::RequestActiveColumnValues
                 | Self::RequestSelectionStats
                 | Self::RequestSortRange
+                | Self::RequestUsedRange
                 | Self::RequestColumnContent { .. }
                 | Self::CopyRange
                 | Self::FindNext { .. }

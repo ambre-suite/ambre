@@ -67,6 +67,47 @@ fn a_return_this_tab_did_not_start_is_refused() {
     assert!(accept_return(google("st1"), None).is_none());
 }
 
+/// `CHROME-560`: a return that carries an error, or one this tab did not
+/// start, is dropped, and the address becomes `/`. An address that is no
+/// return is none.
+#[wasm_bindgen_test]
+fn a_return_with_an_error_or_from_another_tab_is_dropped() {
+    let window = web_sys::window().unwrap();
+    let location = window.location();
+    let kept = format!(
+        "{}{}",
+        location.pathname().unwrap(),
+        location.search().unwrap()
+    );
+    let history = window.history().unwrap();
+    let land = |address: &str| {
+        history
+            .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(address))
+            .unwrap();
+    };
+    let _ = take_pending_state();
+    for address in [
+        "/signin/google?error=access_denied&state=st1",
+        "/signin/google?code=4%2F0Ab&state=st1",
+    ] {
+        land(address);
+        assert!(
+            matches!(take_boot_return(), BootReturn::Dropped),
+            "{address} was not dropped"
+        );
+        assert_eq!(location.pathname().unwrap(), "/");
+    }
+    session_storage()
+        .unwrap()
+        .set_item(PENDING_STATE_KEY.as_str(), "st1")
+        .unwrap();
+    land("/signin/google?code=4%2F0Ab&state=st1");
+    assert!(matches!(take_boot_return(), BootReturn::Accepted(_)));
+    land("/");
+    assert!(matches!(take_boot_return(), BootReturn::None));
+    land(&kept);
+}
+
 /// Following the address remembers its state for the return and sends the
 /// browser there (`CHROME-095`). An address that is not `https` is
 /// refused, and so is one off the provider's authorization host

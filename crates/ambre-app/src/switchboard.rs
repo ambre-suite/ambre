@@ -468,6 +468,9 @@ pub(crate) enum Effect<'e> {
     Classify(TofuPrompt),
     /// Replace the header status.
     Status(ChromeStatus),
+    /// Show the link of the session on the home, which opens no document
+    /// (`CHROME-528`).
+    RelayLink(ambre_core::LinkState),
     /// Show the collaborators of `document_id` in the header (`CHROME-264`).
     ShowPeers {
         document_id: Id<Document>,
@@ -482,6 +485,12 @@ pub(crate) enum Effect<'e> {
         display_name: &'e Validated<DisplayName>,
         email: &'e Email,
     },
+    /// Say on the sign-in panel what the boot came to (`CHROME-561`,
+    /// `CHROME-562`).
+    Arrive(crate::keys_gate::Arrival),
+    /// A sign-in with no face shown was refused: a provider return did not
+    /// finish (`CHROME-560`).
+    SignInRefused,
     /// Say on the keys gate why the worker refused its passphrase
     /// (`CHROME-131`).
     RefuseKeys(AuthFailure),
@@ -593,8 +602,14 @@ impl Switchboard {
                     (Some(_), true) => Some(Notice::visual(ToastKind::Error, ambre_chrome::commands::failure::auth(cause))),
                     (Some(_), false) => None,
                 };
+                // With no face shown, a sign-in on its way in was refused: a
+                // provider return did not finish (`CHROME-560`).
+                let unfaced = face.is_none();
                 effects.extend(face);
                 effects.extend(toast.map(Effect::Notice));
+                if unfaced {
+                    effects.push(Effect::SignInRefused);
+                }
             }
             // Chrome status indicator (`-chrome.md` 2.G): mirror the link
             // into the header label (`CHROME-257`). A document page ignores a
@@ -608,6 +623,9 @@ impl Switchboard {
                     ..shown.status
                 }));
             }
+            // The home reads the link of the session, since it opens no
+            // document (`CHROME-528`, `SYNC-337`).
+            UiEvent::RelayLink { connected } => effects.push(Effect::RelayLink(*connected)),
             // The collaborators of the document on screen (`CHROME-264`). A
             // newcomer is named from the member list, so the list is read
             // again whenever a collaborator shows.
@@ -725,9 +743,18 @@ impl Switchboard {
             // (`ambre-spec-murmure-composer.md`). Once that write has landed, the page boots
             // home afresh and holds nothing of the session (`CHROME-108`).
             RestEvent::LoggedOut => effects.push(Effect::LeaveSession),
-            // The device keeps no session that opens: the page stays on the
-            // sign-in screen it shows already (`SRV-326`).
-            RestEvent::NoKeptSession => {}
+            // The device keeps no session that opens: the sign-in panel shows
+            // (`SRV-323`). A session the relay refused ended on this device
+            // (`CHROME-561`); a relay out of reach keeps it (`CHROME-562`).
+            RestEvent::NoKeptSession => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::SignedOut));
+            }
+            RestEvent::KeptSessionEnded => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::Ended));
+            }
+            RestEvent::KeptSessionUnreachable => {
+                effects.push(Effect::Arrive(crate::keys_gate::Arrival::Unreachable));
+            }
             // The Logic thread opens the settings document; no view awaits
             // its name (`SETTINGS-007`).
             RestEvent::SettingsDocumentFound { .. } => {}

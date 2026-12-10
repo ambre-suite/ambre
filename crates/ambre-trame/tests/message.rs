@@ -128,6 +128,37 @@ fn has_decimals_is_true_only_for_numeric_families() {
     }
 }
 
+/// `TRAME-329`: a number, a currency and a percent group; a currency groups
+/// unless told otherwise, the two others do not. No other family groups.
+#[test]
+fn has_grouping_is_true_only_for_the_grouping_families() {
+    use ambre_trame::message::{CellStyle, Grouping};
+    for (fmt, default) in [
+        (CellFormat::Number, Grouping::Ungrouped),
+        (CellFormat::Currency, Grouping::Grouped),
+        (CellFormat::Percent, Grouping::Ungrouped),
+    ] {
+        assert_eq!(fmt.default_grouping(), Some(default), "{fmt:?}");
+        let style = CellStyle {
+            format: fmt.clone(),
+            grouping: Some(Grouping::Grouped),
+            ..CellStyle::default()
+        };
+        assert_eq!(style.shown_grouping(), Some(Grouping::Grouped));
+    }
+    for fmt in [
+        CellFormat::General,
+        CellFormat::Scientific,
+        CellFormat::Fraction,
+        CellFormat::Date,
+        CellFormat::Time,
+        CellFormat::Text,
+        CellFormat::Custom("#,##0".to_string()),
+    ] {
+        assert!(!fmt.has_grouping(), "{fmt:?} never groups");
+    }
+}
+
 /// A decimal count holds between zero and fifteen places, stepped or decoded.
 #[test]
 fn a_decimal_count_stays_within_fifteen_places() {

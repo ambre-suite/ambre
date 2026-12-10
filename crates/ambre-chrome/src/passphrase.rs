@@ -9,6 +9,7 @@
 // not into a log line.
 // ============================================================================
 
+use crate::Show;
 use ambre_core::{Confidential, Passphrase};
 use leptos::prelude::*;
 

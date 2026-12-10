@@ -334,6 +334,6 @@ sheet "DataSheet2" Visible merges []
   H11 s2 Boolean(false)
   I11 s2 Empty
   J11 s0 Text("blue")
-style 0 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
-style 1 Regular Upright Plain Plain Left Bottom Whole fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
-style 2 Regular Upright Plain Plain Auto Bottom Whole fg None bg None font None size None Date Borders { top: None, right: None, bottom: None, left: None }
+style 0 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 1 Regular Upright Plain Plain Left Bottom Overflow fg None bg None font None size None General Borders { top: None, right: None, bottom: None, left: None }
+style 2 Regular Upright Plain Plain Auto Bottom Overflow fg None bg None font None size None Date Borders { top: None, right: None, bottom: None, left: None }

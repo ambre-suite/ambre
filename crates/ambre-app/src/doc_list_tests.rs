@@ -15,6 +15,8 @@ fn doc(name: Option<&str>, age: Option<TimeSpan<Ms>>) -> DocItem {
         name: name.map(|n| Validated::parse(n).unwrap()),
         updated_at: age.map(|a| Instant::new(NOW_MS - a.get())),
         member_count: Count::<Members>::ONE,
+        role: Role::Owner,
+        owner: None,
     }
 }
 
@@ -30,7 +32,7 @@ struct Group {
 
 fn arranged(docs: &[DocItem], query: &str, now: Instant<UnixMs>) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
-    for row in arrange(docs, query, now) {
+    for row in arrange(docs, query, ListView::Every, now) {
         match (row.opens, groups.last_mut()) {
             (Some(recency), _) => groups.push(Group {
                 recency,
@@ -148,7 +150,7 @@ fn a_row_keeps_every_field_the_listing_gave() {
     let mut shared = doc(Some("Plan"), hours(1));
     shared.doc_type = DocType::Trame;
     shared.member_count = Count::<Members>::new(3);
-    let rows = arrange(std::slice::from_ref(&shared), "", now());
+    let rows = arrange(std::slice::from_ref(&shared), "", ListView::Every, now());
     let [row] = rows.as_slice() else {
         panic!("one row");
     };
@@ -237,4 +239,162 @@ fn an_unnamed_document_answers_only_the_blank_query() {
         let expected = if query.trim().is_empty() { 2 } else { 0 };
         assert_eq!(kept, expected, "query {query:?}");
     }
+}
+
+/// A document another member owns, by `owner`, with the role `role`.
+fn shared(name: &str, role: Role, owner: Id<User>) -> DocItem {
+    DocItem {
+        role,
+        owner: Some(owner),
+        ..doc(Some(name), hours(1))
+    }
+}
+
+/// The names of the rows `view` lists for `query`, in order.
+fn listed(docs: &[DocItem], query: &str, view: ListView) -> Vec<String> {
+    arrange(docs, query, view, now())
+        .into_iter()
+        .filter_map(|row| row.doc.name.map(Validated::into_string))
+        .collect()
+}
+
+/// The view of the documents shared with the user lists exactly those
+/// whose listing names a role other than owner (`CHROME-512`). The list
+/// holds the kinds the home creates: a channel document shows in no view.
+#[test]
+fn the_shared_view_lists_the_documents_another_member_owns() {
+    let bruno = Id::<User>::mint();
+    let mut channel = shared("General", Role::Editor, bruno);
+    channel.doc_type = DocType::Murmure;
+    let input = vec![
+        doc(Some("Mine"), hours(2)),
+        shared("Letter", Role::Editor, bruno),
+        shared("Checklist", Role::Viewer, bruno),
+        channel,
+    ];
+    assert_eq!(
+        listed(&input, "", ListView::SharedWithMe),
+        ["Checklist", "Letter"]
+    );
+    assert_eq!(
+        listed(&input, "", ListView::Every),
+        ["Checklist", "Letter", "Mine"]
+    );
+}
+
+/// A query lists from every document, whichever view shows
+/// (`CHROME-523`).
+#[test]
+fn a_query_lists_from_every_document_whichever_view_shows() {
+    let input = vec![
+        doc(Some("Budget mine"), hours(2)),
+        shared("Budget shared", Role::Viewer, Id::<User>::mint()),
+    ];
+    for view in [ListView::Every, ListView::SharedWithMe] {
+        assert_eq!(
+            listed(&input, "budget", view),
+            ["Budget shared", "Budget mine"],
+            "{view:?}"
+        );
+    }
+}
+
+/// A query marks the part of a name it matches, in any case, and a blank
+/// query or a miss marks nothing (`CHROME-522`).
+#[test]
+fn a_query_marks_the_part_of_the_name_it_matches() {
+    assert_eq!(
+        marked("Q4 Budget review", " bUDget "),
+        Some(Marked {
+            before: "Q4 ",
+            hit: "Budget",
+            after: " review"
+        })
+    );
+    assert_eq!(
+        marked("\u{c9}t\u{e9} plan", "\u{e9}t\u{e9}"),
+        Some(Marked {
+            before: "",
+            hit: "\u{c9}t\u{e9}",
+            after: " plan"
+        })
+    );
+    assert_eq!(marked("Payroll", "budget"), None);
+    assert_eq!(marked("Payroll", "  "), None);
+    // Every name a query keeps carries its mark.
+    let input = vec![
+        doc(Some("Budget 2026"), hours(1)),
+        doc(Some("old BUDGET"), hours(5)),
+    ];
+    for row in arrange(&input, "budget", ListView::Every, now()) {
+        let name = row.doc.name.expect("a named row");
+        assert!(
+            marked(name.as_str(), "budget").is_some(),
+            "{}",
+            name.as_str()
+        );
+    }
+}
+
+/// The menu of a row offers Delete to the owner alone, and Rename to the
+/// owner and an editor alone (`CHROME-518`).
+#[test]
+fn the_row_menu_offers_what_the_role_allows() {
+    use RowAction::{Delete, Open, OpenInNewTab, Rename};
+    assert_eq!(
+        row_actions(Role::Owner),
+        [Open, OpenInNewTab, Rename, Delete]
+    );
+    assert_eq!(row_actions(Role::Editor), [Open, OpenInNewTab, Rename]);
+    for role in [Role::Viewer, Role::Admin, Role::Member] {
+        assert_eq!(row_actions(role), [Open, OpenInNewTab], "{role:?}");
+    }
+}
+
+/// The members of a document, its owner `owner` named `name`.
+fn members_of(owner: Id<User>, name: &str) -> Vec<MemberInfo> {
+    let member = |user_id, role, name: &str| MemberInfo {
+        user_id,
+        display_name: Validated::<DisplayName>::parse(name.to_owned()).unwrap(),
+        email: ambre_core::Email::from("member@example.org"),
+        role,
+        standing: ambre_bus::MemberStanding::Verified,
+    };
+    vec![
+        member(Id::<User>::mint(), Role::Editor, "Ada"),
+        member(owner, Role::Owner, name),
+    ]
+}
+
+/// Naming the owners asks once per distinct owner in a session, and a
+/// document the user owns asks nothing (`CHROME-539`). The answer names
+/// the owner of a shared row (`CHROME-538`).
+#[test]
+fn each_owner_is_asked_once_and_named_from_the_members() {
+    let (bruno, chloe) = (Id::<User>::mint(), Id::<User>::mint());
+    let input = vec![
+        doc(Some("Mine"), hours(1)),
+        shared("Letter", Role::Editor, bruno),
+        shared("Retro", Role::Viewer, bruno),
+        shared("Plan", Role::Viewer, chloe),
+    ];
+    let mut owners = Owners::default();
+    let asked = owners.ask_next(&input);
+    assert_eq!(asked, [input[1].document_id, input[3].document_id]);
+    assert!(
+        owners.ask_next(&input).is_empty(),
+        "a second listing asks nothing"
+    );
+    assert_eq!(owners.name_of(Some(bruno)), None);
+
+    owners.learn(&members_of(bruno, "Bruno Roux"));
+    assert_eq!(
+        owners.name_of(Some(bruno)).map(Validated::as_str),
+        Some("Bruno Roux")
+    );
+    // A member list no lookup asked for names no owner.
+    let stranger = Id::<User>::mint();
+    owners.learn(&members_of(stranger, "Eve"));
+    assert_eq!(owners.name_of(Some(stranger)), None);
+    assert_eq!(owners.name_of(None), None);
 }

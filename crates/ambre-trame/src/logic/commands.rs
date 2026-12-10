@@ -237,6 +237,9 @@ impl TrameState {
             TrameCommand::DeleteSelectedRows => self.delete_selected_axis::<Row>(),
             TrameCommand::DeleteSelectedCols => self.delete_selected_axis::<Col>(),
             TrameCommand::MergeSelection => self.merge_cells(self.live_selection_rect()),
+            TrameCommand::MergeSelectionLines { lines } => {
+                self.merge_lines(self.live_selection_rect(), lines)
+            }
             TrameCommand::UnmergeActive => self.unmerge_selection(),
             // Single-column shared sort over the tracked selection
             // (`trame-sort`). Reference column = the range's first column
@@ -295,6 +298,7 @@ impl TrameState {
             // cell / active sheet (`trame-shared-filter`), like the sorts above.
             TrameCommand::RequestActiveColumnValues => self.active_column_values(),
             TrameCommand::RequestSortRange => self.sort_range_query(),
+            TrameCommand::RequestUsedRange => self.used_range_query(),
             TrameCommand::RequestColumnContent { col } => self.column_content(col),
             TrameCommand::RequestSelectionStats => self.selection_stats(),
             // Authoritative copy: serialize the tracked selection from the
@@ -579,7 +583,11 @@ impl TrameState {
                 .get(&at)
                 .map(|&end| CellRect::spanning(at, end).extent());
             let is_covered = self.covered.contains(&at);
-            let style = self.styles.get(&at).cloned().unwrap_or_default();
+            let style = self
+                .styles
+                .get(&at)
+                .cloned()
+                .unwrap_or_else(|| self.style_base.clone());
             let text = if is_covered {
                 String::new()
             } else {

@@ -169,6 +169,7 @@ impl ProseState {
         // A whole document arrived: the layout is dropped and the next call
         // to [`paginate`](Self::paginate) recomputes it whole (`PROSE-082`).
         self.paginator = None;
+        self.flow = None;
         // An imported document carries containers this build has not configured
         // yet: the mark registry and the tree's ordering are settings, not
         // content.

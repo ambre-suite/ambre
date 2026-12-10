@@ -1,5 +1,24 @@
 use super::*;
 
+/// An `Auto` cell shows the side it draws on, a number right and text
+/// left, and a set alignment shows itself (`CHROME-494`).
+#[test]
+fn an_auto_cell_shows_the_side_it_draws_on() {
+    use crate::message::{CellValueKind, HAlign};
+    assert_eq!(
+        shown_h_align(HAlign::Auto, CellValueKind::Number),
+        HAlign::Right
+    );
+    assert_eq!(
+        shown_h_align(HAlign::Auto, CellValueKind::Text),
+        HAlign::Left
+    );
+    for set in [HAlign::Left, HAlign::Center, HAlign::Right] {
+        assert_eq!(shown_h_align(set, CellValueKind::Number), set);
+        assert_eq!(shown_h_align(set, CellValueKind::Text), set);
+    }
+}
+
 #[test]
 fn each_list_reads_the_setup_it_writes() {
     use crate::message::{FrozenPane, PageMargins, PageOrientation, PaperSize};
@@ -33,50 +52,232 @@ fn each_list_reads_the_setup_it_writes() {
     );
 }
 
-/// `CHROME-253`: a lone cell shows the sheet and its frozen panes, then
-/// the cells and the print folded. A range shows the sections of the
-/// mockup's cells and no sheet. The content never decides.
+/// `CHROME-436`, `CHROME-319`, `CHROME-412`, `CHROME-413`: a lone cell
+/// and a range show one order of sections and no actions section. The
+/// number and the cell start open, the four others folded.
 #[test]
-fn the_shape_of_the_selection_picks_the_sections() {
+fn a_lone_cell_and_a_range_show_one_order_of_sections() {
+    assert_eq!(
+        SECTIONS,
+        [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT]
+    );
+    assert!(
+        !SECTIONS.iter().any(|k| k.as_str() == "trame.actions"),
+        "no actions section"
+    );
+    assert!(!FOLDED_FIRST.contains(&NUMBER) && !FOLDED_FIRST.contains(&CELL));
+    assert_eq!(FOLDED_FIRST, [ROWS_COLS, SORT_FILTER, SHEET, PRINT]);
+}
+
+/// `CHROME-253`, `CHROME-423`, `CHROME-424`: the shape of the selection
+/// picks the commands of the sort and filter section. A lone cell sorts
+/// the sheet by its column; a range sorts itself. Both filter and clear.
+#[test]
+fn the_shape_of_the_selection_picks_the_sort_commands() {
     let cell = SelectionShape::of(&ambre_core::Validated::new("B2"));
     assert_eq!(cell, SelectionShape::Cell);
-    assert_eq!(cell.sections(), [SHEET, FREEZE_PANES, CELLS, PRINT]);
-    assert!(
-        FOLDED_FIRST.contains(&CELLS),
-        "a lone cell stays formattable, folded"
+    assert_eq!(
+        cell.sort_commands(),
+        [
+            cmd::SORT_SHEET_ASC,
+            cmd::SORT_SHEET_DESC,
+            cmd::FILTER_COLUMN,
+            cmd::CLEAR_FILTER
+        ]
     );
     let range = SelectionShape::of(&ambre_core::Validated::new("B2:D5"));
     assert_eq!(range, SelectionShape::Range);
     assert_eq!(
-        range.sections(),
-        [NUMBER, CELL, ROWS_COLS, SORT_FILTER, ACTIONS, PRINT]
+        range.sort_commands(),
+        [
+            cmd::SORT_RANGE_ASC,
+            cmd::SORT_RANGE_DESC,
+            cmd::SORT_RANGE_MULTI,
+            cmd::FILTER_COLUMN,
+            cmd::CLEAR_FILTER
+        ]
     );
-    assert!(!range.sections().contains(&SHEET));
+    for id in cell.sort_commands().iter().chain(range.sort_commands()) {
+        assert!(SORT_FILTER_COMMANDS.contains(id), "{id:?}");
+    }
 }
 
-/// `CHROME-315` to `CHROME-318`: over a lone cell, the head reads the
-/// sheet in quotes and nothing selected. Over a range, it reads `Cells`,
-/// and its reference and its count under it.
+/// `CHROME-420`, `CHROME-421`: a Row group, then a Column group. The row
+/// inserts above and below, the column left and right, and each ends on
+/// its delete.
 #[test]
-fn the_head_reads_the_sheet_or_the_cells_as_the_mockup_does() {
+fn the_rows_and_columns_hold_a_row_group_then_a_column_group() {
+    let [row, column] = AXIS_GROUPS;
+    assert_eq!((row.axis, column.axis), (Axis::Row, Axis::Column));
+    assert_eq!((row.caption().en, column.caption().en), ("Row", "Column"));
+    let labels = |g: AxisGroup| g.inserts.map(|(_, w)| w.en);
+    assert_eq!(labels(row), ["Above", "Below"]);
+    assert_eq!(labels(column), ["Left", "Right"]);
+    assert_eq!(
+        row.inserts.map(|(id, _)| id),
+        [cmd::INSERT_ROW_ABOVE, cmd::INSERT_ROW_BELOW]
+    );
+    assert_eq!(
+        column.inserts.map(|(id, _)| id),
+        [cmd::INSERT_COL_LEFT, cmd::INSERT_COL_RIGHT]
+    );
+    assert_eq!(
+        (row.delete, column.delete),
+        (cmd::DELETE_ROWS, cmd::DELETE_COLS)
+    );
+}
+
+/// `CHROME-422`: the trash of each group names its axis in its tooltip,
+/// which reads the title the registry declares.
+#[test]
+fn the_trash_of_each_group_reads_delete_row_or_delete_column() {
+    let tip = |id| {
+        ambre_commands::find(cmd::COMMANDS, id)
+            .map(|c| c.title.en)
+            .expect("declared")
+    };
+    assert_eq!(tip(cmd::DELETE_ROWS), "Delete row");
+    assert_eq!(tip(cmd::DELETE_COLS), "Delete column");
+}
+
+/// `CHROME-416`: the grid of borders holds eight presets, in the order
+/// of the mockup.
+#[test]
+fn the_grid_of_borders_holds_eight_presets_in_order() {
+    use crate::message::BorderPreset as B;
+    assert_eq!(
+        BORDER_GRID,
+        [
+            B::All,
+            B::Inner,
+            B::Outline,
+            B::None,
+            B::Top,
+            B::Bottom,
+            B::Left,
+            B::Right
+        ]
+    );
+}
+
+/// `CHROME-399`, `CHROME-418`: the wrap list offers overflow, wrap,
+/// then clip, and each wrapping a cell holds is one of its choices.
+#[test]
+fn the_wrap_list_offers_overflow_wrap_then_clip() {
+    use ambre_core::Wrapping;
+    assert_eq!(WRAPS, [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip]);
+    for held in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
+        assert!(WRAPS.contains(&held), "{held:?}");
+    }
+}
+
+/// `CHROME-419`: the arrow of the merge opens merge horizontally, merge
+/// vertically and unmerge, each a command the panel homes that reaches
+/// the Logic thread.
+#[test]
+fn the_merge_arrow_offers_across_down_then_unmerge() {
+    use crate::message::{MergeLines, TrameCommand};
+    use crate::ui::commands::command_to_app;
+    assert_eq!(
+        MERGE_VARIANTS,
+        [cmd::MERGE_ACROSS, cmd::MERGE_DOWN, cmd::UNMERGE]
+    );
+    assert!(matches!(
+        command_to_app(cmd::MERGE_ACROSS),
+        Some(TrameCommand::MergeSelectionLines {
+            lines: MergeLines::Rows
+        })
+    ));
+    assert!(matches!(
+        command_to_app(cmd::MERGE_DOWN),
+        Some(TrameCommand::MergeSelectionLines {
+            lines: MergeLines::Cols
+        })
+    ));
+    for id in MERGE_VARIANTS {
+        let command = ambre_commands::find(cmd::COMMANDS, id).expect("declared");
+        assert_eq!(command.home, ambre_commands::Home::ContextPanel, "{id:?}");
+    }
+}
+
+/// `CHROME-414`: the format row sets the currency, then the percent.
+#[test]
+fn the_format_row_sets_the_currency_then_the_percent() {
+    use crate::message::CellFormat;
+    assert!(matches!(
+        FORMAT_ICONS,
+        [CellFormat::Currency, CellFormat::Percent]
+    ));
+}
+
+/// `TRAME-104`, `TRAME-333`: a family that renders decimals takes the
+/// steps, and a family that groups takes the grouping. A number in
+/// General takes both, and a word in General takes neither.
+#[test]
+fn the_steps_and_the_grouping_take_a_number_in_general() {
+    use crate::message::{CellFormat, CellValueKind, Grouping};
+    use ambre_core::Availability::{Disabled, Enabled};
+    let families = [
+        (CellFormat::General, [Disabled, Disabled]),
+        (CellFormat::Number, [Enabled, Enabled]),
+        (CellFormat::Currency, [Enabled, Enabled]),
+        (CellFormat::Percent, [Enabled, Enabled]),
+        (CellFormat::Scientific, [Enabled, Disabled]),
+        (CellFormat::Fraction, [Disabled, Disabled]),
+        (CellFormat::Date, [Disabled, Disabled]),
+        (CellFormat::Time, [Disabled, Disabled]),
+        (CellFormat::Text, [Disabled, Disabled]),
+        (CellFormat::Custom("0".to_owned()), [Disabled, Disabled]),
+    ];
+    for (format, [steps, grouping]) in families {
+        for kind in [CellValueKind::Text, CellValueKind::Number] {
+            let general_number = format == CellFormat::General && kind == CellValueKind::Number;
+            let or_general = |a| if general_number { Enabled } else { a };
+            assert_eq!(
+                decimals_offered(&format, kind),
+                or_general(steps),
+                "{format:?}"
+            );
+            assert_eq!(
+                grouping_offered(&format, kind),
+                or_general(grouping),
+                "{format:?}"
+            );
+        }
+    }
+    // A press flips the grouping shown; a number in General groups.
+    assert_eq!(grouping_press(None), Grouping::Grouped);
+    assert_eq!(grouping_press(Some(Grouping::Ungrouped)), Grouping::Grouped);
+    assert_eq!(grouping_press(Some(Grouping::Grouped)), Grouping::Ungrouped);
+    // The toggle is a command of the table, homed in the panel, with
+    // its icon: the palette lists it from there.
+    let grouping = ambre_commands::find(cmd::COMMANDS, cmd::GROUPING).expect("declared");
+    assert_eq!(grouping.home, ambre_commands::Home::ContextPanel);
+    assert!(grouping.icon.is_some());
+    assert!(
+        cmd::command_to_app(cmd::GROUPING).is_none(),
+        "the handler toggles it"
+    );
+}
+
+/// `CHROME-437`, `CHROME-316`, `CHROME-315`, `CHROME-317`, `CHROME-318`:
+/// over a lone cell, the head reads the cell, then the sheet in quotes.
+/// Over a range, it reads `Cells`, and its reference and its count under
+/// it.
+#[test]
+fn the_head_reads_the_cell_or_the_cells_as_the_mockup_does() {
     let cell = PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
     };
-    assert_eq!(
-        SelectionShape::of(&cell.reference).title("Expenses"),
-        "Sheet \u{201c}Expenses\u{201d}"
-    );
-    assert_eq!(cell.subtitle(), "nothing selected");
+    assert_eq!(cell.title(), "Cell B2");
+    assert_eq!(cell.subtitle("Expenses"), "sheet \u{201c}Expenses\u{201d}");
     let range = PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
     };
-    assert_eq!(
-        SelectionShape::of(&range.reference).title("Expenses"),
-        "Cells"
-    );
-    assert_eq!(range.subtitle(), "B2:D5 \u{b7} 12 cells");
+    assert_eq!(range.title(), "Cells");
+    assert_eq!(range.subtitle("Expenses"), "B2:D5 \u{b7} 12 cells");
 }
 
 /// Find and replace has no control in the panel: the Edit menu, its chord
@@ -92,6 +293,7 @@ fn find_leaves_the_panel_and_keeps_its_chord() {
 fn every_command_the_panel_shows_is_homed_in_the_panel() {
     let shown = SHEET_COMMANDS
         .iter()
+        .chain(NUMBER_COMMANDS.iter())
         .chain(ROW_COL_COMMANDS.iter())
         .chain(SORT_FILTER_COMMANDS.iter())
         .map(|&id| Reach::Command(id))
@@ -104,24 +306,41 @@ fn every_command_the_panel_shows_is_homed_in_the_panel() {
 
 /// Every scope of the sheet's context menu lists its clipboard entries
 /// first, in the order cut, copy, paste. Then it lists commands the panel
-/// shows (`CHROME-179`, `CHROME-182`, `CHROME-209`).
+/// shows (`CHROME-179`, `CHROME-182`, `CHROME-209`). The cell menu is
+/// read against the panel of each shape, and a header menu against the
+/// panel of a range. The range sorts over a lone cell and the sheet sorts
+/// of a header menu have no control, and the palette still lists them.
 #[test]
 fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     use crate::ui::commands::{MenuRow, SheetFilter, context_layout};
     use crate::ui::grid::CtxScope;
-    let shown: Vec<StaticKey<Commands>> = SHEET_COMMANDS
-        .iter()
-        .chain(ROW_COL_COMMANDS.iter())
-        .chain(SORT_FILTER_COMMANDS.iter())
-        .copied()
-        .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
-        .collect();
-    for scope in [
-        CtxScope::Cell,
-        CtxScope::Column,
-        CtxScope::Row,
-        CtxScope::Corner,
-    ] {
+    let base = || {
+        SHEET_COMMANDS
+            .iter()
+            .chain(ROW_COL_COMMANDS.iter())
+            .copied()
+            .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
+    };
+    let of_shape = |shape: SelectionShape| -> Vec<StaticKey<Commands>> {
+        base()
+            .chain(shape.sort_commands().iter().copied())
+            .collect()
+    };
+    let cell = of_shape(SelectionShape::Cell);
+    let range = of_shape(SelectionShape::Range);
+    // Each case: the scope of the menu, the controls of the panel of its
+    // shape, and the entries that menu alone reaches.
+    /// The commands of a list: the controls of a panel, or the entries
+    /// one menu alone reaches.
+    type Ids<'a> = &'a [StaticKey<Commands>];
+    let cases: [(CtxScope, Ids, Ids); 5] = [
+        (CtxScope::Cell, &cell, &LONE_CELL_MENU_ONLY),
+        (CtxScope::Cell, &range, &[]),
+        (CtxScope::Column, &range, &HEADER_MENU_ONLY),
+        (CtxScope::Row, &range, &HEADER_MENU_ONLY),
+        (CtxScope::Corner, &range, &HEADER_MENU_ONLY),
+    ];
+    for (scope, shown, menu_only) in cases {
         for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
             let menu: Vec<Reach> = context_layout(scope, filter)
                 .into_iter()
@@ -136,19 +355,51 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
                 "{scope:?}"
             );
             for entry in menu {
-                if let Reach::Command(id) = entry
-                    && !ambre_commands::shared::BROWSER_SERVICED.contains(&id)
-                {
-                    assert!(shown.contains(&id), "{id:?} is a control of the panel");
+                let Reach::Command(id) = entry else {
+                    continue;
+                };
+                if ambre_commands::shared::BROWSER_SERVICED.contains(&id) || shown.contains(&id) {
+                    continue;
                 }
+                assert!(
+                    menu_only.contains(&id),
+                    "{scope:?}: {id:?} is a control of the panel"
+                );
             }
         }
+    }
+    // The panel of a lone cell has no control for the range sorts, nor the
+    // panel of a range for the sheet sorts. The palette lists every
+    // command the table declares, so it reaches them.
+    let cell_menu = context_layout(CtxScope::Cell, SheetFilter::Unfiltered);
+    for id in LONE_CELL_MENU_ONLY {
+        assert!(
+            cell_menu.contains(&MenuRow::Command(id)),
+            "{id:?} is in the menu"
+        );
+        assert!(
+            !SelectionShape::Cell.sort_commands().contains(&id),
+            "{id:?}"
+        );
+        assert!(ambre_commands::find(cmd::COMMANDS, id).is_some(), "{id:?}");
+    }
+    let column_menu = context_layout(CtxScope::Column, SheetFilter::Unfiltered);
+    for id in HEADER_MENU_ONLY {
+        assert!(
+            column_menu.contains(&MenuRow::Command(id)),
+            "{id:?} is in the menu"
+        );
+        assert!(
+            !SelectionShape::Range.sort_commands().contains(&id),
+            "{id:?}"
+        );
+        assert!(ambre_commands::find(cmd::COMMANDS, id).is_some(), "{id:?}");
     }
 }
 
 /// Cut, copy and paste live in the context menu (`CHROME-178`). Every
-/// formatting command of the sheet reaches the cells section
-/// (`CHROME-166`): bold and italic are commands, the rest properties. The
+/// formatting command of the sheet reaches the panel (`CHROME-166`).
+/// Bold, italic and the grouping are commands, the rest properties. The
 /// range bar holds no clipboard entry (`CHROME-151`).
 #[test]
 fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command() {
@@ -162,7 +413,7 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
         .filter(|c| c.category.as_str() == "format")
         .map(|c| c.id)
         .collect();
-    assert_eq!(format, vec![cmd::BOLD, cmd::ITALIC]);
+    assert_eq!(format, vec![cmd::BOLD, cmd::ITALIC, cmd::GROUPING]);
     assert_eq!(
         ambre_commands::bar_defects(&BAR, cmd::COMMANDS, PROPERTIES),
         vec![]

@@ -7,8 +7,10 @@
 // the resolved bar at that anchor.
 //
 // It is the board's context bar (`ambre-spec-shell.md` section 2). It reads the fill, the
-// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Each
-// entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
+// stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Two
+// elements or more drop the text.
+//
+// Each entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
 // declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
 // reuse the shared picker. They emit a single-field
@@ -27,7 +29,6 @@
 use ambre_chrome::commands::Reach;
 use ambre_core::{Commands, Rgba, StaticKey};
 
-use super::icons;
 use crate::ui::commands as registry;
 use ambre_chrome::ColorPopover;
 use leptos::prelude::*;
@@ -95,8 +96,10 @@ pub fn SelectionToolbar(
     // does. The tooltip, its chord and its description and the glyph are the
     // ones the command declares (`UI-THREAD-019`, `CHROME-186`).
     let cmd_button = move |command: StaticKey<Commands>| {
-        let icon = registry::icon(command).and_then(icons::resolve);
         ambre_commands::find(registry::COMMANDS, command).map(|described| {
+            // The one map of the board, which the panel and the menu read
+            // too (`CHROME-450`).
+            let icon = super::icon_of(described);
             view! {
                 <ambre_chrome::CommandButton
                     command=described
@@ -134,7 +137,7 @@ pub fn SelectionToolbar(
                             <span data-reach=Reach::Property(panel::FILL).marker()>
                                 <ColorPopover
                                     title=property_title(panel::FILL)
-                                    icon=icondata::MdiFormatColorFill
+                                    icon=icondata::LuPaintBucket
                                     current=fill
                                     default=Signal::derive(|| Rgba::from_bits(0xffff_ffff))
                                     reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
@@ -145,7 +148,7 @@ pub fn SelectionToolbar(
                             <span data-reach=Reach::Property(panel::STROKE).marker()>
                                 <ColorPopover
                                     title=property_title(panel::STROKE)
-                                    icon=icondata::MdiPencilOutline
+                                    icon=icondata::LuPenLine
                                     current=stroke
                                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
                                     reset_label=ambre_commands::tr!("No stroke", "Aucun contour")
@@ -153,7 +156,11 @@ pub fn SelectionToolbar(
                                 />
                             </span>
                             {mixed_hint(b.mixed.stroke.is_mixed())}
-                            {cmd_button(menu::EDIT_TEXT)}
+                            // Two elements or more open no text, as the
+                            // panel does (`CHROME-433`, `CHROME-451`).
+                            {model
+                                .with(|m| panel::PanelKind::of(m.as_ref()).opens_text())
+                                .then(|| cmd_button(menu::EDIT_TEXT))}
                             <span class="ambre-selbar-sep" role="separator"></span>
                             {cmd_button(menu::DUPLICATE)}
                             {cmd_button(menu::BRING_FRONT)}
@@ -165,4 +172,53 @@ pub fn SelectionToolbar(
                 })
         }}
     }
+}
+
+/// The entry of the quick sheet that reaches `reach`. A colour has no glyph
+/// in the property table, so the entry takes the glyph of its picker in the
+/// context bar.
+fn quick_entry(reach: Reach) -> Option<ambre_chrome::QuickEntry> {
+    match reach {
+        Reach::Command(id) => {
+            ambre_commands::find(registry::COMMANDS, id).map(|described| ambre_chrome::QuickEntry {
+                reach,
+                title: described.title,
+                icon: super::icon_of(described),
+            })
+        }
+        Reach::Property(id) => Some(ambre_chrome::QuickEntry {
+            reach,
+            title: panel::property(id).title,
+            icon: Some(if id == panel::STROKE {
+                icondata::LuPenLine
+            } else {
+                icondata::LuPaintBucket
+            }),
+        }),
+    }
+}
+
+/// The entries of the quick sheet of a phone: the context bar of the
+/// selection, in its order (`CHROME-474`). Lock and unlock show as the
+/// selection holds them.
+pub fn quick_entries(
+    bar: RwSignal<Option<FloatBar>>,
+    model: RwSignal<Option<StyleModel>>,
+) -> Signal<Vec<ambre_chrome::QuickEntry>> {
+    Signal::derive(move || {
+        let Some(locks) = bar.with(|b| b.as_ref().map(|b| b.locks)) else {
+            return Vec::new();
+        };
+        model
+            .with(|m| panel::PanelKind::of(m.as_ref()))
+            .bar()
+            .iter()
+            .filter(|reach| match reach {
+                Reach::Command(id) if *id == menu::LOCK => locks.any_unlocked(),
+                Reach::Command(id) if *id == menu::UNLOCK => locks.any_locked(),
+                _ => true,
+            })
+            .filter_map(|&reach| quick_entry(reach))
+            .collect()
+    })
 }

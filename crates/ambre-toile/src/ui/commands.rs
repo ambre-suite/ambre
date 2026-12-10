@@ -52,6 +52,7 @@ macro_rules! describe {
                 id: $id,
                 title: ambre_commands::TitleWords { en: $label, fr: $fr },
                 icon: $icon,
+                trigger: ambre_commands::Trigger::Chords,
                 keybindings: $chords,
                 category: $category,
                 home: Home::$home,
@@ -105,14 +106,21 @@ describe! {
     COPY: menu::COPY, "Copy", "Copier", Some(StaticKey::<Icons>::new("content-copy")), shared::COPY_CHORDS, CLIPBOARD, ContextMenu;
     PASTE: menu::PASTE, "Paste", "Coller", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_CHORDS, CLIPBOARD, ContextMenu;
     DUPLICATE: menu::DUPLICATE, "Duplicate", "Dupliquer", Some(StaticKey::<Icons>::new("content-duplicate")), &[KeyBinding::primary(KeyChar::D)], CLIPBOARD, ContextPanel;
-    DELETE: menu::DELETE, "Delete", "Supprimer", Some(StaticKey::<Icons>::new("delete")), &[DEL], CLIPBOARD, ContextPanel;
     GROUP: menu::GROUP, "Group", "Grouper", Some(StaticKey::<Icons>::new("group")), &[KeyBinding::primary(KeyChar::G)], OBJECT, ContextPanel;
+    LOCK: menu::LOCK, "Lock", "Verrouiller", Some(StaticKey::<Icons>::new("lock")), &[KeyBinding::primary_shift(KeyChar::L)], OBJECT, ContextPanel;
+    ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), &[], VIEW, StatusBar;
+    ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), &[], VIEW, StatusBar;
+    ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, &[], VIEW, StatusBar;
+    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), ZOOM_TO_SELECTION_CHORDS, VIEW, StatusBar;
+    GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
+    IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
+    LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
+    DELETE: menu::DELETE, "Delete", "Supprimer", Some(StaticKey::<Icons>::new("delete")), &[DEL], CLIPBOARD, ContextPanel;
     UNGROUP: menu::UNGROUP, "Ungroup", "Dissocier", Some(StaticKey::<Icons>::new("ungroup")), &[KeyBinding::primary_shift(KeyChar::G)], OBJECT, ContextPanel;
     BRING_FRONT: menu::BRING_FRONT, "Bring to front", "Mettre au premier plan", Some(StaticKey::<Icons>::new("arrange-bring-to-front")), &[KeyBinding::primary(KeyChar::new(']'))], OBJECT, ContextPanel;
     FORWARD: menu::FORWARD, "Bring forward", "Avancer", Some(StaticKey::<Icons>::new("arrange-bring-forward")), &[], OBJECT, ContextPanel;
     BACKWARD: menu::BACKWARD, "Send backward", "Reculer", Some(StaticKey::<Icons>::new("arrange-send-backward")), &[], OBJECT, ContextPanel;
     SEND_BACK: menu::SEND_BACK, "Send to back", "Mettre \u{e0} l'arri\u{e8}re-plan", Some(StaticKey::<Icons>::new("arrange-send-to-back")), &[KeyBinding::primary(KeyChar::new('['))], OBJECT, ContextPanel;
-    LOCK: menu::LOCK, "Lock", "Verrouiller", Some(StaticKey::<Icons>::new("lock")), &[KeyBinding::primary_shift(KeyChar::L)], OBJECT, ContextPanel;
     UNLOCK: menu::UNLOCK, "Unlock", "D\u{e9}verrouiller", Some(StaticKey::<Icons>::new("lock-open-variant")), &[], OBJECT, ContextPanel;
     ALIGN_LEFT: menu::ALIGN_LEFT, "Align left", "Aligner \u{e0} gauche", Some(StaticKey::<Icons>::new("align-horizontal-left")), &[], OBJECT, ContextPanel;
     ALIGN_HCENTER: menu::ALIGN_HCENTER, "Align horizontal centres", "Centrer horizontalement", Some(StaticKey::<Icons>::new("align-horizontal-center")), &[], OBJECT, ContextPanel;
@@ -134,19 +142,12 @@ describe! {
     REACT_CLEAR: menu::REACT_CLEAR, "Clear my reaction", "Retirer ma r\u{e9}action", Some(StaticKey::<Icons>::new("close")), &[], REACTION, ContextPanel;
     UNDO: menu_bar::UNDO, "Undo", "Annuler", None, shared::UNDO_CHORDS, HISTORY, AmbreMenu;
     REDO: menu_bar::REDO, "Redo", "R\u{e9}tablir", None, shared::REDO_CHORDS, HISTORY, AmbreMenu;
-    ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), &[], VIEW, StatusBar;
-    ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), &[], VIEW, StatusBar;
-    ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, &[], VIEW, StatusBar;
     ZOOM_FIT: menu_bar::ZOOM_FIT, "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;
-    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), &[], VIEW, StatusBar;
     POINTER_AUTO: menu_bar::POINTER_AUTO, "Pointer: automatic", "Pointeur\u{a0}: automatique", None, &[], ACCOUNT, AvatarMenu;
     POINTER_MOUSE: menu_bar::POINTER_MOUSE, "Pointer: mouse (wheel zooms)", "Pointeur\u{a0}: souris (la molette zoome)", None, &[], ACCOUNT, AvatarMenu;
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
-    GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
     SNAP: menu_bar::SNAP, "Snap to the grid", "Aimanter \u{e0} la grille", Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
     PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("presentation")), &[F5], PRESENT, AmbreMenu;
-    IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
-    LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
     LINK_CLEAR: menu_bar::LINK_CLEAR, "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
     SAVE_FILE: menu_bar::SAVE_FILE, "Save to a file (.ambre, not encrypted)", "Enregistrer dans un fichier (.ambre, non chiffr\u{e9})", Some(StaticKey::<Icons>::new("content-save")), &[], FILE, AmbreMenu;
     SAVE_SEALED_FILE: menu_bar::SAVE_SEALED_FILE, "Save to an encrypted file (.ambre)...", "Enregistrer dans un fichier chiffr\u{e9} (.ambre)...", Some(StaticKey::<Icons>::new("lock-outline")), &[], FILE, AmbreMenu;
@@ -165,11 +166,11 @@ describe! {
     TOOL_TEXT: palette::TOOL_TEXT, "Text", "Texte", Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
     TOOL_STICKY: palette::TOOL_STICKY, "Note", "Note", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => "A sticky note on the board", "Une note adh\u{e9}sive sur le tableau";
     INSERT_PICTURE: menu_bar::INSERT_PICTURE, "Insert a picture", "Ins\u{e9}rer une image", Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
+    EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
+    EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
     TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
     TOOL_LASER: palette::TOOL_LASER, "Highlighter", "Surligneur", Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => "Point at the board for the other members; the trail fades", "Montrer un point du tableau aux autres membres\u{a0}; la trace s'efface";
     TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
-    EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
-    EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
     FIND_OPEN: FIND, "Find", "Rechercher", None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
     COMMENTS_OPEN: menu_bar::COMMENTS, "Comments", "Commentaires", Some(StaticKey::<Icons>::new("comment-multiple-outline")), &[], VIEW, ContextPanel;
     PALETTE_OPEN: PALETTE, "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
@@ -252,6 +253,7 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     ],
     palette_only: &[menu_bar::SAVE_FILE, menu_bar::SAVE_SEALED_FILE],
     view_rows: &[menu_bar::PRESENT],
+    setup_rows: &[],
 };
 
 /// One row of the Export submenu, its words in each language.
@@ -267,12 +269,19 @@ const fn export_row(
     }
 }
 
-/// Fit to window answers the chord of every application, then `Shift+1`,
-/// which no text of the board takes outside an open editor (`CHROME-387`).
+/// Fit to window answers the two chords of every application, then
+/// `Shift+1`, which no text of the board takes outside an open editor
+/// (`CHROME-387`).
 const FIT_CHORDS: &[KeyBinding] = &[
     shared::FIT_CHORD,
+    shared::FIT_SHIFT_CHORD,
     KeyBinding::shift(Key::Char(KeyChar::new('1'))),
 ];
+
+/// The zoom to the selection answers `Shift+2`, which no text of the board
+/// takes outside an open editor. The page and the grid leave the chord to
+/// the character it types (`CHROME-279`).
+const ZOOM_TO_SELECTION_CHORDS: &[KeyBinding] = &[KeyBinding::shift(Key::Char(KeyChar::new('2')))];
 
 /// The unit tests of this module.
 #[cfg(test)]

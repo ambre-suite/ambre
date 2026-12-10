@@ -548,10 +548,13 @@ impl FrameHost {
             let Some(gpu) = self.gpu.as_mut() else { return };
             // The page serif is fetched on the first open of a Prose page,
             // never at boot, so Main carries none of its bytes
-            // (`CANVAS-006`). The loader latches the ask.
-            if matches!(self.view, AppView::Prose(_)) {
+            // (`CANVAS-006`). Each face the layout of the page measured
+            // without follows: a family the document names, or a script it
+            // uses (`CANVAS-102`). The loader latches each ask.
+            if let AppView::Prose(view) = &self.view {
                 gpu.text_cache
                     .require_lazy(ambre_canvas::fonts::LazyFont::PageSerif);
+                gpu.text_cache.require_missing(view.missing_faces());
             }
             gpu.text_cache.poll_lazy_fonts(&mut gpu.font_cx)
         };

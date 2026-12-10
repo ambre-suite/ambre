@@ -68,6 +68,9 @@ pub(in crate::shell) fn CallFloat(
     relay: MurmureRelay,
     /// Where the bubble publishes the box it covers.
     cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// The side of the context panel, as the account keeps it. The right side when unset.
+    #[prop(optional)]
+    panel_side: Option<Signal<ambre_client_core::PanelSide>>,
 ) -> impl IntoView {
     use crate::call_stage::MiniShows;
     use ambre_client_core::cover::Surface;
@@ -78,7 +81,16 @@ pub(in crate::shell) fn CallFloat(
         let call = from_shown.get().map(|(channel, _)| channel);
         Float::of(phase.get(), call, pane.get().shown_channel()) == Float::Shown
     });
-    let corner = RwSignal::new(Corner::default());
+    // The corner a drag rested the bubble in. Until a drag, the bubble rests in its first corner,
+    // which follows the presenter and the side of the panel (the Murmure calls spec).
+    let dropped = RwSignal::new(None::<Corner>);
+    let panel_side = panel_side.unwrap_or_else(|| Signal::stored(Default::default()));
+    let following = crate::call_stage::following();
+    let corner = Signal::derive(move || {
+        dropped
+            .get()
+            .unwrap_or_else(|| Corner::first(following.get(), panel_side.get()))
+    });
     let node = NodeRef::<leptos::html::Div>::new();
     ambre_chrome::cover::watch_fixed(node, Surface::CallBubble, cover);
     // A bubble that rests in another corner keeps its size, so the observer
@@ -139,7 +151,7 @@ pub(in crate::shell) fn CallFloat(
                 let name = relay.member_name(member);
                 let initials = ambre_murmure::ui::call_videos::initials(name.as_ref());
                 let voice = crate::call_stage::voice_of(member);
-                (initials, ambre_draw::peer_rgb(&member).to_string(), voice)
+                (initials, ambre_draw::peer_rgb(&member), voice)
             })
             .collect::<Vec<_>>()
     });
@@ -175,7 +187,7 @@ pub(in crate::shell) fn CallFloat(
             ambre_core::Px::<ambre_core::View>::new(f64::from(ev.client_x()) as f32),
             ambre_core::Px::<ambre_core::View>::new(f64::from(ev.client_y()) as f32),
         );
-        corner.set(Corner::nearest(at, area));
+        dropped.set(Some(Corner::nearest(at, area)));
     };
     let microphone = Signal::derive(move || match phase.get() {
         CallPhase::InCall(microphone) => microphone,
@@ -186,8 +198,13 @@ pub(in crate::shell) fn CallFloat(
     let devices_open = RwSignal::from(crate::call_stage::devices());
     let mini_box = NodeRef::<leptos::html::Div>::new();
     // The page box of the mini video, after the layout of the frame.
+    // A frame requested before the bubble left runs after its signals are gone, and measures nothing.
     let measure = move || {
-        let open = shown.get_untracked() && mini.get_untracked() == Mini::Open;
+        let (Some(shown), Some(mini)) = (shown.try_get_untracked(), mini.try_get_untracked())
+        else {
+            return;
+        };
+        let open = shown && mini == Mini::Open;
         let placed = open
             .then(|| mini_box.get_untracked())
             .flatten()
@@ -220,11 +237,12 @@ pub(in crate::shell) fn CallFloat(
     let width = RwSignal::new(crate::call_stage::width());
     let read_width = move || {
         let window = node
-            .get_untracked()
+            .try_get_untracked()
+            .flatten()
             .and_then(|el| el.owner_document())
             .and_then(|d| d.default_view());
         if window.is_some() {
-            width.set(crate::call_stage::width_in(window));
+            width.try_set(crate::call_stage::width_in(window));
         }
     };
     Effect::new(move |_| {
@@ -292,6 +310,10 @@ pub(in crate::shell) fn CallFloat(
                         {channel_name}
                     </span>
                     <span class="murmure-float-clock">{elapsed}</span>
+                    // Three dots end the grip, the mark of a handle (the Murmure calls spec).
+                    <span class="murmure-float-handle" aria-hidden="true">
+                        <Icon icon=icondata::LuEllipsis />
+                    </span>
                 </button>
                 <button
                     r#type="button"
@@ -313,7 +335,8 @@ pub(in crate::shell) fn CallFloat(
                                 <span
                                     class="ambre-avatar murmure-float-face"
                                     aria-hidden="true"
-                                    style:background=colour
+                                    style:background=colour.to_string()
+                                    style:color=colour.initials_ink().to_string()
                                     data-voice=(voice == Voice::Speaks).then_some("speaks")
                                 >
                                     {initials}
@@ -418,6 +441,10 @@ pub(in crate::shell) fn FollowBanner(
                         <span class="murmure-follow-text">
                             {move || ambre_chrome::commands::tr!("You are following ", "Vous suivez ")}
                             <b>{first}</b>
+                            // A phone has no room for the word (the Murmure calls spec).
+                            <span class="murmure-follow-presenting">
+                                {move || ambre_chrome::commands::tr!(" \u{b7} presenting", " \u{b7} pr\u{e9}sente")}
+                            </span>
                         </span>
                         <button
                             r#type="button"

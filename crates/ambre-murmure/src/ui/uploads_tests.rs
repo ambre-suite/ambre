@@ -153,10 +153,10 @@ fn only_a_raster_image_opens_in_a_tab() {
 }
 
 #[test]
-fn a_thread_draft_or_a_blank_name_takes_no_file() {
+fn a_thread_draft_takes_a_file_and_a_blank_name_takes_none() {
     let mut uploads = Uploads::default();
     let thread = DraftOf::Thread(Id::<Channel>::mint(), Id::<Message>::mint());
-    assert!(!begin(&mut uploads, 1, thread, "a.png"));
+    assert!(begin(&mut uploads, 1, thread, "a.png"));
     assert!(!begin(&mut uploads, 2, channel(), "  "));
-    assert!(uploads.pending.is_empty());
+    assert_eq!(uploads.pending.len(), 1);
 }

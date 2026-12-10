@@ -45,6 +45,10 @@ pub struct FootnoteLayout {
     pub ordinal: Ordinal<FootnoteCall>,
     pub page: Pos<Page>,
     pub height: Px<Doc>,
+    /// The top of the note from the top of `page`, in a flow, which draws it
+    /// under the block that calls it (`PROSE-UI-362`). `None` on a page,
+    /// whose foot stacks its notes (`PROSE-015`).
+    pub flow_top: Option<Px<Doc>>,
 }
 
 /// What one block costs, as pass 1 measured it.
@@ -153,7 +157,9 @@ impl MeasuredBlock {
 pub struct BlockLayout {
     pub block_id: TreeID,
     pub block_type: BlockType,
-    /// The height of the portion on `page_start` alone.
+    /// The height of the portion on `page_start` alone. In a flow, the
+    /// fragments hold the notes the block calls below its text, so the block
+    /// shows on each slice they reach (`PROSE-UI-362`).
     pub height: Px<Doc>,
     pub page_start: Pos<Page>,
     pub y_in_page: Px<Doc>,
@@ -163,6 +169,11 @@ pub struct BlockLayout {
     /// continuation starts at y = 0 (`PROSE-018`) and carries no leading
     /// margin (`PROSE-070`).
     pub continuation_heights: Vec<Px<Doc>>,
+    /// Where each fragment after `page_start` starts in the block's run, one
+    /// per split point. Empty in a paged layout, where the line of the split
+    /// point decides it. A flow layout cuts a block at the edge of a slice,
+    /// inside a line or not, so the cut is a distance (`PROSE-UI-355`).
+    pub run_cuts: Vec<Px<Doc>>,
     /// The notes this block calls, each on the page its calling line took.
     pub notes: Vec<FootnoteLayout>,
     /// The height the notes take at the foot of the block's last page once
@@ -285,6 +296,7 @@ impl Cursor {
             ordinal: note.ordinal,
             page: self.page,
             height: note.height,
+            flow_top: None,
         }));
     }
 
@@ -474,6 +486,7 @@ fn emit_whole(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<Block
         y_in_page: y,
         split_points: Vec::new(),
         continuation_heights: Vec::new(),
+        run_cuts: Vec::new(),
         notes,
         foot_height: cursor.foot_height,
     });
@@ -522,6 +535,7 @@ fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayou
         y_in_page: first_y,
         split_points,
         continuation_heights,
+        run_cuts: Vec::new(),
         notes,
         foot_height: cursor.foot_height,
     });
@@ -615,8 +629,120 @@ fn zero_height_at(block: &MeasuredBlock, cursor: &Cursor) -> BlockLayout {
         y_in_page: cursor.y,
         split_points: Vec::new(),
         continuation_heights: Vec::new(),
+        run_cuts: Vec::new(),
         notes: Vec::new(),
         foot_height: cursor.foot_height,
+    }
+}
+
+/// Lay measured blocks down one continuous column, cut into slices of
+/// `slice` (`PROSE-UI-355`).
+///
+/// A reflow has no page. Each block sits under the one before it, at the
+/// collapse of their two margins, and no block moves to a later slice. The
+/// slices exist for the window the view asks for (`PROSE-125`). So a cut
+/// falls at the edge of a slice, inside a line or not.
+///
+/// The view draws the slices edge to edge, which joins the two halves of the
+/// line. `pad` is
+/// the paper above the first block and below the last. A reflow has no foot:
+/// the notes a block calls follow it below a separator, and the next block
+/// follows them (`PROSE-UI-362`).
+#[must_use]
+pub fn flow(blocks: &[MeasuredBlock], slice: Px<Doc>, pad: Px<Doc>) -> Placement {
+    let slice = slice.max(Px::<Doc>::new(1.0));
+    let mut placed: Vec<BlockLayout> = Vec::with_capacity(blocks.len());
+    let mut y = pad;
+    let mut pending: Option<Px<Doc>> = None;
+    for block in blocks {
+        let height = if block.block_type == BlockType::PageBreak {
+            // A manual break is a print rule: the flow keeps its entry, so
+            // a reader still finds it, and takes no room for it.
+            Px::<Doc>::ZERO
+        } else {
+            block.height
+        };
+        let top = y + pending.map_or(Px::<Doc>::ZERO, |after| after.max(block.space_before));
+        let notes = flowed_notes(block, top + height, slice);
+        let foot = if notes.is_empty() {
+            Px::<Doc>::ZERO
+        } else {
+            NOTE_SEPARATOR + notes.iter().map(|note| note.height).sum()
+        };
+        let mut entry = flowed(block, top, height + foot, slice);
+        entry.notes = notes;
+        placed.push(entry);
+        y = top + height + foot;
+        if block.block_type != BlockType::PageBreak {
+            pending = Some(block.space_after);
+        }
+    }
+    let end = y + pad;
+    Placement {
+        blocks: placed,
+        page_count: Len::<Page>::through(slice_of(end - Px::<Doc>::new(0.5), slice)),
+    }
+}
+
+/// The notes `block` calls, one under the other, below a separator that
+/// starts at `bottom` down the flow (`PROSE-UI-362`). Each takes the slice its
+/// top falls on, and a note the edge of a slice cuts shows on both.
+fn flowed_notes(block: &MeasuredBlock, bottom: Px<Doc>, slice: Px<Doc>) -> Vec<FootnoteLayout> {
+    let mut top = bottom + NOTE_SEPARATOR;
+    block
+        .notes
+        .iter()
+        .map(|note| {
+            let page = slice_of(top, slice);
+            let placed = FootnoteLayout {
+                footnote_id: note.footnote_id,
+                block_id: note.block_id,
+                ordinal: note.ordinal,
+                page,
+                height: note.height,
+                flow_top: Some(top - slice * page.get() as f32),
+            };
+            top += note.height;
+            placed
+        })
+        .collect()
+}
+
+/// The slice a distance down the flow falls on.
+fn slice_of(y: Px<Doc>, slice: Px<Doc>) -> Pos<Page> {
+    // Not negative, and floored: a slice index, saturated past `u32::MAX`.
+    let index = (y.get().max(0.0) / slice.get()).floor();
+    Pos::<Page>::new(index as u32)
+}
+
+/// One block of a flow, from `top` down the column, cut at the edge of each
+/// slice it crosses.
+fn flowed(block: &MeasuredBlock, top: Px<Doc>, height: Px<Doc>, slice: Px<Doc>) -> BlockLayout {
+    let page_start = slice_of(top, slice);
+    let start = slice * page_start.get() as f32;
+    let bottom = top + height;
+    let mut split_points = Vec::new();
+    let mut continuation_heights = Vec::new();
+    let mut run_cuts = Vec::new();
+    let mut edge = start + slice;
+    while edge < bottom {
+        let cut = edge - top;
+        run_cuts.push(cut);
+        split_points.push(Pos::<BlockLine>::ZERO + block.lines_fitting_in(cut));
+        continuation_heights.push((bottom - edge).min(slice));
+        edge += slice;
+    }
+    BlockLayout {
+        block_id: block.block_id,
+        block_type: block.block_type,
+        height: (bottom.min(start + slice) - top).max(Px::<Doc>::ZERO),
+        page_start,
+        y_in_page: top - start,
+        split_points,
+        continuation_heights,
+        run_cuts,
+        notes: Vec::new(),
+        foot_height: Px::<Doc>::ZERO,
     }
 }
 

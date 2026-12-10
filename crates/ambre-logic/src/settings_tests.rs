@@ -1,6 +1,49 @@
 use super::*;
 use ambre_client_core::{PanelFold, PanelSide, ThemeChoice};
 
+/// `SETTINGS-059`: a setting changed twice keeps the later change, at the
+/// place of its last change. The queue holds one entry per setting of
+/// the catalogue, however many changes it takes.
+#[test]
+fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
+    use ambre_client_core::{
+        DocumentLocale, NumberConvention, PanelApplication, RulerShown, SidebarFold,
+    };
+    let mut held = HeldChanges::default();
+    held.push(SettingChange::Theme(ThemeChoice::Dark));
+    held.push(SettingChange::PanelSide(PanelSide::Left));
+    held.push(SettingChange::Theme(ThemeChoice::Light));
+    assert_eq!(
+        held.iter().cloned().collect::<Vec<_>>(),
+        vec![
+            SettingChange::PanelSide(PanelSide::Left),
+            SettingChange::Theme(ThemeChoice::Light),
+        ]
+    );
+
+    let french = DocumentLocale::parse("fr").expect("a tag");
+    let every = [
+        SettingChange::Theme(ThemeChoice::Dark),
+        SettingChange::PanelSide(PanelSide::Right),
+        SettingChange::PanelFold(PanelApplication::Prose, PanelFold::Folded),
+        SettingChange::PanelFold(PanelApplication::Trame, PanelFold::Folded),
+        SettingChange::PanelFold(PanelApplication::Toile, PanelFold::Folded),
+        SettingChange::SidebarFold(SidebarFold::default()),
+        SettingChange::InterfaceLanguage(french.clone()),
+        SettingChange::ReaderLocale(french),
+        SettingChange::NumberConvention(NumberConvention::default()),
+        SettingChange::ProseRuler(RulerShown::Shown),
+    ];
+    for _ in 0..50 {
+        for change in &every {
+            held.push(change.clone());
+        }
+    }
+    assert_eq!(held.iter().count(), every.len(), "one entry per setting");
+    assert_eq!(held.take().collect::<Vec<_>>(), every.to_vec());
+    assert!(held.is_empty());
+}
+
 /// Two devices that share the settings once, as the relay serves them.
 fn two_devices() -> (SettingsDoc, SettingsDoc) {
     let mut laptop = SettingsDoc::create().with_peer(1);

@@ -389,8 +389,8 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
             }
             .to_owned(),
         ),
-        (ElementKey::Body, DisplayGeom::Sticky(body) | DisplayGeom::Text(body)) => {
-            Some(format!("shows {body:?}"))
+        (ElementKey::Body, geom) if geom.body().is_some() => {
+            Some(format!("shows {:?}", geom.body().unwrap_or_default()))
         }
         (ElementKey::Name, DisplayGeom::Frame(name)) => Some(format!("titled {name:?}")),
         (ElementKey::Hash, DisplayGeom::Image(Some(hash))) => {

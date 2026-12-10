@@ -2,6 +2,7 @@
 
 use super::{MurmureRelay, SearchGroup, coverage};
 use crate::message::LogicCommand;
+use ambre_chrome::Show;
 use ambre_core::Validated;
 use leptos::prelude::*;
 

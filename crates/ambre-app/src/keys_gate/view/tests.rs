@@ -242,9 +242,11 @@ async fn the_unlock_face_links_to_the_recovery_form() {
     assert!(sent(&rx).is_empty());
 }
 
-/// `CHROME-144`: each face names the account the provider signed in,
-/// by the name and the address it gave. The setup holds no field for
-/// either, and its command carries the passphrase alone.
+/// `CHROME-144`, `CHROME-566`: each face names the account the
+/// provider signed in, by the name and the address it gave. The
+/// address sits in a read-only field marked as the user name. The
+/// face asks for nothing but the passphrase: every field the person
+/// types in is a passphrase. The setup sends the passphrase alone.
 #[wasm_bindgen_test]
 async fn each_face_names_the_provider_account_and_asks_for_no_identity() {
     let (container, gate, _keys, rx) = mounted();
@@ -256,24 +258,31 @@ async fn each_face_names_the_provider_account_and_asks_for_no_identity() {
         gate.face.set(Some(face));
         tick().await;
         let named = container
-            .query_selector(".ambre-keys-identity")
+            .query_selector(".ambre-keys-name")
             .unwrap()
             .unwrap_or_else(|| panic!("{face:?} names no account"))
             .text_content()
             .unwrap_or_default();
-        assert!(named.contains("Ada"), "{face:?}: {named}");
-        assert!(named.contains("ada@test.local"), "{face:?}: {named}");
-        assert!(
-            container
-                .query_selector("input[type=email]")
-                .unwrap()
-                .is_none()
-                && container
-                    .query_selector("input:not([type=password])")
-                    .unwrap()
-                    .is_none(),
-            "{face:?} asks for the identity again"
-        );
+        assert_eq!(named, "Ada", "{face:?}");
+        let user: web_sys::HtmlInputElement = container
+            .query_selector("input[autocomplete=username]")
+            .unwrap()
+            .unwrap_or_else(|| panic!("{face:?} holds no user name field"))
+            .unchecked_into();
+        assert_eq!(user.value(), "ada@test.local", "{face:?}");
+        assert!(user.read_only(), "{face:?}: the address takes input");
+        let typed_in = container
+            .query_selector_all("input:not([readonly])")
+            .unwrap();
+        assert!(typed_in.length() > 0, "{face:?}");
+        for i in 0..typed_in.length() {
+            let input: web_sys::HtmlInputElement = typed_in.item(i).unwrap().unchecked_into();
+            assert!(
+                input.class_list().contains("ambre-secret"),
+                "{face:?} asks for the identity again: {}",
+                input.outer_html()
+            );
+        }
     }
     field(&container, "ambre-keys-passphrase").set_value("anchovy glider");
     field(&container, "ambre-keys-confirm").set_value("anchovy glider");
@@ -284,6 +293,205 @@ async fn each_face_names_the_provider_account_and_asks_for_no_identity() {
     // The session opens: the gate forgets the account it named.
     gate.open();
     assert_eq!(gate.identity.get_untracked(), None);
+}
+
+/// `CHROME-567`: the passphrase is marked as the current password on
+/// the unlock face, and as a new one on the setup face.
+#[wasm_bindgen_test]
+async fn the_passphrase_tells_a_password_manager_its_role() {
+    let (container, gate, _keys, _rx) = mounted();
+    gate.face.set(Some(KeysFace::Unlock));
+    tick().await;
+    assert_eq!(
+        field(&container, "ambre-keys-passphrase").get_attribute("autocomplete"),
+        Some("current-password".to_owned())
+    );
+    gate.face.set(Some(KeysFace::SetUp));
+    tick().await;
+    for class in ["ambre-keys-passphrase", "ambre-keys-confirm"] {
+        assert_eq!(
+            field(&container, class).get_attribute("autocomplete"),
+            Some("new-password".to_owned()),
+            "{class}"
+        );
+    }
+}
+
+/// `CHROME-549`: the setup names its step and the step that follows;
+/// the unlock names no step.
+#[wasm_bindgen_test]
+async fn the_setup_names_its_step_and_the_next() {
+    let (container, gate, _keys, _rx) = mounted();
+    gate.face.set(Some(KeysFace::SetUp));
+    tick().await;
+    let step = container
+        .query_selector(".ambre-step")
+        .unwrap()
+        .expect("the setup names no step")
+        .text_content()
+        .unwrap_or_default();
+    assert!(step.contains("Step 1 of 2"), "{step}");
+    assert!(step.contains("recovery words"), "{step}");
+    gate.face.set(Some(KeysFace::Unlock));
+    tick().await;
+    assert!(container.query_selector(".ambre-step").unwrap().is_none());
+}
+
+/// `CHROME-558`: while an unlock or a setup waits on the Sync worker,
+/// its action names the wait and takes no press. The unlock says why
+/// it is slow.
+#[wasm_bindgen_test]
+async fn a_wait_on_the_worker_names_itself_on_the_action() {
+    for (face, words) in [
+        (KeysFace::Unlock, "Unlocking..."),
+        (KeysFace::SetUp, "Sealing your keys..."),
+    ] {
+        let (container, gate, _keys, _rx) = mounted();
+        gate.face.set(Some(face));
+        tick().await;
+        field(&container, "ambre-keys-passphrase").set_value("anchovy glider");
+        if face == KeysFace::SetUp {
+            field(&container, "ambre-keys-confirm").set_value("anchovy glider");
+        }
+        click_action(&container);
+        tick().await;
+        let action: web_sys::HtmlButtonElement = container
+            .query_selector(".ambre-signin-btn")
+            .unwrap()
+            .unwrap()
+            .unchecked_into();
+        assert_eq!(action.text_content().unwrap_or_default(), words, "{face:?}");
+        assert!(action.disabled(), "{face:?}");
+        assert_eq!(
+            container
+                .query_selector(".ambre-keys-slow")
+                .unwrap()
+                .is_some(),
+            face == KeysFace::Unlock,
+            "{face:?}"
+        );
+        gate.refusal
+            .set(Some(GateRefusal::Worker(AuthFailure::BadPassphrase)));
+        tick().await;
+        assert_ne!(action.text_content().unwrap_or_default(), words, "{face:?}");
+        container.remove();
+    }
+}
+
+/// `CHROME-559`: after a refusal, the focus moves to the field the
+/// refusal names, emptied.
+#[wasm_bindgen_test]
+async fn a_refusal_moves_the_focus_to_its_field() {
+    let (container, gate, _keys, _rx) = mounted();
+    gate.face.set(Some(KeysFace::Unlock));
+    tick().await;
+    let passphrase = field(&container, "ambre-keys-passphrase");
+    passphrase.set_value("anchovy glider");
+    click_action(&container);
+    tick().await;
+    gate.refusal
+        .set(Some(GateRefusal::Worker(AuthFailure::BadPassphrase)));
+    tick().await;
+    let document = web_sys::window().unwrap().document().unwrap();
+    let focused = document.active_element().expect("nothing holds the focus");
+    assert_eq!(focused.id(), passphrase.id());
+    assert_eq!(passphrase.value(), "");
+    container.remove();
+}
+
+/// `CHROME-550` to `CHROME-552`: each passphrase field of the gate
+/// carries a visible label and no placeholder. A Show control shows
+/// its text in place. A Caps Lock line shows while the key is on and
+/// the field holds the focus.
+#[wasm_bindgen_test]
+async fn each_passphrase_field_has_a_label_a_show_control_and_a_caps_lock_line() {
+    let (container, gate, _keys, _rx) = mounted();
+    for face in [KeysFace::Unlock, KeysFace::SetUp] {
+        gate.face.set(Some(face));
+        tick().await;
+        let fields = container.query_selector_all("input.ambre-secret").unwrap();
+        assert_eq!(
+            fields.length(),
+            if face == KeysFace::Unlock { 1 } else { 2 },
+            "{face:?}"
+        );
+        for i in 0..fields.length() {
+            let input: web_sys::HtmlInputElement = fields.item(i).unwrap().unchecked_into();
+            let label = container
+                .query_selector(&format!("label[for='{}']", input.id()))
+                .unwrap()
+                .unwrap_or_else(|| panic!("{face:?}: a field with no label"));
+            assert!(!label.text_content().unwrap_or_default().is_empty());
+            assert_eq!(input.get_attribute("placeholder"), None, "{face:?}");
+            assert_eq!(input.type_(), "password");
+
+            let eye = input.next_element_sibling().unwrap();
+            assert_eq!(eye.get_attribute("aria-pressed"), Some("false".to_owned()));
+            eye.unchecked_ref::<web_sys::HtmlElement>().click();
+            tick().await;
+            assert_eq!(input.type_(), "text", "{face:?}: Show shows nothing");
+            assert_eq!(eye.get_attribute("aria-pressed"), Some("true".to_owned()));
+            eye.unchecked_ref::<web_sys::HtmlElement>().click();
+            tick().await;
+            assert_eq!(input.type_(), "password");
+        }
+        let first: web_sys::Element = fields.item(0).unwrap().unchecked_into();
+        first
+            .unchecked_ref::<web_sys::HtmlElement>()
+            .focus()
+            .unwrap();
+        crate::before_home::tests::key(&first, "keydown", "A", true);
+        tick().await;
+        assert!(
+            container.query_selector(".ambre-caps").unwrap().is_some(),
+            "{face:?}: Caps Lock is not said"
+        );
+        crate::before_home::tests::key(&first, "keyup", "a", false);
+        tick().await;
+        assert!(container.query_selector(".ambre-caps").unwrap().is_none());
+    }
+    container.remove();
+}
+
+/// `CHROME-557`: the gate reads no passphrase field before its
+/// submission. A keystroke, the Show control and the Caps Lock line
+/// read nothing. The submission reads each field.
+#[wasm_bindgen_test]
+async fn a_passphrase_field_is_read_at_its_submission_alone() {
+    let (container, gate, _keys, rx) = mounted();
+    gate.face.set(Some(KeysFace::SetUp));
+    tick().await;
+    let fields = [
+        field(&container, "ambre-keys-passphrase"),
+        field(&container, "ambre-keys-confirm"),
+    ];
+    for input in &fields {
+        crate::before_home::tests::spy_reads(input);
+        input.set_value("anchovy glider");
+        crate::before_home::tests::key(input, "keydown", "r", true);
+        input
+            .dispatch_event(&web_sys::Event::new("input").unwrap())
+            .unwrap();
+        crate::before_home::tests::key(input, "keyup", "r", false);
+        input
+            .next_element_sibling()
+            .unwrap()
+            .unchecked_ref::<web_sys::HtmlElement>()
+            .click();
+        tick().await;
+        assert_eq!(
+            crate::before_home::tests::reads(input),
+            0.0,
+            "a field was read before its submission"
+        );
+    }
+    click_action(&container);
+    tick().await;
+    for input in &fields {
+        assert!(crate::before_home::tests::reads(input) > 0.0);
+    }
+    assert_eq!(sent(&rx), [("setup", true)]);
+    container.remove();
 }
 
 /// `CHROME-142`: the unlock and the setup faces each offer a sign-out.

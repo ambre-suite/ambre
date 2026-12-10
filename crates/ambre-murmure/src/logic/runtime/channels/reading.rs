@@ -5,7 +5,7 @@ use super::*;
 use crate::message::{ChannelMatches, MurmureEvent};
 use crate::{MurmureError, Position, Query, Sent};
 use ambre_bus::SyncCommand;
-use ambre_bus::{ChannelActivity, DocumentActivity};
+use ambre_bus::{ChannelActivity, ChannelDocumentKind, DocumentActivity};
 use ambre_bus::{Relay, Seq, SignedDelta, Unread};
 use ambre_core::id::{Channel, Document, Id, Message, Segment};
 use std::collections::HashMap;
@@ -133,12 +133,12 @@ impl<D> Runtime<D> {
     }
 
     /// Hand the view the relay's activity answer, one mark per channel: a
-    /// channel is active when any of its documents is (the Murmure
-    /// unread spec).
+    /// channel is active when any of its segments is (`MURMURE-864`).
     ///
     /// Opens nothing: the answer is a yes or no per document, with this
     /// user's own cursor on it. An open channel counts its unread messages
-    /// from those cursors.
+    /// from those cursors. A thread keeps its own cursor and activity, which
+    /// its signal reads; its replies light no mark of the channel.
     pub fn channel_activity(&mut self, documents: &[DocumentActivity]) {
         let mut channels: Vec<ChannelActivity> = Vec::new();
         let mut index: HashMap<Id<Channel>, usize> = HashMap::new();
@@ -152,17 +152,23 @@ impl<D> Runtime<D> {
                     active: document.active,
                 },
             );
+            let lights = match document.kind {
+                ChannelDocumentKind::Segment => document.active,
+                ChannelDocumentKind::Meta
+                | ChannelDocumentKind::Amendments
+                | ChannelDocumentKind::Thread => ambre_bus::Activity::Quiet,
+            };
             match index.get(&document.channel_id) {
                 Some(&i) => {
                     if let Some(channel) = channels.get_mut(i) {
-                        channel.active = channel.active.max(document.active);
+                        channel.active = channel.active.max(lights);
                     }
                 }
                 None => {
                     index.insert(document.channel_id, channels.len());
                     channels.push(ChannelActivity {
                         channel_id: document.channel_id,
-                        active: document.active,
+                        active: lights,
                         unread: None,
                         mentions: None,
                     });

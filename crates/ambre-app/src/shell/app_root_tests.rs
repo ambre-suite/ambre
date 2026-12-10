@@ -1,5 +1,202 @@
+use super::super::test_mount::mount_owned;
 use super::*;
 use wasm_bindgen_test::wasm_bindgen_test;
+
+/// A palette that lists the rows of the shell, mounted open, the sink of
+/// those rows, and what each row reaches (`CHROME-465` to `CHROME-469`).
+struct ShellPalette {
+    container: web_sys::Element,
+    theme_sig: RwSignal<ambre_canvas::Theme>,
+    settings_open: RwSignal<ambre_chrome::Openness>,
+    homes: RwSignal<usize>,
+    fold: RwSignal<ambre_chrome::Fold>,
+    from_shell: ambre_bus::conduit::Receiver<LogicCommand>,
+    /// The mount: its drop unmounts the panel and removes its window
+    /// listeners, so no later test reaches them.
+    _mounted: Box<dyn std::any::Any>,
+}
+
+impl ShellPalette {
+    /// Mounts the palette of a Prose page beside a collapsed context panel.
+    fn mount() -> Self {
+        use wasm_bindgen::JsCast as _;
+        let page = web_sys::window()
+            .and_then(|w| w.document())
+            .expect("a page");
+        let container = page.create_element("div").expect("a container");
+        page.body()
+            .expect("a body")
+            .append_child(&container)
+            .expect("appended");
+        let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+        let theme_sig = RwSignal::new(ambre_canvas::Theme::Light);
+        let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
+        let homes = RwSignal::new(0_usize);
+        let prefs = ambre_chrome::PanelPrefs::new(
+            ambre_chrome::DockSide::Right,
+            ambre_chrome::PanelWidth::DEFAULT,
+            ambre_chrome::Fold::Rail,
+        );
+        let fold = prefs.fold;
+        let (to_logic, from_shell) =
+            ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+                ambre_bus::conduit::ChannelSlots,
+            >::of::<8>());
+        let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+        let mounted = leptos::mount::mount_to(target, move || {
+            let on_shell = shell_row_sink(ShellReach {
+                theme_ctl: ambre_canvas::ThemeControl::new(ambre_canvas::Theme::Light),
+                theme_sig,
+                to_logic: to_logic.clone(),
+                toasts: Toasts::new(),
+                settings_open,
+                home: Callback::new(move |()| homes.update(|n| *n += 1)),
+            });
+            view! {
+                <ambre_chrome::ContextPanel
+                    prefs=prefs
+                    title="Nothing selected"
+                    sections=Signal::stored(Vec::<ambre_chrome::PanelSection>::new())
+                    cover=RwSignal::new(ambre_client_core::cover::Cover::default())
+                />
+                <ambre_chrome::CommandPalette
+                    open=RwSignal::new(ambre_chrome::Openness::Open)
+                    table=palette_table(DocType::Prose)
+                    icon=palette_icon(DocType::Prose)
+                    on_command=Callback::new(|_| {})
+                    shell=palette_shell(DocType::Prose)
+                    on_shell=on_shell
+                />
+            }
+        });
+        Self {
+            container,
+            theme_sig,
+            settings_open,
+            homes,
+            fold,
+            from_shell,
+            _mounted: Box::new(mounted),
+        }
+    }
+
+    /// Clicks the row of the palette that reads `label`.
+    async fn choose(&self, label: &str) {
+        use wasm_bindgen::JsCast as _;
+        let rows = self
+            .container
+            .query_selector_all(".ambre-palette-row")
+            .expect("a selector");
+        let row = (0..rows.length())
+            .filter_map(|i| rows.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
+            .find(|row| {
+                row.query_selector(".ambre-palette-label")
+                    .ok()
+                    .flatten()
+                    .and_then(|l| l.text_content())
+                    .as_deref()
+                    == Some(label)
+            })
+            .unwrap_or_else(|| panic!("a row reads {label}"));
+        row.click();
+        leptos::task::tick().await;
+    }
+
+    /// The commands the shell sent to the Logic thread since the last read.
+    fn sent(&self) -> Vec<LogicCommand> {
+        std::iter::from_fn(|| self.from_shell.try_recv().ok()).collect()
+    }
+}
+
+impl Drop for ShellPalette {
+    fn drop(&mut self) {
+        self.container.remove();
+    }
+}
+
+/// The palette row Show the panel opens a collapsed context panel
+/// (`CHROME-465`).
+#[wasm_bindgen_test]
+async fn the_show_the_panel_row_opens_a_collapsed_panel() {
+    let palette = ShellPalette::mount();
+    leptos::task::tick().await;
+    assert_eq!(palette.fold.get_untracked(), ambre_chrome::Fold::Rail);
+    palette.choose("Show the panel").await;
+    assert_eq!(palette.fold.get_untracked(), ambre_chrome::Fold::Open);
+}
+
+/// The palette row Back to home runs the path to the home that All
+/// documents runs (`CHROME-466`).
+#[wasm_bindgen_test]
+async fn the_back_to_home_row_opens_the_home() {
+    let palette = ShellPalette::mount();
+    leptos::task::tick().await;
+    palette.choose("Back to home").await;
+    assert_eq!(palette.homes.get_untracked(), 1);
+    assert!(palette.sent().is_empty(), "the home sends nothing");
+}
+
+/// The palette row Dark theme switches the theme and writes it to the
+/// account, as Theme of the avatar menu does (`CHROME-467`).
+#[wasm_bindgen_test]
+async fn the_dark_theme_row_switches_the_theme() {
+    let palette = ShellPalette::mount();
+    leptos::task::tick().await;
+    palette.choose("Dark theme").await;
+    assert_eq!(palette.theme_sig.get_untracked(), ambre_canvas::Theme::Dark);
+    let changes = palette
+        .sent()
+        .into_iter()
+        .filter(|cmd| matches!(cmd, LogicCommand::ChangeSetting { .. }))
+        .count();
+    assert_eq!(changes, 1);
+    crate::platform::apply_theme_attr(ambre_canvas::Theme::Light);
+}
+
+/// The palette row Settings opens the settings dialog (`CHROME-468`).
+#[wasm_bindgen_test]
+async fn the_settings_row_opens_the_settings_dialog() {
+    let palette = ShellPalette::mount();
+    leptos::task::tick().await;
+    palette.choose("Settings").await;
+    assert_eq!(
+        palette.settings_open.get_untracked(),
+        ambre_chrome::Openness::Open
+    );
+}
+
+/// The palette row Sign out asks the threads to end the session once
+/// (`CHROME-469`).
+#[wasm_bindgen_test]
+async fn the_sign_out_row_ends_the_session_once() {
+    let palette = ShellPalette::mount();
+    leptos::task::tick().await;
+    palette.choose("Sign out").await;
+    let logouts = palette
+        .sent()
+        .into_iter()
+        .filter(|cmd| {
+            matches!(
+                cmd,
+                LogicCommand::Rest {
+                    cmd: RestCommand::Logout,
+                    ..
+                }
+            )
+        })
+        .count();
+    assert_eq!(logouts, 1);
+}
+
+/// Prose, Trame and Toile list the rows of the shell after their table,
+/// and Murmure keeps the palette of its own mockup (`CHROME-008`).
+#[wasm_bindgen_test]
+fn the_palette_lists_the_shell_rows_on_the_three_pages() {
+    for kind in [DocType::Prose, DocType::Trame, DocType::Toile] {
+        assert_eq!(palette_shell(kind), ambre_chrome::ShellRow::ALL, "{kind:?}");
+    }
+    assert!(palette_shell(DocType::Murmure).is_empty());
+}
 
 /// The palette is fed each application's whole table, not a menu's subset
 /// (`CHROME-008`). A Toile menu lists fewer ids than the board declares.
@@ -52,7 +249,7 @@ async fn the_board_menu_starts_the_presentation_after_rename() {
         .append_child(&container)
         .expect("appended");
     let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
-    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+    let _mounted = mount_owned(target, move || {
         view! {
             <leptos_router::components::Router>
                 <HeaderTitle
@@ -67,7 +264,7 @@ async fn the_board_menu_starts_the_presentation_after_rename() {
                 />
             </leptos_router::components::Router>
         }
-    }));
+    });
     let click = |selector: &str| {
         container
             .query_selector(selector)
@@ -145,6 +342,8 @@ async fn the_header_links_home_and_names_the_open_document() {
         name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
         updated_at: None,
         member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        role: ambre_bus::Role::Owner,
+        owner: None,
     }]);
     let current_doc = RwSignal::new(None);
     let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -158,7 +357,7 @@ async fn the_header_links_home_and_names_the_open_document() {
         .append_child(&container)
         .expect("appended");
     let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
-    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+    let _mounted = mount_owned(target, move || {
         view! {
             <leptos_router::components::Router>
                 <HeaderTitle
@@ -172,7 +371,7 @@ async fn the_header_links_home_and_names_the_open_document() {
                 />
             </leptos_router::components::Router>
         }
-    }));
+    });
     let query = |selector: &str| container.query_selector(selector).expect("a selector");
     let click = |selector: &str| {
         query(selector)
@@ -211,6 +410,8 @@ async fn the_header_links_home_and_names_the_open_document() {
             "ambre-menu-new",
             "ambre-menu-import",
             "ambre-menu-export",
+            // Page setup... sits between Export and Print in Prose.
+            "ambre-menu-setup",
             "ambre-menu-print",
             "ambre-menu-history",
             "ambre-menu-rename",
@@ -225,8 +426,9 @@ async fn the_header_links_home_and_names_the_open_document() {
         .collect();
     assert_eq!(names[0], "Ambre home");
     assert!(names[2].starts_with("Import..."), "{}", names[2]);
-    assert!(names[4].starts_with("Print"), "{}", names[4]);
-    assert!(names[8].starts_with("Keyboard shortcuts"), "{}", names[8]);
+    assert_eq!(names[4], "Page setup...");
+    assert!(names[5].starts_with("Print"), "{}", names[5]);
+    assert!(names[9].starts_with("Keyboard shortcuts"), "{}", names[9]);
     assert!(
         entries
             .iter()
@@ -238,7 +440,7 @@ async fn the_header_links_home_and_names_the_open_document() {
     for (k, entry) in entries.iter().enumerate() {
         assert_eq!(
             entry.get_attribute("aria-disabled").as_deref() == Some("true"),
-            k == 5,
+            k == 6,
             "{}",
             kinds[k]
         );
@@ -349,15 +551,11 @@ async fn the_header_links_home_and_names_the_open_document() {
     container.remove();
 }
 
-/// New document, Print, Rename and Keyboard shortcuts each run their
-/// command from the Ambre menu (`CHROME-308`). New document opens one
-/// row per kind the launcher creates, and a row opens a new document of
-/// that kind (`CHROME-368`). Print runs the paged export
-/// (`CHROME-369`). Rename puts the keys in the name, its text selected
-/// (`CHROME-370`). Keyboard shortcuts lists each chorded command of the
-/// table with its chords (`CHROME-371`).
+/// `Ctrl+P`, `F2` and `Ctrl+/` run Print, Rename and Keyboard shortcuts
+/// while the Ambre menu is closed, as the entries do (`CHROME-372`). A
+/// key the content consumed first stays the content's (`CHROME-461`).
 #[wasm_bindgen_test]
-async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
+async fn the_chords_of_the_ambre_menu_run_their_entries() {
     use wasm_bindgen::JsCast as _;
     let document_id = Id::<Document>::mint();
     let docs = RwSignal::new(vec![crate::landing::DocItem {
@@ -366,6 +564,8 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
         name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
         updated_at: None,
         member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        role: ambre_bus::Role::Owner,
+        owner: None,
     }]);
     let current_doc = RwSignal::new(Some(document_id));
     let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -378,13 +578,11 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
         .append_child(&container)
         .expect("appended");
     let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
-    // The queue to the Logic thread, whose far end the test reads: a row
-    // of New document asks it for the create (`BUS-047`).
-    let (to_logic, from_ui) = ambre_bus::conduit::local(ambre_core::Bounded::<
+    let (to_logic, _from_ui) = ambre_bus::conduit::local(ambre_core::Bounded::<
         ambre_bus::conduit::ChannelSlots,
     >::of::<8>());
     let outbox = crate::outbox::ShellOutbox::new(to_logic);
-    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+    let _mounted = mount_owned(target, move || {
         provide_context(crate::creating::Creator {
             to_logic: outbox,
             toasts: ambre_chrome::Toasts::new(),
@@ -404,7 +602,148 @@ async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
                 />
             </leptos_router::components::Router>
         }
-    }));
+    });
+    leptos::task::tick().await;
+    let query = |selector: &str| container.query_selector(selector).expect("a selector");
+    // A key on `on`, which bubbles to the window. Answers whether a
+    // listener took the key from the browser.
+    let press = |on: &web_sys::EventTarget, key: &str, code: &str, ctrl: bool| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(key);
+        init.set_code(code);
+        init.set_ctrl_key(ctrl);
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+            .expect("a key event");
+        on.dispatch_event(&ev).expect("dispatched");
+        ev.default_prevented()
+    };
+    let body: web_sys::EventTarget = page.body().expect("a body").into();
+    assert!(query("a.ambre-home").is_none(), "the menu stays closed");
+
+    // The default of another chord is not read: listeners other tests
+    // leave on the document may take it.
+    press(&body, "j", "KeyJ", true);
+    assert_eq!(ran.get_untracked(), None, "another chord runs nothing");
+
+    // Ctrl+P runs the PDF row of Export, and the browser prints nothing.
+    assert!(press(&body, "p", "KeyP", true), "the chord is the page's");
+    assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
+
+    // F2 puts the keys in the name, all of it selected.
+    assert!(press(&body, "F2", "F2", false));
+    leptos::task::tick().await;
+    let name: web_sys::HtmlInputElement = query(".ambre-doc-name")
+        .expect("the name")
+        .dyn_into()
+        .expect("a field");
+    assert!(
+        page.active_element().is_some_and(|e| e == *name.as_ref()),
+        "the name holds the keys"
+    );
+    assert_eq!(name.selection_start().ok().flatten(), Some(0));
+    assert_eq!(name.selection_end().ok().flatten(), Some(4));
+    let _ = name.blur();
+
+    // Ctrl+/ opens the list of the shortcuts.
+    assert!(press(&body, "/", "Slash", true));
+    leptos::task::tick().await;
+    let dialog: web_sys::HtmlDialogElement = query("dialog.ambre-shortcuts")
+        .expect("the list")
+        .dyn_into()
+        .expect("a dialog");
+    assert!(dialog.open(), "the list opens");
+    dialog.close();
+    leptos::task::tick().await;
+
+    // A key the content consumed on its way up stays the content's: the
+    // name keeps no focus.
+    let content = page.create_element("div").expect("a content");
+    container.append_child(&content).expect("appended");
+    let consume =
+        wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(|ev: web_sys::Event| {
+            ev.prevent_default()
+        });
+    content
+        .add_event_listener_with_callback("keydown", consume.as_ref().unchecked_ref())
+        .expect("a listener");
+    let content: web_sys::EventTarget = content.into();
+    press(&content, "F2", "F2", false);
+    leptos::task::tick().await;
+    assert!(
+        !page.active_element().is_some_and(|e| e == *name.as_ref()),
+        "a consumed F2 renames nothing"
+    );
+    ran.set(None);
+    press(&content, "p", "KeyP", true);
+    assert_eq!(
+        ran.get_untracked(),
+        None,
+        "a consumed Ctrl+P prints nothing"
+    );
+    drop(consume);
+    container.remove();
+}
+
+/// New document, Print, Rename and Keyboard shortcuts each run their
+/// command from the Ambre menu (`CHROME-308`). New document opens one
+/// row per kind the launcher creates, and a row opens a new document of
+/// that kind (`CHROME-368`). Print runs the paged export
+/// (`CHROME-369`). Rename puts the keys in the name, its text selected
+/// (`CHROME-370`). Keyboard shortcuts lists each chorded command of the
+/// table with its chords (`CHROME-371`).
+#[wasm_bindgen_test]
+async fn the_file_entries_of_the_ambre_menu_reach_their_commands() {
+    use wasm_bindgen::JsCast as _;
+    let document_id = Id::<Document>::mint();
+    let docs = RwSignal::new(vec![crate::landing::DocItem {
+        document_id,
+        doc_type: DocType::Prose,
+        name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Plan").expect("a name")),
+        updated_at: None,
+        member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        role: ambre_bus::Role::Owner,
+        owner: None,
+    }]);
+    let current_doc = RwSignal::new(Some(document_id));
+    let ran = RwSignal::new(None::<StaticKey<Commands>>);
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a document");
+    let container = page.create_element("div").expect("a container");
+    page.body()
+        .expect("a body")
+        .append_child(&container)
+        .expect("appended");
+    let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    // The queue to the Logic thread, whose far end the test reads: a row
+    // of New document asks it for the create (`BUS-047`).
+    let (to_logic, from_ui) = ambre_bus::conduit::local(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<8>());
+    let outbox = crate::outbox::ShellOutbox::new(to_logic);
+    let _mounted = mount_owned(target, move || {
+        provide_context(crate::creating::Creator {
+            to_logic: outbox,
+            toasts: ambre_chrome::Toasts::new(),
+        });
+        view! {
+            <leptos_router::components::Router>
+                <HeaderTitle
+                    docs=docs
+                    current_doc=current_doc
+                    palette=palette_command(DocType::Prose)
+                    table=ambre_prose::commands::COMMANDS
+                    on_command=Callback::new(move |id| ran.set(Some(id)))
+                    about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                    on_rename=Some(Callback::new(|_| {}))
+                    file_menu=file_menu(DocType::Prose)
+                    booted=DocType::Prose
+                />
+            </leptos_router::components::Router>
+        }
+    });
     let query = |selector: &str| container.query_selector(selector).expect("a selector");
     let click = |selector: &str| {
         query(selector)
@@ -596,7 +935,7 @@ async fn the_header_ends_on_share_and_the_avatar_menu() {
     >::of::<8>());
     let to_logic = crate::outbox::ShellOutbox::new(to_logic);
     let settings_open = RwSignal::new(ambre_chrome::Openness::Closed);
-    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+    let _mounted = mount_owned(target, move || {
         view! {
             <leptos_router::components::Router>
                 <header class="ambre-header">
@@ -622,7 +961,7 @@ async fn the_header_ends_on_share_and_the_avatar_menu() {
                 </header>
             </leptos_router::components::Router>
         }
-    }));
+    });
     leptos::task::tick().await;
     let header = container
         .query_selector(".ambre-header")
@@ -791,6 +1130,7 @@ async fn the_header_ends_on_share_and_the_avatar_menu() {
 
 /// What the header frame of [`mount_header`] hands a test.
 struct HeaderFrame {
+    _mounted: super::super::test_mount::Mounted,
     frame: web_sys::HtmlIFrameElement,
     inner: web_sys::Document,
     view: web_sys::Window,
@@ -898,6 +1238,8 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
         name: name.map(|n| ambre_core::Validated::parse(n).expect("a name")),
         updated_at: None,
         member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+        role: ambre_bus::Role::Owner,
+        owner: None,
     }]);
     let selection = RwSignal::new(ambre_chrome::Selection::Empty);
     let fold = RwSignal::new(ambre_chrome::Fold::Rail);
@@ -906,7 +1248,7 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
     >::of::<8>());
     let to_logic = crate::outbox::ShellOutbox::new(to_logic);
     let target: web_sys::HtmlElement = inner.body().expect("a body");
-    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+    let mounted = mount_owned(target, move || {
         view! {
             <leptos_router::components::Router>
                 <div class="ambre-shell">
@@ -935,11 +1277,12 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
                 </div>
             </leptos_router::components::Router>
         }
-    }));
+    });
     leptos::task::tick().await;
     let _ = frame.offset_width();
     let view = frame.content_window().expect("the frame's window");
     HeaderFrame {
+        _mounted: mounted,
         frame,
         inner,
         view,
@@ -989,7 +1332,7 @@ async fn the_desktop_header_takes_the_measures_of_the_mockup() {
         surface_2
     );
     let cap = h.el(".ambre-command-search .ambre-kbd");
-    assert_eq!(cap.text_content().as_deref(), Some("Ctrl K"));
+    assert_eq!(cap.text_content().as_deref(), Some("Ctrl+K"));
     assert_eq!(
         h.css(".ambre-command-search .ambre-kbd", "border-bottom-width"),
         "2px"
@@ -997,7 +1340,20 @@ async fn the_desktop_header_takes_the_measures_of_the_mockup() {
     assert_eq!(h.height(".ambre-primary-button"), 32.0);
     let own = ".ambre-account-menu .ambre-avatar";
     assert_eq!(h.height(own), 28.0);
-    assert_eq!(h.css(own, "color"), "rgb(255, 255, 255)");
+    // The initials take the ink that reads on the identity colour,
+    // white or black (`PROFILE-010`).
+    let channels: Vec<u8> = h
+        .css(own, "background-color")
+        .trim_start_matches("rgb(")
+        .trim_end_matches(')')
+        .split(", ")
+        .filter_map(|c| c.parse().ok())
+        .collect();
+    let [r, g, b] = <[u8; 3]>::try_from(channels).expect("an opaque colour");
+    let [ir, ig, ib] = ambre_core::Rgb::from_channels(r, g, b)
+        .initials_ink()
+        .channels();
+    assert_eq!(h.css(own, "color"), format!("rgb({ir}, {ig}, {ib})"));
     assert_eq!(h.css(own, "font-weight"), "700");
     // The collaborators, before Share, the user left out.
     let end = h.el(".ambre-header-end");
@@ -1053,6 +1409,13 @@ async fn the_desktop_header_takes_the_measures_of_the_mockup() {
     h.fold.set(ambre_chrome::Fold::Open);
     leptos::task::tick().await;
     assert!(!h.shown(".ambre-doc-props"), "none beside the open panel");
+    // The dark theme asks the browser for its dark scheme, so a native
+    // scroll bar draws dark (`CHROME-491`).
+    let root = h.inner.document_element().expect("a root");
+    assert_eq!(h.css("html", "color-scheme"), "normal");
+    root.set_attribute("data-theme", "dark").expect("a theme");
+    assert_eq!(h.css("html", "color-scheme"), "dark");
+    root.remove_attribute("data-theme").expect("no theme");
     h.frame.remove();
 }
 
@@ -1200,27 +1563,24 @@ async fn header_shown_at(width: u32) -> (bool, bool, bool, bool) {
     let current_doc = RwSignal::new(None);
     let palette = palette_command(DocType::Trame);
     let on_command = Callback::new(|_| {});
-    StoredValue::new_local(leptos::mount::mount_to(
-        inner.body().expect("a body"),
-        move || {
-            view! {
-                <leptos_router::components::Router>
-                    <header class="ambre-header">
-                        <HeaderTitle
-                            docs=docs
-                            current_doc=current_doc
-                            palette=palette
-                            table=trame_chrome::COMMANDS
-                            on_command=on_command
-                            about_open=RwSignal::new(ambre_chrome::Openness::Closed)
-                            file_menu=file_menu(DocType::Trame)
-                        />
-                        {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command /> })}
-                    </header>
-                </leptos_router::components::Router>
-            }
-        },
-    ));
+    let _mounted = mount_owned(inner.body().expect("a body"), move || {
+        view! {
+            <leptos_router::components::Router>
+                <header class="ambre-header">
+                    <HeaderTitle
+                        docs=docs
+                        current_doc=current_doc
+                        palette=palette
+                        table=trame_chrome::COMMANDS
+                        on_command=on_command
+                        about_open=RwSignal::new(ambre_chrome::Openness::Closed)
+                        file_menu=file_menu(DocType::Trame)
+                    />
+                    {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command /> })}
+                </header>
+            </leptos_router::components::Router>
+        }
+    });
     let _ = frame.offset_width();
     inner
         .query_selector(".ambre-brand .ambre-header-menu-button")
@@ -1438,7 +1798,7 @@ async fn a_murmure_header_names_murmure_and_goes_to_a_channel() {
                 ambre_bus::conduit::ChannelSlots,
             >::of::<8>());
         let to_logic = crate::outbox::ShellOutbox::new(to_logic);
-        StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let _mounted = mount_owned(target, move || {
             view! {
                 <leptos_router::components::Router>
                     <header class="ambre-header">
@@ -1465,7 +1825,7 @@ async fn a_murmure_header_names_murmure_and_goes_to_a_channel() {
                     </header>
                 </leptos_router::components::Router>
             }
-        }));
+        });
         leptos::task::tick().await;
         assert_eq!(read(&container, ".ambre-brand-app").as_deref(), app);
         let chevron = container

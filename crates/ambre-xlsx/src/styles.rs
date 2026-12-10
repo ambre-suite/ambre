@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use ambre_core::{
-    Bounded, FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Validated, Weight,
-    WordBreak,
+    Bounded, FontFamily, FontSize, Grouping, Rgb, Slant, Strikethrough, Underline, Validated,
+    Weight, Wrapping,
 };
 
 use crate::model::{
@@ -14,6 +14,11 @@ use crate::model::{
 };
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::xml::{self, Element};
+
+/// The number format codes: the built-in ids, read and written.
+mod number_format;
+use number_format::{builtin_code, builtin_id};
+pub(crate) use number_format::{code_of, is_calendar_date, number_format_of};
 
 /// The font a workbook names first, which every cell without a font of its
 /// own draws with. Trame reads it as its own default.
@@ -200,129 +205,6 @@ fn apply_tint(color: Rgb, tint: f64) -> Rgb {
     Rgb::from_channels(channel(h + 1.0 / 3.0), channel(h), channel(h - 1.0 / 3.0))
 }
 
-/// The number format codes Excel implies for the built-in ids
-/// (ECMA-376 part 1, 18.8.30). An id missing here is locale-specific.
-fn builtin_code(id: u32) -> Option<&'static str> {
-    Some(match id {
-        0 => "General",
-        1 => "0",
-        2 => "0.00",
-        3 => "#,##0",
-        4 => "#,##0.00",
-        9 => "0%",
-        10 => "0.00%",
-        11 => "0.00E+00",
-        12 => "# ?/?",
-        13 => "# ??/??",
-        14 => "mm-dd-yy",
-        15 => "d-mmm-yy",
-        16 => "d-mmm",
-        17 => "mmm-yy",
-        18 => "h:mm AM/PM",
-        19 => "h:mm:ss AM/PM",
-        20 => "h:mm",
-        21 => "h:mm:ss",
-        22 => "m/d/yy h:mm",
-        37 => "#,##0 ;(#,##0)",
-        38 => "#,##0 ;[Red](#,##0)",
-        39 => "#,##0.00;(#,##0.00)",
-        40 => "#,##0.00;[Red](#,##0.00)",
-        45 => "mm:ss",
-        46 => "[h]:mm:ss",
-        47 => "mmss.0",
-        48 => "##0.0E+0",
-        49 => "@",
-        _ => return None,
-    })
-}
-
-/// The number format a code reads as: a family where the code is one of a
-/// family's own, a pattern otherwise.
-pub(crate) fn number_format_of(code: &str) -> NumberFormat {
-    let decimals_after = |prefix: &str, suffix: &str| -> Option<Bounded<Decimals>> {
-        let rest = code.strip_prefix(prefix)?.strip_suffix(suffix)?;
-        if rest.is_empty() {
-            return Bounded::new(0);
-        }
-        let zeros = rest.strip_prefix('.')?;
-        if zeros.is_empty() || !zeros.bytes().all(|b| b == b'0') {
-            return None;
-        }
-        Bounded::new(u8::try_from(zeros.len()).ok()?)
-    };
-    match code {
-        "General" | "general" => return NumberFormat::General,
-        "@" => return NumberFormat::Text,
-        "# ?/?" | "# ??/??" => return NumberFormat::Fraction,
-        "mm-dd-yy" | "yyyy-mm-dd" | "yyyy\\-mm\\-dd" => return NumberFormat::Date,
-        "h:mm:ss" | "hh:mm:ss" => return NumberFormat::Time,
-        _ => {}
-    }
-    if let Some(d) = decimals_after("0", "%") {
-        return NumberFormat::Percent(d);
-    }
-    if let Some(d) = decimals_after("0", "E+00") {
-        return NumberFormat::Scientific(d);
-    }
-    if let Some(d) = decimals_after("0", "") {
-        return NumberFormat::Number(d);
-    }
-    Validated::<FormatCode>::parse(code.to_owned())
-        .map_or(NumberFormat::General, NumberFormat::Custom)
-}
-
-/// The code a number format writes as, and whether the code only
-/// approximates the family.
-pub(crate) fn code_of(format: &NumberFormat) -> (String, Outcome) {
-    let zeros = |d: Bounded<Decimals>| -> String {
-        if d.get() == 0 {
-            String::new()
-        } else {
-            format!(".{}", "0".repeat(usize::from(d.get())))
-        }
-    };
-    match format {
-        NumberFormat::General => ("General".to_owned(), Outcome::Carried),
-        NumberFormat::Number(d) => (format!("0{}", zeros(*d)), Outcome::Carried),
-        // Trame draws the currency of the reader's locale; the file names
-        // the generic currency sign, which Excel draws in its own locale.
-        NumberFormat::Currency(d) => (
-            format!("#,##0{} [$\u{a4}]", zeros(*d)),
-            Outcome::Approximated,
-        ),
-        NumberFormat::Percent(d) => (format!("0{}%", zeros(*d)), Outcome::Carried),
-        NumberFormat::Scientific(d) => (format!("0{}E+00", zeros(*d)), Outcome::Carried),
-        NumberFormat::Fraction => ("# ?/?".to_owned(), Outcome::Carried),
-        NumberFormat::Date => ("yyyy-mm-dd".to_owned(), Outcome::Carried),
-        NumberFormat::Time => ("hh:mm:ss".to_owned(), Outcome::Carried),
-        NumberFormat::Text => ("@".to_owned(), Outcome::Carried),
-        NumberFormat::Custom(code) => (code.as_str().to_owned(), Outcome::Carried),
-    }
-}
-
-/// Whether a number format shows its value as a calendar date. A 1904
-/// workbook moves the serial of such a cell to the 1900 date system. A time
-/// of day and an elapsed time read the same in both systems, and stay.
-pub(crate) fn is_calendar_date(format: &NumberFormat) -> bool {
-    match format {
-        NumberFormat::Date => true,
-        NumberFormat::Custom(code) => {
-            let mut in_quote = false;
-            let mut in_bracket = false;
-            code.as_str().chars().any(|c| {
-                match c {
-                    '"' => in_quote = !in_quote,
-                    '[' => in_bracket = true,
-                    ']' => in_bracket = false,
-                    _ => {}
-                }
-                !in_quote && !in_bracket && matches!(c.to_ascii_lowercase(), 'd' | 'y')
-            })
-        }
-        _ => false,
-    }
-}
-
 /// The styles a workbook's cell formats resolve to, by cell format index, and
 /// what the read approximated or dropped on the way.
 pub(crate) struct ReadStyles {
@@ -407,6 +289,7 @@ pub(crate) fn read(root: Option<&Element>, palette: &Palette, report: &mut Repor
                 .or_else(|| builtin_code(id));
             style.format = code.map_or(NumberFormat::General, number_format_of);
             read_alignment(xf.child("alignment"), &mut style, report);
+            read_clip(xf, &mut style);
             style
         })
         .collect::<Vec<_>>();
@@ -543,6 +426,17 @@ fn read_border(border: &Element, palette: &Palette, report: &mut Report) -> Bord
     borders
 }
 
+/// Set `style` to clip when the cell format `xf` holds the clip extension
+/// the writer adds.
+fn read_clip(xf: &Element, style: &mut CellStyle) {
+    let clips = xf
+        .child("extLst")
+        .is_some_and(|list| list.children("ext").any(|ext| ext.child("clip").is_some()));
+    if clips {
+        style.wrap = Wrapping::Clip;
+    }
+}
+
 fn read_alignment(alignment: Option<&Element>, style: &mut CellStyle, report: &mut Report) {
     // An Excel cell without alignment sits at the bottom.
     style.v_align = VAlign::Bottom;
@@ -573,9 +467,9 @@ fn read_alignment(alignment: Option<&Element>, style: &mut CellStyle, report: &m
         }
     };
     style.wrap = if matches!(a.attr("wrapText"), Some("1" | "true")) {
-        WordBreak::Anywhere
+        Wrapping::Wrap
     } else {
-        WordBreak::Whole
+        Wrapping::Overflow
     };
     let turned = a.attr("textRotation").is_some_and(|r| r != "0")
         || a.attr("indent").is_some_and(|i| i != "0");
@@ -621,13 +515,17 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
         if outcome != Outcome::Carried {
             report.record(XlsxConstruct::NumberFormat, outcome);
         }
+        // Another reader skips the clip mark and draws the text overflowing.
+        if style.wrap == Wrapping::Clip {
+            report.record(XlsxConstruct::Clip, Outcome::Approximated);
+        }
         let num_fmt = builtin_id(&code).unwrap_or_else(|| {
             let at = intern(&mut codes, code.clone());
             164 + u32::try_from(at).unwrap_or(0)
         });
         let _ = write!(
             xfs,
-            "<xf numFmtId=\"{num_fmt}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\"{}{}{}{}>{}</xf>",
+            "<xf numFmtId=\"{num_fmt}\" fontId=\"{font}\" fillId=\"{fill}\" borderId=\"{border}\" xfId=\"0\"{}{}{}{}>{}{}</xf>",
             if num_fmt == 0 {
                 ""
             } else {
@@ -641,6 +539,15 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
                 " applyBorder=\"1\""
             },
             alignment_xml(style),
+            // The format has no clip of its own: an extension of the cell
+            // format holds it, which another reader skips.
+            match style.wrap {
+                Wrapping::Clip => {
+                    "<extLst><ext uri=\"{8F3B6A52-1D4E-4C7A-B0E9-5A2C7D1E9F40}\" \
+                     xmlns:ambre=\"urn:ambre:spreadsheet:1.0\"><ambre:clip/></ext></extLst>"
+                }
+                Wrapping::Overflow | Wrapping::Wrap => "",
+            },
         );
     }
     let mut out = String::from(
@@ -690,11 +597,6 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
          </styleSheet>",
     );
     out
-}
-
-/// The built-in id of a code, when one implies it.
-fn builtin_id(code: &str) -> Option<u32> {
-    (0..=49).find(|&id| builtin_code(id) == Some(code))
 }
 
 fn font_xml(style: &CellStyle, default: &DefaultFont) -> String {
@@ -773,7 +675,7 @@ fn alignment_xml(style: &CellStyle) -> String {
         VAlign::Middle => Some("center"),
         VAlign::Bottom => None,
     };
-    let wrap = style.wrap == WordBreak::Anywhere;
+    let wrap = style.wrap == Wrapping::Wrap;
     if horizontal.is_none() && vertical.is_none() && !wrap {
         return String::new();
     }

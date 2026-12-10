@@ -23,6 +23,17 @@ pub(crate) enum KeptSettings {
     Read,
 }
 
+/// Whether a change of the interface language waits for a local copy that
+/// holds it before the page reloads (`SETTINGS-062`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum SettingsReload {
+    /// No reload waits.
+    #[default]
+    NotOwed,
+    /// The page reloads after the first copy that holds every change.
+    Owed,
+}
+
 impl LogicState {
     /// The relay named the settings document of the account. It waits until
     /// the store answers which one the device kept (`SETTINGS-031`).
@@ -66,7 +77,14 @@ impl LogicState {
             }
             return;
         }
-        self.settings = Some(SettingsSession::new(document_id));
+        let now = self.clock.now();
+        let mut session = SettingsSession::new(document_id);
+        // What the view changed before the name lands first, in its order
+        // (`SETTINGS-058`).
+        for change in self.held_settings.take() {
+            session.change(change, now);
+        }
+        self.settings = Some(session);
         // Shown for the whole session: the copy never leaves (`SETTINGS-005`).
         self.send_to_persist(document_id, PersistWrite::Shown);
         self.send_to_persist(document_id, PersistWrite::KeepSettings);
@@ -168,8 +186,11 @@ impl LogicState {
     }
 
     /// Signing out deletes the local copy of the settings document
-    /// (`SETTINGS-014`). The name the device kept stays: it holds no setting.
+    /// (`SETTINGS-014`), and drops the changes still held (`SETTINGS-061`).
+    /// The name the device kept stays: it holds no setting.
     pub(crate) fn settings_signed_out(&mut self) {
+        self.held_settings.clear();
+        self.settings_reload = SettingsReload::NotOwed;
         if let Some(session) = self.settings.take() {
             self.send_to_persist(session.document_id(), PersistWrite::Erase);
         }
@@ -207,23 +228,24 @@ impl LogicState {
         self.settings_changed();
     }
 
-    /// One change of the view (`SETTINGS-012`). After a change of the
-    /// interface language, the page reloads once the local copy holds it
-    /// (`SETTINGS-048`).
+    /// One change of the view (`SETTINGS-012`). Before the relay names the
+    /// document, the change is held until it opens (`SETTINGS-058`). After a
+    /// change of the interface language, the page reloads once the local
+    /// copy holds it (`SETTINGS-048`, `SETTINGS-062`).
     pub(crate) fn change_setting(&mut self, change: ambre_client_core::SettingChange) {
         let now = self.clock.now();
-        let language = matches!(
+        if matches!(
             change,
             ambre_client_core::SettingChange::InterfaceLanguage(_)
-        );
-        if let Some(session) = self.settings.as_mut() {
-            session.change(change, now);
+        ) {
+            self.settings_reload = SettingsReload::Owed;
+        }
+        match self.settings.as_mut() {
+            Some(session) => session.change(change, now),
+            None => self.held_settings.push(change),
         }
         self.release_settings(now);
         self.settings_changed();
-        if language && let Some(session) = &self.settings {
-            self.send_to_persist(session.document_id(), PersistWrite::Reload);
-        }
     }
 
     /// Sends the coalesced writes once their delay ended (`SETTINGS-036`).
@@ -245,16 +267,23 @@ impl LogicState {
     /// (`SETTINGS-012`, `SETTINGS-029`, `SETTINGS-055`), and the local store
     /// the whole document (`SETTINGS-035`). An empty document would hand the
     /// view the defaults, and the view would write them over the boot hint.
+    /// An owed reload follows the first copy that holds every change
+    /// (`SETTINGS-062`).
     fn settings_changed(&mut self) {
         if let Some(session) = &self.settings {
             let settings = session.loaded_settings();
             let copy = session.copy();
             let document_id = session.document_id();
+            let holds_every_change = session.holds_every_change();
             if let Some(settings) = settings {
                 self.send_to_ui(UiEvent::SettingsChanged { settings });
             }
             if let Some(snapshot) = copy {
                 self.send_to_persist(document_id, PersistWrite::Snapshot(snapshot));
+                if self.settings_reload == SettingsReload::Owed && holds_every_change {
+                    self.settings_reload = SettingsReload::NotOwed;
+                    self.send_to_persist(document_id, PersistWrite::Reload);
+                }
             }
         }
     }

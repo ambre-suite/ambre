@@ -72,6 +72,35 @@ ambre_core::crdt_names! {
         /// Kept out of `sheets`, whose flat name a sub-map would change, so
         /// a hidden flag races apart from a rename.
         HiddenSheets = "hidden_sheets",
+        /// The defaults a workbook keeps for a cell that stores none
+        /// (`TRAME-328`). Absence is the defaults of this build. The step to
+        /// version 9 writes the defaults an older build drew, so an older
+        /// workbook keeps what it showed.
+        Defaults = "defaults",
+    }
+}
+
+ambre_core::crdt_names! {
+    /// The keys of the workbook defaults map (`TRAME-328`).
+    pub(crate) enum DefaultsKey: FieldKey {
+        /// The vertical alignment of a cell with no stored style, the `i64`
+        /// byte of its variant. Absent reads Bottom.
+        VAlign = "v_align",
+    }
+}
+
+/// The vertical alignment of a cell with no stored style in this workbook.
+/// It is the one the defaults map holds, else the default of this build
+/// (`TRAME-326`, `TRAME-328`).
+pub(crate) fn base_v_align(doc: &LoroDoc) -> crate::message::VAlign {
+    let stored = doc
+        .get_map(Root::Defaults.as_str())
+        .get(DefaultsKey::VAlign.as_str())
+        .and_then(|v| v.into_value().ok());
+    match stored {
+        Some(LoroValue::I64(0)) => crate::message::VAlign::Top,
+        Some(LoroValue::I64(1)) => crate::message::VAlign::Middle,
+        _ => crate::message::VAlign::Bottom,
     }
 }
 
@@ -314,7 +343,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(7);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(10);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -399,7 +428,70 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(7),
         apply: frozen_v7,
     },
+    SchemaMigration {
+        from: Version::new(7),
+        to: Version::new(8),
+        apply: clip_v8,
+    },
+    SchemaMigration {
+        from: Version::new(8),
+        to: Version::new(9),
+        apply: middle_base_v9,
+    },
+    SchemaMigration {
+        from: Version::new(9),
+        to: Version::new(10),
+        apply: grouping_v10,
+    },
 ];
+
+/// Version 9 to 10: a cell style may hold a grouping, its last field
+/// (`TRAME-329`).
+///
+/// The step rewrites nothing but the register. A version-9 style lacks the
+/// last byte, and the reader takes it as no grouping, the family default
+/// that version 9 drew (`TRAME-334`). A peer of version 9 would draw a
+/// grouped number ungrouped. The raised version keeps such a peer from
+/// opening the workbook (`TRAME-335`).
+fn grouping_v10(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 8 to 9: a cell with no stored alignment sits at the bottom
+/// (`TRAME-326`), where a version-8 build drew it in the middle.
+///
+/// The step writes the middle into the defaults map, so every cell of an
+/// older workbook keeps the place it showed (`TRAME-328`). A cell that
+/// stores an alignment keeps its byte. A peer of version 8 would draw a
+/// stored bottom as the middle: the raised version keeps such a peer from
+/// opening the workbook.
+fn middle_base_v9(doc: &LoroDoc) -> Result<(), String> {
+    let defaults = doc.get_map(Root::Defaults.as_str());
+    if defaults.get(DefaultsKey::VAlign.as_str()).is_none() {
+        defaults
+            .insert(DefaultsKey::VAlign.as_str(), 1_i64)
+            .map_err(|e| e.to_string())?;
+    }
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 7 to 8: a cell style may hold a clip, the third wrapping
+/// (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. A version-7 style stores
+/// overflow or wrap in the byte the wrapping keeps for them, so every cell
+/// draws as it did (`TRAME-324`). A peer of version 7 cannot decode a clipped
+/// style: the raised version keeps such a peer from opening the workbook
+/// (`TRAME-325`).
+fn clip_v8(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 6 to 7: each sheet may store its frozen pane in `frozen_{sheet}`
 /// (`ambre-spec-trame-schema.md section 7`).

@@ -12,14 +12,16 @@
 
 use std::cmp::Ordering;
 
-use ambre_bus::DocType;
-use ambre_core::id::{Document, Id};
-use ambre_core::{Instant, Relayed, Sec, TimeSpan, UnixMs};
+use std::collections::{HashMap, HashSet};
+
+use ambre_bus::{DocType, MemberInfo, Role};
+use ambre_core::id::{Document, Id, User};
+use ambre_core::{DisplayName, Instant, Relayed, Sec, TimeSpan, UnixMs, Validated};
 
 /// One row in the document list, already reduced to display-ready fields.
 /// `name` is the plaintext title decrypted by the Sync thread (`None` = never
 /// named -> "Untitled" placeholder, `ambre-spec-launcher.md`, CHROME-036).
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct DocItem {
     pub document_id: Id<Document>,
     pub doc_type: DocType,
@@ -29,6 +31,33 @@ pub struct DocItem {
     pub updated_at: Option<Instant<Relayed>>,
     /// Total member count; `> 1` => shared.
     pub member_count: ambre_core::Count<ambre_core::Members>,
+    /// The role of the user in the document, as the relay lists it.
+    pub role: Role,
+    /// The owner of the document, none when no relay named one.
+    pub owner: Option<Id<User>>,
+}
+
+/// The view of the list the navigation shows (`CHROME-511`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ListView {
+    /// Every document the user can open.
+    #[default]
+    Every,
+    /// The documents another member owns (`CHROME-512`).
+    SharedWithMe,
+}
+
+impl ListView {
+    /// Whether `doc` shows in this view. The listing carries the role, so a
+    /// view asks the relay nothing. The list holds the kinds the home creates:
+    /// a space and the documents of a channel show under Murmure.
+    pub fn keeps(self, doc: &DocItem) -> bool {
+        DocType::creatable().contains(&doc.doc_type)
+            && match self {
+                Self::Every => true,
+                Self::SharedWithMe => doc.role != Role::Owner,
+            }
+    }
 }
 
 /// One day, the width of the first band.
@@ -87,7 +116,7 @@ impl Recency {
 
 /// One row of the arranged list: a document, and the band it opens when it is
 /// the first of its band.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Row {
     /// The band whose heading the list shows above this row, if any.
     pub opens: Option<Recency>,
@@ -120,8 +149,8 @@ fn name_order(a: &DocItem, b: &DocItem) -> Ordering {
     }
 }
 
-/// The documents of `docs` that answer `query`, in list order, each band
-/// opened on its first row.
+/// The documents of `docs` that answer `query` in `view`, in list order,
+/// each band opened on its first row.
 ///
 /// The order is the relay's last write, the most recent first. A tie is broken
 /// by the folded name, a named document before an unnamed one, then by the
@@ -133,10 +162,13 @@ fn name_order(a: &DocItem, b: &DocItem) -> Ordering {
 /// document, and an unnamed one answers no other (`CHROME-121`). A band opens
 /// on a row alone, so a band no document falls in has no heading
 /// (`CHROME-126`).
-pub fn arrange(docs: &[DocItem], query: &str, now: Instant<UnixMs>) -> Vec<Row> {
+pub fn arrange(docs: &[DocItem], query: &str, view: ListView, now: Instant<UnixMs>) -> Vec<Row> {
     let blank = query.trim().is_empty();
+    // A query lists from every document, whichever view shows (`CHROME-523`).
+    let view = if blank { view } else { ListView::Every };
     let mut kept: Vec<&DocItem> = docs
         .iter()
+        .filter(|d| view.keeps(d))
         .filter(|d| {
             blank
                 || d.name
@@ -173,6 +205,110 @@ pub fn arrange(docs: &[DocItem], query: &str, now: Instant<UnixMs>) -> Vec<Row> 
             }
         })
         .collect()
+}
+
+/// A name split around the first part a query matches, which the row marks
+/// (`CHROME-522`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Marked<'a> {
+    pub before: &'a str,
+    pub hit: &'a str,
+    pub after: &'a str,
+}
+
+/// `name` split around the first part that matches `query` in any case, by
+/// the rule of the search (`CHROME-120`). `None` for a blank query, or a name
+/// that does not contain it.
+pub fn marked<'a>(name: &'a str, query: &str) -> Option<Marked<'a>> {
+    let wanted: Vec<char> = query.trim().chars().flat_map(char::to_lowercase).collect();
+    if wanted.is_empty() {
+        return None;
+    }
+    name.char_indices().find_map(|(start, _)| {
+        let tail = name.get(start..)?;
+        let mut want = wanted.iter().peekable();
+        for (offset, c) in tail.char_indices() {
+            if c.to_lowercase().any(|l| want.next() != Some(&l)) {
+                return None;
+            }
+            if want.peek().is_none() {
+                let end = start + offset + c.len_utf8();
+                return Some(Marked {
+                    before: name.get(..start)?,
+                    hit: name.get(start..end)?,
+                    after: name.get(end..)?,
+                });
+            }
+        }
+        None
+    })
+}
+
+/// An entry of the menu of a row (`CHROME-516`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowAction {
+    Open,
+    OpenInNewTab,
+    Rename,
+    Delete,
+}
+
+/// The entries the menu of a row offers the user of `role`, in order. The
+/// relay refuses a rename to a viewer and a delete to any member but the
+/// owner, so the menu offers neither (`CHROME-518`).
+pub fn row_actions(role: Role) -> Vec<RowAction> {
+    let renames = matches!(role, Role::Owner | Role::Editor);
+    let deletes = role == Role::Owner;
+    [
+        Some(RowAction::Open),
+        Some(RowAction::OpenInNewTab),
+        renames.then_some(RowAction::Rename),
+        deletes.then_some(RowAction::Delete),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// The display names of the owners of the list, asked once per distinct
+/// owner in a session (`CHROME-538`, `CHROME-539`).
+///
+/// The relay holds display names in the clear. The page asks for the members
+/// of one document of each owner, and keeps the name of the owner it lists.
+/// The relay learns nothing new: the user already shares that document with
+/// its owner.
+#[derive(Debug, Default)]
+pub struct Owners {
+    asked: HashSet<Id<User>>,
+    names: HashMap<Id<User>, Validated<DisplayName>>,
+}
+
+impl Owners {
+    /// One document per owner not asked yet, among the documents of `docs` the
+    /// user does not own. Each owner it names counts as asked.
+    pub fn ask_next(&mut self, docs: &[DocItem]) -> Vec<Id<Document>> {
+        docs.iter()
+            .filter(|d| d.role != Role::Owner)
+            .filter_map(|d| Some((d.owner?, d.document_id)))
+            .filter(|(owner, _)| self.asked.insert(*owner))
+            .map(|(_, document_id)| document_id)
+            .collect()
+    }
+
+    /// Keep the name of each owner this page asked for that `members` lists.
+    pub fn learn(&mut self, members: &[MemberInfo]) {
+        for member in members {
+            if member.role == Role::Owner && self.asked.contains(&member.user_id) {
+                self.names
+                    .insert(member.user_id, member.display_name.clone());
+            }
+        }
+    }
+
+    /// The display name of `owner`, once the relay answered it.
+    pub fn name_of(&self, owner: Option<Id<User>>) -> Option<&Validated<DisplayName>> {
+        self.names.get(&owner?)
+    }
 }
 
 /// The unit tests of this module.

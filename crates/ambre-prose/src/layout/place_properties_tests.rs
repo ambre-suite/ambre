@@ -7,8 +7,9 @@ use proptest::prelude::*;
 
 use super::tests::{nothing_overflows, of_type, text};
 use super::{
-    BlockLayout, BlockLine, BlockType, Cursor, KeepTogether, KeepWithNext, MIN_LINES_AT_BREAK,
-    MeasuredBlock, Page, cursor_after, place, place_tail,
+    BlockLayout, BlockLine, BlockType, Cursor, Footnote, FootnoteCall, Id, KeepTogether,
+    KeepWithNext, MIN_LINES_AT_BREAK, MeasuredBlock, NOTE_SEPARATOR, NoteCall, Ordinal, Page,
+    cursor_after, place, place_tail,
 };
 
 /// One block of any shape placement has to take.
@@ -31,6 +32,17 @@ fn any_block(n: i32) -> impl Strategy<Value = MeasuredBlock> {
         (0.0f32..700.0).prop_map(move |h| of_type(n, BlockType::Heading, h)),
         Just(of_type(n, BlockType::PageBreak, 0.0)),
     ]
+}
+
+/// A call to a note `height` tall, on the first line of its block.
+fn note_call(height: f32) -> NoteCall {
+    NoteCall {
+        footnote_id: Id::<Footnote>::mint(),
+        block_id: super::tests::id(-1),
+        ordinal: Ordinal::<FootnoteCall>::FIRST,
+        line: Pos::<BlockLine>::ZERO,
+        height: Px::<Doc>::new(height),
+    }
 }
 
 fn any_document() -> impl Strategy<Value = Vec<MeasuredBlock>> {
@@ -167,5 +179,82 @@ proptest! {
             Len::<BlockLine>::new(lines).saturating_sub(previous.len_from(Pos::ZERO))
                 >= MIN_LINES_AT_BREAK
         );
+    }
+}
+
+proptest! {
+    /// `PROSE-UI-355`, `PROSE-UI-362`: a flow lays each block under the
+    /// notes of the one before it, or under that block when it calls
+    /// none. The gap is the collapse of their margins, whatever slice it
+    /// crosses. Its fragments add up to its height and its notes. Each
+    /// continuation starts at the edge of its slice, and no block moves
+    /// to a later slice. Each note sits under the one before it, the
+    /// first a separator below the text of its block.
+    #[test]
+    fn a_flow_lays_each_block_under_the_one_before_it(
+        blocks in prop::collection::vec(
+            (any_block(0), prop::collection::vec(1.0f32..120.0, 0..3)),
+            1..60,
+        ),
+        slice in 40.0f32..900.0,
+    ) {
+        let blocks: Vec<MeasuredBlock> = blocks
+            .into_iter()
+            .enumerate()
+            .map(|(n, (mut block, notes))| {
+                block.block_id = super::tests::id(n as i32 + 1);
+                if block.block_type != BlockType::PageBreak {
+                    block.notes = notes.into_iter().map(note_call).collect();
+                }
+                block
+            })
+            .collect();
+        let pad = 34.0;
+        let placement = super::flow(&blocks, Px::<Doc>::new(slice), Px::<Doc>::new(pad));
+        prop_assert_eq!(placement.blocks.len(), blocks.len());
+        let top_of = |entry: &BlockLayout| entry.page_start.get() as f32 * slice + entry.y_in_page.get();
+        let mut expected = pad;
+        let mut pending: Option<f32> = None;
+        for (entry, block) in placement.blocks.iter().zip(&blocks) {
+            let height = if block.block_type == BlockType::PageBreak {
+                0.0
+            } else {
+                block.height.get()
+            };
+            let gap = pending.map_or(0.0, |after| after.max(block.space_before.get()));
+            expected += gap;
+            prop_assert!((top_of(entry) - expected).abs() < 0.05, "{} against {}", top_of(entry), expected);
+            prop_assert!(entry.y_in_page.get() >= 0.0 && entry.y_in_page.get() < slice + 0.01);
+            prop_assert_eq!(entry.notes.len(), block.notes.len());
+            let mut note_top = top_of(entry) + height + NOTE_SEPARATOR.get();
+            for (placed, call) in entry.notes.iter().zip(&block.notes) {
+                let top = placed.page.get() as f32 * slice
+                    + placed.flow_top.map_or(f32::NAN, |top| top.get());
+                prop_assert!((top - note_top).abs() < 0.05, "{} against {}", top, note_top);
+                prop_assert!(placed.flow_top.is_some_and(|top| top.get() < slice + 0.01));
+                note_top += call.height.get();
+            }
+            let height = if block.notes.is_empty() {
+                height
+            } else {
+                note_top - top_of(entry)
+            };
+            let whole: f32 = entry.height.get()
+                + entry.continuation_heights.iter().map(|h| h.get()).sum::<f32>();
+            prop_assert!((whole - height).abs() < 0.05, "{} against {}", whole, height);
+            prop_assert_eq!(entry.run_cuts.len(), entry.continuation_heights.len());
+            prop_assert_eq!(entry.split_points.len(), entry.continuation_heights.len());
+            for (k, cut) in entry.run_cuts.iter().enumerate() {
+                let edge = (entry.page_start.get() as f32 + k as f32 + 1.0) * slice;
+                prop_assert!((top_of(entry) + cut.get() - edge).abs() < 0.05);
+            }
+            expected += height;
+            if block.block_type != BlockType::PageBreak {
+                pending = Some(block.space_after.get());
+            }
+        }
+        let last = placement.page_count.last().map_or(0, |page| page.get());
+        prop_assert!((last as f32) * slice < expected + pad);
+        prop_assert!(expected + pad <= (last as f32 + 1.0) * slice + 0.5);
     }
 }

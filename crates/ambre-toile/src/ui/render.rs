@@ -285,6 +285,20 @@ pub fn paint_overlay<S: DrawSurface>(
         }
     };
 
+    // A lone shape wears the outline of the mockup and four hollow corner
+    // squares. The outline is an accent line a few pixels outside the shape,
+    // its rounded corners included. It has no rotate handle: the angle field
+    // of the context panel turns it (`TOILE-UI-229`, `TOILE-UI-442`).
+    if let Some(only) = single.filter(|only| !is_group(only, vp)) {
+        if let Some(e) = displayed_element(vp, only) {
+            paint_shape_outline(surface, e, wb, cam, theta, palette);
+        }
+        for (_, p) in resize_handle_points(b) {
+            draw_hollow_handle(surface, place(p), palette);
+        }
+        return;
+    }
+
     // Bounding box. Axis-aligned: the crisp `stroke_rect` fast path. Rotated: four
     // `stroke_line` edges between the rotated corners (stroke_rect would degrade to
     // an upright AABB on the WgpuSurface, see above).
@@ -310,24 +324,82 @@ pub fn paint_overlay<S: DrawSurface>(
         }
     }
 
-    // Rotate handle: a short stem above the top edge + the knob.
-    let stem_base = place(Point::new(b.center().x, b.y0));
-    let knob = place(rotate_handle_point(b));
-    surface.stroke_line(
-        ambre_draw::Line::new((stem_base.x, stem_base.y), (knob.x, knob.y)),
-        palette.selection,
-        ambre_core::Px::<ambre_core::Surface>::new(1.0),
-    );
-    draw_handle(surface, knob, palette);
-
-    // 4 corner resize handles (only for a single-element selection, matching the
-    // tool's corners-only picking; a multi-selection shows the box only in Phase 0).
-    // A group wears none: its box is the union of its members (`TOILE-UI-391`).
-    if single.is_some_and(|only| !is_group(only, vp)) {
-        for (_, p) in resize_handle_points(b) {
-            draw_handle(surface, place(p), palette);
-        }
+    // A lone group keeps its rotate handle: a short stem above the top edge,
+    // then the knob. The context panel offers no angle for a group
+    // (`TOILE-UI-391`).
+    // A multi-selection wears its box alone (`TOILE-UI-230`).
+    if single.is_some() {
+        let stem_base = place(Point::new(b.center().x, b.y0));
+        let knob = place(rotate_handle_point(b));
+        surface.stroke_line(
+            ambre_draw::Line::new((stem_base.x, stem_base.y), (knob.x, knob.y)),
+            palette.selection,
+            ambre_core::Px::<ambre_core::Surface>::new(1.0),
+        );
+        draw_handle(surface, knob, palette);
     }
+}
+
+/// The gap between a selected shape and its outline, in screen pixels: the
+/// `outline-offset` of the mockup.
+const OUTLINE_GAP: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(4.0);
+
+/// The width of the outline of a selected shape, in screen pixels.
+const OUTLINE_WIDTH: ambre_core::Px<ambre_core::View> =
+    ambre_core::Px::<ambre_core::View>::new(2.0);
+
+/// The displayed element `id`, when the culled set holds it.
+fn displayed_element<'a>(vp: &'a DisplayViewport, id: &Id<Element>) -> Option<&'a DisplayElement> {
+    vp.nodes.iter().find_map(|n| match n {
+        DisplayNode::Element(e) if &e.id == id => Some(e),
+        _ => None,
+    })
+}
+
+/// The outline of the lone selected shape `e` over its world box `wb`. It is
+/// the box grown by [`OUTLINE_GAP`]. An ellipse takes an ellipse, and a
+/// rounded card a rounded box whose radius grows by the same gap. The path is
+/// built in world units and mapped to the screen. It then turns by `theta`
+/// about the centre, so it follows the shape at every zoom and angle.
+fn paint_shape_outline<S: DrawSurface>(
+    surface: &mut S,
+    e: &DisplayElement,
+    wb: Rect,
+    cam: &ViewportTransform,
+    theta: ambre_core::Radians,
+    palette: &Palette,
+) {
+    surface.stroke_path(
+        &shape_outline(e, wb, cam, theta),
+        &Brush::Solid(palette.selection),
+        &Stroke::new(OUTLINE_WIDTH.surface_length().get()),
+    );
+}
+
+/// The screen path of the outline [`paint_shape_outline`] strokes.
+fn shape_outline(
+    e: &DisplayElement,
+    wb: Rect,
+    cam: &ViewportTransform,
+    theta: ambre_core::Radians,
+) -> BezPath {
+    let gap = cam.to_board(OUTLINE_GAP).get();
+    let grown = wb.inflate(gap, gap);
+    let world = match e.geom {
+        DisplayGeom::Ellipse(_) => ellipse_path(grown),
+        DisplayGeom::Rect(_) | DisplayGeom::Sticky(_) if e.style.corner.get() > 0.0 => {
+            let half = wb.width().min(wb.height()) / 2.0;
+            roundrect_path(grown, f64::from(e.style.corner.get()).min(half) + gap)
+        }
+        _ => rect_path(grown),
+    };
+    let screen_box = world_rect_to_screen(wb, cam);
+    let turn = if theta == ambre_core::Radians::ZERO {
+        Affine::IDENTITY
+    } else {
+        rotate_about(screen_box.center(), theta)
+    };
+    turn * cam.world_to_screen() * world
 }
 
 /// Paint an in-flight gesture preview. Marquee is a thin screen-space outline.
@@ -669,6 +741,19 @@ fn draw_handle<S: DrawSurface>(surface: &mut S, p: Point, palette: &Palette) {
     surface.fill_rect(
         Rect::new(p.x - h, p.y - h, p.x + h, p.y + h),
         palette.selection,
+    );
+}
+
+/// A hollow corner square of a selected shape, centred on `p`: the ground of
+/// the board inside an accent border, as the mockup draws it.
+fn draw_hollow_handle<S: DrawSurface>(surface: &mut S, p: Point, palette: &Palette) {
+    let h = f64::from(HANDLE_SIZE.get()) / 2.0;
+    let square = Rect::new(p.x - h, p.y - h, p.x + h, p.y + h);
+    surface.fill_rect(square, palette.content_bg);
+    surface.stroke_rect(
+        square,
+        palette.selection,
+        ambre_core::Px::<ambre_core::Surface>::new(1.5),
     );
 }
 

@@ -4,8 +4,8 @@
 use super::{
     ALSO_CHORD, BAR_ABOVE, BAR_CONTROLS, BAR_HEIGHT, BAR_UNDER, BOX_CORNER, BOX_LEFT, BOX_SIZE,
     CaretBox, Composer, Composing, DraftOf, FAMILY, FILES_HEIGHT, FRAME_ABOVE, FRAME_RADIUS, Focus,
-    Hint, REMOVE_MARK, REPLY_HINT, SEND_WIDTH, TEXT_RIGHT, TEXT_TOP, THREAD_CONTROLS,
-    TYPING_HEIGHT, UPLOADING,
+    Hint, KEYCAP_CORNER, KEYCAP_EDGE, KEYCAP_FOOT, KEYCAP_GAP, KEYCAP_PAD, REMOVE_MARK, REPLY_HINT,
+    SEND_WIDTH, TEXT_RIGHT, TEXT_TOP, TYPING_HEIGHT, UPLOADING, chord_look,
 };
 use crate::message::StyleMark;
 use crate::ui::look;
@@ -194,16 +194,52 @@ impl Composer {
                 &Brush::Solid(palette.header_border),
                 &ambre_draw::Stroke::new(1.5),
             );
-            // The words end before emoji, mention and send.
+            // The words end before attach, emoji, mention and send.
             let label_x = x + BOX_SIZE + SPACE_3;
-            let end = width - margins.side - TEXT_RIGHT - SEND_WIDTH - THREAD_CONTROLS - SPACE_4;
+            let end = width - margins.side - TEXT_RIGHT - SEND_WIDTH - BAR_CONTROLS - SPACE_4;
             let room = (end - label_x).max(Px::<View>::new(1.0));
+            // The chord follows the words on a desktop alone (`CHROME-057`,
+            // `MURMURE-544`). Where one line holds both only once the words
+            // wrap, the words take two lines; past two, the chord leaves the
+            // row (`MURMURE-853`).
+            let chord_text = ALSO_CHORD.to_string();
+            let line = text_height(shape(
+                font_cx,
+                cache,
+                hint.also,
+                FONT_SMALL,
+                width,
+                ambre_canvas::Weight::Regular,
+            ));
+            let keycap = (self.width == WindowWidth::Desktop).then(|| {
+                let chord = cache.get_or_build(font_cx, &chord_text, chord_look());
+                Size::new(
+                    text_width(chord) + KEYCAP_PAD + KEYCAP_PAD,
+                    text_height(chord) + KEYCAP_FOOT,
+                )
+            });
+            let beside = keycap.and_then(|cap| {
+                let words_room = room - cap.width - KEYCAP_GAP;
+                let words = shape(
+                    font_cx,
+                    cache,
+                    hint.also,
+                    FONT_SMALL,
+                    words_room,
+                    ambre_canvas::Weight::Regular,
+                );
+                let fits = words_room > Px::<View>::ZERO
+                    && text_width(words) <= words_room
+                    && text_height(words) <= line + line + Px::<View>::new(0.5);
+                fits.then_some((cap, words_room))
+            });
+            let words_room = beside.map_or(room, |(_, r)| r);
             let words = shape(
                 font_cx,
                 cache,
                 hint.also,
                 FONT_SMALL,
-                room,
+                words_room,
                 ambre_canvas::Weight::Regular,
             );
             let (wide, tall) = (text_width(words), text_height(words));
@@ -215,29 +251,33 @@ impl Composer {
                 ambre_core::Point::new(label_x, label_y),
                 palette.header_text,
             );
-            // The chord follows the words on a desktop, where the row
-            // leaves it room; below the desktop width, no chord shows
-            // (`CHROME-057`, `MURMURE-544`).
-            let chord_x = label_x + wide + SPACE_4;
-            if self.width == WindowWidth::Desktop {
-                let chord_text = ALSO_CHORD.to_string();
-                let chord = shape(
-                    font_cx,
-                    cache,
-                    &chord_text,
-                    FONT_SMALL,
-                    width,
-                    ambre_canvas::Weight::Regular,
+            if let Some((cap, _)) = beside {
+                // The keycap of the mockup: the mono face in the muted ink,
+                // on the surface, under the strong line with a heavier foot
+                // (`MURMURE-854`).
+                let cap_x = label_x + wide + KEYCAP_GAP;
+                let cap_y = row + (BAR_HEIGHT - cap.height) / 2.0;
+                let frame = rect(cap_x, cap_y, cap_x + cap.width, cap_y + cap.height);
+                let outline = rounded(frame, KEYCAP_CORNER);
+                surface.fill_path(&outline, &Brush::Solid(palette.header_border));
+                let face = rect(
+                    cap_x + KEYCAP_EDGE,
+                    cap_y + KEYCAP_EDGE,
+                    cap_x + cap.width - KEYCAP_EDGE,
+                    cap_y + cap.height - KEYCAP_FOOT,
                 );
-                if chord_x + text_width(chord) <= end {
-                    draw(
-                        surface,
-                        chord,
-                        &chord_text,
-                        ambre_core::Point::new(chord_x, label_y),
-                        palette.cell_border,
-                    );
-                }
+                surface.fill_path(
+                    &rounded(face, KEYCAP_CORNER),
+                    &Brush::Solid(palette.content_bg),
+                );
+                let chord = cache.get_or_build(font_cx, &chord_text, chord_look());
+                draw(
+                    surface,
+                    chord,
+                    &chord_text,
+                    ambre_core::Point::new(cap_x + KEYCAP_PAD, cap_y + KEYCAP_EDGE),
+                    palette.header_text,
+                );
             }
             self.also_box = Some(rect(x, row, label_x + wide, row + BAR_HEIGHT));
         }

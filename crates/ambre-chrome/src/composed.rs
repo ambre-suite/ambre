@@ -17,8 +17,8 @@ const BRAND: &str = "Ambre";
 ///
 /// It has no `Debug`, no `Display`, no `AsRef<str>` and no `Into<String>`,
 /// and this crate takes no `serde`. So a rename, a store or a log line built
-/// from one does not compile. Its text leaves through two sinks: the tab title
-/// and a view. Each block below fails on the conversion alone, since this one
+/// from one does not compile. Its text leaves through three sinks: the tab
+/// title, a view and an accessible name. Each block below fails on the conversion alone, since this one
 /// builds the same name:
 ///
 /// ```
@@ -83,6 +83,13 @@ impl ComposedName {
     /// The name as a text node of a view.
     pub fn into_view(self) -> impl IntoView {
         self.0
+    }
+
+    /// The name, then `details`, as the accessible name of the control that
+    /// shows it: a row of the home reads its whole row (`CHROME-515`). The text
+    /// leaves as the value of an attribute, a sink like a view.
+    pub fn accessible_name(self, details: &str) -> impl leptos::attr::AttributeValue + use<> {
+        format!("{}, {details}", self.0)
     }
 
     /// The placeholder alone, as the hint of an empty name field. A hint is

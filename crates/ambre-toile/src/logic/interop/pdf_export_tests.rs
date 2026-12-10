@@ -45,7 +45,7 @@ fn rect_node(id: &str, bounds: Rect) -> DisplayNode {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect,
+        geom: DisplayGeom::Rect(String::new()),
         link: None,
         group: None,
     })

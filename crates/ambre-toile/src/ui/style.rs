@@ -118,6 +118,10 @@ pub struct StyleModel {
     /// of the panel names (`CHROME-333`). `None` for a selection of several
     /// and an arrow.
     pub lone: Option<super::panel::Lone>,
+    /// The kind of each selected element, in the order of the selection,
+    /// which the head of the panel names for two elements or more
+    /// (`CHROME-435`). Empty for an arrow.
+    pub kinds: Vec<crate::message::ElementKind>,
 }
 
 /// What a styled selection holds. An arrow is a selection of its own, never
@@ -148,6 +152,7 @@ pub fn arrow_style_scope(id: &Id<Connector>, display: &DisplayViewport) -> Optio
         kind: Styled::Arrow,
         placement: None,
         lone: None,
+        kinds: Vec::new(),
     })
 }
 
@@ -189,6 +194,10 @@ pub fn style_scope_for(
         kind: Styled::Elements,
         placement: placement_of(selection, selected),
         lone: lone_of(selection, selected),
+        kinds: selection
+            .iter()
+            .filter_map(|id| selected.iter().find(|e| &e.id == id).map(|e| e.kind))
+            .collect(),
     })
 }
 
@@ -198,11 +207,11 @@ fn lone_of(selection: &[Id<Element>], selected: &[DisplayElement]) -> Option<sup
         return None;
     };
     let e = selected.iter().find(|e| &e.id == only)?;
+    // A note's or a text's body, a shape's label (`TOILE-309`), or a
+    // frame's title.
     let text = match &e.geom {
-        crate::message::DisplayGeom::Sticky(t)
-        | crate::message::DisplayGeom::Text(t)
-        | crate::message::DisplayGeom::Frame(t) => t.trim().to_owned(),
-        _ => String::new(),
+        crate::message::DisplayGeom::Frame(t) => t.trim().to_owned(),
+        geom => geom.body().map(str::trim).unwrap_or_default().to_owned(),
     };
     Some(super::panel::Lone { kind: e.kind, text })
 }

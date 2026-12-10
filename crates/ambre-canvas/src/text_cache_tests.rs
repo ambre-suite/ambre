@@ -247,6 +247,109 @@ fn a_missing_script_arms_a_fetch_and_its_face_lands_later() {
     assert_eq!(cache.cache_size().get(), 0, "the stale layouts are dropped");
 }
 
+/// `CANVAS-106`: a text at the medium weight in the sans arms the
+/// medium face once. The regular and the bold weight arm nothing, and a
+/// medium text in the serif arms nothing either.
+#[test]
+fn a_medium_sans_text_arms_the_medium_face_once() {
+    let mut cx = font_cx();
+    let mut cache = TextCache::new();
+    let look = |weight| crate::Look {
+        weight,
+        ..crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0))
+    };
+    let _ = cache.get_or_build(&mut cx, "Launch plan", look(super::FaceWeight::Regular));
+    let _ = cache.get_or_build(&mut cx, "Launch plan", look(super::FaceWeight::Bold));
+    assert_eq!(cache.lazy_fonts_requested().get(), 0, "no base weight asks");
+    let serif = ambre_core::FontFamily::Serif;
+    let _ = cache.get_or_build(
+        &mut cx,
+        "Launch plan",
+        crate::Look {
+            family: Some(&serif),
+            ..look(super::FaceWeight::Medium)
+        },
+    );
+    assert_eq!(
+        cache.lazy_fonts_requested().get(),
+        0,
+        "the serif ships none"
+    );
+    for text in ["Launch plan", "Review"] {
+        let _ = cache.get_or_build(&mut cx, text, look(super::FaceWeight::Medium));
+    }
+    assert_eq!(cache.lazy_fonts_requested().get(), 1, "one face, one fetch");
+}
+
+/// A text in Georgia arms the fetch of Gelasio once (`CANVAS-102`). A
+/// Latin text in a base family arms none.
+#[test]
+fn a_named_metric_family_arms_its_face_once() {
+    let mut cx = font_cx();
+    let mut cache = TextCache::new();
+    shape(&mut cache, &mut cx, "Plain Latin");
+    assert_eq!(
+        cache.lazy_fonts_requested().get(),
+        0,
+        "a base family asks for nothing"
+    );
+    let georgia = ambre_core::FontFamily::from_label("Georgia");
+    for text in ["Dear members", "Yours faithfully"] {
+        let mut look = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+        look.family = Some(&georgia);
+        let _ = cache.get_or_build(&mut cx, text, look);
+    }
+    assert_eq!(cache.lazy_fonts_requested().get(), 1, "one face, one fetch");
+    let span = SpanShape {
+        range: Span::from_usize_range(0..4),
+        family: Some(ambre_core::FontFamily::from_label("Calibri")),
+        ..SpanShape::default()
+    };
+    let _ = cache.get_or_build_spans(
+        &mut cx,
+        "Body text",
+        Px::<View>::new(14.0),
+        Px::<View>::new(400.0),
+        &[span],
+    );
+    assert_eq!(
+        cache.lazy_fonts_requested().get(),
+        2,
+        "a span names its own face"
+    );
+    let mut bold = crate::Look::body(Px::<View>::new(14.0), Px::<View>::new(400.0));
+    bold.family = Some(&georgia);
+    bold.weight = super::FaceWeight::Bold;
+    let _ = cache.get_or_build(&mut cx, "Dear members", bold);
+    assert_eq!(
+        cache.lazy_fonts_requested().get(),
+        3,
+        "a bold run asks for the bold file"
+    );
+}
+
+/// The faces a layout of another thread missed arm their fetch once
+/// each, however often the frame asks (`CANVAS-102`).
+#[test]
+fn the_faces_a_layout_missed_arm_their_fetch_once() {
+    use ambre_draw::LazyFont;
+    let mut cache = TextCache::new();
+    use ambre_draw::MetricStyle;
+    let gelasio = LazyFont::Metric(ambre_core::MetricFace::Gelasio, MetricStyle::Regular);
+    let tinos = LazyFont::Metric(ambre_core::MetricFace::Tinos, MetricStyle::Italic);
+    let missing = gelasio.as_set().with(tinos.as_set());
+    cache.require_missing(missing);
+    cache.require_missing(missing);
+    assert_eq!(cache.lazy_fonts_requested().get(), 2);
+    let mut held = TextCache::over_held_faces();
+    held.require_missing(missing);
+    assert_eq!(
+        held.lazy_fonts_requested().get(),
+        0,
+        "a held cache fetches nothing"
+    );
+}
+
 /// A cache over held faces arms no fetch, however often it meets a script
 /// its context misses, and each new cache arms none either (`PDF-019`).
 ///

@@ -180,6 +180,11 @@ pub(super) const BOARD_BG: Rgba = Rgba::from_bits(0x1E1E_1EFF);
 // (`TOILE-UI-430`). The scaffold keeps it: its bytes are its identity
 // (`TOILE-265`).
 
+/// The grid unit a new board takes, as the mockup draws it (`TOILE-UI-440`).
+/// The scaffold keeps its own unit, frozen with its bytes (`TOILE-265`).
+pub(super) const NEW_GRID_UNIT: ambre_core::Px<ambre_core::Board> =
+    ambre_core::Px::<ambre_core::Board>::new(20.0);
+
 /// The board scaffolding, which every peer writes on open, before any edit.
 pub(super) fn write_scaffold(doc: &LoroDoc) {
     let board = names::board(doc);
@@ -305,13 +310,17 @@ impl ToileState {
         let peer = doc.peer_id();
         // Open the history AFTER the initial commit. The board scaffolding is
         // document setup, not a user edit, so it must not sit on the stack.
+        // The defaults of a new board stay off it too (`TOILE-UI-440`).
         // Every comment write stays off the stack (`TOILE-FEAT-017`): undo
         // reverts what the user drew, never a message a teammate has read. The
         // registry entry stays off it too (`AUTHOR-009`), as for every
         // application.
         let history = ambre_crdt::history::UndoHistory::watch_nested(
             &doc,
-            &[ambre_core::crdt::CommitOrigin::Comment],
+            &[
+                ambre_core::crdt::CommitOrigin::Comment,
+                ambre_core::crdt::CommitOrigin::Load,
+            ],
             None,
         );
         let (touched, watch) = caches::watch(&doc);

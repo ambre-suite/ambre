@@ -566,6 +566,37 @@ fn a_press_in_the_margin_resolves_to_the_nearest_caret() {
     assert!(rig.ui.cursor.is_some());
 }
 
+/// `PROSE-UI-327`, `PROSE-UI-328`: a press on the ground beside the sheet
+/// leaves nothing in focus, so the panel names no caret, and sends nothing.
+#[test]
+fn a_press_on_the_ground_around_the_page_leaves_nothing_in_focus() {
+    let mut rig = Rig::new(&["hello world"]);
+    let block = rig.blocks()[0];
+    let (x, y) = rig.point_of(block, 4);
+    assert!(rig.press((x, y), false, Instant::<PageLoad>::new(0.0)));
+    assert!(rig.ui.caret_paragraph().is_some(), "a caret first");
+    let sent = rig.sent.len();
+    let left = rig.ui.column.left(&rig.ui.viewport);
+    assert!(
+        left.get() > 8.0,
+        "the window leaves ground beside the sheet"
+    );
+    assert!(rig.press(
+        (left.get() / 2.0, y),
+        false,
+        Instant::<PageLoad>::new(1000.0)
+    ));
+    assert!(rig.ui.cursor.is_none(), "nothing in focus");
+    assert_eq!(rig.ui.caret_paragraph(), None);
+    assert_eq!(rig.sent.len(), sent, "the press writes nothing");
+    rig.deliver();
+    assert_eq!(
+        rig.logic.root_blocks().len(),
+        2,
+        "the document keeps its blocks"
+    );
+}
+
 /// `PROSE-UI-032`: a block holding no text resolves to the edge on the
 /// pointer's side.
 #[test]
@@ -3405,6 +3436,25 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             let input = rig.ui.paste_input(blob, PasteSource::Foreign);
             rig.input(input);
             rig.deliver();
+        } else if id == crate::commands::SUGGEST_CHANGES {
+            // `CHROME-149`, `PROSE-UI-274`: the mode chip of the status bar
+            // asks the Logic thread for suggestion mode, and the document
+            // stays as it was.
+            use crate::view::annotate::{AnnotationIntent, review_intent};
+            rig.logic
+                .set_user_id(ambre_core::id::Id::<ambre_core::id::User>::mint());
+            let intent = review_intent(id, None).expect("the mode always toggles");
+            assert_eq!(intent, AnnotationIntent::ToggleSuggesting);
+            let asked = rig
+                .ui
+                .take_intent(intent, Instant::new(0))
+                .expect("the toggle asks for a mode");
+            rig.take_sent(vec![asked]);
+            rig.deliver();
+            rig.lay();
+            assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            viewed.push(id);
+            continue;
         } else if command.home == ambre_commands::Home::StatusBar {
             // `CHROME-149`: a command of the status bar shows the document
             // and never writes it. Fit to window moves the zoom by design
@@ -3834,4 +3884,64 @@ fn a_comment_from_the_bar_anchors_in_the_first_block_of_the_selection() {
             now,
         })
     );
+}
+
+/// `CHROME-455`: each alignment command aligns the paragraph of the caret
+/// with no range. Over a selection, it aligns every paragraph the selection
+/// touches, and no other. With no caret, it sends nothing.
+#[test]
+fn an_alignment_aligns_the_caret_paragraph_and_each_paragraph_of_a_selection() {
+    use crate::commands::ALIGNMENTS;
+    for (id, align) in ALIGNMENTS {
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        assert_eq!(rig.format(id), None, "{id:?} with no caret");
+        let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+        caret_at(&mut rig, first, 2);
+        assert!(rig.format(id).is_some(), "{id:?} at a caret");
+        assert_eq!(rig.logic.paragraph_style_of(&first).align, Some(align));
+        assert_eq!(rig.logic.paragraph_style_of(&second).align, None);
+
+        let mut rig = Rig::new(&["first", "second", "third"]);
+        let (first, second, third) = (rig.blocks()[0], rig.blocks()[1], rig.blocks()[2]);
+        rig.ui.cursor = Some(CursorPosition {
+            block_id: second,
+            offset: Pos::<DocChar>::new(3),
+            anchor: Some((first, Pos::<DocChar>::new(1))),
+        });
+        assert!(rig.format(id).is_some(), "{id:?} over a selection");
+        for block in [first, second] {
+            assert_eq!(rig.logic.paragraph_style_of(&block).align, Some(align));
+        }
+        assert_eq!(rig.logic.paragraph_style_of(&third).align, None, "{id:?}");
+    }
+}
+
+/// `CHROME-213`: a page write of the context panel reflows the pages. Sent
+/// from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_page_write_keeps_the_selection_and_the_zoom() {
+    use crate::doc::PageFormat;
+    use ambre_core::{Mm, PrintLength, Scale};
+    let mut rig = Rig::new(&["first paragraph", "second paragraph"]);
+    let first = rig.blocks()[0];
+    rig.select(first, 2, 9);
+    let _ = rig.ui.zoom_to(Scale::positive(1.5));
+    let zoom = rig.ui.viewport.zoom;
+    let selection = rig.ui.cursor;
+    let width = rig.ui.shaped.layout.page_width;
+    let landscape = PageFormat {
+        width: PageFormat::default().height,
+        height: PageFormat::default().width,
+        margin_top: PrintLength::<Mm>::new(30.0),
+        ..PageFormat::default()
+    };
+    rig.take_sent(vec![ProseCommand::SetPageFormat { format: landscape }]);
+    rig.deliver();
+    rig.lay();
+    assert_ne!(
+        rig.ui.shaped.layout.page_width, width,
+        "the write reached the layout"
+    );
+    assert_eq!(rig.ui.cursor, selection, "the selection stays");
+    assert_eq!(rig.ui.viewport.zoom, zoom, "the zoom stays");
 }

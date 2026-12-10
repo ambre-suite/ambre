@@ -198,6 +198,13 @@ impl TrameView {
             // DataReset already re-fetches the populated region, so this is purely
             // informational here (the chrome relay may toast it).
             TrameEvent::Interop(_) => {}
+            // The reply to Fit to window: the grid frames the used range, and
+            // an empty sheet moves nothing (`CHROME-278`, `ZOOM-009`).
+            TrameEvent::UsedRange { range } => {
+                if let Some(used) = range {
+                    self.fit_to_window(used);
+                }
+            }
             // Chrome-only variants: surfaced as toasts / toolbar state / undo-redo
             // enablement by the switchboard (`ambre-app`). No canvas state
             // changes -- the cache is refreshed by the DataReset that accompanies

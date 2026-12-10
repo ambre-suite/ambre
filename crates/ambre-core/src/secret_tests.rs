@@ -10,6 +10,35 @@ use super::{
     Plaintext, PresignedUrl, RecoveryWords, RefreshToken, Secret, WireConfidential, WireCredential,
 };
 
+/// `CHROME-555`: a typed word matches the word at its place, letter case
+/// and outer blanks aside, and no other word, place or prefix matches.
+#[test]
+fn a_typed_word_matches_the_word_at_its_place_alone() {
+    let words = Confidential::<RecoveryWords>::new(
+        "orbit maple velvet canyon tumble harbor lizard".to_owned(),
+    );
+    let typed = |text: &str| Confidential::<RecoveryWords>::new(text.to_owned());
+    let at = |n: u32| crate::Ordinal::<super::RecoveryWordPlaces>::new(n).unwrap();
+    assert!(words.word_matches(at(7), &typed("lizard")));
+    assert!(words.word_matches(at(1), &typed(" Orbit ")));
+    assert!(!words.word_matches(at(6), &typed("lizard")));
+    assert!(!words.word_matches(at(7), &typed("lizar")));
+    assert!(!words.word_matches(at(7), &typed("")));
+    assert!(!words.word_matches(at(8), &typed("lizard")));
+}
+
+/// `CHROME-565`: a draw asks for two distinct places among the 24, in
+/// reading order, and the draws cover more than one pair.
+#[test]
+fn a_check_draws_two_distinct_places_among_the_24() {
+    let draws: Vec<super::WordCheck> = (0..200).map(|_| super::WordCheck::draw()).collect();
+    for draw in &draws {
+        assert!(draw.first < draw.second, "{draw:?}");
+        assert!(draw.second.get() <= 24, "{draw:?}");
+    }
+    assert!(draws.iter().any(|draw| *draw != draws[0]), "one pair alone");
+}
+
 /// A value that counts the wipes it receives, so a test sees the drop
 /// wipe it without reading freed memory.
 #[derive(Default)]

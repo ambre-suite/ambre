@@ -43,14 +43,50 @@ impl KeysFace {
     }
 }
 
+/// What the page knows of the way the person arrives, before a session holds
+/// (`ambre-spec-launcher.md` section 2, the failures of a sign-in).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Arrival {
+    /// The boot asked for the kept session or signed a development name in,
+    /// and no answer came yet: the placeholder stands (`CHROME-563`).
+    Waiting,
+    /// The page booted on a provider return, which the Sync worker exchanges
+    /// (`CHROME-096`).
+    Returning,
+    /// No session: the sign-in panel, with no notice.
+    SignedOut,
+    /// The tab dropped a provider return, or the return carried an error
+    /// (`CHROME-560`).
+    Unfinished,
+    /// The relay refused the kept session at boot (`CHROME-561`).
+    Ended,
+    /// The relay was out of reach at boot (`CHROME-562`).
+    Unreachable,
+}
+
+impl Arrival {
+    /// The arrival once a sign-in with no face shown is refused. A refused
+    /// provider return did not finish; a refused boot sign-in shows the
+    /// panel.
+    pub(crate) const fn refused(self) -> Self {
+        match self {
+            Self::Returning => Self::Unfinished,
+            Self::Waiting => Self::SignedOut,
+            other => other,
+        }
+    }
+}
+
 #[cfg(target_arch = "wasm32")]
-pub(crate) use view::{GateRefusal, KeysGate, keys_gate_view};
+pub(crate) use view::{GateRefusal, KeysGate, SetupStep, keys_gate_view, step};
 
 #[cfg(target_arch = "wasm32")]
 mod view {
     use super::KeysFace;
+    use crate::before_home::{Entry, GATE_ALERT, SecretField, Validity, passphrase_field};
     use ambre_bus::{AuthFailure, RestCommand};
     use ambre_chrome::PassphraseIntent;
+    use ambre_chrome::Show;
     use ambre_core::{Confidential, DisplayName, Email, Passphrase, Validated};
     use ambre_logic::app::LogicCommand;
     use leptos::html;
@@ -84,6 +120,8 @@ mod view {
         pub(crate) identity: RwSignal<Option<GateIdentity>>,
         /// The words the alert line shows, or `None` for a quiet line.
         pub(crate) refusal: RwSignal<Option<GateRefusal>>,
+        /// What the page knows of the boot, which the sign-in panel says.
+        pub(crate) arrival: RwSignal<super::Arrival>,
     }
 
     impl KeysGate {
@@ -93,6 +131,7 @@ mod view {
                 face: RwSignal::new(None),
                 identity: RwSignal::new(None),
                 refusal: RwSignal::new(None),
+                arrival: RwSignal::new(super::Arrival::Waiting),
             }
         }
 
@@ -121,10 +160,6 @@ mod view {
         Sent,
     }
 
-    /// The id of the alert line, which each field names as its description.
-    const REFUSAL_ID: ambre_core::StaticKey<ambre_core::ElementIds> =
-        ambre_core::StaticKey::new("ambre-keys-refusal");
-
     /// Read a field once and empty it, so its text outlives the submission
     /// nowhere on this thread (`CHROME-100`).
     fn take_field(field: NodeRef<html::Input>) -> Confidential<Passphrase> {
@@ -136,6 +171,99 @@ mod view {
         typed
     }
 
+    /// The account the provider signed in, and the way out of a wrong one
+    /// (`CHROME-142`, `CHROME-144`). The address sits in a read-only field
+    /// marked as the user name, so a password manager files the passphrase
+    /// under it. The field sends nothing (`CHROME-566`).
+    fn who(gate: KeysGate, to_logic: crate::outbox::ShellOutbox) -> impl IntoView {
+        let leaving = RwSignal::new(Submission::Idle);
+        let sign_out = move |_| {
+            if leaving.get_untracked() == Submission::Sent {
+                return;
+            }
+            // A refused sign-out leaves the link live (`BUS-018`).
+            let sent = to_logic.send(LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: RestCommand::Logout,
+            });
+            if sent.accepted() {
+                leaving.set(Submission::Sent);
+            }
+        };
+        view! {
+            <div class="ambre-who">
+                {move || gate.identity.get().map(|identity| {
+                    let name = identity.display_name.clone();
+                    view! {
+                        <ambre_chrome::Avatar
+                            name=name.clone()
+                            color=ambre_core::Rgb::from_channels(0xc9, 0xa2, 0x27)
+                        />
+                        <span class="ambre-who-text ambre-keys-identity">
+                            <b class="ambre-keys-name">{name.into_string()}</b>
+                            <input
+                                class="ambre-keys-email"
+                                type="email"
+                                name="username"
+                                autocomplete="username"
+                                readonly=true
+                                aria-label=ambre_chrome::commands::tr!("Account address", "Adresse du compte")
+                                value=identity.email.as_str().to_owned()
+                            />
+                        </span>
+                    }
+                })}
+                <button
+                    type="button"
+                    class="ambre-link ambre-sign-out"
+                    disabled=move || leaving.get() == Submission::Sent
+                    on:click=sign_out
+                >
+                    {move || if leaving.get() == Submission::Sent {
+                        ambre_chrome::commands::tr!("Signing out...", "D\u{e9}connexion...")
+                    } else {
+                        ambre_chrome::commands::tr!("Not you? Sign out", "Pas vous\u{a0}? Se d\u{e9}connecter")
+                    }}
+                </button>
+            </div>
+        }
+    }
+
+    /// The step of the setup, and the step that follows (`CHROME-549`).
+    pub(crate) fn step(n: SetupStep) -> impl IntoView {
+        let (second, words) = match n {
+            SetupStep::Passphrase => (
+                "",
+                ambre_chrome::commands::tr!(
+                    "Step 1 of 2. Next: your recovery words.",
+                    "\u{c9}tape 1 sur 2. Ensuite\u{a0}: vos mots de r\u{e9}cup\u{e9}ration."
+                ),
+            ),
+            SetupStep::Words => (
+                "on",
+                ambre_chrome::commands::tr!(
+                    "Step 2 of 2. Last step.",
+                    "\u{c9}tape 2 sur 2. Derni\u{e8}re \u{e9}tape."
+                ),
+            ),
+        };
+        view! {
+            <div class="ambre-step">
+                <span class="ambre-step-dots" aria-hidden="true"><i class="on"></i><i class=second></i></span>
+                <span class="ambre-step-text">{words}</span>
+            </div>
+        }
+    }
+
+    /// The step a face of the setup shows.
+    #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+    pub(crate) enum SetupStep {
+        /// The first passphrase.
+        Passphrase,
+        /// The recovery words, and their check.
+        Words,
+    }
+
     /// The face the gate shows, or nothing while no account waits on its keys.
     /// `keys` opens the recovery form over the gate (`CHROME-133`).
     pub(crate) fn keys_gate_view(
@@ -145,14 +273,21 @@ mod view {
     ) -> impl IntoView {
         move || {
             let face = gate.face.get()?;
+            // Every word redraws in a language picked at the foot.
+            let _ = ambre_chrome::language();
             let first = NodeRef::<html::Input>::new();
             let second = NodeRef::<html::Input>::new();
             let submission = RwSignal::new(Submission::Idle);
-            let sign_out = crate::landing::sign_out_control(to_logic.clone());
+            let to_logic_who = to_logic.clone();
             let to_logic = to_logic.clone();
             // A `Callback` is `Copy`, so the Enter key of either field and the
             // button each hold it.
             let submit = Callback::new(move |()| {
+                if submission.get_untracked() == Submission::Sent
+                    && gate.refusal.get_untracked().is_none()
+                {
+                    return;
+                }
                 let typed = take_field(first);
                 let confirmed = take_field(second);
                 let intent = match face {
@@ -177,107 +312,123 @@ mod view {
                     submission.set(Submission::Sent);
                 }
             });
-            let on_key = move |ev: web_sys::KeyboardEvent| {
-                if ev.key() == "Enter" {
-                    submit.run(());
-                }
-            };
             let waiting =
                 move || submission.get() == Submission::Sent && gate.refusal.get().is_none();
-            let (heading, note, action) = match face {
+            let entry = Signal::derive(move || {
+                if waiting() {
+                    Entry::Locked
+                } else {
+                    Entry::Open
+                }
+            });
+            let validity = Signal::derive(move || match gate.refusal.get() {
+                Some(_) => Validity::Invalid,
+                None => Validity::Valid,
+            });
+            // The second field holds what the first does: only the first
+            // marks itself.
+            let quiet = Signal::derive(|| Validity::Valid);
+            // A refusal names the passphrase: the focus returns to its empty
+            // field (`CHROME-559`).
+            Effect::new(move |_| {
+                if gate.refusal.get().is_some()
+                    && let Some(input) = first.get_untracked()
+                {
+                    let _ = input.focus();
+                }
+            });
+            let (heading, lede, action, busy) = match face {
                 KeysFace::Unlock => (
                     ambre_chrome::commands::tr!(
                         "Unlock your account",
                         "D\u{e9}verrouillez votre compte"
                     ),
                     ambre_chrome::commands::tr!(
-                        "Type your account passphrase. It opens your keys on this device.",
-                        "Saisissez la phrase de passe du compte. Elle ouvre vos cl\u{e9}s sur cet appareil."
+                        "Type your passphrase. It opens your keys on this device, and never leaves it.",
+                        "Saisissez votre phrase de passe. Elle ouvre vos cl\u{e9}s sur cet appareil, et ne le quitte jamais."
                     ),
                     ambre_chrome::commands::tr!("Unlock", "D\u{e9}verrouiller"),
+                    ambre_chrome::commands::tr!("Unlocking...", "D\u{e9}verrouillage..."),
                 ),
                 KeysFace::SetUp => (
                     ambre_chrome::commands::tr!(
-                        "Choose your account passphrase",
-                        "Choisissez la phrase de passe du compte"
+                        "Choose your passphrase",
+                        "Choisissez votre phrase de passe"
                     ),
                     ambre_chrome::commands::tr!(
-                        "It seals your keys on this device. Four or more random words resist a \
-                     guess. Nobody can reset it: the recovery words shown next are the only \
-                     other way in.",
-                        "Elle scelle vos cl\u{e9}s sur cet appareil. Quatre mots al\u{e9}atoires ou plus r\u{e9}sistent \u{e0} une tentative. Personne ne peut la r\u{e9}initialiser\u{a0}: les mots de r\u{e9}cup\u{e9}ration affich\u{e9}s ensuite sont le seul autre moyen d'entrer."
+                        "It opens your account on each new device. Nobody can reset it, Ambre included: your recovery words, shown next, are the only other way in.",
+                        "Elle ouvre votre compte sur chaque nouvel appareil. Personne ne peut la r\u{e9}initialiser, Ambre compris\u{a0}: vos mots de r\u{e9}cup\u{e9}ration, affich\u{e9}s ensuite, sont le seul autre moyen d'entrer."
                     ),
-                    ambre_chrome::commands::tr!("Set up", "Configurer"),
+                    ambre_chrome::commands::tr!("Continue", "Continuer"),
+                    ambre_chrome::commands::tr!(
+                        "Sealing your keys...",
+                        "Scellement de vos cl\u{e9}s..."
+                    ),
                 ),
             };
-            Some(view! {
-                <div class="ambre-signin ambre-keys">
-                    <span class="ambre-signin-wordmark">"Ambre"</span>
-                    <h2>{heading}</h2>
-                    // The provider gave the name and the address: the face
-                    // shows them, and asks for neither (`CHROME-144`).
-                    {move || gate.identity.get().map(|identity| view! {
-                        <p class="ambre-keys-identity">
-                            {ambre_chrome::commands::tr!("Signed in as ", "Connect\u{e9} en tant que ")}
-                            <span class="ambre-keys-name">{identity.display_name.into_string()}</span>
-                            " ("
-                            <span class="ambre-keys-email">{identity.email.as_str().to_owned()}</span>
-                            ")"
+            let (field, again) = match face {
+                KeysFace::Unlock => (SecretField::Unlock, None),
+                KeysFace::SetUp => (SecretField::SetUp, Some(SecretField::SetUpAgain)),
+            };
+            Some(crate::before_home::frame(
+                crate::before_home::CardWidth::Narrow,
+                view! {
+                    <div class="ambre-face ambre-keys">
+                        {crate::before_home::brand()}
+                        {who(gate, to_logic_who)}
+                        <Show when=move || face == KeysFace::SetUp>
+                            {step(SetupStep::Passphrase)}
+                        </Show>
+                        <h1>{heading}</h1>
+                        <p class="ambre-lede">{lede}</p>
+                        {passphrase_field(field, first, validity, entry, submit)}
+                        {again.map(|again| passphrase_field(again, second, quiet, entry, submit))}
+                        <Show when=move || face == KeysFace::SetUp>
+                            <p class="ambre-hint">{ambre_chrome::commands::tr!(
+                                "Four or more random words resist a guess. Ambre checks the strength on this device when you continue.",
+                                "Quatre mots al\u{e9}atoires ou plus r\u{e9}sistent \u{e0} une tentative. Ambre v\u{e9}rifie la solidit\u{e9} sur cet appareil quand vous continuez."
+                            )}</p>
+                        </Show>
+                        <p id=GATE_ALERT.as_str() class="ambre-alert ambre-keys-refusal" role="alert">
+                            {move || match gate.refusal.get() {
+                                None => String::new(),
+                                Some(GateRefusal::Typed(refusal)) => refusal.message().to_owned(),
+                                Some(GateRefusal::Worker(cause)) => ambre_chrome::commands::failure::auth(&cause),
+                            }}
                         </p>
-                    })}
-                    <p class="ambre-keys-note">{note}</p>
-                    <input
-                        class="ambre-signin-input ambre-keys-passphrase"
-                        type="password"
-                        autocomplete=if face == KeysFace::Unlock { "current-password" } else { "new-password" }
-                        aria-label=ambre_chrome::commands::tr!("Passphrase", "Phrase de passe")
-                        aria-describedby=REFUSAL_ID.as_str()
-                        aria-invalid=move || if gate.refusal.get().is_some() { "true" } else { "false" }
-                        placeholder=ambre_chrome::commands::tr!("Passphrase", "Phrase de passe")
-                        node_ref=first
-                        on:keydown=on_key
-                    />
-                    <Show when=move || face == KeysFace::SetUp>
-                        <input
-                            class="ambre-signin-input ambre-keys-confirm"
-                            type="password"
-                            autocomplete="new-password"
-                            aria-label=ambre_chrome::commands::tr!("Passphrase again", "Phrase de passe, \u{e0} nouveau")
-                            aria-describedby=REFUSAL_ID.as_str()
-                            placeholder=ambre_chrome::commands::tr!("Passphrase again", "Phrase de passe, \u{e0} nouveau")
-                            node_ref=second
-                            on:keydown=on_key
-                        />
-                    </Show>
-                    <p id=REFUSAL_ID.as_str() class="ambre-keys-refusal" role="alert">
-                        {move || match gate.refusal.get() {
-                            None => String::new(),
-                            Some(GateRefusal::Typed(refusal)) => refusal.message().to_owned(),
-                            Some(GateRefusal::Worker(cause)) => ambre_chrome::commands::failure::auth(&cause),
-                        }}
-                    </p>
-                    <button
-                        class="ambre-signin-btn"
-                        disabled=waiting
-                        on:click=move |_| submit.run(())
-                    >
-                        {action}
-                    </button>
-                    // The words open the account under a new passphrase. The
-                    // form covers the gate, which shows again once it closes.
-                    <Show when=move || face == KeysFace::Unlock>
+                        // The wait names itself on the action (`CHROME-558`).
                         <button
-                            class="ambre-signin-link ambre-keys-recover"
-                            on:click=move |_| keys.open(crate::account::KeysFace::Recover)
+                            class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-signin-btn"
+                            class:busy=waiting
+                            disabled=waiting
+                            on:click=move |_| submit.run(())
                         >
-                            {ambre_chrome::commands::tr!("Forgot the passphrase? Recover the account with its recovery words", "Phrase de passe oubli\u{e9}e ? R\u{e9}cup\u{e9}rez le compte avec ses mots de r\u{e9}cup\u{e9}ration")}
+                            {move || if waiting() {
+                                view! { <span class="ambre-spin" aria-hidden="true"></span>{busy} }.into_any()
+                            } else {
+                                action.into_any()
+                            }}
                         </button>
-                    </Show>
-                    // The header and its sign-out show only once a session
-                    // holds, so each face carries its own (`CHROME-142`).
-                    <div class="ambre-keys-leave">{sign_out}</div>
-                </div>
-            })
+                        <Show when=move || waiting() && face == KeysFace::Unlock>
+                            <p class="ambre-hint ambre-keys-slow" role="status">{ambre_chrome::commands::tr!(
+                                "This takes a second or two. The key is slow to derive on purpose, so a guess is slow too.",
+                                "Cela prend une seconde ou deux. La cl\u{e9} est lente \u{e0} d\u{e9}river \u{e0} dessein, et une tentative l'est donc aussi."
+                            )}</p>
+                        </Show>
+                        // The words open the account under a new passphrase. The
+                        // form covers the gate, which shows again once it closes.
+                        <Show when=move || face == KeysFace::Unlock>
+                            <button
+                                type="button"
+                                class="ambre-link ambre-keys-recover"
+                                on:click=move |_| keys.open(crate::account::KeysFace::Recover)
+                            >
+                                {ambre_chrome::commands::tr!("Forgot your passphrase? Use your recovery words", "Phrase de passe oubli\u{e9}e\u{a0}? Utilisez vos mots de r\u{e9}cup\u{e9}ration")}
+                            </button>
+                        </Show>
+                    </div>
+                },
+            ))
         }
     }
 

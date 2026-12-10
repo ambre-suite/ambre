@@ -18,6 +18,9 @@ impl SyncState {
         match event {
             SyncEvent::WsMessage(msg) => self.handle_ws_message(msg),
             SyncEvent::WsOpened => {
+                // The relay answered the upgrade. A refused authentication
+                // closes the socket next, and the close reports the link down.
+                self.report_relay_link(ambre_core::LinkState::Connected);
                 self.authenticate_socket();
                 self.resubscribe_all();
                 self.flush_held_outbox();

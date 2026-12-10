@@ -2,26 +2,8 @@
 //! file entries of the Ambre menu, and the key bindings the shell holds
 //! (`UI-THREAD-019`).
 
-use super::ids::{
-    ACCEPT_SUGGESTION, BOLD, CLEAR_FORMATTING, CLIPBOARD, CODE, COMMENT, COMMENT_SELECTION, COPY,
-    CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
-    EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FILE, FIT_WINDOW, FORMAT, FORMAT_BAR, GENERAL,
-    HISTORY, IMPORT, IMPORT_HTML, IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT, INSERT_PICTURE,
-    INSERT_SEPARATOR, INSERT_TABLE, INSERT_TEXT, ITALIC, LINK, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    REJECT_SUGGESTION, REVIEW, SAVE_FILE, STRIKETHROUGH, SUBSCRIPT, SUGGEST_CHANGES, SUPERSCRIPT,
-    UNDERLINE, UNDO, VIEW,
-};
-use super::titles::{
-    ACCEPT_SUGGESTION_TITLE, BOLD_TITLE, CLEAR_FORMATTING_TITLE, CODE_TITLE,
-    COMMENT_SELECTION_TITLE, COMMENT_TITLE, COPY_TITLE, CUT_TITLE, EXPORT_HTML_REVIEWED_TITLE,
-    EXPORT_HTML_TITLE, EXPORT_MARKDOWN_TITLE, EXPORT_ODT_REVIEWED_TITLE, EXPORT_ODT_TITLE,
-    EXPORT_PDF_TITLE, EXPORT_WORD_REVIEWED_TITLE, EXPORT_WORD_TITLE, FIT_WINDOW_TITLE,
-    IMPORT_HTML_TITLE, IMPORT_MARKDOWN_TITLE, IMPORT_ODT_TITLE, IMPORT_TITLE, IMPORT_WORD_TITLE,
-    INSERT_PICTURE_TITLE, INSERT_SEPARATOR_TITLE, INSERT_TABLE_TITLE, INSERT_TEXT_TITLE,
-    ITALIC_TITLE, LINK_TITLE, PALETTE_TITLE, PASTE_PLAIN_TITLE, PASTE_TITLE, REDO_TITLE,
-    REJECT_SUGGESTION_TITLE, SAVE_FILE_TITLE, STRIKETHROUGH_TITLE, SUBSCRIPT_TITLE,
-    SUGGEST_CHANGES_TITLE, SUPERSCRIPT_TITLE, UNDERLINE_TITLE, UNDO_TITLE,
-};
+use super::ids::*;
+use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
 use ambre_core::{Commands, Icons, StaticKey};
 
@@ -90,6 +72,7 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
         IMPORT_HTML,
     ],
     view_rows: &[],
+    setup_rows: &[PAGE_SETUP],
 };
 
 /// One row of the Export submenu, its words in each language.
@@ -111,6 +94,7 @@ pub const COMMANDS: &[Command] = &[
         id: BOLD,
         title: BOLD_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-bold")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::B)],
         category: FORMAT,
         home: Home::ContextPanel,
@@ -120,6 +104,7 @@ pub const COMMANDS: &[Command] = &[
         id: ITALIC,
         title: ITALIC_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-italic")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::I)],
         category: FORMAT,
         home: Home::ContextPanel,
@@ -129,52 +114,8 @@ pub const COMMANDS: &[Command] = &[
         id: UNDERLINE,
         title: UNDERLINE_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-underline")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::U)],
-        category: FORMAT,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: STRIKETHROUGH,
-        title: STRIKETHROUGH_TITLE,
-        icon: Some(StaticKey::<Icons>::new("format-strikethrough")),
-        keybindings: &[KeyBinding::primary_shift(KeyChar::X)],
-        category: FORMAT,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: CODE,
-        title: CODE_TITLE,
-        icon: Some(StaticKey::<Icons>::new("code-tags")),
-        keybindings: &[KeyBinding::primary(KeyChar::E)],
-        category: FORMAT,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: SUPERSCRIPT,
-        title: SUPERSCRIPT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("format-superscript")),
-        keybindings: &[],
-        category: FORMAT,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: SUBSCRIPT,
-        title: SUBSCRIPT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("format-subscript")),
-        keybindings: &[],
-        category: FORMAT,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: CLEAR_FORMATTING,
-        title: CLEAR_FORMATTING_TITLE,
-        icon: Some(StaticKey::<Icons>::new("format-clear")),
-        keybindings: &[KeyBinding::primary(KeyChar::new('\\'))],
         category: FORMAT,
         home: Home::ContextPanel,
         description: None,
@@ -183,135 +124,27 @@ pub const COMMANDS: &[Command] = &[
         id: LINK,
         title: LINK_TITLE,
         icon: Some(StaticKey::<Icons>::new("link")),
+        trigger: ambre_commands::Trigger::TwoStep(LINK_CHORD),
         keybindings: &[],
         category: FORMAT,
         home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: COMMENT_SELECTION,
-        title: COMMENT_SELECTION_TITLE,
-        icon: Some(StaticKey::<Icons>::new("comment-outline")),
-        keybindings: &[KeyBinding::new(
-            ambre_commands::ModifierKeys::PRIMARY_ALT,
-            ambre_commands::Key::Char(KeyChar::M),
-        )],
-        category: FORMAT,
-        home: Home::ContextPanel,
-        description: None,
-    },
-    Command {
-        id: SAVE_FILE,
-        title: SAVE_FILE_TITLE,
-        icon: Some(StaticKey::<Icons>::new("content-save")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
         description: None,
     },
     Command {
         id: IMPORT,
         title: IMPORT_TITLE,
         icon: Some(StaticKey::<Icons>::new("file-import-outline")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: ambre_commands::shared::IMPORT_CHORDS,
         category: FILE,
         home: Home::AmbreMenu,
         description: None,
     },
     Command {
-        id: IMPORT_MARKDOWN,
-        title: IMPORT_MARKDOWN_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: EXPORT_MARKDOWN,
-        title: EXPORT_MARKDOWN_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: IMPORT_WORD,
-        title: IMPORT_WORD_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: EXPORT_WORD,
-        title: EXPORT_WORD_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: EXPORT_WORD_REVIEWED,
-        title: EXPORT_WORD_REVIEWED_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: IMPORT_ODT,
-        title: IMPORT_ODT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: EXPORT_ODT,
-        title: EXPORT_ODT_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: EXPORT_ODT_REVIEWED,
-        title: EXPORT_ODT_REVIEWED_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: IMPORT_HTML,
-        title: IMPORT_HTML_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: EXPORT_HTML,
-        title: EXPORT_HTML_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
-        id: EXPORT_HTML_REVIEWED,
-        title: EXPORT_HTML_REVIEWED_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        id: PAGE_SETUP,
+        title: ambre_commands::words!("Page setup...", "Mise en page..."),
+        icon: Some(StaticKey::<Icons>::new("page-setup")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: FILE,
         home: Home::AmbreMenu,
@@ -321,6 +154,7 @@ pub const COMMANDS: &[Command] = &[
         id: INSERT_TEXT,
         title: INSERT_TEXT_TITLE,
         icon: Some(StaticKey::<Icons>::new("format-text")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: INSERT,
         home: Home::CreationBar,
@@ -330,6 +164,7 @@ pub const COMMANDS: &[Command] = &[
         id: INSERT_PICTURE,
         title: INSERT_PICTURE_TITLE,
         icon: Some(StaticKey::<Icons>::new("image-outline")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: INSERT,
         home: Home::CreationBar,
@@ -339,6 +174,7 @@ pub const COMMANDS: &[Command] = &[
         id: INSERT_TABLE,
         title: INSERT_TABLE_TITLE,
         icon: Some(StaticKey::<Icons>::new("table-plus")),
+        trigger: ambre_commands::Trigger::Slash(TABLE_ITEM),
         keybindings: &[],
         category: INSERT,
         home: Home::CreationBar,
@@ -348,6 +184,7 @@ pub const COMMANDS: &[Command] = &[
         id: INSERT_SEPARATOR,
         title: INSERT_SEPARATOR_TITLE,
         icon: Some(StaticKey::<Icons>::new("separator-horizontal")),
+        trigger: ambre_commands::Trigger::Slash(SEPARATOR_ITEM),
         keybindings: &[],
         category: INSERT,
         home: Home::CreationBar,
@@ -357,24 +194,17 @@ pub const COMMANDS: &[Command] = &[
         id: COMMENT,
         title: COMMENT_TITLE,
         icon: Some(StaticKey::<Icons>::new("comment-outline")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: INSERT,
         home: Home::CreationBar,
         description: None,
     },
     Command {
-        id: EXPORT_PDF,
-        title: EXPORT_PDF_TITLE,
-        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
-        keybindings: &[],
-        category: FILE,
-        home: Home::AmbreMenu,
-        description: None,
-    },
-    Command {
         id: CUT,
         title: CUT_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-cut")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: ambre_commands::shared::CUT_CHORDS,
         category: CLIPBOARD,
         home: Home::ContextMenu,
@@ -384,6 +214,7 @@ pub const COMMANDS: &[Command] = &[
         id: COPY,
         title: COPY_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-copy")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: ambre_commands::shared::COPY_CHORDS,
         category: CLIPBOARD,
         home: Home::ContextMenu,
@@ -393,15 +224,258 @@ pub const COMMANDS: &[Command] = &[
         id: PASTE,
         title: PASTE_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-paste")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: ambre_commands::shared::PASTE_CHORDS,
         category: CLIPBOARD,
         home: Home::ContextMenu,
         description: None,
     },
     Command {
+        id: STRIKETHROUGH,
+        title: STRIKETHROUGH_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-strikethrough")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary_shift(KeyChar::X)],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: CODE,
+        title: CODE_TITLE,
+        icon: Some(StaticKey::<Icons>::new("code-tags")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary(KeyChar::E)],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: SUPERSCRIPT,
+        title: SUPERSCRIPT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-superscript")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: SUBSCRIPT,
+        title: SUBSCRIPT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-subscript")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: CLEAR_FORMATTING,
+        title: CLEAR_FORMATTING_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-clear")),
+        // `Ctrl+Space`, as the mockup names it (`PROSE-UI-350`).
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY,
+            ambre_commands::Key::Space,
+        )],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: COMMENT_SELECTION,
+        title: COMMENT_SELECTION_TITLE,
+        icon: Some(StaticKey::<Icons>::new("comment-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::new(
+            ambre_commands::ModifierKeys::PRIMARY_ALT,
+            ambre_commands::Key::Char(KeyChar::M),
+        )],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: ALIGN_LEFT,
+        title: ALIGN_LEFT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-align-left")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary_shift(KeyChar::L)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: ALIGN_CENTRE,
+        title: ALIGN_CENTRE_TITLE,
+        icon: Some(StaticKey::<Icons>::new("format-align-center")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary_shift(KeyChar::E)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: ALIGN_RIGHT,
+        title: ALIGN_RIGHT_TITLE,
+        // The browser reloads the page on this chord, and the handler takes
+        // it back while the document has the focus (`CHROME-456`).
+        icon: Some(StaticKey::<Icons>::new("format-align-right")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary_shift(KeyChar::R)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: JUSTIFY,
+        title: JUSTIFY_TITLE,
+        // The browser opens a console on this chord, and the handler takes
+        // it back while the document has the focus (`CHROME-456`).
+        icon: Some(StaticKey::<Icons>::new("format-align-justify")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[KeyBinding::primary_shift(KeyChar::J)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: SAVE_FILE,
+        title: SAVE_FILE_TITLE,
+        icon: Some(StaticKey::<Icons>::new("content-save")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: IMPORT_MARKDOWN,
+        title: IMPORT_MARKDOWN_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_MARKDOWN,
+        title: EXPORT_MARKDOWN_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: IMPORT_WORD,
+        title: IMPORT_WORD_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_WORD,
+        title: EXPORT_WORD_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_WORD_REVIEWED,
+        title: EXPORT_WORD_REVIEWED_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: IMPORT_ODT,
+        title: IMPORT_ODT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_ODT,
+        title: EXPORT_ODT_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_ODT_REVIEWED,
+        title: EXPORT_ODT_REVIEWED_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: IMPORT_HTML,
+        title: IMPORT_HTML_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-import-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_HTML,
+        title: EXPORT_HTML_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_HTML_REVIEWED,
+        title: EXPORT_HTML_REVIEWED_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
+        id: EXPORT_PDF,
+        title: EXPORT_PDF_TITLE,
+        icon: Some(StaticKey::<Icons>::new("file-export-outline")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FILE,
+        home: Home::AmbreMenu,
+        description: None,
+    },
+    Command {
         id: PASTE_PLAIN,
         title: PASTE_PLAIN_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-paste")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: ambre_commands::shared::PASTE_PLAIN_CHORDS,
         category: CLIPBOARD,
         home: Home::ContextMenu,
@@ -410,7 +484,8 @@ pub const COMMANDS: &[Command] = &[
     Command {
         id: ACCEPT_SUGGESTION,
         title: ACCEPT_SUGGESTION_TITLE,
-        icon: None,
+        icon: Some(StaticKey::<Icons>::new("suggestion-accept")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: REVIEW,
         home: Home::ContextPanel,
@@ -419,7 +494,8 @@ pub const COMMANDS: &[Command] = &[
     Command {
         id: REJECT_SUGGESTION,
         title: REJECT_SUGGESTION_TITLE,
-        icon: None,
+        icon: Some(StaticKey::<Icons>::new("suggestion-reject")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: REVIEW,
         home: Home::ContextPanel,
@@ -429,16 +505,19 @@ pub const COMMANDS: &[Command] = &[
         id: SUGGEST_CHANGES,
         title: SUGGEST_CHANGES_TITLE,
         icon: Some(StaticKey::<Icons>::new("file-document-edit-outline")),
-        // The chord Word gives the same mode, so a reviewer's hand knows it.
-        keybindings: &[KeyBinding::primary_shift(KeyChar::E)],
+        // `Ctrl+Shift+E` centres a paragraph, as in Google Docs, so the
+        // mode takes the chord Docs gives it.
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[SUGGEST_CHANGES_CHORD],
         category: REVIEW,
-        home: Home::ContextPanel,
+        home: Home::StatusBar,
         description: None,
     },
     Command {
         id: UNDO,
         title: UNDO_TITLE,
         icon: Some(StaticKey::<Icons>::new("undo")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: ambre_commands::shared::UNDO_CHORDS,
         category: HISTORY,
         home: Home::AmbreMenu,
@@ -448,6 +527,7 @@ pub const COMMANDS: &[Command] = &[
         id: REDO,
         title: REDO_TITLE,
         icon: Some(StaticKey::<Icons>::new("redo")),
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: ambre_commands::shared::REDO_CHORDS,
         category: HISTORY,
         home: Home::AmbreMenu,
@@ -457,9 +537,21 @@ pub const COMMANDS: &[Command] = &[
         id: FIT_WINDOW,
         title: FIT_WINDOW_TITLE,
         icon: None,
-        // The owner ruled `Ctrl+Alt+0` on 2026-12-03. `Shift+1` types `!` on
-        // a page, so the board alone takes it (`CHROME-387`).
-        keybindings: &[ambre_commands::shared::FIT_CHORD],
+        // `Ctrl+Alt+0`, then `Ctrl+Shift+0`, which AltGr leaves alone.
+        // `Shift+1` types `!` on a page, so the board alone takes it
+        // (`CHROME-387`).
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: ambre_commands::shared::FIT_CHORDS,
+        category: VIEW,
+        home: Home::StatusBar,
+        description: None,
+    },
+    Command {
+        id: ZOOM_TO_SELECTION,
+        title: ZOOM_TO_SELECTION_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
         category: VIEW,
         home: Home::StatusBar,
         description: None,
@@ -468,6 +560,7 @@ pub const COMMANDS: &[Command] = &[
         id: PALETTE,
         title: PALETTE_TITLE,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::K)],
         category: GENERAL,
         home: Home::AmbreMenu,
@@ -480,10 +573,90 @@ pub fn bind_keys(keymap: &mut Keymap) {
     for id in FORMAT_BAR
         .map(|(id, _)| id)
         .into_iter()
+        .chain(ALIGNMENTS.map(|(id, _)| id))
         .chain([PALETTE, SUGGEST_CHANGES])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {
             keymap.bind(chord, id);
         }
+    }
+    // Link takes its second step after the chord of the palette
+    // (`CHROME-575`).
+    keymap.bind_two_step(LINK_CHORD, LINK);
+}
+
+/// The language a PDF export declares, as its options dialog offers it
+/// (`PROSE-IO-130`). The document's own comes first: it is the file the
+/// export writes when the person changes nothing (`PROSE-IO-032`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PdfLanguage {
+    /// The request names none, so the file takes the document's own.
+    Document,
+    English,
+    French,
+}
+
+impl PdfLanguage {
+    /// The locale the request carries. A tag that does not parse names
+    /// none, so the file falls back to the document's own.
+    #[must_use]
+    pub fn locale(self) -> ambre_client_core::DocumentLocale {
+        ambre_client_core::DocumentLocale::parse(match self {
+            Self::Document => return ambre_client_core::DocumentLocale::NONE,
+            Self::English => "en",
+            Self::French => "fr",
+        })
+        .unwrap_or(ambre_client_core::DocumentLocale::NONE)
+    }
+}
+
+/// The languages the options dialog of the PDF export offers, in order.
+pub const PDF_LANGUAGES: &[ambre_commands::options::Choice<PdfLanguage>] = &[
+    ambre_commands::options::Choice {
+        value: PdfLanguage::Document,
+        words: ambre_commands::words!("The language of the document", "La langue du document"),
+    },
+    ambre_commands::options::Choice {
+        value: PdfLanguage::English,
+        words: ambre_commands::words!("English", "Anglais"),
+    },
+    ambre_commands::options::Choice {
+        value: PdfLanguage::French,
+        words: ambre_commands::words!("French", "Fran\u{e7}ais"),
+    },
+];
+
+/// What the row `PDF (.pdf)...` asks before it writes the file
+/// (`CHROME-303`, `PROSE-IO-130`): the language the file declares. The pages
+/// are the ones the screen shows, so no question changes them
+/// (`PROSE-IO-037`).
+#[must_use]
+pub fn pdf_options() -> ambre_commands::options::OptionsAsk<crate::message::ProseCommand> {
+    use ambre_commands::options::{Choice, OptionsAsk, Question, Questions};
+    OptionsAsk {
+        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        notes: vec![ambre_commands::words!(
+            "The file holds the pages the screen shows, on the paper of the document.",
+            "Le fichier contient les pages que l'\u{e9}cran montre, sur le papier du document."
+        )],
+        questions: [Question::of(
+            ambre_commands::words!("Language of the file", "Langue du fichier"),
+            PDF_LANGUAGES,
+        )]
+        .into_iter()
+        .collect(),
+        build: Box::new(|answers| {
+            let language = Choice::chosen(
+                PDF_LANGUAGES,
+                answers.pick(ambre_core::index::Pos::<Questions>::ZERO),
+            )?;
+            Some(crate::message::ProseCommand::Interop(
+                ambre_bus::interop::InteropRequest::Export(crate::message::ExportFormat::Pdf(
+                    crate::message::PdfExport {
+                        language: language.locale(),
+                    },
+                )),
+            ))
+        }),
     }
 }

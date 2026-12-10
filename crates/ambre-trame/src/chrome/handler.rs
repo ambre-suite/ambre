@@ -17,9 +17,9 @@ use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 
 use super::commands::{
-    BOLD, COPY, CUT, FILTER_COLUMN, FIND, IMPORT, IMPORT_CSV, IMPORT_ODS, IMPORT_XLSX,
-    INSERT_FUNCTION, ITALIC, PALETTE, PASTE, REPLACE, SAVE_SEALED_FILE, SORT_RANGE_MULTI,
-    ZOOM_TO_SELECTION, command_to_app,
+    ADD_SHEET, BOLD, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
+    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, PALETTE, PASTE, REPLACE, SAVE_SEALED_FILE,
+    SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION, command_to_app,
 };
 use super::find_replace::{FindMode, FindReplaceState};
 use super::popovers::FilterPopoverState;
@@ -43,6 +43,9 @@ pub struct TrameHandler {
     /// (`ZOOM-007`). The view takes it on its next frame; nothing reaches the
     /// Logic thread but the cull of the new view (`ZOOM-001`).
     pub view_cmd: RwSignal<Option<StaticKey<Commands>>>,
+    /// The sheet tabs, in strip order. Add a sheet names the new sheet after
+    /// their count, as the `+` of the strip does (`CHROME-457`).
+    pub sheets: RwSignal<Vec<crate::message::SheetTab>>,
 }
 
 impl TrameHandler {
@@ -75,6 +78,11 @@ impl TrameHandler {
             StyleToggle::Italic => {
                 patch.italic = Some(self.style.italic.get_untracked().flipped());
             }
+            StyleToggle::Grouping => {
+                patch.grouping = Some(crate::ui::panel::grouping_press(
+                    self.style.grouping.get_untracked(),
+                ));
+            }
         }
         TrameCommand::SetCellStyle { patch }
     }
@@ -85,6 +93,7 @@ impl TrameHandler {
 enum StyleToggle {
     Bold,
     Italic,
+    Grouping,
 }
 
 impl CommandHandler for TrameHandler {
@@ -111,9 +120,18 @@ impl CommandHandler for TrameHandler {
             // A band selection has no extent the canvas knows, so the sort
             // dialog opens on the Logic thread's `SortRange` reply.
             SORT_RANGE_MULTI => ShellAction::Send(TrameCommand::RequestSortRange),
+            // The row asks its options first (`CHROME-303`, `TRAME-IO-099`).
+            crate::ui::commands::EXPORT_PDF => {
+                ShellAction::AskOptions(crate::ui::commands::pdf_options())
+            }
             FILTER_COLUMN => ShellAction::Send(self.open_filter()),
+            ADD_SHEET => ShellAction::Send(
+                self.sheets
+                    .with_untracked(|tabs| crate::ui::commands::add_sheet_command(tabs)),
+            ),
             BOLD => ShellAction::Send(self.toggle_style(StyleToggle::Bold)),
             ITALIC => ShellAction::Send(self.toggle_style(StyleToggle::Italic)),
+            GROUPING => ShellAction::Send(self.toggle_style(StyleToggle::Grouping)),
             COPY => ShellAction::Copy(ClipboardWrite::Copy),
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),
@@ -193,7 +211,7 @@ impl CommandHandler for TrameHandler {
     fn on_key(
         &self,
         id: StaticKey<Commands>,
-        _target: ambre_chrome::KeyTarget,
+        target: ambre_chrome::KeyTarget,
     ) -> KeyRoute<TrameCommand> {
         // A chord opens the palette and find and replace like the menu does.
         // Every other chord
@@ -204,6 +222,14 @@ impl CommandHandler for TrameHandler {
             // The chord of Import... opens its picker, as the entry does
             // (`CHROME-304`).
             IMPORT => return KeyRoute::Run(self.on_command(id)),
+            // The filter popover and the new sheet open as the entries do
+            // (`CHROME-457`).
+            FILTER_COLUMN | ADD_SHEET => return KeyRoute::Run(self.on_command(id)),
+            // `Alt+S` types a character on some keyboards, so a text field
+            // keeps it (`CHROME-457`).
+            SORT_RANGE_ASC | SORT_RANGE_DESC if target == ambre_chrome::KeyTarget::TextField => {
+                return KeyRoute::Yield;
+            }
             FIND => self.open_find(FindMode::Find),
             REPLACE => self.open_find(FindMode::Replace),
             _ => {

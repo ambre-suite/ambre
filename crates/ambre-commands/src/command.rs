@@ -162,6 +162,10 @@ pub struct Command {
     /// title, read through [`TitleWords::describe`]. `None` for a command its
     /// name describes.
     pub description: Option<TitleWords>,
+    /// What else runs the command where no chord does: a two-step chord, or
+    /// the word of an item of the Prose slash menu. A surface shows it where
+    /// a chord sits (`UI-THREAD-076`, `UI-THREAD-078`).
+    pub trigger: Trigger,
 }
 
 impl Command {
@@ -169,6 +173,63 @@ impl Command {
     /// declares. `None` for a command no chord triggers.
     pub fn chord(&self) -> Option<KeyBinding> {
         self.keybindings.first().copied()
+    }
+
+    /// What a surface shows where a chord sits: the first chord, else the
+    /// two-step chord, else the slash word. `None` for a command with none
+    /// of the three.
+    pub fn chip(&self) -> Option<Chip> {
+        self.chord().map(Chip::Chord).or(match self.trigger {
+            Trigger::Chords => None,
+            Trigger::TwoStep(chord) => Some(Chip::TwoStep(chord)),
+            Trigger::Slash(words) => Some(Chip::Slash(words)),
+        })
+    }
+}
+
+/// What runs a command beside the chords it declares.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Trigger {
+    /// The chords of the command alone, if it declares any.
+    Chords,
+    /// A chord, then a second chord (`UI-THREAD-073`).
+    TwoStep(TwoStepChord),
+    /// A word typed after a slash at the start of a block of Prose. It is
+    /// the label of the item of the slash menu that inserts what the command
+    /// inserts. The item and the command read one constant, so the word
+    /// shown is the word that picks the item.
+    Slash(TitleWords),
+}
+
+/// What a surface shows where a chord sits: in the palette, a tooltip and a
+/// row of a menu. A key cap draws it. Only a [`Chip::Chord`] has a form in
+/// `aria-keyshortcuts`, so a view takes that attribute from
+/// [`Command::chord`] alone.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Chip {
+    /// One chord: "Ctrl+B".
+    Chord(KeyBinding),
+    /// A two-step chord: "Ctrl+K K" (`UI-THREAD-076`).
+    TwoStep(TwoStepChord),
+    /// A slash word, in the interface language: "/table" (`UI-THREAD-078`).
+    Slash(TitleWords),
+}
+
+impl From<KeyBinding> for Chip {
+    fn from(chord: KeyBinding) -> Self {
+        Self::Chord(chord)
+    }
+}
+
+/// The text of the key cap. A slash word reads the interface language of
+/// the page, lowercased, after a slash.
+impl core::fmt::Display for Chip {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Chord(chord) => chord.fmt(f),
+            Self::TwoStep(chord) => chord.fmt(f),
+            Self::Slash(words) => write!(f, "/{}", shown(words).to_lowercase()),
+        }
     }
 }
 

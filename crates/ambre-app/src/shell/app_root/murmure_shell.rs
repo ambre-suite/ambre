@@ -23,9 +23,15 @@ pub(crate) fn MurmureShell(
     /// and kept for the page when unset.
     #[prop(optional)]
     sidebar_open: Option<RwSignal<ambre_chrome::Openness>>,
+    /// The side of the context panel, as the account keeps it. The call bubble avoids it while
+    /// the member follows a presenter (the Murmure calls spec, section 3). The right side when
+    /// unset.
+    #[prop(optional)]
+    panel_side: Option<Signal<ambre_client_core::PanelSide>>,
     /// The shared header.
     children: ChildrenFn,
 ) -> impl IntoView {
+    let panel_side = panel_side.unwrap_or_else(|| Signal::stored(Default::default()));
     let pane = relay.pane;
     let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(ambre_chrome::Openness::Open));
     // The page holds the call, and the header reads its phase (the Murmure calls spec).
@@ -117,7 +123,7 @@ pub(crate) fn MurmureShell(
             now=Callback::new(|()| Instant::<Authored>::new(js_sys::Date::now() as u64))
         />
         <KeyList relay=relay />
-        <CallFloat pane=pane phase=call_phase relay=relay cover=cover />
+        <CallFloat pane=pane phase=call_phase relay=relay cover=cover panel_side=panel_side />
         <FollowBanner relay=relay cover=cover />
         <MentionPanel relay=relay />
         <MarkBarPanel relay=relay cover=cover />

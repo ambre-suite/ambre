@@ -185,6 +185,7 @@ pub fn paint<S: DrawSurface>(
             Some(chrome.border),
         );
     }
+    let mut faces: Vec<(Rect, Color)> = Vec::new();
     for tile in &placed.tiles {
         // The own tile of the fill grid takes a stronger line, so it reads apart.
         let line = match (tile.who, placed.layout) {
@@ -206,6 +207,7 @@ pub fn paint<S: DrawSurface>(
             Who::Member(member) => peer_color(&member),
             Who::Own => stage.own.member.map_or(chrome.accent, |m| peer_color(&m)),
         };
+        faces.push((face, ground));
         fill_rounded(
             surface,
             face,
@@ -214,12 +216,24 @@ pub fn paint<S: DrawSurface>(
             None,
         );
     }
-    let white = Color::from_rgba8(255, 255, 255, 255);
+    // Each face writes its initials in the ink that reads on its colour
+    // (`PROFILE-010`).
+    let ink_on = |ground: Color| {
+        let [r, g, b, _] = ground.to_rgba8().to_u8_array();
+        let [r, g, b] = ambre_core::Rgb::from_channels(r, g, b)
+            .initials_ink()
+            .channels();
+        Color::from_rgba8(r, g, b, 255)
+    };
     for words in words(stage, &placed, name_of)
         .iter()
         .filter(|w| w.said == Said::Initials)
     {
-        centred(surface, pen, words, white);
+        let ground = faces
+            .iter()
+            .find(|(face, _)| face.contains(words.inside.center()))
+            .map_or(chrome.accent, |(_, ground)| *ground);
+        centred(surface, pen, words, ink_on(ground));
     }
 }
 

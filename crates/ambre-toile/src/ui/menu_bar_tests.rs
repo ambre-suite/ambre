@@ -3,6 +3,64 @@ use crate::ui::menu;
 use ambre_bus::interop::InteropRequest;
 use ambre_commands::Home;
 
+/// `TOILE-IO-198`: the row `PDF (.pdf)...` states what the
+/// file holds, asks nothing, and sends the deck export.
+#[test]
+fn the_pdf_options_state_the_pages_and_send_the_deck() {
+    let ask = pdf_options();
+    assert!(ask.questions.is_empty());
+    assert!(
+        ask.notes
+            .iter()
+            .any(|n| n.en.contains("one page per slide"))
+    );
+    assert_eq!(
+        format!("{:?}", ask.default_command()),
+        format!("{:?}", menu_bar_edit(EXPORT_PDF))
+    );
+}
+
+/// `TOILE-IO-199`: the row `PNG image (.png)...` offers
+/// the whole board first, then the frame selected alone. The board
+/// sends the board export, and the frame takes the path it is given.
+#[test]
+fn the_png_options_offer_the_board_then_the_frame() {
+    use ambre_commands::options::Answers;
+    use ambre_core::index::Pos;
+    let ask = png_options(Some(Box::new(|| Some(ToileCommand::Undo))));
+    let labels: Vec<&str> = ask
+        .questions
+        .iter()
+        .flat_map(|q| q.choices.iter().map(|w| w.en))
+        .collect();
+    assert_eq!(labels, ["The whole board", "The selected frame"]);
+    assert_eq!(
+        format!("{:?}", ask.default_command()),
+        format!("{:?}", menu_bar_edit(EXPORT_PNG))
+    );
+    let mut answers = Answers::first(&ask.questions);
+    answers.set(Pos::ZERO, Pos::new(1));
+    assert!(matches!((ask.build)(&answers), Some(ToileCommand::Undo)));
+}
+
+/// `TOILE-IO-201`: with no lone frame selected, the dialog offers the
+/// whole board alone, and its default answer sends the board export.
+#[test]
+fn with_no_lone_frame_the_png_options_offer_the_board_alone() {
+    let ask = png_options(None);
+    let labels: Vec<&str> = ask
+        .questions
+        .iter()
+        .flat_map(|q| q.choices.iter().map(|w| w.en))
+        .collect();
+    assert_eq!(labels, ["The whole board"]);
+    assert_eq!(
+        format!("{:?}", ask.default_command()),
+        format!("{:?}", menu_bar_edit(EXPORT_PNG))
+    );
+    assert!(ask.default_command().is_some(), "Export sends the board");
+}
+
 /// The home region the board's table gives `id`, or `None` for an id it
 /// does not describe.
 fn home_of(id: StaticKey<Commands>) -> Option<Home> {

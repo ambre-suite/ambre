@@ -1,0 +1,72 @@
+diff -ruN a/build.rs b/build.rs
+--- a/build.rs
++++ b/build.rs
+@@ -1,3 +1,7 @@
++// Ambre patch: the macro of `cfg_aliases` ends in a semicolon that the
++// toolchain of the workspace warns on.
++#![allow(semicolon_in_expressions_from_non_local_macros)]
++
+ fn main() {
+     cfg_aliases::cfg_aliases! {
+         dot_out: { feature = "dot-out" },
+diff -ruN a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -100,6 +100,10 @@
+     )
+ )]
+ #![no_std]
++// Ambre patch: cargo caps the lints of a registry crate, never those of a
++// path dependency. The workspace builds with `-D warnings`, so this copy
++// silences its own warnings as the registry copy did.
++#![allow(warnings)]
+ 
+ #[cfg(std)]
+ extern crate std;
+diff -ruN a/src/proc/constant_evaluator.rs b/src/proc/constant_evaluator.rs
+--- a/src/proc/constant_evaluator.rs
++++ b/src/proc/constant_evaluator.rs
+@@ -84,6 +84,19 @@
+             $target<M>: Into<Expression>,
+             F: FnMut($target<N>) -> Result<$target<M>, ConstantEvaluatorError> + Clone,
+         {
++            // Ambre patch: the body takes the handler as a trait object, so it
++            // compiles once per pair of arities and not once per handler. An
++            // item in a body ignores the generics of its function.
++            #[allow(clippy::type_complexity)]
++            fn component_wise_dyn<const N: usize, const M: usize>(
++            eval: &mut ConstantEvaluator<'_>,
++            span: Span,
++            exprs: [Handle<Expression>; N],
++            handler: &mut dyn FnMut($target<N>) -> Result<$target<M>, ConstantEvaluatorError>,
++        ) -> Result<Handle<Expression>, ConstantEvaluatorError>
++        where
++            $target<M>: Into<Expression>,
++        {
+             assert!(N > 0);
+             let err = ConstantEvaluatorError::InvalidMathArg;
+             let mut exprs = exprs.into_iter();
+@@ -152,11 +165,11 @@
+                                     .collect::<Result<ArrayVec<_, N>, _>>()?
+                                     .into_inner()
+                                     .unwrap();
+-                                new_components.push($ident(
++                                new_components.push(component_wise_dyn::<N, M>(
+                                     eval,
+                                     span,
+                                     group,
+-                                    handler.clone(),
++                                    &mut *handler,
+                                 )?);
+                             }
+                             Ok(Expression::Compose {
+@@ -173,6 +186,9 @@
+             eval.register_evaluated_expr(new_expr, span)
+         }
+ 
++            component_wise_dyn::<N, M>(eval, span, exprs, &mut handler)
++        }
++
+         with_dollar_sign! {
+             ($d:tt) => {
+                 #[allow(unused)]

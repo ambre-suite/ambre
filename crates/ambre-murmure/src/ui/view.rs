@@ -12,12 +12,12 @@
 
 use ambre_core::index::{IdxVec, Pos};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
 use std::rc::Rc;
 
-use crate::message::Murmure;
 use crate::message::{Attachment, TextStyle};
+use crate::message::{Murmure, UiEvent};
 use ambre_bus::{Authored, Feed, Instant, Outbox, Port, Request};
 use ambre_canvas::{InputEvent, TextInput, Theme, ThemeControl};
 use ambre_core::id::{Channel, Document, Id, Message, Segment, User};
@@ -136,9 +136,10 @@ pub struct PageReads {
     /// Take the emoji the picker picked for the composer. Given `true`, it
     /// takes a pick for the thread's composer alone (`MURMURE-139`).
     pub take_emoji: Rc<dyn Fn(Region) -> Option<ambre_bus::Emoji>>,
-    /// Take the files the member dropped on the channel's canvas since the
-    /// last frame. The channel's composer uploads them (`MURMURE-132`).
-    pub take_files: Rc<dyn Fn() -> Vec<PickedFile>>,
+    /// Take the files the member dropped on the channel's canvas, or picked
+    /// by the attach of the region's composer, since the last frame. The
+    /// composer of that region uploads them (`MURMURE-132`, `MURMURE-856`).
+    pub take_files: Rc<dyn Fn(Region) -> Vec<PickedFile>>,
     /// Take what a press on a control of the composer asked of the region:
     /// a mention or a send (`MURMURE-792`, `MURMURE-793`).
     pub take_bar: Rc<dyn Fn(Region) -> Option<BarPress>>,
@@ -277,6 +278,15 @@ enum Drag {
     Moved,
 }
 
+/// The uploads of the thread's composer. The channel's region alone reads
+/// the page's queue. It hands each answer to one of these uploads on to the
+/// thread's region, whose composer holds it (`MURMURE-856`).
+#[derive(Default)]
+struct ThreadUploads {
+    asked: HashSet<Seq<Request>>,
+    answered: Vec<UiEvent>,
+}
+
 /// The canvas view of a Murmure message region.
 pub struct MurmureView {
     /// The events of the Logic thread. The content canvas holds the page's
@@ -345,6 +355,9 @@ pub struct MurmureView {
     /// The files a click asked for, by the request that fetches each. Both
     /// regions share it, and the content canvas reads the answers.
     fetching: Rc<RefCell<HashMap<Seq<Request>, Attachment>>>,
+    /// The uploads of the thread's composer and their answers, shared by
+    /// the two regions.
+    thread_uploads: Rc<RefCell<ThreadUploads>>,
     /// The pictures the previews show. Both regions share it, and the
     /// content canvas takes the answers.
     pictures: Rc<RefCell<Pictures>>,
@@ -459,6 +472,7 @@ impl MurmureView {
             composer: Composer::default(),
             parked: Rc::default(),
             fetching: Rc::default(),
+            thread_uploads: Rc::default(),
             pictures: Rc::default(),
             next_frame: None,
             ticked: None,
@@ -481,6 +495,7 @@ impl MurmureView {
         view.region = Region::Thread;
         view.parked = Rc::clone(&self.parked);
         view.fetching = Rc::clone(&self.fetching);
+        view.thread_uploads = Rc::clone(&self.thread_uploads);
         view.pictures = Rc::clone(&self.pictures);
         if let Some(composer) = view.parked.borrow_mut().take() {
             view.composer = composer;
@@ -592,6 +607,12 @@ impl MurmureView {
     /// Drain the inbound queue into the lists, so a full queue never stalls
     /// the Logic thread.
     pub fn update(&mut self) {
+        if self.region == Region::Thread {
+            let answered = std::mem::take(&mut self.thread_uploads.borrow_mut().answered);
+            for ev in answered {
+                self.answer_file(ev);
+            }
+        }
         let Some(from_logic) = &self.from_logic else {
             return;
         };

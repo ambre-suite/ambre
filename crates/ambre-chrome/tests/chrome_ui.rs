@@ -385,6 +385,7 @@ async fn the_search_field_runs_the_palette_command() {
             fr: "Command palette",
         },
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary(KeyChar::K)],
         category: StaticKey::<Categories>::new("general"),
         home: Home::AmbreMenu,
@@ -881,6 +882,7 @@ async fn closing_the_floating_menu_returns_the_focus_to_its_opener() {
             fr: "Item",
         },
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new(""),
         home: ambre_commands::Home::ContextPanel,
@@ -1019,6 +1021,7 @@ const PALETTE_TABLE: &[ambre_commands::Command] = &[
         id: StaticKey::<Commands>::new("t.palette.open"),
         title: PALETTE_TITLE,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[ambre_commands::KeyBinding::primary(
             ambre_commands::KeyChar::K,
         )],
@@ -1030,6 +1033,7 @@ const PALETTE_TABLE: &[ambre_commands::Command] = &[
         id: StaticKey::<Commands>::new("t.engine.recalc"),
         title: HIDDEN_TITLE,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new("engine"),
         home: ambre_commands::Home::ContextPanel,
@@ -1039,6 +1043,7 @@ const PALETTE_TABLE: &[ambre_commands::Command] = &[
         id: StaticKey::<Commands>::new("t.merge"),
         title: SHOWN_TITLE,
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new("structure"),
         home: ambre_commands::Home::ContextPanel,
@@ -1224,6 +1229,95 @@ async fn palette_entry_comes_first_and_hands_back_its_key() {
         open.get_untracked(),
         Openness::Closed,
         "choosing an entry closes the palette"
+    );
+
+    leptos::task::tick().await;
+    root.remove();
+}
+
+/// DOM test: the rows of the shell follow the table, each with its glyph,
+/// its chord when it has one and its home tag. Choosing one hands the row to
+/// the sink of the shell, runs no command and closes the overlay
+/// (`CHROME-008`, `CHROME-465` to `CHROME-469`).
+#[wasm_bindgen_test]
+async fn palette_lists_the_shell_rows_after_the_table() {
+    use ambre_chrome::ShellRow;
+    let owner = Owner::new();
+    owner.set();
+    let open = RwSignal::new(Openness::Open);
+    let chosen: RwSignal<Option<ShellRow>> = RwSignal::new(None);
+    let invoked: RwSignal<Option<StaticKey<Commands>>> = RwSignal::new(None);
+    let root = mount_in_container(move || {
+        view! {
+            <ambre_chrome::CommandPalette
+                open=open
+                table=PALETTE_TABLE
+                on_command=Callback::new(move |id| invoked.set(Some(id)))
+                shell=&ShellRow::ALL
+                on_shell=Callback::new(move |row| chosen.set(Some(row)))
+            />
+        }
+    });
+
+    let labels = palette_labels(&root);
+    let shell: Vec<&str> = labels
+        .iter()
+        .skip(PALETTE_TABLE.len())
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        shell,
+        [
+            "Show the panel",
+            "Back to home",
+            "Dark theme",
+            "Settings",
+            "Sign out"
+        ],
+        "labels: {labels:?}"
+    );
+    let rows = root.query_selector_all(".ambre-palette-row").unwrap();
+    for (i, row) in ShellRow::ALL.iter().enumerate() {
+        let at = u32::try_from(PALETTE_TABLE.len() + i).unwrap();
+        let drawn: web_sys::Element = rows.item(at).unwrap().dyn_into().unwrap();
+        let home = drawn
+            .query_selector(".ambre-palette-home")
+            .unwrap()
+            .and_then(|n| n.text_content());
+        assert_eq!(
+            home.as_deref(),
+            Some(row.home().name(&ambre_commands::Locale::En).as_str()),
+            "{row:?} names its home region"
+        );
+        assert_eq!(
+            drawn
+                .query_selector(".ambre-palette-kbd")
+                .unwrap()
+                .is_some(),
+            row.chord().is_some(),
+            "{row:?} shows a chord chip exactly when the shell binds one"
+        );
+        assert!(
+            drawn
+                .query_selector(".ambre-palette-icon svg")
+                .unwrap()
+                .is_some(),
+            "{row:?} shows its glyph"
+        );
+    }
+
+    let settings: web_sys::HtmlElement = rows
+        .item(u32::try_from(PALETTE_TABLE.len() + 3).unwrap())
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    settings.click();
+    assert_eq!(chosen.get_untracked(), Some(ShellRow::Settings));
+    assert_eq!(invoked.get_untracked(), None);
+    assert_eq!(
+        open.get_untracked(),
+        Openness::Closed,
+        "choosing a row of the shell closes the palette"
     );
 
     leptos::task::tick().await;
@@ -1586,6 +1680,7 @@ fn ctx_command(id: &'static str, title: &'static str) -> ambre_commands::Command
             fr: title,
         },
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
         category: StaticKey::<Categories>::new(""),
         home: ambre_commands::Home::ContextPanel,
@@ -2211,6 +2306,7 @@ async fn a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note(
         id: StaticKey::<Commands>::new(id),
         title: ambre_commands::TitleWords { en, fr: en },
         icon: None,
+        trigger: ambre_commands::Trigger::Chords,
         keybindings,
         category: StaticKey::<Categories>::new("test"),
         home: ambre_commands::Home::ContextPanel,
@@ -2310,5 +2406,129 @@ async fn a_menu_row_shows_its_icon_name_and_chord_and_the_menu_ends_on_its_note(
         "the close button closes the menu"
     );
     assert!(root.query_selector(".ambre-ctx-menu").unwrap().is_none());
+    root.remove();
+}
+
+/// `CHROME-452`, `CHROME-453`, `CHROME-454`: the options dialog of an export
+/// opens on the first choice of each question. Cancel closes it and sends
+/// nothing. Export sends the choices the lists show, once, and closes it.
+#[wasm_bindgen_test]
+async fn the_export_options_dialog_sends_its_choices_on_export_alone() {
+    use ambre_chrome::commands::options::{Choice, OptionsAsk, Question, Questions};
+    use ambre_chrome::commands::words;
+    use ambre_core::index::Pos;
+
+    const SIDES: &[Choice<u8>] = &[
+        Choice {
+            value: 1,
+            words: words!("Left", "Gauche"),
+        },
+        Choice {
+            value: 2,
+            words: words!("Right", "Droite"),
+        },
+    ];
+    let ask_of = || OptionsAsk {
+        title: words!("Export as a test", "Exporter en test"),
+        notes: vec![words!(
+            "What the file holds.",
+            "Ce que le fichier contient."
+        )],
+        questions: [Question::of(words!("Side", "C\u{f4}t\u{e9}"), SIDES)]
+            .into_iter()
+            .collect(),
+        build: Box::new(|answers| Choice::chosen(SIDES, answers.pick(Pos::<Questions>::ZERO))),
+    };
+    let ask = RwSignal::new_local(None::<OptionsAsk<u8>>);
+    let sent = RwSignal::new(Vec::<u8>::new());
+    let root = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&root).unwrap();
+    let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
+    let _handle = mount_to(target, move || {
+        view! {
+            <ambre_chrome::OptionsDialog
+                ask=ask
+                on_answer=Callback::new(move |side: u8| sent.update(|s| s.push(side)))
+            />
+        }
+        .into_any()
+    });
+    let dialog: web_sys::HtmlDialogElement = root
+        .query_selector("dialog.ambre-options")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    let click = |selector: &str| {
+        let el: web_sys::HtmlElement = root
+            .query_selector(selector)
+            .unwrap()
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        el.click();
+    };
+    assert!(!dialog.open());
+
+    // Cancel closes the dialog and sends nothing.
+    ask.set(Some(ask_of()));
+    leptos::task::tick().await;
+    assert!(dialog.open(), "the ask opens the dialog");
+    let heading = root.query_selector("dialog h2").unwrap().unwrap();
+    assert_eq!(heading.text_content().unwrap(), "Export as a test");
+    assert!(
+        root.query_selector(".ambre-options-note")
+            .unwrap()
+            .is_some(),
+        "the note shows"
+    );
+    let value = || {
+        root.query_selector(".ambre-options-field .ambre-select-value")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap()
+    };
+    assert_eq!(value(), "Left", "the first choice shows");
+    click(".ambre-options-field .ambre-select-option:nth-child(2)");
+    leptos::task::tick().await;
+    assert_eq!(value(), "Right");
+    click(".ambre-options-cancel");
+    leptos::task::tick().await;
+    sleep(10).await;
+    assert!(!dialog.open(), "Cancel closes the dialog");
+    assert!(ask.with_untracked(Option::is_none));
+    assert_eq!(
+        sent.get_untracked(),
+        Vec::<u8>::new(),
+        "Cancel sends nothing"
+    );
+
+    // Each opening starts on the first choice again, and Export sends the
+    // choice shown, once.
+    ask.set(Some(ask_of()));
+    leptos::task::tick().await;
+    assert!(dialog.open());
+    assert_eq!(value(), "Left", "a new opening starts on the first choice");
+    click(".ambre-options-field .ambre-select-option:nth-child(2)");
+    leptos::task::tick().await;
+    click(".ambre-options-export");
+    leptos::task::tick().await;
+    sleep(10).await;
+    assert_eq!(sent.get_untracked(), vec![2]);
+    assert!(!dialog.open(), "Export closes the dialog");
+
+    // Escape, the native close, sends nothing.
+    ask.set(Some(ask_of()));
+    leptos::task::tick().await;
+    assert!(dialog.open());
+    dialog.close();
+    sleep(10).await;
+    leptos::task::tick().await;
+    assert!(
+        ask.with_untracked(Option::is_none),
+        "a native close drops the ask"
+    );
+    assert_eq!(sent.get_untracked(), vec![2]);
     root.remove();
 }

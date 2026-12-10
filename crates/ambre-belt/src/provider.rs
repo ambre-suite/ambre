@@ -291,7 +291,7 @@ pub async fn sign_in(page: &Page, provider: &Provider, person: &str) {
         .goto(&return_address(&page.origin, &code, &state))
         .await;
     crate::account::set_up_keys(page).await;
-    crate::account::follow(page, ".ambre-words-done").await;
+    crate::account::confirm_words(page).await;
     crate::account::wait_list(page, person).await;
     kept_record(page, person, true).await;
 }

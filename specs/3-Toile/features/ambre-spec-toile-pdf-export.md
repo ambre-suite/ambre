@@ -45,12 +45,13 @@ characters is `ambre-spec-pdf-export.md section 1.1`. What a deck adds is the pa
 | `TOILE-IO-135` | `POST` | An export asked while another runs on the same board MUST answer its own file, after the first one. | this spec section 3 | `ambre_logic::pass_tests::a_second_deck_export_answers_both_files` | none | verified |
 | `TOILE-IO-136` | `FAIL` | An export whose board closes before the last page MUST answer no file. | this spec section 3 | `ambre_logic::pass_tests::a_board_closed_mid_deck_export_answers_no_file` -- the export leaves with the board, and the loop stops coming back for it | none | verified |
 | `TOILE-IO-048` | `FAIL` | An export with no page MUST refuse and say so, rather than hand back an empty file. | this spec section 3 | `ambre_toile::logic::interop::pdf_export::tests::empty_pages_is_an_error` -- it asserts the `Empty` refusal on an empty page list; `ambre_toile::tests::chrome_ui::a_refused_export_says_why` -- the toast the refusal raises; `ambre_toile::logic::state::export::tests::an_empty_board_has_no_pdf_to_export` -- the board-level export answers the same `Empty` refusal on an empty board | none | verified |
+| `TOILE-IO-198` | `POST` | The options dialog of the PDF export MUST state that the file holds one page per slide, in the order of the presentation. | this spec section 4; `CHROME-303` | `ambre_toile::ui::menu_bar::tests::the_pdf_options_state_the_pages_and_send_the_deck` -- the dialog asks no question, its note names one page per slide, and its command is the deck export | none | verified |
 
 * **Budget.** the export of 50 slides under 3 s, and one page of it under the slice row, both rows of
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** the finished file reaches the browser and nothing else, on the shared export path
   (`ambre-spec-pdf-export.md`, `PDF-002`, `PDF-003`).
-* **Verification.** 20 `verified`. What is counted here is the pagination, the clip and what a page
+* **Verification.** 21 `verified`. What is counted here is the pagination, the clip and what a page
   shows; the shared rules and their coverage are `ambre-spec-pdf-export.md`. What holds is the walk
   that produces a file, and what a page shows: the clip, the pixels, the grid and the deck order.
   Each of these four is read off the page recorded on a test surface, which is the walk krilla
@@ -152,13 +153,15 @@ The board grid is dropped, as it is in presentation mode (`TOILE-IO-047`). **Cod
 
 ## 4. SURFACE
 
-One File menu entry, "Export deck as PDF", beside the SVG one
+One row of the Export submenu, `PDF (.pdf)...`, beside the SVG one
 (`features/ambre-spec-toile-import-export.md section 4`). No chord: the gesture is rare and the
-menu is where a user looks for a file.
+menu is where a user looks for a file. The deck decides each page, so the options dialog asks no
+question: it states the pages the file holds, and Export writes it.
 
 | Trigger | What must happen |
 |---|---|
-| the File menu export entry | the Logic thread builds the pages, records one per pass, and assembles the file (`TOILE-IO-029`, `TOILE-IO-099`) |
+| `PDF (.pdf)...`, in the Export submenu | the options dialog states what the file holds (`TOILE-IO-198`, `CHROME-303`) |
+| Export, in the options dialog | the Logic thread builds the pages, records one per pass, and assembles the file (`TOILE-IO-029`, `TOILE-IO-099`) |
 | each page short of the end | a progress report, the same one an import answers (`TOILE-IO-134`) |
 | the answer | the UI thread hands the bytes to the browser as `deck.pdf`, a name `DOCFILE-019` and `DOCFILE-020` hold; no board state changes (`PDF-016`, `PDF-014`, `TOILE-IO-046`) |
 | an export with no page, or a session whose fonts have not landed | a notice says which, rather than a file that never arrives (`TOILE-IO-048`) |

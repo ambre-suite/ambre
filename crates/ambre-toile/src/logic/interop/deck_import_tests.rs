@@ -145,12 +145,31 @@ fn each_slide_is_a_frame_side_by_side_with_its_background_as_its_fill() {
     assert_eq!(batch.frames.len(), 2);
 }
 
-/// The text of a painted shape lands above it as a text element; both
-/// join the frame, and the shape is what a connector holds.
+/// The content each create of a batch seeds.
+fn contents(batch: &crate::logic::interop::ImportBatch) -> Vec<&InitContent> {
+    batch
+        .commands
+        .iter()
+        .filter_map(|c| match c {
+            ToileCommand::CreateElement { content, .. } => Some(content),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `TOILE-IO-203`: the centred text of a painted rectangle lands as its
+/// label, in its size, its ink and its weight. The shape is what a
+/// connector holds.
 #[test]
-fn a_painted_shape_keeps_its_text_as_a_text_element_above_it() {
+fn a_painted_shape_takes_its_text_as_its_label() {
+    let Item::Shape(mut bold) = square("A", 10.0, Some("Hello")) else {
+        panic!("a square is a shape");
+    };
+    if let Some(body) = bold.text.as_mut() {
+        body.weight = Weight::Bold;
+    }
     let read = deck(vec![slide(vec![
-        square("A", 10.0, Some("Hello")),
+        Item::Shape(bold),
         square("B", 200.0, None),
         connector(Some(0), Some(1)),
     ])]);
@@ -162,21 +181,96 @@ fn a_painted_shape_keeps_its_text_as_a_text_element_above_it() {
         [
             ElementKind::Frame,
             ElementKind::Shape(ShapeKind::Rect),
-            ElementKind::Text,
             ElementKind::Shape(ShapeKind::Rect)
         ]
     );
+    assert!(matches!(
+        contents(&batch).get(1),
+        Some(InitContent::Text(label)) if label == "Hello"
+    ));
+    assert!(matches!(contents(&batch).get(2), Some(InitContent::None)));
+    let style = batch.styles.get(1).cloned().flatten().expect("a style");
+    assert_eq!(style.fill, Some(Rgba::from_bits(0xFF00_00FF)));
+    assert_eq!(style.text_color, Some(Rgba::from_bits(0x0000_00FF)));
+    assert_eq!(style.font.size.or_default().to_px().get(), 18.0);
+    assert!(style.font.weight.is_bold());
     let frame = batch.frames.first().expect("one frame");
-    assert_eq!(frame.members.len(), 3);
+    assert_eq!(frame.members.len(), 2);
     let connector = batch.connectors.first().expect("one connector");
     assert_eq!(connector.from, ImportRef::Slot(Pos::from_usize(1)));
-    assert_eq!(connector.to, ImportRef::Slot(Pos::from_usize(3)));
+    assert_eq!(connector.to, ImportRef::Slot(Pos::from_usize(2)));
     assert_eq!(
         batch
             .report
             .count(ToileConstruct::TextAlignment, Outcome::Approximated)
             .get(),
-        1
+        0,
+        "a centred text lands as it stood"
+    );
+}
+
+/// `TOILE-IO-204`, `TOILE-IO-170`: a text a painted rectangle holds off
+/// its centre, and the text of a line, stay text elements above their
+/// shapes. A text at the top left lands as it stood. A text centred
+/// across alone, and a centred text box, move to the top left and are
+/// named.
+#[test]
+fn a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements() {
+    let placed_text = |name: &str, x: f32, align, anchor| {
+        let Item::Shape(mut shape) = square(name, x, Some(name)) else {
+            panic!("a square is a shape");
+        };
+        if let Some(body) = shape.text.as_mut() {
+            body.align = align;
+            body.anchor = anchor;
+        }
+        shape
+    };
+    let corner = placed_text("Corner", 10.0, TextAlign::Left, TextAnchor::Top);
+    let across = placed_text("Across", 100.0, TextAlign::Centre, TextAnchor::Top);
+    let mut boxed = placed_text("Boxed", 200.0, TextAlign::Centre, TextAnchor::Middle);
+    boxed.fill = None;
+    let mut line = placed_text("Along", 400.0, TextAlign::Left, TextAnchor::Top);
+    line.geometry = Geometry::Line;
+    let read = deck(vec![slide(vec![
+        Item::Shape(corner),
+        Item::Shape(across),
+        Item::Shape(boxed),
+        Item::Shape(line),
+    ])]);
+    let batch =
+        import_deck(&read, &[], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
+    let kinds: Vec<ElementKind> = creates(&batch).into_iter().map(|(k, _)| k).collect();
+    assert_eq!(
+        kinds,
+        [
+            ElementKind::Frame,
+            ElementKind::Shape(ShapeKind::Rect),
+            ElementKind::Text,
+            ElementKind::Shape(ShapeKind::Rect),
+            ElementKind::Text,
+            ElementKind::Text,
+            ElementKind::Shape(ShapeKind::Line),
+            ElementKind::Text
+        ]
+    );
+    assert!(
+        [1, 3, 6]
+            .iter()
+            .all(|&i| matches!(contents(&batch).get(i), Some(InitContent::None))),
+        "no shape takes a label"
+    );
+    assert!(matches!(
+        contents(&batch).get(2),
+        Some(InitContent::Text(text)) if text == "Corner"
+    ));
+    assert_eq!(
+        batch
+            .report
+            .count(ToileConstruct::TextAlignment, Outcome::Approximated)
+            .get(),
+        2,
+        "the text centred across alone and the centred text box"
     );
 }
 

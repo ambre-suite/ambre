@@ -304,6 +304,22 @@ fn col_headers_draw_bg_separator_and_active_tint() {
             >= 2
     );
     assert!(s.clips_balanced());
+    // The head of the active column alone reads in the accent
+    // (`TRAME-UI-213`).
+    assert_eq!(
+        s.count(|op| matches!(
+            op, DrawOp::Glyphs { color: Some(c), .. } if *c == palette.selection
+        ))
+        .get(),
+        1
+    );
+    assert!(
+        s.count(|op| matches!(
+            op, DrawOp::Glyphs { color: Some(c), .. } if *c == palette.header_text
+        ))
+        .get()
+            >= 1
+    );
 }
 
 #[test]
@@ -708,12 +724,54 @@ fn a_wrapped_cell_is_cut_at_its_own_box() {
     // `TRAME-UI-097`: wrap takes the cell out of the spill and clips it.
     let l = layout();
     let mut c = CellContent::plain(LONG);
-    c.wrap = ambre_core::WordBreak::Anywhere;
+    c.wrap = ambre_core::Wrapping::Wrap;
     let ops = draw_one(&l, 0, 3, c);
     assert_eq!(
         the_clip(&ops),
         l.cell_rect(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(3)))
     );
+}
+
+#[test]
+fn a_clipped_cell_is_cut_at_its_own_box_with_no_ellipsis() {
+    // `TRAME-UI-211`: clip takes the cell out of the spill, beside empty or
+    // full neighbours. The whole line draws, cut at the cell's edge, with no
+    // ellipsis.
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let draw = |wrap, is_empty: fn(CellPos) -> bool| {
+        let (mut s, mut fc, mut tc) = harness();
+        let mut c = CellContent::plain(LONG);
+        c.wrap = wrap;
+        draw_cells_on(
+            &mut s,
+            &l,
+            palette,
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            [(at(0, 3), c)],
+            is_empty,
+        );
+        assert!(s.clips_balanced());
+        s.ops().to_vec()
+    };
+    let glyphs = |ops: &[DrawOp]| {
+        ops.iter()
+            .map(|op| match op {
+                DrawOp::Glyphs { glyph_count, .. } => glyph_count.get(),
+                _ => 0,
+            })
+            .sum::<u32>()
+    };
+    let whole = glyphs(&draw(ambre_core::Wrapping::Overflow, |_| true));
+    for is_empty in [(|_| true) as fn(CellPos) -> bool, |_| false] {
+        let ops = draw(ambre_core::Wrapping::Clip, is_empty);
+        assert_eq!(the_clip(&ops), l.cell_rect(at(0, 3)), "no spill");
+        assert_eq!(glyphs(&ops), whole, "the whole line, with no ellipsis");
+    }
 }
 
 #[test]
@@ -842,6 +900,17 @@ fn a_cell_size_in_points_lays_out_as_prose_lays_it_out() {
     assert_eq!(BODY_FONT.to_px(), BODY_SIZE);
 }
 
+/// A cell with no size draws at 11 points, the `Noto Sans 11` of the
+/// mockup's panel (`TRAME-327`).
+#[test]
+fn a_cell_with_no_size_draws_at_eleven_points() {
+    assert_eq!(BODY_FONT, ambre_core::FontSize::from_whole_points(11));
+    assert_eq!(
+        cell_font_size(None),
+        ambre_core::FontSize::from_whole_points(11).to_px()
+    );
+}
+
 /// A cell's words, drawn by the screen's own cell walk and written through
 /// the converter module, read back as characters (`PDF-005`).
 ///
@@ -870,9 +939,16 @@ fn a_cell_written_to_pdf_reads_back_as_its_characters() {
     ];
     let mut font_cx = ambre_draw::testing::shipped_font_context();
     let mut cache = TextCache::new();
+    // The rows take the grid's own height. The 20 px rows of the shared
+    // layout set the lines of the body size too close. A text reader then
+    // joins them into one line.
+    let grid = GridLayout {
+        row_height: crate::ROW_HEIGHT,
+        ..layout()
+    };
     draw_cells_on(
         &mut recorder,
-        &layout(),
+        &grid,
         Theme::Light.palette(),
         TextPen {
             font_cx: &mut font_cx,

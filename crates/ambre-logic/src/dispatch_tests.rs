@@ -1421,6 +1421,59 @@ fn a_prose_document_this_client_did_not_create_takes_no_seed() {
     );
 }
 
+/// A board the launcher creates takes the grid unit of the mockup. A board
+/// this client did not create keeps the unit of the scaffold (the Toile
+/// viewport spec).
+#[test]
+fn a_created_board_takes_the_grid_unit_and_an_opened_one_does_not() {
+    let unit =
+        |state: &LogicState, id: Id<Document>| match state.docs.get(&id).map(|doc| &doc.state) {
+            Some(DocState::Toile(toile)) => toile.debug_viewport().grid_unit.get(),
+            other => panic!("expected an open Toile doc, got {other:?}"),
+        };
+    // The created board leaves memory once its first state is stored
+    // (the message bus spec): the unit is read from that state, reopened.
+    let (mut state, _ui, sync, store) = harness_with_store();
+    let created = create(&mut state, &sync, DocType::Toile);
+    state.grant_identity(created);
+    let mut snapshot = None;
+    let mut deltas = Vec::new();
+    for (document_id, write) in store.try_iter() {
+        if document_id != created {
+            continue;
+        }
+        match write {
+            PersistWrite::Snapshot(bytes) => {
+                snapshot = Some(bytes);
+                deltas.clear();
+            }
+            PersistWrite::Delta(bytes) => deltas.push(bytes),
+            _ => {}
+        }
+    }
+    let (mut reopened, _ui, _sync) = harness();
+    reopened.handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+        document_id: created,
+        doc_type: DocType::Toile,
+        snapshot,
+        deltas,
+        sessions: Vec::new(),
+    });
+    reopened.grant_identity(created);
+    assert_eq!(unit(&reopened, created), 20.0);
+    let opened = Id::<Document>::mint();
+    state.handle_logic_command(LogicCommand::OpenDocument {
+        document_id: opened,
+        doc_type: DocType::Toile,
+    });
+    state.grant_identity(opened);
+    state.handle_logic_event(LogicEvent::DocumentReady {
+        document_id: opened,
+        role: Role::Owner,
+    });
+    assert_eq!(unit(&state, opened), 32.0);
+}
+
 /// What Logic hands the local store.
 ///
 /// Written out at its uses, the type fails `clippy::type_complexity`.

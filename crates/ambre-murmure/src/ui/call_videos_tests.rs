@@ -1123,8 +1123,9 @@ fn a_name_keeps_one_line_in_a_narrow_tile() {
     assert!(tops.iter().all(|y| (y - tops[0]).abs() < 1e-3), "{tops:?}");
 }
 
-/// `MURMURE-810`: a tile without video shows the initials of its member in white. They sit
-/// on a round face of the peer colour of the member, in the middle of the tile.
+/// `MURMURE-810`: a tile without video shows the initials of its member in the ink that reads
+/// on its colour (`PROFILE-010`). They sit on a round face of the peer colour of the member,
+/// in the middle of the tile.
 #[test]
 fn a_tile_without_video_shows_its_initials_on_a_round_face() {
     let at = band(0.0, 204.0, 1066.0);
@@ -1156,13 +1157,33 @@ fn a_tile_without_video_shows_its_initials_on_a_round_face() {
             "{face:?}"
         );
     }
-    let white = ambre_draw::Color::from_rgba8(255, 255, 255, 255);
-    let initials = under
+    let ink = |who: Option<Id<User>>| {
+        let [r, g, b] = who
+            .map(|m| ambre_draw::peer_rgb(&m).initials_ink())
+            .unwrap_or(ambre_core::Rgb::WHITE)
+            .channels();
+        ambre_draw::Color::from_rgba8(r, g, b, 255)
+    };
+    let bits = |c: ambre_draw::Color| u32::from_be_bytes(c.to_rgba8().to_u8_array());
+    let mut drawn: Vec<u32> = under
         .ops()
         .iter()
-        .filter(|op| matches!(op, DrawOp::Glyphs { color: Some(c), .. } if *c == white))
-        .count();
-    assert_eq!(initials, placed.tiles.len(), "the initials in white");
+        .filter_map(|op| match op {
+            DrawOp::Glyphs { color: Some(c), .. } => Some(bits(*c)),
+            _ => None,
+        })
+        .collect();
+    let mut wanted: Vec<u32> = placed
+        .tiles
+        .iter()
+        .map(|t| match t.who {
+            Who::Member(member) => bits(ink(Some(member))),
+            Who::Own => bits(ink(shown.own.member)),
+        })
+        .collect();
+    drawn.sort_unstable();
+    wanted.sort_unstable();
+    assert_eq!(drawn, wanted, "each face in the ink of its colour");
 }
 
 /// `MURMURE-814`: the fill grid fills the region past its margins, the cells of one size,

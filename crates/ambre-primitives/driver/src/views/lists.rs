@@ -230,6 +230,11 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-toile",
+        "crate::message::element",
+        "the kind of an element the display list carries, which names the host of its body",
+    ),
+    (
+        "ambre-toile",
         "crate::message::style",
         "the style register of an element the display list carries, in board units",
     ),

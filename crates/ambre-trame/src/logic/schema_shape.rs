@@ -51,6 +51,9 @@ use crate::logic::styles::StyleRecord;
 use crate::model::Uid;
 use crate::{Col, Row};
 
+/// The steps of the schema migrations, checked against what each version froze.
+mod migration;
+
 /// The frozen shapes, one section per `SCHEMA_VERSION`.
 const FROZEN: &str = include_str!("../../schema/shapes.txt");
 
@@ -219,7 +222,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
             strikethrough: ambre_core::Strikethrough::Struck,
             h_align: HAlign::Right,
             v_align: VAlign::Bottom,
-            wrap: ambre_core::WordBreak::Anywhere,
+            wrap: ambre_core::Wrapping::Clip,
             fg: Some(Rgb::from_bits(0x01_02_03)),
             bg: Some(Rgb::from_bits(0x04_05_06)),
             font: Some(ambre_core::FontFamily::Other("f".to_owned())),
@@ -238,6 +241,7 @@ fn postcard_layouts() -> Vec<(String, String)> {
                 }),
                 left: None,
             },
+            grouping: Some(ambre_core::Grouping::Grouped),
         },
     };
     // A fixed uid, so the layout holds the column's key part bytes.
@@ -368,9 +372,12 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     });
     state.handle_command(TrameCommand::SetCellStyle {
         // A size and a colour beside the bold, so the reading belt has a
-        // measure and a colour to resolve (`SCHEMA-017`).
+        // measure and a colour to resolve (`SCHEMA-017`). A grouped number
+        // format, so it reads the grouping too (`TRAME-334`).
         patch: StylePatch {
             bold: Some(ambre_core::Weight::Bold),
+            format: Some(CellFormat::Number),
+            grouping: Some(ambre_core::Grouping::Grouped),
             size: Some(Some(ambre_core::FontSize::from_whole_points(14))),
             fg: Some(Some(Rgb::from_bits(0x33_66_99))),
             ..Default::default()
@@ -425,6 +432,13 @@ pub(super) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale::parse("fr").expect("a well-formed tag"),
     });
+    // No command writes the defaults: the step to version 9 does
+    // (`TRAME-328`). The scenario writes the middle as the step writes it.
+    let _ = state
+        .doc
+        .get_map(super::schema::Root::Defaults.as_str())
+        .insert(super::schema::DefaultsKey::VAlign.as_str(), 1_i64);
+    state.doc.commit();
     // A block delete hides its two rows under one register (`TRAME-302`).
     state.handle_command(TrameCommand::SetCellText {
         row: Pos::<Row>::new(7),
@@ -505,173 +519,6 @@ fn the_scaffold_a_build_writes_is_the_scaffold_frozen_for_its_version() {
          SCHEMA_VERSION {SCHEMA_VERSION} in `schema/scaffold.txt`. Another \
          build of that version writes it under another identity, and a delta \
          that waits on it never applies. Raise SCHEMA_VERSION and append a section."
-    );
-}
-
-/// The canonical workbook of the version a step leaves: that version's layout,
-/// holding what the step rewrites. Each step reads its own, so a step added
-/// later never moves what an earlier one writes.
-fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
-    match from.get() {
-        // Version 1: one minted row, one minted column and a formula that
-        // names both by their bare uids. The step to 2 rewrites none of it.
-        1 => {
-            let doc = LoroDoc::new();
-            doc.set_peer_id(1).expect("a fixed peer");
-            let sheet = default_sheet();
-            let row = "0000000000000001_00000000";
-            let col = "0000000000000001_00000001";
-            let _ = doc
-                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 1_i64);
-            for (root, uid) in [(SheetRoot::Rows, row), (SheetRoot::Cols, col)] {
-                doc.get_movable_list(SheetContainer::of(root, &sheet).as_str())
-                    .push(uid)
-                    .expect("a line");
-            }
-            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert(&format!("{row}:{col}"), "={1_0|1_1}+1")
-                .expect("a cell");
-            doc.commit();
-            doc
-        }
-        // Version 2: a workbook with one cell and no locale. The step to 3
-        // rewrites none of it.
-        2 => {
-            let doc = LoroDoc::new();
-            doc.set_peer_id(1).expect("a fixed peer");
-            let sheet = default_sheet();
-            let _ = doc
-                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 2_i64);
-            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
-                .expect("a cell");
-            doc.commit();
-            doc
-        }
-        // Version 3: a workbook with one cell and its locale. The step to 4
-        // rewrites none of it.
-        3 => {
-            let doc = LoroDoc::new();
-            doc.set_peer_id(1).expect("a fixed peer");
-            let sheet = default_sheet();
-            let meta = doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str());
-            let _ = meta.insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 3_i64);
-            let _ = meta.insert(ambre_core::schema::MetaKey::Locale.as_str(), "fr");
-            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
-                .expect("a cell");
-            doc.commit();
-            doc
-        }
-        // Version 4: a workbook with one cell and one hidden sheet. The step
-        // to 5 rewrites none of it.
-        4 => {
-            let doc = LoroDoc::new();
-            doc.set_peer_id(1).expect("a fixed peer");
-            let sheet = default_sheet();
-            let _ = doc
-                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
-            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
-                .expect("a cell");
-            doc.get_map(super::schema::Root::HiddenSheets.as_str())
-                .insert(sheet.as_str(), true)
-                .expect("a hidden sheet");
-            doc.commit();
-            doc
-        }
-        // Version 5: a workbook with one cell and no page setup. The step to
-        // 6 rewrites none of it.
-        5 => {
-            let doc = LoroDoc::new();
-            doc.set_peer_id(1).expect("a fixed peer");
-            let sheet = default_sheet();
-            let _ = doc
-                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 5_i64);
-            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
-                .expect("a cell");
-            doc.commit();
-            doc
-        }
-        // Version 6: a workbook with one cell and no frozen pane. The step to
-        // 7 rewrites none of it.
-        6 => {
-            let doc = LoroDoc::new();
-            doc.set_peer_id(1).expect("a fixed peer");
-            let sheet = default_sheet();
-            let _ = doc
-                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 6_i64);
-            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert("0000000000000001_00000000:0000000000000001_00000001", "3.5")
-                .expect("a cell");
-            doc.commit();
-            doc
-        }
-        _ => panic!("the step from version {from} has no canonical workbook: write one here"),
-    }
-}
-
-/// Each step of the registry, run as the gate runs it on its canonical
-/// workbook. One line per step: `from -> to` and what it wrote.
-fn steps_written() -> Vec<String> {
-    MIGRATIONS
-        .iter()
-        .map(|step| {
-            let stored = canonical(step.from)
-                .export(ExportMode::Snapshot)
-                .expect("a snapshot");
-            let scratch = LoroDoc::new();
-            scratch.import(&stored).expect("the snapshot imports");
-            let heads = scratch.oplog_frontiers();
-            scratch
-                .set_peer_id(
-                    migration_peer(heads.iter().map(|id| {
-                        (
-                            ambre_core::PeerId::new(id.peer),
-                            ambre_core::OpCounter::new(id.counter),
-                        )
-                    }))
-                    .get(),
-                )
-                .expect("the migration identity");
-            let before = scratch.oplog_vv();
-            (step.apply)(&scratch).expect("the step runs on its canonical workbook");
-            let written = scratch
-                .export(ExportMode::updates(&before))
-                .expect("the step's writes export");
-            format!(
-                "{} -> {} {}",
-                step.from,
-                step.to,
-                step_fingerprint(&written)
-            )
-        })
-        .collect()
-}
-
-/// Every build of one version runs each migration step alike (`AUTHOR-024`).
-/// A step stamps the version it reaches, so a raised version moves every line
-/// and freezes a section of its own.
-#[test]
-fn each_migration_step_writes_what_its_version_froze() {
-    let listed: String = steps_written()
-        .iter()
-        .map(|line| format!("{line}\n"))
-        .collect();
-    assert_eq!(
-        section_of(STEPS, SCHEMA_VERSION).as_deref(),
-        Some(listed.as_str()),
-        "a migration step this build runs writes other operations than the \
-         ones frozen for SCHEMA_VERSION {SCHEMA_VERSION} in \
-         `schema/migrations.txt`. A peer on another build of that version \
-         migrates the same workbook another way. Restore the step, or raise \
-         SCHEMA_VERSION and append a section."
     );
 }
 

@@ -32,7 +32,7 @@ use ambre_core::schema::{
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a [`MIGRATIONS`] row which carries an
 /// existing document across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(2);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(3);
 
 /// Write the current version into a board's `meta` register.
 ///
@@ -86,11 +86,18 @@ pub fn read_version(doc: &LoroDoc) -> Result<Version<Schema>, SchemaError> {
 ///
 /// Version 1 is the first layout. A board with no version reads as 0
 /// (`SCHEMA-005`), and the walk finds no step from 0 and refuses it.
-pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
-    from: Version::new(1),
-    to: Version::new(2),
-    apply: document_locale_v2,
-}];
+pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
+    SchemaMigration {
+        from: Version::new(1),
+        to: Version::new(2),
+        apply: document_locale_v2,
+    },
+    SchemaMigration {
+        from: Version::new(2),
+        to: Version::new(3),
+        apply: shape_labels_v3,
+    },
+];
 
 /// Version 1 to 2: `meta` carries the board's locale (`ambre-spec-locale.md`).
 ///
@@ -98,6 +105,21 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[SchemaMigration {
 /// locale, and an absent key reads as none (`LOCALE-013`), so no element moves
 /// (`LOCALE-009`).
 fn document_locale_v2(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 2 to 3: a rectangle, an ellipse and a triangle carry a label
+/// (`TOILE-309`).
+///
+/// A version-2 shape holds no text, so the step seeds an empty one on each.
+/// Seeded here and not on the first edit, so two peers typing a first label
+/// type into one text (`TOILE-029`). The walk runs under the migration
+/// identity, so two peers migrating one board seed the same text
+/// (`SCHEMA-020`). No label is written: every shape opens as it was drawn.
+fn shape_labels_v3(doc: &LoroDoc) -> Result<(), String> {
+    crate::logic::state::seed_missing_bodies(doc);
     stamp(doc);
     doc.commit();
     Ok(())

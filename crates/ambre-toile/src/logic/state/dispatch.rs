@@ -16,7 +16,7 @@ use ambre_core::{Count, HistoryStep};
 use kurbo::Rect;
 use loro::{ExportMode, LoroValue, VersionVector};
 
-use super::{Root, ToileState, codec, import};
+use super::{Root, ToileState, codec, elements, import};
 use crate::logic::command::{
     SelectionStats, StatsRequestKind, ToileCommand, ToileError, ToileEvent, ToileOutcome,
 };
@@ -123,6 +123,7 @@ impl ToileState {
             ToileCommand::RemoveFromFrames { ids } => self.remove_from_frames(&ids),
             ToileCommand::RenameFrame { frame, name } => self.rename_frame(&frame, &name),
             ToileCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
+            ToileCommand::SeedNewDocument => self.seed_new_document(),
             ToileCommand::EditBoard(edit) => self.edit_board(edit),
             ToileCommand::SetSlideOrder { order } => self.set_slide_order(&order),
             ToileCommand::NextSlide => self.next_slide(),
@@ -340,7 +341,16 @@ impl ToileState {
         self.doc.commit();
         // The document's events name what the step wrote, as for a remote
         // change (`UNDO-005`, `TOILE-292`).
-        self.refresh_caches();
+        let touched = self.refresh_caches_naming();
+        // A step that restores a deleted element writes a new map, and an
+        // empty body does not come back with it. This peer minted that map, so
+        // it seeds the body as a birth does (`TOILE-313`).
+        if elements::seed_bodies_of(&self.doc, touched.as_ref()) {
+            self.doc
+                .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
+            self.doc.commit();
+            self.forget_touched();
+        }
         // `undo_state_event` last, so the central refresh in `handle_command`
         // sees it and skips the duplicate (`UNDO-006`).
         let mut events = vec![self.viewport_event()];

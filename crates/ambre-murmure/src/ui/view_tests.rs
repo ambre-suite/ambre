@@ -130,8 +130,9 @@ struct Page {
     asked_emoji: Rc<RefCell<Vec<Region>>>,
     /// The emoji the picker picked, for the region it names.
     emoji: Rc<RefCell<Option<(Region, ambre_bus::Emoji)>>>,
-    /// The files dropped on the canvas, for the view to take.
-    dropped: Rc<RefCell<Vec<PickedFile>>>,
+    /// The files dropped on the canvas or picked by an attach, each for
+    /// the region it names, for the view to take.
+    dropped: Rc<RefCell<Vec<(Region, PickedFile)>>>,
     /// Each file the view opened or saved, and its bytes, oldest first.
     saved: Rc<RefCell<Vec<Saved>>>,
     /// Each warning the view gave the user, oldest first.
@@ -293,7 +294,13 @@ fn page_over(slots: ambre_core::Bounded<ambre_bus::conduit::ChannelSlots>) -> Pa
                 None
             }
         }),
-        take_files: Rc::new(move || std::mem::take(&mut *taken.borrow_mut())),
+        take_files: Rc::new(move |region| {
+            let (mine, others) = std::mem::take(&mut *taken.borrow_mut())
+                .into_iter()
+                .partition::<Vec<_>, _>(|(of, _)| *of == region);
+            *taken.borrow_mut() = others;
+            mine.into_iter().map(|(_, file)| file).collect()
+        }),
         take_bar: Rc::new(move |region| {
             let mut pressed = bar_pressed.borrow_mut();
             if pressed.as_ref()?.0 == region {
@@ -2114,11 +2121,20 @@ const HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789ab
 
 /// Drop `name` on the canvas, paint, and return the upload it asked.
 fn drop_file(page: &mut Page, channel: Id<Channel>, name: &str) -> Seq<Request> {
-    page.dropped.borrow_mut().push(PickedFile {
-        name: name.to_owned(),
-        media_type: MediaType::new(String::new()),
-        data: vec![7; 3].into(),
-    });
+    hand_file(page, Region::Channel, channel, name)
+}
+
+/// Hand `name` to the composer of `region`, as a drop or an attach does,
+/// paint the page's view, and return the upload it asked.
+fn hand_file(page: &mut Page, region: Region, channel: Id<Channel>, name: &str) -> Seq<Request> {
+    page.dropped.borrow_mut().push((
+        region,
+        PickedFile {
+            name: name.to_owned(),
+            media_type: MediaType::new(String::new()),
+            data: vec![7; 3].into(),
+        },
+    ));
     frame_with_fonts(&mut page.view);
     let mut uploads = Vec::new();
     while let Ok(command) = page.commands.try_recv() {
@@ -3879,6 +3895,7 @@ fn replies(page: &Page) -> Vec<(Id<Message>, String, u64)> {
             MurmureCommand::Reply {
                 root,
                 draft,
+                attachments: _,
                 also_in_channel,
                 now,
                 confirmed,
@@ -4304,6 +4321,276 @@ fn the_box_names_its_chord_at_the_desktop_width_only() {
     assert_eq!(wide, narrow, "only the chord is added");
     page.view.set_width(WindowWidth::Narrow);
     assert_eq!(glyph_runs(&mut page), narrow);
+}
+
+/// What the band draws in a page `height` pixels tall. That is the runs of
+/// glyphs in the muted ink, and the keycaps it fills in the strong line.
+fn box_row(page: &mut Page, height: f32) -> (Vec<usize>, usize) {
+    use ambre_draw::testing::DrawOp;
+    frame_with_fonts(&mut page.view);
+    let band = page.view.composer().band().get();
+    page.view.update();
+    page.view
+        .plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
+    let (mut font_cx, mut cache) = (crate::ui::paint::tests::fonts(), TextCache::new());
+    let mut surface = RecordingSurface::new();
+    page.view
+        .paint_content(&mut surface, &mut font_cx, &mut cache, None);
+    let top = f64::from(height - band);
+    let ops = surface.ops();
+    let at = ops
+        .iter()
+        .position(|op| matches!(op, DrawOp::FillRect { rect, .. } if rect.y0 >= top))
+        .expect("the band's fill");
+    let palette = ambre_canvas::Theme::default().palette();
+    let runs = ops[at..]
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs {
+                color: Some(c),
+                glyph_count,
+                ..
+            } if *c == palette.header_text => Some(glyph_count.get() as usize),
+            _ => None,
+        })
+        .collect();
+    let caps = ops[at..]
+        .iter()
+        .filter(
+            |op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == palette.header_border),
+        )
+        .count();
+    (runs, caps)
+}
+
+/// In a region 359 pixels wide, the words of the box take two lines. So
+/// the chord keeps its room past attach, emoji, mention and send. A
+/// region too narrow for two lines drops the chord (`MURMURE-853`).
+#[test]
+fn the_box_wraps_its_words_before_it_drops_its_chord() {
+    let channel = Id::<Channel>::mint();
+    let (mut page, _channel_view, _, _) = threaded(channel);
+    let words = "Also send to #design".chars().count();
+    let chord = crate::ui::composer::ALSO_CHORD.to_string().chars().count();
+    page.view.resize(ambre_core::Size::new(
+        ambre_core::Px::new(359),
+        ambre_core::Px::new(400),
+    ));
+    page.view.set_width(WindowWidth::Narrow);
+    assert_eq!(
+        box_row(&mut page, 400.0),
+        (vec![words], 0),
+        "one line, no chord"
+    );
+    page.view.set_width(WindowWidth::Desktop);
+    let (mut runs, caps) = box_row(&mut page, 400.0);
+    assert_eq!(caps, 1, "the chord's keycap");
+    assert_eq!(runs.pop(), Some(chord), "the chord after the words");
+    assert_eq!(runs.len(), 2, "the words on two lines: {runs:?}");
+    let shown: usize = runs.iter().sum();
+    assert!(
+        shown == words || shown + 1 == words,
+        "every glyph of the words, less the space a wrap may end on: {runs:?}"
+    );
+
+    page.view.resize(ambre_core::Size::new(
+        ambre_core::Px::new(310),
+        ambre_core::Px::new(400),
+    ));
+    let (_, caps) = box_row(&mut page, 400.0);
+    assert_eq!(caps, 0, "no room for two lines and the chord");
+}
+
+/// The chord reads in a keycap: one fill under the strong line, the
+/// letters in the muted ink of the words beside it (`MURMURE-854`).
+#[test]
+fn the_chord_reads_in_a_keycap() {
+    let channel = Id::<Channel>::mint();
+    let (mut page, _channel_view, _, _) = threaded(channel);
+    page.view.resize(ambre_core::Size::new(
+        ambre_core::Px::new(600),
+        ambre_core::Px::new(400),
+    ));
+    page.view.set_width(WindowWidth::Desktop);
+    let (runs, caps) = box_row(&mut page, 400.0);
+    assert_eq!(caps, 1);
+    assert_eq!(
+        runs,
+        [
+            "Also send to #design".chars().count(),
+            "Alt+Enter".chars().count()
+        ],
+        "the words, then the chord, in one ink"
+    );
+    page.view.set_width(WindowWidth::Narrow);
+    assert_eq!(
+        box_row(&mut page, 400.0).1,
+        0,
+        "no keycap below the desktop width"
+    );
+}
+
+/// The files of each reply sent since the last call, with the copy it
+/// asks for. A message sent to the channel fails the test.
+fn replied_files(page: &Page) -> Vec<(Vec<Attachment>, ReplyEcho)> {
+    std::iter::from_fn(|| page.commands.try_recv().ok())
+        .filter_map(|command| match command {
+            LogicCommand::Channel {
+                command:
+                    MurmureCommand::Reply {
+                        attachments,
+                        also_in_channel,
+                        ..
+                    },
+                ..
+            } => Some((attachments, also_in_channel)),
+            LogicCommand::Channel {
+                command: MurmureCommand::SendMessage { .. },
+                ..
+            } => panic!("a message in the channel"),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `MURMURE-856`, `MURMURE-857`, `MURMURE-858`: a file handed to the
+/// thread's composer uploads for the thread's draft alone, and the
+/// channel's region takes none of it. The reply waits for the upload,
+/// then carries the file, and the box asks for the copy that carries it.
+#[test]
+fn a_file_handed_to_the_thread_uploads_and_its_reply_carries_it() {
+    let channel = Id::<Channel>::mint();
+    let (mut page, mut channel_view, _root, _) = threaded(channel);
+    while page.commands.try_recv().is_ok() {}
+    page.dropped.borrow_mut().push((
+        Region::Thread,
+        PickedFile {
+            name: "a.png".to_owned(),
+            media_type: MediaType::new(String::new()),
+            data: vec![7; 3].into(),
+        },
+    ));
+    frame_with_fonts(&mut channel_view);
+    assert!(
+        !std::iter::from_fn(|| page.commands.try_recv().ok()).any(|command| matches!(
+            command,
+            LogicCommand::Channel {
+                command: MurmureCommand::UploadFile { .. },
+                ..
+            }
+        )),
+        "the channel's region takes no file of the thread"
+    );
+    assert_eq!(
+        page.dropped.borrow().len(),
+        1,
+        "the file waits for the thread"
+    );
+    page.dropped.borrow_mut().clear();
+    let id = hand_file(&mut page, Region::Thread, channel, "a.png");
+    assert!(press_composer(&mut page));
+    assert!(type_text(&mut page, "see"));
+    assert!(alt_enter(&mut page), "the box takes the copy");
+    key(
+        &mut page,
+        Key::Enter,
+        ModifierKeys::NONE,
+        Instant::<PageLoad>::new(0.0),
+    );
+    frame_with_fonts(&mut page.view);
+    assert!(
+        replied_files(&page).is_empty(),
+        "the upload holds the reply"
+    );
+
+    let evt = RestEvent::MediaUploaded {
+        document_id: Id::<Document>::mint(),
+        content_hash: Validated::<ContentHash>::parse(HASH).expect("an address"),
+    };
+    page.events
+        .try_send(UiEvent::Rest { id: Some(id), evt })
+        .expect("room");
+    // The channel's region reads the page's queue, and hands the answer
+    // on to the thread's region.
+    frame_with_fonts(&mut channel_view);
+    frame_with_fonts(&mut page.view);
+    assert!(
+        page.view
+            .composer()
+            .uploads()
+            .ready(DraftOf::Channel(channel))
+            .is_empty(),
+        "the channel's draft carries nothing of the thread's"
+    );
+    key(
+        &mut page,
+        Key::Enter,
+        ModifierKeys::NONE,
+        Instant::<PageLoad>::new(0.0),
+    );
+    frame_with_fonts(&mut page.view);
+    let replied = replied_files(&page);
+    let [(files, echo)] = replied.as_slice() else {
+        panic!("one reply, got {replied:?}");
+    };
+    assert_eq!(*echo, ReplyEcho::AlsoInChannel, "the copy carries them too");
+    let [file] = files.as_slice() else {
+        panic!("one file, got {files:?}");
+    };
+    assert_eq!(
+        (file.name.as_str(), file.size, file.media_ref.as_str()),
+        ("a.png", Count::<Octets>::new(3), HASH)
+    );
+}
+
+/// `MURMURE-860`: a reply shows its image as a message does. The thread's
+/// region asks its preview once, and paints it.
+#[test]
+fn a_reply_shows_its_files_as_a_message_does() {
+    let channel = Id::<Channel>::mint();
+    let mut page = page();
+    let (me, ada) = (Id::<User>::mint(), Id::<User>::mint());
+    page.me.set(Some(me));
+    let root = message(me, Instant::<Authored>::new(0), "root");
+    let segment = Id::<Segment>::mint();
+    let messages = vec![root.clone()];
+    send(&page, channel, MurmureEvent::Messages { segment, messages });
+    let file = Attachment {
+        media_ref: Validated::<ContentHash>::parse(HASH).expect("an address"),
+        name: "a.png".to_owned(),
+        media_type: MediaType::new("image/png".to_owned()),
+        size: Count::<Octets>::new(3),
+    };
+    let mut reply = message(ada, Instant::<Authored>::new(1), "see");
+    reply.attachments = vec![file.clone()];
+    let ev = MurmureEvent::ThreadMessages {
+        root: root.id,
+        thread: Id::<Document>::mint(),
+        messages: vec![reply],
+    };
+    send(&page, channel, ev);
+    let at = MessageRef {
+        segment,
+        message: root.id,
+    };
+    page.pane.set(MurmurePane::Thread { channel, root: at });
+    let thread = page.view.region(ambre_core::Size::new(
+        ambre_core::Px::new(300),
+        ambre_core::Px::new(400),
+    ));
+    let mut channel_view = std::mem::replace(&mut page.view, thread);
+    frame_with_fonts(&mut channel_view);
+    while page.commands.try_recv().is_ok() {}
+    frame_with_fonts(&mut page.view);
+    assert_eq!(pictures_asked(&page), 1, "the reply's preview");
+    assert!(
+        page.view
+            .last_painted()
+            .is_some_and(|painted| painted.pictures.contains(&file.media_ref)),
+        "the thread paints it"
+    );
+    frame_with_fonts(&mut page.view);
+    assert_eq!(pictures_asked(&page), 0, "asked once");
 }
 
 /// Alt+Enter in a channel's composer sends, as Enter does, since a

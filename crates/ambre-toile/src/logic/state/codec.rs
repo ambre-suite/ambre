@@ -160,19 +160,22 @@ pub(super) fn write_clip_fields<'a, K: FieldKey>(
 }
 
 pub(super) fn content_matches(kind: ElementKind, content: &InitContent) -> bool {
-    matches!(
-        (kind, content),
-        (ElementKind::Shape(ShapeKind::Path), InitContent::Path(_))
-            | (ElementKind::Shape(_), InitContent::None)
-            | (ElementKind::Image, InitContent::Image(MediaRef::Stored(_)))
-            | (ElementKind::Embed, InitContent::Embed(_))
-            | (ElementKind::DocEmbed, InitContent::DocEmbed { .. })
-            | (
-                ElementKind::Sticky | ElementKind::Text,
-                InitContent::None | InitContent::Text(_)
-            )
-            | (ElementKind::Frame, InitContent::None)
-    )
+    // A shape with an area may be born with its label, as an import writes
+    // it (`TOILE-IO-203`).
+    (kind.carries_body() && matches!(content, InitContent::Text(_)))
+        || matches!(
+            (kind, content),
+            (ElementKind::Shape(ShapeKind::Path), InitContent::Path(_))
+                | (ElementKind::Shape(_), InitContent::None)
+                | (ElementKind::Image, InitContent::Image(MediaRef::Stored(_)))
+                | (ElementKind::Embed, InitContent::Embed(_))
+                | (ElementKind::DocEmbed, InitContent::DocEmbed { .. })
+                | (
+                    ElementKind::Sticky | ElementKind::Text,
+                    InitContent::None | InitContent::Text(_)
+                )
+                | (ElementKind::Frame, InitContent::None)
+        )
 }
 
 /// The kind an element map's type tag names. An unknown tag reads as a

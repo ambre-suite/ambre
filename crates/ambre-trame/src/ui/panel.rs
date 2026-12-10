@@ -3,13 +3,11 @@
 // What the sheet's context panel shows (`ambre-spec-shell.md` section 2).
 // Pure, so the host tier reads it.
 //
-// The shape of the selection picks the sections, never its content
-// (`CHROME-253`). The sections and the titles are those of the shared chrome
-// mockup (`CHROME-315` to `CHROME-318`). A lone cell reads as nothing selected:
-// the sheet, its frozen panes, then the cells and the print setup, both
-// folded first. A range of two cells or more shows no sheet. It shows the
-// number, the cell, the rows and columns, the sort and filter and the
-// actions, then the print setup folded.
+// A lone cell and a range show one order of sections, as the shared chrome
+// mockup draws them (`CHROME-436`). Number and Cell start open. Rows and
+// columns, Sort and filter, Sheet and Print start folded (`CHROME-319`,
+// `CHROME-412`). The shape of the selection picks the commands of the sort
+// and filter section alone, never the content of the cells (`CHROME-253`).
 //
 // The docked format toolbar left once the panel held its controls
 // (`CHROME-159`). Find and replace has no control here: the Edit menu, its
@@ -17,25 +15,20 @@
 // ============================================================================
 
 use ambre_commands::{Property, Reach};
+use ambre_core::Flag as _;
 use ambre_core::{Commands, PanelSections, Properties, StaticKey};
 
 use super::commands as cmd;
 
-/// The sheet: its name.
+/// The sheet: its name, then the rows and the columns that stay in view.
 pub const SHEET: StaticKey<PanelSections> = StaticKey::new("trame.sheet");
-/// The rows and the columns of the sheet that stay in view.
-pub const FREEZE_PANES: StaticKey<PanelSections> = StaticKey::new("trame.freeze");
 /// The page setup the sheet prints on, folded the first time it shows.
 pub const PRINT: StaticKey<PanelSections> = StaticKey::new("trame.print");
-/// Every style and format control of the active cell, folded the first time
-/// it shows: a lone cell stays formattable.
-pub const CELLS: StaticKey<PanelSections> = StaticKey::new("trame.cells");
-/// The number format of a range and its decimals.
+/// The number format of the selection and its decimals.
 pub const NUMBER: StaticKey<PanelSections> = StaticKey::new("trame.number");
-/// The font, the style, the fill, the borders and the alignment of a range.
+/// The font, the style, the fill, the borders, the alignment and the merge
+/// of the selection.
 pub const CELL: StaticKey<PanelSections> = StaticKey::new("trame.cell");
-/// The merge of a range.
-pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("trame.actions");
 /// The rows and the columns of the selection.
 pub const ROWS_COLS: StaticKey<PanelSections> = StaticKey::new("trame.rows_cols");
 /// The sort and the filter of the selection.
@@ -110,19 +103,19 @@ properties! {
     MARGINS: MARGINS, "Margins", "Marges";
 }
 
-/// The sections the panel shows over a lone cell, in order (`CHROME-253`).
-pub const SECTIONS: [StaticKey<PanelSections>; 4] = [SHEET, FREEZE_PANES, CELLS, PRINT];
+/// The sections the panel shows over a lone cell and over a range, in order
+/// (`CHROME-436`). The panel has no actions section: the merge is the last
+/// row of the cell section (`CHROME-413`).
+pub const SECTIONS: [StaticKey<PanelSections>; 6] =
+    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT];
 
-/// The sections the panel shows over a range of two cells or more, in order.
-pub const RANGE_SECTIONS: [StaticKey<PanelSections>; 6] =
-    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, ACTIONS, PRINT];
+/// The sections that start folded the first time they show. The number and
+/// the cell stay open, over a lone cell as over a range (`CHROME-225`,
+/// `CHROME-319`, `CHROME-412`).
+pub const FOLDED_FIRST: [StaticKey<PanelSections>; 4] = [ROWS_COLS, SORT_FILTER, SHEET, PRINT];
 
-/// The sections that start folded the first time they show: the mockup
-/// draws neither, and each keeps a control no other home holds
-/// (`CHROME-225`, `CHROME-319`).
-pub const FOLDED_FIRST: [StaticKey<PanelSections>; 2] = [CELLS, PRINT];
-
-/// The shape of the selection, which picks the sections (`CHROME-253`).
+/// The shape of the selection, which picks the commands of the sort and
+/// filter section (`CHROME-253`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectionShape {
     /// The active cell alone.
@@ -144,27 +137,14 @@ impl SelectionShape {
         }
     }
 
-    /// The sections the panel shows for this shape, in order.
+    /// The commands of the sort and filter section for this shape, in order.
+    /// A lone cell sorts the sheet by its column (`CHROME-423`); a range
+    /// sorts itself (`CHROME-424`).
     #[must_use]
-    pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
+    pub fn sort_commands(self) -> &'static [StaticKey<Commands>] {
         match self {
-            Self::Cell => &SECTIONS,
-            Self::Range => &RANGE_SECTIONS,
-        }
-    }
-
-    /// The title of the panel: the sheet named in quotes over a lone cell,
-    /// `Cells` over a range, as the mockup heads them (`CHROME-315`,
-    /// `CHROME-317`).
-    #[must_use]
-    pub fn title(self, sheet: &str) -> String {
-        match self {
-            Self::Cell => ambre_commands::trf!(
-                "Sheet \u{201c}{}\u{201d}",
-                "Feuille \u{ab}\u{a0}{}\u{a0}\u{bb}",
-                sheet
-            ),
-            Self::Range => ambre_commands::tr!("Cells", "Cellules").to_owned(),
+            Self::Cell => &CELL_SORT_COMMANDS,
+            Self::Range => &RANGE_SORT_COMMANDS,
         }
     }
 }
@@ -206,13 +186,31 @@ impl Default for PanelSelection {
 }
 
 impl PanelSelection {
-    /// The subtitle of the panel (`CHROME-316`, `CHROME-318`). A lone cell
-    /// reads as nothing selected, as the mockup's cursor does. A range reads
-    /// its reference and the cells it spans, such as `B2:D5 \u{b7} 12 cells`.
+    /// The title of the panel, as the mockup heads it. A lone cell reads the
+    /// cell and its reference, such as `Cell B2` (`CHROME-437`). A range
+    /// reads `Cells` (`CHROME-317`).
     #[must_use]
-    pub fn subtitle(&self) -> String {
+    pub fn title(&self) -> String {
         match SelectionShape::of(&self.reference) {
-            SelectionShape::Cell => ambre_commands::NOTHING_SELECTED.to_owned(),
+            SelectionShape::Cell => {
+                ambre_commands::trf!("Cell {}", "Cellule {}", self.reference.as_str())
+            }
+            SelectionShape::Range => ambre_commands::tr!("Cells", "Cellules").to_owned(),
+        }
+    }
+
+    /// The subtitle of the panel (`CHROME-316`, `CHROME-318`). A lone cell
+    /// reads the active sheet in quotes, such as `sheet \u{201c}Expenses\u{201d}`
+    /// (`CHROME-315`). A range reads its reference and the cells it spans,
+    /// such as `B2:D5 \u{b7} 12 cells`.
+    #[must_use]
+    pub fn subtitle(&self, sheet: &str) -> String {
+        match SelectionShape::of(&self.reference) {
+            SelectionShape::Cell => ambre_commands::trf!(
+                "sheet \u{201c}{}\u{201d}",
+                "feuille \u{ab}\u{a0}{}\u{a0}\u{bb}",
+                sheet
+            ),
             SelectionShape::Range => {
                 let n = self.cells.get();
                 format!(
@@ -259,6 +257,10 @@ pub const ORIENTATION_COMMANDS: [StaticKey<Commands>; 2] =
 /// The choices of the margins list of the print section, in order.
 pub const MARGIN_COMMANDS: [StaticKey<Commands>; 3] =
     [cmd::MARGINS_NORMAL, cmd::MARGINS_NARROW, cmd::MARGINS_WIDE];
+
+/// The commands the number section reaches: the grouping toggle, beside the
+/// two decimal steps (`TRAME-333`).
+pub const NUMBER_COMMANDS: [StaticKey<Commands>; 1] = [cmd::GROUPING];
 
 /// The commands the sheet and print sections reach, one choice each.
 pub const SHEET_COMMANDS: [StaticKey<Commands>; 12] = [
@@ -331,17 +333,114 @@ pub fn margin_choice(margins: crate::message::PageMargins) -> Option<StaticKey<C
     .find_map(|(m, id)| (m == margins).then_some(id))
 }
 
+/// The axis a group of the rows and columns section edits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Axis {
+    /// The row of the active cell.
+    Row,
+    /// The column of the active cell.
+    Column,
+}
+
+/// One group of the rows and columns section: its caption above its buttons
+/// (`CHROME-420`). The two inserts show their icon and the direction alone,
+/// as the caption names the object (`CHROME-404`). The delete shows its
+/// trash alone (`CHROME-402`, `CHROME-572`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AxisGroup {
+    /// The axis the group edits, which its caption names.
+    pub axis: Axis,
+    /// The two inserts, each with the direction its label reads.
+    pub inserts: [(StaticKey<Commands>, ambre_commands::TitleWords); 2],
+    /// The delete, a trash whose tooltip names the axis (`CHROME-422`).
+    pub delete: StaticKey<Commands>,
+}
+
+impl AxisGroup {
+    /// The caption above the buttons of the group.
+    #[must_use]
+    pub fn caption(self) -> ambre_commands::TitleWords {
+        match self.axis {
+            Axis::Row => ambre_commands::words!("Row", "Ligne"),
+            Axis::Column => ambre_commands::words!("Column", "Colonne"),
+        }
+    }
+}
+
+/// The groups of the rows and columns section, in order: the row, then the
+/// column (`CHROME-420`, `CHROME-421`).
+pub const AXIS_GROUPS: [AxisGroup; 2] = [
+    AxisGroup {
+        axis: Axis::Row,
+        inserts: [
+            (
+                cmd::INSERT_ROW_ABOVE,
+                ambre_commands::words!("Above", "Au-dessus"),
+            ),
+            (
+                cmd::INSERT_ROW_BELOW,
+                ambre_commands::words!("Below", "En dessous"),
+            ),
+        ],
+        delete: cmd::DELETE_ROWS,
+    },
+    AxisGroup {
+        axis: Axis::Column,
+        inserts: [
+            (
+                cmd::INSERT_COL_LEFT,
+                ambre_commands::words!("Left", "\u{c0} gauche"),
+            ),
+            (
+                cmd::INSERT_COL_RIGHT,
+                ambre_commands::words!("Right", "\u{c0} droite"),
+            ),
+        ],
+        delete: cmd::DELETE_COLS,
+    },
+];
+
 /// The commands the rows and columns section shows.
 pub const ROW_COL_COMMANDS: [StaticKey<Commands>; 6] = [
     cmd::INSERT_ROW_ABOVE,
     cmd::INSERT_ROW_BELOW,
+    cmd::DELETE_ROWS,
     cmd::INSERT_COL_LEFT,
     cmd::INSERT_COL_RIGHT,
-    cmd::DELETE_ROWS,
     cmd::DELETE_COLS,
 ];
 
-/// The commands the sort and filter section shows.
+/// The sort and filter of a lone cell: the sheet sorted by the column of
+/// the cell, then the filter and its clearing (`CHROME-423`).
+pub const CELL_SORT_COMMANDS: [StaticKey<Commands>; 4] = [
+    cmd::SORT_SHEET_ASC,
+    cmd::SORT_SHEET_DESC,
+    cmd::FILTER_COLUMN,
+    cmd::CLEAR_FILTER,
+];
+
+/// The sort and filter of a range: its two sorts, the sort of several
+/// columns, then the filter and its clearing (`CHROME-424`).
+pub const RANGE_SORT_COMMANDS: [StaticKey<Commands>; 5] = [
+    cmd::SORT_RANGE_ASC,
+    cmd::SORT_RANGE_DESC,
+    cmd::SORT_RANGE_MULTI,
+    cmd::FILTER_COLUMN,
+    cmd::CLEAR_FILTER,
+];
+
+/// The entries of the cell menu that the panel of a lone cell has no control
+/// for: the sorts of a range. The context menu and the palette reach them
+/// over a lone cell (`CHROME-209`).
+pub const LONE_CELL_MENU_ONLY: [StaticKey<Commands>; 2] =
+    [cmd::SORT_RANGE_ASC, cmd::SORT_RANGE_DESC];
+
+/// The entries of the column, row and corner menus that the panel of a range
+/// has no control for: the sorts of the sheet. Those menus and the palette
+/// reach them (`CHROME-209`).
+pub const HEADER_MENU_ONLY: [StaticKey<Commands>; 2] = [cmd::SORT_SHEET_ASC, cmd::SORT_SHEET_DESC];
+
+/// Every command the sort and filter section shows, for either shape.
 pub const SORT_FILTER_COMMANDS: [StaticKey<Commands>; 7] = [
     cmd::SORT_RANGE_ASC,
     cmd::SORT_RANGE_DESC,
@@ -351,6 +450,99 @@ pub const SORT_FILTER_COMMANDS: [StaticKey<Commands>; 7] = [
     cmd::FILTER_COLUMN,
     cmd::CLEAR_FILTER,
 ];
+
+/// The presets of the grid of borders, in order: all, inner, outer, clear,
+/// top, bottom, left and right (`CHROME-416`).
+pub const BORDER_GRID: [crate::message::BorderPreset; 8] = {
+    use crate::message::BorderPreset;
+    [
+        BorderPreset::All,
+        BorderPreset::Inner,
+        BorderPreset::Outline,
+        BorderPreset::None,
+        BorderPreset::Top,
+        BorderPreset::Bottom,
+        BorderPreset::Left,
+        BorderPreset::Right,
+    ]
+};
+
+/// The choices of the wrap list of the cell section, in order: overflow,
+/// wrap, then clip (`CHROME-399`, `CHROME-418`).
+pub const WRAPS: [ambre_core::Wrapping; 3] = [
+    ambre_core::Wrapping::Overflow,
+    ambre_core::Wrapping::Wrap,
+    ambre_core::Wrapping::Clip,
+];
+
+/// The variants the arrow of the merge button opens, in order: merge
+/// horizontally, merge vertically, then unmerge (`CHROME-419`).
+pub const MERGE_VARIANTS: [StaticKey<Commands>; 3] =
+    [cmd::MERGE_ACROSS, cmd::MERGE_DOWN, cmd::UNMERGE];
+
+/// The number formats the format row of the number section sets with one
+/// icon each, in order: currency, then percent (`CHROME-414`). The two steps
+/// of the decimals follow them.
+pub const FORMAT_ICONS: [crate::message::CellFormat; 2] = [
+    crate::message::CellFormat::Currency,
+    crate::message::CellFormat::Percent,
+];
+
+/// Whether the two decimal steps are offered. A family that renders
+/// decimals offers them. A number in General takes them too, and a step
+/// turns it to Number (`TRAME-104`, `TRAME-332`).
+#[must_use]
+pub fn decimals_offered(
+    format: &crate::message::CellFormat,
+    kind: crate::message::CellValueKind,
+) -> ambre_core::Availability {
+    offered(
+        ambre_core::Availability::from_bool(format.has_decimals()),
+        format,
+        kind,
+    )
+}
+
+/// Whether the grouping toggle is offered: on a family that groups, or on a
+/// number in General, which the toggle turns to Number (`TRAME-333`).
+#[must_use]
+pub fn grouping_offered(
+    format: &crate::message::CellFormat,
+    kind: crate::message::CellValueKind,
+) -> ambre_core::Availability {
+    offered(
+        ambre_core::Availability::from_bool(format.has_grouping()),
+        format,
+        kind,
+    )
+}
+
+/// A control is offered as its family offers it, and always on a number
+/// in General.
+fn offered(
+    family: ambre_core::Availability,
+    format: &crate::message::CellFormat,
+    kind: crate::message::CellValueKind,
+) -> ambre_core::Availability {
+    use crate::message::{CellFormat, CellValueKind};
+    if *format == CellFormat::General && kind == CellValueKind::Number {
+        ambre_core::Availability::Enabled
+    } else {
+        family
+    }
+}
+
+/// The grouping a press of the toggle sets: the opposite of the one the
+/// active cell shows. A number in General shows none, and groups
+/// (`TRAME-331`).
+#[must_use]
+pub fn grouping_press(shown: Option<crate::message::Grouping>) -> crate::message::Grouping {
+    use crate::message::Grouping;
+    match shown {
+        Some(Grouping::Grouped) => Grouping::Ungrouped,
+        Some(Grouping::Ungrouped) | None => Grouping::Grouped,
+    }
+}
 
 /// The entries of the range bar over a selection of two cells or more, in
 /// order: those of the mockup's range bar (`CHROME-246`). Each one is a
@@ -364,6 +556,22 @@ pub const BAR: [Reach; 6] = [
     Reach::Command(cmd::UNMERGE),
     Reach::Command(cmd::SORT_RANGE_ASC),
 ];
+
+/// The horizontal alignment the alignment row shows as pressed: the one the
+/// cell draws with (`CHROME-494`). `Auto` draws a number right and text left
+/// (`TRAME-UI-093`), so it shows that side and never an empty row.
+#[must_use]
+pub fn shown_h_align(
+    align: crate::message::HAlign,
+    kind: crate::message::CellValueKind,
+) -> crate::message::HAlign {
+    use crate::message::{CellValueKind, HAlign};
+    match (align, kind) {
+        (HAlign::Auto, CellValueKind::Number) => HAlign::Right,
+        (HAlign::Auto, CellValueKind::Text) => HAlign::Left,
+        (set, _) => set,
+    }
+}
 
 /// The unit tests of the panel module.
 #[cfg(test)]

@@ -94,6 +94,14 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         self.picture_selected = picture.map(|(block, _)| block);
+        // A press outside every sheet leaves nothing in focus and writes
+        // nothing. The context panel then shows the page (`PROSE-UI-327`,
+        // `PROSE-UI-328`).
+        if !self.column.on_sheet(&self.viewport, at) {
+            self.cursor = None;
+            self.last_press = None;
+            return Consumed::Yes;
+        }
         let Some(spot) = self.place_at(at) else {
             return Consumed::No;
         };

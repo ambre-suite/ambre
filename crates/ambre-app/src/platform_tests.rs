@@ -316,6 +316,87 @@ fn a_placed_menu_keeps_its_point() {
     );
 }
 
+/// A key pressed on the body, which bubbles to the document. Answers
+/// whether a listener took the key from the browser.
+fn press_on_body(key: &str, code: &str, ctrl: bool) -> bool {
+    let body = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.body())
+        .expect("a body");
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key(key);
+    init.set_code(code);
+    init.set_ctrl_key(ctrl);
+    init.set_bubbles(true);
+    init.set_cancelable(true);
+    let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+        .expect("a key event");
+    body.dispatch_event(&ev).expect("dispatched");
+    ev.default_prevented()
+}
+
+/// `UI-THREAD-077`, `CHROME-575`: on the keymap of Prose, `Ctrl+K` runs
+/// the palette, and `K` next closes the palette and runs Link. A pointer
+/// press between the two disarms the first step, as `Escape` does, and
+/// `K` then runs nothing and stays the browser's.
+#[wasm_bindgen_test]
+fn a_two_step_chord_runs_on_its_second_key_and_a_pointer_press_disarms_it() {
+    Owner::new().with(two_steps_on_the_document);
+}
+
+fn two_steps_on_the_document() {
+    use ambre_prose::commands::{LINK, PALETTE};
+    let mut keymap = Keymap::new();
+    ambre_prose::commands::bind_keys(&mut keymap);
+    let palette = RwSignal::new(ambre_chrome::Openness::Closed);
+    let ran = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    let sink = ran.clone();
+    let listeners = listen_chords(keymap, palette, move |id, _, event| {
+        sink.borrow_mut().push(id);
+        if id == PALETTE {
+            palette.set(ambre_chrome::Openness::Open);
+        }
+        event.prevent_default();
+    })
+    .expect("listeners");
+    let take = || std::mem::take(&mut *ran.borrow_mut());
+
+    assert!(press_on_body("k", "KeyK", true), "the first step");
+    assert_eq!(take(), [PALETTE]);
+    assert_eq!(palette.get_untracked(), ambre_chrome::Openness::Open);
+    assert!(press_on_body("k", "KeyK", false), "the second step");
+    assert_eq!(take(), [LINK]);
+    assert_eq!(
+        palette.get_untracked(),
+        ambre_chrome::Openness::Closed,
+        "the second step closes the palette"
+    );
+    assert!(!press_on_body("k", "KeyK", false), "K alone is typed");
+    assert!(take().is_empty());
+
+    assert!(press_on_body("k", "KeyK", true));
+    let body = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.body())
+        .expect("a body");
+    let down = web_sys::PointerEvent::new("pointerdown").expect("a pointer event");
+    body.dispatch_event(&down).expect("dispatched");
+    assert!(
+        !press_on_body("k", "KeyK", false),
+        "a press disarmed the step"
+    );
+    assert_eq!(take(), [PALETTE]);
+
+    assert!(press_on_body("k", "KeyK", true));
+    assert!(!press_on_body("Escape", "Escape", false));
+    assert!(
+        !press_on_body("k", "KeyK", false),
+        "Escape disarmed the step"
+    );
+    assert_eq!(take(), [PALETTE]);
+    drop(listeners);
+}
+
 /// `CHROME-103`: a pipe that is not typed text gives a bare key to the
 /// keymap. Once it is typed text again, the key stays on the pipe.
 #[wasm_bindgen_test]

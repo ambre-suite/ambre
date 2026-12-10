@@ -61,6 +61,8 @@ pub(crate) struct ShellWiring {
     pub(crate) me: RwSignal<Option<Id<User>>>,
     pub(crate) peers: RwSignal<Option<crate::shell::DocPeers>>,
     pub(crate) gate: crate::keys_gate::KeysGate,
+    /// What the home keeps for the session (`ambre-spec-launcher.md`).
+    pub(crate) home: crate::home::HomeState,
     pub(crate) presenter_slide: RwSignal<SlidePosition>,
     pub(crate) presenter_notes: RwSignal<String>,
     pub(crate) presenter_frame: RwSignal<Option<Id<Frame>>>,
@@ -101,6 +103,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         me,
         peers,
         gate,
+        home,
         presenter_slide,
         presenter_notes,
         presenter_frame,
@@ -252,12 +255,14 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 dropped: toile_dropped_file,
                 toasts,
                 dialogs: toile_dialogs,
+                scope: toile_ctx_scope,
             })
         } else if booted == ambre_bus::DocType::Prose {
             AppHandler::Prose(ambre_prose::chrome::ProseHandler {
                 format: prose_signals.format,
                 at_caret: prose_signals.at_caret,
                 intent: prose_signals.intent,
+                page_setup: prose_signals.page_setup,
                 now: || ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64),
                 // The session's zone, by its IANA name, as the browser
                 // resolves it. A name the browser does not give reads as UTC.
@@ -286,6 +291,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 style: style_state,
                 anchor: anchor_pos,
                 view_cmd: trame_view_cmd,
+                sheets,
             })
         };
         let commands = CommandPath {
@@ -297,6 +303,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             palette_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_open: RwSignal::new(ambre_chrome::Openness::Closed),
             seal_refusal: RwSignal::new(None),
+            options: RwSignal::new_local(None),
         };
         *commands_slot.borrow_mut() = Some(commands.clone());
 
@@ -354,6 +361,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             me,
             peers,
             gate,
+            home,
             sel_stats,
             trame_locale,
             sel_stats_toile,

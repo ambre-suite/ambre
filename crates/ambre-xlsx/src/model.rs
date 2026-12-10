@@ -9,8 +9,8 @@
 
 use ambre_core::index::{Len, Pos};
 use ambre_core::{
-    Bounded, Bounds, Doc, FontFamily, FontSize, Px, Refusal, Rgb, Rule, Slant, Strikethrough,
-    Underline, Validated, Weight, WordBreak,
+    Bounded, Bounds, Doc, FontFamily, FontSize, Grouping, Px, Refusal, Rgb, Rule, Slant,
+    Strikethrough, Underline, Validated, Weight, Wrapping,
 };
 use serde::{Deserialize, Serialize};
 
@@ -290,7 +290,7 @@ pub struct CellStyle {
     pub h_align: HAlign,
     pub v_align: VAlign,
     /// `Anywhere` wraps the text inside the cell; `Whole` lets it overflow.
-    pub wrap: WordBreak,
+    pub wrap: Wrapping,
     /// The text colour. `None` is the theme's text colour.
     pub fg: Option<Rgb>,
     /// The fill colour. `None` is no fill.
@@ -315,13 +315,12 @@ pub enum HAlign {
 }
 
 /// The vertical alignment of a cell's text. The default is Trame's, the
-/// middle: an Excel cell that names none sits at the bottom, and the reader
-/// writes that down.
+/// bottom, which is also where an Excel cell that names none sits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum VAlign {
     Top,
-    #[default]
     Middle,
+    #[default]
     Bottom,
 }
 
@@ -331,11 +330,12 @@ pub enum NumberFormat {
     /// The value as it is.
     #[default]
     General,
-    /// Fixed decimals, no grouping.
-    Number(Bounded<Decimals>),
-    /// A currency amount, with grouping.
-    Currency(Bounded<Decimals>),
-    Percent(Bounded<Decimals>),
+    /// Fixed decimals, the whole part grouped or not: `0.00`, `#,##0.00`.
+    Number(Bounded<Decimals>, Grouping),
+    /// A currency amount, the whole part grouped or not.
+    Currency(Bounded<Decimals>, Grouping),
+    /// The value times a hundred: `0%`, `#,##0%`.
+    Percent(Bounded<Decimals>, Grouping),
     Scientific(Bounded<Decimals>),
     Fraction,
     /// The serial as a calendar date.

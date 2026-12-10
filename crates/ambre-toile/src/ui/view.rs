@@ -524,10 +524,10 @@ impl ToileView {
         true
     }
 
-    /// Whether an element id resolves to an inline-editable Sticky / Text element.
+    /// Whether an element id resolves to an element that carries a body: a
+    /// note, a text or a shape with an area (`TOILE-UI-184`).
     fn is_text_editable(&self, id: &Id<Element>) -> bool {
-        self.find_element(id)
-            .is_some_and(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+        self.find_element(id).is_some_and(|e| e.kind.carries_body())
     }
 
     fn handle_pointer_move(&mut self, screen: Point) -> Consumed {
@@ -614,9 +614,13 @@ impl ToileView {
         // entering.
         if self.machine.tool() == Tool::Select {
             let nodes = &self.display.nodes;
+            // A body inside a group the scope has not entered is not yet the
+            // target: the double-click enters the group first (`TOILE-UI-444`).
             let edit = super::tool::double_click_edit(nodes, screen, &self.cam, |hit| {
                 self.find_element(hit)
-                    .is_some_and(|e| matches!(e.kind, ElementKind::Sticky | ElementKind::Text))
+                    .is_some_and(|e| e.kind.carries_body())
+                    && resolve_group_target(hit.clone(), &self.display, self.group_scope.as_ref())
+                        == *hit
             });
             match edit {
                 Some(super::tool::DoubleClickEdit::FrameTitle(frame)) => {

@@ -133,6 +133,9 @@ impl ProseState {
     /// a layout (`PROSE-FEAT-125`). Nothing is written, so no delta leaves.
     pub(super) fn count_words(&mut self) -> ProseOutcome {
         let pages = self.word_count.pages;
+        // The pause is when the paged layout a flow left behind catches up,
+        // so the references below read current pages (`PROSE-UI-363`).
+        self.settle_pages();
         self.word_count = count::compute_word_count(&self.doc, &self.roots);
         self.word_count.pages = pages;
         let mut display = vec![ProseEvent::WordCountUpdated {

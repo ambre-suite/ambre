@@ -10,6 +10,7 @@
 
 use super::super::*;
 use ambre_bus::DocType;
+use ambre_chrome::Show;
 use ambre_chrome::commands::{
     Command, ExportGlyph, ExportRow, FileMenu, FunctionKey, Home, Key, KeyBinding, KeyChar,
     ModifierKeys, TitleWords, words,
@@ -73,12 +74,12 @@ pub(crate) fn HomedRows(
 }
 
 /// The chords the mockup shows beside Print, Rename and Keyboard shortcuts.
-/// No keymap answers them yet (`CHROME-372`).
+/// [`listen_to_file_chords`] runs each one as its entry does (`CHROME-372`).
 const PRINT_CHORD: KeyBinding = KeyBinding::primary(KeyChar::P);
 const RENAME_CHORD: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F2));
 const SHORTCUTS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new('/'));
 /// The chord the mockup shows beside Settings (`CHROME-314`).
-pub(crate) const SETTINGS_CHORD: KeyBinding = KeyBinding::primary(KeyChar::new(','));
+pub(crate) use ambre_chrome::commands::shared::SETTINGS_CHORD;
 
 /// The words of `words` in the interface language.
 fn said(words: &TitleWords) -> impl IntoView + use<> {
@@ -106,7 +107,7 @@ pub(crate) fn unavailable(
 /// The glyph of a row of the Export submenu.
 fn export_icon(glyph: ExportGlyph) -> icondata::Icon {
     match glyph {
-        ExportGlyph::Download => icondata::LuDownload,
+        ExportGlyph::Download => icondata::LuArrowDownToLine,
         ExportGlyph::Print => icondata::LuPrinter,
         ExportGlyph::Image => icondata::LuImage,
     }
@@ -215,6 +216,63 @@ fn edit_the_name() {
     }
 }
 
+/// The entry of the Ambre menu that a chord of the page runs (`CHROME-372`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FileChord {
+    /// `Ctrl+P`: the paged export (`CHROME-369`).
+    Print,
+    /// `F2`: the name in place (`CHROME-370`).
+    Rename,
+    /// `Ctrl+/`: the list of the shortcuts (`CHROME-371`).
+    Shortcuts,
+}
+
+impl FileChord {
+    /// The entry that `chord` runs, or `None` for a chord of no entry.
+    pub(crate) fn of(chord: KeyBinding) -> Option<Self> {
+        [
+            (PRINT_CHORD, Self::Print),
+            (RENAME_CHORD, Self::Rename),
+            (SHORTCUTS_CHORD, Self::Shortcuts),
+        ]
+        .into_iter()
+        .find_map(|(bound, entry)| (bound == chord).then_some(entry))
+    }
+}
+
+/// Runs Print, Rename and Keyboard shortcuts from their chords, as their
+/// entries do, while the menu is closed (`CHROME-372`). The listener sits on
+/// the window, so the content pipe and the keymap of the application read
+/// the key first. A key either of them consumed stays theirs: `F2` on a
+/// Trame grid edits the cell (`CHROME-461`). Print without a paged row runs
+/// nothing, as its entry does (`CHROME-305`), and leaves the key alone.
+pub(crate) fn listen_to_file_chords(
+    menu: &'static FileMenu,
+    on_command: Callback<StaticKey<Commands>>,
+    shortcuts_open: RwSignal<ambre_chrome::Openness>,
+) {
+    let keys = window_event_listener(leptos::ev::keydown, move |ev| {
+        if ev.default_prevented() {
+            return;
+        }
+        let Some(entry) = ambre_chrome::keybinding_from_event(&ev).and_then(FileChord::of) else {
+            return;
+        };
+        match entry {
+            FileChord::Print => {
+                let Some(id) = menu.print() else {
+                    return;
+                };
+                on_command.run(id);
+            }
+            FileChord::Rename => edit_the_name(),
+            FileChord::Shortcuts => shortcuts_open.set(ambre_chrome::Openness::Open),
+        }
+        ev.prevent_default();
+    });
+    on_cleanup(move || keys.remove());
+}
+
 /// The opening of one submenu of the Ambre menu. Two submenus never show at
 /// once: opening one closes the other.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -304,7 +362,7 @@ pub(crate) fn FileRows(
             aria-keyshortcuts=import_chord.map(|c| c.to_string())
             on:click=move |_| on_command.run(import)
         >
-            <Icon icon=icondata::LuUpload />
+            <Icon icon=icondata::LuArrowUpFromLine />
             <span>{said(&words!("Import...", "Importer..."))}</span>
             {import_chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
         </button>
@@ -316,7 +374,7 @@ pub(crate) fn FileRows(
                 aria-expanded=move || expanded(Submenu::Export)
                 on:click=move |ev| toggle(ev, Submenu::Export)
             >
-                <Icon icon=icondata::LuDownload />
+                <Icon icon=icondata::LuArrowDownToLine />
                 <span>{said(&words!("Export", "Exporter"))}</span>
                 <span class="ambre-menu-trail" aria-hidden="true">"\u{25b8}"</span>
             </button>
@@ -333,6 +391,7 @@ pub(crate) fn FileRows(
                 </div>
             </Show>
         </div>
+        {setup_rows(menu, booted, on_command)}
         {match print {
             Some(id) => view! {
                 <button
@@ -436,6 +495,37 @@ fn view_rows(
             {buttons}
         }
     })
+}
+
+/// The commands on the setup of the document that the Ambre menu of `booted`
+/// lists between Export and Print: Page setup... in Prose. Each row takes its words from the table of the
+/// application, and its icon from the map the palette reads.
+fn setup_rows(
+    menu: &'static FileMenu,
+    booted: DocType,
+    on_command: Callback<StaticKey<Commands>>,
+) -> impl IntoView {
+    let table = super::app_root::palette_table(booted);
+    let glyph = super::app_root::palette_icon(booted);
+    menu.setup_rows
+        .iter()
+        .filter_map(|&id| ambre_chrome::commands::find(table, id))
+        .map(|command| {
+            let id = command.id;
+            let icon = glyph(command);
+            view! {
+                <button
+                    role="menuitem"
+                    class="ambre-menu-item ambre-menu-setup"
+                    data-reach=ambre_chrome::commands::Reach::Command(id).marker()
+                    on:click=move |_| on_command.run(id)
+                >
+                    {icon.map(|icon| view! { <Icon icon=icon /> })}
+                    <span>{said(&command.title)}</span>
+                </button>
+            }
+        })
+        .collect_view()
 }
 
 /// The list of the keyboard shortcuts of the booted application

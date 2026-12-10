@@ -2018,7 +2018,7 @@ async fn open_settings_devices(page: &Page) {
             "the devices of Settings",
             "const b = document.querySelector('.ambre-account-menu .ambre-header-menu-button'); \
              if (!b) return false; \
-             if (!document.querySelector('.ambre-settings-devices select')) { \
+             if (!document.querySelector('dialog.ambre-settings[open] .ambre-settings-devices select')) { \
                if (b.getAttribute('aria-expanded') !== 'true') b.click(); \
                const item = document.querySelector('.ambre-menu-settings'); \
                if (item) item.click(); \

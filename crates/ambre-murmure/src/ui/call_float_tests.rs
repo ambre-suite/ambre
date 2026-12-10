@@ -28,6 +28,29 @@ fn a_released_bubble_rests_in_the_nearest_corner() {
     assert_eq!(Corner::TopLeft.word(), "top-left");
 }
 
+/// `MURMURE-851`: the bubble first rests at the bottom right. A member who follows a
+/// presenter finds it at the bottom corner on the other side of the context panel.
+#[test]
+fn a_followed_presenter_rests_the_bubble_opposite_the_panel() {
+    let presenter = Following::Presenter(Id::<User>::mint());
+    assert_eq!(
+        Corner::first(Following::Free, PanelSide::Right),
+        Corner::BottomRight
+    );
+    assert_eq!(
+        Corner::first(Following::Free, PanelSide::Left),
+        Corner::BottomRight
+    );
+    assert_eq!(
+        Corner::first(presenter, PanelSide::Right),
+        Corner::BottomLeft
+    );
+    assert_eq!(
+        Corner::first(presenter, PanelSide::Left),
+        Corner::BottomRight
+    );
+}
+
 /// `MURMURE-699`: the mini video draws a received screen first, then the camera of the member
 /// who spoke last, and nothing while neither arrives.
 #[test]

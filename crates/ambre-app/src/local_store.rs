@@ -12,6 +12,7 @@
 //! order Logic made them in while their seals are on the way.
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use ambre_bus::{DocType, RowPlace, SealedRow};
@@ -22,6 +23,7 @@ use ambre_logic::persistence::{PersistenceStore, Stored};
 use ambre_logic::seal_queue::SealQueue;
 use ambre_logic::store_ledger::{QuotaAttempt, Refusal, RowChange, StoreLedger};
 use ambre_logic::{PersistWrite, SealedWrite};
+use leptos::prelude::{RwSignal, Update as _};
 
 use crate::vault::Vault;
 
@@ -108,6 +110,9 @@ struct Inner {
     /// The documents a write of which did not land since their last answer:
     /// its seal failed, or the browser refused it (`BUS-048`).
     lost: RefCell<std::collections::HashSet<Id<Document>>>,
+    /// The documents whose copy the store holds, which the home reads
+    /// (`CHROME-529`).
+    copies: RwSignal<HashSet<Id<Document>>>,
 }
 
 /// How many writes of the local store the browser has not finished.
@@ -135,13 +140,14 @@ impl LocalStore {
         to_logic: crate::outbox::ShellOutbox,
         vault: Vault,
         boot: Option<(DocType, Id<Document>)>,
+        copies: RwSignal<HashSet<Id<Document>>>,
     ) -> Self {
         PersistenceStore::request_persistent();
         let mut ledger = StoreLedger::default();
         for (id, meta) in store.load_meta().await.unwrap_or_default() {
             ledger.restore(id, meta);
         }
-        Self {
+        let this = Self {
             inner: Rc::new(Inner {
                 store,
                 ledger: RefCell::new(ledger),
@@ -158,8 +164,25 @@ impl LocalStore {
                 reloads: Cell::new(crate::platform::reload),
                 acks: RefCell::new(Vec::new()),
                 lost: RefCell::new(std::collections::HashSet::new()),
+                copies,
             }),
-        }
+        };
+        this.publish_copies();
+        this
+    }
+
+    /// Hand the home the documents whose copy the ledger counts, when they
+    /// changed. A delta at each keystroke leaves the set as it was, so the
+    /// home redraws nothing then.
+    fn publish_copies(&self) {
+        let held: HashSet<Id<Document>> = self.inner.ledger.borrow().copies().collect();
+        self.inner.copies.maybe_update(|now| {
+            let changed = *now != held;
+            if changed {
+                *now = held;
+            }
+            changed
+        });
     }
 
     /// The store itself, for the reads and the trusted keys.
@@ -224,6 +247,7 @@ impl LocalStore {
         for gone in &observed.evict {
             self.inner.store.delete_snapshot(*gone);
         }
+        self.publish_copies();
         if observed.record == RowChange::Changed
             && let Some(meta) = self.inner.ledger.borrow().meta(id)
         {
@@ -355,6 +379,7 @@ impl LocalStore {
     fn forget(&self, id: Id<Document>) {
         self.inner.store.delete_snapshot(id);
         self.inner.ledger.borrow_mut().forget(id);
+        self.publish_copies();
     }
 
     /// Try the held writes again, every [`RETRY_FRAMES`] frames.
@@ -451,6 +476,7 @@ impl LocalStore {
                 for gone in &evict {
                     self.inner.store.delete_snapshot(*gone);
                 }
+                self.publish_copies();
                 self.write(id, write, Attempt::Retry);
             }
             Refusal::Full => {

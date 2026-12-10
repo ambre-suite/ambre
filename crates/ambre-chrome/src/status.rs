@@ -14,6 +14,7 @@
 // the app styles, so Trame and Toile status bars are visually identical.
 // ============================================================================
 
+use crate::Show;
 use ambre_core::Flag as _;
 use ambre_core::{Availability, Commands, Scale, ScalesTo, StaticKey, View, ZoomRange};
 use leptos::prelude::*;
@@ -154,7 +155,7 @@ fn zoom_chip(
                 on:click=move |_| show.update(|v| *v = v.toggled())
             >
                 <span>{move || percent(zoom.get())}</span>
-                <leptos_icons::Icon icon=icondata::MdiChevronDown />
+                <leptos_icons::Icon icon=icondata::LuChevronDown />
             </button>
             <Show when=move || show.get() == crate::Openness::Open fallback=|| ()>
                 <ul

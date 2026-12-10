@@ -212,5 +212,6 @@ pub const CONTROL_LG: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(32.
 pub const ICON_SM: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(14.0);
 pub const ICON: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(16.0);
 pub const ICON_LG: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(20.0);
+pub const ICON_XL: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(22.0);
 pub const FOCUS_WIDTH: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(2.0);
 pub const FOCUS_OFFSET: ambre_core::Px<ambre_core::View> = ambre_core::Px::new(2.0);

@@ -912,6 +912,11 @@ mod tests {
         let (waited, pause) = recorder();
         let resumed = resume_via(&refused, &api(), &vault, pause).await;
         assert!(matches!(resumed, Resumed::Refused));
+        // The page reads that the session on this device ended (`CHROME-561`).
+        assert!(matches!(
+            resumed.unresumed(),
+            Some(RestEvent::KeptSessionEnded)
+        ));
         assert!(shared.vault.borrow().kept().is_none(), "the record stayed");
         assert!(waited.borrow().is_empty(), "a refusal is never retried");
 
@@ -920,11 +925,19 @@ mod tests {
         let (_, pause) = recorder();
         let resumed = resume_via(&silent, &api(), &vault, pause).await;
         assert!(matches!(resumed, Resumed::Unreadable));
+        assert!(matches!(
+            resumed.unresumed(),
+            Some(RestEvent::NoKeptSession)
+        ));
         assert!(shared.vault.borrow().record.is_none());
 
         let (_, pause) = recorder();
         let resumed = resume_via(&silent, &api(), &vault, pause).await;
         assert!(matches!(resumed, Resumed::Absent));
+        assert!(matches!(
+            resumed.unresumed(),
+            Some(RestEvent::NoKeptSession)
+        ));
         assert!(silent.sent.borrow().is_empty(), "no record sends nothing");
     }
 
@@ -971,6 +984,11 @@ mod tests {
         let (waited, pause) = recorder();
         let resumed = resume_via(&transport, &api(), &vault, pause).await;
         assert!(matches!(resumed, Resumed::Unreachable));
+        // The page reads that the relay is out of reach (`CHROME-562`).
+        assert!(matches!(
+            resumed.unresumed(),
+            Some(RestEvent::KeptSessionUnreachable)
+        ));
         assert_eq!(*waited.borrow(), [1_000, 2_000, 4_000, 8_000, 16_000]);
         assert_eq!(transport.sent.borrow().len(), 6);
         assert_eq!(kept_token(&shared).as_deref(), Some("refresh-1"));
@@ -993,6 +1011,7 @@ mod tests {
         let (waited, pause) = recorder();
         let resumed = resume_via(&transport, &api(), &vault, pause).await;
         assert!(matches!(resumed, Resumed::Ready { .. }));
+        assert!(resumed.unresumed().is_none());
         assert_eq!(*waited.borrow(), [1_000]);
 
         let (vault, shared) = vault_with(user, "refresh-1");

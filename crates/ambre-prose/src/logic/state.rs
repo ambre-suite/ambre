@@ -67,6 +67,26 @@ pub(super) struct LayoutBasis {
     pub(super) faces: Count<Faces>,
     /// The pages it carries.
     pub(super) window: Span<Page>,
+    /// The width of the flow it shows, `None` for the pages.
+    pub(super) flow: Option<ambre_core::Px<ambre_core::Doc>>,
+}
+
+/// What a layout re-measures after an edit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Remeasure {
+    /// A block, a setting or a sheet moved: every rule is read again.
+    Structure,
+    /// Text alone was typed or erased.
+    Text,
+}
+
+/// Whether a paged layout stamps its page count into the word count.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Stamp {
+    /// A layout taken: the count becomes its own (`PROSE-FEAT-126`).
+    Pages,
+    /// A catch-up at a recount, which keeps the count (`PROSE-FEAT-125`).
+    Nothing,
 }
 
 /// The per-document Prose engine.
@@ -148,6 +168,18 @@ pub struct ProseState {
     /// (`PROSE-064`). It lives here so measuring runs where the document does
     /// (`PROSE-010`).
     pub(super) paginator: Option<Paginator>,
+    /// The flow a narrow canvas reads, beside the paged layout
+    /// (`PROSE-UI-354`). Built when the view asks for one, dropped when it
+    /// asks for the pages again. It measures for the screen alone: every page
+    /// number comes from [`Self::paginator`] (`PROSE-UI-357`).
+    pub(super) flow: Option<Paginator>,
+    /// The width of the flow the view asked for, `None` for the pages.
+    pub(super) flow_width: Option<ambre_core::Px<ambre_core::Doc>>,
+    /// The blocks written since the paged layout was last laid out, while
+    /// the view read a flow (`PROSE-UI-363`).
+    pub(super) paged_dirty: std::collections::HashSet<TreeID>,
+    /// What the edits pending for the paged layout ask it to re-measure.
+    pub(super) paged_edit: Remeasure,
     /// The font faces every peer holds (`PROSE-114`). A measurer discovers
     /// none on its own, so these are the whole of what pagination shapes on.
     /// They arrive from the Main thread, which is the only one that can fetch
@@ -333,6 +365,10 @@ impl ProseState {
             last_frame: None,
             owe_greeting: Greeting::Given,
             paginator: None,
+            flow: None,
+            flow_width: None,
+            paged_dirty: std::collections::HashSet::new(),
+            paged_edit: Remeasure::Text,
             faces: Vec::new(),
             handed: None,
             window: WINDOW_PAGES.span(),

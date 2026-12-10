@@ -52,6 +52,19 @@ pub enum Sources {
 }
 
 impl ElementKind {
+    /// Whether an element of this kind carries a text body. A note and a free
+    /// text do, and so does a shape with an area: its body is its label
+    /// (`TOILE-309`). A line, a path and every other kind carry none.
+    #[must_use]
+    pub fn carries_body(self) -> bool {
+        matches!(
+            self,
+            ElementKind::Sticky
+                | ElementKind::Text
+                | ElementKind::Shape(ShapeKind::Rect | ShapeKind::Ellipse | ShapeKind::Triangle)
+        )
+    }
+
     /// The persisted `"type"` tag (`ambre-spec-toile-schema.md`). A shape stores its
     /// `ShapeKind` separately in the payload, so every shape maps to `"shape"`
     /// here.

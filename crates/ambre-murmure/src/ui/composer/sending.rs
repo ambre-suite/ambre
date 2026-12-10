@@ -61,6 +61,7 @@ impl Sent {
                     DraftOf::Thread(_, root) => MurmureCommand::Reply {
                         root,
                         draft,
+                        attachments,
                         also_in_channel,
                         now,
                         confirmed: crate::message::Confirmation::Unconfirmed,

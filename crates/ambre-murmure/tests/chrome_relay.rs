@@ -266,8 +266,11 @@ fn a_channel_that_cannot_open_is_told_and_opens_anew() {
 
 /// The files dropped on the channel's canvas wait in the relay, in the order
 /// they landed, until the channel's region takes them once (`MURMURE-132`).
+/// A file picked for the thread waits for the thread's region alone
+/// (`MURMURE-856`).
 #[wasm_bindgen_test]
 fn dropped_files_wait_for_the_region_and_are_taken_once() {
+    use ambre_murmure::Region;
     let owner = Owner::new();
     owner.set();
     let relay = MurmureRelay::new();
@@ -276,11 +279,22 @@ fn dropped_files_wait_for_the_region_and_are_taken_once() {
         media_type: ambre_core::MediaType::from("image/png"),
         data: vec![1].into(),
     };
-    relay.drop_file(file("a.png"));
-    relay.drop_file(file("b.png"));
-    let names: Vec<String> = relay.take_files().into_iter().map(|f| f.name).collect();
+    relay.drop_file(Region::Channel, file("a.png"));
+    relay.drop_file(Region::Thread, file("t.png"));
+    relay.drop_file(Region::Channel, file("b.png"));
+    let names: Vec<String> = relay
+        .take_files(Region::Channel)
+        .into_iter()
+        .map(|f| f.name)
+        .collect();
     assert_eq!(names, ["a.png", "b.png"]);
-    assert!(relay.take_files().is_empty(), "taken once");
+    assert!(relay.take_files(Region::Channel).is_empty(), "taken once");
+    let names: Vec<String> = relay
+        .take_files(Region::Thread)
+        .into_iter()
+        .map(|f| f.name)
+        .collect();
+    assert_eq!(names, ["t.png"], "the thread's waited for it");
 }
 
 /// A space that could not open is told, and the next listing naming it
@@ -418,11 +432,12 @@ fn the_palette_lists_the_channels_first_in_sidebar_order() {
     assert_eq!(entries[2].hint, Some("Direct message"));
 
     let shown = |query| -> Vec<String> {
-        ambre_chrome::palette_rows(&entries, COMMANDS, query, &Locale::En)
+        ambre_chrome::palette_rows(&entries, COMMANDS, &[], query, &Locale::En)
             .into_iter()
             .map(|row| match row {
                 PaletteRow::Entry(e) => e.label.clone(),
                 PaletteRow::Command(c) => c.id.as_str().to_owned(),
+                PaletteRow::Shell(row) => row.title().en.to_owned(),
             })
             .collect()
     };
@@ -562,13 +577,15 @@ fn the_palette_lists_the_other_members_of_the_space_after_the_channels() {
         "{entries:?}"
     );
     assert_eq!(entries[1].hint, Some("Member"));
-    let shown: Vec<String> = ambre_chrome::palette_rows(&entries, COMMANDS, "bob", &Locale::En)
-        .into_iter()
-        .map(|row| match row {
-            PaletteRow::Entry(e) => e.label.clone(),
-            PaletteRow::Command(c) => c.id.as_str().to_owned(),
-        })
-        .collect();
+    let shown: Vec<String> =
+        ambre_chrome::palette_rows(&entries, COMMANDS, &[], "bob", &Locale::En)
+            .into_iter()
+            .map(|row| match row {
+                PaletteRow::Entry(e) => e.label.clone(),
+                PaletteRow::Command(c) => c.id.as_str().to_owned(),
+                PaletteRow::Shell(row) => row.title().en.to_owned(),
+            })
+            .collect();
     assert_eq!(shown, ["Bob"]);
 }
 

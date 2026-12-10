@@ -98,6 +98,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::DeleteSelectedRows => f.write_str("DeleteSelectedRows"),
             Self::DeleteSelectedCols => f.write_str("DeleteSelectedCols"),
             Self::MergeSelection => f.write_str("MergeSelection"),
+            Self::MergeSelectionLines { lines } => fields!("MergeSelectionLines", lines),
             Self::UnmergeActive => f.write_str("UnmergeActive"),
             Self::SortSelectionAsc => f.write_str("SortSelectionAsc"),
             Self::SortSelectionDesc => f.write_str("SortSelectionDesc"),
@@ -109,6 +110,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestActiveColumnValues => f.write_str("RequestActiveColumnValues"),
             Self::RequestSelectionStats => f.write_str("RequestSelectionStats"),
             Self::RequestSortRange => f.write_str("RequestSortRange"),
+            Self::RequestUsedRange => f.write_str("RequestUsedRange"),
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
             Self::CopyRange => f.write_str("CopyRange"),
             Self::ApplyFilterToActiveColumn { kind } => {

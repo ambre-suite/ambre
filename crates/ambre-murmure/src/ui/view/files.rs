@@ -4,7 +4,6 @@
 use super::{ListOf, MurmureView, Repaint};
 use crate::message::{Attachment, MurmureCommand, MurmureEvent};
 use crate::message::{LogicCommand, UiEvent};
-use crate::ui::composer::DraftOf;
 use crate::ui::list::ListRow;
 use crate::ui::paint::Painted;
 use crate::ui::uploads::Uploaded;
@@ -18,6 +17,21 @@ impl MurmureView {
     /// failed one adds nothing, and the page told the user of the error
     /// (`MURMURE-133`).
     pub(super) fn answer_file(&mut self, ev: UiEvent) -> Option<UiEvent> {
+        if self.region == Region::Channel {
+            let answers = match &ev {
+                UiEvent::Rest {
+                    id: Some(id),
+                    evt: RestEvent::MediaUploaded { .. },
+                }
+                | UiEvent::ApiError { id: Some(id), .. } => Some(*id),
+                _ => None,
+            };
+            let mut thread = self.thread_uploads.borrow_mut();
+            if answers.is_some_and(|id| thread.asked.remove(&id)) {
+                thread.answered.push(ev);
+                return None;
+            }
+        }
         match ev {
             UiEvent::Rest {
                 id: Some(id),
@@ -117,25 +131,27 @@ impl MurmureView {
     }
 
     /// Ask the Logic thread to upload each file the page took for this
-    /// region's draft. A thread's draft takes none (`MURMURE-128`).
+    /// region's draft: the channel's, or the thread's (`MURMURE-856`). Each
+    /// one goes under the channel's `meta`, so a reply's file is sealed as a
+    /// message's is (`MURMURE-128`).
     pub(super) fn upload_files(&mut self) {
-        if self.region != Region::Channel {
-            return;
-        }
-        let files = (self.reads.take_files)();
-        let Some(DraftOf::Channel(channel_id)) = self.writes_in() else {
+        let files = (self.reads.take_files)(self.region);
+        let Some(of) = self.writes_in() else {
             return;
         };
+        let channel_id = of.channel();
         for file in files {
             let id = ambre_bus::next_request();
             let (media_type, size) = (file.media_type(), file.data.len());
-            let of = DraftOf::Channel(channel_id);
             if !self
                 .composer
                 .uploads_mut()
                 .begin(id, of, file.name, media_type, size)
             {
                 continue;
+            }
+            if self.region == Region::Thread {
+                self.thread_uploads.borrow_mut().asked.insert(id);
             }
             self.send(LogicCommand::Channel {
                 channel_id,

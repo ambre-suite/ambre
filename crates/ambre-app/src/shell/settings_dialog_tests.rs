@@ -27,6 +27,7 @@ async fn the_settings_dialog_picks_the_interface_language() {
                 open=open
                 theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                 to_logic=to_logic.clone()
+                panel_side=None
             />
         }
     }));
@@ -97,6 +98,7 @@ async fn the_settings_dialog_holds_the_devices_of_a_call() {
                 open=open
                 theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                 to_logic=to_logic.clone()
+                panel_side=None
             />
         }
     }));
@@ -119,5 +121,187 @@ async fn the_settings_dialog_holds_the_devices_of_a_call() {
             >= 1,
         "the default microphone at least"
     );
+    container.remove();
+}
+
+/// Mount the dialog open, with the panel of a Prose page whose account
+/// answered. Returns the container, the side of the panel and the
+/// receiver of the commands the page sends.
+async fn mounted_with_a_panel() -> (
+    web_sys::Element,
+    RwSignal<ambre_chrome::DockSide>,
+    ambre_bus::conduit::Receiver<LogicCommand>,
+) {
+    use wasm_bindgen::JsCast as _;
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a page");
+    let container = page.create_element("div").expect("a container");
+    page.body()
+        .expect("a body")
+        .append_child(&container)
+        .expect("appended");
+    let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    let (to_logic, from_shell) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<8>());
+    let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+    let open = RwSignal::new(ambre_chrome::Openness::Open);
+    let side = std::rc::Rc::new(std::cell::Cell::new(None));
+    let put = side.clone();
+    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        let account = RwSignal::new(Some(ambre_client_core::UserSettings::default()));
+        let prefs =
+            super::super::panel::panel_prefs(ambre_bus::DocType::Prose, account, to_logic.clone());
+        put.set(Some(prefs.side));
+        view! {
+            <SettingsDialog
+                open=open
+                theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                to_logic=to_logic.clone()
+                panel_side=Some(prefs.side)
+            />
+        }
+    }));
+    leptos::task::tick().await;
+    (container, side.get().expect("the panel side"), from_shell)
+}
+
+/// The dialog of a page with a context panel holds the side of the
+/// panel. A pick docks the panel to that side and writes the side to the
+/// account (`SETTINGS-057`).
+#[wasm_bindgen_test]
+async fn the_settings_dialog_sets_the_side_of_the_panel() {
+    use wasm_bindgen::JsCast as _;
+    let (container, side, from_shell) = mounted_with_a_panel().await;
+    // The effects of the panel applied the account: nothing left yet.
+    let _ = std::iter::from_fn(|| from_shell.try_recv().ok()).count();
+    assert_eq!(side.get_untracked(), ambre_chrome::DockSide::Right);
+    let segments = container
+        .query_selector_all(".ambre-settings-panel-side .ambre-segments > [role=radio]")
+        .expect("a selector");
+    assert_eq!(segments.length(), 2, "the left, then the right");
+    let left = segments
+        .item(0)
+        .and_then(|s| s.dyn_into::<web_sys::HtmlElement>().ok())
+        .expect("the left segment");
+    assert_eq!(left.get_attribute("aria-checked").as_deref(), Some("false"));
+    left.click();
+    leptos::task::tick().await;
+    assert_eq!(side.get_untracked(), ambre_chrome::DockSide::Left);
+    assert_eq!(left.get_attribute("aria-checked").as_deref(), Some("true"));
+    let written: Vec<_> = std::iter::from_fn(|| from_shell.try_recv().ok())
+        .filter_map(|cmd| match cmd {
+            LogicCommand::ChangeSetting { change } => Some(change),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        written,
+        vec![ambre_client_core::SettingChange::PanelSide(
+            ambre_client_core::PanelSide::Left
+        )]
+    );
+    side.set(ambre_chrome::DockSide::Right);
+    leptos::task::tick().await;
+    container.remove();
+}
+
+/// A page with no context panel shows no side control.
+#[wasm_bindgen_test]
+async fn a_page_with_no_panel_shows_no_side_control() {
+    use wasm_bindgen::JsCast as _;
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a page");
+    let container = page.create_element("div").expect("a container");
+    page.body()
+        .expect("a body")
+        .append_child(&container)
+        .expect("appended");
+    let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    let (to_logic, _from_shell) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<8>());
+    let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        view! {
+            <SettingsDialog
+                open=RwSignal::new(ambre_chrome::Openness::Open)
+                theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                to_logic=to_logic.clone()
+                panel_side=None
+            />
+        }
+    }));
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-settings-panel-side")
+            .expect("a selector")
+            .is_none()
+    );
+    container.remove();
+}
+
+/// `Ctrl+,` opens the closed dialog, from the body and from a text field
+/// (`CHROME-314`).
+#[wasm_bindgen_test]
+async fn the_settings_chord_opens_the_dialog() {
+    use wasm_bindgen::JsCast as _;
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a page");
+    let container = page.create_element("div").expect("a container");
+    page.body()
+        .expect("a body")
+        .append_child(&container)
+        .expect("appended");
+    let field = page.create_element("input").expect("a field");
+    container.append_child(&field).expect("appended");
+    let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    let (to_logic, _from_shell) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<8>());
+    let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+    let open = RwSignal::new(ambre_chrome::Openness::Closed);
+    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        view! {
+            <SettingsDialog
+                open=open
+                theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                to_logic=to_logic.clone()
+                panel_side=None
+            />
+        }
+    }));
+    leptos::task::tick().await;
+    let chord = |on: &web_sys::EventTarget, key: &str, code: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(key);
+        init.set_code(code);
+        init.set_ctrl_key(true);
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+            .expect("a key event");
+        on.dispatch_event(&ev).expect("dispatched");
+        ev.default_prevented()
+    };
+    let body: web_sys::EventTarget = page.body().expect("a body").into();
+    // The default of another chord is not read: listeners other tests
+    // leave on the document may take it.
+    chord(&body, "j", "KeyJ");
+    assert_eq!(
+        open.get_untracked(),
+        ambre_chrome::Openness::Closed,
+        "another chord leaves the dialog closed"
+    );
+    assert!(chord(&body, ",", "Comma"), "the chord is the page's");
+    assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
+    open.set(ambre_chrome::Openness::Closed);
+    let field: web_sys::EventTarget = field.into();
+    assert!(chord(&field, ",", "Comma"));
+    assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
     container.remove();
 }

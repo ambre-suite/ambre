@@ -42,7 +42,7 @@ pub use hit::HitTest;
 
 /// The presence colour of a peer, the same in every application.
 pub mod peer;
-pub use peer::{peer_color, peer_rgb};
+pub use peer::{IDENTITY_COLOURS, peer_color, peer_rgb};
 
 /// One copy of each font face per thread.
 pub mod face;
@@ -51,7 +51,8 @@ pub use face::{FaceRegistry, FontFace, faces_of};
 /// The font choices every thread makes the same way.
 pub mod text;
 pub use text::{
-    BundledFamily, LazyFont, LazyScripts, register_face, resolve_family, sealed_font_context,
+    BundledFamily, LazyFont, LazyScripts, MetricStyle, register_face, resolve_family,
+    sealed_font_context,
 };
 
 /// The one constructor of a ranged text layout.

@@ -341,6 +341,32 @@ async fn a_desktop_shows_the_sidebar_the_channel_and_the_thread_side_by_side() {
     assert_eq!(frame.regions().await.shown(), (true, false, true));
 }
 
+/// Over the desktop width the docked thread takes the column of the mockup:
+/// 330 pixels wide with its border. The channel takes the rest
+/// (`MURMURE-855`). The member list takes the same column.
+#[wasm_bindgen_test]
+async fn the_docked_thread_takes_a_column_330_pixels_wide() {
+    for width in [1025, 1400] {
+        let frame = Frame::new(width, thread()).await;
+        let regions = frame.regions().await;
+        assert!(
+            (regions.panel - 330.0).abs() < 0.5,
+            "{width}: {}",
+            regions.panel
+        );
+        assert!(
+            (regions.sidebar + regions.content + regions.panel - f64::from(width)).abs() < 1.0,
+            "{width}: the channel takes the rest"
+        );
+    }
+    let frame = Frame::new(1100, thread()).await;
+    frame.pane.set(MurmurePane::Members {
+        channel: Id::<Channel>::mint(),
+    });
+    let regions = frame.regions().await;
+    assert!((regions.panel - 330.0).abs() < 0.5, "the member list");
+}
+
 /// The channel and the thread are two canvases, one in each cell, and each
 /// is as wide as its own cell (`MURMURE-421`). The member list in the panel
 /// holds no canvas.
@@ -3283,6 +3309,99 @@ async fn the_bubble_draws_the_faces_and_the_controls_of_the_mockup() {
     drop(handle);
 }
 
+/// `MURMURE-849`, `MURMURE-850`, `MURMURE-851`: over the phone width the bubble rests 20 px from
+/// the side and 46 px from the foot. It rounds its corners by 16 px, and three faint dots end its
+/// grip. A member who follows a presenter finds it at the bottom corner opposite the panel.
+#[wasm_bindgen_test]
+async fn the_bubble_rests_clear_of_the_corner_and_opposite_a_followed_panel() {
+    use super::call_bar::CallFloat;
+    use ambre_client_core::PanelSide;
+    use ambre_murmure::ui::call_controls::{CallPhase, Microphone};
+    use ambre_murmure::ui::call_float::Following;
+    let acme = Acme::new();
+    let frame = Frame::with(1025, MurmureRelay::new()).await;
+    frame.absorb(acme.members(&[])).await;
+    frame.absorb(acme.catalogue()).await;
+    frame.relay.pane.set(MurmurePane::channel(acme.board));
+    let root = frame.inner.create_element("div").unwrap();
+    frame.inner.body().unwrap().append_child(&root).unwrap();
+    let phase = RwSignal::new(CallPhase::InCall(Microphone::Live));
+    let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
+    let side = RwSignal::new(PanelSide::Right);
+    let (pane, relay) = (frame.relay.pane, frame.relay);
+    crate::call::where_from().set(Some((acme.sales, crate::host::now())));
+    let handle = mount_to(root.clone().unchecked_into(), move || {
+        view! {
+            <CallFloat
+                pane=pane
+                phase=Signal::from(phase)
+                relay=relay
+                cover=cover
+                panel_side=Signal::from(side)
+            />
+        }
+    });
+    two_frames().await;
+    let doc = &frame.inner;
+    let within = |selector: &str| root.query_selector(selector).unwrap().unwrap();
+    let bubble = within(".murmure-call-float");
+    let corner = || bubble.get_attribute("data-corner").unwrap_or_default();
+    assert_eq!(corner(), "bottom-right");
+    assert_eq!(computed(&bubble, "right"), "20px");
+    assert_eq!(computed(&bubble, "bottom"), "46px");
+    assert_eq!(computed(&bubble, "border-top-left-radius"), "16px");
+    let dots = within(".murmure-float-grip .murmure-float-clock + .murmure-float-handle");
+    assert!(
+        dots.query_selector("svg").unwrap().is_some(),
+        "the dots draw"
+    );
+    assert_eq!(computed(&dots, "color"), resolved(doc, "var(--text-faint)"));
+    let following = crate::call_stage::following();
+    following.set(Following::Presenter(Id::<User>::mint()));
+    two_frames().await;
+    assert_eq!(corner(), "bottom-left", "opposite a panel on the right");
+    assert_eq!(computed(&bubble, "left"), "20px");
+    side.set(PanelSide::Left);
+    two_frames().await;
+    assert_eq!(corner(), "bottom-right", "opposite a panel on the left");
+    following.set(Following::Free);
+    two_frames().await;
+    assert_eq!(corner(), "bottom-right");
+    crate::call::where_from().set(None);
+    drop(handle);
+    root.remove();
+}
+
+/// `MURMURE-852`: a phone banner names the presenter with no word after the name.
+#[wasm_bindgen_test]
+async fn a_phone_banner_reads_no_presenting() {
+    use super::call_bar::FollowBanner;
+    use ambre_client_core::cover::Cover;
+    use ambre_murmure::ui::call_float::Following;
+    let acme = Acme::new();
+    let frame = acme.frame_at(390).await;
+    let (alice, members) = alice_and_bob(&acme);
+    frame.absorb(members).await;
+    let root = frame.inner.create_element("div").unwrap();
+    frame.inner.body().unwrap().append_child(&root).unwrap();
+    let cover = RwSignal::new(Cover::default());
+    let relay = frame.relay;
+    let handle = mount_to(root.clone().unchecked_into(), move || {
+        view! { <FollowBanner relay=relay cover=cover /> }
+    });
+    let following = crate::call_stage::following();
+    following.set(Following::Presenter(alice));
+    two_frames().await;
+    let presenting = root
+        .query_selector(".murmure-follow-presenting")
+        .unwrap()
+        .expect("the banner holds the word");
+    assert_eq!(computed(&presenting, "display"), "none");
+    following.set(Following::Free);
+    drop(handle);
+    root.remove();
+}
+
 /// `MURMURE-797`, `MURMURE-798`, `MURMURE-799`: while the member follows a presenter, the
 /// banner names the presenter in the mention ink. Its face reads the identity colour of the
 /// presenter, and it publishes the box it covers. A press on `Stop following` follows nobody:
@@ -3315,8 +3434,14 @@ async fn the_follow_banner_names_the_presenter_until_stop_following() {
     let shown = banner().expect("the banner shows");
     assert_eq!(
         shown.text_content().as_deref(),
-        Some("AMYou are following AliceStop following")
+        Some("AMYou are following Alice \u{b7} presentingStop following")
     );
+    // A wider window reads the word after the name (`MURMURE-852`).
+    let presenting = root
+        .query_selector(".murmure-follow-presenting")
+        .unwrap()
+        .unwrap();
+    assert_eq!(computed(&presenting, "display"), "inline");
     assert_eq!(
         computed(&shown, "background-color"),
         resolved(&frame.inner, "var(--mention)")
@@ -3756,12 +3881,12 @@ async fn the_thread_pane_names_its_channel_and_closes_to_the_root() {
     assert_eq!(tablet.style_of(".murmure-thread-header", "display"), "none");
 }
 
-/// The controls of the thread's composer (`MURMURE-802`). Emoji, mention and send sit at the
-/// right end of its frame, with no attach: a reply carries no file. Each is a named button.
-/// Emoji opens the picker of the thread's composer, and mention and send reach the thread's
-/// region alone. No press sends a command.
+/// The controls of the thread's composer (`MURMURE-802`). Attach, emoji, mention and send sit
+/// at the right end of its frame, as the channel's row lays them. Each is a named button.
+/// Attach clicks the thread's own file field, emoji opens the picker of the thread's composer,
+/// and mention and send reach the thread's region alone. No press sends a command.
 #[wasm_bindgen_test]
-async fn the_thread_composer_lays_emoji_mention_and_send() {
+async fn the_thread_composer_lays_attach_emoji_mention_and_send() {
     use ambre_murmure::Region;
     use ambre_murmure::ui::composer::BarPress;
     let frame = Frame::new(1025, thread()).await;
@@ -3774,12 +3899,20 @@ async fn the_thread_composer_lays_emoji_mention_and_send() {
         .filter(|el| el.tag_name() == "BUTTON")
         .map(|el| el.get_attribute("aria-label").unwrap_or_default())
         .collect();
-    assert_eq!(order, ["Insert an emoji", "Mention someone", "Send"]);
-    assert!(
-        bar.query_selector(".murmure-composer-files")
-            .unwrap()
-            .is_none()
+    assert_eq!(
+        order,
+        [
+            "Attach a file",
+            "Insert an emoji",
+            "Mention someone",
+            "Send"
+        ]
     );
+    let field = bar
+        .query_selector(".murmure-composer-files")
+        .unwrap()
+        .expect("the thread's own file field");
+    assert_eq!(field.get_attribute("type").as_deref(), Some("file"));
     let rect = |el: &web_sys::Element| el.get_bounding_client_rect();
     let cell = rect(&frame.query(".murmure-thread-body").unwrap());
     let send = rect(
@@ -3798,6 +3931,24 @@ async fn the_thread_composer_lays_emoji_mention_and_send() {
             .unwrap();
         el.click();
     };
+    // Attach clicks the thread's file field, whose dialog this test keeps shut.
+    let clicks = std::rc::Rc::new(std::cell::Cell::new(0_u32));
+    let counted = std::rc::Rc::clone(&clicks);
+    let listener = leptos::wasm_bindgen::closure::Closure::<dyn FnMut(web_sys::Event)>::new(
+        move |ev: web_sys::Event| {
+            ev.prevent_default();
+            counted.set(counted.get() + 1);
+        },
+    );
+    field
+        .add_event_listener_with_callback("click", listener.as_ref().unchecked_ref())
+        .unwrap();
+    press("attach");
+    leptos::task::tick().await;
+    assert_eq!(clicks.get(), 1, "the picker opens");
+    field
+        .remove_event_listener_with_callback("click", listener.as_ref().unchecked_ref())
+        .unwrap();
     press("emoji");
     leptos::task::tick().await;
     assert!(matches!(
@@ -4026,7 +4177,51 @@ async fn a_file_picked_by_attach_joins_the_files_of_the_draft() {
     // The page reads the bytes before it hands the file over.
     let mut taken = Vec::new();
     for _ in 0..50 {
-        taken = frame.relay.take_files();
+        taken = frame.relay.take_files(ambre_murmure::Region::Channel);
+        if !taken.is_empty() {
+            break;
+        }
+        two_frames().await;
+    }
+    let [file] = taken.as_slice() else {
+        panic!("one file: {}", taken.len());
+    };
+    assert_eq!(file.name, "notes.txt");
+    assert_eq!(field.value(), "", "the field forgets it");
+}
+
+/// A file picked by the attach of the thread's composer reaches the thread's region, and the
+/// channel's region takes none of it (`MURMURE-856`).
+#[wasm_bindgen_test]
+async fn a_file_picked_by_the_threads_attach_joins_the_threads_draft() {
+    use ambre_murmure::Region;
+    let frame = Frame::new(1025, thread()).await;
+    let field: web_sys::HtmlInputElement = frame
+        .query(".ambre-panel .murmure-composer-bar[data-region=\"thread\"] .murmure-composer-files")
+        .expect("the thread's file field")
+        .dyn_into()
+        .unwrap();
+    let parts = js_sys::Array::of1(&"abc".into());
+    let file = web_sys::File::new_with_str_sequence(&parts, "notes.txt").unwrap();
+    let picked = web_sys::DataTransfer::new().unwrap();
+    // The list of items is no binding of this build: the call goes through its object.
+    let items = js_sys::Reflect::get(&picked, &"items".into()).unwrap();
+    let add: js_sys::Function = js_sys::Reflect::get(&items, &"add".into())
+        .unwrap()
+        .unchecked_into();
+    add.call1(&items, &file).unwrap();
+    field.set_files(picked.files().as_ref());
+    field
+        .dispatch_event(&web_sys::Event::new("change").unwrap())
+        .unwrap();
+    // The page reads the bytes before it hands the file over.
+    let mut taken = Vec::new();
+    for _ in 0..50 {
+        assert!(
+            frame.relay.take_files(Region::Channel).is_empty(),
+            "the channel's region takes none"
+        );
+        taken = frame.relay.take_files(Region::Thread);
         if !taken.is_empty() {
             break;
         }

@@ -2,8 +2,8 @@
 //! its styles.
 
 use ambre_core::{
-    Bounded, FontFamily, FontSize, Payload, PayloadKind, Rgb, Slant, Strikethrough, Underline,
-    Validated, Weight, WordBreak,
+    Bounded, FontFamily, FontSize, Grouping, Payload, PayloadKind, Rgb, Slant, Strikethrough,
+    Underline, Validated, Weight, Wrapping,
 };
 use serde::{Deserialize, Serialize};
 
@@ -93,7 +93,7 @@ pub struct TrameCellStyle {
     pub strikethrough: Strikethrough,
     pub h_align: HAlign,
     pub v_align: VAlign,
-    pub wrap: WordBreak,
+    pub wrap: Wrapping,
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
     pub font: Option<FontFamily>,
@@ -102,6 +102,7 @@ pub struct TrameCellStyle {
     pub format: TrameFormat,
     pub decimals: Option<Bounded<Decimals>>,
     pub borders: Borders,
+    pub grouping: Option<Grouping>,
 }
 
 /// The layout twin of Trame's `CellFormat`.

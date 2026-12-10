@@ -2,6 +2,7 @@
 //! control that opens one, and the form.
 
 use crate::message::LogicCommand;
+use ambre_chrome::Show;
 use ambre_core::StaticKey;
 use ambre_core::{Name, Validated};
 use leptos::prelude::*;

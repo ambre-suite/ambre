@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use ambre_core::{FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Weight, WordBreak};
+use ambre_core::{FontFamily, FontSize, Rgb, Slant, Strikethrough, Underline, Weight, Wrapping};
 
 use super::number::{self, Approximation};
 use super::{Node, length_px, push_escaped};
@@ -35,7 +35,7 @@ struct Props {
     strikethrough: Option<Strikethrough>,
     h_align: Option<HAlign>,
     v_align: Option<VAlign>,
-    wrap: Option<WordBreak>,
+    wrap: Option<Wrapping>,
     fg: Option<Option<Rgb>>,
     bg: Option<Option<Rgb>>,
     font: Option<String>,
@@ -229,7 +229,7 @@ impl Styles {
             // A cell that names no vertical alignment sits at the bottom, as
             // an Excel cell does.
             v_align: props.v_align.unwrap_or(VAlign::Bottom),
-            wrap: props.wrap.unwrap_or(WordBreak::Whole),
+            wrap: props.wrap.unwrap_or(Wrapping::Overflow),
             fg: props
                 .fg
                 .flatten()
@@ -356,10 +356,15 @@ fn cell_props(part: &Node, props: &mut Props) {
     }
     if let Some(w) = part.attr("wrap-option") {
         props.wrap = Some(if w == "wrap" {
-            WordBreak::Anywhere
+            Wrapping::Wrap
         } else {
-            WordBreak::Whole
+            Wrapping::Overflow
         });
+    }
+    // OpenDocument has no clip: Ambre writes it as an attribute of its own
+    // namespace, which another reader skips as a foreign attribute.
+    if part.attr("cell-overflow") == Some("clip") {
+        props.wrap = Some(Wrapping::Clip);
     }
     if let Some(b) = part.attr("border") {
         let edge = border_of(b, &mut props.losses);
@@ -508,6 +513,10 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> Written {
     let mut automatic = String::new();
     for (at, style) in styles.iter().enumerate() {
         let data = data_style(at, &style.format, &mut named, report);
+        // Another reader skips the clip mark and draws the text overflowing.
+        if style.wrap == Wrapping::Clip {
+            report.record(XlsxConstruct::Clip, Outcome::Approximated);
+        }
         let body = style_body(style);
         if at == 0 {
             let _ = write!(
@@ -581,8 +590,8 @@ fn style_body(style: &CellStyle) -> String {
         out,
         " fo:wrap-option=\"{}\" style:vertical-align=\"{}\"",
         match style.wrap {
-            WordBreak::Anywhere => "wrap",
-            _ => "no-wrap",
+            Wrapping::Wrap => "wrap",
+            Wrapping::Overflow | Wrapping::Clip => "no-wrap",
         },
         match style.v_align {
             VAlign::Top => "top",
@@ -590,6 +599,9 @@ fn style_body(style: &CellStyle) -> String {
             VAlign::Bottom => "bottom",
         }
     );
+    if style.wrap == Wrapping::Clip {
+        out.push_str(" ambre:cell-overflow=\"clip\"");
+    }
     match style.h_align {
         HAlign::Auto => out.push_str(" style:text-align-source=\"value-type\"/>"),
         _ => out.push_str(" style:text-align-source=\"fix\"/>"),
@@ -662,5 +674,37 @@ fn border_text(edge: Option<CellBorder>) -> String {
     match edge.color {
         Some(color) => format!("{stroke} {}", hex(color)),
         None => stroke.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod clip_tests {
+    use super::*;
+
+    /// A written clip carries the mark of Ambre's namespace and a report
+    /// entry, and an overflow or a wrap carries neither.
+    #[test]
+    fn a_written_clip_is_marked_and_reported() {
+        for wrap in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
+            let style = CellStyle {
+                wrap,
+                ..CellStyle::default()
+            };
+            let mut report = Report::default();
+            let written = write(&[CellStyle::default(), style], &mut report);
+            let clips = wrap == Wrapping::Clip;
+            assert_eq!(
+                written.automatic.contains("ambre:cell-overflow=\"clip\""),
+                clips,
+                "{wrap:?}"
+            );
+            assert_eq!(
+                report
+                    .count(XlsxConstruct::Clip, Outcome::Approximated)
+                    .get(),
+                u32::from(clips),
+                "{wrap:?}"
+            );
+        }
     }
 }

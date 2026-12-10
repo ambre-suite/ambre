@@ -206,7 +206,7 @@ pub(crate) fn shape<'c>(
         font_cx,
         text,
         ambre_canvas::Look {
-            weight,
+            weight: weight.into(),
             ..ambre_canvas::Look::body(size, width)
         },
     )

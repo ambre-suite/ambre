@@ -19,7 +19,7 @@
 use std::cell::Cell;
 use std::time::Duration;
 
-use ambre_commands::{Command, CommandDescription, CommandTitle, KeyBinding, Reach};
+use ambre_commands::{Chip, Command, CommandDescription, CommandTitle, KeyBinding, Reach};
 use ambre_core::{Seq, SeqKind, Validated};
 use leptos::wasm_bindgen::JsCast;
 
@@ -40,6 +40,7 @@ pub(crate) const TIP_DWELL: Duration = Duration::from_millis(1500);
 pub struct CommandTip {
     title: Validated<CommandTitle>,
     chord: Option<KeyBinding>,
+    chip: Option<Chip>,
     description: Option<Validated<CommandDescription>>,
     reach: Reach,
 }
@@ -53,6 +54,7 @@ impl CommandTip {
         Self {
             title: command.title.pick(&locale),
             chord: command.chord(),
+            chip: command.chip(),
             description: command.description.map(|words| words.describe(&locale)),
             reach: Reach::Command(command.id),
         }
@@ -65,10 +67,18 @@ impl CommandTip {
         &self.title
     }
 
-    /// The chord the tooltip shows as the shortcut chip.
+    /// The one chord of the command, which `aria-keyshortcuts` names. A
+    /// two-step chord and a slash word have no form there (`CHROME-574`).
     #[must_use]
     pub fn chord(&self) -> Option<KeyBinding> {
         self.chord
+    }
+
+    /// What the tooltip shows as the shortcut chip: the chord, else the
+    /// two-step chord, else the slash word (`CHROME-574`).
+    #[must_use]
+    pub fn chip(&self) -> Option<Chip> {
+        self.chip
     }
 
     /// The line of description under the name, where the name is not enough.

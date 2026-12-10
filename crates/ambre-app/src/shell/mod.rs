@@ -32,8 +32,20 @@ mod murmure_regions;
 #[cfg(test)]
 #[path = "narrow_tests.rs"]
 mod narrow;
+/// The browser-tier test that the page and its fetches send no referrer.
+#[cfg(test)]
+#[path = "no_referrer_tests.rs"]
+mod no_referrer;
 /// The view state of the context panel, kept on this device.
 mod panel;
+/// The browser-tier tests of the phone sheets of Prose, Trame and Toile.
+#[cfg(test)]
+#[path = "phone_sheets_tests.rs"]
+mod phone_sheets;
+/// The browser-tier tests of the Prose page on a phone.
+#[cfg(test)]
+#[path = "prose_phone_tests.rs"]
+mod prose_phone;
 /// The figures of a Prose document in the status band.
 pub(crate) mod prose_status;
 /// The settings dialog the avatar menu opens.
@@ -42,8 +54,13 @@ mod settings_dialog;
 mod share;
 /// The sync state in the header: a dot and a label.
 mod sync_badge;
+/// A mount for the wasm tests of the shell that cleans all it mounted.
+#[cfg(test)]
+mod test_mount;
 
 use app_root::AppRoot;
+pub(crate) use app_root::{AccountMenu, AccountWiring};
 pub(crate) use commands::{AppHandler, CommandPath};
+pub(crate) use header::ShortcutsDialog;
 pub(crate) use mount::{DocPeers, Relays, ShellSlots, ShellWiring, mount_shell};
 pub(crate) use share::InviteLink;

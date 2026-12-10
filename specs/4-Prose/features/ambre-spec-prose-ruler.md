@@ -24,6 +24,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-075` | `OBS` | The values the handles show MUST be the ones the page is laid out with, not the block's own stored keys. | this spec section 3; this spec section 5 | `ambre_prose::view::ruler::tests::the_handles_show_the_caret_blocks_laid_out_indents` | none | verified |
 | `PROSE-UI-065` | `OBS` | The scale MUST stay aligned with the page's content width, at any zoom and at any horizontal offset of the page column. | this spec section 3 | `ambre_prose::view::ruler::tests::the_scale_follows_the_column_at_any_zoom` -- the canvas coordinates; `ambre_prose::chrome_panel::the_ruler_element_sits_on_the_column_it_was_given` -- the element and its handles moved onto the page by the canvas origin, in a headless document | none | verified |
 | `PROSE-UI-257` | `OBS` | Each handle MUST be drawn from the theme tokens, in the dimmed text at rest and in the accent under the pointer and while it is dragged. | this spec section 4 | `ambre_canvas::theme::stylesheet_tests::the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state` -- the rules of the shell sheet: the colour at rest, under the pointer and in a drag, the triangle painted in it, and the track; `ambre_prose::tests::chrome_ui::a_ruler_drag_hands_back_one_release` -- wasm tier: the marker carries no glyph, and shows its drag state from the press to the release | none | verified |
+| `PROSE-UI-346` | `OBS` | On a phone, the page MUST show no ruler, whatever the choice of its user. | this spec section 3; `PROSE-UI-307`; `PROSE-UI-299` | `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier, a ruler shown by its user in frames of 370 and 800 px under the shell stylesheet | none | verified |
 
 ### 1.2 Drag a handle
 
@@ -48,7 +49,7 @@ status values are normative in `ambre-spec-template.md`.
   no document write happens during the gesture.
 * **Boundary.** none: the ruler reads view state and emits one command on release. It holds no key
   and opens no socket (`PROSE-UI-002`).
-* **Verification.** 12 `verified`. Host tests hold every row on the view's state: a drag of any
+* **Verification.** 13 `verified`. Host tests hold every row on the view's state: a drag of any
   length yields one command on release, and the motion writes nothing. The element has no command
   queue, so it cannot write during the gesture. The browser tier holds the placement in CSS pixels
   at three zooms (`ambre-spec-testing.md section 6`).
@@ -67,7 +68,7 @@ names the row each scenario rests on.
 | sets the left indent | sets the spacing of the same paragraph | both properties, neither lost | Alice's indent and Bob's spacing | none -- `PROSE-FEAT-025` |
 | sets the left indent | sets the left indent of the same paragraph | one of the two values | the same paragraph on both screens | none -- `PROSE-FEAT-025` |
 | moves the caret into a quote | watches | nothing: a caret is local | Alice's handles at the quote's indents | none -- `PROSE-UI-064` |
-| shows the ruler on her laptop | works with no ruler | nothing: the choice is Alice's setting | the ruler for Alice on her laptop and her phone, and none for Bob | none -- `PROSE-UI-307` |
+| shows the ruler on her laptop | works with no ruler | nothing: the choice is Alice's setting | the ruler for Alice on her laptop, none on her phone, and none for Bob | none -- `PROSE-UI-307`, `PROSE-UI-346` |
 
 ---
 
@@ -103,6 +104,11 @@ The view publishes pixels of the view, from the canvas's corner, and the host pu
 corner sits on the page. The element moves the ruler onto the page by that origin, and moves each
 pointer back by it. It holds the drag, a `RulerDrag`, and hands back a `RulerRelease`: the handle
 and the indent in points, so no pixel crosses back.
+
+**A phone shows no ruler.** The phone of `research/mockups/shared-chrome.html` fits the page to
+the width and draws no ruler. The stylesheet hides the element under the phone width, and the
+choice of the user stays as the account holds it (`PROSE-UI-346`). The same user sees the ruler
+again on a wider window.
 
 **Steps, for one drag:**
 

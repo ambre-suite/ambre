@@ -71,7 +71,7 @@ fn a_board_announces_its_selection() {
     let shape = element(
         2,
         ElementKind::Shape(ShapeKind::Ellipse),
-        DisplayGeom::Ellipse,
+        DisplayGeom::Ellipse(String::new()),
         crate::message::LockState::Locked,
     );
     let (a, b) = (note.id.clone(), shape.id.clone());

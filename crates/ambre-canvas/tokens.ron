@@ -234,6 +234,7 @@ Tokens(
         ("icon_sm",         14),
         ("icon",            16),
         ("icon_lg",         20),
+        ("icon_xl",         22),
         // The keyboard focus ring: its width, and its gap to the control.
         ("focus_width",     2),
         ("focus_offset",    2),

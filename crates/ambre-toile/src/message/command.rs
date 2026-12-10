@@ -192,6 +192,10 @@ pub enum ToileCommand {
     SetDocumentLocale {
         locale: ambre_client_core::DocumentLocale,
     },
+    /// Write the defaults of a new board: the grid unit of the mockup
+    /// (`TOILE-UI-440`). The launcher's create path alone sends it, and an
+    /// undo never retracts it.
+    SeedNewDocument,
     /// Write one setting of the board, a register of `board` (`TOILE-UI-025`).
     /// An edit, so one undo item, and a viewer's is dropped.
     EditBoard(BoardEdit),
@@ -523,6 +527,7 @@ impl fmt::Debug for ToileCommand {
                 .finish(),
             Self::SetSlideOrder { order } => fields!("SetSlideOrder", order),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
+            Self::SeedNewDocument => f.write_str("SeedNewDocument"),
             Self::EditBoard(edit) => tuple!("EditBoard", edit),
             Self::NextSlide => f.write_str("NextSlide"),
             Self::PrevSlide => f.write_str("PrevSlide"),
@@ -646,6 +651,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::RemoveFromFrames { .. }
             | Self::RenameFrame { .. }
             | Self::SetDocumentLocale { .. }
+            | Self::SeedNewDocument
             | Self::EditBoard(..)
             | Self::SetSlideOrder { .. }
             | Self::NextSlide

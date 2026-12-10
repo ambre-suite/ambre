@@ -6,6 +6,7 @@ use crate::MurmurePane;
 use crate::message::LogicCommand;
 use crate::message::{MemberView, Presence};
 use ambre_chrome::PaletteKey;
+use ambre_chrome::Show;
 use ambre_core::Validated;
 use leptos::prelude::*;
 

@@ -59,14 +59,15 @@ pub(crate) fn ProseFigures(
             })
             on_press=Callback::new(move |()| signals.page_breaks.update(|breaks| *breaks = breaks.toggled()))
         />
-        // Fit to window under the ladder; the row reaches the view through
-        // the signal every control of the page sets (`PROSE-UI-298`).
+        // Fit to window and the zoom to the selection sit under the ladder.
+        // A row reaches the view through the signal every control of the
+        // page sets (`PROSE-UI-298`, `CHROME-278`).
         <ambre_chrome::ZoomChip
             zoom=zoom
             range=ambre_prose::view::zoom::ZOOM_RANGE
             title=ambre_chrome::commands::tr!("Page zoom", "Zoom de la page")
             app="Prose"
-            foot=ambre_prose::chrome::zoom_foot()
+            foot=ambre_prose::chrome::zoom_foot(signals)
             on_command=Callback::new(move |id| signals.format.set(Some(id)))
         />
     }

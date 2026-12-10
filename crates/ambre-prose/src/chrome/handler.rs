@@ -10,8 +10,7 @@
 // ============================================================================
 
 use crate::message::{
-    ExportFormat, ImportFormat, MarkdownFlavor, PdfExport, ProseCommand, ProseImport, ReviewExport,
-    WordExport,
+    ExportFormat, ImportFormat, MarkdownFlavor, ProseCommand, ProseImport, ReviewExport, WordExport,
 };
 use ambre_bus::interop::InteropRequest;
 use ambre_chrome::{CommandHandler, FileAccept, FilePick, KeyRoute, ShellAction};
@@ -23,7 +22,7 @@ use crate::commands::{
     COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
     EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
     IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    SAVE_FILE, UNDO, formats_selection, mark_key,
+    SAVE_FILE, UNDO, formats_selection, mark_key, paragraph_align,
 };
 use crate::view::annotate::{AnnotationIntent, HoveredSuggestion, review_intent};
 
@@ -38,6 +37,8 @@ pub struct ProseHandler {
     /// Where the palette leaves an accept or a reject, which the view
     /// drains as the popover's own (`PROSE-UI-273`).
     pub intent: RwSignal<Option<AnnotationIntent>>,
+    /// Whether Page setup... shows the page in the panel (`PROSE-UI-323`).
+    pub page_setup: RwSignal<crate::view::panel::PageSetup>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
     pub now: fn() -> ambre_core::Instant<ambre_core::Authored>,
@@ -86,14 +87,23 @@ impl CommandHandler for ProseHandler {
         // too, and the view resolves it at the caret (`CHROME-254`). The
         // comment of the bar lands there as well, and the view opens its
         // field over a selection alone (`CHROME-180`, `PROSE-UI-282`).
-        // Fit to window from the palette lands where its zoom row leaves it
-        // (`PROSE-UI-298`, `CHROME-387`).
+        // Fit to window and the zoom to the selection from the palette land
+        // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
             || id == FIT_WINDOW
+            || id == crate::commands::ZOOM_TO_SELECTION
             || crate::view::slash::inserted(id).is_some()
             || crate::view::toolbar::BarPrompt::of(id).is_some()
         {
             self.format.set(Some(id));
+            return Vec::new();
+        }
+        // Page setup... shows the page in the panel, opened first, and moves
+        // no caret, writes nothing and opens no dialog (`PROSE-UI-323`,
+        // `PROSE-UI-326`).
+        if id == crate::commands::PAGE_SETUP {
+            self.page_setup.set(crate::view::panel::PageSetup::Shown);
+            ambre_chrome::show_panel();
             return Vec::new();
         }
         // The palette rules on the suggestion at the caret, through the path
@@ -159,8 +169,9 @@ impl CommandHandler for ProseHandler {
             EXPORT_HTML_REVIEWED => {
                 ShellAction::Send(export(ExportFormat::Html(ReviewExport::Included)))
             }
-            // The file declares the document's language (`PROSE-IO-032`).
-            EXPORT_PDF => ShellAction::Send(export(ExportFormat::Pdf(PdfExport::default()))),
+            // The row asks the language of the file first (`CHROME-303`,
+            // `PROSE-IO-130`).
+            EXPORT_PDF => ShellAction::AskOptions(crate::commands::pdf_options()),
             IMPORT_HTML => pick(
                 ImportFormat::Html,
                 FileAccept::Html,
@@ -205,6 +216,13 @@ impl CommandHandler for ProseHandler {
         if id == PALETTE {
             return KeyRoute::Run(vec![ShellAction::OpenPalette]);
         }
+        // The second step of Link lands where the control leaves its id.
+        // It lands there from a field too, so the palette field the first
+        // step focused types no K (`CHROME-575`).
+        if id == crate::commands::LINK {
+            self.format.set(Some(id));
+            return KeyRoute::Run(Vec::new());
+        }
         // The chord of Import... opens its picker, as the entry does
         // (`CHROME-304`).
         if id == IMPORT {
@@ -220,6 +238,17 @@ impl CommandHandler for ProseHandler {
         // the palette (`PROSE-UI-276`).
         if let Some(intent) = review_intent(id, self.at_caret.get_untracked()) {
             self.intent.set(Some(intent));
+            return KeyRoute::Run(Vec::new());
+        }
+        // An alignment chord takes the key from the browser wherever the
+        // focus sits in the document, a chrome field included. The browser
+        // reloads the page on `Ctrl+Shift+R` and opens a console on
+        // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
+        // nothing (`CHROME-455`, `CHROME-456`).
+        if paragraph_align(id).is_some() {
+            if target == ambre_chrome::KeyTarget::Canvas {
+                self.format.set(Some(id));
+            }
             return KeyRoute::Run(Vec::new());
         }
         // A chrome text field keeps its own formatting chords.

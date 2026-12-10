@@ -2,6 +2,28 @@ use super::*;
 use ambre_commands::{Command, Home, KeyBinding, KeyChar, Keymap};
 use ambre_core::{Commands, StaticKey};
 
+/// `PROSE-UI-351`: the palette lists the table in its order, so the
+/// table opens on the rows of the mockup's palette.
+#[test]
+fn the_palette_opens_on_the_rows_of_the_mockup() {
+    let first: Vec<_> = COMMANDS.iter().take(6).map(|c| c.id).collect();
+    assert_eq!(first, [BOLD, ITALIC, UNDERLINE, LINK, IMPORT, PAGE_SETUP]);
+}
+
+/// `PROSE-UI-350`: `Ctrl+Space` clears the formatting, and the command
+/// names that chord.
+#[test]
+fn ctrl_space_clears_the_formatting() {
+    let chord = KeyBinding::new(
+        ambre_commands::ModifierKeys::PRIMARY,
+        ambre_commands::Key::Space,
+    );
+    let keymap = Keymap::from_commands([COMMANDS]);
+    assert_eq!(keymap.resolve(chord), Some(CLEAR_FORMATTING));
+    let shown = ambre_commands::find(COMMANDS, CLEAR_FORMATTING).and_then(Command::chord);
+    assert_eq!(shown.map(|c| c.to_string()).as_deref(), Some("Ctrl+Space"));
+}
+
 /// Each command is described once, with a title in every locale, a
 /// group, no blank icon and no chord another command holds
 /// (`UI-THREAD-019`, `UI-THREAD-037`).
@@ -10,19 +32,77 @@ fn the_table_has_no_defect() {
     assert_eq!(ambre_commands::table_defects(COMMANDS), []);
 }
 
-/// `CHROME-387`: Fit to window answers `Ctrl+Alt+0`, and the palette
-/// shows that chord. `Shift+1` stays a character of the page, and
-/// `Ctrl+0` stays the reset to one.
+/// `CHROME-279`: the zoom to the selection declares no chord, and
+/// `Shift+2` stays a character of the page.
 #[test]
-fn fit_to_window_answers_ctrl_alt_0() {
+fn shift_2_stays_a_character_of_the_page() {
+    let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
+    let shift_2 = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new('2')));
+    assert_eq!(keymap.resolve(shift_2), None);
+    let row = ambre_commands::find(COMMANDS, ZOOM_TO_SELECTION).map(Command::chord);
+    assert_eq!(row, Some(None));
+}
+
+/// `CHROME-387`: Fit to window answers `Ctrl+Alt+0` and `Ctrl+Shift+0`,
+/// and the palette shows the first. `Shift+1` stays a character of the
+/// page, and `Ctrl+0` stays the reset to one.
+#[test]
+fn fit_to_window_answers_ctrl_alt_0_and_ctrl_shift_0() {
     let keymap = ambre_commands::Keymap::from_commands([COMMANDS]);
     let fit = ambre_commands::shared::FIT_CHORD;
+    let shifted = ambre_commands::shared::FIT_SHIFT_CHORD;
     assert_eq!(keymap.resolve(fit), Some(FIT_WINDOW));
+    assert_eq!(keymap.resolve(shifted), Some(FIT_WINDOW));
+    assert_eq!(shifted.to_string(), "Ctrl+Shift+0");
     let shift_1 = KeyBinding::shift(ambre_commands::Key::Char(KeyChar::new('1')));
     assert_eq!(keymap.resolve(shift_1), None);
     let row = ambre_commands::find(COMMANDS, FIT_WINDOW).map(Command::chord);
     assert_eq!(row, Some(Some(fit)));
     assert_eq!(fit.to_string(), "Ctrl+Alt+0");
+}
+
+/// `PROSE-IO-130`: the row `PDF (.pdf)...` asks the
+/// language of the file, the document's own first, and each choice
+/// reaches the request.
+#[test]
+fn the_pdf_options_offer_the_language_and_send_it() {
+    use crate::message::{ExportFormat, PdfExport, ProseCommand};
+    use ambre_bus::interop::InteropRequest;
+    use ambre_commands::options::Answers;
+    use ambre_core::index::Pos;
+    let ask = pdf_options();
+    assert_eq!(ask.questions.len().get(), 1);
+    let labels: Vec<&str> = ask
+        .questions
+        .iter()
+        .flat_map(|q| q.choices.iter().map(|w| w.en))
+        .collect();
+    assert_eq!(
+        labels,
+        ["The language of the document", "English", "French"]
+    );
+    let language = |command: Option<ProseCommand>| match command {
+        Some(ProseCommand::Interop(InteropRequest::Export(ExportFormat::Pdf(PdfExport {
+            language,
+        })))) => Some(language),
+        _ => None,
+    };
+    // Changing nothing names no language: the file takes the document's.
+    assert_eq!(
+        language(ask.default_command()),
+        Some(ambre_client_core::DocumentLocale::NONE)
+    );
+    let mut answers = Answers::first(&ask.questions);
+    answers.set(Pos::ZERO, Pos::new(2));
+    assert_eq!(
+        language((ask.build)(&answers)),
+        ambre_client_core::DocumentLocale::parse("fr").ok()
+    );
+    answers.set(Pos::ZERO, Pos::new(1));
+    assert_eq!(
+        language((ask.build)(&answers)),
+        ambre_client_core::DocumentLocale::parse("en").ok()
+    );
 }
 
 /// `CHROME-300`, `CHROME-301`, `CHROME-307`: each command on the file
@@ -95,6 +175,36 @@ fn the_save_entry_is_declared_once() {
     );
 }
 
+/// `CHROME-455`: each alignment chord of the mockup resolves to its own
+/// command, and the command to one alignment. The view drains it with
+/// the formatting ids. No other command of the table holds the chord.
+#[test]
+fn each_alignment_chord_resolves_to_its_command() {
+    use crate::message::Align;
+    let mut keymap = Keymap::new();
+    bind_keys(&mut keymap);
+    let chords: Vec<KeyBinding> = COMMANDS
+        .iter()
+        .flat_map(|c| c.keybindings.iter().copied())
+        .collect();
+    for (id, letter, align, text) in [
+        (ALIGN_LEFT, KeyChar::L, Align::Left, "Ctrl+Shift+L"),
+        (ALIGN_CENTRE, KeyChar::E, Align::Center, "Ctrl+Shift+E"),
+        (ALIGN_RIGHT, KeyChar::R, Align::Right, "Ctrl+Shift+R"),
+        (JUSTIFY, KeyChar::J, Align::Justify, "Ctrl+Shift+J"),
+    ] {
+        let chord = KeyBinding::primary_shift(letter);
+        let command = ambre_commands::find(COMMANDS, id).expect("declared");
+        assert_eq!(command.chord(), Some(chord), "{id:?}");
+        assert_eq!(chord.to_string(), text);
+        assert_eq!(keymap.resolve(chord), Some(id));
+        assert_eq!(paragraph_align(id), Some(align));
+        assert!(formats_selection(id), "{id:?}");
+        assert_eq!(chords.iter().filter(|&&c| c == chord).count(), 1, "{id:?}");
+    }
+    assert_eq!(paragraph_align(BOLD), None);
+}
+
 /// `PROSE-UI-056`: each control's chord resolves to the control's own
 /// id, and the id to one mark key.
 #[test]
@@ -147,18 +257,98 @@ fn every_menu_entry_past_the_clipboard_formats_the_selection() {
     assert!(!formats_selection(CUT));
 }
 
-/// `PROSE-UI-276`: the suggestion-mode command is declared once, and its
-/// chord resolves to it, so a control, the chord and the palette run one
-/// id.
+/// `PROSE-UI-332`: the suggestion-mode command is declared once, and
+/// `Ctrl+Alt+Shift+Z` resolves to it, so the chip, the chord and the
+/// palette run one id. `Ctrl+Shift+E` no longer reaches it.
 #[test]
 fn the_suggestion_mode_command_is_declared_once_and_its_chord_resolves_to_it() {
     let declared = COMMANDS.iter().filter(|c| c.id == SUGGEST_CHANGES).count();
     assert_eq!(declared, 1);
     let mut keymap = Keymap::new();
     bind_keys(&mut keymap);
-    assert_eq!(
+    assert_eq!(keymap.resolve(SUGGEST_CHANGES_CHORD), Some(SUGGEST_CHANGES));
+    assert_ne!(
         keymap.resolve(KeyBinding::primary_shift(KeyChar::E)),
         Some(SUGGEST_CHANGES)
     );
+    assert_eq!(SUGGEST_CHANGES_CHORD.to_string(), "Ctrl+Alt+Shift+Z");
+    let chords: Vec<KeyBinding> = COMMANDS
+        .iter()
+        .flat_map(|c| c.keybindings.iter().copied())
+        .collect();
+    assert_eq!(
+        chords
+            .iter()
+            .filter(|&&c| c == SUGGEST_CHANGES_CHORD)
+            .count(),
+        1,
+        "no other command of the table holds the chord"
+    );
     assert!(!formats_selection(SUGGEST_CHANGES));
+}
+
+/// `CHROME-573`: Insert a table and Insert a separator show the slash
+/// word of their item where a chord sits, in the interface language.
+/// The word picks that item first. Insert a picture has no item yet, so
+/// it shows no chip.
+#[test]
+fn each_insert_of_the_slash_menu_shows_its_word() {
+    use ambre_commands::{Locale, show_locale};
+    let chip = |id| {
+        ambre_commands::find(COMMANDS, id)
+            .and_then(Command::chip)
+            .map(|c| c.to_string())
+    };
+    for (locale, table, separator) in [
+        (Locale::En, "/table", "/separator"),
+        (Locale::Fr, "/tableau", "/s\u{e9}parateur"),
+    ] {
+        show_locale(locale);
+        let words = [chip(INSERT_TABLE), chip(INSERT_SEPARATOR)];
+        let picked: Vec<_> = words
+            .iter()
+            .map(|word| {
+                let query = word.as_deref().and_then(|w| w.strip_prefix('/'));
+                crate::view::slash::filter(query.unwrap_or_default())
+                    .first()
+                    .map(|item| item.label)
+            })
+            .collect();
+        let none = chip(INSERT_PICTURE);
+        show_locale(Locale::En);
+        assert_eq!(
+            words,
+            [Some(table.to_owned()), Some(separator.to_owned())],
+            "{locale:?}"
+        );
+        assert_eq!(
+            picked,
+            [Some(TABLE_ITEM), Some(SEPARATOR_ITEM)],
+            "{locale:?}"
+        );
+        assert_eq!(none, None, "{locale:?}");
+    }
+}
+
+/// `CHROME-575`: `Ctrl+K` runs the palette and arms the second step, and
+/// `K` then runs Link. Link shows `Ctrl+K K` and names no chord of its
+/// own, so `Ctrl+K` alone stays the palette's.
+#[test]
+fn link_runs_on_ctrl_k_then_k() {
+    use ambre_commands::{Armed, Runs};
+    let mut keymap = Keymap::new();
+    bind_keys(&mut keymap);
+    let first = keymap.read(Armed::Idle, LINK_CHORD.first);
+    assert_eq!(first.runs, Runs::Chord(PALETTE));
+    assert_eq!(first.armed, Armed::After(LINK_CHORD.first));
+    assert_eq!(
+        keymap.read(first.armed, LINK_CHORD.then).runs,
+        Runs::SecondStep(LINK)
+    );
+    let link = ambre_commands::find(COMMANDS, LINK).expect("Link is declared");
+    assert_eq!(link.chord(), None);
+    assert_eq!(
+        link.chip().map(|c| c.to_string()).as_deref(),
+        Some("Ctrl+K K")
+    );
 }

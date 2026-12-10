@@ -790,7 +790,7 @@ fn the_panel_header_names_the_selection() {
     let mut rig = Rig::new();
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "A1");
-    assert_eq!(rig.view.selection_ref().subtitle(), "nothing selected");
+    assert_eq!(rig.view.selection_ref().title(), "Cell A1");
     let (b2, d5) = (
         CellPos::new(Pos::new(1), Pos::new(1)),
         CellPos::new(Pos::new(4), Pos::new(3)),
@@ -800,7 +800,10 @@ fn the_panel_header_names_the_selection() {
     rig.view.state.selection = range;
     rig.frame();
     assert_eq!(rig.view.selection_ref().reference.as_str(), "B2:D5");
-    assert_eq!(rig.view.selection_ref().subtitle(), "B2:D5 \u{b7} 12 cells");
+    assert_eq!(
+        rig.view.selection_ref().subtitle("Sheet1"),
+        "B2:D5 \u{b7} 12 cells"
+    );
 }
 
 /// `CHROME-246`: the range bar shows over two cells or more, centred on the
@@ -2507,7 +2510,7 @@ impl Wired {
 /// host test can run. `None` for an id whose run waits on one of those.
 fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> Option<bool> {
     use crate::message::StylePatch;
-    use crate::ui::commands::{BOLD, INSERT_FUNCTION, ITALIC, ZOOM_TO_SELECTION};
+    use crate::ui::commands::{BOLD, GROUPING, INSERT_FUNCTION, ITALIC, ZOOM_TO_SELECTION};
     if id == ZOOM_TO_SELECTION || id == INSERT_FUNCTION {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
@@ -2521,6 +2524,13 @@ fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> 
     } else if id == ITALIC {
         style(StylePatch {
             italic: Some(ambre_core::Slant::Italic),
+            ..StylePatch::default()
+        })
+    } else if id == GROUPING {
+        // The handler sends the opposite of the grouping shown, and a cell
+        // that shows none groups (`TRAME-331`).
+        style(StylePatch {
+            grouping: Some(crate::message::Grouping::Grouped),
             ..StylePatch::default()
         })
     } else {
@@ -2547,6 +2557,7 @@ fn each_command_keeps_the_rules_of_its_home() {
         REPLACE,
         SORT_RANGE_MULTI,
         FILTER_COLUMN,
+        ADD_SHEET,
         COPY,
         CUT,
         PASTE,
@@ -2609,6 +2620,41 @@ fn each_command_keeps_the_rules_of_its_home() {
         PAPER_A3,
     ] {
         assert!(writers.contains(&id), "{id:?} wrote nothing: {writers:?}");
+    }
+}
+
+/// `CHROME-213`: each style patch a control of the context panel sends
+/// writes. Sent from a zoom of 150 %, it keeps the selection and the zoom.
+#[test]
+fn a_panel_style_patch_keeps_the_selection_and_the_zoom() {
+    use crate::message::{HAlign, StylePatch};
+    let patches = [
+        StylePatch {
+            bg: Some(Some(ambre_core::Rgb::from_bits(0x00ff_0000))),
+            ..StylePatch::default()
+        },
+        StylePatch {
+            h_align: Some(HAlign::Center),
+            ..StylePatch::default()
+        },
+        StylePatch {
+            bold: Some(ambre_core::Weight::Bold),
+            ..StylePatch::default()
+        },
+    ];
+    for patch in patches {
+        let mut wired = Wired::filled();
+        let zoom = wired.rig.view.zoom();
+        let selection = wired.rig.view.state.selection.clone();
+        let wrote = wired.send(TrameCommand::SetCellStyle {
+            patch: patch.clone(),
+        });
+        assert!(wrote, "{patch:?} wrote nothing");
+        assert_eq!(wired.rig.view.zoom(), zoom, "{patch:?} moved the zoom");
+        assert_eq!(
+            wired.rig.view.state.selection, selection,
+            "{patch:?} moved the selection"
+        );
     }
 }
 

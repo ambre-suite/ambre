@@ -1,4 +1,50 @@
-use super::{FontFamily, FontSize, FontWeight, Weight};
+use super::{FontFamily, FontSize, FontWeight, MetricFace, Weight, WordBreak, Wrapping};
+
+#[test]
+fn each_named_family_maps_to_its_metric_face() {
+    let map = [
+        ("Georgia", MetricFace::Gelasio),
+        ("Calibri", MetricFace::Carlito),
+        ("Cambria", MetricFace::Caladea),
+        ("Arial", MetricFace::Arimo),
+        ("Times New Roman", MetricFace::Tinos),
+        ("Times", MetricFace::Tinos),
+        ("Courier New", MetricFace::Cousine),
+        ("Courier", MetricFace::Cousine),
+    ];
+    for (label, face) in map {
+        assert_eq!(
+            FontFamily::from_label(label).metric_face(),
+            Some(face),
+            "{label}"
+        );
+        // A spelling that differs in ASCII case names the same family.
+        let upper = FontFamily::from_label(&label.to_ascii_uppercase());
+        assert_eq!(upper.metric_face(), Some(face), "{label}");
+        // The face name reads as its own face, so the map is idempotent.
+        let own = FontFamily::from_label(face.face_name());
+        assert_eq!(own.metric_face(), Some(face), "{label}");
+    }
+    for label in ["Comic Sans MS", "Helvetica Neue", "Georgian", ""] {
+        assert_eq!(
+            FontFamily::from_label(label).metric_face(),
+            None,
+            "{label:?}"
+        );
+    }
+    for family in [FontFamily::Sans, FontFamily::Serif, FontFamily::Mono] {
+        assert_eq!(family.metric_face(), None);
+    }
+}
+
+#[test]
+fn the_shown_label_names_the_family_and_its_face() {
+    let shown = |label: &str| FontFamily::from_label(label).shown_label();
+    assert_eq!(shown("Georgia"), "Georgia (Gelasio)");
+    assert_eq!(shown("Times New Roman"), "Times New Roman (Tinos)");
+    assert_eq!(shown("Gelasio"), "Gelasio");
+    assert_eq!(shown("Comic Sans MS"), "Comic Sans MS");
+}
 use crate::{Bounded, Doc, Px};
 
 /// A weight lies on the CSS scale, and bold starts at 700.
@@ -108,4 +154,28 @@ fn every_spelling_of_a_family_reads_as_it_and_stores_one() {
         let bytes = postcard::to_allocvec(&family).unwrap();
         assert_eq!(postcard::from_bytes::<FontFamily>(&bytes).unwrap(), family);
     }
+}
+
+/// A wrapping encodes overflow and wrap as the bytes of a word break,
+/// and a word break decodes as the matching wrapping.
+#[test]
+fn a_word_break_record_reads_as_its_wrapping() {
+    for (flag, wrapping) in [
+        (WordBreak::Whole, Wrapping::Overflow),
+        (WordBreak::Anywhere, Wrapping::Wrap),
+    ] {
+        let bytes = postcard::to_allocvec(&flag).expect("encodes");
+        assert_eq!(postcard::to_allocvec(&wrapping).expect("encodes"), bytes);
+        assert_eq!(
+            postcard::from_bytes::<Wrapping>(&bytes).expect("decodes"),
+            wrapping
+        );
+        assert_eq!(wrapping.word_break(), flag);
+    }
+    let clip = postcard::to_allocvec(&Wrapping::Clip).expect("encodes");
+    assert_eq!(
+        postcard::from_bytes::<Wrapping>(&clip).expect("decodes"),
+        Wrapping::Clip
+    );
+    assert_eq!(Wrapping::Clip.word_break(), WordBreak::Whole);
 }

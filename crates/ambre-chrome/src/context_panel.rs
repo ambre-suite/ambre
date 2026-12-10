@@ -19,6 +19,7 @@
 
 use std::collections::HashSet;
 
+use crate::{For, Show};
 use ambre_commands::{KeyBinding, shared};
 use ambre_core::Flag as _;
 use ambre_core::{Css, PanelSections, Px, StaticKey};
@@ -97,6 +98,33 @@ impl Fold {
         match self {
             Self::Open => Self::Rail,
             Self::Rail => Self::Open,
+        }
+    }
+}
+
+/// Whether a phone sheet shows: the sheet of a context panel held back
+/// (`CHROME-459`), or the Insert sheet (`CHROME-473`). A wider window reads
+/// neither value: the stylesheet reads it under the phone width alone, so
+/// the desktop keeps its fold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PhoneSheet {
+    /// No request opened the sheet, or its close button hid it.
+    #[default]
+    Closed,
+    /// The sheet of the document: the properties button or a page command
+    /// opened it.
+    Document,
+    /// The sheet of the selection: Show all or a format button opened it.
+    Selection,
+}
+
+impl PhoneSheet {
+    /// The word the stylesheet reads off `data-sheet`.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Closed => "closed",
+            Self::Document => "document",
+            Self::Selection => "selection",
         }
     }
 }
@@ -180,7 +208,7 @@ pub struct PanelSection {
     /// The label a person reads in the header of the section.
     pub label: &'static str,
     /// The icon of the section. The frame draws it nowhere: the head shows
-    /// the label alone (`CHROME-260`), and the rail holds three fixed buttons
+    /// the label and a fold chevron (`CHROME-260`), and the rail holds three fixed buttons
     /// (`CHROME-191`). It stays so that a section keeps one description.
     pub icon: icondata::Icon,
     /// The content, written by the application from the kit.
@@ -259,6 +287,21 @@ fn side_icon(side: DockSide) -> icondata::Icon {
     }
 }
 
+/// The window event that asks a collapsed panel to open.
+const SHOW_EVENT: &str = "ambre-show-panel";
+
+/// Open the context panel when it is collapsed. A command that shows its
+/// result in the panel, such as Page setup... of Prose, calls it first. The frame keeps the fold, so an application reaches it
+/// through this event and never through the store of the shell.
+pub fn show_panel() {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    if let Ok(event) = web_sys::Event::new(SHOW_EVENT) {
+        let _ = window.dispatch_event(&event);
+    }
+}
+
 /// Whether `chord` collapses or opens the panel.
 fn is_toggle(chord: KeyBinding) -> bool {
     shared::PANEL_TOGGLE_CHORDS.contains(&chord)
@@ -280,6 +323,11 @@ pub fn ContextPanel(
     /// panel docks beside the canvas and covers none of it; the sheet of a
     /// phone covers its bottom.
     cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// The phone sheet of an application that holds its panel back until a
+    /// request opens it (`CHROME-459`). With none, a phone shows the open
+    /// panel as its sheet.
+    #[prop(optional_no_strip)]
+    sheet: Option<RwSignal<PhoneSheet>>,
 ) -> impl IntoView {
     let PanelPrefs { side, width, fold } = prefs;
     // The sections a person folded. A key outlives the section it names, so a
@@ -304,6 +352,33 @@ pub fn ContextPanel(
         }
     });
     on_cleanup(move || keys.remove());
+    let shows = window_event_listener_untyped(SHOW_EVENT, move |_| {
+        fold.set(Fold::Open);
+        if let Some(sheet) = sheet {
+            // A request keeps the sheet a format button chose, and opens a
+            // closed sheet on the document.
+            sheet.update(|s| {
+                if *s == PhoneSheet::Closed {
+                    *s = PhoneSheet::Document;
+                }
+            });
+        }
+    });
+    on_cleanup(move || shows.remove());
+
+    // On a phone the open sheet takes the place of the keyboard
+    // (`CHROME-212`). Every path that opens it passes here, so no opener
+    // has to close the keyboard on its own.
+    if let Some(sheet) = sheet {
+        Effect::new(move |_| {
+            if sheet.get() == PhoneSheet::Closed {
+                return;
+            }
+            if let Some(panel) = panel_ref.get_untracked() {
+                crate::phone::hide_keyboard_beside(&panel);
+            }
+        });
+    }
 
     // A drag of the inner edge sets the width (`CHROME-197`).
     let dragging = StoredValue::new(None::<i32>);
@@ -368,13 +443,17 @@ pub fn ContextPanel(
         }
     };
 
+    // A held sheet rises over a scrim, which closes it (`CHROME-476`).
+    let sheet_scrim = sheet.map(crate::phone::panel_scrim);
     view! {
+        {sheet_scrim}
         <aside
             class="ambre-ctx-panel"
             node_ref=panel_ref
             aria-label=ambre_commands::tr!("Context panel", "Panneau contextuel")
             data-side=move || side.get().as_str()
             data-fold=move || fold.get().as_str()
+            data-sheet=move || sheet.map(|s| s.get().as_str())
             style:--ctx-panel-w=move || format!("{}px", width.get().get().get())
         >
             <div
@@ -418,6 +497,7 @@ pub fn ContextPanel(
                 )}
             </nav>
             <div class="ambre-ctx-body">
+                {sheet.map(|_| crate::phone::panel_grab())}
                 <header class="ambre-ctx-head">
                     <div class="ambre-ctx-heading">
                         <h2 class="ambre-ctx-title">{move || title.get()}</h2>
@@ -438,6 +518,22 @@ pub fn ContextPanel(
                             />
                         }
                     }}
+                    // The close button of a held sheet, which the stylesheet
+                    // shows on a phone alone. It keeps the fold, so a wider
+                    // window shows the panel as the person left it
+                    // (`CHROME-460`).
+                    {sheet.map(|sheet| {
+                        view! {
+                            <crate::IconButton
+                                look=crate::IconLook::Ghost
+                                icon=icondata::LuX
+                                label=ambre_commands::tr!("Close", "Fermer")
+                                on_press=Callback::new(move |()| sheet.set(PhoneSheet::Closed))
+                                {..}
+                                class:ambre-ctx-sheet-close=true
+                            />
+                        }
+                    })}
                 </header>
                 <div class="ambre-ctx-sections">
                     <For
@@ -469,6 +565,9 @@ pub fn ContextPanel(
                                         })
                                     >
                                         <span>{section.label}</span>
+                                        // The fold chevron, turned while the
+                                        // section is folded (`CHROME-260`).
+                                        <leptos_icons::Icon icon=icondata::LuChevronDown />
                                     </button>
                                     <div class="ambre-ctx-section-body">{section.body.run()}</div>
                                 </section>

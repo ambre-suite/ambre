@@ -14,7 +14,7 @@
 // from one still waiting for a face.
 // ============================================================================
 
-use ambre_core::{AssetPaths, Flags, FlagsKind, FontFamily, StaticKey};
+use ambre_core::{AssetPaths, Flags, FlagsKind, FontFamily, MetricFace, Slant, StaticKey, Weight};
 
 use crate::face::FontFace;
 use parley::fontique::Script;
@@ -35,6 +35,11 @@ pub enum BundledFamily {
     /// the Prose page. It is a lazy face, fetched on the first open of a
     /// Prose page. A run in it falls back to the sans until it arrives.
     PageSerif,
+    /// A face with the metrics of a family Ambre cannot ship, in regular,
+    /// bold, italic and bold-italic (`CANVAS-101`). Each style is a lazy face,
+    /// fetched when a run in it names its family. A run falls back to the sans
+    /// until it arrives.
+    Metric(MetricFace),
 }
 
 impl BundledFamily {
@@ -46,6 +51,67 @@ impl BundledFamily {
             BundledFamily::Serif => "DejaVu Serif",
             BundledFamily::Mono => "DejaVu Sans Mono",
             BundledFamily::PageSerif => "Noto Serif",
+            BundledFamily::Metric(face) => face.face_name(),
+        }
+    }
+
+    /// The lazy face a run of this family in `style` is drawn in, or `None`
+    /// for a base family (`CANVAS-102`). A metric face is fetched per style.
+    #[must_use]
+    pub fn lazy_face(self, style: MetricStyle) -> Option<LazyFont> {
+        match self {
+            BundledFamily::Sans | BundledFamily::Serif | BundledFamily::Mono => None,
+            BundledFamily::PageSerif => Some(LazyFont::PageSerif),
+            BundledFamily::Metric(face) => Some(LazyFont::Metric(face, style)),
+        }
+    }
+}
+
+/// One of the four styles a metric face ships in, each in a file of its own
+/// and fetched apart (`CANVAS-102`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum MetricStyle {
+    Regular,
+    Bold,
+    Italic,
+    BoldItalic,
+}
+
+impl MetricStyle {
+    /// Every style, in the order of the files of a face.
+    pub const ALL: [MetricStyle; 4] = [
+        MetricStyle::Regular,
+        MetricStyle::Bold,
+        MetricStyle::Italic,
+        MetricStyle::BoldItalic,
+    ];
+
+    /// The style a run of `weight` and `slant` is drawn in.
+    #[must_use]
+    pub fn of(weight: Weight, slant: Slant) -> Self {
+        match (weight, slant) {
+            (Weight::Regular, Slant::Upright) => MetricStyle::Regular,
+            (Weight::Bold, Slant::Upright) => MetricStyle::Bold,
+            (Weight::Regular, Slant::Italic) => MetricStyle::Italic,
+            (Weight::Bold, Slant::Italic) => MetricStyle::BoldItalic,
+        }
+    }
+
+    /// The weight of the style.
+    #[must_use]
+    pub fn weight(self) -> Weight {
+        match self {
+            MetricStyle::Regular | MetricStyle::Italic => Weight::Regular,
+            MetricStyle::Bold | MetricStyle::BoldItalic => Weight::Bold,
+        }
+    }
+
+    /// The slant of the style.
+    #[must_use]
+    pub fn slant(self) -> Slant {
+        match self {
+            MetricStyle::Regular | MetricStyle::Bold => Slant::Upright,
+            MetricStyle::Italic | MetricStyle::BoldItalic => Slant::Italic,
         }
     }
 }
@@ -61,6 +127,10 @@ impl BundledFamily {
 /// here again. A family no face ships for lands on the shipped sans. An
 /// unmatched name handed to the shaper would produce no glyphs at all, and
 /// that measures as an empty block.
+///
+/// A family that a metric face stands in for resolves to that face, by its
+/// label alone (`CANVAS-101`). The arrival of the face does not change the
+/// answer, so two peers measure one family on one face.
 #[must_use]
 pub fn resolve_family(family: &FontFamily) -> BundledFamily {
     match family {
@@ -69,7 +139,10 @@ pub fn resolve_family(family: &FontFamily) -> BundledFamily {
         FontFamily::Other(name) if name == BundledFamily::PageSerif.face_name() => {
             BundledFamily::PageSerif
         }
-        FontFamily::Sans | FontFamily::Other(_) => BundledFamily::Sans,
+        FontFamily::Other(_) => family
+            .metric_face()
+            .map_or(BundledFamily::Sans, BundledFamily::Metric),
+        FontFamily::Sans => BundledFamily::Sans,
     }
 }
 
@@ -92,16 +165,50 @@ pub enum LazyFont {
     /// it; the first open of a Prose page does. A run set in it that a
     /// context cannot cover is missing it, as a run misses a script.
     PageSerif,
+    /// One style of a metric face, [`BundledFamily::Metric`]. No codepoint
+    /// asks for it; a run in that style, set in a family the face stands in
+    /// for, does (`CANVAS-102`).
+    Metric(MetricFace, MetricStyle),
+    /// The medium face of Noto Sans, weight 500, in the subset of the regular
+    /// face. No codepoint asks for it; the first text shaped at the medium
+    /// weight in the sans does, which a shape label is (`CANVAS-106`). Until
+    /// it arrives, the run draws in the regular face.
+    SansMedium,
 }
 
 impl LazyFont {
     /// Every lazy script, in the order [`LazyScripts::iter`] reports them.
-    pub const ALL: [LazyFont; 5] = [
+    pub const ALL: [LazyFont; 30] = [
         LazyFont::Cjk,
         LazyFont::Arabic,
         LazyFont::Devanagari,
         LazyFont::Emoji,
         LazyFont::PageSerif,
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Gelasio, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Carlito, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Caladea, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Arimo, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Tinos, MetricStyle::BoldItalic),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::Regular),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::Bold),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::Italic),
+        LazyFont::Metric(MetricFace::Cousine, MetricStyle::BoldItalic),
+        LazyFont::SansMedium,
     ];
 
     /// Classify a codepoint into the lazy script covering it.
@@ -158,7 +265,47 @@ impl LazyFont {
             LazyFont::Devanagari => "Noto Sans Devanagari",
             LazyFont::Emoji => "Noto Color Emoji",
             LazyFont::PageSerif => "Noto Serif",
+            LazyFont::Metric(face, _) => face.face_name(),
+            // The medium face joins the family of the base sans.
+            LazyFont::SansMedium => "Noto Sans",
         }
+    }
+
+    /// Whether `font_cx` holds this face. A metric face is held per style: its
+    /// family must hold a face of that weight and slant (`CANVAS-103`).
+    #[must_use]
+    pub fn is_held(self, font_cx: &mut parley::FontContext) -> bool {
+        let Some(id) = font_cx.collection.family_id(self.face_name()) else {
+            return false;
+        };
+        let Some(family) = font_cx.collection.family(id) else {
+            return false;
+        };
+        let style = match self {
+            LazyFont::Metric(_, style) => style,
+            // The base sans holds the family alone: the medium face is held
+            // once a face of weight 500 joins it.
+            LazyFont::SansMedium => {
+                return family
+                    .fonts()
+                    .iter()
+                    .any(|font| font.weight() == parley::fontique::FontWeight::MEDIUM);
+            }
+            _ => return true,
+        };
+        family.fonts().iter().any(|font| {
+            let weight = if font.weight() >= parley::fontique::FontWeight::SEMI_BOLD {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            };
+            let slant = if font.style() == parley::fontique::FontStyle::Normal {
+                Slant::Upright
+            } else {
+                Slant::Italic
+            };
+            weight == style.weight() && slant == style.slant()
+        })
     }
 
     /// The scripts, as the shaper itemizes text, whose runs fall back to this
@@ -186,15 +333,17 @@ impl LazyFont {
             LazyFont::Devanagari => &DEVANAGARI,
             LazyFont::Emoji => &EMOJI,
             // A family, not a script: a run reaches it by its family alone.
-            LazyFont::PageSerif => &[],
+            LazyFont::PageSerif | LazyFont::Metric(..) | LazyFont::SansMedium => &[],
         }
     }
 
-    /// Every same-origin asset this face is fetched from: one file for a
-    /// script, the three styles for the page serif.
+    /// Every same-origin asset this face is fetched from. A script has one
+    /// file, the page serif three styles, and a style of a metric face one.
     ///
     /// The files live under `crates/ambre-app/fonts/` and Trunk copies them to
     /// `dist/fonts/`. A missing file leaves tofu rather than failing a boot.
+    /// Each is a path on the origin that served the application, never a URL
+    /// of another host (`CANVAS-105`).
     #[must_use]
     pub fn asset_urls(self) -> &'static [StaticKey<AssetPaths>] {
         const PAGE_SERIF_FILES: [StaticKey<AssetPaths>; 3] = [
@@ -208,12 +357,19 @@ impl LazyFont {
         const DEVANAGARI: [StaticKey<AssetPaths>; 1] =
             [StaticKey::new("/fonts/NotoSansDevanagari-Regular.ttf")];
         const EMOJI: [StaticKey<AssetPaths>; 1] = [StaticKey::new("/fonts/NotoColorEmoji.ttf")];
+        const SANS_MEDIUM: [StaticKey<AssetPaths>; 1] =
+            [StaticKey::new("/fonts/NotoSans-Medium.ttf")];
         match self {
             LazyFont::Cjk => &CJK,
             LazyFont::Arabic => &ARABIC,
             LazyFont::Devanagari => &DEVANAGARI,
             LazyFont::Emoji => &EMOJI,
             LazyFont::PageSerif => &PAGE_SERIF_FILES,
+            LazyFont::SansMedium => &SANS_MEDIUM,
+            LazyFont::Metric(face, style) => {
+                let at = style as usize;
+                metric_files(face).get(at..=at).unwrap_or(&[])
+            }
         }
     }
 
@@ -227,6 +383,18 @@ impl LazyFont {
             LazyFont::Devanagari => Flags::of::<4>(),
             LazyFont::Emoji => Flags::of::<8>(),
             LazyFont::PageSerif => Flags::of::<16>(),
+            // Bit 29, after the 24 bits of the metric faces.
+            LazyFont::SansMedium => Flags::of::<{ 1 << 29 }>(),
+            // Bits 5 to 28: four per face, one per style, in the order of
+            // `MetricFace::ALL` and `MetricStyle::ALL`.
+            LazyFont::Metric(face, style) => {
+                // Each bit lies inside `LazyScripts::ALL`, so `new` never
+                // refuses one (`each_lazy_face_holds_its_own_bit`).
+                match Flags::new(1 << (5 + (face as u32) * 4 + (style as u32))) {
+                    Some(set) => set,
+                    None => Flags::EMPTY,
+                }
+            }
         }
     }
 }
@@ -243,10 +411,34 @@ impl LazyFont {
 pub enum LazyScripts {}
 
 impl FlagsKind for LazyScripts {
-    type Repr = u8;
+    type Repr = u32;
     const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
         ambre_core::StaticKey::new("ScriptSet");
-    const ALL: u8 = 0b1_1111;
+    const ALL: u32 = (1 << 30) - 1;
+}
+
+/// The four styles of a metric face, in the order of [`MetricStyle::ALL`],
+/// under `/fonts/` (`CANVAS-102`).
+fn metric_files(face: MetricFace) -> &'static [StaticKey<AssetPaths>] {
+    macro_rules! styles {
+        ($name:literal) => {{
+            const FILES: [StaticKey<AssetPaths>; 4] = [
+                StaticKey::new(concat!("/fonts/", $name, "-Regular.ttf")),
+                StaticKey::new(concat!("/fonts/", $name, "-Bold.ttf")),
+                StaticKey::new(concat!("/fonts/", $name, "-Italic.ttf")),
+                StaticKey::new(concat!("/fonts/", $name, "-BoldItalic.ttf")),
+            ];
+            &FILES
+        }};
+    }
+    match face {
+        MetricFace::Gelasio => styles!("Gelasio"),
+        MetricFace::Carlito => styles!("Carlito"),
+        MetricFace::Caladea => styles!("Caladea"),
+        MetricFace::Arimo => styles!("Arimo"),
+        MetricFace::Tinos => styles!("Tinos"),
+        MetricFace::Cousine => styles!("Cousine"),
+    }
 }
 
 impl LazyScripts {

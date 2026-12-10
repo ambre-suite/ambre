@@ -6,6 +6,7 @@
 // ============================================================================
 
 use super::super::{ChromeStatus, Hydration};
+use ambre_chrome::Show;
 use leptos::prelude::*;
 
 /// When the header shows the sync state.

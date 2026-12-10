@@ -780,6 +780,13 @@ freeze-provenance:
 crate-boundaries:
     python3 scripts/crate_boundaries.py
     python3 scripts/crate_table.py
+    python3 scripts/vendor_naga.py
+
+# The vendored naga is naga 28.0.0 from crates.io plus `vendor/naga/ambre.patch`,
+# byte for byte. Offline: the gate reads pinned figures of the published crate,
+# and the cargo cache when it holds the tarball (`vendor/naga/PATCH.md`).
+vendor-naga:
+    python3 scripts/vendor_naga.py
 
 # The module layout (`ARCH-134`): each `lib.rs` and `mod.rs` a table of
 # contents, a purpose line on each `mod`, and a budget of lines per production

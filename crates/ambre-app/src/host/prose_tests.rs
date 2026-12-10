@@ -1,3 +1,4 @@
+use super::input::closes_page_setup;
 use super::*;
 use ambre_bus::LogicCommand;
 use ambre_core::Count;
@@ -12,6 +13,23 @@ fn pointer(x: f64, y: f64) -> ambre_core::Point<ambre_core::Px<ambre_core::View>
         ambre_core::Px::<ambre_core::View>::new(x as f32),
         ambre_core::Px::<ambre_core::View>::new(y as f32),
     )
+}
+
+/// `PROSE-UI-325`: a typed character, Escape or a press closes Page
+/// setup...; an arrow key or a chord does not.
+#[wasm_bindgen_test]
+fn a_typed_character_or_escape_closes_page_setup() {
+    let none = ModifierKeys::NONE;
+    assert!(closes_page_setup(&ProseInput::Text("a".to_owned())));
+    assert!(closes_page_setup(&ProseInput::Key {
+        key: ProseKey::Escape,
+        mods: none,
+    }));
+    assert!(!closes_page_setup(&ProseInput::Key {
+        key: ProseKey::Left,
+        mods: none,
+    }));
+    assert!(!closes_page_setup(&ProseInput::Release));
 }
 
 /// `CHROME-102`: a press in the page gives the keyboard focus to the pipe,

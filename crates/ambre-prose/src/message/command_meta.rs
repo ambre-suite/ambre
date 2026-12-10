@@ -151,6 +151,7 @@ impl fmt::Debug for ProseCommand {
             } => fields!("UpdateTocConfig", block_id, max_level, numbered),
             Self::ShowPages { first, last } => fields!("ShowPages", first, last),
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
+            Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyRange { anchor, focus } => fields!("CopyRange", anchor, focus),
@@ -340,6 +341,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::RetryImageLoad { .. }
             | Self::ShowPages { .. }
             | Self::ShowBlock { .. }
+            | Self::FlowWidth { .. }
             | Self::CopyRange { .. }
             | Self::Paste { .. }
             | Self::FormatSelection { .. }
@@ -409,6 +411,7 @@ impl ProseCommand {
                 | Self::CountWords
                 | Self::ShowPages { .. }
                 | Self::ShowBlock { .. }
+                | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
                 | Self::FindStart { .. }
                 | Self::FindNext
@@ -485,6 +488,7 @@ impl ProseCommand {
             Self::CountWords => "counting the words",
             Self::ShowPages { .. } => "showing the pages",
             Self::ShowBlock { .. } => "showing the block",
+            Self::FlowWidth { .. } => "reflowing the view",
             Self::ReadMarks { .. } => "reading the styles",
             Self::FormatSelection { .. } => "formatting the selection",
             Self::SetHeaderEnabled { .. } => "showing or hiding the header",

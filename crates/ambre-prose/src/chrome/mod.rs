@@ -10,10 +10,13 @@ mod menu;
 mod notify;
 /// The sections of the context panel the page writes.
 mod panel;
+/// The phone text bar that rests on the on-screen keyboard.
+mod text_bar;
 pub use handler::ProseHandler;
 pub use menu::{MenuSelection, context_entries};
 pub use notify::notify_event;
 pub use panel::prose_panel;
+pub use text_bar::ProseTextBar;
 /// The signals the chrome and the shell share with the view.
 mod signals;
 pub use signals::{History, LinkHover, ProseSignals};

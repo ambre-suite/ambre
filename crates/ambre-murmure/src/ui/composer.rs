@@ -35,8 +35,8 @@ use std::collections::{HashMap, HashSet};
 use crate::message::{Mention, MessageAt, MessageDraft, ReplyEcho, StyleMark, TextStyle};
 use ambre_canvas::TextEditor;
 use ambre_canvas::theme::{
-    FONT_BODY, FONT_UI, RADIUS_LG, SPACE_1, SPACE_3, SPACE_4, SPACE_5, SPACE_6, SPACE_7, SPACE_8,
-    SPACE_14,
+    FONT_BODY, FONT_UI, FONT_XS, RADIUS_LG, SPACE_1, SPACE_2, SPACE_3, SPACE_4, SPACE_5, SPACE_6,
+    SPACE_7, SPACE_8, SPACE_14,
 };
 use ambre_commands::{Key, KeyBinding, ModifierKeys};
 use ambre_core::id::{Channel, Id, Message};
@@ -132,12 +132,9 @@ impl Default for FrameMargins {
 const FRAME_ABOVE: Px<View> = SPACE_3;
 
 /// The width of the attach, emoji and mention controls, with their gaps:
-/// the line of who types starts past them.
+/// the line of who types starts past them. A thread's row lays the same three
+/// before its send, so the words of its box end before them (`MURMURE-802`).
 const BAR_CONTROLS: Px<View> = Px::<View>::new(SPACE_14.get() * 3.0 + SPACE_1.get() * 2.0);
-
-/// The width of the emoji and mention controls of a thread, with their gap.
-/// A reply carries no file, so its row lays no attach (`MURMURE-802`).
-const THREAD_CONTROLS: Px<View> = Px::<View>::new(SPACE_14.get() * 2.0 + SPACE_1.get());
 
 /// The width of the send control, which ends the row.
 const SEND_WIDTH: Px<View> = Px::<View>::new(30.0);
@@ -207,6 +204,37 @@ const BOX_CORNER: ambre_core::Px<ambre_core::Surface> =
 
 /// From the frame's left edge to the box, its line included.
 const BOX_LEFT: Px<View> = Px::<View>::new(SPACE_6.get() + SPACE_3.get() + 1.0);
+
+/// The size of the chord's letters in its keycap (`MURMURE-854`).
+pub(super) const CHORD_FONT: Px<View> = FONT_XS;
+
+/// The face of the chord's letters: the mono face of a keycap.
+pub(super) static CHORD_FAMILY: ambre_core::FontFamily = ambre_core::FontFamily::Mono;
+
+/// From the keycap's side to the chord, its line included.
+pub(super) const KEYCAP_PAD: Px<View> = Px::<View>::new(SPACE_2.get() + 2.0);
+
+/// The line of the keycap's top and sides.
+pub(super) const KEYCAP_EDGE: Px<View> = Px::<View>::new(1.0);
+
+/// The line of the keycap's foot, heavier than its edge.
+pub(super) const KEYCAP_FOOT: Px<View> = Px::<View>::new(2.0);
+
+/// The gap from the words to the keycap.
+pub(super) const KEYCAP_GAP: Px<View> = SPACE_5;
+
+/// The corner of the keycap.
+pub(super) const KEYCAP_CORNER: ambre_core::Px<ambre_core::Surface> =
+    ambre_core::Px::<ambre_core::Surface>::new(5.0);
+
+/// The look of the chord in its keycap: the mono face at the small size, on
+/// one line.
+pub(super) fn chord_look() -> ambre_canvas::Look<'static, Px<View>> {
+    ambre_canvas::Look {
+        family: Some(&CHORD_FAMILY),
+        ..ambre_canvas::Look::body(CHORD_FONT, Px::<View>::new(1000.0))
+    }
+}
 
 /// What an empty composer of a channel reads, and its ink (`MURMURE-787`).
 #[derive(Debug, Clone, Copy)]

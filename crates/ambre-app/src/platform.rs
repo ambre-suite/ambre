@@ -603,9 +603,9 @@ pub(crate) fn install_board_file_drop(
 }
 
 /// Attach the file drop to a channel's canvas: each file dropped on it is
-/// read, and its region uploads it for the draft
-/// (`ambre-spec-murmure-attachments.md`). A thread
-/// takes no file, so its canvas takes no drop.
+/// read, and the channel's region uploads it for the draft
+/// (`ambre-spec-murmure-attachments.md`). A thread takes its files through
+/// the attach of its composer alone, so its canvas takes no drop.
 pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRelay) {
     Effect::new(move |_| {
         let Some(canvas) = leptos::prelude::document()
@@ -627,7 +627,7 @@ pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRel
                 return;
             };
             for file in (0..files.length()).filter_map(|i| files.get(i)) {
-                hand_file(relay, file);
+                hand_file(relay, ambre_murmure::Region::Channel, file);
             }
         });
         let _ = canvas.add_event_listener_with_callback("drop", cb.as_ref().unchecked_ref());
@@ -635,20 +635,25 @@ pub(crate) fn install_murmure_file_drop(relay: ambre_murmure::chrome::MurmureRel
     });
 }
 
-/// Read `file`, and hand it to the channel's region, which uploads it for the
-/// draft. A drop and the attach control of the composer share it (the Murmure
-/// composer spec, the frame).
-pub(crate) fn hand_file(relay: ambre_murmure::chrome::MurmureRelay, file: web_sys::File) {
+/// Read `file`, and hand it to `region`, which uploads it for the draft its
+/// composer shows. A drop and the attach control of each composer share it
+/// (the Murmure composer spec, the frame and the box of a thread).
+pub(crate) fn hand_file(
+    relay: ambre_murmure::chrome::MurmureRelay,
+    region: ambre_murmure::Region,
+    file: web_sys::File,
+) {
     wasm_bindgen_futures::spawn_local(async move {
         let Ok(buf) = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await else {
             tracing::warn!("Murmure: a picked file could not be read");
             return;
         };
-        relay.drop_file(ambre_murmure::ui::uploads::PickedFile {
+        let picked = ambre_murmure::ui::uploads::PickedFile {
             name: file.name(),
             media_type: ambre_bus::MediaType::new(file.type_()),
             data: js_sys::Uint8Array::new(&buf).to_vec().into(),
-        });
+        };
+        relay.drop_file(region, picked);
     });
 }
 
@@ -693,23 +698,70 @@ fn target_is_editable(event: &web_sys::KeyboardEvent) -> bool {
 /// booted application's handler says what the chord does, and whether a text
 /// field keeps it (`ARCH-018`). Unmatched keys fall through to the canvas
 /// listener (content navigation), so this never steals arrow keys.
-#[expect(
-    clippy::expect_used,
-    reason = "the boot wires the page it was served with, which has no fallback page"
-)]
 pub(crate) fn install_command_keys(keymap: Keymap, commands: shell::CommandPath) {
-    let document = web_sys::window()
-        .expect("no window")
-        .document()
-        .expect("no document");
+    let palette = commands.palette_open;
+    let listeners = listen_chords(keymap, palette, move |id, target, event| {
+        if commands.key(id, target) {
+            event.prevent_default();
+        }
+    });
+    // The page keeps the two listeners for its whole life.
+    std::mem::forget(listeners);
+}
 
-    let cb =
+/// The two listeners of the keymap on the document, removed when dropped.
+pub(crate) struct ChordListeners {
+    document: web_sys::Document,
+    keydown: Closure<dyn FnMut(web_sys::KeyboardEvent)>,
+    pointerdown: Closure<dyn FnMut(web_sys::PointerEvent)>,
+}
+
+impl Drop for ChordListeners {
+    fn drop(&mut self) {
+        let _ = self
+            .document
+            .remove_event_listener_with_callback("keydown", self.keydown.as_ref().unchecked_ref());
+        let _ = self.document.remove_event_listener_with_callback_and_bool(
+            "pointerdown",
+            self.pointerdown.as_ref().unchecked_ref(),
+            true,
+        );
+    }
+}
+
+/// Read each key press of the document through `keymap`. Each command it
+/// runs goes to `on_key` with the event. `on_key` cancels the default of
+/// the event when it takes the key from the browser.
+///
+/// The listener holds the first step of a two-step chord until the next
+/// chord (`UI-THREAD-073` to `UI-THREAD-075`). A pointer press anywhere
+/// disarms it, so a key typed after a click is never a second step. No timer
+/// runs (`UI-THREAD-077`). A second step closes the palette before its
+/// command runs, as a row of the palette does: the first step may have
+/// opened it (`CHROME-575`).
+pub(crate) fn listen_chords(
+    keymap: Keymap,
+    palette: RwSignal<ambre_chrome::Openness>,
+    on_key: impl Fn(StaticKey<Commands>, ambre_chrome::KeyTarget, &web_sys::KeyboardEvent) + 'static,
+) -> Option<ChordListeners> {
+    let document = web_sys::window()?.document()?;
+    let armed = std::rc::Rc::new(std::cell::Cell::new(ambre_chrome::commands::Armed::Idle));
+    let held = armed.clone();
+    let keydown =
         Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
+            // A modifier pressed alone is no chord, and keeps the step armed.
             let Some(chord) = ambre_chrome::keybinding_from_event(&event) else {
                 return;
             };
-            let Some(id) = keymap.resolve(chord) else {
-                return;
+            let press = keymap.read(held.get(), chord);
+            held.set(press.armed);
+            let id = match press.runs {
+                ambre_chrome::commands::Runs::Nothing => return,
+                ambre_chrome::commands::Runs::Chord(id) => id,
+                ambre_chrome::commands::Runs::SecondStep(id) => {
+                    palette.set(ambre_chrome::Openness::Closed);
+                    id
+                }
             };
             // A field the user types into (the editor's hidden input, a chrome
             // text field) may keep the key: the handler decides which.
@@ -718,14 +770,27 @@ pub(crate) fn install_command_keys(keymap: Keymap, commands: shell::CommandPath)
             } else {
                 ambre_chrome::KeyTarget::Canvas
             };
-            if commands.key(id, target) {
-                event.prevent_default();
-            }
+            on_key(id, target, &event);
         });
+    let pointerdown = Closure::<dyn FnMut(web_sys::PointerEvent)>::new(move |_| {
+        armed.set(ambre_chrome::commands::Armed::Idle);
+    });
     document
-        .add_event_listener_with_callback("keydown", cb.as_ref().unchecked_ref())
-        .expect("add command keydown listener");
-    cb.forget();
+        .add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref())
+        .ok()?;
+    // In the capture phase, so a control that stops the press still disarms.
+    document
+        .add_event_listener_with_callback_and_bool(
+            "pointerdown",
+            pointerdown.as_ref().unchecked_ref(),
+            true,
+        )
+        .ok()?;
+    Some(ChordListeners {
+        document,
+        keydown,
+        pointerdown,
+    })
 }
 
 /// The unit tests of this module.

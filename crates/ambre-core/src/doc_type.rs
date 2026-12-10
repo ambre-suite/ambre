@@ -106,7 +106,7 @@ impl DocType {
     /// there (no engine yet), and creating one would yield a document that
     /// never renders.
     pub const fn creatable() -> &'static [DocType] {
-        &[Self::Trame, Self::Toile, Self::Prose]
+        &[Self::Prose, Self::Trame, Self::Toile]
     }
 
     /// Returns a short description of the document type.

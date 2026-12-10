@@ -48,9 +48,9 @@ pub use edit::draw_edit;
 use layout::{CellSpan, DIRTY_VEIL_ALPHA, ERROR_MARK_SIZE, rows_cols_in_strip, screen_layout};
 pub use overlay::draw_overlay;
 pub use stats::DrawStats;
-// Exposed to the test module (which calls it as `super::mdi_filter_polygon`).
+// Exposed to the test module (which calls it as `super::lu_funnel_polyline`).
 #[cfg(test)]
-use overlay::mdi_filter_polygon;
+use overlay::lu_funnel_polyline;
 
 /// The unit tests of the grid renderer.
 #[cfg(test)]

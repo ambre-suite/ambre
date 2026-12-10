@@ -115,6 +115,18 @@ fn a_route_walk_reuses_the_one_engine() {
     );
 }
 
+/// `CHROME-524`: the path a space of the home links to opens Murmure on
+/// that space; no other path names one.
+#[wasm_bindgen_test]
+fn a_murmure_path_names_the_space_it_shows() {
+    let space = Id::<ambre_core::id::Space>::mint();
+    let path = doc_path(DocType::Murmure, space.document_id());
+    assert_eq!(chosen_space(&parse(&path)), Some(space));
+    let page = doc_path(DocType::Prose, space.document_id());
+    assert_eq!(chosen_space(&parse(&page)), None);
+    assert_eq!(chosen_space(&Route::Landing), None);
+}
+
 #[wasm_bindgen_test]
 fn a_murmure_page_opens_no_document() {
     let page = Route::Doc {
