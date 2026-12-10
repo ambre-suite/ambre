@@ -1,0 +1,454 @@
+//! Who a channel holds, and where each of its documents sits. A join adds a
+//! member, a direct message opens under a lock, and a delete or a departure
+//! takes the channel's documents with it.
+
+use super::*;
+use ambre_core::ChannelDocumentKind;
+use ambre_core::{Instant, UnixSec};
+
+/// The kind of a channel document, or `None` for a document outside every
+/// channel.
+pub async fn channel_document_kind(
+    pool: &PgPool,
+    document_id: &Id<Document>,
+) -> Result<Option<ChannelDocumentKind>, AppError> {
+    let kind: Option<String> =
+        sqlx::query_scalar("SELECT kind FROM channel_documents WHERE document_id = $1")
+            .bind(id_to_uuid(*document_id))
+            .fetch_optional(pool)
+            .await?;
+    kind.as_deref().map(decode_kind).transpose()
+}
+
+/// The channel a document belongs to and its kind there, in one read, or
+/// `None` for a document outside every channel.
+pub async fn channel_place(
+    pool: &PgPool,
+    document_id: &Id<Document>,
+) -> Result<Option<(Id<Channel>, ChannelDocumentKind)>, AppError> {
+    let row: Option<(uuid::Uuid, String)> =
+        sqlx::query_as("SELECT channel_id, kind FROM channel_documents WHERE document_id = $1")
+            .bind(id_to_uuid(*document_id))
+            .fetch_optional(pool)
+            .await?;
+    row.map(|(channel, kind)| Ok((uuid_row_to_id(channel), decode_kind(&kind)?)))
+        .transpose()
+}
+
+/// Delete a channel, and mark the delete of every document it groups
+/// (`SRV-142`). The caller empties them as a deleted document is emptied,
+/// and the pass finishes any it misses (`SRV-165`). Answers the documents
+/// marked, empty for an unknown channel.
+pub async fn delete_channel(
+    pool: &PgPool,
+    channel_id: &Id<Channel>,
+    sweep_due: Instant<UnixSec>,
+) -> Result<DeletedChannel, AppError> {
+    let channel = id_to_uuid(*channel_id);
+    let mut tx = pool.begin().await?;
+    // `meta` first, as a removal locks it, so a delete racing the last
+    // leave waits for it rather than deadlocking.
+    let meta: Option<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT id FROM documents WHERE id = (SELECT document_id FROM channel_documents \
+         WHERE channel_id = $1 AND kind = 'meta') FOR NO KEY UPDATE",
+    )
+    .bind(channel)
+    .fetch_optional(&mut *tx)
+    .await?;
+    // Read under the lock on `meta`, which an added member waits for, so
+    // none joins between this list and the delete.
+    let members: Vec<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT user_id FROM document_members WHERE document_id = (SELECT document_id \
+         FROM channel_documents WHERE channel_id = $1 AND kind = 'meta')",
+    )
+    .bind(channel)
+    .fetch_all(&mut *tx)
+    .await?;
+    let documents = delete_channel_in(&mut tx, *channel_id, sweep_due).await?;
+    tx.commit().await?;
+    Ok(DeletedChannel {
+        meta: meta.map(uuid_row_to_id),
+        documents,
+        members: members.into_iter().map(uuid_row_to_id).collect(),
+    })
+}
+
+/// Deletes every channel of `space` inside `tx`, each as [`delete_channel`]
+/// deletes one, in identifier order (`SRV-143`).
+pub(super) async fn delete_space_channels_in(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    space: Id<Space>,
+    sweep_due: Instant<UnixSec>,
+) -> Result<Vec<DeletedChannel>, AppError> {
+    let space = id_to_uuid(space);
+    let channels: Vec<(uuid::Uuid, Option<uuid::Uuid>)> = sqlx::query_as(
+        "SELECT c.id, d.document_id FROM channels c \
+         LEFT JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
+         WHERE c.space_id = $1 ORDER BY c.id",
+    )
+    .bind(space)
+    .fetch_all(&mut **tx)
+    .await?;
+    let mut deleted = Vec::with_capacity(channels.len());
+    for (channel, meta) in channels {
+        let channel: Id<Channel> = uuid_row_to_id(channel);
+        let meta: Option<Id<Document>> = meta.map(uuid_row_to_id);
+        let members: Vec<uuid::Uuid> = match meta {
+            Some(meta) => {
+                super::members::lock_document(tx, meta).await?;
+                sqlx::query_scalar("SELECT user_id FROM document_members WHERE document_id = $1")
+                    .bind(id_to_uuid(meta))
+                    .fetch_all(&mut **tx)
+                    .await?
+            }
+            None => Vec::new(),
+        };
+        let documents = delete_channel_in(tx, channel, sweep_due).await?;
+        deleted.push(DeletedChannel {
+            meta,
+            documents,
+            members: members.into_iter().map(uuid_row_to_id).collect(),
+        });
+    }
+    Ok(deleted)
+}
+
+/// What [`delete_channel`] removed.
+pub struct DeletedChannel {
+    /// Its `meta`, absent only for a channel whose `meta` was never
+    /// registered.
+    pub meta: Option<Id<Document>>,
+    /// Every document the channel grouped, marked for deletion.
+    pub documents: Vec<Id<Document>>,
+    /// The members of its `meta`, as the delete found them.
+    pub members: Vec<Id<User>>,
+}
+
+/// [`delete_channel`] inside `tx`.
+///
+/// The channel row is locked first. A document joining the channel takes a
+/// key share on that row, so none lands between the listing and the delete.
+/// The channel row goes now, and its `channel_documents` rows with it, so no
+/// member reaches a document through the channel past the commit.
+pub(super) async fn delete_channel_in(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    channel: Id<Channel>,
+    sweep_due: Instant<UnixSec>,
+) -> Result<Vec<Id<Document>>, AppError> {
+    let channel = id_to_uuid(channel);
+    let held: Option<uuid::Uuid> =
+        sqlx::query_scalar("SELECT id FROM channels WHERE id = $1 FOR UPDATE")
+            .bind(channel)
+            .fetch_optional(&mut **tx)
+            .await?;
+    if held.is_none() {
+        return Ok(Vec::new());
+    }
+    let documents: Vec<Id<Document>> = sqlx::query_scalar::<_, PgId>(
+        "SELECT document_id FROM channel_documents WHERE channel_id = $1",
+    )
+    .bind(channel)
+    .fetch_all(&mut **tx)
+    .await?
+    .into_iter()
+    .map(Into::into)
+    .collect();
+    super::documents::begin_deletions_in(tx, &documents, sweep_due).await?;
+    sqlx::query("DELETE FROM channels WHERE id = $1")
+        .bind(channel)
+        .execute(&mut **tx)
+        .await?;
+    Ok(documents)
+}
+
+/// The `meta` of each private channel of `space` that holds a row of `user`.
+/// A leave of the space would leave each of them owing a rotation.
+pub async fn private_channels_of_member(
+    pool: &PgPool,
+    space: &Id<Document>,
+    user: &Id<User>,
+) -> Result<Vec<Id<Document>>, AppError> {
+    let metas: Vec<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT d.document_id FROM channels c \
+         JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
+         JOIN document_members m ON m.document_id = d.document_id AND m.user_id = $2 \
+         WHERE c.space_id = $1 AND NOT c.is_public ORDER BY d.document_id",
+    )
+    .bind(id_to_uuid(*space))
+    .bind(id_to_uuid(*user))
+    .fetch_all(pool)
+    .await?;
+    Ok(metas.into_iter().map(uuid_row_to_id).collect())
+}
+
+/// Takes `user` out of every channel of `space` they are a member of, inside
+/// `tx` and under the lock on the space document (`SRV-136`). `None` when
+/// `space` is the space of no channel.
+///
+/// A channel that is not public owes a rotation, and goes with its documents
+/// when its last member leaves (`SRV-142`). A public one owes nothing: the
+/// rotation of the space covers it. The last-owner lockout holds for none of
+/// them. The leave is the member's, and an owner of the space stands in for
+/// the owner of each channel. Each `meta` is locked in identifier order,
+/// after the space, as a self-join takes them.
+pub(super) async fn leave_space_channels_in(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    space: Id<Space>,
+    user: Id<User>,
+    sweep_due: Instant<UnixSec>,
+) -> Result<Option<super::SpaceLeave>, AppError> {
+    let space = id_to_uuid(space);
+    let user_typed = user;
+    let user = id_to_uuid(user);
+    let any: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM channels WHERE space_id = $1)")
+            .bind(space)
+            .fetch_one(&mut **tx)
+            .await?;
+    if !any {
+        return Ok(None);
+    }
+    let channels: Vec<(uuid::Uuid, uuid::Uuid, bool)> = sqlx::query_as(
+        "SELECT c.id, d.document_id, c.is_public FROM channels c \
+         JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
+         JOIN document_members m ON m.document_id = d.document_id AND m.user_id = $2 \
+         WHERE c.space_id = $1 ORDER BY d.document_id",
+    )
+    .bind(space)
+    .bind(user)
+    .fetch_all(&mut **tx)
+    .await?;
+    let mut leave = super::SpaceLeave::default();
+    for (channel, meta, public) in channels {
+        let channel: Id<Channel> = uuid_row_to_id(channel);
+        let meta_id: Id<Document> = uuid_row_to_id(meta);
+        super::members::lock_document(tx, meta_id).await?;
+        let members: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM document_members WHERE document_id = $1")
+                .bind(meta)
+                .fetch_one(&mut **tx)
+                .await?;
+        super::members::drop_member_row(tx, meta_id, user_typed).await?;
+        if members == 1 && !public {
+            let documents = delete_channel_in(tx, channel, sweep_due).await?;
+            leave.deleted.push((meta_id, documents));
+            continue;
+        }
+        if !public {
+            super::members::owe_rotation(tx, meta_id).await?;
+            leave.owed.push(meta_id);
+        }
+        leave.left.push(meta_id);
+    }
+    Ok(Some(leave))
+}
+
+/// The channel whose `meta` is `document_id`, with its public flag. `None`
+/// for any other document.
+pub(super) async fn channel_of_meta(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    document_id: Id<Document>,
+) -> Result<Option<ChannelMeta>, AppError> {
+    let document_id = id_to_uuid(document_id);
+    let row: Option<(uuid::Uuid, bool)> = sqlx::query_as(
+        "SELECT c.id, c.is_public FROM channel_documents d \
+         JOIN channels c ON c.id = d.channel_id \
+         WHERE d.document_id = $1 AND d.kind = 'meta'",
+    )
+    .bind(document_id)
+    .fetch_optional(&mut **tx)
+    .await?;
+    Ok(row.map(|(channel, public)| ChannelMeta {
+        id: uuid_row_to_id(channel),
+        visibility: if public {
+            ambre_core::Visibility::Public
+        } else {
+            ambre_core::Visibility::Private
+        },
+    }))
+}
+
+/// The channel whose `meta` a document is, with whether its space lists it.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ChannelMeta {
+    pub(super) id: Id<Channel>,
+    pub(super) visibility: ambre_core::Visibility,
+}
+
+/// Add `user_id` to the members of a channel's `meta`, unless a row is there.
+///
+/// Answers whether it wrote a row. An existing row is left as it is, so a
+/// self-join never lowers an owner nor swaps the key of a member. The entry
+/// the joining member signed lands with a new row alone, in one transaction
+/// and under the document lock every membership change takes (`SRV-107`).
+///
+/// The membership of `space` is read again under a share lock on the space
+/// document, taken before `meta`'s. A leave of the space holds that lock
+/// while it empties every channel of it, so no join lands behind it
+/// (`SRV-136`). A caller no longer a member is refused with a 403.
+pub async fn add_channel_member_if_absent(
+    pool: &PgPool,
+    space: &Id<Space>,
+    meta_id: &Id<Meta>,
+    user_id: &Id<User>,
+    role: ambre_core::Role,
+    doc_key_enc: &ambre_core::Encoded<ambre_core::WrappedDocKey>,
+    entry: Option<&LogEntry>,
+) -> Result<bool, AppError> {
+    let uid = id_to_uuid(*user_id);
+    let did = id_to_uuid(*meta_id);
+    let space = id_to_uuid(space.document_id());
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT 1 FROM documents WHERE id = $1 FOR SHARE")
+        .bind(space)
+        .fetch_optional(&mut *tx)
+        .await?;
+    let member: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM document_members WHERE document_id = $1 AND user_id = $2)",
+    )
+    .bind(space)
+    .bind(uid)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !member {
+        return Err(AppError::Forbidden);
+    }
+    super::members::lock_document(&mut tx, meta_id.document_id()).await?;
+    let done = sqlx::query(
+        "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) \
+         VALUES ($1, $2, $3, $4, $2) ON CONFLICT (document_id, user_id) DO NOTHING",
+    )
+    .bind(did)
+    .bind(uid)
+    .bind(role.as_str())
+    .bind(doc_key_enc.as_bytes())
+    .execute(&mut *tx)
+    .await?;
+    let joined = done.rows_affected() == 1;
+    if joined {
+        super::members::record_change(&mut tx, meta_id.document_id(), entry).await?;
+    }
+    tx.commit().await?;
+    Ok(joined)
+}
+
+/// A direct message to create: its documents, its members, and the log of
+/// its `meta` (`SRV-175`).
+pub struct NewDirectMessage<'a> {
+    pub channel_id: Id<Channel>,
+    pub meta_id: Id<Meta>,
+    pub segment_id: Id<Segment>,
+    /// Who creates it: a member too, and the author of every entry.
+    pub creator: Id<User>,
+    /// Every member, the creator included, with the key wrapped for them.
+    pub members: &'a [(Id<User>, ambre_core::Encoded<ambre_core::WrappedDocKey>)],
+    /// The log of `meta`, in position order.
+    pub entries: &'a [LogEntry],
+}
+
+/// What a direct message request found or made.
+#[derive(Debug, PartialEq, Eq)]
+pub enum DirectMessage {
+    /// The relay made the direct message the request named.
+    Created,
+    /// A direct message of exactly these members was there already, so
+    /// nothing was written (`SRV-176`).
+    Existing(Id<Channel>),
+}
+
+/// Find the direct message of exactly `new.members`, or create it in one
+/// transaction (`SRV-175`, `SRV-176`).
+///
+/// An advisory lock on the sorted member set holds the lookup and the
+/// creation together. So two concurrent requests for one set meet there, and
+/// the second finds the first. The new channel belongs to no space and is not
+/// public. Every member gets an editor row on `meta`, so nobody owns it. The
+/// segment gets no row: its access resolves to `meta` (`access_document!`).
+pub async fn find_or_create_direct_message(
+    pool: &PgPool,
+    new: &NewDirectMessage<'_>,
+) -> Result<DirectMessage, AppError> {
+    let mut members: Vec<uuid::Uuid> = new.members.iter().map(|(u, _)| id_to_uuid(*u)).collect();
+    members.sort_unstable();
+    let lock_key = members
+        .iter()
+        .map(uuid::Uuid::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("direct:{lock_key}"))
+        .execute(&mut *tx)
+        .await?;
+    let existing: Option<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT c.id FROM channels c \
+         JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
+         WHERE c.space_id IS NULL AND (SELECT array_agg(m.user_id ORDER BY m.user_id) \
+         FROM document_members m WHERE m.document_id = d.document_id) = $1 \
+         ORDER BY c.id LIMIT 1",
+    )
+    .bind(&members)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if let Some(existing) = existing {
+        return Ok(DirectMessage::Existing(uuid_row_to_id(existing)));
+    }
+    let conflict = || AppError::Conflict {
+        detail: "the channel or one of its documents already exists".into(),
+    };
+    let creator = id_to_uuid(new.creator);
+    let channel = id_to_uuid(new.channel_id);
+    for document in [new.meta_id.document_id(), new.segment_id.document_id()] {
+        let done = sqlx::query(
+            "INSERT INTO documents (id, owner_id, doc_type) VALUES ($1, $2, 'murmure') \
+             ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(id_to_uuid(document))
+        .bind(creator)
+        .execute(&mut *tx)
+        .await?;
+        if done.rows_affected() != 1 {
+            return Err(conflict());
+        }
+    }
+    let done = sqlx::query(
+        "INSERT INTO channels (id, space_id, is_public) VALUES ($1, NULL, false) \
+         ON CONFLICT (id) DO NOTHING",
+    )
+    .bind(channel)
+    .execute(&mut *tx)
+    .await?;
+    if done.rows_affected() != 1 {
+        return Err(conflict());
+    }
+    for (document, kind) in [
+        (new.meta_id.document_id(), ChannelDocumentKind::Meta),
+        (new.segment_id.document_id(), ChannelDocumentKind::Segment),
+    ] {
+        sqlx::query(insert_channel_document!())
+            .bind(id_to_uuid(document))
+            .bind(channel)
+            .bind(kind.as_str())
+            .execute(&mut *tx)
+            .await?;
+    }
+    let meta = id_to_uuid(new.meta_id);
+    for (member, doc_key_enc) in new.members {
+        sqlx::query(
+            "INSERT INTO document_members (document_id, user_id, role, doc_key_enc, invited_by) \
+             VALUES ($1, $2, $3, $4, $5)",
+        )
+        .bind(meta)
+        .bind(id_to_uuid(*member))
+        .bind(ambre_core::Role::Editor.as_str())
+        .bind(doc_key_enc.as_bytes())
+        .bind(creator)
+        .execute(&mut *tx)
+        .await?;
+    }
+    for entry in new.entries {
+        super::members::append_entry(&mut tx, new.meta_id.document_id(), entry).await?;
+    }
+    tx.commit().await?;
+    Ok(DirectMessage::Created)
+}

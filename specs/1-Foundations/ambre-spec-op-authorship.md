@@ -298,7 +298,7 @@ arrival order, against the registry the payloads before it built (`AUTHOR-037`).
 
 * `crates/ambre-crypto/src/peer.rs` -- the nonce, the derivation, the signed entry and its resolution;
 * `crates/ambre-core/src/authorship.rs` -- the registry map and the entry bytes;
-* `crates/ambre-sync/src/updates.rs` -- the session identity per open, and the derived PeerID;
+* `crates/ambre-sync/src/updates/open.rs` -- the session identity per open, and the derived PeerID;
 * `crates/ambre-crdt/src/session.rs` -- the check of a PeerID against the registry, which the
   Logic thread and the Murmure engine share;
 * `crates/ambre-logic/src/data.rs` -- the gate on edits;

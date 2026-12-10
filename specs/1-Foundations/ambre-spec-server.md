@@ -631,6 +631,7 @@ A log line at the info level names no identifier, and no log line names an addre
 * `crates/ambre-server/src/state.rs` -- the handles and every operational figure;
 * `crates/ambre-server/src/routes/documents.rs` -- the register, the users and the member list;
 * `crates/ambre-server/src/routes/share.rs` -- the invitation, the removal, the ranks and the re-key;
+* `crates/ambre-server/src/routes/key_links.rs` -- the chain of links and a rotation with no removal;
 * `crates/ambre-server/src/db/` -- every query, one module per subject;
 * `crates/ambre-server/migrations/` -- the durable schema, and the source of truth for every column;
 * `crates/ambre-server/src/error.rs` -- the one mapping of section 3;

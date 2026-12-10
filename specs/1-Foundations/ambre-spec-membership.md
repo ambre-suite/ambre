@@ -840,10 +840,13 @@ on the relay, so an absence there is the relay's word alone, and the open fails 
 
 **Code.**
 
-* `crates/ambre-sync/src/sharing.rs` -- the wrap, the directory, the role, the invite and the list;
+* `crates/ambre-sync/src/sharing.rs` -- the wrap, the directory and the role;
+* `crates/ambre-sync/src/sharing/invite.rs` -- the invite;
+* `crates/ambre-sync/src/sharing/listing.rs` -- the list;
 * `crates/ambre-sync/src/members.rs` -- the handlers that gather the state and spawn the requests;
-* `crates/ambre-sync/src/updates.rs` -- the unwrap at open, and the wrapper-key choice;
-* `crates/ambre-sync/src/membership_log.rs` -- the walk of the log, and the next entry to sign;
+* `crates/ambre-sync/src/updates/open.rs` -- the unwrap at open, and the wrapper-key choice;
+* `crates/ambre-sync/src/membership_log/walk.rs` -- the walk of the log;
+* `crates/ambre-sync/src/membership_log/sign.rs` -- the next entry to sign;
 * `crates/ambre-sync/src/key_vouch.rs` -- the seven checks of the key before it becomes current;
 * `crates/ambre-protocol/src/membership.rs` -- the entry, its signed bytes and its digest;
 * `crates/ambre-crypto/src/ecdh.rs` -- the exchange, the derivation and the seal of the key itself.

@@ -170,14 +170,14 @@ next invitation asks again (`CHROME-141`). The second phase of a direct message 
 key that this session never showed (`CHROME-140`).
 
 **Code:** `crates/ambre-crypto/src/hash.rs` computes the fingerprint.
-`crates/ambre-sync/src/sharing.rs` holds both phases and the comparison before the wrap, and
+`crates/ambre-sync/src/sharing/invite.rs` holds both phases and the comparison before the wrap, and
 `crates/ambre-sync/src/members.rs` dispatches them. `crates/ambre-bus/src/rest.rs` carries the two
 commands and the answer. `crates/ambre-app/src/tofu.rs` classifies the state, orders the pin before
 the dispatch, builds the second phase and renders the prompt. `crates/ambre-app/src/lib.rs` reads
 and writes the pin.
 `crates/ambre-logic/src/persistence.rs` holds the store and its upgrade.
 
-`crates/ambre-sync/src/channels.rs` holds the check of the second phase of a direct message.
+`crates/ambre-sync/src/channels/join.rs` holds the check of the second phase of a direct message.
 
 ---
 

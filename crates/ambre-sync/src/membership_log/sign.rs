@@ -1,0 +1,168 @@
+//! An entry is drafted, signed under the head it extends, and encoded for
+//! the relay.
+
+use super::*;
+
+/// What an entry records, before its place in the log and its signature.
+#[derive(Clone)]
+pub(crate) struct Draft {
+    pub document: Id<Document>,
+    pub member: Id<User>,
+    pub member_key: FixedBytes<PublicKey>,
+    /// The member's exchange key, which the entry signs (`SYNC-197`).
+    pub member_exchange_key: FixedBytes<ExchangePublicKey>,
+    pub act: MembershipAct,
+    pub role: Role,
+    pub key: Option<FixedBytes<KeyId>>,
+}
+
+/// Signs `draft` as the entry after `next`, by `author` (`SYNC-132`).
+///
+/// # Errors
+///
+/// The encoder's error, which a well-formed entry never reaches.
+pub(crate) fn sign(
+    draft: Draft,
+    next: LogHead,
+    author: Id<User>,
+    signing_key: &SigningKey,
+) -> Result<MembershipEntry, SerializationError> {
+    sign_capped(draft, None, next, author, signing_key)
+}
+
+/// Signs `draft` as [`sign`] does, with `cap` on a revoke. The cap is the
+/// highest clock of the revoked member's deltas the author applied
+/// (`SYNC-300`). On a departure, it is the highest clock of its own deltas
+/// (`SYNC-306`).
+///
+/// # Errors
+///
+/// The encoder's error, which a well-formed entry never reaches.
+pub(crate) fn sign_capped(
+    draft: Draft,
+    cap: Option<Seq<DeltaAuthor>>,
+    next: LogHead,
+    author: Id<User>,
+    signing_key: &SigningKey,
+) -> Result<MembershipEntry, SerializationError> {
+    sign_one(
+        &draft,
+        (cap, Vec::new(), ambre_protocol::Elsewhere::Uncapped),
+        next,
+        author,
+        signing_key,
+    )
+}
+
+/// Signs `draft` as [`sign_capped`] does, with the cap of the member in each
+/// other document of a channel whose `meta` keeps the log (`SYNC-311`). The
+/// caps are put in ascending document order.
+///
+/// The first entry carries `cap` and the first `DOCUMENT_CAPS_MAX` caps.
+/// Each further run of caps takes a continuation after it: the same revoke,
+/// with no key and no cap of its own (`SYNC-319`). Each entry thus keeps the
+/// bytes an update carries within its budget row, whatever the size of the
+/// channel. The entries chain, each after the one before it.
+///
+/// # Errors
+///
+/// The encoder's error, which a well-formed entry never reaches.
+pub(crate) fn sign_channel_capped(
+    draft: Draft,
+    (cap, elsewhere): (Option<Seq<DeltaAuthor>>, ambre_protocol::Elsewhere),
+    mut document_caps: Vec<ambre_protocol::DocumentCap>,
+    next: LogHead,
+    author: Id<User>,
+    signing_key: &SigningKey,
+) -> Result<Vec<MembershipEntry>, SerializationError> {
+    document_caps.sort_by_key(|c| *c.document.as_bytes());
+    let run = usize::try_from(ambre_protocol::DOCUMENT_CAPS_MAX.get()).unwrap_or(usize::MAX);
+    let mut runs = document_caps.chunks(run);
+    let first = runs.next().map(<[_]>::to_vec).unwrap_or_default();
+    let mut entries = vec![sign_one(
+        &draft,
+        (cap, first, elsewhere),
+        next,
+        author,
+        signing_key,
+    )?];
+    for caps in runs {
+        // The next place, after the entry signed last.
+        let head = entries
+            .last()
+            .and_then(|last| {
+                digest(last).map(|d| LogHead {
+                    position: last.position.next(),
+                    previous: Some(d),
+                })
+            })
+            .ok_or(SerializationError::NotCanonical)?;
+        let continued = Draft {
+            key: None,
+            ..draft.clone()
+        };
+        entries.push(sign_one(
+            &continued,
+            (None, caps.to_vec(), ambre_protocol::Elsewhere::Uncapped),
+            head,
+            author,
+            signing_key,
+        )?);
+    }
+    Ok(entries)
+}
+
+/// Signs one entry of `draft` at `next`, with its caps.
+pub(super) fn sign_one(
+    draft: &Draft,
+    (cap, document_caps, elsewhere): (
+        Option<Seq<DeltaAuthor>>,
+        Vec<ambre_protocol::DocumentCap>,
+        ambre_protocol::Elsewhere,
+    ),
+    next: LogHead,
+    author: Id<User>,
+    signing_key: &SigningKey,
+) -> Result<MembershipEntry, SerializationError> {
+    let mut entry = MembershipEntry {
+        document: draft.document,
+        position: next.position,
+        member: draft.member,
+        member_key: draft.member_key,
+        member_exchange_key: draft.member_exchange_key,
+        act: draft.act,
+        role: draft.role,
+        key: draft.key,
+        previous: next.previous,
+        author,
+        cap,
+        document_caps,
+        elsewhere,
+        signature: FixedBytes::<Signature>::from_array([0; ENTRY_SIGNATURE_LEN]),
+    };
+    let bytes = entry.signed_bytes()?;
+    entry.signature = ambre_crypto::signature::sign_message(signing_key, &bytes);
+    Ok(entry)
+}
+
+/// The form an entry takes in a request: its encoding, in base64.
+///
+/// # Errors
+///
+/// The encoder's error.
+pub(crate) fn encode(
+    entry: &MembershipEntry,
+) -> Result<ambre_core::Encoded<ambre_core::EncodedLogEntry>, SerializationError> {
+    entry.encode()
+}
+
+/// The entries a members answer carries, up to the first that does not
+/// decode. The walk could not pass it anyway.
+pub(crate) fn decode(
+    texts: &[ambre_core::Encoded<ambre_core::EncodedLogEntry>],
+) -> Vec<MembershipEntry> {
+    texts
+        .iter()
+        .map_while(|text| MembershipEntry::decode(text).ok())
+        .collect()
+}

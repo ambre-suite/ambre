@@ -15,19 +15,33 @@
 // `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+/// The errors a decode or a version check returns.
 pub mod error;
+/// The wire form of one link of a key chain.
 pub mod key_link;
+/// The payload a first key store signs.
 pub mod key_registration;
+/// The re-seal of the Master Seed and its proof.
 pub mod master_rotation;
+/// The entries of the signed membership log.
 pub mod membership;
+/// The update, the snapshot and the ephemeral as the wire carries them.
 pub mod messages;
+/// The cleartext metadata the relay reads.
 pub mod public_data;
+/// The messages that set up a call.
 pub mod signaling;
+/// The payload a snapshot confirmation signs.
 pub mod snapshot_confirm;
+/// The payload a snapshot mismatch report signs.
 pub mod snapshot_report;
+/// The payload an erasure of a thread name signs.
 pub mod thread_erasure;
+/// The canonical bytes under a signature.
 pub mod transcript;
+/// The version byte and its check.
 pub mod version;
+/// The frames of the multiplexed WebSocket.
 pub mod ws;
 
 // Re-exports for convenient consumption.
@@ -47,5 +61,6 @@ pub use transcript::SignedTranscript;
 pub use version::{CURRENT_VERSION, check_version};
 pub use ws::{WireFrame, WsClientMsg, WsServerMsg};
 
+/// The unit tests of the wire types.
 #[cfg(test)]
 mod tests;
