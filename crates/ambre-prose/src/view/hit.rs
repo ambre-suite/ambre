@@ -11,7 +11,7 @@ use ambre_draw::HitTest;
 use loro::TreeID;
 
 use crate::events::{BlockId, Page, block_id, tree_id};
-use crate::layout::place::BlockLayout;
+use crate::layout::place::{BlockLayout, NOTE_SEPARATOR};
 use crate::layout::run::{CellShape, RunChar, TableShape};
 use crate::message::{DocChar, VAlign};
 use crate::ui::ProseUiState;
@@ -150,14 +150,42 @@ pub(crate) struct BandSlot {
     pub bottom: Px<Doc>,
 }
 
-/// A footnote drawn at the foot of a page. It carries its identity, the block
-/// holding its text, and its top and bottom from the top of the page.
+/// A footnote drawn on a page. It carries its identity, the block holding its
+/// text, and its top and bottom from the top of the page.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct NoteSlot {
     pub footnote_id: ambre_core::Id<ambre_core::id::Footnote>,
     pub block: TreeID,
     pub top: Px<Doc>,
     pub bottom: Px<Doc>,
+    /// Where the separator above the note runs, from the top of the page.
+    /// `None` unless the note opens its group and the page shows the rule.
+    pub rule: Option<Px<Doc>>,
+}
+
+/// The notes `block` calls that a slice `slice` tall shows, each under the
+/// block, the separator above the first (`PROSE-UI-362`). A note the edge of
+/// a slice cuts shows on both slices.
+fn flow_slots(page: Pos<Page>, slice: Px<Doc>, block: &BlockLayout) -> Vec<NoteSlot> {
+    let shown = slice * page.get() as f32;
+    block
+        .notes
+        .iter()
+        .enumerate()
+        .filter_map(|(index, note)| {
+            let top = slice * note.page.get() as f32 + note.flow_top? - shown;
+            let bottom = top + note.height;
+            let rule = top - NOTE_SEPARATOR / 2.0;
+            let opens = index == 0 && rule >= Px::<Doc>::ZERO && rule < slice;
+            (top < slice && bottom > Px::<Doc>::ZERO || opens).then_some(NoteSlot {
+                footnote_id: note.footnote_id,
+                block: note.block_id,
+                top,
+                bottom,
+                rule: opens.then_some(rule),
+            })
+        })
+        .collect()
 }
 
 /// The block and the offset under a canvas point (`UI-THREAD-001`).
@@ -176,15 +204,22 @@ impl HitTest for ProseUiState {
 }
 
 impl ProseUiState {
-    /// The notes `page` draws at its foot, in the order of their ordinals,
-    /// stacked up from the foot of the body. The one geometry the painter
-    /// and the hit-test both read.
+    /// The notes `page` draws, in the order of their ordinals. A page stacks
+    /// them up from the foot of its body. A flow draws each one under the
+    /// block that calls it. The one geometry the painter and the hit-test
+    /// both read.
     pub(crate) fn note_slots(&self, page: Pos<Page>) -> Vec<NoteSlot> {
         let layout = &self.shaped.layout;
-        let mut notes: Vec<&crate::layout::place::FootnoteLayout> = self
+        let calling = self
             .blocks_on(page)
             .iter()
-            .filter_map(|index| self.shaped.block(*index))
+            .filter_map(|index| self.shaped.block(*index));
+        if layout.flow.is_some() {
+            return calling
+                .flat_map(|block| flow_slots(page, layout.page_height, block))
+                .collect();
+        }
+        let mut notes: Vec<&crate::layout::place::FootnoteLayout> = calling
             .flat_map(|block| block.notes.iter())
             .filter(|note| note.page == page)
             .collect();
@@ -193,7 +228,8 @@ impl ProseUiState {
         let mut y = layout.body_top() + layout.body_height() - total;
         notes
             .into_iter()
-            .map(|note| {
+            .enumerate()
+            .map(|(index, note)| {
                 let top = y;
                 y += note.height;
                 NoteSlot {
@@ -201,6 +237,7 @@ impl ProseUiState {
                     block: note.block_id,
                     top,
                     bottom: y,
+                    rule: (index == 0).then_some(top - NOTE_SEPARATOR / 2.0),
                 }
             })
             .collect()
