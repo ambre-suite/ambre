@@ -289,8 +289,9 @@ is for the members who stay, and it reports no departure (`SYNC-081`).
 
 **Code.**
 
-* `crates/ambre-sync/src/sharing.rs` -- the revoke, the departure, the payment of a debt, and the
-  re-wrap for each member;
+* `crates/ambre-sync/src/sharing/revoke.rs` -- the revoke and the departure;
+* `crates/ambre-sync/src/sharing/rotation.rs` -- the payment of a debt, and the re-wrap for each
+  member;
 * `crates/ambre-sync/src/rekey.rs` -- the updates kept until their echo, and the debt;
 * `crates/ambre-sync/src/websocket.rs` -- the notice, the fetch, the unwrap, the swap and the refusal;
 * `crates/ambre-sync/src/document.rs` -- the cache of previous keys, and the opens by name;
