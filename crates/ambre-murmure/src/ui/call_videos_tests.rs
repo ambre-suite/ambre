@@ -1,6 +1,17 @@
+use super::drawing::CHIP_OPACITY;
+use super::drawing::HALO_OPACITY;
 use super::*;
+use crate::ui::call_controls::Microphone;
+use ambre_canvas::TextCache;
+use ambre_canvas::video::{Facing, Fit};
 use ambre_core::SCREEN_SLOT;
+use ambre_core::id::{Id, User};
+use ambre_core::index::{Len, Pos};
+use ambre_core::{
+    Bounded, DisplayName, Instant, MeterLevel, PageLoad, Px, Size, Validated, VideoSlots, View,
+};
 use ambre_draw::testing::{DrawOp, RecordingSurface};
+use ambre_draw::{Rect, peer_color};
 
 fn px(v: f32) -> Px<View> {
     Px::<View>::new(v)
