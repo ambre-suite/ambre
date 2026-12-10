@@ -114,7 +114,7 @@ fn stroked(surface: &RecordingSurface, color: Color) -> Vec<Rect> {
 }
 
 /// Three members whose peer colours differ, so a test counts each face by
-/// its colour, and none in the green of a call, which the call tests count.
+/// its colour. None is in the green of a call, which the call tests count.
 /// Two minted identifiers share a hue now and then.
 fn apart() -> [Id<User>; 3] {
     loop {
