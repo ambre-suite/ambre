@@ -7959,7 +7959,7 @@ body {
     display: none;
 }
 
-.ambre-actions {
+.ambre-face-actions {
     display: flex;
     gap: var(--space-4);
     justify-content: flex-end;
