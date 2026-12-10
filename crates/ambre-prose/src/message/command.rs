@@ -1,0 +1,610 @@
+//! The commands of the content plane, from the UI thread to the Logic
+//! thread, and the import request one carries.
+
+use super::annotation::CrossRefKind;
+use super::axes::{DocChar, Page, TextChangeSeq};
+use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
+use super::block::{BlockId, BlockInit, ListStyle, StyleId};
+use super::find::FindOptions;
+use super::interop::{ExportFormat, ImportFormat};
+use super::mark::MarkValue;
+use super::paragraph::{Align, AspectLock, ParagraphStyle};
+use super::picture::{DisplaySize, ImageAlign};
+use super::presence::CursorPosition;
+use super::table::{CellBorder, VAlign};
+use super::toc::TocNumbering;
+use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
+use super::{CodeLang, HeadingLevel, MarkKey};
+use ambre_bus::app::grid::{CellPos, Col, Row};
+use ambre_core::id::{self, Comment, Footnote, Id, Reply};
+use ambre_core::index::{Len, Pos, Span};
+use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
+
+// =============================================================================
+// Commands -- the content plane, UI thread -> Logic thread
+// =============================================================================
+
+/// One thing to do to a Prose document.
+///
+/// Values move on a `conduit` channel between the two threads, which share one linear
+/// memory, so no shape here derives `serde`. Every offset is a count of Unicode
+/// code points into the body of the block the command names (`PROSE-045`).
+///
+/// The variants are the ones the engine answers today. The pictures and the
+/// spell checker reach this enum with the Story that builds each of them
+/// (`ambre-roadmap.md`).
+#[derive(Clone, PartialEq)]
+pub enum ProseCommand {
+    /// Changes nothing, and is the one command a test drives the empty outcome
+    /// with (`PROSE-047`).
+    Noop,
+    /// The view has taken every text change up to `seen`, the number the
+    /// last one it applied carried. The Logic thread answers with
+    /// [`ProseEvent::Synced`] once everything sent before has landed.
+    Sync {
+        seen: ambre_core::Seq<TextChangeSeq>,
+    },
+
+    // -- Text editing (`features/ambre-spec-prose-text-editing.md`) --
+    /// One committed run of text, at one position in one block.
+    InsertText {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        text: String,
+    },
+    /// A range inside one block.
+    DeleteText {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
+    /// One arbitrary, possibly cross-block, selection deleted in one command.
+    /// The endpoints arrive in either order and the handler normalizes them. It
+    /// is also the single join primitive (`PROSE-037`, `PROSE-039`).
+    DeleteRange {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    /// The inverse of the join case above (`PROSE-038`).
+    SplitBlock {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+    },
+
+    // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
+    /// `value` is the mark's payload, checked by the grammar of the
+    /// registry of `ambre-spec-prose-schema.md section 3` (`PROSE-008`).
+    /// `None` is the value of a key whose presence alone is meaningful. The
+    /// Logic thread checks the value again under `key`, since a sender may
+    /// have checked it under another key.
+    ApplyMark {
+        block_id: BlockId,
+        range: Span<DocChar>,
+        key: MarkKey,
+        value: Option<MarkValue>,
+    },
+    RemoveMark {
+        block_id: BlockId,
+        range: Span<DocChar>,
+        key: MarkKey,
+    },
+    ClearInlineMarks {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
+
+    // -- Block structure --
+    /// `init` carries the attributes the block type needs at creation, so no
+    /// handler invents a default a follow-up command must correct.
+    InsertBlock {
+        parent_id: Option<BlockId>,
+        after_id: Option<BlockId>,
+        init: BlockInit,
+        style_id: Option<StyleId>,
+    },
+    DeleteBlock {
+        block_id: BlockId,
+    },
+    MoveBlock {
+        block_id: BlockId,
+        new_parent: Option<BlockId>,
+        after_id: Option<BlockId>,
+    },
+    SetBlockStyle {
+        block_id: BlockId,
+        style_id: StyleId,
+    },
+    /// `features/ambre-spec-prose-headings.md`. `None` takes the level away,
+    /// and the block becomes a paragraph (`PROSE-FEAT-092`). One command for the two directions of one control:
+    /// the style picker offers the six levels and the paragraph beside them.
+    SetHeadingLevel {
+        block_id: BlockId,
+        level: Option<HeadingLevel>,
+    },
+    /// `None` sets the block back to plain.
+    SetCodeLang {
+        block_id: BlockId,
+        lang: Option<Validated<CodeLang>>,
+    },
+
+    // -- Lists (`features/ambre-spec-prose-lists.md`) --
+    /// Change an item's marker, which may break one numbering run into two
+    /// (`PROSE-FEAT-140`, `PROSE-FEAT-278`).
+    SetListStyle {
+        block_id: BlockId,
+        style: ListStyle,
+    },
+    /// Reparent the item under its previous neighbour. The first item of a run
+    /// has none, and the command is refused rather than ignored
+    /// (`PROSE-FEAT-028`).
+    IndentList {
+        block_id: BlockId,
+    },
+    /// Reparent the item under its grandparent, after its former parent's
+    /// subtree. A top-level item leaves the list and becomes a paragraph
+    /// (`PROSE-FEAT-027`).
+    UnindentList {
+        block_id: BlockId,
+    },
+    /// The command is coarse and the storage is per property: the handler
+    /// writes only what the caller named (`PROSE-030`, `PROSE-092`).
+    SetParagraphStyle {
+        block_id: BlockId,
+        style: ParagraphStyle,
+    },
+
+    // -- Tables (`features/ambre-spec-prose-tables.md`) --
+    /// A table of `rows` by `cols`, each cell holding one empty paragraph,
+    /// every column at the document's default width. A table carries more
+    /// than `BlockInit` holds, so it keeps a command of its own.
+    InsertTable {
+        parent_id: Option<BlockId>,
+        after_id: Option<BlockId>,
+        rows: Len<Row>,
+        cols: Len<Col>,
+    },
+    /// A row of one cell per column. `None` puts it first.
+    InsertTableRow {
+        table_id: BlockId,
+        after_row: Option<BlockId>,
+    },
+    DeleteTableRow {
+        row_id: BlockId,
+    },
+    /// `at_col` is the index the new column takes, from zero to the column
+    /// count. `None` takes the document's default width (`PROSE-FEAT-232`).
+    InsertTableCol {
+        table_id: BlockId,
+        at_col: Pos<Col>,
+        width: Option<PrintLength<Pt>>,
+    },
+    DeleteTableCol {
+        table_id: BlockId,
+        col_index: Pos<Col>,
+    },
+    ResizeTableCol {
+        table_id: BlockId,
+        col_index: Pos<Col>,
+        width: PrintLength<Pt>,
+    },
+    /// Two grid positions in either order. The handler resolves them to two
+    /// block ids before it writes (`PROSE-FEAT-241`).
+    MergeTableCells {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+    },
+    UnmergeTableCell {
+        cell_id: BlockId,
+    },
+    /// Each `None` leaves that property alone.
+    SetCellStyle {
+        cell_id: BlockId,
+        bg: Option<Rgb>,
+        valign: Option<VAlign>,
+        border: Option<CellBorder>,
+        padding: Option<PrintLength<Pt>>,
+    },
+    /// Tab and Shift-Tab: the next or the previous stop in reading order.
+    /// Past the last cell, a row is appended (`PROSE-FEAT-251`).
+    StepTableCell {
+        cell_id: BlockId,
+        direction: ambre_core::StepDirection,
+    },
+
+    // -- Table of contents (`features/ambre-spec-prose-table-of-contents.md`) --
+    /// `max_level` is one of the six levels (`PROSE-FEAT-292`).
+    InsertToc {
+        parent_id: Option<BlockId>,
+        after_id: Option<BlockId>,
+        max_level: HeadingLevel,
+        numbered: TocNumbering,
+    },
+    UpdateTocConfig {
+        block_id: BlockId,
+        max_level: HeadingLevel,
+        numbered: TocNumbering,
+    },
+
+    // -- Pictures (`features/ambre-spec-prose-images.md`) --
+    /// A picture block holding an address the media flow already gave. The
+    /// parent is the document root alone (`PROSE-FEAT-211`).
+    InsertImage {
+        parent_id: Option<BlockId>,
+        after_id: Option<BlockId>,
+        content_hash: ambre_core::Validated<ambre_core::ContentHash>,
+        alt: ambre_core::Validated<ambre_core::AltText>,
+        size: DisplaySize,
+    },
+    /// A picture from a file the reader chose. The Logic thread checks and
+    /// decodes it, then stores it through the media flow. The block is
+    /// written once the address comes back (`PROSE-FEAT-316`).
+    InsertImageFile {
+        parent_id: Option<BlockId>,
+        after_id: Option<BlockId>,
+        data: ambre_core::Payload<ambre_client_core::FileBytes>,
+        alt: ambre_core::Validated<ambre_core::AltText>,
+    },
+    /// Validates, clamps, then writes the display size (`PROSE-FEAT-058`,
+    /// `PROSE-FEAT-059`).
+    ResizeImage {
+        block_id: BlockId,
+        size: DisplaySize,
+        lock_aspect: AspectLock,
+    },
+    SetImageAlign {
+        block_id: BlockId,
+        align: ImageAlign,
+    },
+    /// The text a screen reader announces.
+    SetImageAlt {
+        block_id: BlockId,
+        alt: ambre_core::Validated<ambre_core::AltText>,
+    },
+    /// The caption drawn under the picture.
+    SetImageCaption {
+        block_id: BlockId,
+        caption: ambre_core::Validated<ambre_core::Caption>,
+    },
+    /// Put a failed picture back to the unasked state and ask again
+    /// (`PROSE-FEAT-221`).
+    RetryImageLoad {
+        block_id: BlockId,
+    },
+
+    // -- Viewport (`features/ambre-spec-prose-viewport.md`) --
+    /// Hand the view the zero-based pages `first` to `last`, both included.
+    /// The view sends it when the canvas nears a page the layout in force
+    /// does not carry (`PROSE-UI-211`); it writes nothing.
+    ShowPages {
+        first: Pos<Page>,
+        last: Pos<Page>,
+    },
+    /// Hand the view the pages around the page `block_id` starts on. The view
+    /// sends it to reveal a block the layout in force does not carry
+    /// (`PROSE-UI-212`); it writes nothing.
+    ShowBlock {
+        block_id: BlockId,
+    },
+
+    // -- Word count (`features/ambre-spec-prose-word-count.md`) --
+    /// Recount the four text counts. The view sends it once a run of changes
+    /// has stopped (`PROSE-FEAT-124`); it writes nothing.
+    CountWords,
+
+    // -- Format bar (`features/ambre-spec-prose-toolbar.md`) --
+    /// Read the marks a selection carries. The endpoints arrive in either
+    /// order; it writes nothing (`PROSE-UI-099`).
+    ReadMarks {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+
+    // -- Clipboard (`features/ambre-spec-prose-clipboard.md`) --
+    /// Build the clipboard payload of a whole selection. The endpoints
+    /// arrive in either order; it writes nothing (`PROSE-UI-040`,
+    /// `PROSE-UI-109`).
+    CopyRange {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    /// Insert what the clipboard held at one place, in one commit. The
+    /// Logic thread takes the richest half it can read (`PROSE-UI-042`).
+    /// This application's own bytes come first, marks and block structure
+    /// kept (`PROSE-UI-107`). The HTML another application wrote comes next,
+    /// then the plain text, one paragraph per line. The view only carries the halves
+    /// (`PROSE-UI-105`).
+    ///
+    /// A paste over a selection carries the selection's end in `over`, and
+    /// `at` is its start. The Logic thread takes the selection out and
+    /// pastes in its place as one undo item (`CHROME-184`).
+    Paste {
+        at: (BlockId, Pos<DocChar>),
+        over: Option<(BlockId, Pos<DocChar>)>,
+        text: String,
+        html: Option<String>,
+        payload: Option<ambre_core::Payload<ambre_core::ClipboardBytes>>,
+    },
+    /// Apply one presence mark over a whole selection, or remove it. Every
+    /// block the selection covers changes in one commit, so one undo takes
+    /// the whole gesture back.
+    FormatSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        key: MarkKey,
+        action: MarkAction,
+    },
+
+    // -- Headers and footers (`features/ambre-spec-prose-headers-footers.md`) --
+    /// Show or hide the top band (`PROSE-FEAT-167`).
+    SetHeaderEnabled {
+        shown: BandState,
+    },
+    /// Show or hide the bottom band (`PROSE-FEAT-167`).
+    SetFooterEnabled {
+        shown: BandState,
+    },
+    /// Turn the first page's own header and footer on or off, together
+    /// (`PROSE-FEAT-063`).
+    SetDifferentFirstPage {
+        first_page: FirstPage,
+    },
+    /// A field in the header block `target` names. A position past the end
+    /// is clamped to it (`PROSE-FEAT-068`).
+    InsertHeaderField {
+        field: HeaderField,
+        target: HfTarget,
+        pos: Pos<DocChar>,
+    },
+    InsertFooterField {
+        field: HeaderField,
+        target: HfTarget,
+        pos: Pos<DocChar>,
+    },
+    /// Align the band whose block is `block_id`, the one the caret is in
+    /// (`PROSE-FEAT-171`). Justified is not a band alignment and is refused.
+    SetBandAlign {
+        block_id: BlockId,
+        align: Align,
+    },
+    /// The view's wall clock, sent once a run of local changes stops. The
+    /// engine writes it as the document's last-modified stamp when this peer
+    /// wrote since the last one (`PROSE-FEAT-066`).
+    StampModified {
+        now: Instant<Authored>,
+    },
+    /// Set the document's locale, the `meta` register the date field reads
+    /// (`LOCALE-001`). No block moves with it (`LOCALE-009`). An edit, so a
+    /// viewer's is dropped (`LOCALE-007`).
+    SetDocumentLocale {
+        locale: ambre_client_core::DocumentLocale,
+    },
+    /// Set the page the document lays out on: its size, its orientation and
+    /// its four margins, written together (`PROSE-032`, `PROSE-144`). The
+    /// orientation follows the two dimensions. One undo takes it back
+    /// (`PROSE-UI-252`).
+    SetPageFormat {
+        format: crate::doc::PageFormat,
+    },
+    /// Remove every formatting mark over every block a selection covers, in
+    /// one commit, so one undo takes it back (`PROSE-UI-254`).
+    ClearSelectionMarks {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    /// Write one value mark over every block a selection covers, or remove
+    /// it with `None`, in one commit (`PROSE-UI-190`, `PROSE-UI-188`). The
+    /// mark is a font, a size, a colour, a highlight or a link. The Logic
+    /// thread checks the value under `key`.
+    MarkSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        key: MarkKey,
+        value: Option<MarkValue>,
+    },
+    /// Write the paragraph properties `style` names on every block a
+    /// selection covers, in one commit (`PROSE-UI-259`).
+    SetSelectionParagraph {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        style: ParagraphStyle,
+    },
+    /// Make every block a selection covers a body paragraph, a heading, a
+    /// quote or a list item, in one commit (`PROSE-UI-189`).
+    SetSelectionKind {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        kind: ParagraphKind,
+    },
+    /// Move every block a selection covers one step in or out, in one
+    /// commit (`PROSE-UI-267`). A list item changes level, and any other
+    /// block moves its left indent one step.
+    IndentSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        step: IndentStep,
+    },
+    /// Set the body font or the heading font of the document,
+    /// `meta/defaults` (`PROSE-UI-261`, `PROSE-UI-266`).
+    SetDefaultFont {
+        font: DefaultFont,
+    },
+    /// Write the defaults of a new document (`PROSE-UI-285`, `PROSE-UI-304`).
+    /// Only the client that created the document sends it (`PROSE-UI-306`).
+    /// The body takes Noto Serif with 12 CSS pixels after each paragraph, and
+    /// the headings Noto Sans. The margins read 2.5 cm. An undo never
+    /// retracts it.
+    SeedNewDocument,
+
+    // -- Find and replace (`features/ambre-spec-prose-find-replace.md`) --
+    /// Open a search, or replace the one open. It writes nothing
+    /// (`PROSE-FEAT-151`). `None` is the emptied field: it closes the open
+    /// search and the highlight clears (`FIND-005`).
+    FindStart {
+        query: Option<ambre_bus::app::find::FindQuery<FindOptions>>,
+    },
+    FindNext,
+    FindPrev,
+    /// End the session: the query, the matches and the index are dropped
+    /// (`PROSE-FEAT-158`).
+    FindClose,
+    /// Replace the current match with `replacement`.
+    ReplaceOne {
+        replacement: String,
+    },
+    /// Replace every match, as one write and one undo item (`FIND-013`).
+    ReplaceAll {
+        replacement: String,
+    },
+
+    // -- Spell checking (`features/ambre-spec-prose-spell-check.md`) --
+    /// Ask for the corrections of the misspelled word at `range`. It writes
+    /// nothing, and the answer is [`ProseEvent::SpellingSuggestions`].
+    SuggestSpelling {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
+    /// Replace the misspelled word at `range` with `replacement`, as an
+    /// ordinary edit (`PROSE-FEAT-109`).
+    CorrectSpelling {
+        block_id: BlockId,
+        range: Span<DocChar>,
+        replacement: ambre_core::Validated<ambre_convert::spelling::SpellWord>,
+    },
+    /// Stop underlining the word at `range` for this reader, for the session.
+    /// It writes nothing (`PROSE-FEAT-108`).
+    IgnoreSpelling {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
+
+    // -- Footnotes (`features/ambre-spec-prose-footnotes.md`) --
+    /// A note, and one call to it at `pos` in `block_id` (`PROSE-FEAT-099`).
+    InsertFootnote {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        note_text: String,
+    },
+    /// Rewrite a note's body.
+    EditFootnote {
+        footnote_id: Id<Footnote>,
+        new_text: String,
+    },
+    /// Remove a note and every call to it (`PROSE-FEAT-070`).
+    DeleteFootnote {
+        footnote_id: Id<Footnote>,
+    },
+
+    // -- Comments (`features/ambre-spec-prose-comments.md`) --
+    /// A thread over `range` in `block_id`, opened by a reply holding `text`.
+    /// `now` is the display stamp: the Logic thread reads no clock.
+    AddComment {
+        block_id: BlockId,
+        range: Span<DocChar>,
+        text: String,
+        now: Instant<Authored>,
+    },
+    /// A reply at the end of the thread, which reopens it (`PROSE-FEAT-079`).
+    ReplyToComment {
+        comment_id: Id<Comment>,
+        text: String,
+        now: Instant<Authored>,
+    },
+    /// Close a thread.
+    ResolveComment {
+        comment_id: Id<Comment>,
+    },
+    /// Reopen a thread, with no reply added.
+    ReopenComment {
+        comment_id: Id<Comment>,
+    },
+    /// Remove a thread and its mark, and leave the text.
+    DeleteComment {
+        comment_id: Id<Comment>,
+    },
+    /// Remove one of the caller's replies, or the thread when it is the head
+    /// (`PROSE-FEAT-081`).
+    DeleteReply {
+        comment_id: Id<Comment>,
+        reply_id: Id<Reply>,
+    },
+    /// Rewrite one of the caller's replies (`PROSE-FEAT-080`).
+    EditCommentReply {
+        comment_id: Id<Comment>,
+        reply_id: Id<Reply>,
+        new_text: String,
+    },
+
+    // -- Track changes (`features/ambre-spec-prose-track-changes.md`) --
+    /// Turn suggestion mode on or off for this session. Nothing pending is
+    /// applied or cancelled (`PROSE-FEAT-089`).
+    EnableTrackChanges {
+        mode: EditMode,
+    },
+    /// Apply every span of one suggestion (`PROSE-FEAT-083`).
+    AcceptSuggestion {
+        suggestion_id: Id<id::Suggestion>,
+    },
+    /// Cancel every span of one suggestion (`PROSE-FEAT-273`).
+    RejectSuggestion {
+        suggestion_id: Id<id::Suggestion>,
+    },
+    /// Apply every pending suggestion.
+    AcceptAllSuggestions,
+    /// Cancel every pending suggestion.
+    RejectAllSuggestions,
+
+    // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
+    /// A reference at `pos` in `block_id`, naming `target_block_id`
+    /// (`PROSE-FEAT-134`).
+    InsertCrossRef {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+        target_block_id: BlockId,
+        kind: CrossRefKind,
+    },
+    /// Bring the target of the reference at `pos` in `block_id` into view. It
+    /// writes nothing (`PROSE-UI-086`).
+    FollowCrossRef {
+        block_id: BlockId,
+        pos: Pos<DocChar>,
+    },
+
+    // -- Presence (`1-Foundations/ambre-spec-presence.md`) --
+    /// The handler builds the presence sample and returns it as the outcome's
+    /// ephemeral half. No user id is ever put on the wire.
+    UpdateCursor {
+        pos: CursorPosition,
+    },
+
+    // -- Local history (`features/ambre-spec-prose-undo.md`) --
+    /// Applied to the document by the undo manager; the delta it produces is
+    /// broadcast like any other mutation.
+    Undo,
+    Redo,
+
+    // -- Import and export (`features/ambre-spec-prose-import-export.md`) --
+    /// The shared import and export shape (`INTEROP-001`). An export writes
+    /// the whole document out and emits no delta (`PROSE-IO-017`); the Logic
+    /// dispatcher serves it, because the native header needs the identity its
+    /// registry holds. An import brings a file in after the last block, as one
+    /// batch (`PROSE-IO-027`, `PROSE-IO-051`). Each answers one
+    /// [`ProseEvent::Interop`].
+    Interop(ProseInterop),
+}
+
+/// The shared import and export command, over the formats Prose reads and
+/// writes (`INTEROP-001`).
+pub type ProseInterop = ambre_bus::interop::InteropRequest<ProseImport, ExportFormat>;
+
+/// A file to bring into the document, and the format to read it as.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProseImport {
+    pub format: ImportFormat,
+    pub data: ambre_core::Payload<ambre_client_core::FileBytes>,
+    /// When the user chose the file: the date a reply the file leaves
+    /// undated lands at.
+    pub now: Instant<Authored>,
+    /// The session's zone, which a date the file wrote as a wall time
+    /// alone is read in (`PROSE-IO-084`).
+    pub zone: ambre_prose_form::TimeZone,
+}
