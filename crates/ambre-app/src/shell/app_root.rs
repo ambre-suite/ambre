@@ -651,6 +651,76 @@ fn expiry_chip(
     }
 }
 
+/// The card of a document the relay no longer holds, in place of the
+/// loading screen (`CHROME-486`, `CHROME-487`). A document this device listed
+/// names its expiry and its date. A link it never listed names the retention
+/// among the causes.
+fn gone_card(
+    docs: RwSignal<Vec<crate::landing::DocItem>>,
+    current_doc: RwSignal<Option<Id<Document>>>,
+) -> impl IntoView {
+    let limits = use_context::<super::LimitsContext>();
+    move || {
+        let context = limits?;
+        let id = current_doc
+            .get()
+            .filter(|id| context.gone.get() == Some(*id))?;
+        let retention = context.limits.with(|l| l.retention)?;
+        let listed = docs.with(|list| {
+            list.iter()
+                .find(|d| d.document_id == id)
+                .map(|d| (d.name.clone(), d.expires_at))
+        });
+        let (head, body) = match listed {
+            Some((name, at)) => (
+                ambre_chrome::commands::tr!(
+                    "This document was deleted",
+                    "Ce document a \u{e9}t\u{e9} supprim\u{e9}"
+                ),
+                view! {
+                    {crate::limits::rule_sentence(retention)}
+                    " "
+                    <b>{ambre_chrome::ComposedName::or_placeholder(name.as_ref()).into_view()}</b>
+                    {[
+                        ambre_chrome::commands::tr!(" expired on ", " a expir\u{e9} le "),
+                        &at.map(|at| crate::limits::Date::of(at).long()).unwrap_or_default(),
+                        ".",
+                    ]
+                    .concat()}
+                }
+                .into_any(),
+            ),
+            None => (
+                ambre_chrome::commands::tr!(
+                    "This document cannot be opened",
+                    "Ce document ne peut pas s'ouvrir"
+                ),
+                [
+                    ambre_chrome::commands::tr!(
+                        "It does not exist, you have no access to it, or it expired: ",
+                        "Il n'existe pas, vous n'y avez pas acc\u{e8}s, ou il a expir\u{e9}\u{a0}: "
+                    ),
+                    &crate::limits::rule_clause(retention),
+                ]
+                .concat()
+                .into_any(),
+            ),
+        };
+        Some(view! {
+            <div class="ambre-doc-gone">
+                <div class="ambre-gone-card" role="alert">
+                    <h3>{head}</h3>
+                    <p>{body}</p>
+                    <a class="ambre-gone-home" href="/" rel="external">
+                        <Icon icon=icondata::LuHouse />
+                        {ambre_chrome::commands::tr!("Ambre home", "Accueil Ambre")}
+                    </a>
+                </div>
+            </div>
+        })
+    }
+}
+
 /// The space of the user in the avatar menu, between the address and
 /// Settings, as a line that runs nothing (`CHROME-484`). It gives the space
 /// used and the cap, then the space left or the way out. No cap, no line
@@ -2177,6 +2247,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
             </div>
         </Show>
 
+        {gone_card(docs, current_doc)}
+
         // Landing overlay, shown on `/` over the (frozen, hidden) canvas.
         <Show when=is_landing>
             {
@@ -2253,6 +2325,100 @@ mod tests {
     use super::super::test_mount::mount_owned;
     use super::*;
     use wasm_bindgen_test::wasm_bindgen_test;
+
+    /// `CHROME-486`, `CHROME-487`, then `CHROME-479`, `CHROME-480` and
+    /// `CHROME-485`.
+    /// Under a retention, a failed open of a listed document past its expiry
+    /// shows the card of its expiry and its date. A document never listed
+    /// names the retention among the causes. A listed document shows
+    /// its expiry beside the sync state, in days inside the window. With no
+    /// limit, the header shows none.
+    #[wasm_bindgen_test]
+    async fn the_header_and_a_failed_open_name_the_expiry() {
+        let now = js_sys::Date::now() as u64;
+        let day = 86_400_000_u64;
+        let gone = Id::<Document>::mint();
+        let open = Id::<Document>::mint();
+        let item = |document_id, expires: u64| crate::landing::DocItem {
+            document_id,
+            doc_type: DocType::Prose,
+            name: Some(ambre_core::Validated::<ambre_core::Name>::parse("Budget").unwrap()),
+            updated_at: None,
+            member_count: ambre_core::Count::<ambre_core::Members>::ONE,
+            role: ambre_core::Role::Owner,
+            owner: None,
+            expires_at: Some(ambre_core::Instant::<ambre_core::Relayed>::new(expires)),
+        };
+        let docs = RwSignal::new(vec![
+            item(gone, now - day),
+            item(open, now + 3 * day - 60_000),
+        ]);
+        let current = RwSignal::new(Some(gone));
+        let limits = RwSignal::new(ambre_bus::InstanceLimits {
+            cap: None,
+            retention: Some(ambre_core::TimeSpan::<ambre_core::Sec>::new(30 * 86_400)),
+        });
+        let gone_sig = RwSignal::new(Some(gone));
+        let container = document().create_element("div").unwrap();
+        document().body().unwrap().append_child(&container).unwrap();
+        let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+        let _mounted = mount_owned(target, move || {
+            provide_context(super::super::LimitsContext {
+                limits,
+                gone: gone_sig,
+            });
+            view! { {gone_card(docs, current)}{expiry_chip(docs, current)} }
+        });
+        let card = container
+            .query_selector(".ambre-gone-card")
+            .unwrap()
+            .unwrap();
+        let text = card.text_content().unwrap();
+        assert!(text.starts_with("This document was deleted"), "{text}");
+        assert!(text.contains("Budget expired on "), "{text}");
+
+        docs.update(|list| list.retain(|d| d.document_id != gone));
+        leptos::task::tick().await;
+        let text = container
+            .query_selector(".ambre-gone-card")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap();
+        assert!(text.starts_with("This document cannot be opened"), "{text}");
+        assert!(
+            text.contains("or it expired: this instance deletes a document 30 days"),
+            "{text}"
+        );
+
+        current.set(Some(open));
+        leptos::task::tick().await;
+        assert!(
+            container
+                .query_selector(".ambre-gone-card")
+                .unwrap()
+                .is_none()
+        );
+        let chip = container
+            .query_selector(".ambre-expiry.ambre-expiry-soon")
+            .unwrap()
+            .unwrap();
+        assert_eq!(chip.text_content().unwrap(), "Deleted in 3 days");
+        assert_eq!(
+            container
+                .query_selector(".ambre-expiry-lead")
+                .unwrap()
+                .unwrap()
+                .text_content()
+                .unwrap(),
+            "Deleted in "
+        );
+
+        limits.set(ambre_bus::InstanceLimits::default());
+        leptos::task::tick().await;
+        assert!(container.query_selector(".ambre-expiry").unwrap().is_none());
+        container.remove();
+    }
 
     /// A palette that lists the rows of the shell, mounted open, the sink of
     /// those rows, and what each row reaches (`CHROME-465` to `CHROME-469`).

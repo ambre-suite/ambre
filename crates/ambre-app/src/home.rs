@@ -51,6 +51,9 @@ pub(crate) struct HomeState {
     pub(crate) copies: RwSignal<HashSet<Id<Document>>>,
     /// The limits of the instance the last listing carried (`SRV-377`).
     pub(crate) limits: RwSignal<ambre_bus::InstanceLimits>,
+    /// The document whose open failed under a retention, which the card of
+    /// an expired document names (`CHROME-486`, `CHROME-487`).
+    pub(crate) gone: RwSignal<Option<Id<Document>>>,
 }
 
 impl HomeState {
@@ -61,6 +64,7 @@ impl HomeState {
             relay: RwSignal::new(None),
             copies: RwSignal::new(HashSet::new()),
             limits: RwSignal::new(ambre_bus::InstanceLimits::default()),
+            gone: RwSignal::new(None),
         }
     }
 }
@@ -1812,7 +1816,10 @@ mod tests {
         let limits = wiring.state.limits;
         StoredValue::new_local(mount_to(target, move || {
             // The shell provides the limits to its avatar menu.
-            provide_context(crate::shell::LimitsContext { limits });
+            provide_context(crate::shell::LimitsContext {
+                limits,
+                gone: RwSignal::new(None),
+            });
             view! {
                 <leptos_router::components::Router>
                     {home_view(props, outbox)}

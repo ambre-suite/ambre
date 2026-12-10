@@ -356,6 +356,66 @@ body {
     }
 }
 
+/* A change the cap refused: the sync state reads Not saved in the danger
+   colour, a phone included (`CHROME-482`). */
+.ambre-header .ambre-sync.ambre-sync-held {
+    display: inline-flex;
+    color: var(--text);
+}
+
+.ambre-sync .dot.held {
+    background: var(--error);
+}
+
+/* The card of a document the relay no longer holds, under the header, in
+   place of the loading screen (`CHROME-486`, `CHROME-487`). */
+.ambre-doc-gone {
+    position: fixed;
+    inset: var(--header-h) 0 0 0;
+    z-index: 50;
+    padding: var(--space-8);
+    background: var(--bg);
+}
+
+.ambre-gone-card {
+    display: grid;
+    gap: var(--space-5);
+    max-width: calc(var(--space-20) * 11);
+    margin: var(--space-20) auto;
+    padding: var(--space-8) var(--space-10);
+    border: thin solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-gone-card h3 {
+    margin: 0;
+    font-size: var(--font-subheading);
+}
+
+.ambre-gone-card p {
+    margin: 0;
+    font-size: var(--font-ui);
+    color: var(--text-dim);
+}
+
+.ambre-gone-card b {
+    color: var(--text);
+}
+
+.ambre-gone-home {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-6);
+    border: thin solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    text-decoration: none;
+}
+
 /* The space of the user in the avatar menu (`CHROME-484`). */
 .ambre-menu-space {
     padding: var(--space-1) var(--space-5) var(--space-4);

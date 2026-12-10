@@ -81,6 +81,8 @@ pub(crate) struct DocPeers {
 #[derive(Clone, Copy)]
 pub(crate) struct LimitsContext {
     pub(crate) limits: RwSignal<ambre_bus::InstanceLimits>,
+    /// The document whose open failed under a retention (`CHROME-486`).
+    pub(crate) gone: RwSignal<Option<ambre_core::id::Id<ambre_core::id::Document>>>,
 }
 
 pub(crate) struct ShellWiring {
@@ -279,6 +281,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         let chrome_status = RwSignal::new(ChromeStatus {
             hydrating: boot_doc.is_some(),
             connected: ambre_core::LinkState::Disconnected,
+            held: crate::CapHold::Clear,
         });
         *chrome_status_slot.borrow_mut() = Some(chrome_status);
 
@@ -367,6 +370,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         // every page read (`CHROME-479`, `CHROME-484`).
         provide_context(LimitsContext {
             limits: home.limits,
+            gone: home.gone,
         });
         provide_context(Wiring {
             to_logic,

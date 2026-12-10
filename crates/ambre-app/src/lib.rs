@@ -477,6 +477,64 @@ struct Wiring {
 struct ChromeStatus {
     hydrating: bool,
     connected: ambre_core::LinkState,
+    /// Whether the storage cap holds a change of the open document
+    /// (`CHROME-482`).
+    held: CapHold,
+}
+
+/// Whether the storage cap holds a change of the open document.
+#[cfg(any(target_arch = "wasm32", test))]
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+enum CapHold {
+    /// Every change left, or waits on the link alone.
+    #[default]
+    Clear,
+    /// The relay refused a change on the cap of the user, and the change
+    /// waits on this device until the cap has room (`SYNC-338`).
+    Mine,
+    /// The relay refused a change on the cap of another owner of the
+    /// document.
+    Owner,
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
+impl CapHold {
+    /// Whose cap holds the change of `document`, read from its listed owner.
+    fn of(
+        owner: Option<ambre_core::id::Id<ambre_core::id::User>>,
+        me: Option<ambre_core::id::Id<ambre_core::id::User>>,
+    ) -> Self {
+        match (owner, me) {
+            (Some(owner), Some(me)) if owner != me => Self::Owner,
+            _ => Self::Mine,
+        }
+    }
+
+    /// The words of the toast that says once that the cap refused a change
+    /// (`CHROME-483`), with the cap when the user's own is full.
+    fn toast(self, cap: Option<ambre_bus::StorageUse>) -> String {
+        match (self, cap) {
+            (Self::Mine, Some(space)) => [
+                ambre_chrome::commands::tr!("Storage full: your account uses ", "Stockage plein\u{a0}: votre compte utilise "),
+                &limits::used_line(ambre_bus::StorageUse { stored: space.cap, ..space }),
+                ambre_chrome::commands::tr!(
+                    ". Your change stays on this device until space is freed.",
+                    ". Votre modification reste sur cet appareil jusqu'\u{e0} ce que de l'espace soit lib\u{e9}r\u{e9}."
+                ),
+            ]
+            .concat(),
+            (Self::Owner, _) => ambre_chrome::commands::tr!(
+                "Storage full: the owner of this document has no space left. Your change stays on this device until they free space.",
+                "Stockage plein\u{a0}: le propri\u{e9}taire de ce document n'a plus d'espace. Votre modification reste sur cet appareil jusqu'\u{e0} ce qu'il lib\u{e8}re de l'espace."
+            )
+            .to_owned(),
+            _ => ambre_chrome::commands::tr!(
+                "Storage full: your change stays on this device until space is freed.",
+                "Stockage plein\u{a0}: votre modification reste sur cet appareil jusqu'\u{e0} ce que de l'espace soit lib\u{e9}r\u{e9}."
+            )
+            .to_owned(),
+        }
+    }
 }
 
 #[cfg(any(target_arch = "wasm32", test))]
@@ -1364,6 +1422,49 @@ pub fn main() {
                     switchboard::Effect::Notice(notice) => {
                         toasts.raise(notice.kind, notice.voice, notice.text)
                     }
+                    // Under a retention, a failed open may show the card of
+                    // an expiry in place of the warning. The document was
+                    // listed with a past expiry, or never listed
+                    // (`CHROME-486`, `CHROME-487`).
+                    switchboard::Effect::OpenFailed {
+                        document_id,
+                        notice,
+                    } => {
+                        let now = ambre_core::Instant::<ambre_core::UnixMs>::new(
+                            js_sys::Date::now() as u64,
+                        );
+                        let listed = docs.with_untracked(|list| {
+                            list.iter()
+                                .find(|d| d.document_id == document_id)
+                                .map(|d| d.expires_at)
+                        });
+                        let expired = match listed {
+                            None => true,
+                            Some(at) => at.is_some_and(|at| at.get() <= now.get()),
+                        };
+                        if expired && home_state.limits.with_untracked(|l| l.retention.is_some()) {
+                            home_state.gone.set(Some(document_id));
+                        } else {
+                            toasts.raise(notice.kind, notice.voice, notice.text);
+                        }
+                    }
+                    switchboard::Effect::CapRefused(document_id) => {
+                        let owner = docs.with_untracked(|list| {
+                            list.iter()
+                                .find(|d| d.document_id == document_id)
+                                .and_then(|d| d.owner)
+                        });
+                        let whose = CapHold::of(owner, me.get_untracked());
+                        if chrome_status.with_untracked(|s| s.held != CapHold::Clear) {
+                            chrome_status.update(|s| s.held = whose);
+                        }
+                        let cap = home_state.limits.with_untracked(|l| l.cap);
+                        toasts.raise(
+                            ambre_chrome::ToastKind::Warning,
+                            ambre_chrome::ToastVoice::Announced,
+                            whose.toast(cap),
+                        );
+                    }
                     switchboard::Effect::ApplySettings(settings) => {
                         let theme = settings_view::rendered(
                             settings.theme,
@@ -1823,3 +1924,31 @@ use ambre_bus::{Authored, Instant};
 use platform::*;
 #[cfg(target_arch = "wasm32")]
 use shell::mount_shell;
+
+#[cfg(test)]
+mod cap_hold_tests {
+    use super::*;
+
+    /// `CHROME-483`: the toast of a refusal by the cap names whose space is
+    /// full: the user's, with its cap, or that of another owner.
+    #[test]
+    fn the_toast_of_the_cap_names_whose_space_is_full() {
+        let me = ambre_core::id::Id::<ambre_core::id::User>::mint();
+        let other = ambre_core::id::Id::<ambre_core::id::User>::mint();
+        assert_eq!(CapHold::of(Some(me), Some(me)), CapHold::Mine);
+        assert_eq!(CapHold::of(None, Some(me)), CapHold::Mine);
+        assert_eq!(CapHold::of(Some(other), Some(me)), CapHold::Owner);
+        let space = ambre_bus::StorageUse {
+            cap: ambre_core::Count::<ambre_core::Octets>::new(200_000_000),
+            stored: ambre_core::Count::<ambre_core::Octets>::new(200_000_000),
+        };
+        assert_eq!(
+            CapHold::Mine.toast(Some(space)),
+            "Storage full: your account uses 200\u{a0}MB of 200\u{a0}MB. Your change stays on this device until space is freed."
+        );
+        assert_eq!(
+            CapHold::Owner.toast(Some(space)),
+            "Storage full: the owner of this document has no space left. Your change stays on this device until they free space."
+        );
+    }
+}

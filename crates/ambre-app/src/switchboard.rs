@@ -415,6 +415,16 @@ impl Notice {
 pub(crate) enum Effect<'e> {
     /// Raise a toast.
     Notice(Notice),
+    /// The open of the routed document failed for a cause other than a
+    /// key no member signed. The shell raises `notice`, or, under a
+    /// retention, the card that names the expiry (`CHROME-486`).
+    OpenFailed {
+        document_id: Id<Document>,
+        notice: Notice,
+    },
+    /// The relay refused a change of the document on the storage cap: the
+    /// shell raises the toast that names whose space is full (`CHROME-483`).
+    CapRefused(Id<Document>),
     /// Apply the settings of the account: move the theme, and write the boot
     /// hint of the device (`SETTINGS-012`, `SETTINGS-029`).
     ApplySettings(&'e ambre_client_core::UserSettings),
@@ -553,6 +563,21 @@ impl Switchboard {
             // They never reach the fatal path. The session keeps running and
             // the CRDT reconverges: a dropped/quarantined update is re-fetched
             // via RequestMissing once its parent snapshot lands.
+            // A change the cap refused keeps the sync state of its open
+            // document at Not saved (`CHROME-482`). One toast names whose
+            // space is full (`CHROME-483`).
+            UiEvent::SyncWarning {
+                document_id,
+                code: SyncWarningCode::StorageFull,
+            } => {
+                if shown.current == Some(*document_id) {
+                    effects.push(Effect::Status(ChromeStatus {
+                        held: crate::CapHold::Mine,
+                        ..shown.status
+                    }));
+                }
+                effects.push(Effect::CapRefused(*document_id));
+            }
             UiEvent::SyncWarning { code, .. } => {
                 effects.push(Effect::Notice(sync_warning_notice(*code)));
             }
@@ -655,22 +680,25 @@ impl Switchboard {
                     effects.push(Effect::Status(status));
                     // A key no member signed is the relay's fault, so the
                     // notice names a security fault, never a wait (`CHROME-127`).
-                    effects.push(Effect::Notice(match cause {
-                        ambre_bus::OpenFailure::KeyUnsigned => Notice::new(
+                    effects.push(match cause {
+                        ambre_bus::OpenFailure::KeyUnsigned => Effect::Notice(Notice::new(
                             ToastKind::Error,
                             ambre_chrome::commands::tr!(
                             "Security fault: the relay served a key no member of this \
                              document signed. The document stays closed.",
                                 "Faille de s\u{e9}curit\u{e9}\u{a0}: le relais a servi une cl\u{e9} qu'aucun membre de ce document n'a sign\u{e9}e. Le document reste ferm\u{e9}."
                             ),
-                        ),
+                        )),
+                        // Under a retention the shell may name an expiry
+                        // in place of this notice (`CHROME-486`, `CHROME-487`).
                         ambre_bus::OpenFailure::KeyNotReceived
                         | ambre_bus::OpenFailure::Transient
                         | ambre_bus::OpenFailure::Refused { .. }
-                        | ambre_bus::OpenFailure::RootOutsideSpace => {
-                            Notice::new(ToastKind::Warning, notice)
-                        }
-                    }));
+                        | ambre_bus::OpenFailure::RootOutsideSpace => Effect::OpenFailed {
+                            document_id: *document_id,
+                            notice: Notice::new(ToastKind::Warning, notice),
+                        },
+                    });
                 }
             }
             // A document was shared with us: refresh the landing list so it
@@ -801,6 +829,16 @@ impl Switchboard {
             }
             RestEvent::DocumentList { documents, limits } => {
                 effects.push(Effect::ShowDocuments(documents, *limits));
+                // A listing with room under the cap sends the held changes
+                // again, so the sync state leaves Not saved (`SYNC-339`).
+                if shown.status.held == crate::CapHold::Mine
+                    && limits.cap.is_some_and(|space| !space.is_full())
+                {
+                    effects.push(Effect::Status(ChromeStatus {
+                        held: crate::CapHold::Clear,
+                        ..shown.status
+                    }));
+                }
             }
             // A document was renamed or deleted (possibly from the launcher):
             // re-list so the card reflects the new name / disappears. Delete is
@@ -1618,6 +1656,7 @@ mod tests {
         let loading = ChromeStatus {
             hydrating: true,
             connected: LinkState::Connected,
+            held: crate::CapHold::Clear,
         };
 
         let mut left = loading;
@@ -1692,6 +1731,7 @@ mod tests {
             status: ChromeStatus {
                 hydrating: true,
                 connected: LinkState::Connected,
+                held: crate::CapHold::Clear,
             },
         }
     }
@@ -1716,7 +1756,9 @@ mod tests {
     /// The notice of `effect`, as its severity and its words.
     fn notice<'a>(effect: &'a Effect<'_>) -> Option<(Tone, &'a str)> {
         match effect {
-            Effect::Notice(notice) => Some((tone(notice.kind), notice.text.as_str())),
+            Effect::Notice(notice) | Effect::OpenFailed { notice, .. } => {
+                Some((tone(notice.kind), notice.text.as_str()))
+            }
             _ => None,
         }
     }
@@ -2200,6 +2242,7 @@ mod tests {
             Some(ChromeStatus {
                 hydrating: true,
                 connected: LinkState::Disconnected,
+                held: crate::CapHold::Clear,
             })
         );
         let ev = ready(routed);
@@ -2208,6 +2251,7 @@ mod tests {
             Some(ChromeStatus {
                 hydrating: false,
                 connected: LinkState::Connected,
+                held: crate::CapHold::Clear,
             })
         );
         for ev in [offline(other), ready(other), failed(other)] {
@@ -2233,6 +2277,10 @@ mod tests {
             effects.get(1).and_then(notice),
             Some((Tone::Warning, "The document could not open."))
         );
+        assert!(matches!(
+            effects.get(1),
+            Some(Effect::OpenFailed { document_id, .. }) if *document_id == routed
+        ));
     }
 
     /// `CHROME-363`: the open of the routed document walked its log. The
@@ -2286,6 +2334,7 @@ mod tests {
                 Some(Some(ChromeStatus {
                     hydrating: false,
                     connected,
+                    held: crate::CapHold::Clear,
                 }))
             );
         }
@@ -2456,6 +2505,52 @@ mod tests {
                 "a membership change left its list stale"
             );
         }
+    }
+
+    /// `CHROME-482`, `CHROME-483`: a change of the open document the cap
+    /// refused sets its sync state to Not saved and hands the shell its toast.
+    /// A change of another document raises the toast alone. A listing with
+    /// room under the cap clears the state, as Sync then sends again.
+    #[test]
+    fn a_change_the_cap_refused_holds_the_sync_state_until_room() {
+        let mut switchboard = Switchboard::new(Page::Document);
+        let doc = Id::<Document>::mint();
+        let other = Id::<Document>::mint();
+        let refused = |document_id| UiEvent::SyncWarning {
+            document_id,
+            code: SyncWarningCode::StorageFull,
+        };
+        let held = ChromeStatus {
+            held: crate::CapHold::Mine,
+            ..on(Some(doc)).status
+        };
+        assert!(matches!(
+            switchboard.service(&refused(doc), on(Some(doc)), &nobody()).as_slice(),
+            [Effect::Status(status), Effect::CapRefused(id)] if *status == held && *id == doc
+        ));
+        assert!(matches!(
+            switchboard.service(&refused(other), on(Some(doc)), &nobody()).as_slice(),
+            [Effect::CapRefused(id)] if *id == other
+        ));
+        let room = rest(RestEvent::DocumentList {
+            documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits {
+                cap: Some(ambre_bus::StorageUse {
+                    cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
+                    stored: ambre_core::Count::<ambre_core::Octets>::new(10),
+                }),
+                retention: None,
+            },
+        });
+        let shown = Shown {
+            status: held,
+            ..on(Some(doc))
+        };
+        assert!(matches!(
+            switchboard.service(&room, shown, &nobody()).as_slice(),
+            [Effect::ShowDocuments(..), Effect::Status(status)]
+                if status.held == crate::CapHold::Clear
+        ));
     }
 
     /// The landing reads the lists the switchboard hands it, and a sharing, a rename
