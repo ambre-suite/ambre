@@ -1,6 +1,6 @@
-//! The checks of the launcher: the start of the Logic runtime, the frame loop
-//! and its relay, the fatal latch and the outbox (`ARCH-007`, `ARCH-010`,
-//! `ARCH-014`, `BUS-035`).
+//! The checks of the launcher (`ARCH-007`, `ARCH-010`, `ARCH-014`, `BUS-035`).
+//! They read the start of the Logic runtime, the frame loop and its relay, the
+//! fatal latch and the outbox.
 
 use super::*;
 
