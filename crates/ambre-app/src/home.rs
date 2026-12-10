@@ -1273,8 +1273,8 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
                 RowAction::Leave => (icondata::LuLogOut, ambre_chrome::commands::tr!("Leave...", "Quitter..."), "ambre-home-leave"),
             };
             // A rename, a delete and a leave wait for the network
-            // (`CHROME-530`, `CHROME-540`), and an open of a document this
-            // device holds no copy of would fail (`CHROME-529`).
+            // (`CHROME-530`, `CHROME-540`). An open of a document this device
+            // holds no copy of would fail (`CHROME-529`).
             let waits = match action {
                 RowAction::Rename | RowAction::Delete | RowAction::Leave => offline,
                 RowAction::Open | RowAction::OpenInNewTab => away,
