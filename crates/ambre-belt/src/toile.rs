@@ -8,7 +8,8 @@ pub(crate) mod tests {
 
     /// Draws a rectangle with the shape tool from `a` to `b`, in canvas pixels.
     /// Then selects it with the select tool and waits until the board
-    /// announces it. A drawn shape is not selected by its creation.
+    /// announces it. A drawn shape is not selected by its creation. The draw
+    /// starts from an empty selection, as a second draw does.
     ///
     /// The release clears the drag's preview, and the shape shows once the
     /// Logic thread answers with it. A click before that hits an empty board,
@@ -25,6 +26,11 @@ pub(crate) mod tests {
         let centre = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
         let edge = top_edge(a, b);
         page.focus_canvas().await;
+        // A rectangle carries a label, so a key typed over a selected one
+        // opens its editor (`TOILE-UI-060`, `TOILE-309`). `Escape` first
+        // clears the rectangle a previous draw left selected, so `r` arms
+        // the tool.
+        page.browser.perform(json!([key("\u{E00C}")])).await;
         page.browser.perform(json!([key("r")])).await;
         // An armed creation tool shows the crosshair (`toile-tools`).
         page.browser
