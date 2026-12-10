@@ -144,6 +144,9 @@ mod kept;
 mod keys_gate;
 #[cfg(target_arch = "wasm32")]
 mod landing;
+/// The limits of the instance as the client shows them.
+#[cfg(any(target_arch = "wasm32", test))]
+mod limits;
 /// The local store the Main thread drives, within its budget (`RESID-002`).
 #[cfg(target_arch = "wasm32")]
 mod local_store;
@@ -1439,7 +1442,8 @@ pub fn main() {
                             }
                         });
                     }
-                    switchboard::Effect::ShowDocuments(documents, _limits) => {
+                    switchboard::Effect::ShowDocuments(documents, limits) => {
+                        home_state.limits.set(limits);
                         docs.set(
                             documents
                                 .iter()
@@ -1451,6 +1455,7 @@ pub fn main() {
                                     member_count: d.member_count,
                                     role: d.role,
                                     owner: d.owner,
+                                    expires_at: d.expires_at,
                                 })
                                 .collect(),
                         );

@@ -497,6 +497,7 @@ fn ShellHeader(
             status=chrome_status.into()
             shown=if booted == Some(DocType::Murmure) { SyncShown::OnTrouble } else { SyncShown::Always }
         />
+        {expiry_chip(docs, current_doc)}
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
         <div class="ambre-header-end">
@@ -558,6 +559,7 @@ pub(crate) fn AccountMenu(
     } = account;
     let toggle_theme = move |_| on_theme.run(());
     let sign_out = move |_| on_sign_out.run(());
+    let limits = use_context::<super::LimitsContext>();
     view! {
             <ambre_chrome::HeaderMenu
                 label=ambre_chrome::commands::tr!("Account", "Compte")
@@ -586,6 +588,7 @@ pub(crate) fn AccountMenu(
                     {move || members.with(|list| own_address(list, me.get())).map(|address| view! { <small class="ambre-menu-address">{address.as_str().to_owned()}</small> })}
                 </div>
                 <hr class="ambre-menu-sep" />
+                {move || space_line(limits.map(|l| l.limits.get()).unwrap_or_default())}
                 <button
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-settings"
@@ -621,6 +624,51 @@ pub(crate) fn AccountMenu(
                 </button>
             </ambre_chrome::HeaderMenu>
     }
+}
+
+/// The date the relay deletes the open document, right after the sync state
+/// (`CHROME-479`). Inside the warning window it counts the days left in the
+/// accent colour (`CHROME-480`). A phone shows it inside the window alone,
+/// as the days left (`CHROME-481`). No retention, no chip (`CHROME-485`).
+fn expiry_chip(
+    docs: RwSignal<Vec<crate::landing::DocItem>>,
+    current_doc: RwSignal<Option<Id<Document>>>,
+) -> impl IntoView {
+    let limits = use_context::<super::LimitsContext>();
+    move || {
+        let retention = limits.and_then(|l| l.limits.with(|l| l.retention))?;
+        let id = current_doc.get()?;
+        let at = docs.with(|list| {
+            list.iter()
+                .find(|d| d.document_id == id)
+                .and_then(|d| d.expires_at)
+        })?;
+        Some(crate::limits::chip_view(
+            at,
+            retention,
+            crate::limits::ChipPlace::Header,
+        ))
+    }
+}
+
+/// The space of the user in the avatar menu, between the address and
+/// Settings, as a line that runs nothing (`CHROME-484`). It gives the space
+/// used and the cap, then the space left or the way out. No cap, no line
+/// (`CHROME-583`).
+fn space_line(limits: ambre_bus::InstanceLimits) -> Option<AnyView> {
+    let space = limits.cap?;
+    let class = if space.is_full() {
+        "ambre-menu-space ambre-menu-space-full"
+    } else {
+        "ambre-menu-space"
+    };
+    Some(
+        view! {
+            <div class=class>{crate::limits::space_view(space, crate::limits::SpaceTail::Left)}</div>
+            <hr class="ambre-menu-sep" />
+        }
+        .into_any(),
+    )
 }
 
 /// The address of the user `me` in the member list of the open document
@@ -2549,6 +2597,7 @@ mod tests {
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
             role: ambre_bus::Role::Owner,
             owner: None,
+            expires_at: None,
         }]);
         let current_doc = RwSignal::new(None);
         let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -2771,6 +2820,7 @@ mod tests {
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
             role: ambre_bus::Role::Owner,
             owner: None,
+            expires_at: None,
         }]);
         let current_doc = RwSignal::new(Some(document_id));
         let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -2909,6 +2959,7 @@ mod tests {
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
             role: ambre_bus::Role::Owner,
             owner: None,
+            expires_at: None,
         }]);
         let current_doc = RwSignal::new(Some(document_id));
         let ran = RwSignal::new(None::<StaticKey<Commands>>);
@@ -3449,6 +3500,7 @@ mod tests {
             member_count: ambre_core::Count::<ambre_core::Members>::ONE,
             role: ambre_bus::Role::Owner,
             owner: None,
+            expires_at: None,
         }]);
         let selection = RwSignal::new(ambre_chrome::Selection::Empty);
         let fold = RwSignal::new(ambre_chrome::Fold::Rail);

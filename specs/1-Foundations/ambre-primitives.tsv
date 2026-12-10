@@ -71,6 +71,23 @@ ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | SignInMode::is_dev() | ret | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | open_document(navigate) | param | &impl Fn(&str,leptos_router::NavigateOptions)	trait	leptos navigate signature
+ambre-app | src/limits.rs | crate::limits | Date.day | field | u32	local	the day of the month a display date writes; only the impl of its private struct reads it, and it crosses no thread, store or wire
+ambre-app | src/limits.rs | crate::limits | Date.year | field | i64	local	the year a display date writes; only the impl of its private struct reads it, and it crosses no thread, store or wire
+ambre-app | src/limits.rs | crate::limits | Date::long() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Date::short() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Expiry::chip() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Expiry::is_soon() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-app | src/limits.rs | crate::limits | Expiry::tooltip() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Month::short() | ret | &'static str	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | days_left() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | left_line() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | percent() | ret | u64	math	the share of the cap the user holds, a ratio in whole percent that a meter width reads
+ambre-app | src/limits.rs | crate::limits | plain_line(words) | param | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | rule_clause() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | rule_sentence() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | rule_tail() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | size() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | used_line() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
 ambre-app | src/lib.rs | crate | ChromeStatus.hydrating | field | bool	generic	a fact that selects no mode: whether the first sync is still landing; the link itself is LinkState, and no caller writes it as a literal
 ambre-app | src/lib.rs | crate | ChromeStatus::dot_class() | ret | &'static str	generic	the codec of a struct that is no newtype: the CSS class of the status dot, derived from both fields, which the stylesheet matches
 ambre-app | src/lib.rs | crate | ChromeStatus::label() | ret | &'static str	free-text	label
