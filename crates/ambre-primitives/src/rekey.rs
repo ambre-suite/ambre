@@ -1,4 +1,4 @@
-//! The rekey of the three allowlists after a move (`ARCH-134`).
+//! The rekey of the three allowlists after a move (`ARCH-135`).
 //!
 //! A key names the file and the module of its site. Move an item to another
 //! file, and nothing else: one line now names no site, and one site has no

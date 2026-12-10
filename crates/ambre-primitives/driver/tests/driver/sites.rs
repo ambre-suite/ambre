@@ -126,7 +126,7 @@ fn the_privacy_of_each_site_is_read_as_written() {
 // A `pub(super)` below a module of the crate root reaches one directory, as a
 // private item of an emptied `mod.rs` did, so it reads private. Under the
 // crate root it reaches the crate, and stays restricted (`ARCH-038`,
-// `ARCH-134`).
+// `ARCH-135`).
 #[test]
 fn a_sibling_visibility_below_the_root_is_private() {
     let ws = Workspace::new("sibling");

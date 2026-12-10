@@ -788,14 +788,14 @@ crate-boundaries:
 vendor-naga:
     python3 scripts/vendor_naga.py
 
-# The module layout (`ARCH-134`): each `lib.rs` and `mod.rs` a table of
+# The module layout (`ARCH-135`): each `lib.rs` and `mod.rs` a table of
 # contents, a purpose line on each `mod`, and a budget of lines per production
 # file. A crate the script holds fails on a breach; the others are reported.
 module-layout:
     python3 scripts/module_layout.py
 
 # The keys of the three allowlists rewritten after a move of items to another
-# file or module (`ARCH-134`). It pairs a stale line with the one unlisted site
+# file or module (`ARCH-135`). It pairs a stale line with the one unlisted site
 # of the same item, and adds and removes no line.
 primitives-rekey:
     cargo run -q -p ambre-primitives -- --rekey

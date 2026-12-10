@@ -280,7 +280,7 @@ def scan(third: str, authored: str) -> Tree:
         if not directory.is_dir() or "target" in directory.relative_to(ROOT).parts:
             continue
         # A `fixtures.rs` beside a directory of Rust files alone makes it the
-        # folder of a Rust module (`ARCH-134`): code, and no input file of a
+        # folder of a Rust module (`ARCH-135`): code, and no input file of a
         # converter test. An integration test `fixtures.rs` sits beside inputs.
         if (directory.parent / "fixtures.rs").is_file() and all(
             f.suffix == ".rs" for f in directory.rglob("*") if f.is_file()

@@ -242,7 +242,7 @@
   body can still unwrap a newtype early. `ARCH-073` states what `ambre-primitives unwrap` refuses,
   and how `specs/1-Foundations/ambre-unwrap.tsv` excuses a key. The driver reads each body with its
   types, so no site is ambiguous. CI runs the report with `--strict`, through `just primitives`.
-* **The module layout is an index a reader descends** (`ARCH-134`). A person or a model opens
+* **The module layout is an index a reader descends** (`ARCH-135`). A person or a model opens
   `lib.rs`, picks a branch and reads only the file it needs. So:
   * A `lib.rs` or a `mod.rs` holds `mod`, `use`, `extern crate`, attributes and comments. It holds
     no other item: no `struct`, `enum`, `trait`, `impl`, `fn`, `const`, `static`, `type`, macro or

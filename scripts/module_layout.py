@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The module layout of every crate, read as text (`ARCH-134`).
+"""The module layout of every crate, read as text (`ARCH-135`).
 
 A reader, a person or a model, descends the module tree from `lib.rs` and
 opens only the file it needs. So each `lib.rs` and `mod.rs` is a table of

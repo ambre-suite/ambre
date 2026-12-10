@@ -35,7 +35,7 @@ const CORE: &str = "ambre_core";
 const SECRET_MODULE: &str = "crates/ambre-core/src/secret.rs";
 
 /// The unit tests of the Secret module, a child module in a sibling file
-/// (`ARCH-134`), which reach its wipe as the module does.
+/// (`ARCH-135`), which reach its wipe as the module does.
 const SECRET_TESTS: &str = "crates/ambre-core/src/secret_tests.rs";
 
 /// The crate whose code reads the value of a secret.
