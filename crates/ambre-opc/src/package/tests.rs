@@ -2,10 +2,11 @@ use std::io::{Cursor, Write};
 
 use ambre_core::{Count, Octets, Payload};
 
+use super::archive::COMPOUND_FILE;
+use super::reader::CONTENT_TYPES;
+use super::writer::relative_target;
 use super::*;
-use crate::archive::COMPOUND_FILE;
-use crate::package::CONTENT_TYPES;
-use crate::writer::relative_target;
+use crate::{MAX_INFLATED, MAX_PART_SIZE, MAX_PARTS, MAX_TREE_NODES, OpcError};
 
 fn name(text: &str) -> PartName {
     PartName::new(text).expect("a valid name")
@@ -136,7 +137,7 @@ fn a_written_package_reads_back_with_its_types_and_relationships() {
 
 #[test]
 fn a_strict_relationship_type_reads_as_its_transitional_kind() {
-    let kind = RelType("http://purl.oclc.org/ooxml/officeDocument/relationships/image".to_owned());
+    let kind = RelType::spelled("http://purl.oclc.org/ooxml/officeDocument/relationships/image");
     assert!(kind.is(IMAGE));
     assert!(!kind.is(HYPERLINK));
 }

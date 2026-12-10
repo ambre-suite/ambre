@@ -82,7 +82,7 @@ impl OdfPackage<'_> {
 /// names no type.
 pub fn open(bytes: &[u8], kind: OdfType) -> Result<OdfPackage<'_>, OpcError> {
     let mut archive = Archive::open(bytes)?;
-    let named = match archive.part(&PartName(MIMETYPE.to_owned()))? {
+    let named = match archive.part(&PartName::fixed(MIMETYPE))? {
         Some(entry) => String::from_utf8_lossy(entry.as_bytes()).trim().to_owned(),
         None => manifest_root_type(&mut archive)?.ok_or(OpcError::MissingPart(MIMETYPE))?,
     };
@@ -94,7 +94,7 @@ pub fn open(bytes: &[u8], kind: OdfType) -> Result<OdfPackage<'_>, OpcError> {
 
 /// The media type the manifest gives the package root, if it gives one.
 fn manifest_root_type(archive: &mut Archive<'_>) -> Result<Option<String>, OpcError> {
-    let Some(bytes) = archive.part(&PartName(MANIFEST.to_owned()))? else {
+    let Some(bytes) = archive.part(&PartName::fixed(MANIFEST))? else {
         return Ok(None);
     };
     let entries = xml::elements(bytes.as_bytes()).map_err(|_| OpcError::Malformed(MANIFEST))?;

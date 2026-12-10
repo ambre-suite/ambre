@@ -6,7 +6,7 @@ use std::io::{Cursor, Write};
 
 use ambre_core::Payload;
 
-use crate::package::CONTENT_TYPES;
+use super::reader::CONTENT_TYPES;
 use crate::{OpcError, PackageBytes, PartBytes, PartName, RelId, RelKind, RelTarget, root, xml};
 
 /// A package being written: its parts, their content types and their
@@ -68,7 +68,7 @@ impl PackageWriter {
     /// `rId1` in the order the relationships of `source` were added.
     pub fn relate(&mut self, source: &PartName, kind: RelKind, target: RelTarget) -> RelId {
         let rels = self.relationships.entry(source.clone()).or_default();
-        let id = RelId(format!("rId{}", rels.len() + 1));
+        let id = RelId::numbered(rels.len() + 1);
         rels.push((id.clone(), kind, target));
         id
     }

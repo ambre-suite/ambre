@@ -47,9 +47,14 @@ fn last_segment(uri: &str) -> &str {
 /// A relationship type as the package spells it. It may name a type no
 /// codec follows, so it stays text, and [`RelType::is`] matches it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RelType(pub(super) String);
+pub struct RelType(String);
 
 impl RelType {
+    /// The type the package spells as `uri`.
+    pub(super) fn spelled(uri: &str) -> Self {
+        Self(uri.to_owned())
+    }
+
     /// Whether the type is `kind`, under the transitional or the strict
     /// namespace.
     #[must_use]
@@ -67,9 +72,15 @@ impl RelType {
 /// The id a part gives one of its relationships, `rId7`: the key an
 /// attribute such as `r:embed` names it by.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct RelId(pub(super) String);
+pub struct RelId(String);
 
 impl RelId {
+    /// The id the writer gives the relationship numbered `index`: `rId1`,
+    /// `rId2` and so on.
+    pub(super) fn numbered(index: usize) -> Self {
+        Self(format!("rId{index}"))
+    }
+
     /// The id the file spells as `id`.
     #[must_use]
     pub fn new(id: &str) -> Self {

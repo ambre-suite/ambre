@@ -30,7 +30,7 @@ impl<'a> Package<'a> {
             defaults: BTreeMap::new(),
             overrides: BTreeMap::new(),
         };
-        let types = PartName(CONTENT_TYPES.to_owned());
+        let types = PartName::fixed(CONTENT_TYPES);
         let bytes = package
             .part(&types)?
             .ok_or(OpcError::MissingPart(CONTENT_TYPES))?;
@@ -111,7 +111,7 @@ impl<'a> Package<'a> {
             .filter(|entry| entry.name == "Relationship")
             .filter_map(|entry| {
                 let id = RelId::new(entry.attr("Id")?);
-                let kind = RelType(entry.attr("Type").unwrap_or_default().to_owned());
+                let kind = RelType::spelled(entry.attr("Type").unwrap_or_default());
                 let target = entry.attr("Target")?;
                 let target = if entry.attr("TargetMode") == Some("External") {
                     RelTarget::External(target.to_owned())

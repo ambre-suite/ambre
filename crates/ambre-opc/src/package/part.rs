@@ -7,9 +7,15 @@
 /// A name compares in ASCII lower case, as the conventions compare it. It
 /// never climbs out of the package: a target that would is refused.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct PartName(pub(super) String);
+pub struct PartName(String);
 
 impl PartName {
+    /// A part the package layer names itself, spelled as the conventions fix
+    /// it: the content types part, the `mimetype` entry, the manifest.
+    pub(super) fn fixed(name: &str) -> Self {
+        Self(name.to_owned())
+    }
+
     /// The part `name` names, with or without its leading slash, or `None`
     /// for an empty name or one that climbs out of the package. A backslash
     /// reads as a slash, as some writers spell a folder.
