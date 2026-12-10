@@ -6304,17 +6304,6 @@ body {
     font-family: var(--font-sans);
 }
 
-/* Content blocks are centred in a readable column. The `<dialog>` is excluded:
-   it lives in the browser top layer and must keep its native modal centring. */
-.ambre-signin {
-    width: 100%;
-    max-width: 760px;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: var(--space-8);
-    padding-right: var(--space-8);
-}
-
 /* -- The home: research/mockups/launcher.html (ambre-spec-launcher.md). ---- */
 /* One tree for every width. The phone is the default; a wider window lays the
    navigation out beside the list and only adds (`CHROME-031`). The hue of a
@@ -7553,61 +7542,515 @@ body {
     filter: brightness(1.1);
 }
 
-/* -- Sign-in panel -------------------------------------------------------- */
-.ambre-signin {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-6);
-    padding: var(--space-24) var(--space-8);
-    text-align: center;
-}
-
-.ambre-signin-wordmark {
-    font-size: var(--font-hero);
-    font-weight: 700;
-    letter-spacing: 1px;
-    color: var(--accent);
-}
-
-.ambre-signin-tagline {
-    font-size: var(--font-body);
-    color: var(--text-dim);
-    margin-bottom: var(--space-6);
-}
-
-.ambre-signin h2 {
-    font-size: var(--font-heading);
-    font-weight: 600;
-}
-
-.ambre-signin-loading {
-    color: var(--text-dim);
-    font-style: italic;
-}
-
-.ambre-signin-input {
-    padding: var(--space-4) var(--space-6);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+/* -- The screens before the home (`research/mockups/signin.html`) ----------
+   One column under the Ambre mark: the full screen on a phone, a card on a
+   desktop, the language picker at the foot (`CHROME-545`, `CHROME-570`). The
+   phone is the base, and the desktop adds at the width the chrome declares
+   (`CHROME-031`). Each text takes the ink or the muted ink, never the faint
+   one; the phone screen is the surface the card is (`CHROME-556`). */
+.ambre-before {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: 0 minmax(0, 1fr) auto;
     background: var(--surface);
     color: var(--text);
     font-size: var(--font-body);
-    min-width: 220px;
+    line-height: 1.45;
 }
 
-.ambre-signin-btn {
-    padding: var(--space-4) var(--space-8);
-    border: 0;
-    border-radius: var(--radius);
-    background: var(--accent);
-    color: var(--bg);
-    font-size: var(--font-body);
+.ambre-before-mid {
+    grid-row: 2;
+    display: grid;
+    place-items: start stretch;
+    padding: var(--space-7) var(--space-10) calc(var(--space-8) + var(--space-1));
+}
+
+.ambre-before-foot {
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: var(--space-14);
+}
+
+.ambre-card {
+    width: 100%;
+}
+
+.ambre-face {
+    display: grid;
+    gap: var(--space-7);
+    width: 100%;
+}
+
+.ambre-face h1 {
+    margin: 0;
+    font-size: calc(var(--font-heading) + 1px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+}
+
+.ambre-face h1.ambre-h-small {
+    font-size: calc(var(--font-large) + var(--space-1));
+}
+
+.ambre-lede {
+    margin: calc(-1 * var(--space-3)) 0 0;
+    color: var(--text-dim);
+}
+
+.ambre-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-weight: 700;
+    font-size: var(--font-large);
+}
+
+.ambre-mark.ambre-mark-big {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border-radius: calc(var(--radius-md) + var(--space-1));
+}
+
+.ambre-mark.ambre-mark-big::after {
+    inset: 9px;
+    border-width: 3px;
+}
+
+.ambre-center {
+    justify-items: center;
+    text-align: center;
+    gap: var(--space-6);
+}
+
+.ambre-center p {
+    margin: 0;
+    color: var(--text-dim);
+    max-width: 34ch;
+}
+
+.ambre-spin {
+    flex: none;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    animation: ambre-spin 0.8s linear infinite;
+}
+
+.ambre-btn-primary .ambre-spin {
+    border-color: color-mix(in srgb, var(--on-accent) 35%, transparent);
+    border-top-color: var(--on-accent);
+}
+
+.ambre-spin.ambre-spin-big {
+    width: var(--icon-xl);
+    height: var(--icon-xl);
+    border-width: 3px;
+}
+
+@keyframes ambre-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Each field and each button: 48 px tall on a phone, 44 px on a desktop. */
+.ambre-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    height: 48px;
+    min-width: 110px;
+    padding: 0 var(--space-7);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 500;
     cursor: pointer;
 }
 
-.ambre-signin-btn:hover {
-    filter: brightness(1.1);
+.ambre-btn:hover {
+    background: var(--surface-2);
+}
+
+.ambre-btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.ambre-btn-primary:hover {
+    background: var(--accent);
+    filter: brightness(1.05);
+}
+
+.ambre-btn-wide {
+    width: 100%;
+}
+
+.ambre-btn[disabled] {
+    cursor: default;
+}
+
+.ambre-btn svg,
+.ambre-face svg {
+    width: var(--icon);
+    height: var(--icon);
+    flex: none;
+}
+
+.ambre-link {
+    justify-self: start;
+    padding: var(--space-1) 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border-strong);
+    cursor: pointer;
+}
+
+.ambre-link:hover {
+    text-decoration-color: var(--text);
+}
+
+.ambre-face :is(button, input, textarea, a):focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--focus-offset);
+    border-radius: var(--radius);
+}
+
+.ambre-notice,
+.ambre-dev-band {
+    display: flex;
+    gap: var(--space-5);
+    align-items: flex-start;
+    padding: calc(var(--space-4) + 1px) var(--space-6);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius-md) + var(--space-1));
+    font-size: var(--font-ui);
+}
+
+.ambre-notice {
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+}
+
+.ambre-notice-bad {
+    border-left-color: var(--error);
+}
+
+.ambre-notice-off {
+    border-left-color: var(--text-faint);
+}
+
+.ambre-notice svg {
+    margin-top: var(--space-1);
+    color: var(--text-dim);
+}
+
+.ambre-hint {
+    margin: 0;
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-zk {
+    display: flex;
+    gap: var(--space-5);
+    align-items: flex-start;
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--border);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-dev-band {
+    border: 1px dashed var(--error);
+    font-size: var(--font-small);
+}
+
+.ambre-dev-band svg {
+    color: var(--error);
+    margin-top: 1px;
+}
+
+.ambre-offline-head {
+    display: grid;
+    gap: var(--space-6);
+}
+
+.ambre-offline-head svg {
+    width: var(--space-14);
+    height: var(--space-14);
+    color: var(--text-dim);
+}
+
+.ambre-offline-head p {
+    margin: 0;
+    color: var(--text-dim);
+}
+
+/* The account the provider named, and the way out of a wrong one. */
+.ambre-who {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius-md) + var(--space-1));
+    background: var(--surface-2);
+}
+
+.ambre-who .ambre-avatar {
+    width: 36px;
+    height: 36px;
+    flex: none;
+}
+
+.ambre-who-text {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+}
+
+.ambre-who-text b {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ambre-who-text input {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: var(--font-small);
+    outline: none;
+}
+
+.ambre-who .ambre-link {
+    font-size: var(--font-small);
+    white-space: nowrap;
+    color: var(--text-dim);
+}
+
+.ambre-step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-step-dots {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.ambre-step-dots i {
+    width: 18px;
+    height: 4px;
+    border-radius: calc(var(--radius-sm) / 2);
+    background: var(--border-strong);
+}
+
+.ambre-step-dots i.on {
+    background: var(--accent);
+}
+
+/* A field: a visible label above it (`CHROME-550`). */
+.ambre-fld {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.ambre-fld label {
+    font-weight: 600;
+    font-size: var(--font-ui);
+}
+
+.ambre-inp {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 var(--space-2) 0 var(--space-6);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+
+.ambre-inp:focus-within,
+.ambre-inp.bad,
+.ambre-inp input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--font-subheading);
+    letter-spacing: 0.02em;
+    outline: none;
+}
+
+.ambre-inp input[readonly] {
+    color: var(--text-dim);
+}
+
+.ambre-eye {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.ambre-eye:hover,
+.ambre-eye[aria-pressed="true"] {
+    color: var(--text);
+}
+
+.ambre-eye:hover {
+    background: var(--surface-2);
+}
+
+.ambre-caps {
+    margin: 0;
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    font-size: var(--font-small);
+    color: var(--text);
+}
+
+.ambre-caps svg {
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+    color: var(--accent);
+}
+
+.ambre-alert {
+    margin: 0;
+    color: var(--error);
+    font-size: var(--font-ui);
+    font-weight: 500;
+}
+
+.ambre-alert:empty {
+    display: none;
+}
+
+.ambre-actions {
+    display: flex;
+    gap: var(--space-4);
+    justify-content: flex-end;
+}
+
+/* The recovery words field, and the layer under it that marks one word
+   (`CHROME-569`): the same font and padding, the text transparent. */
+.ambre-marked {
+    position: relative;
+}
+
+.ambre-marked::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+}
+
+.ambre-marked-layer,
+.ambre-marked textarea {
+    padding: var(--space-5) var(--space-6);
+    font: var(--font-body)/1.6 ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}
+
+.ambre-marked-layer {
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    color: transparent;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.ambre-marked-layer mark {
+    color: transparent;
+    background: color-mix(in srgb, var(--error) 22%, transparent);
+    border-radius: calc(var(--radius) / 2);
+    box-shadow: 0 0 0 1px var(--error);
+}
+
+.ambre-marked textarea {
+    position: relative;
+    width: 100%;
+    min-height: 104px;
+    resize: vertical;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text);
+}
+
+.ambre-marked textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+    outline: none;
+}
+
+.ambre-marked textarea.bad {
+    border-color: var(--error);
+}
+
+.ambre-lang {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--font-small);
+    color: var(--text-dim);
+}
+
+.ambre-lang svg {
+    width: var(--icon);
+    height: var(--icon);
+}
+
+.ambre-lang select {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+/* The development panel in a session: the recovery link alone, under the list. */
+.ambre-dev-panel {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-6) var(--space-8);
 }
 
 .ambre-signin-link {
@@ -7619,29 +8062,90 @@ body {
     cursor: pointer;
 }
 
-/* The development panel in a session: the recovery link alone, under the list. */
-.ambre-dev-panel {
-    display: flex;
-    justify-content: center;
-    padding: var(--space-6) var(--space-8);
-}
-
-/* The recovery words in a modal over the list. The panel keeps its own
-   padding, so the modal body adds none. */
+/* The recovery words in the shared modal over the list (`CHROME-137`): a
+   sheet that rises over the list on a phone. */
 .ambre-dialog.ambre-words-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    min-height: calc(100dvh - 46px);
+    margin: calc(var(--space-20) + var(--space-3)) 0 0;
+    padding: calc(var(--space-8) + var(--space-1)) calc(var(--space-8) + var(--space-1)) var(--space-11);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    max-width: 520px;
-    padding: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--surface);
+    color: var(--text);
     font-family: var(--font-sans);
+    font-size: var(--font-body);
 }
 
-.ambre-words-dialog .ambre-keys {
-    padding: var(--space-8);
+.ambre-words-list,
+.ambre-words-check {
+    display: grid;
+    gap: var(--space-7);
 }
 
-/* -- Account keys: the setup, the recovery words, the recovery ------------- */
-.ambre-keys {
+.ambre-words-list[hidden],
+.ambre-words-check[hidden] {
+    display: none;
+}
+
+/* Numbered by their place, in the reading order of the list (`CHROME-553`). */
+.ambre-recovery-words {
+    list-style: none;
+    margin: 0;
+    padding: var(--space-5);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(12, auto);
+    grid-auto-flow: column;
+    gap: var(--space-3) var(--space-7);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius-md) + var(--space-1));
+    background: var(--surface-2);
+}
+
+.ambre-recovery-words li {
+    display: flex;
+    gap: var(--space-4);
+    align-items: baseline;
+    font: 500 var(--font-body)/1.7 ui-monospace, monospace;
+}
+
+.ambre-recovery-words li::before {
+    content: counter(list-item);
+    width: 2ch;
+    text-align: right;
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-check {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-6);
+}
+
+/* Print prints the words alone (`CHROME-564`). */
+@media print {
+    body:has(.ambre-words-dialog[open]) * {
+        visibility: hidden;
+    }
+
+    body:has(.ambre-words-dialog[open]) .ambre-recovery-words,
+    body:has(.ambre-words-dialog[open]) .ambre-recovery-words * {
+        visibility: visible;
+    }
+
+    body:has(.ambre-words-dialog[open]) .ambre-recovery-words {
+        position: fixed;
+        inset: 0 auto auto 0;
+        background: none;
+        border: 0;
+    }
+}
+
+/* The passphrase change of the account settings. */
+.ambre-keys-change {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
@@ -7651,7 +8155,7 @@ body {
     padding: var(--space-24) var(--space-8);
 }
 
-.ambre-keys h2 {
+.ambre-keys-change h2 {
     font-size: var(--font-heading);
     font-weight: 600;
 }
@@ -7660,8 +8164,7 @@ body {
     color: var(--text-dim);
 }
 
-.ambre-keys input,
-.ambre-keys textarea {
+.ambre-keys-change input {
     padding: var(--space-4) var(--space-6);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -7670,20 +8173,12 @@ body {
     font-size: var(--font-body);
 }
 
-.ambre-keys-refusal:empty {
+.ambre-keys-change .ambre-keys-refusal:empty {
     display: none;
 }
 
-.ambre-keys-refusal {
+.ambre-keys-change .ambre-keys-refusal {
     color: var(--error);
-}
-
-.ambre-recovery-words {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--space-4) var(--space-8);
-    padding-left: var(--space-12);
-    font-family: monospace;
 }
 
 .ambre-keys-actions {
@@ -7692,17 +8187,17 @@ body {
     gap: var(--space-6);
 }
 
-.ambre-keys-submit {
+.ambre-keys-change .ambre-keys-submit {
     padding: var(--space-4) var(--space-8);
     border: 0;
     border-radius: var(--radius);
     background: var(--accent);
-    color: var(--bg);
+    color: var(--on-accent);
     font-size: var(--font-body);
     cursor: pointer;
 }
 
-.ambre-keys-cancel {
+.ambre-keys-change .ambre-keys-cancel {
     padding: var(--space-4) var(--space-8);
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -7710,6 +8205,68 @@ body {
     color: var(--text);
     font-size: var(--font-body);
     cursor: pointer;
+}
+
+/* A desktop: the panel is a card in the middle of the page, each control
+   44 px tall, and the words show in a modal in the middle of the list. */
+@media (min-width: 600px) {
+    .ambre-before {
+        grid-template-rows: 56px minmax(0, 1fr) 44px;
+        background: var(--bg);
+    }
+
+    .ambre-before-mid {
+        place-items: center;
+        padding: var(--space-6) var(--space-8);
+    }
+
+    .ambre-before-foot {
+        padding-bottom: 0;
+    }
+
+    .ambre-card {
+        width: 420px;
+        max-width: 100%;
+        padding: var(--space-13) var(--space-14);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-mid);
+    }
+
+    .ambre-card-wide {
+        width: 560px;
+    }
+
+    .ambre-face h1 {
+        font-size: calc(var(--font-heading) + var(--space-1));
+    }
+
+    .ambre-btn,
+    .ambre-inp {
+        height: 44px;
+    }
+
+    .ambre-recovery-words {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(8, auto);
+        padding: var(--space-6);
+    }
+
+    .ambre-dialog.ambre-words-dialog {
+        width: 600px;
+        max-width: calc(100vw - 32px);
+        min-height: 0;
+        margin: auto;
+        padding: var(--space-12) var(--space-14);
+        border-radius: calc(var(--radius-lg) + var(--space-1));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ambre-spin {
+        animation: none;
+    }
 }
 
 /* ---------------------------------------------------------------------------

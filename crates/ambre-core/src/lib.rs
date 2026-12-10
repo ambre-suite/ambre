@@ -211,9 +211,9 @@ pub use schema::{
 pub use search::{SearchQuery, UserSearch};
 pub use secret::{
     AccessToken, CallAdmission, Confidential, ConfidentialKind, Credential, CredentialKind,
-    OidcCode, OidcState, Passphrase, PassphraseWeakness, Plaintext, PresignedUrl, RecoveryWords,
-    RecoveryWordsRefusal, RefreshToken, ScrapeToken, Secret, TurnPassword, WireConfidential,
-    WireCredential,
+    OidcCode, OidcState, Passphrase, PassphraseWeakness, Plaintext, PresignedUrl,
+    RecoveryWordPlaces, RecoveryWords, RecoveryWordsRefusal, RefreshToken, ScrapeToken, Secret,
+    TurnPassword, WireConfidential, WireCredential, WordCheck,
 };
 pub use seq::{
     Before, CountsSince, Deltas, Issuer, LogPlaces, Relay, Seq, SeqColumn, SeqKind, SharedIssuer,

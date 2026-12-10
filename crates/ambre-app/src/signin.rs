@@ -128,27 +128,46 @@ pub(crate) fn follow_address(
     true
 }
 
-/// The return this page booted on, if it is one this tab started. It is read
-/// once, and the remembered state is cleared. The address becomes `/`, so the
-/// code neither lingers in the history nor replays on a reload.
-pub(crate) fn take_boot_return() -> Option<ProviderReturn> {
-    let window = web_sys::window()?;
+/// What the page booted on, as a provider return.
+#[derive(Debug)]
+pub(crate) enum BootReturn {
+    /// The page booted on no return address.
+    None,
+    /// A return this tab started, with its code.
+    Accepted(ProviderReturn),
+    /// A return this tab did not start, or one that carries an error or no
+    /// code: the sign-in did not finish (`CHROME-101`, `CHROME-560`).
+    Dropped,
+}
+
+/// The return this page booted on. It is read once, and the remembered state
+/// is cleared. The address becomes `/`, so the code neither lingers in the
+/// history nor replays on a reload.
+pub(crate) fn take_boot_return() -> BootReturn {
+    let Some(window) = web_sys::window() else {
+        return BootReturn::None;
+    };
     let location = window.location();
-    let path = location.pathname().ok()?;
+    let Ok(path) = location.pathname() else {
+        return BootReturn::None;
+    };
     if !is_return_path(&path) {
-        return None;
+        return BootReturn::None;
     }
     let query = location.search().unwrap_or_default();
     if let Ok(history) = window.history() {
         let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/"));
     }
     let pending = take_pending_state();
-    let ret = parse_return(&path, &query)?;
-    let accepted = accept_return(ret, pending);
-    if accepted.is_none() {
-        tracing::warn!("Sign-in: refused a provider return this tab did not start");
+    match parse_return(&path, &query).and_then(|ret| accept_return(ret, pending)) {
+        Some(ret) => BootReturn::Accepted(ret),
+        None => {
+            tracing::warn!(
+                "Sign-in: dropped a provider return that carried no code this tab started"
+            );
+            BootReturn::Dropped
+        }
     }
-    accepted
 }
 
 /// The page's part of a sign-out the Sync worker confirmed (`CHROME-107`,
@@ -159,7 +178,29 @@ pub(crate) fn take_boot_return() -> Option<ProviderReturn> {
 pub(crate) fn leave_session(reload: impl FnOnce()) {
     crate::dev_login::forget_user();
     let _ = take_pending_state();
+    crate::before_home::forget_pick();
     reload();
+}
+
+/// sessionStorage key of a language picked before a session. The storage of
+/// the tab outlives the round trip to the provider, and no closed tab
+/// (`SETTINGS-064`).
+const PICK_KEY: ambre_core::StaticKey<ambre_core::StorageKeys> =
+    ambre_core::StaticKey::new("ambre.signin.language");
+
+/// Records a language picked before a session, apart from the boot hint.
+pub(crate) fn keep_pick(picked: &ambre_client_core::DocumentLocale) {
+    if let (Some(storage), Some(tag)) = (session_storage(), picked.as_str()) {
+        let _ = storage.set_item(PICK_KEY.as_str(), tag);
+    }
+}
+
+/// Reads and clears the pick record: one session takes it.
+pub(crate) fn take_pick() -> Option<ambre_client_core::DocumentLocale> {
+    let storage = session_storage()?;
+    let tag = storage.get_item(PICK_KEY.as_str()).ok().flatten();
+    let _ = storage.remove_item(PICK_KEY.as_str());
+    ambre_client_core::DocumentLocale::parse(&tag?).ok()
 }
 
 fn session_storage() -> Option<web_sys::Storage> {
@@ -246,6 +287,47 @@ mod tests {
         );
         assert!(accept_return(google("st1"), Some(state("st2"))).is_none());
         assert!(accept_return(google("st1"), None).is_none());
+    }
+
+    /// `CHROME-560`: a return that carries an error, or one this tab did not
+    /// start, is dropped, and the address becomes `/`. An address that is no
+    /// return is none.
+    #[wasm_bindgen_test]
+    fn a_return_with_an_error_or_from_another_tab_is_dropped() {
+        let window = web_sys::window().unwrap();
+        let location = window.location();
+        let kept = format!(
+            "{}{}",
+            location.pathname().unwrap(),
+            location.search().unwrap()
+        );
+        let history = window.history().unwrap();
+        let land = |address: &str| {
+            history
+                .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(address))
+                .unwrap();
+        };
+        let _ = take_pending_state();
+        for address in [
+            "/signin/google?error=access_denied&state=st1",
+            "/signin/google?code=4%2F0Ab&state=st1",
+        ] {
+            land(address);
+            assert!(
+                matches!(take_boot_return(), BootReturn::Dropped),
+                "{address} was not dropped"
+            );
+            assert_eq!(location.pathname().unwrap(), "/");
+        }
+        session_storage()
+            .unwrap()
+            .set_item(PENDING_STATE_KEY.as_str(), "st1")
+            .unwrap();
+        land("/signin/google?code=4%2F0Ab&state=st1");
+        assert!(matches!(take_boot_return(), BootReturn::Accepted(_)));
+        land("/");
+        assert!(matches!(take_boot_return(), BootReturn::None));
+        land(&kept);
     }
 
     /// Following the address remembers its state for the return and sends the

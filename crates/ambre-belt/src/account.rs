@@ -39,6 +39,26 @@ pub(crate) async fn follow(page: &Page, selector: &str) {
         .await;
 }
 
+/// Passes the check of the recovery words (`CHROME-555`). It presses
+/// Continue, types the two words the face asks for, read from its own list,
+/// then presses Done.
+pub(crate) async fn confirm_words(page: &Page) {
+    follow(page, ".ambre-words-continue").await;
+    page.browser
+        .script(
+            "const words = [...document.querySelectorAll('.ambre-recovery-words li')] \
+               .map(li => li.textContent); \
+             for (const id of ['ambre-check-first', 'ambre-check-second']) { \
+               const label = document.querySelector(`label[for='${id}']`).textContent; \
+               const n = parseInt(label.replace(/[^0-9]/g, ''), 10); \
+               document.getElementById(id).value = words[n - 1]; \
+             } \
+             document.querySelector('.ambre-words-done').click();",
+            json!([]),
+        )
+        .await;
+}
+
 /// Signs out from the avatar menu of the home (`CHROME-507`).
 pub(crate) async fn sign_out_from_home(page: &Page) {
     follow(
@@ -194,8 +214,9 @@ pub(crate) async fn wait_list(page: &Page, name: &str) {
 }
 
 /// The words of a refusal of the recovery words, as `AuthFailure` spells them.
+/// The mistyped word of the test stands first (`CHROME-569`).
 const UNKNOWN_WORD: &str =
-    "Recovery failed: a word is not one of the recovery words. Check its spelling.";
+    "Recovery failed: word 1 is not one of the recovery words. Check its spelling.";
 const BAD_CHECKSUM: &str =
     "Recovery failed: the words do not match each other. Check each word and its order.";
 const WRONG_COUNT: &str = "Recovery failed: the recovery phrase holds 24 words.";
@@ -232,7 +253,7 @@ mod tests {
             "a word is not a lowercase list word: {phrase}"
         );
 
-        follow(&page, ".ambre-words-done").await;
+        confirm_words(&page).await;
         let gone = format!(
             "return !document.querySelector('.ambre-recovery-words') \
                && !document.body.innerHTML.includes({0}) \
@@ -335,7 +356,7 @@ mod tests {
             Value::Bool(true),
             "the words show in no modal over the list"
         );
-        follow(&page, ".ambre-words-done").await;
+        confirm_words(&page).await;
         wait_list(&page, &name).await;
         assert_eq!(
             page.browser
@@ -371,7 +392,7 @@ mod tests {
         let page = Page::home(Arc::new(Relay::start().await)).await;
         let name = unique("Ada");
         let phrase = set_up(&page, &name).await;
-        follow(&page, ".ambre-words-done").await;
+        confirm_words(&page).await;
         wait_list(&page, &name).await;
 
         // The provider comes back to this tab, with the state it was handed.

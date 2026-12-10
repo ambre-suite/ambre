@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5917 rows: 5470 shipped, of which 19 loose. 447 unbuilt.**
+**5919 rows: 5499 shipped, of which 19 loose. 420 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2163 | 629 | 1032 | 933 | 694 | 5451 |
+| `verified` | 2192 | 629 | 1032 | 933 | 694 | 5480 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 16 |  |  |  |  | 16 |
-| `unimplemented` | 195 | 42 | 20 | 20 | 170 | 447 |
+| `unimplemented` | 168 | 42 | 20 | 20 | 170 | 420 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -57,7 +57,7 @@
 | `ambre-spec-key-rotation.md` | 39 | 39 | 39 |  |  |
 | `ambre-spec-key-verification.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-kinetic-scroll.md` | 15 | 15 | 15 |  |  |
-| `ambre-spec-launcher.md` | 126 | 87 | 87 |  | 39 |
+| `ambre-spec-launcher.md` | 126 | 114 | 114 |  | 12 |
 | `ambre-spec-locale.md` | 23 | 23 | 23 |  |  |
 | `ambre-spec-media.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-membership.md` | 131 | 131 | 131 |  |  |
@@ -82,7 +82,7 @@
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
 | `ambre-spec-undo.md` | 25 | 25 | 25 |  |  |
-| `ambre-spec-user-settings.md` | 63 | 63 | 63 |  |  |
+| `ambre-spec-user-settings.md` | 65 | 65 | 65 |  |  |
 | `ambre-spec-zero-knowledge.md` | 61 | 59 | 58 | 1 | 2 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 22 | 22 | 22 |  |  |
@@ -368,6 +368,6 @@
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..025 |
-| `ambre-spec-user-settings.md` | SETTINGS-001..063 |
+| `ambre-spec-user-settings.md` | SETTINGS-001..065 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..061 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |
