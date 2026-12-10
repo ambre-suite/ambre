@@ -166,7 +166,7 @@ where
         // already do via `col_w`/`row_h`).
         let font_size = super::cell_font_size(content.size).zoomed(layout.zoom);
         let look = ambre_canvas::Look {
-            weight: content.bold,
+            weight: content.bold.into(),
             slant: content.italic,
             family: content.font,
             word_break: content.wrap.word_break(),

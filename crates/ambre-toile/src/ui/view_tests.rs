@@ -1863,6 +1863,39 @@ fn a_label_draws_in_the_ink_and_size_of_the_mockup() {
     );
 }
 
+/// `TOILE-315`: a label draws at the medium weight of the mockup, and keeps
+/// it under edit. A note keeps the regular weight, and a bold label the bold
+/// one.
+#[test]
+fn a_label_draws_at_the_medium_weight_of_the_mockup() {
+    use crate::ui::walk::TextHost;
+    use ambre_canvas::FaceWeight;
+    use ambre_core::{Bounded, FontWeight};
+    let regular = Bounded::<FontWeight>::REGULAR;
+    let bold = Bounded::<FontWeight>::BOLD;
+    assert_eq!(TextHost::Shape.face_weight(regular), FaceWeight::Medium);
+    assert_eq!(TextHost::Shape.face_weight(bold), FaceWeight::Bold);
+    assert_eq!(TextHost::Sticky.face_weight(regular), FaceWeight::Regular);
+    assert_eq!(TextHost::Text.face_weight(regular), FaceWeight::Regular);
+    assert_eq!(TextHost::Shape.editor_weight(bold), bold);
+    let rect = labelled("r", A, "Discovery");
+    let mut rig = Rig::new();
+    rig.show(vec![DisplayNode::Element(rect)]);
+    rig.click(50.0, 50.0);
+    rig.double_click(50.0, 50.0);
+    let pinned = rig
+        .view
+        .editor
+        .as_ref()
+        .map(|ed| ed.style().weight)
+        .expect("an editor");
+    assert_eq!(
+        pinned,
+        Bounded::<FontWeight>::MEDIUM,
+        "the weight under edit"
+    );
+}
+
 /// `TOILE-UI-192`: the caret shows for one half of the cycle and hides for
 /// the other.
 #[test]

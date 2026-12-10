@@ -152,6 +152,8 @@ impl Defaulted for FontWeight {
 impl Bounded<FontWeight> {
     /// The regular weight, 400.
     pub const REGULAR: Self = Self::at(400);
+    /// The medium weight, 500.
+    pub const MEDIUM: Self = Self::at(500);
     /// The bold weight, 700.
     pub const BOLD: Self = Self::at(700);
 
