@@ -3896,14 +3896,15 @@ fn a_set_link_keeps_the_zoom_and_is_one_undo_item() {
 
 /// `CHROME-345`: the chords of the arrange rows run their rows on the
 /// selection. Enter opens the text of a lone note and keeps its body.
+/// `CHROME-582`: the bare brackets move the selection one step.
 #[test]
 fn the_chords_of_the_panel_run_their_rows() {
     use crate::message::{LockState, NodeId, ZTarget};
     let mut rig = Rig::with_stickies(&[("a", A)]);
     rig.click(50.0, 50.0);
     rig.sent();
-    assert!(rig.key(Key::Char(KeyChar::new(']')), ModifierKeys::PRIMARY));
-    assert!(rig.key(Key::Char(KeyChar::new('[')), ModifierKeys::PRIMARY));
+    assert!(rig.key(Key::Char(KeyChar::new(']')), ModifierKeys::PRIMARY_SHIFT));
+    assert!(rig.key(Key::Char(KeyChar::new('[')), ModifierKeys::PRIMARY_SHIFT));
     assert!(rig.key(Key::Char(KeyChar::L), ModifierKeys::PRIMARY_SHIFT));
     let a = || vec![NodeId::Element(eid("a"))];
     assert!(
@@ -3916,6 +3917,19 @@ fn the_chords_of_the_panel_run_their_rows() {
             ] if *front == a() && *back == a() && ids == &[eid("a")]
         ),
         "front, back, then the lock"
+    );
+    // `CHROME-582`: the bare brackets move one step.
+    assert!(rig.key(Key::Char(KeyChar::new(']')), ModifierKeys::PRIMARY));
+    assert!(rig.key(Key::Char(KeyChar::new('[')), ModifierKeys::PRIMARY));
+    assert!(
+        matches!(
+            rig.sent().as_slice(),
+            [
+                ToileCommand::ReorderAll { nodes: up, to: ZTarget::Forward },
+                ToileCommand::ReorderAll { nodes: down, to: ZTarget::Backward },
+            ] if *up == a() && *down == a()
+        ),
+        "forward, then backward"
     );
     assert!(rig.view.editor.is_none());
     assert!(rig.key(Key::Enter, ModifierKeys::NONE));

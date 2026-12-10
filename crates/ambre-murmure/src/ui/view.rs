@@ -317,6 +317,9 @@ pub struct MurmureView {
     /// Where the pointer last was over this region, in its own pixels. `None`
     /// before it came. The hover bar of a message reads it.
     hover: Option<Point>,
+    /// Where the pointer last was over the video region, in the region's own pixels. The tile
+    /// under it shows its pin button (`MURMURE-668`).
+    call_hover: Option<Point>,
     /// Where the list rests.
     rest: Rest,
     /// Whether the row [`Rest::Row`] names is in the list yet.
@@ -461,6 +464,7 @@ impl MurmureView {
             theme,
             size: view_size(size),
             hover: None,
+            call_hover: None,
             rest: Rest::Latest,
             pending: RestRow::Listed,
             top_row: None,
@@ -1966,6 +1970,7 @@ impl MurmureView {
             self.stage.as_ref(),
             self.band(),
             &*self.reads.name_of,
+            self.call_hover,
         );
     }
 
@@ -1992,8 +1997,8 @@ impl MurmureView {
         Some(crate::ui::call_videos::place(self.band(), stage))
     }
 
-    /// What a press at `at` asks of the call. An arrow turns the page, and the tile of a
-    /// participant pins it (`MURMURE-654`, `MURMURE-668`).
+    /// What a press at `at` asks of the call. An arrow turns the page, and the pin button of a
+    /// participant's tile pins it (`MURMURE-654`, `MURMURE-668`).
     fn call_press(&self, at: Point) -> Option<crate::ui::call_videos::CallPress> {
         self.placed()?.press_at(at)
     }
@@ -2046,6 +2051,16 @@ impl MurmureView {
         // visible, as on the page, the board and the grid.
         if self.busy() {
             return Consumed::Yes;
+        }
+        // A new tile under the pointer shows its pin button instead (`MURMURE-668`).
+        if let InputEvent::PointerMove { at } = *ev {
+            let at = Some(on_screen(at));
+            if let Some(placed) = self.placed()
+                && placed.hovered(at) != placed.hovered(self.call_hover)
+            {
+                self.dirty = Repaint::Due;
+            }
+            self.call_hover = at;
         }
         // The video region lies at the top of the region, in its own coordinates.
         if let InputEvent::PointerDown {
@@ -5002,7 +5017,7 @@ mod tests {
     /// on the tile of a participant asks for its pin. Neither sends a command
     /// to the Logic thread.
     #[test]
-    fn a_press_on_an_arrow_turns_the_page_and_a_press_on_a_tile_pins_it() {
+    fn a_press_on_an_arrow_turns_the_page_and_a_press_on_a_pin_button_pins_it() {
         use crate::ui::call_videos::{CallPress, Turn, Who};
         let channel = Id::<Channel>::mint();
         let mut page = composing(channel);
@@ -5035,8 +5050,9 @@ mod tests {
             page.view.handle_input(&press(next.frame.center())),
             Consumed::Yes
         );
+        let button = tile.pin_button().unwrap_or_else(|| panic!("a pin button"));
         assert_eq!(
-            page.view.handle_input(&press(tile.frame.center())),
+            page.view.handle_input(&press(button.center())),
             Consumed::Yes
         );
         assert_eq!(

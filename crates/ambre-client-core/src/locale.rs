@@ -85,12 +85,14 @@ impl DocumentLocale {
             .as_ref()
             .and_then(region_subtag)
             .and_then(|region| {
-                let found = table::REGION_CURRENCIES
-                    .binary_search_by(|(key, _)| (*key).cmp(region.as_str()))
-                    .ok()?;
-                table::REGION_CURRENCIES
-                    .get(found)
-                    .map(|(_, symbol)| *symbol)
+                let place = table::CURRENCY_REGIONS
+                    .as_bytes()
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .position(|code| code.as_slice() == region.as_bytes())?;
+                let symbol = usize::from(*table::CURRENCY_OF.get(place)?);
+                table::CURRENCY_SYMBOLS.split_terminator('|').nth(symbol)
             })
             .unwrap_or(EURO)
     }

@@ -117,10 +117,10 @@ describe! {
     LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
     DELETE: menu::DELETE, "Delete", "Supprimer", Some(StaticKey::<Icons>::new("delete")), &[DEL], CLIPBOARD, ContextPanel;
     UNGROUP: menu::UNGROUP, "Ungroup", "Dissocier", Some(StaticKey::<Icons>::new("ungroup")), &[KeyBinding::primary_shift(KeyChar::G)], OBJECT, ContextPanel;
-    BRING_FRONT: menu::BRING_FRONT, "Bring to front", "Mettre au premier plan", Some(StaticKey::<Icons>::new("arrange-bring-to-front")), &[KeyBinding::primary(KeyChar::new(']'))], OBJECT, ContextPanel;
-    FORWARD: menu::FORWARD, "Bring forward", "Avancer", Some(StaticKey::<Icons>::new("arrange-bring-forward")), &[], OBJECT, ContextPanel;
-    BACKWARD: menu::BACKWARD, "Send backward", "Reculer", Some(StaticKey::<Icons>::new("arrange-send-backward")), &[], OBJECT, ContextPanel;
-    SEND_BACK: menu::SEND_BACK, "Send to back", "Mettre \u{e0} l'arri\u{e8}re-plan", Some(StaticKey::<Icons>::new("arrange-send-to-back")), &[KeyBinding::primary(KeyChar::new('['))], OBJECT, ContextPanel;
+    BRING_FRONT: menu::BRING_FRONT, "Bring to front", "Mettre au premier plan", Some(StaticKey::<Icons>::new("arrange-bring-to-front")), &[KeyBinding::primary_shift(KeyChar::new(']'))], OBJECT, ContextPanel;
+    FORWARD: menu::FORWARD, "Bring forward", "Avancer", Some(StaticKey::<Icons>::new("arrange-bring-forward")), &[KeyBinding::primary(KeyChar::new(']'))], OBJECT, ContextPanel;
+    BACKWARD: menu::BACKWARD, "Send backward", "Reculer", Some(StaticKey::<Icons>::new("arrange-send-backward")), &[KeyBinding::primary(KeyChar::new('['))], OBJECT, ContextPanel;
+    SEND_BACK: menu::SEND_BACK, "Send to back", "Mettre \u{e0} l'arri\u{e8}re-plan", Some(StaticKey::<Icons>::new("arrange-send-to-back")), &[KeyBinding::primary_shift(KeyChar::new('['))], OBJECT, ContextPanel;
     UNLOCK: menu::UNLOCK, "Unlock", "D\u{e9}verrouiller", Some(StaticKey::<Icons>::new("lock-open-variant")), &[], OBJECT, ContextPanel;
     ALIGN_LEFT: menu::ALIGN_LEFT, "Align left", "Aligner \u{e0} gauche", Some(StaticKey::<Icons>::new("align-horizontal-left")), &[], OBJECT, ContextPanel;
     ALIGN_HCENTER: menu::ALIGN_HCENTER, "Align horizontal centres", "Centrer horizontalement", Some(StaticKey::<Icons>::new("align-horizontal-center")), &[], OBJECT, ContextPanel;

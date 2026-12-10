@@ -32,6 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-109` | `OBS` | A cell carrying a custom pattern MUST show that pattern applied. | this spec section 5 | `ambre_trame::logic::tests::group1::custom_pattern_is_applied`; `ambre_trame::logic::number_format::tests::custom_numeric_patterns`; `::custom_literals_and_interleaved_digits`; `::custom_sections_choose_by_sign`; `::custom_date_and_time_tokens` | none | verified |
 | `TRAME-110` | `OBS` | A currency and a date MUST follow the document's locale, not the machine's. | this spec section 5; `1-Foundations/ambre-spec-locale.md` section 3 | `ambre_trame::logic::tests::group15::a_currency_and_a_date_follow_the_document_locale`; `ambre_trame::logic::number_format::tests::a_pattern_prints_the_marks_and_names_of_its_locale` -- the forms come from the CLDR table `just locale-table-check` holds | none | verified |
 | `TRAME-337` | `OBS` | A currency MUST show the symbol of the currency the region of the workbook's locale tenders, and the euro when the locale names no region. | this spec section 4; `1-Foundations/ambre-spec-shell.md section 4` (`CHROME-381`) | `ambre_trame::logic::tests::group15::the_currency_follows_the_region_of_the_workbook_and_else_is_the_euro` -- the pound under `en-GB`, kept for a reader who sees French forms, the franc under `fr-CH`, the euro under `en`; `ambre_client_core::locale::tests::the_currency_follows_the_region_of_the_locale_and_else_is_the_euro` | none | verified |
+| `TRAME-338` | `INV` | A cell given the Currency format MUST keep its currency whatever locale the workbook takes later. | this spec section 5; `1-Foundations/ambre-spec-shell.md section 4` (`CHROME-381`) | not built | unbuilt -- lands with the `A currency cell keeps the currency it was given` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TRAME-329` | `OBS` | A grouped number MUST show its whole part grouped by the group mark of the forms the reader sees it in. | this spec section 2; `1-Foundations/ambre-spec-locale.md` section 3, `LOCALE-015` | `ambre_trame::logic::tests::group17::a_grouped_number_takes_the_group_mark_of_the_readers_forms` -- a comma in English, a narrow no-break space in French, the reader's own mark under `AllMine`, and the stored text unchanged; `::each_grouping_family_honours_its_grouping`; `ambre_trame::message::has_grouping_is_true_only_for_the_grouping_families` | none | verified |
 | `TRAME-333` | `OBS` | The grouping toggle MUST be offered only for a family that groups, or for a number in General. | this spec section 3 | `ambre_trame::ui::panel::tests::the_steps_and_the_grouping_take_a_number_in_general` -- every family against a word and a number; `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, the toggle off on a word and on a date, and on on a number in General | none | verified |
 | `TRAME-336` | `OBS` | The grouping toggle MUST read pressed while the active cell groups. | this spec section 3 | `ambre_trame::tests::chrome_ui::the_grouping_toggle_takes_a_number_in_general` -- wasm tier, unpressed on a number in General, pressed on a grouped Number | none | verified |
@@ -67,12 +68,12 @@ mark of the forms the reader sees it in, and the cell keeps the same value.
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 21 `verified` on 2026-12-09, counted from the rows above. What holds is the pair
-  at the root of the area. A type-level argument gives what a cell holds (`TRAME-102`), and one test
-  that packs a formatted cell gives what it shows (`TRAME-157`). The decimal step, the grouping, the
-  calendar, the custom pattern and the reach past the grid each have their test. What is loose is
-  the surface: no control lets a user type a pattern, so `TRAME-109` holds for patterns only a
-  document carries.
+* **Verification.** 21 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
+  What holds is the pair at the root of the area. A type-level argument gives what a cell holds
+  (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
+  decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
+  their test. What is loose is the surface: no control lets a user type a pattern, so `TRAME-109`
+  holds for patterns only a document carries.
 
 ---
 
@@ -199,7 +200,7 @@ format edit is a restyle -- one undo item, one delta, whole-cell last-writer-win
 * **A cell keeps no currency of its own.** The region of the workbook's locale picks the currency
   of every currency cell (`TRAME-337`). A change of the locale to another region therefore shows
   another currency for the same amount. Excel writes the symbol into the format when the user
-  picks it; Trame stores no symbol, and no rule yet fixes one per cell.
+  picks it. `TRAME-338` keeps it per cell, and is not built.
 * **Nothing keeps a decimal count off a family that ignores it** (`TRAME-104`). The predicate is
   exhaustive, and its one use is greying the two buttons. The command merges whatever `decimals` it
   is given into whatever family the cell carries. A document written by anything but the toolbar --

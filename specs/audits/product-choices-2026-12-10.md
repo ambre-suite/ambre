@@ -364,10 +364,10 @@ Story: `A study settles the product choices of the shell a release fixes` Story 
 | shell-trame-chords | `CHROME-457` | `ambre-spec-shell.md` | Trame chords Alt+S, Alt+Shift+S, Ctrl+Shift+F, Ctrl+Shift+M, Shift+F11 | Which chords do sort, filter, merge and new sheet take in a web spreadsheet? | mockup chords (current) / Sheets chords / Excel chords | Tabulate Sheets, Excel web and Calc chords for these five commands, browser conflicts included. |
 
 **Studied on 2026-12-10** in `research/ambre-chord-study.md`. Settled: `CHROME-372` and `CHROME-314`
-(section 2), and `CHROME-292` (section 3); each row cites the study. Open, and sent to the owner:
-`CHROME-345`, whose Lock holds but whose `Ctrl+]` moves one step forward elsewhere (section 4), and
-`CHROME-457`, whose `Shift+F11` holds but whose merge chord meets the profile menu of Chrome and
-Edge (section 5). Each change moves a chord the mockup draws.
+(section 2), and `CHROME-292` (section 3); each row cites the study. The owner then ruled the two
+it left open, on 2026-12-10. `CHROME-345`: to front and to back take `Ctrl+Shift+]` and
+`Ctrl+Shift+[`, and `Ctrl+]` and `Ctrl+[` move one step (`CHROME-582`). `CHROME-457`: Merge cells
+takes no chord (`CHROME-583`), and the filter takes `Ctrl+Shift+L`. The mockup changed with both.
 
 ### 4.2 Trame, MVP
 
@@ -414,10 +414,11 @@ Story: `A study settles the product choices of Murmure a release fixes` Story (`
 | murmure-call-pin-gesture | `MURMURE-668` | `ambre-spec-murmure-calls.md` | press on a tile pins it, second press unpins | Which gesture pins a tile: a press, a double press, or a menu? | single press (current) / double press, as Zoom / tile menu, as Meet and Teams | Survey Zoom, Meet and Teams pin gestures; count accidental pins in a test with five users. |
 | murmure-composer-mark-set | `MURMURE-194` | `ambre-spec-murmure-composer.md` | mark set: bold, italic, code, code block, link, list, quote, mention | Which marks may a message carry: is strikethrough or a heading needed? | eight marks (current) / plus strikethrough / plus strikethrough and spoiler | Count the marks Slack, Discord and Teams render; measure strikethrough use in imported archives. |
 
-**Studied on 2026-12-10** in `research/ambre-chord-study.md`. Both questions stay open and went to
-the owner. `MURMURE-668`: Zoom, Meet and Teams pin from a menu, and no test with five users ran
-(section 6). `MURMURE-194`: each of seven products renders strikethrough, and a new mark changes
-the persisted form of a body (section 7).
+**Studied on 2026-12-10** in `research/ambre-chord-study.md`, then ruled by the owner the same day.
+`MURMURE-668`: a pin button shows on the hovered tile, and a press elsewhere on a tile pins nothing
+(section 6, `MURMURE-865`, `MURMURE-866`). `MURMURE-194`: strikethrough joins the mark set, as each
+of seven products renders it (section 7). `MURMURE-867` lands with the
+`Strikethrough in a message` Story (`ambre-roadmap.md` MVP).
 
 ### 4.6 The shell, V1
 

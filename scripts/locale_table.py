@@ -62,6 +62,10 @@ LOCALES = [
     "pt",
     "nl",
 ]
+# The currency of a region no record names (`CHROME-381`).
+EURO = "\u20ac"
+# The mark that ends each symbol of the packed table.
+SEPARATOR = "|"
 # CLDR keys the week from Sunday; a sheet day serial counts it from Saturday.
 DAYS = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"]
 
@@ -266,13 +270,33 @@ def render(subset: dict) -> str:
     lines += [
         "];",
         "",
-        "/// The symbol of the currency each region tenders, by region, lowercased.",
-        "#[rustfmt::skip]",
-        "pub(super) static REGION_CURRENCIES: &[(&str, &str)] = &[",
+        "// The euro is the fallback of a region no record names, so the regions of the euro are",
+        "// left out. Three packed values keep the table small in the Main wasm.",
     ]
-    for region, symbol in sorted(subset["currencies"].items(), key=lambda kv: kv[0].lower()):
-        lines.append(f"    ({rust_str(region.lower())}, {rust_str(symbol)}),")
-    lines += ["];", ""]
+    regions = sorted(
+        (region.lower(), symbol)
+        for region, symbol in subset["currencies"].items()
+        if symbol != EURO
+    )
+    symbols = sorted({symbol for _, symbol in regions})
+    if any(SEPARATOR in symbol for symbol in symbols) or len(symbols) > 256:
+        raise SystemExit("a currency symbol no packed table can hold")
+    if any(len(region) != 2 for region, _ in regions):
+        raise SystemExit("a region that is no two letters")
+    places = ", ".join(str(symbols.index(symbol)) for _, symbol in regions)
+    lines += [
+        "/// The regions whose currency is not the euro, two lowercase letters each, in order.",
+        f"pub(super) static CURRENCY_REGIONS: &str = {rust_str(''.join(r for r, _ in regions))};",
+        "",
+        "/// For each region of [`CURRENCY_REGIONS`], the place of its symbol in",
+        "/// [`CURRENCY_SYMBOLS`].",
+        "#[rustfmt::skip]",
+        f"pub(super) static CURRENCY_OF: &[u8] = &[{places}];",
+        "",
+        f"/// The currency symbols, each ended by `{SEPARATOR}`.",
+        f"pub(super) static CURRENCY_SYMBOLS: &str = {rust_str(''.join(sym + SEPARATOR for sym in symbols))};",
+        "",
+    ]
     return "\n".join(lines)
 
 
