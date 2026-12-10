@@ -1,4 +1,4 @@
-//! The copy and paste commands: a copy walks the selection, and a paste
+//! The copy and paste commands. A copy walks the selection, and a paste
 //! writes the text, the own bytes or the HTML blocks back in one commit
 //! (`features/ambre-spec-prose-clipboard.md`).
 

@@ -1,6 +1,6 @@
-//! The close of each command: the undo and redo steps, the repair of the
-//! root block the tree is never without, and the commit that turns a
-//! change into its outcome (`features/ambre-spec-prose-engine.md`).
+//! The close of each command: the undo and redo steps, and the repair of
+//! the root block the tree is never without. It also holds the commit that
+//! turns a change into its outcome (`features/ambre-spec-prose-engine.md`).
 
 use super::state::ProseState;
 use super::{catchup, history};
