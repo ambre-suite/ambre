@@ -19,7 +19,7 @@
 
 use std::collections::HashSet;
 
-use crate::Show;
+use crate::{For, Show};
 use ambre_commands::{KeyBinding, shared};
 use ambre_core::Flag as _;
 use ambre_core::{Css, PanelSections, Px, StaticKey};

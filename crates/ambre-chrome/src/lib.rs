@@ -53,6 +53,7 @@ mod creation;
 mod debounce;
 mod dialog;
 mod font;
+mod for_each;
 mod format;
 #[cfg(feature = "gallery")]
 mod gallery;
@@ -102,6 +103,7 @@ pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
 pub use dialog::{Dialog, Dismissal, ModalHold};
 pub use font::{FONT_FAMILIES, FamilyChoice, FontPicker};
+pub use for_each::For;
 pub use format::{
     FONT_SIZES, FORMAT_BAR_LIFT, FontSizeSelect, FormatBar, FormatControl, FormatToggle, Pressed,
 };

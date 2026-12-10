@@ -117,6 +117,10 @@ pub struct DocumentSummary {
     /// Decrypted from `name_enc` by the Sync thread.
     pub name: Option<ambre_core::Validated<ambre_core::Name>>,
     pub role: Role,
+    /// The owner of the document, as the relay lists it (routing metadata,
+    /// plaintext). `None` when no relay listed it, or a relay that predates
+    /// the field answered.
+    pub owner: Option<Id<User>>,
     /// The relay's clock when it last wrote the document. `None` when no
     /// relay listed it: a document known to this session alone.
     pub updated_at: Option<Instant<ambre_core::Relayed>>,

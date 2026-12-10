@@ -175,11 +175,11 @@ impl ToileState {
                 ElementKind::Shape(ShapeKind::Path) => path_of(&em),
                 _ => None,
             },
-            text: match kind {
-                // A body the map lacks exports as an empty one.
-                ElementKind::Text | ElementKind::Sticky => Some(body_of(&em).unwrap_or_default()),
-                _ => None,
-            },
+            // A body the map lacks exports as an empty one. A shape's label
+            // is its body (`TOILE-309`).
+            text: kind
+                .carries_body()
+                .then(|| body_of(&em).unwrap_or_default()),
             media_hash: match kind {
                 ElementKind::Image => str_of(&em, ElementKey::Hash).and_then(|hash| {
                     ambre_core::Validated::<ambre_core::ContentHash>::parse(&hash).ok()

@@ -19,14 +19,58 @@ use crate::logic::text_merge::merge_edits;
 use ambre_bus::Token;
 use ambre_core::id::{Element, Id};
 
-use super::codec::has_type;
 use super::codec::{
     bin_of, body_text_or_seed, content_matches, expanded_aabb, locked, store_corner, store_size,
     stored_rect, stroke_aabb,
 };
+use super::codec::{has_type, kind_of};
 use super::names::{ElementKey, Fields, Root};
 use super::{ToileState, write_edits};
 use ambre_core::crdt::CrdtName as _;
+
+/// Seed an empty body on each element whose kind carries one and whose map
+/// holds none. It is the step of a board to version 3, where a shape with an
+/// area gains its label (`TOILE-309`).
+///
+/// The walk visits the elements in key order and writes nothing else, so two
+/// peers migrating one history write the same operations (`SCHEMA-020`). A
+/// note or a text was born with its body, so the step finds nothing to do on
+/// those.
+pub(crate) fn seed_missing_bodies(doc: &loro::LoroDoc) {
+    let _ = seed_bodies_of(doc, None);
+}
+
+/// Seed an empty body on each element of `ids`, or of the whole board for
+/// `None`, whose kind carries one and whose map holds none. Answers whether
+/// it wrote anything.
+pub(super) fn seed_bodies_of(
+    doc: &loro::LoroDoc,
+    ids: Option<&ambre_core::hash::HashSet<Id<Element>>>,
+) -> bool {
+    let elems = doc.get_map(Root::Elements.as_str());
+    let mut keys: Vec<String> = match ids {
+        Some(ids) => ids.iter().map(|id| id.as_str().to_owned()).collect(),
+        None => elems.keys().map(|k| k.to_string()).collect(),
+    };
+    keys.sort_unstable();
+    let mut wrote = false;
+    for key in keys {
+        let Some(em) = elems
+            .get(&key)
+            .and_then(|v| v.into_container().ok())
+            .and_then(|c| c.into_map().ok())
+            .map(Fields::<ElementKey>::new)
+        else {
+            continue;
+        };
+        if kind_of(&em).carries_body() && em.get(ElementKey::Body).is_none() {
+            wrote |= em
+                .insert_container(ElementKey::Body, LoroText::new())
+                .is_ok();
+        }
+    }
+    wrote
+}
 
 impl ToileState {
     pub(super) fn create_element(
@@ -132,6 +176,17 @@ impl ToileState {
                 if let (ShapeKind::Path, InitContent::Path(p)) = (sk, content) {
                     let _ = em.insert(ElementKey::Path, p.to_svg());
                 }
+                // A shape with an area is born with its label, so two peers
+                // typing its first words type into one text (`TOILE-309`,
+                // `TOILE-029`). The label is empty unless an import seeds it
+                // (`TOILE-IO-203`).
+                if kind.carries_body()
+                    && let Ok(text) = em.insert_container(ElementKey::Body, LoroText::new())
+                    && let InitContent::Text(t) = content
+                    && !t.is_empty()
+                {
+                    let _ = text.insert(0, t);
+                }
             }
             (ElementKind::Image, InitContent::Image(MediaRef::Stored(hash))) => {
                 let _ = em.insert(ElementKey::Hash, hash.as_str());
@@ -177,15 +232,16 @@ impl ToileState {
         }
     }
 
-    /// Write the body of a sticky / text element. The editor hands the body it
+    /// Write the body of a sticky / text element, or the label of a shape
+    /// (`TOILE-309`). The editor hands the body it
     /// opened on and the whole body it closes with. The write merges that
     /// change into the stored body, then writes the merge's edits into its
     /// `LoroText`.
     /// So two authors editing one note each keep the characters they typed
     /// (`TOILE-030`), even when one edit lands while the other's editor is
-    /// open (`TOILE-UI-381`). Only sticky / text elements carry that field; a
-    /// request against any other kind (or a missing element) is a rejected
-    /// no-op.
+    /// open (`TOILE-UI-381`). Only the kinds that carry a body hold that
+    /// field; a request against any other kind (or a missing element) is a
+    /// rejected no-op.
     pub(super) fn set_text(&mut self, id: &Id<Element>, base: &str, text: &str) -> ToileOutcome {
         let Some(em) = self.element_map(id) else {
             return self.err_no_element(id);
@@ -193,8 +249,9 @@ impl ToileState {
         if locked(&em) {
             return ToileOutcome::display_only(Vec::new());
         }
-        // The `"text"` field exists only on sticky / text elements (seeded at
-        // creation). Reject a SetText aimed at any other kind.
+        // The `"text"` field exists only on the kinds that carry a body,
+        // seeded at creation or by the step to version 3. Reject a SetText
+        // aimed at any other kind.
         if em.get(ElementKey::Body).is_none() {
             return ToileOutcome::display_only(vec![ToileEvent::Error(
                 ToileError::ContentKindMismatch,
@@ -688,6 +745,85 @@ mod inner_tests {
     use ambre_bus::Token;
     use ambre_core::id::{Element, Id, User};
     use ambre_core::{Authored, Instant};
+
+    /// The label of `id`, or `None` when its map holds no body.
+    fn label_of(st: &ToileState, id: &Id<Element>) -> Option<String> {
+        st.debug_viewport().nodes.into_iter().find_map(|n| match n {
+            DisplayNode::Element(e) if &e.id == id => e.geom.body().map(str::to_owned),
+            _ => None,
+        })
+    }
+
+    /// The one element a create or a paste answers.
+    fn made(out: &crate::logic::command::ToileOutcome) -> Id<Element> {
+        out.display
+            .iter()
+            .find_map(|e| match e {
+                ToileEvent::ElementCreated { id, .. } => Some(id.clone()),
+                _ => None,
+            })
+            .expect("an element is made")
+    }
+
+    /// `TOILE-313`: a shape keeps a label through a cut and its undo. A paste
+    /// carries one too, even from a shape of version 2 that held none.
+    #[test]
+    fn a_shape_keeps_its_label_through_a_cut_undo_and_a_paste() {
+        let mut st = ToileState::new();
+        let id = made(&st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(ShapeKind::Rect),
+            at: Point::ZERO,
+            size: Size::new(100.0, 60.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        }));
+        st.handle_command(ToileCommand::DeleteElements {
+            ids: vec![id.clone()],
+        });
+        assert_eq!(label_of(&st, &id), None, "the cut takes the shape");
+        st.handle_command(ToileCommand::Undo);
+        assert_eq!(
+            label_of(&st, &id).as_deref(),
+            Some(""),
+            "the undo brings the label back"
+        );
+        let wrote = st.handle_command(ToileCommand::SetText {
+            id: id.clone(),
+            base: String::new(),
+            text: "Discovery".to_owned(),
+        });
+        assert!(wrote.update.is_some(), "the restored label takes words");
+        assert_eq!(label_of(&st, &id).as_deref(), Some("Discovery"));
+
+        // A shape of version 2: its map holds no body.
+        let _ = st
+            .element_map(&id)
+            .expect("the shape")
+            .delete(super::ElementKey::Body);
+        st.doc.commit();
+        let copy = st.handle_command(ToileCommand::CopyElements {
+            ids: vec![id.clone()],
+        });
+        let payload = copy
+            .display
+            .iter()
+            .find_map(|e| match e {
+                ToileEvent::Clipboard(p) => Some(p.clone()),
+                _ => None,
+            })
+            .expect("a payload");
+        let pasted = made(&st.handle_command(ToileCommand::PasteElements {
+            payload,
+            at: Point::new(0.0, 200.0),
+        }));
+        assert_ne!(pasted, id);
+        assert_eq!(
+            label_of(&st, &pasted).as_deref(),
+            Some(""),
+            "the paste carries a label"
+        );
+    }
 
     fn rect_at(st: &mut ToileState, x: f64) -> Id<Element> {
         st.create_element_inner(

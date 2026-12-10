@@ -330,6 +330,13 @@ pub fn IconButton(
         (None, None) => String::new(),
     };
     let chord_now = move || tip.map_or(chord, |tip| tip.with(crate::CommandTip::chord));
+    // The chip the tooltip shows and a screen reader hears: a two-step chord
+    // or a slash word too, which `aria-keyshortcuts` cannot name.
+    let chip_now = move || {
+        tip.map_or(chord.map(ambre_commands::Chip::Chord), |tip| {
+            tip.with(crate::CommandTip::chip)
+        })
+    };
     let description = StoredValue::new(description);
     let line = move || match tip {
         Some(tip) => tip.with(|t| t.description().map(|d| d.as_str().to_owned())),
@@ -337,7 +344,7 @@ pub fn IconButton(
     };
     let reach_now = move || tip.map_or(reach, |tip| Some(tip.with(crate::CommandTip::reach)));
     let spoken = move || {
-        let parts: Vec<String> = chord_now()
+        let parts: Vec<String> = chip_now()
             .map(|c| c.to_string())
             .into_iter()
             .chain(line())
@@ -407,7 +414,7 @@ pub fn IconButton(
             >
                 <span class="ambre-tip-head">
                     <span class="ambre-tip-name">{name}</span>
-                    {move || chord_now().map(|c| view! { <crate::Kbd binding=c /> })}
+                    {move || chip_now().map(|c| view! { <crate::Kbd binding=c /> })}
                 </span>
                 {move || line().map(|l| view! { <span class="ambre-tip-description">{l}</span> })}
             </span>

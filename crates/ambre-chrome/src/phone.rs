@@ -15,7 +15,7 @@ use ambre_core::Flag as _;
 use ambre_core::{Commands, Scale, ScalesTo, StaticKey, View};
 use leptos::prelude::*;
 
-use crate::{PanelContent, PhoneSheet, Selection};
+use crate::{For, PanelContent, PhoneSheet, Selection};
 
 /// One button of the quick sheet: what it reaches, its name and its glyph.
 #[derive(Clone, Copy)]

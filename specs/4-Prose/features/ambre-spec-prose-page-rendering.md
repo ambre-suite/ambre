@@ -51,10 +51,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-353` | `IO` | A file that replaces the empty paragraph of a new document MUST land each paragraph with the first-line indent the file names, and with none when it names none. | this spec section 3; `PROSE-UI-303`; `PROSE-UI-352` | `ambre_prose::logic::interop::tests::a_file_in_a_new_document_takes_no_seeded_first_line_indent` -- the seeded indent stays off each imported paragraph, and the space after still carries | none | verified |
 | `PROSE-UI-306` | `INV` | A client that opens a document it did not create MUST NOT write the defaults of a new document into it. | this spec section 3; this spec section 4; `PROSE-UI-285`; `PROSE-UI-304` | `ambre_logic::dispatch::tests::a_prose_document_this_client_did_not_create_takes_no_seed` -- a document that looks empty and is ready for a writer keeps the scaffold's body; `ambre_logic::dispatch::tests::a_created_prose_document_holds_the_defaults_in_its_first_stored_state` -- the launcher's create path alone seeds, in the first state | none | verified |
 | `PROSE-UI-354` | `OBS` | A canvas narrower than the page at its printed size, less 16 pixels of ground on each side, MUST show the document as one flow: a sheet as wide as the canvas less 20 pixels of ground on each side, its text 30 pixels inside it, with no page break, no header, no footer, no footnote band and no outlined margin. | this spec section 3; `CHROME-034` | `ambre_prose::view::flow::tests::a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size` -- a canvas of 370 pixels reads a flow 330 wide, its text 270, centred on 20 pixels of ground, its slices touching, one fill a slice, no band and no dashed outline; `ambre_prose::view::paint::tests::the_screen_draws_the_walk_at_any_camera` -- a canvas from 320 pixels wide gets the flow it asks for, and the screen draws its walk | none | verified |
-| `PROSE-UI-355` | `INV` | A flow MUST lay each block directly under the one before it, at the collapse of their two margins, whatever slice it crosses: no block moves to a later slice, and a manual page break takes no room. | this spec section 2 | `ambre_prose::layout::place::properties::a_flow_lays_each_block_under_the_one_before_it` -- any blocks and any slice height: the top of each block, its fragments, the cuts at the slice edges and the slice count | none | verified |
+| `PROSE-UI-355` | `INV` | A flow MUST lay each block directly under the one before it and the notes that one calls, at the collapse of their two margins, whatever slice it crosses: no block moves to a later slice, and a manual page break takes no room. | this spec section 2 | `ambre_prose::layout::place::properties::a_flow_lays_each_block_under_the_one_before_it` -- any blocks, any notes and any slice height: the top of each block and of each note, its fragments, the cuts at the slice edges and the slice count | none | verified |
 | `PROSE-UI-358` | `OBS` | A flow MUST keep the fonts, the sizes, the marks, the indents and the spacing of the document, and at a zoom of 100 % MUST draw them at their printed size. | this spec section 3; `PROSE-UI-296` | `ambre_prose::view::flow::tests::a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size` -- at 100 %, the first line of the flow is as tall as on the page, and the paragraph takes more than twice its lines | none | verified |
 | `PROSE-UI-361` | `INV` | A point on a line that the edge of a slice cuts MUST resolve to the same character from either side of that edge. | this spec section 2; `PROSE-UI-114` | `ambre_prose::view::flow::tests::a_line_cut_by_a_slice_edge_resolves_from_either_side` -- one and a half pixels above and below the edge | none | verified |
-| `PROSE-UI-362` | `OBS` | A flow MUST show each footnote after the block that calls it. | this spec section 3; `features/ambre-spec-prose-footnotes.md` | not built | unbuilt -- lands with the `Footnotes in a reflowed page` Story (`ambre-roadmap.md` MVP). A flow reserves no foot, so it shows the call and not the note | unimplemented |
+| `PROSE-UI-362` | `OBS` | A flow MUST show each footnote after the block that calls it. | this spec section 3; `features/ambre-spec-prose-footnotes.md` | `ambre_prose::view::flow::tests::a_flow_shows_each_footnote_after_the_block_that_calls_it` -- on a canvas of 370 pixels, the note sits a separator below the text of its block and above the next block, draws its number, its text and one rule, and a press on it lands in its text; `ambre_prose::layout::place::properties::a_flow_lays_each_block_under_the_one_before_it` -- any notes: each note a separator below its block, then under the one before it | none | verified |
 
 ### 1.2 Paint a page
 
@@ -97,11 +97,11 @@ status values are normative in `ambre-spec-template.md`.
   layout, as an open does (`ambre-spec-budgets.md section 1`).
 * **Boundary.** none: this thread paints view state, where `UI-THREAD-004` bans a network, crypto
   or persistence path. What it draws arrives as an event and leaves as nothing.
-* **Verification.** 48 `verified`, 2 `unimplemented`. Every verified row is a host test in
+* **Verification.** 49 `verified`, 1 `unimplemented`. Every verified row is a host test in
   `crates/ambre-prose`, painting through the recording surface of `ambre-draw`. `PROSE-UI-113` is
   also compiler-held: the run type must be `Send`, `Sync` and `'static`. `PROSE-UI-006` is held in
   `crates/ambre-logic`: the Logic thread shapes, and the view draws what the bus hands it.
-  `PROSE-UI-017` waits on the shared repaint contract, and `PROSE-UI-362` on the notes of a flow.
+  `PROSE-UI-017` waits on the shared repaint contract.
 
 ---
 
@@ -213,7 +213,8 @@ view keeps the version it last applied. A layout arriving with an older version 
 **The flow.** A canvas too narrow for the page at its printed size reads a flow (`PROSE-UI-354`).
 The Logic thread keeps a second paginator for it, beside the paginator of the pages. The flow
 paginator measures the same blocks on a box as wide as the canvas shows. It places them down one
-continuous column (`PROSE-UI-355`).
+continuous column (`PROSE-UI-355`). A flow has no foot, so the notes a block calls follow it, and
+the next block follows them (`PROSE-UI-362`).
 
 An edit lays out the flow alone. The paged layout keeps the edit pending until a reader of a page
 number, or the pause of a recount, lays it out (`PROSE-UI-363`). A keystroke on a phone thus pays
@@ -341,7 +342,7 @@ the 14.7 CSS pixels it prints at (`PROSE-UI-358`). The document is never touched
 | a rotation, a resized window | lays the flow out again at the new width; the line at the top of the canvas stays (`PROSE-UI-359`) |
 | a canvas widened past the page | shows the pages again, the same line at the top |
 | an export to PDF, a print | the pages, as a desktop prints them (`PROSE-UI-357`) |
-| a footnote call | shows its number; the note itself is not shown yet (`PROSE-UI-362`) |
+| a footnote call | shows its number; the note follows the block that calls it, below a separator (`PROSE-UI-362`) |
 
 The paper lives beside the painter rather than in the token source,
 because the print runs on the Logic thread, which reaches no drawing crate. The print lays no ink

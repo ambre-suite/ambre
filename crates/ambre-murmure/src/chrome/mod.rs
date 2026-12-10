@@ -51,7 +51,7 @@ pub use crate::ui::notices::{
 use ambre_core::Flag as _;
 
 mod spaces;
-pub use spaces::{SpaceList, SpaceReady, SpaceScreen};
+pub use spaces::{SpaceList, SpaceReady, SpaceScreen, head_name};
 
 /// Surface a root the seek could not reach as a toast (the Murmure threads
 /// spec). A channel or a space that could not open is told the same way

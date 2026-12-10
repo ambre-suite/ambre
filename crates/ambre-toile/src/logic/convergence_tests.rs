@@ -198,12 +198,8 @@ fn create_registers_bounds_and_layer() {
 /// Read an element's plaintext body from the derived viewport (Phase 0 stores it
 /// as `DisplayGeom::Sticky` for a sticky, `DisplayGeom::Text` for a text element).
 fn body_of(st: &ToileState, id: &Id<Element>) -> Option<String> {
-    use crate::logic::command::DisplayGeom;
     st.debug_viewport().nodes.iter().find_map(|n| match n {
-        DisplayNode::Element(e) if &e.id == id => match &e.geom {
-            DisplayGeom::Sticky(t) | DisplayGeom::Text(t) => Some(t.clone()),
-            _ => None,
-        },
+        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(str::to_owned),
         _ => None,
     })
 }
@@ -249,7 +245,15 @@ fn a_body_write_is_one_undo_item() {
 #[test]
 fn set_text_rejects_a_non_text_element() {
     let mut st = ToileState::new();
-    let id = create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
+    // A line has no area, so it carries no label (`TOILE-309`).
+    let id = created_id(&st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Shape(ShapeKind::Line),
+        at: Point::ZERO,
+        size: Size::new(10.0, 10.0),
+        content: InitContent::None,
+        fill: None,
+        correlate: None,
+    }));
     let out = st.handle_command(ToileCommand::SetText {
         id,
         base: String::new(),
@@ -326,6 +330,59 @@ fn two_authors_typing_in_one_note_both_keep_their_words() {
             "{kind:?} lost a sentence"
         );
     }
+}
+
+/// `TOILE-309`: a rectangle, an ellipse and a triangle are born with an empty
+/// label. Two authors typing its first words at once both keep them, since
+/// both type into the text the birth seeded.
+#[test]
+fn two_authors_typing_a_shape_label_both_keep_their_words() {
+    for shape in [ShapeKind::Rect, ShapeKind::Ellipse, ShapeKind::Triangle] {
+        let mut a = ToileState::new();
+        let mut b = ToileState::new();
+        let id = created_id(&a.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(shape),
+            at: Point::ZERO,
+            size: Size::new(220.0, 120.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        }));
+        b.apply_remote_snapshot(&a.export_snapshot());
+        assert_eq!(
+            body_of(&a, &id).as_deref(),
+            Some(""),
+            "{shape:?} has a label"
+        );
+
+        race_two_bodies(&mut a, &mut b, &id, "Discovery", "First");
+
+        let merged = body_of(&a, &id).expect("a label");
+        assert_eq!(
+            Some(&merged),
+            body_of(&b, &id).as_ref(),
+            "the labels diverged"
+        );
+        assert!(
+            merged.contains("Discovery") && merged.contains("First"),
+            "{shape:?} lost a word: {merged:?}"
+        );
+    }
+    // A path carries no label: its body overwrite is refused.
+    let mut st = ToileState::new();
+    let mut path = kurbo::BezPath::new();
+    path.move_to((0.0, 0.0));
+    path.line_to((5.0, 5.0));
+    let id = created_id(&st.handle_command(ToileCommand::CreateElement {
+        kind: ElementKind::Shape(ShapeKind::Path),
+        at: Point::ZERO,
+        size: Size::new(10.0, 10.0),
+        content: InitContent::Path(path),
+        fill: None,
+        correlate: None,
+    }));
+    assert_eq!(body_of(&st, &id), None);
+    assert!(set_body(&mut st, &id, "", "nope").update.is_none());
 }
 
 /// `TOILE-UI-381`: B opens an editor on "buy milk", and A's edit lands before
@@ -439,7 +496,7 @@ fn a_pasted_note_and_arrow_keep_their_text() {
     });
     let pasted = created_ids(&paste)
         .into_iter()
-        .find(|id| body_of(&st, id).is_some())
+        .find(|id| body_of(&st, id).is_some_and(|b| !b.is_empty()))
         .expect("the note is pasted");
     assert_eq!(body_of(&st, &pasted).as_deref(), Some("draft"));
     let pasted_arrow = st.connector_ids().pop().expect("the arrow is pasted");
@@ -1396,6 +1453,53 @@ fn find_reaches_an_element_the_order_omits() {
     assert_eq!(r.hits, want);
 }
 
+/// `TOILE-314`: a shape's label is found as a note's body is, under the same
+/// options, in paint order among the notes. A line carries no label.
+#[test]
+fn find_reaches_the_label_of_a_shape() {
+    let mut st = ToileState::new();
+    let note = create_sticky(&mut st, Point::ZERO, "Launch plan");
+    let mut shapes = Vec::new();
+    for (i, kind) in [
+        (0, ShapeKind::Rect),
+        (1, ShapeKind::Ellipse),
+        (2, ShapeKind::Triangle),
+    ] {
+        let out = st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(kind),
+            at: Point::new(100.0 * f64::from(i + 1), 0.0),
+            size: Size::new(80.0, 40.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        });
+        let id = created_id(&out);
+        st.handle_command(ToileCommand::SetText {
+            id: id.clone(),
+            base: String::new(),
+            text: format!("PLAN {i}"),
+        });
+        shapes.push(id);
+    }
+    let opts = crate::logic::command::FindOptions::default();
+    let mut want = vec![note];
+    want.extend(shapes.iter().cloned());
+    assert_eq!(find(&mut st, "plan", opts, None).hits, want);
+    let exact = crate::logic::command::FindOptions {
+        case: ambre_core::CaseMatch::Sensitive,
+        ..opts
+    };
+    assert_eq!(find(&mut st, "PLAN", exact, None).hits, shapes);
+    let whole = crate::logic::command::FindOptions {
+        word: ambre_core::WordMatch::WholeWord,
+        ..opts
+    };
+    assert_eq!(
+        find(&mut st, "1", whole, None).hits,
+        shapes.get(1).cloned().into_iter().collect::<Vec<_>>()
+    );
+}
+
 #[test]
 fn find_ignores_non_text_elements_and_empty_query() {
     let mut st = ToileState::new();
@@ -1403,7 +1507,7 @@ fn find_ignores_non_text_elements_and_empty_query() {
     create_sticky(&mut st, Point::new(200.0, 0.0), "findme");
 
     let opts = crate::logic::command::FindOptions::default();
-    // A shape carries no searchable text.
+    // A shape's empty label holds no text, so its kind name matches nothing.
     assert!(find(&mut st, "rect", opts, None).hits.is_empty());
     // An empty query clears the result set (the UI's "panel closed" signal).
     let r = find(&mut st, "", opts, None);

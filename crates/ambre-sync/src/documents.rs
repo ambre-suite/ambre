@@ -54,6 +54,7 @@ impl SyncState {
                                 doc_type: e.doc_type,
                                 name,
                                 role: e.role,
+                                owner: e.owner_id,
                                 updated_at: Some(e.updated_at),
                                 member_count: e
                                     .member_count
@@ -79,6 +80,7 @@ impl SyncState {
                     doc_type: *doc_type,
                     name: Some(name.clone()),
                     role: Role::Owner,
+                    owner: None,
                     updated_at: None,
                     member_count: ambre_core::Count::<ambre_core::Members>::ONE,
                 })

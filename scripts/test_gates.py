@@ -52,6 +52,7 @@ import service_pins  # noqa: E402
 import spec_answers  # noqa: E402
 import spec_code  # noqa: E402
 import spec_refs  # noqa: E402
+import vendor_naga  # noqa: E402
 import spec_shape  # noqa: E402
 import toolchain_pin  # noqa: E402
 import wasm_size  # noqa: E402
@@ -106,6 +107,7 @@ SCRIPTS = {
     "term_drift": TOOL,
     "toolchain_pin": GATE,
     "trunk_post_build": TOOL,
+    "vendor_naga": GATE,
     "wasm_driver": TOOL,
     "wasm_size": GATE,
     "wasm_stdio": GATE,
@@ -331,6 +333,13 @@ class GatesFailWithNoFlag(unittest.TestCase):
             mock.patch.object(link_key, "DOCKERFILE", dockerfile),
             mock.patch.object(link_key, "RELEASE", release),
         ], run=lambda: link_key.main(["lint"]))
+
+    def test_vendor_naga(self) -> None:
+        # A pin the vendored tree does not hash to is a copy that drifted.
+        self.fails("vendor_naga", [
+            mock.patch.object(vendor_naga, "PRISTINE_DIGEST", "00" * 32),
+            mock.patch.object(vendor_naga, "cached_crate", lambda: None),
+        ], run=lambda: vendor_naga.main(["vendor_naga.py"]))
 
     def test_checkout_credentials(self) -> None:
         self.fails("checkout_credentials", [

@@ -59,6 +59,16 @@ pub(crate) async fn confirm_words(page: &Page) {
         .await;
 }
 
+/// Signs out from the avatar menu of the home (`CHROME-507`).
+pub(crate) async fn sign_out_from_home(page: &Page) {
+    follow(
+        page,
+        ".ambre-home .ambre-account-menu .ambre-header-menu-button",
+    )
+    .await;
+    follow(page, ".ambre-home .ambre-menu-sign-out").await;
+}
+
 /// Types `fields`, pairs of a selector and a text, into the form shown, then
 /// submits it.
 async fn submit(page: &Page, fields: Value) {
@@ -192,10 +202,10 @@ pub(crate) async fn wait_list(page: &Page, name: &str) {
         .wait_for(
             "the document list of the user",
             &format!(
-                "const user = document.querySelector('.ambre-landing-user'); \
-                 return !!document.querySelector('.ambre-doc-list') \
+                "const user = document.querySelector('.ambre-home .ambre-avatar'); \
+                 return !!document.querySelector('.ambre-home') \
                    && !document.querySelector('.ambre-keys') \
-                   && !!user && user.textContent === {};",
+                   && !!user && user.title === {};",
                 Value::String(name.to_owned())
             ),
             SETUP,
@@ -270,7 +280,7 @@ mod tests {
             Value::Bool(true),
             "the words are readable after a reload"
         );
-        follow(&page, ".ambre-sign-out").await;
+        sign_out_from_home(&page).await;
         page.browser
             .wait_for(
                 "the sign-in panel with no recovery link",
@@ -328,8 +338,8 @@ mod tests {
             .wait_for(
                 "the session under the words",
                 &format!(
-                    "const user = document.querySelector('.ambre-landing-user'); \
-                     return !!user && user.textContent === {};",
+                    "const user = document.querySelector('.ambre-home .ambre-avatar'); \
+                     return !!user && user.title === {};",
                     Value::String(name.clone())
                 ),
                 STEP,
@@ -338,7 +348,7 @@ mod tests {
         assert_eq!(
             page.browser
                 .script(
-                    "return !!document.querySelector('.ambre-doc-list') \
+                    "return !!document.querySelector('.ambre-home') \
                        && !!document.querySelector('dialog[open] .ambre-recovery-words');",
                     json!([]),
                 )

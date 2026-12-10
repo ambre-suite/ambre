@@ -184,7 +184,7 @@ mod tests {
         reader
             .browser
             .script(
-                "document.querySelector('.ambre-open-file').click();",
+                "document.querySelector('.ambre-home-create-file, .ambre-home-alt-file').click();",
                 json!([]),
             )
             .await;
@@ -733,7 +733,7 @@ mod tests {
         bob.browser
             .wait_for(
                 "the document in the list",
-                "const d = document.querySelector('.ambre-doc-list .ambre-doc-main');                  if (!d) return false; d.click(); return true;",
+                "const d = document.querySelector('.ambre-home-list .ambre-home-name');                  if (!d) return false; d.click(); return true;",
                 BOOT,
             )
             .await;
@@ -844,7 +844,7 @@ mod tests {
         page.arm_picker().await;
         page.browser
             .script(
-                "document.querySelector('.ambre-open-file').click();",
+                "document.querySelector('.ambre-home-create-file, .ambre-home-alt-file').click();",
                 json!([]),
             )
             .await;

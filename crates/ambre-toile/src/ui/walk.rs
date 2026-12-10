@@ -32,7 +32,6 @@ use ambre_draw::{
 use crate::logic::animate::AnimatedElement;
 
 use super::label::{LABEL_FONT_SIZE, label_rect};
-use ambre_core::Flag as _;
 
 /// A decoded raster image ready to paint: non-premultiplied RGBA8 pixels
 /// (row-major, `width * height * 4` bytes) plus native dimensions.
@@ -119,17 +118,15 @@ impl DocumentWalk for BoardWalk<'_> {
                 DisplayNode::Connector(c) => paint_connector(surface, c),
             }
         }
-        // 2. Sticky and text bodies. A sticky draws its body in an ink chosen
-        // for its card (its `fill` is the card colour); a text element draws
+        // 2. Sticky and text bodies, and shape labels. A sticky or a shape
+        // draws its text in an ink chosen for its fill; a text element draws
         // in its `fill`.
         for node in nodes {
             let DisplayNode::Element(e) = node else {
                 continue;
             };
-            let (text, host) = match &e.geom {
-                DisplayGeom::Sticky(t) => (t, TextHost::Sticky),
-                DisplayGeom::Text(t) => (t, TextHost::Text),
-                _ => continue,
+            let (Some(text), Some(host)) = (e.geom.body(), TextHost::of(e.kind)) else {
+                continue;
             };
             if view.muted_body == Some(&e.id) {
                 continue;
@@ -204,6 +201,83 @@ fn sticky_ink(card: Option<Rgba>) -> Rgba {
     }
 }
 
+/// The automatic size of a shape's label, in world units: the 14 pixels the
+/// mockup draws at zoom 1 (`TOILE-311`).
+pub(crate) const SHAPE_LABEL_SIZE: Px<Doc> = Px::<Doc>::new(14.0);
+
+/// The ink the mockup draws on each fill of the panel, as fill then ink
+/// (`TOILE-311`, `research/mockups/shared-chrome.html`). Lemon takes the ink
+/// of the note the mockup draws on that card.
+const SHAPE_INKS: [(Rgba, Rgba); 4] = [
+    (Rgba::from_bits(0xFBE7_D2FF), Rgba::from_bits(0x5B34_12FF)),
+    (Rgba::from_bits(0xDBE9_F7FF), Rgba::from_bits(0x1D3C_63FF)),
+    (Rgba::from_bits(0xFFF3_A8FF), Rgba::from_bits(0x4A40_20FF)),
+    (Rgba::from_bits(0xDFF0_E3FF), Rgba::from_bits(0x1F4A_2BFF)),
+];
+
+/// The least contrast a label ink keeps on its fill: the WCAG 2 AA ratio for
+/// body text.
+const LABEL_MIN_CONTRAST: f64 = 4.5;
+
+/// The ink of a shape's label on `fill` (`TOILE-311`). A fill of the panel
+/// takes the ink the mockup draws on it. Any other fill takes a dark shade of
+/// its own hue, as the mockup's inks are. A shade that reads under the AA
+/// ratio, as on a dark fill, gives way to the ink a note takes. A shape with
+/// no fill takes the dark ink.
+fn shape_ink(fill: Option<Rgba>) -> Rgba {
+    let Some(fill) = fill else {
+        return STICKY_INK;
+    };
+    let opaque = Rgba::from_bits(fill.bits() | 0xFF);
+    if let Some((_, ink)) = SHAPE_INKS.iter().find(|(f, _)| *f == opaque) {
+        return *ink;
+    }
+    let shade = hue_shade(opaque);
+    if contrast(shade, opaque) >= LABEL_MIN_CONTRAST {
+        shade
+    } else {
+        sticky_ink(Some(opaque))
+    }
+}
+
+/// A dark shade of the hue of `colour`: its hue, its saturation held to
+/// 0.6, at a lightness of 0.22. The mockup's three inks sit within a few
+/// units of this rule on their fills.
+fn hue_shade(colour: Rgba) -> Rgba {
+    let [r, g, b, _] = colour.channels().map(|c| f64::from(c) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let light = (max + min) / 2.0;
+    let chroma = max - min;
+    let sat = if chroma == 0.0 {
+        0.0
+    } else {
+        chroma / (1.0 - (2.0 * light - 1.0).abs())
+    };
+    let hue = if chroma == 0.0 {
+        0.0
+    } else if max == r {
+        ((g - b) / chroma).rem_euclid(6.0)
+    } else if max == g {
+        (b - r) / chroma + 2.0
+    } else {
+        (r - g) / chroma + 4.0
+    };
+    let (l, s) = (0.22, sat.min(0.6));
+    let c = (1.0 - (2.0 * l - 1.0_f64).abs()) * s;
+    let x = c * (1.0 - (hue.rem_euclid(2.0) - 1.0).abs());
+    let (r1, g1, b1) = match hue as u8 {
+        0 => (c, x, 0.0),
+        1 => (x, c, 0.0),
+        2 => (0.0, c, x),
+        3 => (0.0, x, c),
+        4 => (x, 0.0, c),
+        _ => (c, 0.0, x),
+    };
+    let m = l - c / 2.0;
+    let byte = |v: f64| ((v + m) * 255.0).round().clamp(0.0, 255.0) as u8;
+    Rgba::from_channels(byte(r1), byte(g1), byte(b1), 0xFF)
+}
+
 /// Sticky drop-shadow colour (RGBA): a soft translucent black offset to the
 /// bottom-right so the note reads as a physical card (feedback).
 pub(crate) const STICKY_SHADOW: Rgba = Rgba::from_bits(0x0000_0033);
@@ -226,6 +300,79 @@ pub enum TextHost {
     Text,
     /// A sticky note: its `fill` is the card, and the body auto-sizes.
     Sticky,
+    /// A shape with an area: its `fill` is the shape. Its label sits centred
+    /// in its box (`TOILE-310`), in the ink of its fill (`TOILE-311`).
+    Shape,
+}
+
+impl TextHost {
+    /// The host an element of `kind` gives its body, or `None` for a kind
+    /// that carries no body.
+    #[must_use]
+    pub fn of(kind: crate::message::ElementKind) -> Option<Self> {
+        match kind {
+            crate::message::ElementKind::Sticky => Some(Self::Sticky),
+            crate::message::ElementKind::Text => Some(Self::Text),
+            k if k.carries_body() => Some(Self::Shape),
+            _ => None,
+        }
+    }
+
+    /// The face a body draws in (`TOILE-315`). A label draws at the medium
+    /// weight of the mockup, and a note and a text at the regular one. A
+    /// bold body takes the bold face whatever its host.
+    #[must_use]
+    pub fn face_weight(
+        self,
+        weight: ambre_core::Bounded<ambre_core::FontWeight>,
+    ) -> ambre_canvas::FaceWeight {
+        match self {
+            _ if weight.is_bold() => ambre_canvas::FaceWeight::Bold,
+            Self::Shape => ambre_canvas::FaceWeight::Medium,
+            Self::Text | Self::Sticky => ambre_canvas::FaceWeight::Regular,
+        }
+    }
+
+    /// The weight on the CSS scale the inline editor pins for a body of
+    /// `weight`. It is the weight of [`Self::face_weight`], so a body keeps
+    /// its face when an edit opens (`TOILE-315`).
+    #[must_use]
+    pub fn editor_weight(
+        self,
+        weight: ambre_core::Bounded<ambre_core::FontWeight>,
+    ) -> ambre_core::Bounded<ambre_core::FontWeight> {
+        match self.face_weight(weight) {
+            ambre_canvas::FaceWeight::Medium => {
+                ambre_core::Bounded::<ambre_core::FontWeight>::MEDIUM
+            }
+            ambre_canvas::FaceWeight::Regular | ambre_canvas::FaceWeight::Bold => weight,
+        }
+    }
+
+    /// How the lines of the body align across its box: a label is centred,
+    /// a note and a text start at the left edge.
+    #[must_use]
+    pub fn alignment(self) -> Alignment {
+        match self {
+            Self::Shape => Alignment::Center,
+            Self::Text | Self::Sticky => Alignment::Start,
+        }
+    }
+}
+
+/// How far a body of `laid` height drops below the top of the inner box of
+/// height `inner`, both in one unit. A label is centred down its box
+/// (`TOILE-309`), and a body that overflows starts at the top, as a note's
+/// does. A note and a text start at the top.
+pub(crate) fn body_drop<S: ambre_core::Space<Repr = f64>>(
+    host: TextHost,
+    inner: Px<S>,
+    laid: Px<S>,
+) -> Px<S> {
+    match host {
+        TextHost::Shape => ((inner - laid) / 2.0).max(Px::ZERO),
+        TextHost::Text | TextHost::Sticky => Px::ZERO,
+    }
 }
 
 /// The effective body font size (world units) for a sticky / text element. A size
@@ -241,7 +388,10 @@ pub(crate) fn sticky_or_style_font_size(
 ) -> Px<Doc> {
     match (host, style.font.size.as_fixed()) {
         (TextHost::Sticky, None) => sticky_font_size(bounds),
-        (TextHost::Text, _) | (TextHost::Sticky, Some(_)) => style.font.size.or_default().to_px(),
+        (TextHost::Shape, None) => SHAPE_LABEL_SIZE,
+        (TextHost::Text, _) | (TextHost::Sticky | TextHost::Shape, Some(_)) => {
+            style.font.size.or_default().to_px()
+        }
     }
 }
 
@@ -259,6 +409,7 @@ pub(crate) fn resolved_text_ink(
     match (text_color, host) {
         (Some(tc), _) => Some(tc),
         (None, TextHost::Sticky) => Some(sticky_ink(fill)),
+        (None, TextHost::Shape) => Some(shape_ink(fill)),
         (None, TextHost::Text) => fill,
     }
 }
@@ -517,11 +668,11 @@ fn paint_element<S: DrawSurface>(
     let style = anim_style(&e.style, anim);
     surface.push_transform(transform);
     match &e.geom {
-        DisplayGeom::Rect | DisplayGeom::Frame(_) => {
+        DisplayGeom::Rect(_) | DisplayGeom::Frame(_) => {
             fill_and_stroke(surface, &rect_path(bounds), &style);
         }
-        DisplayGeom::Ellipse => fill_and_stroke(surface, &ellipse_path(bounds), &style),
-        DisplayGeom::Triangle => fill_and_stroke(surface, &triangle_path(bounds), &style),
+        DisplayGeom::Ellipse(_) => fill_and_stroke(surface, &ellipse_path(bounds), &style),
+        DisplayGeom::Triangle(_) => fill_and_stroke(surface, &triangle_path(bounds), &style),
         DisplayGeom::Path(p) => fill_and_stroke(surface, p, &style),
         DisplayGeom::Stroke(pts) => {
             // A stroke has no fill; paint the smoothed polyline outline only.
@@ -605,8 +756,9 @@ fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector) {
     );
 }
 
-/// Draw a sticky / text body in board units, laid out within the element's
-/// bounds at its own font size. The transform pushed before the walk scales
+/// Draw a sticky / text body or a shape's label in board units, laid out
+/// within the element's bounds at its own font size. A label is centred
+/// across and down its box (`TOILE-310`). The transform pushed before the walk scales
 /// the glyphs, so a body reads at the same size relative to its card at every
 /// zoom.
 fn paint_text<S: DrawSurface>(
@@ -643,12 +795,19 @@ fn paint_text<S: DrawSurface>(
         walk.font_cx,
         text,
         ambre_canvas::Look {
-            weight: ambre_canvas::Weight::from_bool(e.style.font.weight.is_bold()),
+            weight: host.face_weight(e.style.font.weight),
             slant: e.style.font.italic,
             family: Some(e.style.font.face()),
+            align: host.alignment(),
             ..ambre_canvas::Look::body(font_size, wrap_w)
         },
     );
+    let drop = body_drop(
+        host,
+        Px::<Board>::new(bounds.height() - 2.0 * pad),
+        Px::<Board>::new(f64::from(layout.height())),
+    )
+    .get();
     let brush = Brush::Solid(color);
     let underline = e.style.font.underline == ambre_core::Underline::Underlined;
     let strikethrough = e.style.font.strikethrough == ambre_core::Strikethrough::Struck;
@@ -665,7 +824,7 @@ fn paint_text<S: DrawSurface>(
                 continue;
             };
             let tx = bounds.x0 + pad + run.offset() as f64;
-            let ty = bounds.y0 + pad + run.baseline() as f64;
+            let ty = bounds.y0 + pad + drop + run.baseline() as f64;
             let base = Affine::translate((tx, ty));
             let glyph_tf = rot_tf.map_or(base, |r| r * base);
             surface.draw_glyphs(&run, ambre_draw::LayoutText::whole(text), &brush, glyph_tf);

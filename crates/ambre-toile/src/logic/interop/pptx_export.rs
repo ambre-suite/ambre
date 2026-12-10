@@ -10,6 +10,7 @@
 //! | On the board | In the file | Outcome |
 //! | :--- | :--- | :--- |
 //! | a shape, a vector path, a text | the same shape, text left editable | carried |
+//! | the label of a shape | the text of the shape, centred and wrapped | carried |
 //! | a picture with its pixels | an embedded PNG | carried |
 //! | a straight connector | a connection shape bound to its two shapes | carried |
 //! | a speaker note | the notes page of its slide | carried |
@@ -36,6 +37,7 @@ use super::ExportElement;
 use crate::logic::model::{Anchor, ElementKind, ElementStyle, EndCaps, PathType, ShapeKind};
 use crate::message::{Cap, STICKY_DEFAULT_FILL, ToileConstruct, ToileReport};
 use crate::ui::label::{LABEL_H, LABEL_W};
+use crate::ui::walk::{TEXT_PAD, TextHost, resolved_text_ink, sticky_or_style_font_size};
 
 /// The width of every slide of the deck. PowerPoint opens a new deck on it.
 const SLIDE_WIDTH: PrintLength<Pt> = SlideSize::WIDESCREEN.width;
@@ -341,6 +343,11 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
         line: outline(),
         text: None,
     };
+    // A shape with an area holds its label as its own text (`TOILE-IO-202`).
+    let labelled = |name: &str, geometry: Geometry| Shape {
+        text: label_body(e, fit),
+        ..shape(name, geometry)
+    };
     let item = match e.kind {
         ElementKind::Shape(ShapeKind::Rect) => {
             let corner = style.corner.widened();
@@ -351,11 +358,13 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
             } else {
                 Geometry::Rect
             };
-            Item::Shape(shape("Rectangle", geometry))
+            Item::Shape(labelled("Rectangle", geometry))
         }
-        ElementKind::Shape(ShapeKind::Ellipse) => Item::Shape(shape("Ellipse", Geometry::Ellipse)),
+        ElementKind::Shape(ShapeKind::Ellipse) => {
+            Item::Shape(labelled("Ellipse", Geometry::Ellipse))
+        }
         ElementKind::Shape(ShapeKind::Triangle) => {
-            Item::Shape(shape("Triangle", Geometry::Triangle))
+            Item::Shape(labelled("Triangle", Geometry::Triangle))
         }
         // A line has no inside to fill.
         ElementKind::Shape(ShapeKind::Line) => Item::Shape(Shape {
@@ -508,6 +517,33 @@ fn text_body(text: String, style: &ElementStyle, fit: &Fit, layout: TextLayout) 
         align: layout.align,
         inset: layout.inset,
     }
+}
+
+/// The label of a shape as the board draws it (`TOILE-310`). It sits
+/// centred across and down its box, wrapped at its width, inside the
+/// padding of the board. Its size and its ink are the ones the board
+/// resolves (`TOILE-311`, `TOILE-312`). So a label of automatic size and
+/// ink leaves at 14 points, in the ink of its fill. An empty label leaves
+/// no text.
+fn label_body(e: &ExportElement, fit: &Fit) -> Option<TextBody> {
+    let text = e.text.as_deref().filter(|t| !t.is_empty())?;
+    let style = &e.style;
+    let size = sticky_or_style_font_size(TextHost::Shape, style, e.rect);
+    let ink = resolved_text_ink(TextHost::Shape, style.text_color, style.fill);
+    Some(TextBody {
+        size: fit.length(Px::<Board>::new(f64::from(size.get()))),
+        colour: ink.unwrap_or(DEFAULT_INK),
+        ..text_body(
+            text.to_owned(),
+            style,
+            fit,
+            TextLayout {
+                anchor: TextAnchor::Middle,
+                align: TextAlign::Centre,
+                inset: fit.length(TEXT_PAD),
+            },
+        )
+    })
 }
 
 /// The face PowerPoint draws a family in. The bundled faces of the board
@@ -699,6 +735,70 @@ mod tests {
         assert_eq!(body.slant, ambre_core::Slant::Italic);
         assert_eq!(body.underline, ambre_core::Underline::Underlined);
         assert_eq!(body.strikethrough, ambre_core::Strikethrough::Struck);
+    }
+
+    /// `TOILE-IO-202`: the label of each shape with an area leaves as the
+    /// text of its shape, centred across and down and wrapped. An automatic
+    /// label leaves at the size and in the ink the board draws. A sized,
+    /// inked and bold one keeps its own. An empty label, and a line, leave
+    /// no text.
+    #[test]
+    fn a_shape_label_leaves_as_the_text_of_its_shape() {
+        let frame = Rect::new(0.0, 0.0, 960.0, 540.0);
+        let labelled = |kind, x: f64, label: &str| {
+            let mut el = element(kind, Rect::new(x, 0.0, x + 100.0, 60.0));
+            el.element.text = Some(label.to_owned());
+            el.element.style.fill = Some(Rgba::from_bits(0xFBE7_D2FF));
+            el
+        };
+        let mut bold = labelled(ElementKind::Shape(ShapeKind::Triangle), 400.0, "Done");
+        bold.element.style.text_color = Some(Rgba::from_bits(0x1122_33FF));
+        bold.element.style.font.weight = ambre_core::Bounded::<ambre_core::FontWeight>::BOLD;
+        bold.element.style.font.size =
+            ambre_core::FontSize::from_px(ambre_core::Px::<ambre_core::Doc>::new(20.0))
+                .and_then(crate::message::FontSizeChoice::fixed)
+                .expect("a fixed size");
+        let export = export_pptx(&[source(
+            frame,
+            vec![
+                labelled(ElementKind::Shape(ShapeKind::Rect), 0.0, "Plan"),
+                labelled(ElementKind::Shape(ShapeKind::Ellipse), 200.0, ""),
+                bold,
+                labelled(ElementKind::Shape(ShapeKind::Line), 600.0, "none"),
+            ],
+        )]);
+        let texts: Vec<Option<&TextBody>> = export
+            .deck
+            .slides
+            .first()
+            .expect("one slide")
+            .items
+            .iter()
+            .map(|item| match item {
+                Item::Shape(shape) => shape.text.as_ref(),
+                _ => None,
+            })
+            .collect();
+        let [Some(plan), None, Some(done), None] = texts.as_slice() else {
+            panic!("a label on the rectangle and the triangle alone: {texts:?}");
+        };
+        assert_eq!(plan.text, "Plan");
+        assert_eq!(
+            (plan.anchor, plan.align),
+            (TextAnchor::Middle, TextAlign::Centre)
+        );
+        assert_eq!(plan.inset, pt(4.0), "the padding the board draws");
+        assert_eq!(plan.size, pt(14.0), "the automatic size of a label");
+        assert_eq!(
+            plan.colour,
+            Rgba::from_bits(0x5B34_12FF),
+            "the ink of the fill"
+        );
+        assert_eq!(plan.weight, Weight::Regular);
+        assert_eq!(done.text, "Done");
+        assert_eq!(done.size, pt(20.0));
+        assert_eq!(done.colour, Rgba::from_bits(0x1122_33FF));
+        assert_eq!(done.weight, Weight::Bold);
     }
 
     #[test]

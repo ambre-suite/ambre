@@ -1469,7 +1469,7 @@ mod tests {
             bounds,
             locked: crate::message::LockState::Unlocked,
             style: ElementStyle::default(),
-            geom: DisplayGeom::Rect,
+            geom: DisplayGeom::Rect(String::new()),
             link: None,
             group: None,
         })
@@ -2406,7 +2406,7 @@ mod tests {
     #[test]
     fn an_arrow_end_binds_the_outline_under_it_not_the_box() {
         let oval = Rect::new(200.0, 0.0, 370.0, 110.0);
-        let drawn = (ShapeKind::Ellipse, DisplayGeom::Ellipse);
+        let drawn = (ShapeKind::Ellipse, DisplayGeom::Ellipse(String::new()));
         let imported = (
             ShapeKind::Path,
             DisplayGeom::Path(kurbo::Shape::to_path(&kurbo::Ellipse::from_rect(oval), 0.1)),

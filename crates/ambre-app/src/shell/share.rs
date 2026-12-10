@@ -6,7 +6,7 @@
 // Under the list, the dialog shows the link of the last invite (`SYNC-245`).
 
 use ambre_bus::{MemberInfo, MemberStanding, RestCommand, Role};
-use ambre_chrome::Show;
+use ambre_chrome::{For, Show};
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{FixedBytes, InviterPin};
 use leptos::prelude::*;

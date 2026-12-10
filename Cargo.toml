@@ -488,8 +488,14 @@ opt-level = 3
 # `eval`, which the content policy of the page refuses (`SRV-260`). The vendored
 # copy calls no eval, and builds no blob for a worker script the page ships
 # (`vendor/wasm_thread/PATCH.md`).
+#
+# The constant evaluator of naga compiled one copy of a large generic body per
+# numeric built-in, about 228 KB of the Main instance. The vendored copy compiles
+# that body once per arity (`vendor/naga/PATCH.md`). Drop it once naga ships the
+# same change.
 [patch.crates-io]
 str0m-rust-crypto = { path = "vendor/str0m-rust-crypto" }
 str0m = { path = "vendor/str0m" }
 wasm_thread = { path = "vendor/wasm_thread" }
 leptos_macro = { path = "vendor/leptos_macro" }
+naga = { path = "vendor/naga" }

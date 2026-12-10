@@ -131,6 +131,9 @@ mod dev_login;
 mod doc_list;
 #[cfg(all(feature = "chrome-gallery", target_arch = "wasm32"))]
 mod gallery;
+/// The home screen once a session holds.
+#[cfg(target_arch = "wasm32")]
+mod home;
 #[cfg(target_arch = "wasm32")]
 mod host;
 /// The inviters earlier opens proved, which the route sends ahead of an open.
@@ -274,6 +277,8 @@ struct Wiring {
     peers: RwSignal<Option<crate::shell::DocPeers>>,
     /// The keys gate of the home screen (`CHROME-097`, `CHROME-098`).
     gate: keys_gate::KeysGate,
+    /// What the home keeps for the session: the first listing, the owners.
+    home: home::HomeState,
     /// Whether the server enables dev login; `None` until `/api/auth/config` answers.
     dev_mode: RwSignal<Option<landing::SignInMode>>,
     /// The currently routed document, or `None` on the landing route. Read by
@@ -686,6 +691,7 @@ pub fn main() {
     let me = RwSignal::new(None::<Id<User>>);
     let peers = RwSignal::new(None::<shell::DocPeers>);
     let gate = keys_gate::KeysGate::new();
+    let home_state = home::HomeState::new();
 
     // Status-bar signals (`trame-status-bar`): selection aggregates, set from the
     // `SelectionStats` event and cleared by the view on a single cell. Also the
@@ -1059,6 +1065,7 @@ pub fn main() {
         me,
         peers,
         gate,
+        home: home_state,
         presenter_slide,
         presenter_notes,
         presenter_frame,
@@ -1183,7 +1190,15 @@ pub fn main() {
     if boot_is_murmure {
         murmure_mirror.keep_presence();
         murmure_mirror.ring_here();
+        // A space of the home opens Murmure on that space (`CHROME-524`).
+        if let Some(space) = route::chosen_space(&route::current()) {
+            murmure_relay.space.set(Some(space));
+        }
     }
+    // The home lists the spaces of the user and marks them from the activity
+    // answer, as a Murmure page does at its boot. It asks once per page, the
+    // first time it shows (`CHROME-524`, `CHROME-541`).
+    let mut home_spaces_asked = boot_is_murmure;
     // The switchboard's handle on the view fan-out: it routes every view's
     // events, and prunes a child sender whose receiver has been dropped.
     let view_fan_out_relay = Rc::clone(&view_fan_out);
@@ -1208,6 +1223,13 @@ pub fn main() {
         // the hidden page's timer too, so the flush does as well (`CANVAS-075`).
         relay_tx.flush();
         let cur_doc = route_binding.poll();
+        if !home_spaces_asked && cur_doc.is_none() && me.get_untracked().is_some() {
+            home_spaces_asked = true;
+            route_binding.after_kept_pins(
+                ambre_murmure::chrome::MurmureRelay::boot()
+                    .map(|command| command.map(AppCommand::embed)),
+            );
+        }
 
         // Browser tab title, recomputed each frame and written on a change.
         tab_title.show(cur_doc);
@@ -1416,18 +1438,23 @@ pub fn main() {
                             }
                         });
                     }
-                    switchboard::Effect::ShowDocuments(documents) => docs.set(
-                        documents
-                            .iter()
-                            .map(|d| DocItem {
-                                document_id: d.document_id,
-                                doc_type: d.doc_type,
-                                name: d.name.clone(),
-                                updated_at: d.updated_at,
-                                member_count: d.member_count,
-                            })
-                            .collect(),
-                    ),
+                    switchboard::Effect::ShowDocuments(documents) => {
+                        docs.set(
+                            documents
+                                .iter()
+                                .map(|d| DocItem {
+                                    document_id: d.document_id,
+                                    doc_type: d.doc_type,
+                                    name: d.name.clone(),
+                                    updated_at: d.updated_at,
+                                    member_count: d.member_count,
+                                    role: d.role,
+                                    owner: d.owner,
+                                })
+                                .collect(),
+                        );
+                        home_state.listed.set(home::Listing::Arrived);
+                    }
                     switchboard::Effect::DropDocument(document_id) => {
                         docs.update(|list| list.retain(|d| d.document_id != document_id));
                     }
@@ -1441,7 +1468,12 @@ pub fn main() {
                         document_id,
                     } => creating::created(doc_type, document_id),
                     switchboard::Effect::ForgetCreate => creating::failed(),
-                    switchboard::Effect::ShowMembers(list) => members.set(list.to_vec()),
+                    switchboard::Effect::ShowMembers(list) => {
+                        members.set(list.to_vec());
+                        // A member list names the owner the home asked for
+                        // (`CHROME-538`).
+                        home_state.owners.update(|owners| owners.learn(list));
+                    }
                     // The share dialog shows the link and copies it on a
                     // click, never here: a browser refuses a write outside a
                     // gesture (`SYNC-245`).

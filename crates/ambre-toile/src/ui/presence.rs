@@ -368,7 +368,7 @@ fn paint_cursor<S: DrawSurface>(
         font_cx,
         label.as_str(),
         ambre_canvas::Look {
-            weight: ambre_canvas::Weight::Bold,
+            weight: ambre_canvas::FaceWeight::Bold,
             ..ambre_canvas::Look::body(
                 LABEL_FONT_SIZE,
                 ambre_core::Px::<ambre_core::View>::new(200.0),
@@ -461,7 +461,7 @@ mod tests {
             bounds,
             locked: crate::message::LockState::Unlocked,
             style: ElementStyle::default(),
-            geom: DisplayGeom::Rect,
+            geom: DisplayGeom::Rect(String::new()),
             link: None,
             group: None,
         })

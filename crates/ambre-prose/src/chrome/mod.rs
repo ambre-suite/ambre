@@ -29,7 +29,7 @@ pub use notify::notify_event;
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;
 
-use ambre_chrome::{FormatBar, FormatControl, Pressed};
+use ambre_chrome::{For, FormatBar, FormatControl, Pressed};
 
 use crate::events::{SuggestionKind, TriState};
 use crate::ui::ProseUiState;
