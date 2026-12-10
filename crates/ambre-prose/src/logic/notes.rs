@@ -181,8 +181,8 @@ fn write_note_block(document: &loro::LoroDoc, text: &str) -> Result<TreeID, doc:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::ProseOutcome;
     use crate::events::{BlockId, BlockInit, FootnoteCall, FootnoteEntry, ProseCommand, block_id};
-    use crate::logic::ProseOutcome;
     use crate::message::DocChar;
     use ambre_core::index::Span;
     use ambre_core::{Authored, Instant, Ordinal};

@@ -1,0 +1,270 @@
+//! The close of each command: the undo and redo steps, the repair of the
+//! root block the tree is never without, and the commit that turns a
+//! change into its outcome (`features/ambre-spec-prose-engine.md`).
+
+use super::state::ProseState;
+use super::{catchup, history};
+use crate::doc;
+use crate::events::{ProseError, ProseEvent, ProseOutcome, ProseRefusal, RefusedAction, block_id};
+use ambre_core::HistoryStep;
+use loro::{ExportMode, TreeID};
+
+impl ProseState {
+    // -- undo and redo -----------------------------------------------------
+
+    /// One undo or one redo step. It commits the inverse operations under the
+    /// replay origin, so they record no step, and the delta they produce is
+    /// broadcast like any other mutation.
+    pub(super) fn apply_history(&mut self, step: HistoryStep) -> ProseOutcome {
+        self.doc.commit();
+        let before = self.doc.state_frontiers();
+        if self.history.write(&self.doc, step) == ambre_crdt::history::Replayed::Nothing {
+            return ProseOutcome::nothing();
+        }
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
+        self.doc.commit();
+        // `regrow_root` leaves its writes to the caller, and the export cursor
+        // is about to move past them: an uncommitted repair would never reach a
+        // peer. The repair commits under the replay origin too, so it records
+        // no step and leaves the redo side whole.
+        let mut events = Vec::new();
+        if self.may_need_repair() {
+            events = self.regrow_root();
+            self.doc
+                .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Recorded.as_str());
+            self.doc.commit();
+        }
+        if let Some((block, offset)) = history::edit_point(&self.doc, &before) {
+            events.push(ProseEvent::CaretPlaced { block, offset });
+        }
+        let update = self.flush_delta();
+        if let Some(delta) = update.clone() {
+            events.insert(
+                0,
+                ProseEvent::DocUpdated {
+                    payload: ambre_core::LoroPayload::Delta(delta),
+                },
+            );
+        }
+        ProseOutcome {
+            display: events,
+            update,
+            ephemeral: None,
+        }
+    }
+
+    // -- the root block the tree is never without --------------------------
+
+    /// Whether the writes since the last layout may need the tree repaired.
+    /// Typed text cannot. Erased text can only empty a block, and the repair
+    /// drops nothing but an empty grown paragraph (`PROSE-094`). So a change
+    /// that erased text from no grown paragraph skips the walk over the roots,
+    /// which reads every root block.
+    pub(super) fn may_need_repair(&self) -> bool {
+        let Some(erased) = self.touched.erased() else {
+            return true;
+        };
+        let tree = doc::blocks(&self.doc);
+        erased.iter().any(|block| {
+            doc::node_of(&tree, block)
+                .is_some_and(|node| doc::read_bool(&node, doc::NodeKey::Regrown) == Some(true))
+        })
+    }
+
+    /// Keep the tree to exactly the blocks the document asked for, and never
+    /// to none (`PROSE-027`, `PROSE-094`).
+    ///
+    /// Called after every write and after every import, because the write that
+    /// empties the tree may be a collaborator's.
+    ///
+    /// Loro refuses to raise a tombstone, so a peer that empties the tree grows
+    /// a paragraph of its own. Two peers that did so concurrently, and two that
+    /// each opened the document with their own scaffolding, therefore merge to
+    /// several empty paragraphs. This drops the surplus and keeps the one whose
+    /// `TreeID` sorts first. Both halves read only the document, so every peer
+    /// reaches the same tree.
+    ///
+    /// **What it does not repair.** A peer that joins a document whose own grown
+    /// paragraph already holds text keeps its empty one. The two are no longer
+    /// both empty, and dropping a paragraph a user may have meant to leave
+    /// blank is the worse answer. Every peer still reads the same tree.
+    ///
+    /// The caller commits, so the repair rides the same delta as the write that
+    /// caused it.
+    pub(super) fn regrow_root(&mut self) -> Vec<ProseEvent> {
+        let tree = doc::blocks(&self.doc);
+        // The first grown paragraph stays, whatever else the tree holds: it is
+        // the block a document that has nothing else is never without
+        // (`PROSE-027`). Only the peers that grew one too many lose theirs.
+        for id in doc::grown_empty_roots(&self.doc, &tree).into_iter().skip(1) {
+            if let Err(e) = tree.delete(id) {
+                tracing::warn!("Prose: the tree refused to drop a grown paragraph: {e:?}");
+            }
+        }
+        if !doc::roots(&tree).is_empty() {
+            return Vec::new();
+        }
+        if doc::grow_root(&self.doc).is_none() {
+            return vec![ProseEvent::Error(ProseError::new(
+                RefusedAction::KeepingBlock,
+                ProseRefusal::WriteFailed,
+            ))];
+        }
+        Vec::new()
+    }
+
+    // -- outcome plumbing --------------------------------------------------
+
+    /// Commit the command's writes, re-grow the tree if the command emptied it,
+    /// and wrap the delta into the outcome.
+    ///
+    /// Every mutating handler ends here, so the confirmed-change event carries
+    /// the bytes that were exported and never a re-export (`PROSE-023`).
+    pub(super) fn commit_with(&mut self, mut display: Vec<ProseEvent>) -> ProseOutcome {
+        self.doc.commit();
+        // The anchor cache follows the edit in a commit of its own, out of the
+        // undo stack. An undo takes the edit back, and the next commit
+        // re-reads the mark (`PROSE-FEAT-076`).
+        if self.refresh_anchors() {
+            self.doc
+                .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
+            self.doc.commit();
+        }
+        // Typed text grows a block and never empties one, so the tree cannot
+        // need a repair: the walk over the roots is skipped.
+        if !self.touched.only_typed() {
+            display.extend(self.regrow_root());
+            self.doc.commit();
+        }
+        let update = self.flush_delta();
+        if let Some(delta) = update.clone() {
+            display.insert(
+                0,
+                ProseEvent::DocUpdated {
+                    payload: ambre_core::LoroPayload::Delta(delta),
+                },
+            );
+        }
+        if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
+            display.insert(usize::from(update.is_some()), moved);
+        }
+        ProseOutcome {
+            display,
+            update,
+            ephemeral: None,
+        }
+    }
+
+    /// What the text did since the last answer, for the view that follows it
+    /// (`PROSE-UI-028`). `None` when the change touched no text and deleted
+    /// no block. `source` tells a command's change, which the view may have
+    /// drawn, from an import.
+    pub(super) fn text_changed(&mut self, source: catchup::ChangeSource) -> Option<ProseEvent> {
+        let moves = self.touched.take_moves();
+        let removed = self.gone(moves.removed);
+        let edits: Vec<crate::events::TextEdit> = moves
+            .edits
+            .into_iter()
+            .map(|(block, at, delta)| crate::events::TextEdit {
+                block_id: block_id(block),
+                at,
+                delta,
+            })
+            .collect();
+        let (origin, seq, acked, edits) = self.catchup.stamp(source, edits);
+        if edits.is_empty() && removed.is_empty() {
+            return None;
+        }
+        Some(ProseEvent::TextChanged {
+            origin,
+            seq,
+            acked,
+            edits,
+            removed: removed.into_iter().map(block_id).collect(),
+        })
+    }
+
+    /// The blocks a change deleted, out of those it reported, with every
+    /// block inside them.
+    ///
+    /// A tree diff reports a delete for a node an import re-creates or
+    /// moves, so only a block that is gone now counts. Deleting a table hides
+    /// the table alone, and its cells go with it.
+    fn gone(&self, reported: Vec<TreeID>) -> Vec<TreeID> {
+        let tree = doc::blocks(&self.doc);
+        let mut out = Vec::new();
+        let mut stack: Vec<TreeID> = reported
+            .into_iter()
+            .filter(|id| doc::node_of(&tree, id).is_none())
+            .collect();
+        while let Some(id) = stack.pop() {
+            if out.contains(&id) {
+                continue;
+            }
+            out.push(id);
+            stack.extend(tree.children(id).unwrap_or_default());
+        }
+        out.sort_unstable();
+        out
+    }
+
+    /// Export every operation past the export cursor, and advance the cursor
+    /// only when the export succeeded (`PROSE-050`, `PROSE-098`).
+    ///
+    /// Exporting reads and never writes (`PROSE-052`). A second export from the
+    /// same vector yields the same bytes (`PROSE-051`), because the cursor is a
+    /// stored version vector rather than a drain. An extra call therefore
+    /// cannot truncate the stream. An export that fails leaves the cursor where
+    /// it is, so the next flush offers the same range again.
+    pub(super) fn flush_delta(&mut self) -> Option<ambre_core::Payload<ambre_core::DeltaBytes>> {
+        let current = self.doc.oplog_vv();
+        if current == self.last_exported_vv {
+            return None;
+        }
+        // The registry entry alone is no edit: it waits for the first one and
+        // travels with it (`AUTHOR-009`).
+        if let Some(end) = self.entry_end {
+            if current.get(&self.peer.get()) == Some(&end.get()) {
+                return None;
+            }
+            self.entry_end = None;
+        }
+        match self.doc.export(ExportMode::updates(&self.last_exported_vv)) {
+            Ok(delta) => {
+                self.last_exported_vv = current;
+                (!delta.is_empty())
+                    .then_some(ambre_core::Payload::<ambre_core::DeltaBytes>::new(delta))
+            }
+            Err(e) => {
+                tracing::error!("Prose: the export failed, the range is kept: {e:?}");
+                None
+            }
+        }
+    }
+
+    /// Take the export cursor past everything the document now holds, keeping
+    /// this peer's own counter where it was.
+    ///
+    /// The imported operations are not ours to broadcast. The cursor must clear
+    /// them, or the next local edit sends a peer its own work back. Our own
+    /// counter is the exception. A document opens by committing its scaffolding
+    /// under a fresh peer id. Swallowing those operations would make the next
+    /// local delta depend on operations no other peer holds.
+    pub(super) fn absorb_imported(&mut self) {
+        // The layout survives a delta: the document reports the blocks it
+        // wrote, and the next layout re-measures those alone.
+        // A collaborator can bring a mark back, so no orphan is taken on trust.
+        self.orphans.clear();
+        let ours = self.last_exported_vv.get(&self.peer.get()).copied();
+        self.last_exported_vv = self.doc.oplog_vv();
+        match ours {
+            Some(counter) => {
+                self.last_exported_vv.insert(self.peer.get(), counter);
+            }
+            None => {
+                self.last_exported_vv.remove(&self.peer.get());
+            }
+        }
+    }
+}

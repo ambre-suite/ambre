@@ -1,0 +1,211 @@
+//! The remote and persistence paths: an update or a snapshot of another
+//! peer in, a snapshot out, and the schema version the document carries
+//! (`features/ambre-spec-prose-engine.md`).
+
+use super::catchup;
+use super::state::ProseState;
+use crate::events::ProseEvent;
+use crate::{doc, schema};
+use ambre_core::schema::SchemaError;
+use loro::{ExportMode, LoroDoc};
+
+impl ProseState {
+    // -- remote and persistence --------------------------------------------
+
+    /// Apply a remote delta, routed here by document id.
+    ///
+    /// The confirmed-change event carries the payload that arrived, never a
+    /// re-export of the current state (`PROSE-048`). A re-export after a local
+    /// edit is a different set of operations from the one that came in. Nothing
+    /// is re-broadcast (`SYNC-101`): the method answers display events alone.
+    pub fn apply_remote(
+        &mut self,
+        payload: &ambre_core::Payload<ambre_core::DeltaBytes>,
+    ) -> Vec<ProseEvent> {
+        self.import_remote(ambre_core::LoroPayloadRef::Delta(payload))
+    }
+
+    /// Apply a snapshot whose contents are trusted the way a remote delta is
+    /// applied: [`apply_remote`](Self::apply_remote) and this share one path.
+    pub fn apply_remote_snapshot(
+        &mut self,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Vec<ProseEvent> {
+        self.import_remote(ambre_core::LoroPayloadRef::Snapshot(payload))
+    }
+
+    /// The path [`apply_remote`](Self::apply_remote) and
+    /// [`apply_remote_snapshot`](Self::apply_remote_snapshot) share: the CRDT
+    /// engine imports a delta and a snapshot alike.
+    fn import_remote(&mut self, payload: ambre_core::LoroPayloadRef<'_>) -> Vec<ProseEvent> {
+        let known = self.doc.oplog_vv();
+        if let Err(e) = self.doc.import(payload.as_bytes()) {
+            tracing::warn!("Prose: a remote change could not be applied: {e:?}");
+            return vec![Self::err_remote()];
+        }
+        // The relay echoes this peer's own changes back. An import that brought
+        // no operation changed nothing, so it answers nothing: no repaint, no
+        // layout, no save.
+        if self.doc.oplog_vv() == known {
+            return Vec::new();
+        }
+        self.absorb_imported();
+        let mut events = vec![ProseEvent::DocUpdated {
+            payload: payload.to_payload(),
+        }];
+        events.extend(self.validate_tables());
+        events.extend(self.regrow_root());
+        // The repair is a write of this peer's own, so it needs a commit. The
+        // next local command flushes it to the other peers.
+        self.doc.commit();
+        events.extend(self.text_changed(catchup::ChangeSource::Import));
+        events
+    }
+
+    /// Apply a batch of remote deltas -- a relay's history replay on open -- as
+    /// one import sweep.
+    ///
+    /// It mirrors [`apply_remote`](Self::apply_remote) and answers one confirmed
+    /// change per delta that landed, so the view repaints once. A delta the
+    /// engine refuses is skipped and the batch reports the failure rather than
+    /// answering success.
+    pub fn apply_remote_batch(
+        &mut self,
+        payloads: &[ambre_core::Payload<ambre_core::DeltaBytes>],
+    ) -> Vec<ProseEvent> {
+        if payloads.is_empty() {
+            return Vec::new();
+        }
+        let mut events = Vec::new();
+        let mut any_failed = false;
+        for payload in payloads {
+            match self.doc.import(payload.as_bytes()) {
+                Ok(_) => events.push(ProseEvent::DocUpdated {
+                    payload: ambre_core::LoroPayload::Delta(payload.clone()),
+                }),
+                Err(e) => {
+                    tracing::warn!("Prose: a remote change in a batch failed: {e:?}");
+                    any_failed = true;
+                }
+            }
+        }
+        if events.is_empty() {
+            return vec![Self::err_remote()];
+        }
+        self.absorb_imported();
+        events.extend(self.validate_tables());
+        events.extend(self.regrow_root());
+        self.doc.commit();
+        events.extend(self.text_changed(catchup::ChangeSource::Import));
+        if any_failed {
+            events.push(Self::err_remote());
+        }
+        events
+    }
+
+    /// The whole document as the CRDT's own bytes, and nothing else: no layout,
+    /// no cache, no session state (`PROSE-053`).
+    ///
+    /// It reads through `&self` and advances no cursor (`PROSE-054`).
+    #[must_use]
+    pub fn export_snapshot(&self) -> ambre_core::Payload<ambre_core::SnapshotBytes> {
+        ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            self.doc.export(ExportMode::Snapshot).unwrap_or_default(),
+        )
+    }
+
+    /// The CRDT document, read-only. A snapshot check compares its history
+    /// with a peer's snapshot and never writes (`AUTHOR-018`).
+    #[must_use]
+    pub fn crdt(&self) -> &loro::LoroDoc {
+        &self.doc
+    }
+
+    /// Take in a whole document (`PROSE-055`).
+    ///
+    /// The schema gate runs first, on a scratch document, so a refused read
+    /// leaves this one exactly as it was (`SCHEMA-012`, `PROSE-097`). Importing
+    /// produces no delta (`PROSE-056`): the method answers display events, and
+    /// the export cursor absorbs what arrived.
+    ///
+    /// # Errors
+    /// Every failure of the schema gate: a document a newer client wrote, a
+    /// migration the registry cannot run, or bytes the CRDT engine refuses.
+    pub fn import_snapshot(
+        &mut self,
+        payload: &ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) -> Result<Vec<ProseEvent>, SchemaError> {
+        let payload = schema::gate(payload)?;
+        // A snapshot replaces the document whole (`PROSE-055`), so this peer's
+        // own scaffolding must not survive it. The paragraph it grew on opening
+        // is dropped when it is still empty and still the only root: what
+        // arrives brings its own. Every other block stays, because a snapshot
+        // merges rather than overwrites and losing a local edit is the worse
+        // answer. A paragraph the payload carries is not this peer's: it is
+        // the shared scaffolding, the author's own (`PROSE-129`).
+        let carried = LoroDoc::decode_import_blob_meta(payload.as_bytes(), false)
+            .map(|meta| meta.partial_end_vv)
+            .unwrap_or_default();
+        let tree = doc::blocks(&self.doc);
+        let roots = doc::roots(&tree);
+        if let [root] = roots[..]
+            && doc::grown_empty_roots(&self.doc, &tree) == roots
+            && !carried.includes_id(root.id())
+            && let Err(e) = tree.delete(root)
+        {
+            tracing::warn!("Prose: the scaffolding paragraph could not be dropped: {e:?}");
+        }
+        self.doc.commit_with(
+            loro::CommitOptions::new().origin(ambre_core::crdt::CommitOrigin::Load.as_str()),
+        );
+        if let Err(e) = self.doc.import(payload.as_bytes()) {
+            tracing::warn!("Prose: the snapshot import failed: {e:?}");
+            return Err(SchemaError::PayloadRejected);
+        }
+        // The operations that arrived are not ours to broadcast: the next local
+        // edit would otherwise send the whole imported history back out
+        // (`PROSE-056`).
+        self.absorb_imported();
+        // A whole document arrived: the layout is dropped and the next call
+        // to [`paginate`](Self::paginate) recomputes it whole (`PROSE-082`).
+        self.paginator = None;
+        // An imported document carries containers this build has not configured
+        // yet: the mark registry and the tree's ordering are settings, not
+        // content.
+        Self::prepare(&self.doc);
+        let mut events = vec![ProseEvent::DocUpdated {
+            payload: ambre_core::LoroPayload::Snapshot(payload.into_owned()),
+        }];
+        events.extend(self.validate_tables());
+        events.extend(self.regrow_root());
+        self.doc.commit();
+        // A whole document is no run of edits: the layout it brings is the
+        // answer, and the moves it recorded go nowhere.
+        drop(self.touched.take_moves());
+        Ok(events)
+    }
+
+    /// The schema version this document carries (`SCHEMA-004`), for a report
+    /// rather than for a decision. Every path that decides goes through the
+    /// gate, which refuses an unreadable register instead.
+    #[must_use]
+    pub fn schema_version(&self) -> ambre_core::Version<ambre_core::schema::Schema> {
+        schema::read_version(&self.doc).unwrap_or(ambre_core::schema::SCHEMA_VERSION_ABSENT)
+    }
+
+    // -- pictures ----------------------------------------------------------
+
+    /// Mint an image block that stores `stored` as its address, for a test
+    /// that binds the answer rather than the gesture. Any text, as a peer may
+    /// write one.
+    #[cfg(test)]
+    pub(super) fn image_for_test(&mut self, stored: &str) -> Option<crate::events::BlockId> {
+        let id = doc::create_block(&self.doc, None, crate::events::BlockType::Image)?;
+        let tree = doc::blocks(&self.doc);
+        let node = doc::node_of(&tree, &id)?;
+        let attrs = doc::attrs_at(&node)?;
+        attrs.insert(doc::AttrKey::ContentHash, stored).ok()?;
+        self.doc.commit();
+        Some(crate::events::block_id(id))
+    }
+}

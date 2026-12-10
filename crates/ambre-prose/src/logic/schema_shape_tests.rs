@@ -17,7 +17,7 @@
 //!
 //! **What it cannot hold.** A value whose meaning moves under an unchanged key
 //! and an unchanged type leaves the shape identical (`SCHEMA-017`). That half
-//! is the reading belt's, in `schema_reading.rs`, over this same scenario.
+//! is the reading belt's, in `schema_reading_tests.rs`, over this same scenario.
 
 use crate::message::DocChar;
 use crate::message::MarkKey;
