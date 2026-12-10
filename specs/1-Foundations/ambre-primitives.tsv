@@ -4959,6 +4959,7 @@ ambre-murmure | src/logic/schema.rs | crate::logic::schema | held_root_map(name)
 ambre-murmure | src/logic/schema.rs | crate::logic::schema | blank() | ret | bool	generic	predicate result
 ambre-sync | src/http.rs | crate::http | read_metered() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
 ambre-sync | src/http.rs | crate::http | read_body() | ret | Result<Vec<u8>,TransportError>	generic	opaque bytes of a response body, read under its byte cap and handed to a parser
+ambre-sync | src/http.rs | crate::http | is_capped() | ret | bool	generic	predicate result: whether the relay refused on the storage cap
 ambre-sync | src/json.rs | crate::json | <Objects<A> as de::VariantAccess<'de>>::struct_variant(_fields) | param | &'static[&'static str]	trait	serde VariantAccess signature: the field names a map read does not take, so the wrapper drops them
 ambre-sync | src/json.rs | crate::json | <Objects<A> as de::VariantAccess<'de>>::tuple_variant(len) | param | usize	trait	serde VariantAccess signature: the length serde_json takes, which the wrapper forwards untouched
 ambre-sync | src/json.rs | crate::json | <Objects<D> as Deserializer<'de>>::deserialize_enum(name) | param | &'static str	trait	serde Deserializer signature: the name serde_json takes, which the wrapper forwards untouched

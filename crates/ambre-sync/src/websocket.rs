@@ -1766,6 +1766,10 @@ impl SyncState {
                 covered_seq,
                 blob,
             } => self.adopt_fetched_snapshot(document_id, snapshot_id, covered_seq, blob),
+            SyncEvent::UploadCapped {
+                document_id,
+                upload,
+            } => self.hold_capped_upload(document_id, upload),
             SyncEvent::SnapshotUploaded {
                 document_id,
                 snapshot_id,

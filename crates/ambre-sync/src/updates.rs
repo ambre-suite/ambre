@@ -1763,6 +1763,34 @@ impl SyncState {
         }
     }
 
+    /// The relay refused `upload` of `document_id` on the storage cap
+    /// (`SYNC-341`). It waits with the deltas the cap held, a newer snapshot
+    /// in place of an older one. A file of a document no channel holds is
+    /// reported as a held change; a channel's composer shows it uploading.
+    pub(crate) fn hold_capped_upload(
+        &mut self,
+        document_id: Id<Document>,
+        upload: crate::CappedUpload,
+    ) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        let snapshot = matches!(upload, crate::CappedUpload::Snapshot { .. });
+        if snapshot {
+            doc_state
+                .capped_uploads
+                .retain(|held| !matches!(held, crate::CappedUpload::Snapshot { .. }));
+        }
+        doc_state.capped_uploads.push(upload);
+        crate::log::warning!("[Sync] upload refused on the storage cap doc={document_id}");
+        if !snapshot && doc_state.doc_type != DocType::Murmure {
+            self.send_to_logic(LogicEvent::SyncWarning {
+                document_id,
+                code: SyncWarningCode::StorageFull,
+            });
+        }
+    }
+
     /// The channel of `document_id` took back what the storage cap held of
     /// it, so the hold ends with nothing sent (`SYNC-340`). What its
     /// session writes next carries the same operations.
@@ -1779,6 +1807,25 @@ impl SyncState {
     /// (`SYNC-339`). A read of the limits that shows room under the cap
     /// calls it, and so does a retry the user asks for.
     pub(crate) fn release_capped(&mut self) {
+        let uploads: Vec<(Id<Document>, Vec<crate::CappedUpload>)> = self
+            .documents
+            .iter_mut()
+            .filter(|(_, d)| !d.capped_uploads.is_empty())
+            .map(|(id, d)| (*id, std::mem::take(&mut d.capped_uploads)))
+            .collect();
+        for (document_id, held) in uploads {
+            for upload in held {
+                match upload {
+                    crate::CappedUpload::Snapshot {
+                        payload,
+                        covered_seq,
+                    } => self.handle_send_snapshot(document_id, payload, covered_seq),
+                    crate::CappedUpload::Media { id, data } => {
+                        self.handle_upload_media(id, document_id, data);
+                    }
+                }
+            }
+        }
         let held: Vec<(Id<Document>, Vec<pipeline::UpdateFrame>)> = self
             .documents
             .iter_mut()
@@ -2157,6 +2204,16 @@ impl SyncState {
                     let _ = tx.send(SyncEvent::SnapshotUploaded {
                         document_id,
                         snapshot_id,
+                    });
+                }
+                // The cap keeps it to send again (`SYNC-341`).
+                Err(e) if crate::http::is_capped(&e.failure()) => {
+                    let _ = tx.send(SyncEvent::UploadCapped {
+                        document_id,
+                        upload: crate::CappedUpload::Snapshot {
+                            payload,
+                            covered_seq,
+                        },
                     });
                 }
                 Err(e) => crate::log::error!("Sync: SendSnapshot failed for {document_id:?}: {e}"),
@@ -6168,6 +6225,70 @@ mod tests {
             1,
             "the next edit leaves"
         );
+    }
+
+    /// A file and a snapshot the cap refused wait, the newest snapshot alone,
+    /// and the file is reported held. A read of the limits with room sends
+    /// both again, and the file's request then answers (`SYNC-341`).
+    #[test]
+    fn an_upload_the_cap_refused_waits_and_leaves_again_on_room() {
+        let (mut state, rx, doc, _key, sk, _snap) = setup();
+        state.signing_key = Some(sk);
+        let _ = drain(&rx);
+        assert!(crate::http::is_capped(&ambre_bus::ApiFailure::Relay {
+            status: ambre_core::HttpStatus::new(507),
+            code: Some(ambre_core::RefusalCode::StorageFull),
+        }));
+        let id = ambre_bus::next_request();
+        state.handle_sync_event(SyncEvent::UploadCapped {
+            document_id: doc,
+            upload: crate::CappedUpload::Media {
+                id,
+                data: b"picture".to_vec().into(),
+            },
+        });
+        for covered in [3, 5] {
+            state.handle_sync_event(SyncEvent::UploadCapped {
+                document_id: doc,
+                upload: crate::CappedUpload::Snapshot {
+                    payload: b"snap".to_vec().into(),
+                    covered_seq: Seq::<Relay>::new(covered),
+                },
+            });
+        }
+        let held = &state.documents[&doc].capped_uploads;
+        assert_eq!(held.len(), 2, "the file and the newest snapshot");
+        assert!(matches!(
+            held[1],
+            crate::CappedUpload::Snapshot { covered_seq, .. } if covered_seq == Seq::<Relay>::new(5)
+        ));
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::SyncWarning { document_id, code: SyncWarningCode::StorageFull }]
+                    if *document_id == doc
+            ),
+            "the file was told as {told:?}"
+        );
+
+        state.handle_sync_event(SyncEvent::DocumentList {
+            id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+            documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits {
+                cap: Some(ambre_bus::StorageUse {
+                    cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
+                    stored: ambre_core::Count::<ambre_core::Octets>::new(10),
+                }),
+                retention: None,
+            },
+        });
+        assert!(state.documents[&doc].capped_uploads.is_empty());
+        assert!(drain(&rx).iter().any(|e| matches!(
+            e,
+            LogicEvent::Rest { id: Some(answered), evt: RestEvent::MediaUploaded { .. } }
+                if *answered == id
+        )));
     }
 
     /// A copy whose edit is unanswered waits to finalize, and one the relay
