@@ -680,8 +680,8 @@ rows each menu takes from the table of the booted application are
 and `crates/ambre-app/src/shell/app_root.rs` hands it the table of each page. A command of the
 file group or of the account group homed elsewhere is a defect of its table
 (`ambre_commands::table_defects`). The tooltip of an icon is
-`crates/ambre-chrome/src/tip.rs`, and the icon button of `crates/ambre-chrome/src/controls.rs`
-draws it.
+`crates/ambre-chrome/src/tip.rs`, and the icon button of
+`crates/ambre-chrome/src/controls/icon_button.rs` draws it.
 
 ---
 
