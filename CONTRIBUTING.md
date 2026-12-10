@@ -141,6 +141,7 @@ constrains, and the table below lists them.
 | `CANVAS-096` | A present that fails MUST leave the canvas owing a present. | `ambre-spec-frame.md` |
 | `INTEROP-025` | An input fixture MUST NOT be a real document: a file a person wrote for their own use, attached to a bug report or found on the web. | `ambre-spec-interop.md` |
 | `INTEROP-026` | The licence a line of `fixtures/THIRD_PARTY.md` names MUST be the licence of its upstream repository at the commit the line names. | `ambre-spec-interop.md` |
+| `CHROME-534` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | `ambre-spec-launcher.md` |
 | `SRV-069` | The page that loads the client MUST be served cross-origin isolated in every deployment. | `ambre-spec-server.md` |
 | `CHROME-168` | On a phone, the context bar MUST NOT cover the menu the system raises over a selection. | `ambre-spec-shell.md` |
 | `CHROME-212` | On a phone, the context panel MUST take the place of the keyboard while it is open. | `ambre-spec-shell.md` |
