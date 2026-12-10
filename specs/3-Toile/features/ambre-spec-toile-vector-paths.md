@@ -112,7 +112,8 @@ whiteboard and is the trade-off the frozen status accepts.
 
 **Code:**
 
-* `crates/ambre-toile/src/ui/tool.rs` -- the pen nodes, the preview and the outline builder;
+* `crates/ambre-toile/src/ui/tool.rs` -- the pen nodes and the preview;
+* `ui/tool/geometry.rs` -- the outline builder;
 * `logic/boolean.rs` -- the pure combinators;
 * `logic/state/boolean.rs` -- the handler, the eligibility filter and the single commit;
 * `logic/state/derive.rs` -- the path read back for painting.

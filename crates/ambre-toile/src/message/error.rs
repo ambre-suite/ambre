@@ -1,0 +1,62 @@
+//! The errors of the engine.
+
+use super::ElementKind;
+use ambre_core::id::{Connector, Element, Id, Thread};
+use std::fmt;
+
+/// Why the board refused a command. The reason of a failed write may quote
+/// the board, so `Debug` prints its length alone.
+#[derive(Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ToileError {
+    #[error("element {} not found", .0.as_str())]
+    NoSuchElement(Id<Element>),
+    #[error("connector {} not found", .0.as_str())]
+    NoSuchConnector(Id<Connector>),
+    #[error("comment thread {} not found", .0.as_str())]
+    NoSuchThread(Id<Thread>),
+    #[error("{} cannot be created via CreateElement", .kind.type_tag())]
+    NotCreatable { kind: ElementKind },
+    #[error("InitContent does not match the requested element kind")]
+    ContentKindMismatch,
+    #[error("an element needs a finite size that is not empty")]
+    UnusableSize,
+    #[error("a group needs at least two distinct members")]
+    GroupNeedsTwo,
+    #[error("element {} is not a group", .0.as_str())]
+    NotAGroup(Id<Element>),
+    #[error("a collaborator's change could not be applied; the board may be behind")]
+    RemoteImportFailed,
+    #[error("boolean op needs at least two eligible shape / path elements")]
+    BooleanNeedsTwo,
+    #[error("boolean op produced an empty result")]
+    BooleanEmpty,
+    #[error("the board engine could not write the change")]
+    WriteFailed,
+    /// The session has minted every id its counter holds. A fresh id would
+    /// repeat one, and overwrite the thing that holds it. A reopened board
+    /// mints under a new PeerID.
+    #[error("this session has no fresh id left; reopen the board to create more")]
+    IdsExhausted,
+}
+
+impl fmt::Debug for ToileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoSuchElement(id) => f.debug_tuple("NoSuchElement").field(id).finish(),
+            Self::NoSuchConnector(id) => f.debug_tuple("NoSuchConnector").field(id).finish(),
+            Self::NoSuchThread(id) => f.debug_tuple("NoSuchThread").field(id).finish(),
+            Self::NotCreatable { kind } => {
+                f.debug_struct("NotCreatable").field("kind", kind).finish()
+            }
+            Self::ContentKindMismatch => f.write_str("ContentKindMismatch"),
+            Self::UnusableSize => f.write_str("UnusableSize"),
+            Self::GroupNeedsTwo => f.write_str("GroupNeedsTwo"),
+            Self::NotAGroup(id) => f.debug_tuple("NotAGroup").field(id).finish(),
+            Self::RemoteImportFailed => f.write_str("RemoteImportFailed"),
+            Self::BooleanNeedsTwo => f.write_str("BooleanNeedsTwo"),
+            Self::BooleanEmpty => f.write_str("BooleanEmpty"),
+            Self::WriteFailed => f.write_str("WriteFailed"),
+            Self::IdsExhausted => f.write_str("IdsExhausted"),
+        }
+    }
+}

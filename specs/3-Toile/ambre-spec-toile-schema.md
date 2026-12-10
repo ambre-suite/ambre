@@ -77,7 +77,7 @@ Each kind has its own `Id<E>` of `ambre_core::id`: `Id<Element>`, `Id<Connector>
 * A `layers` entry joins a tag and an id with `:`: `"E:{element_id}"` or `"C:{connector_id}"`.
 * A `reactions` key joins a target and a user with `/`: `"{target_id}/{user_id}"`. An id is hex and
   `_`, an `Id<User>` is a hyphenated UUID, so neither half can contain the separator.
-* `crates/ambre-toile/src/message/mod.rs` holds the `NodeId` codec.
+* `crates/ambre-toile/src/message/identity.rs` holds the `NodeId` codec.
 
 Both the id shape and the two composite keys are decisions, with their rejected alternatives in
 section 6. The width is `TOILE-231`, the two splits are `TOILE-229`.

@@ -1,0 +1,482 @@
+//! A PowerPoint file onto the board (`toile-pptx-import`), through the
+//! Office engine the host links in place, the media round trip answered as
+//! Sync answers it.
+
+use ambre_bus::RestEvent;
+use ambre_bus::interop::{InteropAnswer, InteropRequest, Outcome};
+use ambre_core::id::{Document, Element, Id};
+use ambre_core::{Count, Elements, Validated};
+use kurbo::Point;
+
+use crate::logic::command::{ToileCommand, ToileEvent, ToileOutcome, ToileRequest};
+use crate::logic::interop::ContentHash;
+use crate::logic::state::ToileState;
+use crate::message::{ToileConstruct, ToileImport, ToileImportFormat, ToileReport};
+use ambre_pptx::report::DeckConstruct;
+
+/// The bytes of a fixture of `ambre-pptx` (`fixtures/AUTHORED.md`).
+fn fixture(name: &str) -> ambre_core::Payload<ambre_client_core::FileBytes> {
+    let path = format!(
+        "{}/../ambre-pptx/tests/fixtures/generated/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    ambre_core::Payload::new(std::fs::read(path).expect("the fixture is committed"))
+}
+
+fn import(at: Point, data: ambre_core::Payload<ambre_client_core::FileBytes>) -> ToileCommand {
+    ToileCommand::Interop(InteropRequest::Import(ToileImport {
+        format: ToileImportFormat::Pptx,
+        data,
+        at,
+    }))
+}
+
+/// Answer every upload `out` asks for, each with its own address, and
+/// answer the outcome of the last one.
+fn upload_all(st: &mut ToileState, out: ToileOutcome) -> ToileOutcome {
+    let ids: Vec<_> = out
+        .requests
+        .iter()
+        .filter_map(|request| match request {
+            ToileRequest::UploadMedia { id, .. } => Some(*id),
+            _ => None,
+        })
+        .collect();
+    let mut last = out;
+    for (n, id) in ids.into_iter().enumerate() {
+        let hex: String = format!("{n:064x}");
+        last = st.handle_service_event(
+            id,
+            RestEvent::MediaUploaded {
+                document_id: Id::<Document>::mint(),
+                content_hash: Validated::<ContentHash>::parse(hex).expect("an address"),
+            },
+        );
+    }
+    last
+}
+
+/// The report a finished import answered.
+fn report_of(out: &ToileOutcome) -> ToileReport {
+    out.display
+        .iter()
+        .find_map(|e| match e {
+            ToileEvent::Interop(InteropAnswer::ImportCompleted { report }) => Some(report.clone()),
+            _ => None,
+        })
+        .expect("the import closes with its report")
+}
+
+/// The board after the import of `name`, whole, and its report.
+fn imported(name: &str) -> (ToileState, ToileReport) {
+    imported_bytes(fixture(name))
+}
+
+/// The board after the import of `data`, whole, and its report.
+fn imported_bytes(
+    data: ambre_core::Payload<ambre_client_core::FileBytes>,
+) -> (ToileState, ToileReport) {
+    imported_from(import(Point::new(100.0, 50.0), data))
+}
+
+/// The board after the import `cmd` asks for, whole, and its report.
+fn imported_from(cmd: ToileCommand) -> (ToileState, ToileReport) {
+    let mut st = ToileState::new();
+    let out = st.handle_converted(cmd);
+    let mut done = upload_all(&mut st, out);
+    while st.has_pending_work() {
+        done = st.resume();
+    }
+    let report = report_of(&done);
+    (st, report)
+}
+
+/// An OpenDocument presentation of two pages: a title, a text frame
+/// and notes on the first, a rectangle on the second.
+fn odp_file() -> ambre_core::Payload<ambre_client_core::FileBytes> {
+    use ambre_pptx::opc::PartName;
+    use ambre_pptx::opc::odf::{OdfType, OdfWriter};
+    let content = concat!(
+        r#"<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" "#,
+        r#"xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" "#,
+        r#"xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" "#,
+        r#"xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" "#,
+        r#"xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" "#,
+        r#"xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0" "#,
+        r#"xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0">"#,
+        r#"<office:automatic-styles><style:style style:name="gr1" style:family="graphic">"#,
+        r##"<style:graphic-properties draw:fill="solid" draw:fill-color="#3366cc" draw:stroke="none"/>"##,
+        r#"</style:style></office:automatic-styles>"#,
+        r#"<office:body><office:presentation>"#,
+        r#"<draw:page draw:name="page1"><draw:frame presentation:class="title" svg:x="2cm" svg:y="1cm" svg:width="20cm" svg:height="3cm"><draw:text-box><text:p>Opening</text:p></draw:text-box></draw:frame>"#,
+        r#"<draw:frame svg:x="2cm" svg:y="5cm" svg:width="20cm" svg:height="8cm"><draw:text-box><text:p>First point</text:p><text:p>Second point</text:p></draw:text-box></draw:frame>"#,
+        r#"<presentation:notes><draw:frame presentation:class="notes"><draw:text-box><text:p>Open with the plan.</text:p><text:p>Then move on.</text:p></draw:text-box></draw:frame></presentation:notes></draw:page>"#,
+        r#"<draw:page draw:name="page2"><draw:rect draw:style-name="gr1" svg:x="4cm" svg:y="4cm" svg:width="6cm" svg:height="3cm"/></draw:page>"#,
+        r#"</office:presentation></office:body></office:document-content>"#,
+    );
+    let mut w = OdfWriter::new(OdfType::PRESENTATION);
+    w.part(
+        PartName::new("content.xml").expect("a part name"),
+        OdfType::XML,
+        ambre_core::Payload::new(content.as_bytes().to_vec()),
+    );
+    w.finish().expect("the package writes").into_role()
+}
+
+/// An OpenDocument presentation lands on the board as its PowerPoint
+/// twin lands: the same frames, titles, notes and members. The report
+/// names the format the user opened.
+#[test]
+fn an_odp_lands_on_the_board_as_its_powerpoint_twin() {
+    let odp = odp_file();
+    let read = ambre_pptx::read_odp(odp.as_bytes()).expect("the presentation reads");
+    let pptx = ambre_pptx::write(&read.deck).expect("the twin writes");
+    let (from_odp, odp_report) =
+        imported_from(ToileCommand::Interop(InteropRequest::Import(ToileImport {
+            format: ToileImportFormat::Odp,
+            data: odp,
+            at: Point::new(100.0, 50.0),
+        })));
+    let (from_pptx, pptx_report) = imported_from(import(Point::new(100.0, 50.0), pptx));
+    let shape = |st: &ToileState| {
+        st.slide_order()
+            .iter()
+            .map(|f| {
+                let id = Id::<Element>::from(f.clone());
+                (st.frame_name(&id), st.notes(f), st.children_of(&id).len())
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        shape(&from_odp),
+        [
+            (
+                Some("Opening".to_owned()),
+                Some("Open with the plan.\nThen move on.".to_owned()),
+                2
+            ),
+            (None, Some(String::new()), 1),
+        ]
+    );
+    assert_eq!(shape(&from_odp), shape(&from_pptx));
+    assert_eq!(from_odp.element_count(), from_pptx.element_count());
+    assert_eq!(odp_report.format(), ambre_bus::interop::FileFormat::Odp);
+    assert_eq!(pptx_report.format(), ambre_bus::interop::FileFormat::Pptx);
+    assert_eq!(odp_report.entries(), pptx_report.entries());
+}
+
+#[test]
+fn each_slide_lands_as_a_frame_of_the_deck_in_order() {
+    for name in ["features.pptx", "libreoffice.pptx"] {
+        let (st, _) = imported(name);
+        let deck = st.slide_order();
+        assert_eq!(deck.len(), 3, "{name}");
+        let titles: Vec<Option<String>> = deck
+            .iter()
+            .map(|f| st.frame_name(&Id::<Element>::from(f.clone())))
+            .collect();
+        assert_eq!(
+            titles,
+            [
+                Some("Quarterly plan".to_owned()),
+                Some("Three shapes".to_owned()),
+                None
+            ],
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn the_notes_of_each_slide_reach_its_frame() {
+    let (st, _) = imported("features.pptx");
+    let notes: Vec<Option<String>> = st.slide_order().iter().map(|f| st.notes(f)).collect();
+    assert_eq!(
+        notes,
+        [
+            Some("Open with the plan.".to_owned()),
+            Some("Point at each shape.\nThen move on.".to_owned()),
+            Some(String::new())
+        ]
+    );
+}
+
+/// Each frame holds what its slide shows, the master's shape included.
+#[test]
+fn each_frame_holds_what_its_slide_shows() {
+    let (st, _) = imported("features.pptx");
+    let deck = st.slide_order();
+    let held: Vec<usize> = deck
+        .iter()
+        .map(|f| st.children_of(&Id::<Element>::from(f.clone())).len())
+        .collect();
+    // Slide one: the mark of the master and two placeholders.
+    // Slide two: the mark, two placeholders, four shapes, a text box.
+    // Slide three: the mark, two pictures, two members and a poster.
+    // Then the four cells of the table and the text of its one written
+    // cell. Last, the box of the chart with the text of its values.
+    assert_eq!(held, [3, 8, 13]);
+}
+
+/// The first frame lands where the user dropped the file.
+#[test]
+fn the_deck_lands_on_the_drop_point() {
+    let (st, _) = imported("features.pptx");
+    let first = st.slide_order().first().cloned().expect("a slide");
+    let rect = st
+        .element_rect(&Id::<Element>::from(first))
+        .expect("the frame has a box");
+    assert_eq!((rect.x0, rect.y0), (100.0, 50.0));
+    assert_eq!((rect.width(), rect.height()), (720.0, 540.0));
+}
+
+#[test]
+fn the_report_names_what_the_board_could_not_hold() {
+    let (_, report) = imported("features.pptx");
+    for (construct, outcome) in [
+        (DeckConstruct::Transition, Outcome::Approximated),
+        (DeckConstruct::SmartArt, Outcome::Dropped),
+        (DeckConstruct::Chart, Outcome::Approximated),
+        (DeckConstruct::Table, Outcome::Approximated),
+        (DeckConstruct::Video, Outcome::Approximated),
+        (DeckConstruct::Animation, Outcome::Dropped),
+    ] {
+        assert!(
+            report.count(ToileConstruct::Deck(construct), outcome) > Count::ZERO,
+            "{construct:?}"
+        );
+    }
+    assert_eq!(
+        report.count(ToileConstruct::SpeakerNotes, Outcome::Carried),
+        Count::new(2)
+    );
+}
+
+#[test]
+fn one_undo_takes_the_whole_deck_back() {
+    let (mut st, _) = imported("features.pptx");
+    assert!(st.element_count() > Count::<Elements>::ZERO);
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!(st.element_count(), Count::<Elements>::ZERO);
+    assert!(st.slide_order().is_empty());
+}
+
+/// The deck joins the end of the deck the board holds, and touches none
+/// of the elements already there.
+#[test]
+fn a_deck_leaves_the_board_it_lands_on_alone() {
+    let mut st = ToileState::new();
+    let held = st
+        .handle_command(ToileCommand::CreateElement {
+            kind: crate::logic::model::ElementKind::Frame,
+            at: Point::new(-2000.0, 0.0),
+            size: kurbo::Size::new(400.0, 300.0),
+            content: crate::logic::command::InitContent::None,
+            fill: None,
+            correlate: None,
+        })
+        .display
+        .into_iter()
+        .find_map(|e| match e {
+            ToileEvent::ElementCreated { id, .. } => Some(id),
+            _ => None,
+        })
+        .expect("a minted id");
+    let frame = st.frame(&held).expect("a frame");
+    st.handle_command(ToileCommand::SetSlideOrder {
+        order: vec![frame.clone()],
+    });
+    let before = st.element_map(&held).expect("held").map().get_deep_value();
+    let out = st.handle_converted(import(Point::ZERO, fixture("features.pptx")));
+    let _ = upload_all(&mut st, out);
+    while st.has_pending_work() {
+        let _ = st.resume();
+    }
+    let deck = st.slide_order();
+    assert_eq!(deck.len(), 4);
+    assert_eq!(deck.first(), Some(&frame));
+    assert_eq!(
+        st.element_map(&held).expect("held").map().get_deep_value(),
+        before
+    );
+}
+
+/// A file the reader cannot read imports nothing, and the board stays.
+#[test]
+fn a_broken_file_imports_nothing() {
+    let mut st = ToileState::new();
+    let out = st.handle_converted(import(
+        Point::ZERO,
+        ambre_core::Payload::new(b"not a presentation".to_vec()),
+    ));
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::Interop(InteropAnswer::Failed(_))))
+    );
+    assert_eq!(st.element_count(), Count::<Elements>::ZERO);
+    assert!(st.slide_order().is_empty());
+}
+
+/// Every PowerPoint input fixture (`fixtures/AUTHORED.md`).
+const DECK_FIXTURES: [&str; 2] = ["features.pptx", "libreoffice.pptx"];
+
+/// One item of a frame as the board stores it, its box from the
+/// frame's corner. The media address is left out: the upload answers it.
+#[derive(Debug, PartialEq)]
+struct StoredItem {
+    kind: crate::logic::model::ElementKind,
+    rect: kurbo::Rect,
+    rotation: ambre_core::Radians,
+    style: crate::message::ElementStyle,
+    path: Option<String>,
+    text: Option<String>,
+    thumbnail: Option<Vec<u8>>,
+}
+
+/// One connector of a frame as the board stores it, each end by the
+/// turn of its element among the items of the frame.
+#[derive(Debug, PartialEq)]
+struct StoredConnector {
+    from: Option<usize>,
+    from_anchor: crate::message::Anchor,
+    to: Option<usize>,
+    to_anchor: crate::message::Anchor,
+    path: crate::message::PathType,
+    caps: crate::message::EndCaps,
+    style: crate::message::ElementStyle,
+}
+
+/// One slide of the deck as the board stores it.
+#[derive(Debug, PartialEq)]
+struct StoredSlide {
+    name: Option<String>,
+    notes: Option<String>,
+    size: kurbo::Size,
+    items: Vec<StoredItem>,
+    connectors: Vec<StoredConnector>,
+}
+
+/// The deck `st` holds, read from the board and never from the export
+/// map: each frame in deck order, its items in paint order.
+fn stored_deck(st: &ToileState) -> Vec<StoredSlide> {
+    use crate::logic::model::NodeId;
+    st.slide_order()
+        .iter()
+        .map(|frame| {
+            let id = Id::<Element>::from(frame.clone());
+            let origin = st.element_rect(&id).expect("the frame has a box");
+            let children = st.children_of(&id);
+            let members: Vec<Id<Element>> = st
+                .layer_order()
+                .iter()
+                .filter_map(|node| match node {
+                    NodeId::Element(e) if children.contains(e) => Some(e.clone()),
+                    _ => None,
+                })
+                .collect();
+            let items = members
+                .iter()
+                .map(|e| {
+                    let el = st.export_element(e).expect("a child is stored");
+                    StoredItem {
+                        kind: el.kind,
+                        rect: el.rect - origin.origin().to_vec2(),
+                        rotation: el.rotation,
+                        style: el.style,
+                        path: el.path.map(|p| p.to_svg()),
+                        text: el.text,
+                        thumbnail: el.image_png.map(|png| png.as_ref().to_vec()),
+                    }
+                })
+                .collect();
+            let turn = |e: &Id<Element>| members.iter().position(|m| m == e);
+            let wires = st.wires();
+            let connectors = st
+                .layer_order()
+                .iter()
+                .filter_map(|node| match node {
+                    NodeId::Connector(c) => wires.get(c).map(|w| (c, &w.conn)),
+                    NodeId::Element(_) => None,
+                })
+                .filter(|(_, conn)| turn(&conn.from).is_some() || turn(&conn.to).is_some())
+                .map(|(c, conn)| StoredConnector {
+                    from: turn(&conn.from),
+                    from_anchor: conn.from_anch,
+                    to: turn(&conn.to),
+                    to_anchor: conn.to_anch,
+                    path: conn.path_type,
+                    caps: conn.arrows,
+                    style: st.style_read(
+                        st.connector_map(c)
+                            .and_then(|cm| {
+                                super::super::codec::bin_of(
+                                    &cm,
+                                    super::super::names::ConnectorKey::Style,
+                                )
+                            })
+                            .as_deref(),
+                    ),
+                })
+                .collect();
+            StoredSlide {
+                name: st.frame_name(&id),
+                notes: st.notes(frame),
+                size: origin.size(),
+                items,
+                connectors,
+            }
+        })
+        .collect()
+}
+
+/// The PowerPoint file an export of `st` writes, and its report.
+fn exported_pptx(
+    st: &mut ToileState,
+) -> (
+    ambre_core::Payload<ambre_client_core::FileBytes>,
+    ToileReport,
+) {
+    let out = st.handle_converted(ToileCommand::Interop(InteropRequest::Export(
+        crate::message::ToileExport::Pptx,
+    )));
+    out.display
+        .into_iter()
+        .find_map(|e| match e {
+            ToileEvent::Interop(InteropAnswer::ExportReady { file, report }) => {
+                Some((file.data, report))
+            }
+            _ => None,
+        })
+        .expect("the export answers a file")
+}
+
+/// `TOILE-IO-172`: each PowerPoint input fixture, imported, exported and
+/// imported again, lands as the same deck the board stored the first
+/// time, compared as stored data.
+#[test]
+fn every_deck_fixture_lands_the_same_deck_after_an_export_and_an_import() {
+    for name in DECK_FIXTURES {
+        let (mut first, _) = imported(name);
+        let (file, exported) = exported_pptx(&mut first);
+        let (second, _) = imported_bytes(file);
+        let before = stored_deck(&first);
+        assert_eq!(before.len(), 3, "{name}: the fixture lands its slides");
+        assert!(
+            before.iter().any(|s| !s.connectors.is_empty()),
+            "{name}: the fixture lands a bound connector"
+        );
+        assert!(
+            before
+                .iter()
+                .flat_map(|s| &s.items)
+                .any(|i| i.thumbnail.is_some()),
+            "{name}: the fixture lands a picture"
+        );
+        let after = stored_deck(&second);
+        for (n, (a, b)) in before.iter().zip(&after).enumerate() {
+            assert_eq!(b, a, "{name}: slide {n}, the export reported {exported:?}");
+        }
+        assert_eq!(after.len(), before.len(), "{name}");
+    }
+}

@@ -1,0 +1,276 @@
+//! The bridges of the import and export, the links, the clipboard and the
+//! document switch (`toile-import-export`).
+
+use super::*;
+
+impl ToileView {
+    // -- Interop bridge (`toile-import-export`) ----------------------------
+
+    /// Drain the file the shell read for us this frame (`TOILE-IO-020`). The
+    /// shell owns the file dialog and the drop listener. The view owns the
+    /// camera, so it is the one place that can say where the drop landed in the
+    /// world (`TOILE-IO-023`). Wasm-only; a host no-op keeps `update`
+    /// cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_dropped_file(&mut self) {
+        let Some(file) = self.dropped_file.get_untracked() else {
+            return;
+        };
+        self.dropped_file.set(None);
+        // A file with no drop point came from the picker: it lands in the middle
+        // of what the viewer is looking at, never off screen.
+        let screen = file.at.unwrap_or(Point::new(
+            self.cam.size.width / 2.0,
+            self.cam.size.height / 2.0,
+        ));
+        let at = self.cam.screen_to_world() * screen;
+        use crate::message::ToileImportFormat;
+        let cmd = match file.mime.as_str() {
+            "image/svg+xml" => ToileCommand::import(ToileImportFormat::Svg, file.bytes, at),
+            // A Figma or a Miro export: the images module tells the two apart.
+            "application/json" => ToileCommand::import(ToileImportFormat::Board, file.bytes, at),
+            crate::ui::interop::PPTX_TYPE => {
+                ToileCommand::import(ToileImportFormat::Pptx, file.bytes, at)
+            }
+            crate::ui::interop::ODP_TYPE => {
+                ToileCommand::import(ToileImportFormat::Odp, file.bytes, at)
+            }
+            m if m.starts_with("image/") => ToileCommand::import(
+                ToileImportFormat::Image(ambre_core::MediaType::from(m)),
+                file.bytes,
+                at,
+            ),
+            // The shell asks `ui::interop::accepts` before it reads a file. A
+            // type reaching here at all is a bug on that side, not a user error.
+            // Drop it rather than send the board something no converter reads.
+            other => {
+                tracing::warn!("Toile: no converter reads {other}");
+                return;
+            }
+        };
+        self.send_edit(cmd);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_dropped_file(&mut self) {}
+
+    /// Drain the embed the shell resolved for us this frame (`TOILE-086`,
+    /// `TOILE-087`). The address has already been through
+    /// [`WebAddress`](crate::message::WebAddress) on the
+    /// shell's side. The dialog refuses what it cannot accept. The user learns
+    /// of a bad address while it is still on screen, rather than after a box
+    /// lands on the board. Placing writes a reference and nothing else, so it
+    /// never touches the document it points at (`TOILE-225`). Wasm-only.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_placed_embed(&mut self) {
+        let Some(placed) = self.placed_embed.get_untracked() else {
+            return;
+        };
+        self.placed_embed.set(None);
+        self.send_edit(super::embed::placement(placed, &self.cam));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_placed_embed(&mut self) {}
+
+    /// Drain a link edit the inspector emitted and apply it to the single
+    /// selection as one `SetLink` (`toile-links`). A link is a property of one
+    /// element: a chooser cannot mean "these five all point here". A
+    /// multi-selection is ignored rather than fanned out. Wasm-only.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_set_link(&mut self) {
+        let Some(edit) = self.set_link.get_untracked() else {
+            return;
+        };
+        self.set_link.set(None);
+        let [id] = self.selection.as_slice() else {
+            return;
+        };
+        self.send_edit(ToileCommand::SetLink {
+            id: id.clone(),
+            link: edit.into_inner(),
+        });
+        self.needs_full = true;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_set_link(&mut self) {}
+
+    /// Hand an outbound navigation to the shell. Wasm-only; on the host the
+    /// board simply has nowhere to hand it.
+    #[cfg(target_arch = "wasm32")]
+    fn publish_shell_nav(&self, nav: super::link::ShellNav) {
+        self.followed_link.set(Some(nav));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn publish_shell_nav(&self, _nav: super::link::ShellNav) {}
+
+    /// Follow a link (`toile-links`). Writes nothing to the document
+    /// (`TOILE-063`) and enters no undo history (`TOILE-115`). A jump asks the
+    /// board for the frame's box and fits the camera to the answer, and the two
+    /// outbound kinds go to the shell.
+    ///
+    /// The frame is *asked for* rather than read off the painted element. A link
+    /// to a frame exists to reach one that is off screen, and an off-screen
+    /// element is not in the culled frame. A frame the board no longer holds
+    /// answers no bounds, and the fit then does nothing, which is the silent
+    /// refusal `TOILE-064` asks for.
+    pub(super) fn follow_link(&mut self, action: LinkAction) {
+        match action {
+            LinkAction::GoToFrame(frame) => {
+                self.pending_fit = true;
+                self.send_edit(ToileCommand::RequestSelectionStats {
+                    ids: vec![frame],
+                    kind: StatsRequestKind::Fit,
+                });
+            }
+            other => {
+                if let Some(nav) = other.shell_nav() {
+                    self.publish_shell_nav(nav);
+                }
+            }
+        }
+    }
+
+    /// The linked element whose badge `screen` lands on, if any. The badge is a
+    /// screen-space square outside the element's top-right corner, so the test
+    /// runs in screen space too.
+    pub(super) fn badge_at(&self, screen: Point) -> Option<LinkTarget> {
+        link::linked(&self.display)
+            .find(|e| link::badge_rect(world_rect_to_screen(e.bounds, &self.cam)).contains(screen))
+            .and_then(|e| e.link.clone())
+    }
+
+    /// Resolve a copy/cut synchronously inside the native clipboard event
+    /// (`toile-clipboard`). The clipboard is authoritative. With a non-empty
+    /// selection we emit [`ToileCommand::CopyElements`] and return
+    /// [`CopyOutcome::Deferred`]; Logic builds the id-free payload from the whole
+    /// board and replies with `ToileEvent::Clipboard`. The payload is mirrored to
+    /// the OS clipboard next frame by [`poll_clipboard`](Self::poll_clipboard). A
+    /// cut appends [`ToileCommand::DeleteElements`] on the same selection
+    /// immediately after -- queue order guarantees Logic captured the payload
+    /// before the delete. An empty selection returns [`CopyOutcome::Nothing`].
+    pub fn clipboard_write(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome {
+        // An open inline edit takes precedence over the board selection: copy /
+        // cut act on the text selection, not the elements (`toile-text-editing`).
+        // `selected_text` is font-free, so it resolves synchronously here; a cut
+        // queues a font-bound `DeleteSelection` intent applied at the next paint
+        // flush.
+        if let Some(ed) = self.editor.as_mut() {
+            let Some(text) = ed.selected_text() else {
+                return ambre_bus::CopyOutcome::Nothing;
+            };
+            if write == ClipboardWrite::Cut {
+                ed.push(EditIntent::DeleteSelection);
+                self.edit_dirty = true;
+            }
+            return ambre_bus::CopyOutcome::Text(text);
+        }
+        if self.selection.is_empty() {
+            return ambre_bus::CopyOutcome::Nothing;
+        }
+        let ids = self.selection.clone();
+        // A copy that went nowhere is no copy, and its cut deletes nothing
+        // (`UI-THREAD-045`).
+        if !self.send_edit(ToileCommand::CopyElements { ids: ids.clone() }) {
+            return ambre_bus::CopyOutcome::Nothing;
+        }
+        if write == ClipboardWrite::Cut {
+            self.send_edit(ToileCommand::DeleteElements { ids });
+            self.selection.clear();
+            self.needs_full = true;
+        }
+        ambre_bus::CopyOutcome::Deferred
+    }
+
+    /// Drain the clipboard blob built from the last `ToileEvent::Clipboard` reply.
+    /// The host can then mirror it to the OS clipboard within the transient user
+    /// activation window (`toile-clipboard`). Yields the blob at most once per
+    /// copy.
+    pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
+        self.pending_clipboard.take()
+    }
+
+    /// Service a paste from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
+    /// transport (`toile-clipboard`). An `Own` source still carries the synchronous
+    /// ownership token. It prefers the in-memory `last_clip` at
+    /// full fidelity, whatever the asynchronous OS write did. Otherwise it
+    /// decodes the blob's Ambre bytes. Either way,
+    /// `PasteElements` lands the id-free payload at the cursor's world position. A
+    /// blob with no decodable Ambre payload is ignored (plain-text paste into a
+    /// board is out of MVP).
+    pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, from: PasteSource) {
+        // An open inline edit consumes the paste as text at the caret
+        // (`toile-clipboard`). An Ambre element payload is meaningless inside a
+        // text field, so route the plain-text mirror through the same insertion
+        // path as typing.
+        if self.editor.is_some() {
+            if !blob.text.is_empty() {
+                self.push_intent(EditIntent::Insert(blob.text));
+            }
+            return;
+        }
+        let source = ambre_bus::ClipboardBlob::source(self.last_clip.as_ref(), &blob, from);
+        let Some(payload) = source
+            .ambre
+            .as_ref()
+            .filter(|_| source.form != ambre_core::PasteForm::Plain)
+            .and_then(|bytes| postcard::from_bytes::<ToileClipboardPayload>(bytes.as_bytes()).ok())
+        else {
+            return;
+        };
+        let at = self.cam.screen_to_world() * self.last_pointer;
+        self.send_edit(ToileCommand::PasteElements { payload, at });
+    }
+
+    /// Swap the active document in place (SPA route change): reset document-scoped
+    /// state, keep the plumbing and canvas size, and re-fetch the viewport.
+    pub fn set_document(&mut self, document_id: Id<Document>) {
+        if self.document_id == document_id {
+            return;
+        }
+        // Closing the board closes every child immediately, no debounce
+        // (`toile-embeds`). The embeds belong to the board we are leaving, and
+        // holding their sessions open for 5 s past a route change would leak
+        // them.
+        self.close_all_embeds();
+        self.document_id = document_id;
+        self.display = DisplayViewport {
+            version: ambre_core::Seq::ZERO,
+            grid_unit: super::grid::BASE_GRID,
+            snap: crate::message::GridSnap::Free,
+            ground: crate::message::BoardGround::Theme,
+            reactions: Default::default(),
+            pins: Vec::new(),
+            viewport: Viewport::default(),
+            nodes: Vec::new(),
+        };
+        self.selection.clear();
+        self.group_scope = None;
+        self.preview = None;
+        self.find_hits.clear();
+        self.find_focus = None;
+        self.pending_find_focus = None;
+        self.pending_comment_focus = None;
+        self.clear_comments();
+        self.clear_deck();
+        self.editor = None;
+        self.edit_pending_open = None;
+        self.edit_open_on_create = None;
+        self.edit_closing = false;
+        self.edit_dirty = false;
+        self.edit_pointer_down = false;
+        self.machine.cancel();
+        self.presence.clear();
+        self.presence_out.reset();
+        self.present = PresentMode::Editing;
+        self.transition = None;
+        self.anim_overrides.clear();
+        self.gesture_overrides.clear();
+        self.gesture_commit_pending = false;
+        self.initial_viewport_sent = false;
+        self.pending_viewport = None;
+        self.accepted_version = ambre_core::Seq::ZERO;
+        self.needs_full = true;
+        // Keep the transparent text pipe focused so the keyboard works on the
+        // freshly-routed board without a click.
+        self.text_input.focus();
+    }
+}

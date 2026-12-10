@@ -1,0 +1,275 @@
+//! The bridges to the comments panel and the deck panel.
+
+use super::*;
+
+impl ToileView {
+    // -- Comments bridge (`toile-comments`) --------------------------------
+
+    /// Open `thread` in the panel: ask Logic for it whole (the board carries no
+    /// body, `TOILE-205`) and show the panel (`TOILE-UI-082`).
+    pub(super) fn open_thread(&mut self, thread: Id<Thread>) {
+        self.show_comments_panel();
+        self.send_edit(ToileCommand::ReadComments {
+            thread: Some(thread),
+        });
+    }
+
+    /// Re-read what the panel shows after `thread` changed (`TOILE-UI-310`):
+    /// the board-wide list always, and the open thread when it is that one. The
+    /// panel keeps no answer of its own (`TOILE-UI-023`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn reread_comments(&mut self, thread: &Id<Thread>) {
+        let panel = self.comments.panel.get_untracked();
+        let showing = self.comments.open.get_untracked().map(|t| t.id);
+        self.reread_comments_shown(panel, showing.as_ref(), thread);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn reread_comments(&mut self, _thread: &Id<Thread>) {}
+
+    /// The re-read itself, over what the panel shows: whether it is open, and
+    /// the thread it shows whole. A closed panel reads nothing.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn reread_comments_shown(
+        &mut self,
+        panel: PanelState,
+        showing: Option<&Id<Thread>>,
+        thread: &Id<Thread>,
+    ) {
+        if !panel.is_open() {
+            return;
+        }
+        self.send_edit(ToileCommand::ReadComments { thread: None });
+        if showing == Some(thread) {
+            self.send_edit(ToileCommand::ReadComments {
+                thread: Some(thread.clone()),
+            });
+        }
+    }
+
+    /// Show the panel and refresh its board-wide list.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn show_comments_panel(&mut self) {
+        self.comments.panel.set(PanelState::Open);
+        self.send_edit(ToileCommand::ReadComments { thread: None });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn show_comments_panel(&mut self) {}
+
+    /// Publish the board-wide list the panel renders.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_comment_list(&mut self, list: Vec<crate::message::CommentSummary>) {
+        self.comments.list.set(list);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_comment_list(&mut self, _list: Vec<crate::message::CommentSummary>) {}
+
+    /// Publish the one thread the panel shows whole.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_comment_thread(&mut self, thread: crate::message::CommentThread) {
+        self.comments.open.set(Some(thread));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_comment_thread(&mut self, _thread: crate::message::CommentThread) {}
+
+    /// Open the composer the comment tool dropped (`TOILE-UI-307`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn open_composer(&mut self, draft: CommentDraft) {
+        self.comments.draft.set(Some(draft));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn open_composer(&mut self, _draft: CommentDraft) {}
+
+    /// Drop everything the panel shows: a route change leaves the board whose
+    /// threads these are.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn clear_comments(&mut self) {
+        self.comments.panel.set(PanelState::Closed);
+        self.comments.list.set(Vec::new());
+        self.comments.open.set(None);
+        self.comments.draft.set(None);
+        self.comments.intent.set(None);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn clear_comments(&mut self) {}
+
+    /// Drop everything the deck panel shows: a closed document leaves no deck.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn clear_deck(&mut self) {
+        self.deck.panel.set(PanelState::Closed);
+        self.deck.view.set(Default::default());
+        self.deck.intent.set(None);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn clear_deck(&mut self) {}
+
+    /// Drain the intent the panel or the composer emitted this frame. The DOM
+    /// names no camera and holds no command queue, so the view carries each
+    /// one out (`TOILE-UI-023`). Wasm-only; a host no-op keeps `update`
+    /// cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_comment_intent(&mut self) {
+        let Some(intent) = self.comments.intent.get_untracked() else {
+            return;
+        };
+        self.comments.intent.set(None);
+        match intent {
+            CommentIntent::Post(body) => {
+                // An empty post is not a thread: leave the composer open rather
+                // than close it on a stray Enter.
+                if body.is_empty() {
+                    return;
+                }
+                let Some(draft) = self.comments.draft.get_untracked() else {
+                    return;
+                };
+                self.comments.draft.set(None);
+                self.send_edit(ToileCommand::CreateComment {
+                    anchor: draft.anchor,
+                    body,
+                    ts: wall_clock(),
+                });
+            }
+            CommentIntent::Discard => self.comments.draft.set(None),
+            CommentIntent::Reply { thread, body } => {
+                if body.is_empty() {
+                    return;
+                }
+                self.send_edit(ToileCommand::ReplyComment {
+                    thread,
+                    body,
+                    ts: wall_clock(),
+                });
+            }
+            CommentIntent::Resolve { thread, state } => {
+                self.send_edit(ToileCommand::ResolveThread { thread, state });
+            }
+            CommentIntent::Focus { thread, anchor } => {
+                self.focus_thread(&anchor);
+                self.open_thread(thread);
+            }
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_comment_intent(&mut self) {}
+
+    // -- Deck bridge (`toile-presentation`) --------------------------------
+
+    /// Show the deck panel and read the board's frames into it.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn show_deck_panel(&mut self) {
+        self.deck.panel.set(PanelState::Open);
+        self.send_edit(ToileCommand::ReadDeck);
+    }
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(super) fn show_deck_panel(&mut self) {}
+
+    /// Re-read the deck after it changed, while the panel is open.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn reread_deck(&mut self) {
+        self.reread_deck_shown(self.deck.panel.get_untracked());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn reread_deck(&mut self) {}
+
+    /// The re-read itself, over whether the panel is open
+    /// (`TOILE-FEAT-098`). A closed panel reads nothing.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn reread_deck_shown(&mut self, panel: PanelState) {
+        if panel.is_open() {
+            self.send_edit(ToileCommand::ReadDeck);
+        }
+    }
+
+    /// Read the board's frames while nothing is selected: the frames section
+    /// of the context panel lists them (`CHROME-251`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn reread_frames(&mut self) {
+        if self.selection.is_empty() && self.arrow.is_none() {
+            self.send_edit(ToileCommand::ReadDeck);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn reread_frames(&mut self) {}
+
+    /// Publish the frames the panel renders.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_deck(&mut self, view: crate::message::DeckView) {
+        self.deck.view.set(view);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_deck(&mut self, _view: crate::message::DeckView) {}
+
+    /// Drain the intent the deck panel emitted this frame. Each edit answers
+    /// with the whole new order, which is the only shape `SetSlideOrder` takes.
+    /// An edit the model refuses (a frame already on the deck, a rank past its
+    /// end) sends nothing, so it costs no undo item.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_deck_intent(&mut self) {
+        let Some(intent) = self.deck.intent.get_untracked() else {
+            return;
+        };
+        self.deck.intent.set(None);
+        let order: Vec<Id<ambre_core::id::Frame>> = self
+            .deck
+            .view
+            .get_untracked()
+            .slides
+            .into_iter()
+            .map(|f| f.id)
+            .collect();
+        let next = match intent {
+            DeckIntent::Add(frame) => deck::add(&order, &frame),
+            DeckIntent::Remove(at) => deck::remove(&order, at),
+            DeckIntent::Shift(at, to) => deck::shift(&order, at, to),
+            DeckIntent::Goto(at) => {
+                self.send_edit(ToileCommand::GotoSlide(at));
+                return;
+            }
+            // The engine refuses a non-frame and a name that changed nothing,
+            // so the panel sends what was typed and reads the answer back
+            // (`TOILE-250`, `TOILE-251`).
+            DeckIntent::Rename(frame, name) => {
+                self.send_edit(ToileCommand::RenameFrame {
+                    frame: frame.into(),
+                    name,
+                });
+                return;
+            }
+            // The frames section selects the frame, as a click on its title
+            // does (`CHROME-251`).
+            DeckIntent::Select(frame) => {
+                self.arrow = None;
+                self.selection = vec![frame.into()];
+                self.overlay_dirty = true;
+                return;
+            }
+        };
+        if let Some(order) = next {
+            self.send_edit(ToileCommand::SetSlideOrder { order });
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_deck_intent(&mut self) {}
+
+    /// Bring the camera to a thread's anchor (`TOILE-UI-309`). A point anchor is
+    /// its own target. An element anchor may sit outside the culled set. The
+    /// view asks Logic for its bounds and recentres when the answer lands, the
+    /// same round trip as the find focus.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn focus_thread(&mut self, anchor: &CommentAnchor) {
+        match anchor {
+            CommentAnchor::Point(at) => {
+                self.cam.center = *at;
+                self.needs_full = true;
+                self.queue_viewport();
+            }
+            CommentAnchor::Element(id) => {
+                self.pending_comment_focus = Some(id.clone());
+                self.send_edit(ToileCommand::RequestSelectionStats {
+                    ids: vec![id.clone()],
+                    kind: StatsRequestKind::CommentFocus,
+                });
+            }
+        }
+    }
+}

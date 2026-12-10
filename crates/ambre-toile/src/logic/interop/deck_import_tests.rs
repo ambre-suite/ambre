@@ -1,0 +1,332 @@
+use ambre_bus::interop::{FileFormat, Outcome};
+use ambre_core::index::Pos;
+use ambre_core::{
+    Payload, PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline, Weight,
+};
+use ambre_pptx::model::{
+    Attachment, Cap, Connector, ConnectorEnd, Deck, Geometry, ImportedDeck, Item, Line, Picture,
+    PictureFormat, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize,
+    TextAlign, TextAnchor, TextBody,
+};
+use ambre_pptx::report::{DeckConstruct, DeckOutcome, DeckReport};
+use kurbo::Point;
+
+use super::import_deck;
+use crate::logic::command::{InitContent, ToileCommand};
+use crate::logic::interop::{ImportError, ImportRef, Limits};
+use crate::logic::model::{ElementKind, ShapeKind};
+use crate::message::ToileConstruct;
+
+fn pt(value: f32) -> PrintLength<Pt> {
+    PrintLength::<Pt>::new(value)
+}
+
+fn placed(x: f32, y: f32, w: f32, h: f32) -> Placement {
+    Placement {
+        origin: SlidePoint { x: pt(x), y: pt(y) },
+        width: pt(w),
+        height: pt(h),
+        rotation: Radians::ZERO,
+    }
+}
+
+fn square(name: &str, x: f32, text: Option<&str>) -> Item {
+    Item::Shape(Shape {
+        name: name.to_owned(),
+        at: placed(x, 10.0, 50.0, 50.0),
+        geometry: Geometry::Rect,
+        fill: Some(Rgba::from_bits(0xFF00_00FF)),
+        line: None,
+        text: text.map(|t| TextBody {
+            text: t.to_owned(),
+            typeface: String::new(),
+            size: pt(18.0),
+            colour: Rgba::from_bits(0x0000_00FF),
+            weight: Weight::Regular,
+            slant: Slant::Upright,
+            underline: Underline::Plain,
+            strikethrough: Strikethrough::Plain,
+            anchor: TextAnchor::Middle,
+            align: TextAlign::Centre,
+            inset: pt(7.2),
+        }),
+    })
+}
+
+fn connector(start: Option<usize>, end: Option<usize>) -> Item {
+    let end_of = |at: Option<usize>, x: f32| ConnectorEnd {
+        at: SlidePoint {
+            x: pt(x),
+            y: pt(35.0),
+        },
+        attached: at.map(|i| Attachment {
+            item: Pos::<SlideItems>::from_usize(i),
+            site: Site::Right,
+        }),
+    };
+    Item::Connector(Connector {
+        name: "Link".to_owned(),
+        route: Route::Elbow,
+        start: end_of(start, 60.0),
+        end: end_of(end, 200.0),
+        line: Line {
+            colour: Rgba::from_bits(0x0000_00FF),
+            width: pt(1.0),
+        },
+        start_cap: Cap::Plain,
+        end_cap: Cap::Arrow,
+    })
+}
+
+fn png_picture(x: f32) -> Item {
+    let mut png = Vec::new();
+    image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(
+        4,
+        4,
+        image::Rgba([1, 2, 3, 255]),
+    ))
+    .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+    .expect("the picture encodes");
+    Item::Picture(Picture {
+        name: "Logo".to_owned(),
+        at: placed(x, 100.0, 20.0, 20.0),
+        format: PictureFormat::Png,
+        bytes: Payload::new(png),
+    })
+}
+
+fn deck(slides: Vec<Slide>) -> ImportedDeck {
+    ImportedDeck {
+        deck: Deck {
+            size: SlideSize::WIDESCREEN,
+            slides,
+        },
+        report: DeckReport::default(),
+    }
+}
+
+fn slide(items: Vec<Item>) -> Slide {
+    Slide {
+        name: "Slide".to_owned(),
+        items,
+        notes: String::new(),
+        background: Some(Rgba::from_bits(0x1122_33FF)),
+    }
+}
+
+/// The corner and the kind of every create of a batch.
+fn creates(batch: &crate::logic::interop::ImportBatch) -> Vec<(ElementKind, Point)> {
+    batch
+        .commands
+        .iter()
+        .filter_map(|c| match c {
+            ToileCommand::CreateElement { kind, at, .. } => Some((*kind, *at)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn each_slide_is_a_frame_side_by_side_with_its_background_as_its_fill() {
+    let read = deck(vec![slide(vec![]), slide(vec![])]);
+    let batch =
+        import_deck(&read, &[], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
+    assert_eq!(
+        creates(&batch),
+        [
+            (ElementKind::Frame, Point::ZERO),
+            (ElementKind::Frame, Point::new(1056.0, 0.0))
+        ]
+    );
+    assert_eq!(
+        batch.styles.first().cloned().flatten().and_then(|s| s.fill),
+        Some(Rgba::from_bits(0x1122_33FF))
+    );
+    assert_eq!(batch.frames.len(), 2);
+}
+
+/// The text of a painted shape lands above it as a text element; both
+/// join the frame, and the shape is what a connector holds.
+#[test]
+fn a_painted_shape_keeps_its_text_as_a_text_element_above_it() {
+    let read = deck(vec![slide(vec![
+        square("A", 10.0, Some("Hello")),
+        square("B", 200.0, None),
+        connector(Some(0), Some(1)),
+    ])]);
+    let batch =
+        import_deck(&read, &[], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
+    let kinds: Vec<ElementKind> = creates(&batch).into_iter().map(|(k, _)| k).collect();
+    assert_eq!(
+        kinds,
+        [
+            ElementKind::Frame,
+            ElementKind::Shape(ShapeKind::Rect),
+            ElementKind::Text,
+            ElementKind::Shape(ShapeKind::Rect)
+        ]
+    );
+    let frame = batch.frames.first().expect("one frame");
+    assert_eq!(frame.members.len(), 3);
+    let connector = batch.connectors.first().expect("one connector");
+    assert_eq!(connector.from, ImportRef::Slot(Pos::from_usize(1)));
+    assert_eq!(connector.to, ImportRef::Slot(Pos::from_usize(3)));
+    assert_eq!(
+        batch
+            .report
+            .count(ToileConstruct::TextAlignment, Outcome::Approximated)
+            .get(),
+        1
+    );
+}
+
+/// One slide point is one world unit. So a text of 18 pt is drawn 18
+/// world units tall, and keeps its share of the slide. Found by the
+/// fixture round trip: the size landed as 18 board points, drawn a third
+/// larger, and each export and import grew it again.
+#[test]
+fn a_text_is_drawn_at_its_slide_size_in_world_units() {
+    let read = deck(vec![slide(vec![square("A", 10.0, Some("Hello"))])]);
+    let batch =
+        import_deck(&read, &[], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
+    let drawn: Vec<f32> = batch
+        .styles
+        .iter()
+        .flatten()
+        .filter(|style| style.text_color.is_some())
+        .map(|style| style.font.size.or_default().to_px().get())
+        .collect();
+    assert_eq!(drawn, [18.0]);
+}
+
+/// A connector with a free end has no shape to hold. It lands as a line
+/// between its two ends, and the report names it.
+#[test]
+fn a_connector_with_a_free_end_lands_as_a_line() {
+    let read = deck(vec![slide(vec![
+        square("A", 10.0, None),
+        connector(Some(0), None),
+    ])]);
+    let batch =
+        import_deck(&read, &[], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
+    assert!(batch.connectors.is_empty());
+    assert!(batch.commands.iter().any(|c| matches!(
+        c,
+        ToileCommand::CreateElement {
+            content: InitContent::Path(_),
+            ..
+        }
+    )));
+    assert_eq!(
+        batch
+            .report
+            .count(ToileConstruct::Connector, Outcome::Approximated)
+            .get(),
+        1
+    );
+}
+
+/// A logo on the master lands on every slide as one blob.
+#[test]
+fn a_picture_on_every_slide_is_one_blob() {
+    let read = deck(vec![
+        slide(vec![png_picture(0.0)]),
+        slide(vec![png_picture(0.0)]),
+    ]);
+    let batch = import_deck(&read, &[None, None], FileFormat::Pptx, &Limits::default())
+        .expect("the deck maps");
+    assert_eq!(batch.media.len(), 1);
+    let pictures = creates(&batch)
+        .into_iter()
+        .filter(|(k, _)| *k == ElementKind::Image)
+        .count();
+    assert_eq!(pictures, 2);
+}
+
+/// A JPEG whose thumbnail the module could not decode lands as nothing,
+/// and the report names it.
+#[test]
+fn a_jpeg_without_its_thumbnail_is_named_as_dropped() {
+    let jpeg = Item::Picture(Picture {
+        name: "Photo".to_owned(),
+        at: placed(0.0, 0.0, 10.0, 10.0),
+        format: PictureFormat::Jpeg,
+        bytes: Payload::new(vec![0xFF, 0xD8, 0xFF, 0xE0]),
+    });
+    let read = deck(vec![slide(vec![jpeg])]);
+    let batch =
+        import_deck(&read, &[None], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
+    assert!(batch.media.is_empty());
+    assert_eq!(
+        batch
+            .report
+            .count(
+                ToileConstruct::Deck(DeckConstruct::UnreadPicture),
+                Outcome::Dropped
+            )
+            .get(),
+        1
+    );
+}
+
+/// The report of the reader reaches the report of the board, entry by
+/// entry.
+#[test]
+fn the_report_of_the_reader_joins_the_report_of_the_map() {
+    let mut read = deck(vec![slide(vec![])]);
+    read.report
+        .record(DeckConstruct::Transition, DeckOutcome::Approximated);
+    read.report
+        .record(DeckConstruct::Chart, DeckOutcome::Dropped);
+    read.report
+        .record(DeckConstruct::Chart, DeckOutcome::Dropped);
+    let batch =
+        import_deck(&read, &[], FileFormat::Pptx, &Limits::default()).expect("the deck maps");
+    let report = &batch.report;
+    assert_eq!(
+        report
+            .count(
+                ToileConstruct::Deck(DeckConstruct::Transition),
+                Outcome::Approximated
+            )
+            .get(),
+        1
+    );
+    assert_eq!(
+        report
+            .count(ToileConstruct::Deck(DeckConstruct::Chart), Outcome::Dropped)
+            .get(),
+        2
+    );
+}
+
+#[test]
+fn a_deck_past_the_element_bound_is_refused_whole() {
+    let items = (0..20).map(|i| square("S", i as f32, None)).collect();
+    let read = deck(vec![slide(items)]);
+    let limits = Limits {
+        max_elements: ambre_core::Count::new(10),
+        ..Limits::default()
+    };
+    assert!(matches!(
+        import_deck(&read, &[], FileFormat::Pptx, &limits),
+        Err(ImportError::TooManyElements { .. })
+    ));
+}
+
+/// A turned item lands turned.
+#[test]
+fn a_turned_item_keeps_its_turn() {
+    let mut turned = square("T", 10.0, None);
+    if let Item::Shape(shape) = &mut turned {
+        shape.at.rotation = Radians::new(0.5);
+    }
+    let batch = import_deck(
+        &deck(vec![slide(vec![turned])]),
+        &[],
+        FileFormat::Pptx,
+        &Limits::default(),
+    )
+    .expect("the deck maps");
+    assert_eq!(batch.turns.get(1).copied(), Some(Radians::new(0.5)));
+}

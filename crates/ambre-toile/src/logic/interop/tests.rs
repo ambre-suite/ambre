@@ -9,6 +9,7 @@
 use crate::message::ToileConstruct;
 use ambre_bus::interop::Outcome;
 use ambre_core::Rgba;
+use ambre_core::index::Pos;
 use ambre_core::{Board, Px, StoredBoard};
 use std::io::Cursor;
 
