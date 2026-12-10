@@ -1,0 +1,452 @@
+//! The bridges to the chrome: the context menu, the style surfaces, the
+//! floating toolbar, the active tool and the zoom.
+
+use super::*;
+
+impl ToileView {
+    // -- Context menu bridge (`toile-menus`) -------------------------
+
+    /// React to a right-click. Resolve the topmost hit to its group-selection
+    /// target (`toile-menus`) and, unless it is already part of the current
+    /// selection, select just it. An empty hit clears the selection (empty-canvas
+    /// menu). Then publish the selection scope for the DOM menu. Emits no command
+    /// and starts no gesture.
+    pub(super) fn handle_right_click(&mut self, screen: Point) {
+        let world = self.cam.screen_to_world() * screen;
+        match self.element_at(world) {
+            Some(hit) => {
+                let target = resolve_group_target(hit, &self.display, self.group_scope.as_ref());
+                if !self.selection.contains(&target) {
+                    self.selection = vec![target];
+                }
+            }
+            None => self.selection.clear(),
+        }
+        // The context menu addresses elements only, so a right-click drops the
+        // arrow rather than offering entries that would do nothing to it
+        // (`toile-connectors` section 6).
+        self.arrow = None;
+        self.overlay_dirty = true;
+        self.publish_ctx_scope(None);
+    }
+
+    /// Publish the current selection scope to the DOM context menu
+    /// (`toile-menus`). Wasm-only (leptos signal); a host no-op keeps
+    /// the input path `cfg`-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    fn publish_ctx_scope(&self, keyed: Option<ambre_core::Point<Px<View>>>) {
+        let mut scope = super::menu::ctx_scope_for(
+            &self.selection,
+            self.group_scope.as_ref(),
+            &self.selection_data,
+            &self.selection_framed,
+            &self.display,
+        );
+        scope.keyed = keyed;
+        self.ctx_scope.set(scope);
+        // The style inspector shares the same publish point
+        // (`toile-menus`): both are pure functions of the
+        // selection x its whole data from Logic.
+        self.style_model.set(match self.arrow.as_ref() {
+            Some(c) if self.selection.is_empty() => {
+                super::style::arrow_style_scope(c, &self.display)
+            }
+            _ => super::style::style_scope_for(&self.selection, &self.selection_data),
+        });
+    }
+    /// The host build records the point a key placed the menu at, so a test
+    /// reads where the shell would open it.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn publish_ctx_scope(&self, keyed: Option<ambre_core::Point<Px<View>>>) {
+        #[cfg(test)]
+        if keyed.is_some() {
+            MENU_AT.with(|m| m.set(keyed));
+        }
+        #[cfg(not(test))]
+        let _ = keyed;
+    }
+
+    /// Open the context menu from a key, over the selection as it stands
+    /// (`TOILE-UI-422`). A key names no point, so the selection keeps every
+    /// element, and the scope carries the point the view chose.
+    pub(super) fn open_menu_from_keys(&mut self) {
+        self.publish_ctx_scope(Some(self.keyboard_menu_anchor()));
+    }
+
+    /// Where a key opens the context menu, on the canvas
+    /// (`TOILE-UI-423`). It is beside the selection's box, as the mockup
+    /// places it (`CHROME-357`). It lies past the right edge by the gap of
+    /// the mockup, at the top, held inside the canvas. With nothing selected,
+    /// it is the centre of the canvas.
+    ///
+    /// The box reads the selection's data first, off-screen elements
+    /// included, and the culled set while that data is still on its way.
+    fn keyboard_menu_anchor(&self) -> ambre_core::Point<Px<View>> {
+        let canvas = Rect::from_origin_size(Point::ZERO, self.cam.size);
+        let world = self
+            .selection_data
+            .iter()
+            .filter(|e| self.selection.contains(&e.id))
+            .map(|e| e.bounds)
+            .reduce(|a, b| a.union(b))
+            .or_else(|| super::tool::selection_bounds(&self.selection, &self.display));
+        let at = world.map_or(canvas.center(), |w| {
+            let screen = world_rect_to_screen(w, &self.cam);
+            let gap = f64::from(ambre_commands::shared::MENU_GAP.get());
+            Point::new(
+                (screen.x1 + gap).clamp(canvas.x0, canvas.x1),
+                screen.y0.clamp(canvas.y0, canvas.y1),
+            )
+        });
+        // A canvas pixel is an `f32` on the page.
+        ambre_core::Point::new(Px::<View>::new(at.x as f32), Px::<View>::new(at.y as f32))
+    }
+
+    /// Tell the keyboard pipe whether a key on it is typed text
+    /// (`TOILE-UI-393`). It is while an editor is open, or while a document
+    /// embedded in the board holds the focus. Otherwise a bare key arms a tool.
+    /// An embedded board leaves the pipe to the document around it.
+    pub(super) fn sync_pipe_typing(&self) {
+        if self.embedded {
+            return;
+        }
+        let typing = ambre_canvas::Typing::text_if(
+            self.editor.is_some() || self.embed_focus.current().is_some(),
+        );
+        if typing != self.text_input.typing() {
+            self.text_input.set_typing(typing);
+        }
+    }
+
+    /// Whether a key on the keyboard pipe is typed text (`TOILE-UI-393`).
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn pipe_typing(&self) -> bool {
+        self.text_input.typing() == ambre_canvas::Typing::Text
+    }
+
+    /// Announce the selection through the shared live region (`CHROME-023`).
+    /// A lone element waits for its data, which carries its kind and text.
+    pub(super) fn announce_selection(&self) {
+        if let Some(text) =
+            super::a11y::selection_announcement(&self.selection, &self.selection_data)
+        {
+            self.text_input.announce(&text);
+        }
+    }
+
+    /// Ask Logic for the count of the whole board, which the band shows
+    /// while nothing is selected (`TOILE-UI-107`).
+    pub(super) fn ask_board_count(&mut self) {
+        self.send_edit(ToileCommand::RequestSelectionStats {
+            ids: Vec::new(),
+            kind: StatsRequestKind::BoardCount,
+        });
+    }
+
+    /// Clear the status-bar aggregates (`toile-status-bar`) on an empty
+    /// selection. Wasm-only (leptos signal); a host no-op keeps `plan_repaint`
+    /// cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn clear_sel_stats(&self) {
+        self.sel_stats.set(None);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn clear_sel_stats(&self) {}
+
+    /// Drain a context-menu command the shell forwarded and apply it against the
+    /// live selection (`toile-status-bar`). Wasm-only; a host no-op keeps
+    /// `update` cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_menu_cmd(&mut self) {
+        let Some(id) = self.menu_cmd.get_untracked() else {
+            return;
+        };
+        self.menu_cmd.set(None);
+        self.apply_menu_command(id);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_menu_cmd(&mut self) {}
+
+    /// Drain a whole-style edit the inspector emitted and apply it to the live
+    /// selection as one `RestyleElements` (`toile-styles` /
+    /// `toile-styles`). The DOM inspector cannot name the selection, so
+    /// the view attaches it here. Wasm-only; a host no-op keeps `update`
+    /// cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_restyle(&mut self) {
+        let Some(style) = self.restyle.get_untracked() else {
+            return;
+        };
+        self.restyle.set(None);
+        self.apply_restyle(style);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_restyle(&mut self) {}
+
+    /// Drain a write of the position section and send its one command, so
+    /// one write is one undo step (`CHROME-248`). Wasm-only.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_place(&mut self) {
+        let Some(edit) = self.place.get_untracked() else {
+            return;
+        };
+        self.place.set(None);
+        if let Some(command) = edit.command() {
+            self.send_edit(command);
+            self.needs_full = true;
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_place(&mut self) {}
+
+    /// Send a write of the board section as its one command. Then publish
+    /// the look of the board on change, for the panel and the status bar.
+    /// Wasm-only.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn trade_board(&mut self) {
+        let held = self.board.get_untracked();
+        if let Some(edit) = held.asked {
+            self.send_edit(ToileCommand::EditBoard(edit));
+        }
+        let look = self.board_look();
+        if held != look {
+            self.board.set(look);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn trade_board(&mut self) {}
+
+    /// The snap of the board, as the last frame carries it, and the grid of
+    /// this user.
+    pub fn board_look(&self) -> super::grid::BoardLook {
+        super::grid::BoardLook {
+            unit: self.display.grid_unit,
+            snap: self.display.snap,
+            grid: self.grid,
+            user_snap: self.user_snap,
+            ground: self.display.ground,
+            asked: None,
+        }
+    }
+
+    /// The step a gesture lands on now, `None` when it lands free.
+    pub(super) fn snap_step(&self) -> Option<Px<Board>> {
+        super::grid::snap_step(
+            self.display.snap,
+            self.grid,
+            self.user_snap,
+            self.cam.zoom,
+            self.display.grid_unit,
+        )
+    }
+
+    /// Apply a whole style from the inspector to the live selection, locked
+    /// members included: the refusal belongs to the write (`TOILE-UI-182`).
+    /// The selection itself is left as it was (`TOILE-UI-176`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn apply_restyle(&mut self, style: crate::message::ElementStyle) {
+        if self.selection.is_empty() {
+            // An arrow takes the same edit through its own command
+            // (`toile-connectors`).
+            if let Some(id) = self.arrow.clone() {
+                self.send_edit(ToileCommand::RestyleConnector { id, style });
+                self.needs_full = true;
+            }
+            return;
+        }
+        self.send_edit(ToileCommand::RestyleElements {
+            ids: self.selection.clone(),
+            style,
+        });
+        self.needs_full = true;
+    }
+
+    /// Republish the floating selection toolbar's placement + flags
+    /// (`toile-styles`). Transform-synced: recomputed every frame
+    /// from the live selection x camera so the bar tracks pan/zoom. Hidden
+    /// (`None`) on an empty selection, an active gesture (move/resize/rotate), a
+    /// pan, or an open inline editor. Written only on change to avoid needless
+    /// reactive churn while idle. Wasm-only; a host no-op keeps `update`
+    /// cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_float_bar(&self) {
+        let next = self.float_bar_at(canvas_client_offset());
+        if self.float_bar.get_untracked() != next {
+            self.float_bar.set(next);
+        }
+        self.publish_panel_models();
+    }
+
+    /// Republish what the context panel reads: the common style and the
+    /// scope of the selection (`ambre-spec-shell.md` section 2). Each is a
+    /// pure function of the selection and its data, written only on change,
+    /// so a steady selection wakes nothing. A point a key placed the menu at
+    /// stays as it was.
+    #[cfg(target_arch = "wasm32")]
+    fn publish_panel_models(&self) {
+        let model = match self.arrow.as_ref() {
+            Some(c) if self.selection.is_empty() => {
+                super::style::arrow_style_scope(c, &self.display)
+            }
+            _ => super::style::style_scope_for(&self.selection, &self.selection_data),
+        };
+        if self.style_model.get_untracked() != model {
+            self.style_model.set(model);
+        }
+        let mut scope = super::menu::ctx_scope_for(
+            &self.selection,
+            self.group_scope.as_ref(),
+            &self.selection_data,
+            &self.selection_framed,
+            &self.display,
+        );
+        scope.keyed = self.ctx_scope.get_untracked().keyed;
+        if self.ctx_scope.get_untracked() != scope {
+            self.ctx_scope.set(scope);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_float_bar(&self) {}
+
+    /// The strips a fit keeps clear of, from what each floating surface of
+    /// the shell last measured of itself (`ZOOM-011`). The host build mounts
+    /// no chrome, so nothing covers its canvas.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn fit_clearance(&self) -> kurbo::Insets {
+        let clear = ambre_chrome::cover::canvas_clearance(&self.cover.get_untracked());
+        kurbo::Insets {
+            x0: f64::from(clear.left.get()),
+            y0: f64::from(clear.top.get()),
+            x1: f64::from(clear.right.get()),
+            y1: f64::from(clear.bottom.get()),
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn fit_clearance(&self) -> kurbo::Insets {
+        kurbo::Insets::ZERO
+    }
+
+    /// The floating bar this frame shows, with the canvas at `offset` in the
+    /// page. None while a move, a resize or a rotate is in flight, so the bar
+    /// does not follow the preview (`TOILE-UI-170`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn float_bar_at(
+        &self,
+        canvas_origin: ambre_core::Point<ambre_core::Px<ambre_core::Css>>,
+    ) -> Option<super::floatbar::FloatBar> {
+        if self.selection.is_empty()
+            || self.machine.is_active()
+            || self.panning.is_some()
+            || self.editor.is_some()
+        {
+            return None;
+        }
+        super::floatbar::build_floatbar(
+            &self.selection,
+            &self.selection_data,
+            &self.cam,
+            canvas_origin,
+        )
+    }
+
+    /// Drain a single-field style edit the floating bar emitted (`toile-styles`)
+    /// and apply it to the live selection as one whole-register `RestyleElements`
+    /// (`toile-styles`). The base is the selection's freshly-derived common style
+    /// so the untouched attributes are preserved. Only the emitted field is
+    /// overwritten, so back-to-back bar edits never clobber one another. The view
+    /// attaches the ids the DOM bar cannot name. Wasm-only; a host no-op keeps
+    /// `update` cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_quick_style(&mut self) {
+        let Some(edit) = self.quick_style.get_untracked() else {
+            return;
+        };
+        self.quick_style.set(None);
+        self.apply_quick_style(edit);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_quick_style(&mut self) {}
+
+    /// Apply one bar edit to the live selection. The base is the selection's
+    /// style as it stands now, so two quick edits compose (`TOILE-UI-179`).
+    /// The selection itself is left as it was (`TOILE-UI-181`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn apply_quick_style(&mut self, edit: super::floatbar::StyleEdit) {
+        if self.selection.is_empty() {
+            if let Some(id) = self.arrow.clone()
+                && let Some(model) = super::style::arrow_style_scope(&id, &self.display)
+            {
+                let mut style = model.base;
+                edit.apply_to(&mut style);
+                self.send_edit(ToileCommand::RestyleConnector { id, style });
+                self.needs_full = true;
+            }
+            return;
+        }
+        let mut style = super::style::style_scope_for(&self.selection, &self.selection_data)
+            .map(|m| m.base)
+            .unwrap_or_default();
+        // Overwrite only the one field the bar changed, on the freshly-derived
+        // common style -- host-tested in `ui::floatbar` (no-clobber property).
+        edit.apply_to(&mut style);
+        self.send_edit(ToileCommand::RestyleElements {
+            ids: self.selection.clone(),
+            style,
+        });
+        self.needs_full = true;
+    }
+}
+
+impl ToileView {
+    /// A canvas screen point in the viewport a `position: fixed` DOM overlay is
+    /// placed in, the same mapping as the floating selection toolbar. Both are
+    /// CSS pixels (`CANVAS-032`), so only the canvas offset applies.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn css_point(&self, screen: Point) -> Point {
+        let origin = canvas_client_offset();
+        Point::new(
+            f64::from(origin.x.get()) + screen.x,
+            f64::from(origin.y.get()) + screen.y,
+        )
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn css_point(&self, screen: Point) -> Point {
+        screen
+    }
+
+    /// Apply the tool the DOM palette / keyboard selected (`toile-tools`). If the
+    /// shared signal differs from the machine's current tool, switch (which
+    /// cancels any in-flight gesture and marks a full repaint). Wasm-only; a host
+    /// no-op keeps `update` cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn apply_active_tool(&mut self) {
+        let tool = self.active_tool.get_untracked();
+        if tool != self.machine.tool() {
+            self.set_tool(tool);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn apply_active_tool(&mut self) {}
+
+    /// Trade the zoom with the shared `zoom` signal (`toile-tools`). A value
+    /// the view did not publish is a preset the chip picked: the camera zooms
+    /// to it about the screen center. Then the camera's zoom is published, on
+    /// change only, so the readout tracks pan and zoom. Wasm-only; a host
+    /// no-op keeps `update` cfg-agnostic.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_zoom(&mut self) {
+        let asked = self.zoom.get_untracked().get();
+        if (asked - self.zoom_published.get()).abs() > f64::EPSILON {
+            self.cam.zoom_by_center(asked / self.cam.zoom.get());
+            self.needs_full = true;
+            self.queue_viewport();
+        }
+        let shown = self.cam.zoom_engine().factor();
+        self.zoom_published = shown;
+        if self.zoom.get_untracked() != shown {
+            self.zoom.set(shown);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_zoom(&mut self) {}
+}
