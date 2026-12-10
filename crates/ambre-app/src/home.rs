@@ -128,6 +128,8 @@ struct Rows {
     /// The row whose name is a field.
     renaming: RwSignal<Option<Id<Document>>>,
     pending_delete: RwSignal<Option<(Id<Document>, ComposedName)>>,
+    /// The row a member asked to leave, waiting for the confirmation.
+    pending_leave: RwSignal<Option<(Id<Document>, ComposedName)>>,
     booted: DocType,
     toasts: Toasts,
     to_logic: StoredValue<ShellOutbox, LocalStorage>,
@@ -175,6 +177,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         menu_for: RwSignal::new(None),
         renaming: RwSignal::new(None),
         pending_delete: RwSignal::new(None),
+        pending_leave: RwSignal::new(None),
         booted,
         toasts,
         to_logic: StoredValue::new_local(to_logic.clone()),
@@ -228,6 +231,18 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
             if sent.accepted() {
                 docs.update(|v| v.retain(|d| d.document_id != document_id));
             }
+        })
+    };
+    // The Sync worker signs the departure into the membership log, then
+    // answers `DocumentLeft`, which drops the row (`CHROME-540`). Nothing is
+    // removed before: a refused departure leaves the member in.
+    let confirm_leave = {
+        let to_logic = to_logic.clone();
+        Callback::new(move |document_id: Id<Document>| {
+            let _ = to_logic.send(LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: RestCommand::LeaveDocument { document_id },
+            });
         })
     };
     let sign_out = {
@@ -409,6 +424,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     </button>
             </ambre_chrome::Dialog>
             <DeleteConfirm pending=rows.pending_delete on_confirm=confirm_delete />
+            <LeaveConfirm pending=rows.pending_leave on_confirm=confirm_leave />
             <crate::shell::ShortcutsDialog open=shortcuts_open table=wiring.table />
         </div>
     }
@@ -1150,10 +1166,10 @@ fn sharing_view(doc: &DocItem, owner: Option<String>, shared: Shown) -> impl Int
     }
 }
 
-/// The menu of a row: Open, Open in a new tab, Rename and Delete, as the role
-/// allows (`CHROME-518`). While the browser reports no network, Rename and
-/// Delete show unavailable and say that they wait for it (`CHROME-578`). A
-/// phone lays it out as a sheet.
+/// The menu of a row: Open, Open in a new tab, Rename, then Delete or Leave,
+/// as the role allows (`CHROME-518`, `CHROME-540`). While the browser reports
+/// no network, Rename, Delete and Leave show unavailable and say that they
+/// wait for it (`CHROME-578`). A phone lays it out as a sheet.
 fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
     let id = doc.document_id;
     let kind = doc.doc_type;
@@ -1179,8 +1195,10 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
                 RowAction::OpenInNewTab => (icondata::LuLink, ambre_chrome::commands::tr!("Open in a new tab", "Ouvrir dans un nouvel onglet"), "ambre-home-open-tab"),
                 RowAction::Rename => (icondata::LuPencil, ambre_chrome::commands::tr!("Rename", "Renommer"), "ambre-home-rename"),
                 RowAction::Delete => (icondata::LuTrash2, ambre_chrome::commands::tr!("Delete...", "Supprimer..."), "ambre-home-delete"),
+                RowAction::Leave => (icondata::LuLogOut, ambre_chrome::commands::tr!("Leave...", "Quitter..."), "ambre-home-leave"),
             };
-            let waits = offline && matches!(action, RowAction::Rename | RowAction::Delete);
+            let waits = offline
+                && matches!(action, RowAction::Rename | RowAction::Delete | RowAction::Leave);
             let run = move |_| {
                 close();
                 match action {
@@ -1192,10 +1210,12 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
                     }
                     RowAction::Rename => rows.renaming.set(Some(id)),
                     RowAction::Delete => rows.pending_delete.set(Some((id, name.clone()))),
+                    RowAction::Leave => rows.pending_leave.set(Some((id, name.clone()))),
                 }
             };
+            let parts = matches!(action, RowAction::Delete | RowAction::Leave);
             view! {
-                {(action == RowAction::Delete).then(|| view! { <hr class="ambre-menu-sep" /> })}
+                {parts.then(|| view! { <hr class="ambre-menu-sep" /> })}
                 <button role="menuitem" class=format!("ambre-menu-item {class}") disabled=waits on:click=run>
                     <Icon icon=icon />
                     <span>{words}</span>
@@ -1205,17 +1225,13 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
         .collect_view();
     let note = match (offline, doc.role) {
         (true, _) => Some(ambre_chrome::commands::tr!(
-            "Offline: a rename and a delete wait for the network.",
-            "Hors ligne : un renommage et une suppression attendent le r\u{e9}seau."
+            "Offline: a rename, a delete and a leave wait for the network.",
+            "Hors ligne : un renommage, une suppression et un d\u{e9}part attendent le r\u{e9}seau."
         )),
-        (false, Role::Owner) => None,
-        (false, Role::Editor) => Some(ambre_chrome::commands::tr!(
-            "Only the owner of a document deletes it.",
-            "Seul le propri\u{e9}taire d'un document le supprime."
-        )),
+        (false, Role::Owner | Role::Editor) => None,
         (false, Role::Viewer | Role::Admin | Role::Member) => Some(ambre_chrome::commands::tr!(
-            "You can view this document: only its owner deletes it, and an editor renames it.",
-            "Vous pouvez lire ce document : seul son propri\u{e9}taire le supprime, et un \u{e9}diteur le renomme."
+            "You can view this document: an editor renames it.",
+            "Vous pouvez lire ce document : un \u{e9}diteur le renomme."
         )),
     };
     view! {
@@ -1351,6 +1367,53 @@ pub(crate) fn DeleteConfirm(
                 </button>
                 <button class="ambre-btn-danger" on:click=confirm>
                     {ambre_chrome::commands::tr!("Delete", "Supprimer")}
+                </button>
+            </div>
+        </ambre_chrome::Dialog>
+    }
+}
+
+/// The confirmation every departure from a row passes through
+/// (`CHROME-540`). It names the document, and says what the share dialog says
+/// of a departure: only an owner can invite the member back.
+///
+/// A row only sets `pending`: only the confirming action runs `on_confirm`.
+/// Cancel, Escape and the backdrop clear `pending` and dispatch nothing.
+#[component]
+pub(crate) fn LeaveConfirm(
+    /// The document a row asked to leave, with its name.
+    pending: RwSignal<Option<(Id<Document>, ComposedName)>>,
+    /// The dispatch, run with the confirmed document.
+    on_confirm: Callback<Id<Document>>,
+) -> impl IntoView {
+    let open = RwSignal::new(Openness::Closed);
+    Effect::new(move |_| open.set(Openness::from_bool(pending.get().is_some())));
+    let on_close = Callback::new(move |()| pending.set(None));
+    let confirm = move |_| {
+        if let Some((document_id, _)) = pending.get_untracked() {
+            on_confirm.run(document_id);
+        }
+        pending.set(None);
+    };
+    view! {
+        <ambre_chrome::Dialog
+            open=open
+            on_close=on_close
+            class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-confirm-dialog")}
+        >
+            <h3>{move || pending.get().map(|(_, label)| label.into_view())}</h3>
+            <p>
+                {ambre_chrome::commands::tr!(
+                    "Only an owner can invite you back.",
+                    "Seul un propri\u{e9}taire peut vous inviter \u{e0} nouveau."
+                )}
+            </p>
+            <div class="ambre-confirm-actions">
+                <button class="ambre-btn-secondary" on:click=move |_| pending.set(None)>
+                    {ambre_chrome::commands::tr!("Cancel", "Annuler")}
+                </button>
+                <button class="ambre-btn-danger" on:click=confirm>
+                    {ambre_chrome::commands::tr!("Leave document", "Quitter le document")}
                 </button>
             </div>
         </ambre_chrome::Dialog>
@@ -2044,6 +2107,121 @@ mod tests {
         home.root.remove();
     }
 
+    /// `CHROME-540`: the menu of a row offers Leave to a member who does not
+    /// own its document, and to the owner never. Leave asks first, in a modal
+    /// that names the document, and only its confirmation sends the departure
+    /// to the Logic thread. Offline, Leave waits for the network.
+    #[wasm_bindgen_test]
+    async fn a_member_leaves_a_shared_document_from_its_row() {
+        let owner = Owner::new();
+        owner.set();
+        let someone = Id::<User>::mint();
+        let edited = shared("Edited", Role::Editor, someone);
+        let left = edited.document_id;
+        let docs = vec![
+            doc(Some("Mine"), DocType::Prose, 1_000, Role::Owner),
+            edited,
+            shared("Viewed", Role::Viewer, someone),
+        ];
+        let home = mount(docs, Listing::Arrived);
+        tick().await;
+        let leave = || count(&home.root, ".ambre-home-rowmenu .ambre-home-leave");
+        for (name, expected) in [("Mine", 0), ("Edited", 1), ("Viewed", 1)] {
+            click(&one(&home.row(name), ".ambre-home-more"));
+            tick().await;
+            assert_eq!(leave(), expected, "{name}");
+        }
+        assert_eq!(
+            texts(&home.root, ".ambre-home-menu-note"),
+            ["You can view this document: an editor renames it."]
+        );
+        let departures = |sent: Vec<LogicCommand>| -> Vec<Id<Document>> {
+            sent.into_iter()
+                .filter_map(|c| match c {
+                    LogicCommand::Rest {
+                        cmd: RestCommand::LeaveDocument { document_id },
+                        ..
+                    } => Some(document_id),
+                    _ => None,
+                })
+                .collect()
+        };
+        let dialogs = home
+            .root
+            .query_selector_all("dialog.ambre-confirm-dialog")
+            .unwrap();
+        let dialog: web_sys::HtmlDialogElement = (0..dialogs.length())
+            .filter_map(|i| {
+                dialogs
+                    .item(i)?
+                    .dyn_into::<web_sys::HtmlDialogElement>()
+                    .ok()
+            })
+            .find(|d| {
+                d.text_content()
+                    .is_some_and(|t| t.contains("Only an owner can invite you back."))
+            })
+            .expect("the leave confirmation is mounted");
+        let ask = || async {
+            click(&one(&home.row("Edited"), ".ambre-home-more"));
+            tick().await;
+            click(&one(&home.root, ".ambre-home-rowmenu .ambre-home-leave"));
+            tick().await;
+        };
+
+        ask().await;
+        assert!(dialog.open(), "Leave opens no confirmation");
+        assert_eq!(
+            one(&dialog, "h3").text_content().as_deref(),
+            Some("Edited"),
+            "the confirmation names the document"
+        );
+        assert!(
+            departures(home.sent()).is_empty(),
+            "Leave sent before the confirmation"
+        );
+        click(&one(&dialog, ".ambre-btn-secondary"));
+        tick().await;
+        assert!(!dialog.open(), "Cancel leaves the confirmation open");
+        assert!(
+            departures(home.sent()).is_empty(),
+            "Cancel sent the departure"
+        );
+
+        ask().await;
+        assert_eq!(
+            one(&dialog, ".ambre-btn-danger").text_content().as_deref(),
+            Some("Leave document")
+        );
+        click(&one(&dialog, ".ambre-btn-danger"));
+        tick().await;
+        assert!(!dialog.open());
+        assert_eq!(
+            departures(home.sent()),
+            [left],
+            "one departure, of that document"
+        );
+
+        web_sys::window()
+            .unwrap()
+            .dispatch_event(&web_sys::Event::new("offline").unwrap())
+            .unwrap();
+        tick().await;
+        click(&one(&home.row("Edited"), ".ambre-home-more"));
+        tick().await;
+        assert!(one(&home.root, ".ambre-home-rowmenu .ambre-home-leave").has_attribute("disabled"));
+        assert_eq!(
+            texts(&home.root, ".ambre-home-menu-note"),
+            ["Offline: a rename, a delete and a leave wait for the network."]
+        );
+        web_sys::window()
+            .unwrap()
+            .dispatch_event(&web_sys::Event::new("online").unwrap())
+            .unwrap();
+        tick().await;
+        home.root.remove();
+    }
+
     /// `CHROME-041`: a delete waits for a confirmation that names the
     /// document, and only the confirmation dispatches.
     #[wasm_bindgen_test]
@@ -2499,7 +2677,7 @@ mod tests {
         assert!(!one(&home.root, ".ambre-home-rowmenu .ambre-home-open").has_attribute("disabled"));
         assert_eq!(
             texts(&home.root, ".ambre-home-menu-note"),
-            ["Offline: a rename and a delete wait for the network."]
+            ["Offline: a rename, a delete and a leave wait for the network."]
         );
         window
             .dispatch_event(&web_sys::Event::new("online").unwrap())
