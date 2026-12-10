@@ -524,8 +524,8 @@ paging: the earlier pages already released the client.
 
 **Code.**
 
-* `crates/ambre-server/src/redis_ops.rs` -- the ordering script, the rebuild, the queue and the
-  dead-letter list;
+* `crates/ambre-server/src/redis_ops.rs` -- the ordering script and the rebuild;
+* `crates/ambre-server/src/redis_ops/pending.rs` -- the queue and the dead-letter list;
 * `crates/ambre-server/src/ws/handler/message.rs` -- the write path;
 * `crates/ambre-server/src/ws/handler/replay.rs` -- the paged replay;
 * `crates/ambre-server/src/s3.rs` -- the flush, its lock and its front counter;

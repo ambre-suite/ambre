@@ -1097,7 +1097,7 @@ starve a probe of padding that the SFU sends.
 call socket, the admission and the messages of the socket of the SFU.
 `crates/ambre-server/src/ws/handler/call.rs` serves the call socket,
 `crates/ambre-server/src/routes/calls.rs` the roster, and
-`crates/ambre-server/src/redis_ops.rs` keeps the state of a call.
+`crates/ambre-server/src/redis_ops/calls.rs` keeps the state of a call.
 
 ---
 

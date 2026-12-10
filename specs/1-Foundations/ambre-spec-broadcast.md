@@ -219,8 +219,8 @@ prunes themselves, and the entry never accumulates (`SRV-072`).
 * `crates/ambre-server/src/ws/handler/call.rs` -- the call socket, an endpoint of its own for
   the signalling of a call (`SRV-049`, `ambre-spec-call-media.md section 3`);
 * `crates/ambre-server/src/ws/pubsub_hub.rs` -- the one stream, the counting and the fan-out;
-* `crates/ambre-server/src/redis_ops.rs` -- the publishes, `thread_activity` among them, and the
-  presence entry.
+* `crates/ambre-server/src/redis_ops.rs` -- the publishes, `thread_activity` among them;
+* `crates/ambre-server/src/redis_ops/documents.rs` -- the presence entry.
 
 ---
 
