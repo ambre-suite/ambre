@@ -301,8 +301,9 @@ arrival order, against the registry the payloads before it built (`AUTHOR-037`).
 * `crates/ambre-sync/src/updates.rs` -- the session identity per open, and the derived PeerID;
 * `crates/ambre-crdt/src/session.rs` -- the check of a PeerID against the registry, which the
   Logic thread and the Murmure engine share;
-* `crates/ambre-logic/src/data.rs` -- the gate on edits, the check before import, and the unsent
-  edits of earlier sessions;
+* `crates/ambre-logic/src/data.rs` -- the gate on edits;
+* `crates/ambre-logic/src/data/remote.rs` -- the check before import;
+* `crates/ambre-logic/src/data/lifecycle.rs` -- the unsent edits of earlier sessions;
 * `crates/ambre-murmure/src/logic/delta.rs` -- the check of a channel delta, the registry
   included, and the check of a payload kept while its document opens;
 * `crates/ambre-murmure/src/logic/opening.rs` -- the `meta` deltas an opening channel keeps;

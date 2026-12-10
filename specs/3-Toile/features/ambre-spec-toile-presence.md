@@ -175,7 +175,7 @@ overlay accumulates the last 24 into a ring buffer.
 
 * `crates/ambre-toile/src/logic/state/presence.rs` -- the broadcast and the inbound apply;
 * `ui/presence.rs` -- the per-peer mirror and the whole overlay pass;
-* `crates/ambre-logic/src/data.rs` -- the routing of an inbound ephemeral to this application.
+* `crates/ambre-logic/src/data/remote.rs` -- the routing of an inbound ephemeral to this application.
 
 ---
 
