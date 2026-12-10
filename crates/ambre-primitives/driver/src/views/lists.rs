@@ -2,7 +2,7 @@
 //! the accepted sites each check knows by name.
 
 /// The file of the drawing trait (`CANVAS-056`).
-pub(super) const DRAW_TRAIT_FILE: &str = "crates/ambre-draw/src/lib.rs";
+pub(super) const DRAW_TRAIT_FILE: &str = "crates/ambre-draw/src/surface.rs";
 
 /// The types a drawing primitive takes: geometry and paint. A colour is the
 /// `AlphaColor` of the `Srgb` space, and a length is a `Px` of the `Surface`

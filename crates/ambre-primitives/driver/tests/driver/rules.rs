@@ -282,6 +282,10 @@ fn a_drawing_primitive_that_takes_screen_state_under_an_alias_is_refused() {
     let ws = Workspace::new("primitive");
     ws.file(
         "crates/ambre-draw/src/lib.rs",
+        "mod surface;\npub use surface::DrawSurface;\n",
+    );
+    ws.file(
+        "crates/ambre-draw/src/surface.rs",
         "pub struct Rect;\n\
          pub struct ViewState;\n\
          mod screen { pub type Rect = super::ViewState; }\n\
@@ -296,8 +300,8 @@ fn a_drawing_primitive_that_takes_screen_state_under_an_alias_is_refused() {
     assert_refused(
         &refused(&draw),
         &[
-            "crates/ambre-draw/src/lib.rs:6: `fill_view` takes `rect: ViewState`",
-            "crates/ambre-draw/src/lib.rs:7: `scaled` takes `density: f64`",
+            "crates/ambre-draw/src/surface.rs:6: `fill_view` takes `rect: ViewState`",
+            "crates/ambre-draw/src/surface.rs:7: `scaled` takes `density: f64`",
         ],
     );
 }

@@ -22,7 +22,7 @@ use crate::records::Records;
 /// closed.
 pub(crate) const ANCHORS: &[(&str, &str)] = &[
     ("crates/ambre-canvas/src/render/mod.rs", "CANVAS-060"),
-    ("crates/ambre-draw/src/lib.rs", "CANVAS-056"),
+    ("crates/ambre-draw/src/surface.rs", "CANVAS-056"),
     (
         "crates/ambre-draw/src/kinetic.rs",
         "KINETIC-001, KINETIC-012",
