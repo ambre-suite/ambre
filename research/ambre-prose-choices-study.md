@@ -83,3 +83,21 @@ the caret, so the press costs the writer nothing. `PROSE-UI-248` keeps its rule.
 heading, and only at its end. Neither source says which spacing that body paragraph takes in
 Prose, where a paragraph stores its own style. The answer depends on the first-line indent of a new
 document (`PROSE-UI-352`). The question goes to the owner with a recommendation.
+
+## 7. RULINGS OF THE OWNER, 2026-12-10
+
+Sections 2, 3, 4 and 6 left a question open, and the owner ruled each one.
+
+| Question | Ruling | Row |
+| :--- | :--- | :--- |
+| prose-escape-collapses | Escape keeps the selection and dismisses the chrome alone | `PROSE-UI-164` |
+| prose-internal-link-click | a press with the modifier follows on a desktop; a tap places the caret and shows a chip with a Go action | `PROSE-UI-085`, `PROSE-UI-082`, `PROSE-UI-364`, `PROSE-UI-365` |
+| prose-slash-close-keys | a space stays in the query while an item holds it | `PROSE-UI-061` |
+| prose-split-next-style | at the end of a heading, Enter opens a body paragraph with the body style of a new document | `PROSE-038`, `PROSE-148` |
+
+**The spike of the slash menu.** The question: does keeping a space in the query break a gesture
+of today? Time box: one test of the view. Every label but Text holds a space, so a query of one
+space keeps eleven items open. A writer who types a slash and then a space means a slash, so the
+menu must close there. The rule keeps a space only after a non-empty query, and the spike found
+no other case. `ambre_prose::input_tests::a_space_stays_in_the_query_while_an_item_holds_it`
+holds the three cases: `/heading 1`, `/text ` and `/ `.

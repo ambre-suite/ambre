@@ -44,7 +44,8 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-082` | `POST` | A click on an entry MUST bring the heading it reads into view. | this spec section 4 | `ambre_prose::view::tests::following_an_entry_brings_its_heading_to_the_top_and_sends_nothing` | none | verified |
+| `PROSE-UI-082` | `POST` | A press on an entry with the platform's modifier MUST bring the heading it reads into view. | this spec section 4, the press that follows | `ambre_prose::input_tests::a_press_with_the_modifier_follows_a_contents_entry` -- the modifier scrolls, a plain press does not; `ambre_prose::view::tests::following_an_entry_brings_its_heading_to_the_top_and_sends_nothing` -- the heading at the top | none | verified |
+| `PROSE-UI-365` | `POST` | On a touch screen, a tap on an entry MUST place the caret and show a chip whose Go action brings its heading into view. | this spec section 4, the press that follows | not built | unbuilt -- lands with the `A tap on a reference or a contents entry offers to go to its target` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-083` | `FRAME` | Following an entry MUST NOT write to the document: where this reader looks is not a change a peer receives. | derived | `ambre_prose::view::tests::following_an_entry_brings_its_heading_to_the_top_and_sends_nothing` | none | verified |
 
 * **Budget.** the table-of-contents build over fifty headings, one row of
@@ -52,9 +53,9 @@ status values are normative in `ambre-spec-template.md`.
   page count is the deferred pass of `features/ambre-spec-prose-pagination.md`, `PROSE-019`.
 * **Boundary.** none of its own: the block carries two settings and no text, and `ZK-001` seals
   every payload before it leaves the client.
-* **Verification.** 14 `verified`, nothing else: the build, the settings and the page numbers are
-  host tests in `crates/ambre-prose`, over a layout the host measures. `PROSE-UI-082` and `-083` are
-  host tests of the view.
+* **Verification.** 14 `verified`, 1 `unimplemented`, nothing else: the build, the settings and the
+  page numbers are host tests in `crates/ambre-prose`, over a layout the host measures.
+  `PROSE-UI-082` and `-083` are host tests of the view.
 
 ---
 
@@ -154,10 +155,16 @@ changing the heading it reads.
 | the slash command, or the insert menu | a table of contents at the caret |
 | the level control of its own menu | shows fewer or more levels |
 | the numbering switch | shows or hides the heading numbers |
-| a click on an entry | moves the view to that heading |
+| a press with the platform's modifier on an entry | moves the view to that heading (`PROSE-UI-082`) |
+| a tap on an entry, on a touch screen | places the caret and shows a chip whose Go action follows (`PROSE-UI-365`) |
 
 An entry is a link when the document is exported to PDF, and the link resolves to the heading
 rather than to a page (`features/ambre-spec-prose-pdf-export.md section 3`).
+
+**The press that follows.** An entry follows on a press with the platform's modifier, as a link
+does (`PROSE-UI-082`). Word and Writer ask Ctrl+click too
+(`research/ambre-prose-choices-study.md` section 3). The owner ruled it on 2026-12-10, with the
+chip of a touch screen (`PROSE-UI-365`).
 
 ---
 

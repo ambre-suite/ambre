@@ -1065,25 +1065,35 @@ fn a_remote_change_does_not_move_the_anchor_of_a_drag() {
 
 // -- Escape and select all ----------------------------------------------------
 
-/// `PROSE-UI-164`, `PROSE-UI-165`, `PROSE-UI-166`: Escape collapses the
-/// selection to the caret, cancels the drag, and moves neither the caret nor
-/// the window.
+/// `PROSE-UI-164`, `PROSE-UI-165`, `PROSE-UI-166`: Escape keeps the
+/// selection, hides the format bar over it, cancels the drag, and moves
+/// neither the caret nor the window. A new selection shows the bar again.
 #[test]
-fn escape_collapses_and_cancels_the_drag() {
+fn escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag() {
     let mut rig = Rig::new(&["hello world"]);
     let block = rig.blocks()[0];
     rig.press(rig.point_of(block, 2), false, Instant::<PageLoad>::new(0.0));
     let (x, y) = rig.point_of(block, 7);
     rig.input(ProseInput::Drag { at: view_at(x, y) });
     let scroll = rig.ui.viewport.scroll_y;
+    assert!(rig.ui.toolbar().visible());
     rig.key(ProseKey::Escape, false, false);
     let caret = rig.caret();
-    assert_eq!((caret.offset, caret.anchor), (Pos::<DocChar>::new(7), None));
+    assert_eq!(
+        (caret.offset, caret.anchor),
+        (
+            Pos::<DocChar>::new(7),
+            Some((block, Pos::<DocChar>::new(2)))
+        )
+    );
+    assert!(!rig.ui.toolbar().visible(), "the bar is chrome, and goes");
     assert_eq!(rig.ui.viewport.scroll_y, scroll);
     let (x, y) = rig.point_of(block, 9);
     assert!(!rig.input(ProseInput::Drag { at: view_at(x, y) }));
     assert!(!rig.input(ProseInput::Release));
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(7));
+    rig.key(ProseKey::Right, true, false);
+    assert!(rig.ui.toolbar().visible(), "a new selection shows the bar");
 }
 
 /// `PROSE-UI-167`, `PROSE-UI-168`: select all runs from the start of the
@@ -1251,6 +1261,91 @@ fn a_press_with_the_modifier_hands_the_target_over_and_moves_nothing() {
     assert!(press_follow(&mut rig, at, true));
     assert_eq!(rig.ui.followed, None);
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(15));
+}
+
+/// `PROSE-UI-085`: a press with the modifier on a cross reference asks for
+/// its target, and writes nothing. A plain press on it places the caret
+/// and asks for nothing, as a plain press on a link does.
+#[test]
+fn a_press_with_the_modifier_follows_a_reference_and_a_plain_one_places_the_caret() {
+    let mut rig = Rig::new(&["see it here", "the target"]);
+    let (block, target) = (rig.blocks()[0], rig.blocks()[1]);
+    rig.outbox.push(ProseCommand::InsertCrossRef {
+        block_id: block,
+        pos: Pos::<DocChar>::new(4),
+        target_block_id: target,
+        kind: crate::events::CrossRefKind::CustomText("Figure".to_owned()),
+    });
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.ui.cross_refs.len(), 1, "the reference is resolved");
+    // The reference is one character of the run: the press lands on it.
+    let at = rig.point_of(block, 4);
+    let sent = rig.sent.len();
+    assert!(press_follow(&mut rig, at, false));
+    assert!(
+        !rig.sent[sent..]
+            .iter()
+            .any(|c| matches!(c, ProseCommand::FollowCrossRef { .. })),
+        "a plain press follows nothing"
+    );
+    let sent = rig.sent.len();
+    assert!(press_follow(&mut rig, at, true));
+    assert_eq!(
+        rig.sent[sent..],
+        [ProseCommand::FollowCrossRef {
+            block_id: block,
+            pos: Pos::<DocChar>::new(4),
+        }]
+    );
+}
+
+/// `PROSE-UI-082`: a press with the modifier on a contents entry brings its
+/// heading to the top of the canvas. It sends nothing. A plain press there
+/// moves no view.
+#[test]
+fn a_press_with_the_modifier_follows_a_contents_entry() {
+    let body = words(400);
+    let mut rig = Rig::new(&["", body.as_str()]);
+    let (first, middle) = (rig.blocks()[0], rig.blocks()[1]);
+    rig.outbox.push(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(middle),
+        init: BlockInit::Heading {
+            level: crate::events::HeadingLevel::H1,
+        },
+        style_id: None,
+    });
+    rig.deliver();
+    let far = rig.logic.root_blocks()[2];
+    rig.outbox.push(ProseCommand::InsertText {
+        block_id: far,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Far away".to_owned(),
+    });
+    rig.outbox.push(ProseCommand::InsertToc {
+        parent_id: None,
+        after_id: Some(first),
+        max_level: crate::events::HeadingLevel::H3,
+        numbered: crate::events::TocNumbering::Plain,
+    });
+    rig.deliver();
+    rig.lay();
+    let (toc, _) = rig.ui.tocs.first().cloned().expect("a table of contents");
+    let scroll = rig.ui.viewport.scroll_y;
+    let at = rig.point_of(toc, 2);
+    assert!(press_follow(&mut rig, at, false));
+    assert_eq!(
+        rig.ui.viewport.scroll_y, scroll,
+        "a plain press moves no view"
+    );
+    let sent = rig.sent.len();
+    assert!(press_follow(&mut rig, at, true));
+    assert!(
+        rig.ui.viewport.scroll_y > scroll,
+        "the heading comes to the top"
+    );
+    assert_eq!(rig.sent.len(), sent, "following sends nothing");
 }
 
 /// `PROSE-UI-186`: a peer's `javascript:` target never reaches the host, and
@@ -1546,7 +1641,7 @@ fn the_bar_shows_over_a_selection_and_goes_with_it() {
     assert_eq!(rig.ui.marks_query(), None);
     rig.key(ProseKey::Right, true, false);
     assert!(rig.ui.toolbar().visible());
-    rig.key(ProseKey::Escape, false, false);
+    rig.key(ProseKey::Left, false, false);
     assert!(!rig.ui.toolbar().visible());
     rig.select(block, 0, 5);
     assert!(rig.ui.toolbar().visible());
@@ -1676,7 +1771,7 @@ fn the_marks_shown_are_the_ones_read_for_this_selection() {
     assert!(rig.ui.marks_query().is_some());
     // The same selection again, after it was cancelled: asked afresh.
     rig.select(block, 0, 5);
-    rig.key(ProseKey::Escape, false, false);
+    rig.key(ProseKey::Left, false, false);
     assert_eq!(rig.ui.marks_query(), None);
     rig.select(block, 0, 5);
     assert_eq!(rig.ui.toolbar().active, None);
@@ -1956,6 +2051,48 @@ fn closing_the_menu_leaves_the_text_as_typed() {
     assert!(!rig.ui.slash_menu().visible());
     rig.deliver();
     assert_eq!(rig.logic.text_of(&block).as_deref(), Some(""));
+}
+
+/// `PROSE-UI-061`: a space stays in the query while an item holds it, so
+/// `/heading 1` keeps Heading 1 alone and Enter picks it. A space no item
+/// holds closes the menu, and so does a space right after the slash.
+#[test]
+fn a_space_stays_in_the_query_while_an_item_holds_it() {
+    let mut rig = Rig::new(&[""]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 0);
+    for typed in ["/", "heading", " ", "1"] {
+        rig.type_text(typed);
+    }
+    rig.deliver();
+    rig.lay();
+    let menu = rig.ui.slash_menu();
+    assert!(menu.visible(), "the space stays in the query");
+    assert_eq!(menu.items.len().to_usize(), 1);
+    rig.key(ProseKey::Enter, false, false);
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some(""));
+    assert_eq!(
+        rig.logic.block_type_of(&block),
+        Some(crate::events::BlockType::Heading)
+    );
+
+    let mut rig = Rig::new(&[""]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 0);
+    for typed in ["/", "text", " "] {
+        rig.type_text(typed);
+    }
+    assert!(!rig.ui.slash_menu().visible(), "no item holds `text `");
+
+    let mut rig = Rig::new(&[""]);
+    let block = rig.blocks()[0];
+    caret_at(&mut rig, block, 0);
+    rig.type_text("/");
+    rig.type_text(" ");
+    assert!(!rig.ui.slash_menu().visible(), "a slash, then a space");
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("/ "));
 }
 
 /// `PROSE-UI-089`, `PROSE-UI-087`: the arrows move the menu's selection and

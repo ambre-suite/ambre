@@ -24,7 +24,7 @@ use super::lists::{parent_of, previous_sibling};
 /// The space after each body paragraph of a new document: 9 points. The
 /// office formats store a print length, and 9 points draw as 12 CSS pixels
 /// at 96 DPI (`PROSE-UI-285`).
-const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
+pub(super) const NEW_SPACE_AFTER: PrintLength<Pt> = PrintLength::<Pt>::new(9.0);
 
 /// The four margins of a new document: 2.5 cm, a metric value 0.4 mm short
 /// of the inch of Word and Google Docs (`PROSE-UI-304`).
