@@ -325,7 +325,7 @@ pub(crate) fn FileRows(
         .copied();
     let print = menu.print();
     view! {
-        <a role="menuitem" class="ambre-menu-item ambre-home" href="/" on:click=move |ev| go_home.run(ev)>
+        <a role="menuitem" class="ambre-menu-item ambre-menu-home" href="/" on:click=move |ev| go_home.run(ev)>
             <Icon icon=icondata::LuHouse />
             <span>{said(&words!("Ambre home", "Accueil Ambre"))}</span>
         </a>
