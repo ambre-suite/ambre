@@ -39,7 +39,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-FEAT-034` | `POST` | Combining MUST write one path element carrying the result and the first source's style, and consume the sources in the same commit unless the caller keeps them. | this spec section 3 | `ambre_toile::logic::state::boolean::tests::union_of_two_rects_makes_one_path_element`; `::boolean_is_one_undo_item`; `::keep_sources_leaves_inputs`; `ambre_toile::logic::convergence_tests::a_combined_path_wears_the_first_sources_style` | none | verified |
+| `TOILE-FEAT-034` | `POST` | Combining MUST write one path element carrying the result and the style of section 3, and consume the sources in the same commit unless the caller keeps them. | this spec section 3, the style of the result; `research/ambre-toile-choices-study.md` section 2 | `ambre_toile::logic::state::boolean::tests::union_of_two_rects_makes_one_path_element`; `::boolean_is_one_undo_item`; `::keep_sources_leaves_inputs`; `ambre_toile::logic::convergence_tests::a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects` -- each combinator, the bottom source selected first | none | verified |
 | `TOILE-FEAT-035` | `FRAME` | Combining MUST NOT delete an element it did not resolve as a source: a locked element and a non-shape are ignored, not consumed. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_combine_consumes_only_its_sources` -- a locked shape and a note among the ids | none | verified |
 | `TOILE-FEAT-036` | `FAIL` | Fewer than two eligible outlines MUST be refused rather than write a degenerate element. | this spec section 3 | `ambre_toile::logic::state::boolean::tests::fewer_than_two_eligible_is_rejected` -- the handler; `ambre_toile::logic::boolean::tests::fewer_than_two_paths_is_empty` -- the solver | none | verified |
 | `TOILE-FEAT-037` | `FAIL` | An empty result MUST be refused rather than write an element with no outline. | this spec section 3 | `ambre_toile::logic::convergence_tests::an_empty_combine_is_refused` | none | verified |
@@ -103,8 +103,13 @@ flag saying whether the current node is being dragged. Both die with the gesture
 3. flatten each outline to polygon contours and combine them under the matching rule. Subtract takes
    the first as the subject and removes the union of the rest, and the others fold left to right;
 4. refuse an empty result rather than write a degenerate element (`TOILE-FEAT-037`);
-5. write one new path element carrying the result and the first source's style;
+5. write one new path element carrying the result and the style below;
 6. delete the sources in the same commit unless they are kept, then commit once.
+
+**The style of the result.** A union, an intersection and an exclusion keep the style of the top
+source in paint order. A subtraction keeps the style of its subject, the shape it cuts. Figma does
+both, and Illustrator keeps the frontmost style on a union (`research/ambre-toile-choices-study.md`
+section 2). The owner ruled the rule on 2026-12-10.
 
 **Why the contours are flattened.** The geometry library carries no path-versus-path booleans, so the
 combinators run on a polygon overlay library instead. Curves become polylines, which is acceptable on a

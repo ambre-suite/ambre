@@ -28,7 +28,7 @@
 | `trame-sheets` | A workbook is several sheets, shown as tabs along the bottom edge. | implemented | 24 |  |
 | `trame-sort` | A user orders a block of rows by one column, or by several in priority order. | implemented | 25 |  |
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | implemented | 17 |  |
-| `trame-cell-editing` | A user types into a cell. | partial | 47 |  |
+| `trame-cell-editing` | A user types into a cell. | partial | 48 |  |
 | `trame-cell-rendering` | A label wider than its column runs over the empty cells beside it. | partial | 15 |  |
 | `trame-cell-styles` | A user selects a range and presses Bold. | partial | 30 |  |
 | `trame-clipboard` | A user selects a thousand rows, scrolls past them and copies. | partial | 10 |  |
@@ -41,4 +41,4 @@
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 37 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 15 |  |
 
-**25 features: 13 implemented, 12 partial, 0 design-only. 649 contract rows, 0 loose.**
+**25 features: 13 implemented, 12 partial, 0 design-only. 650 contract rows, 0 loose.**

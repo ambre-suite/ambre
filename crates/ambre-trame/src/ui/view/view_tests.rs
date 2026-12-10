@@ -940,13 +940,14 @@ fn alt_enter_is_the_newline() {
 }
 
 /// `TRAME-UI-158`, `TRAME-UI-159` and `TRAME-UI-056`: an open session writes
-/// nothing before its commit. A buffer key leaves the grid selection put, and
-/// a composition in progress reaches only the preview.
+/// nothing before its commit. In Edit mode a buffer key leaves the grid
+/// selection put, and a composition in progress reaches only the preview.
 #[test]
 fn an_open_session_writes_nothing_and_holds_the_grid() {
     let mut rig = Rig::new();
     rig.frame();
     rig.type_text("abc");
+    rig.key(Key::F(FunctionKey::F2));
     let _ = rig.view.handle_input(&InputEvent::CompositionUpdate {
         text: "ka".to_owned(),
     });
@@ -979,6 +980,51 @@ fn an_open_session_writes_nothing_and_holds_the_grid() {
     });
     rig.frame();
     assert!(!writes(&rig.sent()), "the composition end wrote");
+}
+
+/// `TRAME-UI-214`: after a typed entry an arrow commits and moves, as in
+/// Excel's Enter mode. `F2` turns the session to Edit mode, where an arrow
+/// moves the caret. A session opened on `F2` or on a typed formula starts in
+/// Edit mode.
+#[test]
+fn an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.type_text("7");
+    assert!(rig.key(Key::ArrowRight));
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("7"));
+    assert_eq!(rig.active(), (0, 1));
+    assert!(rig.view.editor.is_none());
+
+    rig.type_text("ab");
+    rig.key(Key::F(FunctionKey::F2));
+    rig.key(Key::ArrowLeft);
+    rig.key(Key::ArrowDown);
+    rig.frame();
+    assert!(committed(&rig.sent()).is_none(), "Edit mode committed");
+    assert_eq!(rig.active(), (0, 1));
+    assert!(rig.view.editor.is_some());
+    rig.key(Key::F(FunctionKey::F2));
+    rig.key(Key::ArrowDown);
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("ab"));
+    assert_eq!(rig.active(), (1, 1));
+
+    rig.key(Key::F(FunctionKey::F2));
+    rig.key(Key::ArrowUp);
+    rig.frame();
+    assert!(
+        rig.view.editor.is_some(),
+        "a session opened on F2 committed"
+    );
+    rig.key(Key::Escape);
+
+    rig.type_text("=1+");
+    rig.key(Key::ArrowRight);
+    rig.frame();
+    assert!(rig.view.editor.is_some(), "a typed formula committed");
+    assert_eq!(rig.active(), (1, 1));
 }
 
 /// `TRAME-UI-051`: a commit by key reads the buffer at the paint flush. At

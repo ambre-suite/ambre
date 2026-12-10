@@ -1327,6 +1327,41 @@ mod tests {
         assert!(sizes.iter().all(|s| is_size(*s, 595.3, 841.9)), "{sizes:?}");
     }
 
+    /// `TRAME-IO-084`: a sheet that stores no paper prints on Letter under a
+    /// locale whose region prints on it, and on A4 under any other. A paper
+    /// the sheet stores wins over the locale.
+    #[test]
+    fn a_sheet_with_no_stored_paper_prints_on_the_paper_of_its_locale() {
+        let mut state = sheet(1, 12, |_, c| format!("c{c}"));
+        let at = state.active_sheet.clone();
+        let _ =
+            state.set_document_locale(&ambre_client_core::DocumentLocale::parse("en-US").unwrap());
+        assert_eq!(state.page_setup(&at).paper, PaperSize::Letter);
+        assert_eq!(state.stored_page_setup(&at).paper, PaperSize::Letter);
+        let (_, file) = export(
+            &mut state,
+            &mut shipped_font_context(),
+            options(PrintFit::ActualSize, TitleRow::Off),
+        );
+        let sizes = page_sizes(&file);
+        assert!(sizes.iter().all(|s| is_size(*s, 612.0, 792.0)), "{sizes:?}");
+
+        let _ =
+            state.set_document_locale(&ambre_client_core::DocumentLocale::parse("fr-FR").unwrap());
+        assert_eq!(state.page_setup(&at).paper, PaperSize::A4);
+
+        let _ =
+            state.set_document_locale(&ambre_client_core::DocumentLocale::parse("en-US").unwrap());
+        let _ = set_page(
+            &mut state,
+            PageSetupPatch {
+                paper: Some(PaperSize::A3),
+                ..PageSetupPatch::default()
+            },
+        );
+        assert_eq!(state.page_setup(&at).paper, PaperSize::A3);
+    }
+
     /// `TRAME-IO-022`: Alice sets A3 landscape on her sheet, and Bob, who
     /// was told nothing, exports it on A3 landscape. The twelve columns then
     /// fit one page at their size. The other sheet keeps A4.

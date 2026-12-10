@@ -420,7 +420,7 @@ fn function_multiple_args() {
 }
 
 #[test]
-fn power_right_associative() {
+fn power_left_associative() {
     let ast = parse("2^3^2");
     match &ast {
         Expr::BinOp {
@@ -428,16 +428,16 @@ fn power_right_associative() {
             lhs,
             rhs,
         } => {
-            assert!(matches!(**lhs, Expr::Literal(CellValue::Number(2.0))));
             assert!(matches!(
-                **rhs,
+                **lhs,
                 Expr::BinOp {
                     kind: BinOpKind::Pow,
                     ..
                 }
             ));
+            assert!(matches!(**rhs, Expr::Literal(CellValue::Number(2.0))));
         }
-        other => panic!("expected right-assoc pow, got {other:?}"),
+        other => panic!("expected left-assoc pow, got {other:?}"),
     }
 }
 
@@ -471,6 +471,17 @@ fn error_literal_reparses() {
         parse("#DIV/0!"),
         Expr::Literal(CellValue::Error(FormulaError::DivisionByZero))
     ));
+}
+
+#[test]
+fn the_type_error_reads_as_the_value_code_of_the_suites() {
+    // `TRAME-313`: the type error spells `#VALUE!`, the code a user and an
+    // imported file already know, so the grammar reads that literal back.
+    assert!(matches!(
+        parse("#VALUE!"),
+        Expr::Literal(CellValue::Error(FormulaError::TypeError))
+    ));
+    assert_eq!(FormulaError::TypeError.to_string(), "#VALUE!");
 }
 
 #[test]

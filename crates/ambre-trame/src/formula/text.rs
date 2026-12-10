@@ -59,7 +59,7 @@ pub(crate) const TEXT_MAX_CHARS: ambre_core::index::Len<ambre_core::Char> =
     ambre_core::index::Len::<ambre_core::Char>::new(32_767);
 
 /// A text a formula would build past [`TEXT_MAX_CHARS`]. The cell shows
-/// `#TYPE!`, as a spreadsheet shows `#VALUE!` there.
+/// `#VALUE!`, as Excel, Sheets and Calc do there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TextTooLong;
 

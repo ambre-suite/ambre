@@ -30,7 +30,11 @@ impl ToileState {
     /// Combine the selected shape / path elements with `op`. Needs at least
     /// two eligible (unlocked shape / path) elements; other kinds and locked
     /// elements are ignored. The result is one new `shape:path` element carrying
-    /// the combined geometry and the first source's style. When `sources` is
+    /// the combined geometry.
+    ///
+    /// A subtraction keeps the style of its subject, the shape it cuts. The
+    /// other combinators keep the style of the top-most source in paint
+    /// order, as Figma does (`TOILE-FEAT-034`). When `sources` is
     /// `Consume` the inputs are deleted in the same commit. A fully cancelled
     /// (empty) result is a rejected no-op.
     pub(super) fn boolean_op(
@@ -42,7 +46,8 @@ impl ToileState {
         // Resolve the eligible sources to world-space paths, in selection order.
         let mut paths = Vec::new();
         let mut sources = Vec::new();
-        let mut style_bytes: Option<Vec<u8>> = None;
+        // Each source's style and its rank in paint order, bottom first.
+        let mut styles: Vec<(Option<usize>, Option<Vec<u8>>)> = Vec::new();
         for id in ids {
             let Some(em) = self.element_map(id) else {
                 continue;
@@ -53,9 +58,11 @@ impl ToileState {
             let Some(path) = element_world_path(&em) else {
                 continue; // not a shape / path element
             };
-            if style_bytes.is_none() {
-                style_bytes = bin_of(&em, ElementKey::Style);
-            }
+            let rank = self
+                .layers
+                .iter()
+                .position(|node| *node == NodeId::Element(id.clone()));
+            styles.push((rank, bin_of(&em, ElementKey::Style)));
             paths.push(path);
             sources.push(id.clone());
         }
@@ -94,7 +101,16 @@ impl ToileState {
         store_size(&em, rect.size());
         let _ = em.insert(ElementKey::Rot, 0.0);
         let _ = em.insert(ElementKey::Locked, false);
-        let style = style_bytes.unwrap_or_else(|| ElementStyle::default().to_bytes());
+        let kept = if op == BoolOp::Subtract {
+            styles.into_iter().next()
+        } else {
+            // `max_by_key` keeps the last of equal ranks, so the later
+            // selection wins between two sources the order does not hold.
+            styles.into_iter().max_by_key(|(rank, _)| *rank)
+        };
+        let style = kept
+            .and_then(|(_, style)| style)
+            .unwrap_or_else(|| ElementStyle::default().to_bytes());
         let _ = em.insert(ElementKey::Style, LoroValue::Binary(style.into()));
         let _ = em.insert(ElementKey::Path, result.to_svg());
         let _ = self

@@ -166,13 +166,7 @@ fn render_node(expr: &Expr) -> String {
                     | BinOpKind::Gt
                     | BinOpKind::Ge
             );
-            let (lhs_min, rhs_min) = if *kind == BinOpKind::Pow {
-                (p + 1, p)
-            } else if is_cmp {
-                (p + 1, p + 1)
-            } else {
-                (p, p + 1)
-            };
+            let (lhs_min, rhs_min) = if is_cmp { (p + 1, p + 1) } else { (p, p + 1) };
             format!(
                 "{}{}{}",
                 emit(lhs, lhs_min),
@@ -339,9 +333,10 @@ mod tests {
     }
 
     #[test]
-    fn pow_right_associative() {
+    fn pow_left_associative() {
         assert_eq!(roundtrip("2^3^2"), "2^3^2");
-        assert_eq!(roundtrip("(2^3)^2"), "(2^3)^2");
+        assert_eq!(roundtrip("(2^3)^2"), "2^3^2");
+        assert_eq!(roundtrip("2^(3^2)"), "2^(3^2)");
     }
 
     #[test]

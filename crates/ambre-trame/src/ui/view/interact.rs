@@ -751,7 +751,29 @@ impl TrameView {
                     }
                     return Consumed::No;
                 }
+                // Enter mode: a bare arrow commits and moves, as Excel and Calc
+                // do after a typed entry (`TRAME-UI-214`).
+                if self.edit_mode == EditMode::Enter && *mods == ambre_commands::ModifierKeys::NONE
+                {
+                    let step = match *key {
+                        Key::ArrowUp => Some((Delta::<Row>::new(-1), Delta::<Col>::ZERO)),
+                        Key::ArrowDown => Some((Delta::<Row>::new(1), Delta::<Col>::ZERO)),
+                        Key::ArrowLeft => Some((Delta::<Row>::ZERO, Delta::<Col>::new(-1))),
+                        Key::ArrowRight => Some((Delta::<Row>::ZERO, Delta::<Col>::new(1))),
+                        _ => None,
+                    };
+                    if let Some((rows, cols)) = step {
+                        self.pending_commit = Some(PendingCommit::Nav(rows, cols));
+                        self.edit_dirty = true;
+                        return Consumed::Yes;
+                    }
+                }
                 match *key {
+                    // F2 turns Enter mode into Edit mode and back (`TRAME-UI-214`).
+                    Key::F(ambre_commands::FunctionKey::F2) => {
+                        self.edit_mode = self.edit_mode.toggled();
+                        Consumed::Yes
+                    }
                     // Alt+Enter inserts a newline (multi-line cell); a bare Enter
                     // commits and moves down (spreadsheet convention).
                     Key::Enter if mods.contains(ambre_commands::ModifierKeys::ALT) => {

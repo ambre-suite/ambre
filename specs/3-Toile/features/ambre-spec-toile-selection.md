@@ -64,7 +64,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TOILE-UI-032` | `POST` | A double-click MUST enter one nesting level of the group under it. | this spec section 3 | `ambre_toile::ui::view::view_tests::a_double_click_enters_one_nesting_level` -- a leaf two groups deep, double-clicked twice through the view: the outer scope with the inner group selected, then the inner scope with the leaf | none | verified |
-| `TOILE-UI-239` | `POST` | `Escape` MUST leave the scope and clear the selection in one press. | this spec section 3; `features/ambre-spec-toile-tools.md` | `ambre_toile::ui::view::view_tests::escape_leaves_the_scope_and_clears_the_selection_in_one_press` -- one key event through the view empties both | none | verified |
+| `TOILE-UI-239` | `POST` | `Escape` MUST leave the scope and clear the selection in one press. | this spec section 3; `features/ambre-spec-toile-tools.md`; `research/ambre-toile-choices-study.md` section 3 | `ambre_toile::ui::view::view_tests::escape_leaves_the_scope_and_clears_the_selection_in_one_press` -- one key event through the view empties both | none | verified |
 | `TOILE-UI-240` | `FRAME` | A double-click on an element in no group MUST NOT change the scope. | this spec section 3 | `ambre_toile::ui::view::view_tests::a_double_click_on_an_ungrouped_element_keeps_the_scope` -- an element in no group double-clicked with no scope, then with one entered: the scope as it was each time | none | verified |
 
 ### 1.5 Select the whole board

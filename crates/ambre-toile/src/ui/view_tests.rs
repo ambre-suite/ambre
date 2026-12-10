@@ -3644,8 +3644,9 @@ fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
 }
 
 /// `TOILE-UI-426`, `TOILE-UI-428`: on a snapping board an arrow moves the
-/// selection to the next grid line. Shift keeps the fine step of one unit.
-/// A user who hides the grid nudges free.
+/// selection to the next grid line. `Shift` moves it ten lines, and `Ctrl`
+/// the fine step of one unit. A user who hides the grid nudges free: one unit, or ten
+/// with `Shift`.
 #[test]
 fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     use crate::message::{BoardEdit, GridSnap};
@@ -3668,9 +3669,17 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     let snapped = corner(&mut wired).expect("the selection is on the board");
     assert!(on_line(snapped.x) && snapped.x > start.x && snapped.x - start.x <= step);
     assert_eq!(snapped.y, start.y);
-    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::SHIFT));
+    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::PRIMARY));
     let fine = corner(&mut wired).expect("the selection is on the board");
     assert_eq!(fine.x, snapped.x + 1.0);
+    assert_eq!(fine.y, snapped.y);
+    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::SHIFT));
+    let large = corner(&mut wired).expect("the selection is on the board");
+    assert!(
+        (large.x - (snapped.x + 10.0 * step)).abs() < 1e-9,
+        "{large:?}"
+    );
+    assert!(on_line(large.x));
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::GRID);
     assert!(!wired.pump(), "the grid of a user writes nothing");
     assert_eq!(
@@ -3680,7 +3689,10 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     );
     assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::NONE));
     let free = corner(&mut wired).expect("the selection is on the board");
-    assert_eq!(free.x, fine.x + 1.0);
+    assert_eq!(free.x, large.x + 1.0);
+    assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::SHIFT));
+    let free_large = corner(&mut wired).expect("the selection is on the board");
+    assert_eq!(free_large.x, free.x + 10.0);
 }
 
 /// `TOILE-UI-434`, `CHROME-277`: the Snap toggle of the status bar turns
