@@ -6833,6 +6833,22 @@ body {
     color: var(--text-dim);
 }
 
+/* A row whose document this device holds no copy of, while the link is down
+   (`CHROME-529`). The note takes the ink of the text and keeps its icon; on a
+   phone it takes the whole second line. */
+.ambre-home-net {
+    color: var(--text);
+}
+
+.ambre-home-net > svg {
+    display: inline-block;
+}
+
+.ambre-home-away .ambre-home-kindlabel,
+.ambre-home-away .ambre-home-sharing {
+    display: none;
+}
+
 .ambre-home-role {
     padding: 1px var(--space-3);
     border: 1px solid var(--border-strong);
@@ -7302,6 +7318,10 @@ body {
 
     .ambre-home-alone {
         display: inline;
+    }
+
+    .ambre-home-away .ambre-home-sharing {
+        display: flex;
     }
 
     .ambre-home-body {
