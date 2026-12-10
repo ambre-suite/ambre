@@ -1,0 +1,1979 @@
+use super::*;
+
+/// The address that repeats the hex `digit` sixty-four times.
+fn hh(digit: char) -> ambre_core::Validated<ambre_core::ContentHash> {
+    ambre_core::Validated::<ambre_core::ContentHash>::parse(digit.to_string().repeat(64))
+        .expect("a hex digit")
+}
+use crate::message::{DisplayConnector, DisplayElement, ElementKind, ElementStyle, ShapeKind};
+use crate::ui::walk::{
+    STICKY_INK, STICKY_SHADOW, TextHost, anim_transform, contrast, resolved_text_ink,
+    sticky_font_size, sticky_or_style_font_size, style_color,
+};
+use ambre_core::Px;
+use ambre_core::Rgba;
+use ambre_draw::Color;
+use ambre_draw::testing::{DrawOp, RecordingSurface};
+
+fn elem(id: &str, geom: DisplayGeom, bounds: Rect) -> DisplayNode {
+    DisplayNode::Element(DisplayElement {
+        id: Id::<Element>::from_text(id.to_owned()),
+        kind: ElementKind::Shape(ShapeKind::Rect),
+        transform: Affine::IDENTITY,
+        bounds,
+        locked: crate::message::LockState::Unlocked,
+        style: ElementStyle::default(),
+        geom,
+        link: None,
+        group: None,
+    })
+}
+
+fn cam() -> ViewportTransform {
+    ViewportTransform::new(ambre_draw::Size::new(1000.0, 800.0))
+}
+
+/// `TOILE-UI-420`: the direct cubics draw the shape kurbo's arcs drew. They
+/// hold the same box and, to a thousandth, the same area, at every radius
+/// a card takes.
+#[test]
+fn a_rounded_card_keeps_the_shape_of_its_arcs() {
+    use kurbo::Shape;
+    let b = Rect::new(10.0, 20.0, 210.0, 140.0);
+    for radius in [0.0, 3.0, 12.0, 60.0, 500.0] {
+        let ours = roundrect_path(b, radius);
+        let r = radius.min(60.0);
+        let theirs = kurbo::RoundedRect::from_rect(b, r).to_path(0.1);
+        let (o, t) = (ours.bounding_box(), theirs.bounding_box());
+        let drift = [o.x0 - t.x0, o.y0 - t.y0, o.x1 - t.x1, o.y1 - t.y1];
+        assert!(
+            drift.iter().all(|d| d.abs() < 1e-9),
+            "radius {radius}: {o:?}"
+        );
+        let (a, e) = (ours.area().abs(), theirs.area().abs());
+        assert!((a - e).abs() / e < 1e-3, "radius {radius}: {a} against {e}");
+    }
+}
+
+/// `TOILE-UI-420`: the four direct cubics draw the ellipse kurbo's arcs
+/// drew. The box holds within 0.1 and the area to a thousandth, on both
+/// sides of the switch.
+#[test]
+fn an_ellipse_keeps_the_shape_of_its_arcs() {
+    use kurbo::Shape;
+    for (w, h) in [(20.0, 20.0), (200.0, 80.0), (740.0, 300.0), (2000.0, 900.0)] {
+        let b = Rect::new(10.0, 20.0, 10.0 + w, 20.0 + h);
+        let ours = ellipse_path(b);
+        let ell = kurbo::Ellipse::new(b.center(), (w / 2.0, h / 2.0), 0.0);
+        let theirs = ell.to_path(0.1);
+        let (o, t) = (ours.bounding_box(), theirs.bounding_box());
+        let drift = [o.x0 - t.x0, o.y0 - t.y0, o.x1 - t.x1, o.y1 - t.y1];
+        assert!(drift.iter().all(|d| d.abs() < 0.1), "{w}x{h}: {o:?}");
+        let (a, e) = (ours.area().abs(), theirs.area().abs());
+        assert!((a - e).abs() / e < 1e-3, "{w}x{h}: {a} against {e}");
+    }
+}
+
+/// `TOILE-253`: a named frame carries a title band above its own top-left
+/// corner, outside the frame, so it never covers what a user put inside.
+/// Screen space, so it keeps one size through the zoom.
+#[test]
+fn a_named_frame_reserves_a_title_band_above_itself() {
+    let screen = Rect::new(100.0, 200.0, 400.0, 500.0);
+    let band =
+        frame_title_box(screen, FrameTitle::Named("Agenda")).expect("a named frame has a band");
+    assert!(
+        band.y1 <= screen.y0,
+        "the title covers the frame: {band:?} over {screen:?}"
+    );
+    assert_eq!(band.x0, screen.x0, "the band starts at the frame's corner");
+    assert_eq!(band.height(), f64::from(FRAME_TITLE_HEIGHT.get()));
+    // A longer title reserves a wider band, which is what the click target
+    // is measured against.
+    let wider =
+        frame_title_box(screen, FrameTitle::Named("Agenda and next steps")).expect("a band");
+    assert!(wider.width() > band.width());
+}
+
+/// `TOILE-253`, the other side: a frame nobody named reads as a
+/// placeholder rather than as nothing. The board then always offers
+/// somewhere to type a first name.
+#[test]
+fn an_unnamed_frame_reads_as_a_placeholder() {
+    assert_eq!(frame_title_label("Agenda"), FrameTitle::Named("Agenda"));
+    assert_eq!(frame_title_label("  Agenda "), FrameTitle::Named("Agenda"));
+    let blank = frame_title_label("   ");
+    assert_eq!(blank, FrameTitle::Untitled, "a blank title is not a title");
+    let shown = blank.label();
+    assert!(!shown.is_empty(), "the band would have nothing to show");
+}
+
+/// `TOILE-289`: a frame title's debug form prints the title's length, none of
+/// it.
+#[test]
+fn a_frame_title_debug_form_prints_no_title() {
+    let form = format!("{:?}", frame_title_label("Q3 layoffs"));
+    assert!(!form.contains("layoffs"), "{form}");
+    assert!(form.contains("FrameTitle(Some(10 chars))"), "{form}");
+    assert_eq!(format!("{:?}", FrameTitle::Untitled), "FrameTitle(None)");
+}
+
+/// `TOILE-UI-428`: a user who hides the grid sees the ground bare, and
+/// the same board shows its dots to a user who shows it.
+#[test]
+fn a_hidden_grid_paints_the_ground_and_no_dot() {
+    let mut vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Snapped,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: Vec::new(),
+    };
+    let fills = |vp: &DisplayViewport, shown| {
+        let mut surface = RecordingSurface::new();
+        let mut font_cx = FontContext::new();
+        let mut tc = TextCache::new();
+        paint_content(
+            &mut surface,
+            &cam(),
+            Scene {
+                grid: shown,
+                viewport: vp,
+                palette: &LIGHT_PALETTE,
+                images: &HashMap::default(),
+                anim: &HashMap::default(),
+            },
+            BoardWalk {
+                font_cx: &mut font_cx,
+                text_cache: &mut tc,
+            },
+            None,
+            PresentMode::Editing,
+        );
+        surface
+            .ops()
+            .iter()
+            .filter_map(|o| match o {
+                DrawOp::FillRect { color, .. } => Some(*color),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let hidden = fills(&vp, grid::GridShown::Hidden);
+    assert_eq!(hidden, vec![LIGHT_PALETTE.ground]);
+    let shown = fills(&vp, grid::GridShown::Shown);
+    assert!(
+        shown
+            .iter()
+            .filter(|c| **c == LIGHT_PALETTE.grid_dot)
+            .count()
+            > 1
+    );
+    // `TOILE-UI-430`: a tinted board lies on its tint, under dots of its own.
+    vp.ground = grid::GROUNDS[1].ground;
+    let tinted = grid::GroundColours::of(&LIGHT_PALETTE, vp.ground);
+    let painted = fills(&vp, grid::GridShown::Shown);
+    assert_eq!(painted.first(), Some(&tinted.ground));
+    assert!(painted.iter().skip(1).all(|c| *c == tinted.dot) && painted.len() > 1);
+}
+
+#[test]
+fn content_walk_balances_transform_and_paints_each_node() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![
+            elem("r", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+            elem("e", DisplayGeom::Ellipse, Rect::new(60.0, 0.0, 110.0, 50.0)),
+        ],
+    };
+    let mut surface = RecordingSurface::new();
+    let mut font_cx = FontContext::new();
+    let mut tc = TextCache::new();
+    paint_content(
+        &mut surface,
+        &cam(),
+        Scene {
+            grid: crate::ui::grid::GridShown::Shown,
+            viewport: &vp,
+            palette: &LIGHT_PALETTE,
+            images: &HashMap::default(),
+            anim: &HashMap::default(),
+        },
+        BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        None,
+        PresentMode::Editing,
+    );
+
+    // Transform stack must be balanced.
+    assert!(surface.transforms_balanced());
+    // One outer camera push/pop wraps the node walk; each element also pushes
+    // its own transform. So total PushTransform == 1 + node_count.
+    let pushes = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::PushTransform { .. }))
+        .count();
+    assert_eq!(pushes, 3);
+    // Both shapes fill via a path (default style has a fill).
+    let fills = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::FillPath { .. }))
+        .count();
+    assert_eq!(fills, 2);
+}
+
+// The "camera pass" test, host-run against the mock surface. With a Smart
+// Animate override in the map, the animated element paints with the tweened
+// opacity / fill instead of its static style. An un-overridden element keeps
+// its own. Exercises the render side of the playback -> camera wiring.
+#[test]
+fn content_walk_applies_animation_override() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![
+            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+            elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
+        ],
+    };
+    // Override "a" with a half-opacity blue fill at a tweened rect; leave "b".
+    let mut anim = HashMap::default();
+    anim.insert(
+        Id::<Element>::from_text("a".into()),
+        AnimatedElement {
+            id: Id::<Element>::from_text("a".into()),
+            bounds: Rect::new(20.0, 20.0, 70.0, 70.0),
+            rotation: ambre_core::Radians::ZERO,
+            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(0.5).unwrap(),
+            fill: Some(Rgba::from_bits(0x0000_FFFF)),
+        },
+    );
+    let mut surface = RecordingSurface::new();
+    let mut font_cx = FontContext::new();
+    let mut tc = TextCache::new();
+    paint_content(
+        &mut surface,
+        &cam(),
+        Scene {
+            grid: crate::ui::grid::GridShown::Shown,
+            viewport: &vp,
+            palette: &LIGHT_PALETTE,
+            images: &HashMap::default(),
+            anim: &anim,
+        },
+        BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        None,
+        PresentMode::Presenting, // focus mode: grid suppressed
+    );
+
+    // The overridden element fills with the tweened blue at half alpha
+    // (0.5 * 0xFF -> ~128); a color the default white style never produces.
+    let tweened = Color::from_rgba8(0, 0, 255, 128);
+    let has_tweened = surface
+        .ops()
+        .iter()
+        .any(|op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == tweened));
+    assert!(
+        has_tweened,
+        "animated element must paint its interpolated fill/opacity"
+    );
+}
+
+/// Build an element with an explicit kind + geom + fill, for the sticky/text
+/// card tests. The render path keys the card off the geom, the ink off the
+/// `is_sticky` flag derived from it.
+fn styled_elem(id: &str, kind: ElementKind, geom: DisplayGeom, fill: Option<Rgba>) -> DisplayNode {
+    let style = ElementStyle {
+        fill,
+        stroke: None,
+        ..ElementStyle::default()
+    };
+    DisplayNode::Element(DisplayElement {
+        id: Id::<Element>::from_text(id.to_owned()),
+        kind,
+        transform: Affine::IDENTITY,
+        bounds: Rect::new(0.0, 0.0, 100.0, 80.0),
+        locked: crate::message::LockState::Unlocked,
+        style,
+        geom,
+        link: None,
+        group: None,
+    })
+}
+
+fn paint(vp: &DisplayViewport) -> RecordingSurface {
+    let mut surface = RecordingSurface::new();
+    let mut font_cx = FontContext::new();
+    let mut tc = TextCache::new();
+    paint_content(
+        &mut surface,
+        &cam(),
+        Scene {
+            grid: crate::ui::grid::GridShown::Shown,
+            viewport: vp,
+            palette: &LIGHT_PALETTE,
+            images: &HashMap::default(),
+            anim: &HashMap::default(),
+        },
+        BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        None,
+        PresentMode::Editing,
+    );
+    surface
+}
+
+/// `TOILE-UI-346`: a caption sits on a plate in the board colour, and the
+/// plate is painted after the element bodies. A caption that crosses a
+/// sticky is therefore drawn over the card and stays readable.
+#[test]
+fn a_caption_plate_is_painted_over_the_element_bodies() {
+    let fill = Rgba::from_bits(0xFEF0_8AFF);
+    let mut path = ambre_draw::BezPath::new();
+    path.move_to((-200.0, 40.0));
+    path.line_to((300.0, 40.0));
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![
+            DisplayNode::Connector(DisplayConnector {
+                id: Id::<Connector>::from_text("c".into()),
+                path,
+                style: ElementStyle::default(),
+                arrows: crate::message::EndCaps {
+                    start: crate::message::Cap::Plain,
+                    end: crate::message::Cap::Arrow,
+                },
+                label: "yes".to_owned(),
+            }),
+            styled_elem(
+                "s",
+                ElementKind::Sticky,
+                DisplayGeom::Sticky("hi".into()),
+                Some(fill),
+            ),
+        ],
+    };
+    let surface = paint(&vp);
+    let ops = surface.ops();
+    let card = ops
+        .iter()
+        .position(
+            |op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == style_color(fill, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE)),
+        )
+        .expect("the sticky paints its card");
+    let plates: Vec<usize> = ops
+        .iter()
+        .enumerate()
+        .filter(|(_, op)| {
+            matches!(op, DrawOp::FillPath { color: Some(c) } if *c == LIGHT_PALETTE.content_bg)
+        })
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(plates.len(), 1, "one plate for the one caption");
+    assert!(plates[0] > card, "the plate is painted over the card");
+    // Font-availability agnostic: any caption glyphs come after the plate.
+    for (i, op) in ops.iter().enumerate() {
+        if let DrawOp::Glyphs { color: Some(c), .. } = op
+            && *c == LIGHT_PALETTE.cell_text
+        {
+            assert!(i > plates[0], "the words sit on the plate");
+        }
+    }
+}
+
+// A sticky note paints a coloured card in the geometry pass: exactly the bug
+// behind "clicking Sticky does nothing". An empty sticky used to derive as
+// Text and paint no background, so it was invisible (toile-styles).
+#[test]
+fn sticky_paints_a_colored_card() {
+    let fill = Rgba::from_bits(0xFEF0_8AFF); // sticky yellow
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![styled_elem(
+            "s",
+            ElementKind::Sticky,
+            DisplayGeom::Sticky("hi".into()),
+            Some(fill),
+        )],
+    };
+    let surface = paint(&vp);
+    // The card is a FillPath in the sticky's own colour.
+    let card = surface.ops().iter().any(
+        |op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == style_color(fill, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE)),
+    );
+    assert!(
+        card,
+        "a sticky must paint a coloured card in the geometry pass"
+    );
+    // A drop shadow is painted behind the card, in the translucent shadow colour.
+    let shadow = surface.ops().iter().any(
+        |op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == style_color(STICKY_SHADOW, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE)),
+    );
+    assert!(shadow, "a sticky must paint a drop shadow behind its card");
+    // Any glyphs the body produces use the fixed ink, never the card colour
+    // (the ink is independent of `fill`,). Font-availability agnostic:
+    // if no glyphs are shaped this simply holds vacuously.
+    let card_color = style_color(fill, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE);
+    let ink = style_color(
+        STICKY_INK,
+        ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE,
+    );
+    for op in surface.ops() {
+        if let DrawOp::Glyphs { color: Some(c), .. } = op {
+            assert_eq!(*c, ink, "sticky body must use the ink, not the card colour");
+            assert_ne!(*c, card_color);
+        }
+    }
+}
+
+#[test]
+fn sticky_font_size_auto_unless_overridden() {
+    let bounds = Rect::new(0.0, 0.0, 120.0, 120.0);
+    let auto = ElementStyle {
+        font: crate::message::FontSpec {
+            size: crate::message::FontSizeChoice::AUTO,
+            ..Default::default()
+        },
+        ..ElementStyle::default()
+    };
+    // Sticky on an automatic size -> size derived from the card.
+    assert_eq!(
+        sticky_or_style_font_size(TextHost::Sticky, &auto, bounds),
+        sticky_font_size(bounds)
+    );
+    // A positive size overrides the auto-sizing.
+    let manual = ElementStyle {
+        font: crate::message::FontSpec {
+            size: crate::message::FontSizeChoice::from_whole_points(Some(30)),
+            ..Default::default()
+        },
+        ..ElementStyle::default()
+    };
+    // The style holds points: 30 points lay out at 40 px.
+    assert_eq!(
+        sticky_or_style_font_size(TextHost::Sticky, &manual, bounds),
+        ambre_core::Px::<ambre_core::Doc>::new(40.0)
+    );
+    // A text element has no card to track. Auto draws it at the default
+    // size: 12 points lay out at 16 px, never at zero.
+    assert_eq!(
+        sticky_or_style_font_size(TextHost::Text, &auto, bounds),
+        ambre_core::Px::<ambre_core::Doc>::new(16.0)
+    );
+}
+
+#[test]
+fn text_ink_precedence() {
+    // Explicit text_color always wins, for sticky and text alike.
+    assert_eq!(
+        resolved_text_ink(
+            TextHost::Sticky,
+            Some(Rgba::from_bits(0x0012_3400)),
+            Some(Rgba::from_bits(0x0099_9900))
+        ),
+        Some(Rgba::from_bits(0x0012_3400))
+    );
+    assert_eq!(
+        resolved_text_ink(
+            TextHost::Text,
+            Some(Rgba::from_bits(0x0012_3400)),
+            Some(Rgba::from_bits(0x0099_9900))
+        ),
+        Some(Rgba::from_bits(0x0012_3400))
+    );
+    // No text_color: a sticky uses its ink; a text element uses its fill.
+    assert_eq!(
+        resolved_text_ink(TextHost::Sticky, None, Some(Rgba::from_bits(0x0099_9900))),
+        Some(STICKY_INK)
+    );
+    assert_eq!(
+        resolved_text_ink(TextHost::Text, None, Some(Rgba::from_bits(0x0099_9900))),
+        Some(Rgba::from_bits(0x0099_9900))
+    );
+    // A text element with neither falls back to the theme (None).
+    assert_eq!(resolved_text_ink(TextHost::Text, None, None), None);
+}
+
+#[test]
+fn sticky_font_size_tracks_the_card_and_is_clamped() {
+    // Bigger card -> bigger font.
+    let small = sticky_font_size(Rect::new(0.0, 0.0, 60.0, 60.0));
+    let big = sticky_font_size(Rect::new(0.0, 0.0, 240.0, 240.0));
+    assert!(big > small, "font must grow with the note");
+    // Clamped to a legible range at the extremes.
+    assert_eq!(
+        sticky_font_size(Rect::new(0.0, 0.0, 4.0, 4.0)),
+        ambre_core::Px::<ambre_core::Doc>::new(8.0)
+    );
+    assert_eq!(
+        sticky_font_size(Rect::new(0.0, 0.0, 4000.0, 4000.0)),
+        ambre_core::Px::<ambre_core::Doc>::new(48.0)
+    );
+    // A square 120x120 (the default) sits in-range.
+    let default = sticky_font_size(Rect::new(0.0, 0.0, 120.0, 120.0));
+    assert!(
+        (ambre_core::Px::<ambre_core::Doc>::new(8.0)
+            ..=ambre_core::Px::<ambre_core::Doc>::new(48.0))
+            .contains(&default)
+    );
+}
+
+// A free `Text` element has no card. The geometry pass paints nothing for it,
+// so it emits no FillPath (only its glyphs, in the text pass). This is what
+// keeps Sticky and Text visually distinct (toile-styles).
+#[test]
+fn text_element_paints_no_card() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![styled_elem(
+            "t",
+            ElementKind::Text,
+            DisplayGeom::Text("hi".into()),
+            Some(Rgba::from_bits(0x0000_FFFF)),
+        )],
+    };
+    let surface = paint(&vp);
+    let fills = surface
+        .ops()
+        .iter()
+        .filter(|op| matches!(op, DrawOp::FillPath { .. }))
+        .count();
+    assert_eq!(fills, 0, "a text element must not paint a card background");
+}
+
+/// The walk names the pictures it cannot paint, once each, and skips the
+/// one already resident (`TOILE-IO-034`). Only these addresses cross the
+/// bus, so what is off screen is never transferred.
+#[test]
+fn only_the_unresolved_pictures_are_asked_for() {
+    let b = Rect::new(0.0, 0.0, 10.0, 10.0);
+    let nodes = vec![
+        elem("a", DisplayGeom::Image(Some(hh('1'))), b),
+        elem("b", DisplayGeom::Image(Some(hh('2'))), b),
+        // The same picture twice: one request, not two.
+        elem("c", DisplayGeom::Image(Some(hh('2'))), b),
+        // Not a picture: it names no address at all.
+        elem("d", DisplayGeom::Rect, b),
+    ];
+    let mut images = HashMap::default();
+    images.insert(
+        hh('1'),
+        DecodedImage {
+            pixels: vec![0u8; 4].into(),
+            size: ambre_core::Size::new(Px::new(1), Px::new(1)),
+        },
+    );
+    let asked = missing_media(&nodes, &images, &ambre_core::hash::HashSet::default());
+    assert_eq!(asked, vec![hh('2')]);
+}
+
+/// `TOILE-IO-105`: a picture already asked for is not asked for again. That stops a
+/// request going out on every frame that fails to paint it. That includes
+/// an address the document cannot resolve and never answers.
+#[test]
+fn a_pending_request_is_not_repeated() {
+    let b = Rect::new(0.0, 0.0, 10.0, 10.0);
+    let nodes = vec![elem("a", DisplayGeom::Image(Some(hh('1'))), b)];
+    let mut pending = ambre_core::hash::HashSet::default();
+    pending.insert(hh('1'));
+    assert!(missing_media(&nodes, &HashMap::default(), &pending).is_empty());
+    // With nothing pending, the same list does ask.
+    assert_eq!(
+        missing_media(
+            &nodes,
+            &HashMap::default(),
+            &ambre_core::hash::HashSet::default()
+        ),
+        vec![hh('1')]
+    );
+}
+
+// An `Image` element whose hash is in the store paints real pixels
+// (`DrawImage`), scaled to its AABB. One whose hash is absent falls back to
+// a placeholder box (a path fill), per toile-media.
+#[test]
+fn image_paints_pixels_when_resolved_else_placeholder() {
+    let bounds = Rect::new(0.0, 0.0, 40.0, 20.0);
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![
+            elem("has", DisplayGeom::Image(Some(hh('1'))), bounds),
+            elem("missing", DisplayGeom::Image(Some(hh('2'))), bounds),
+        ],
+    };
+    // Only "h1" is decoded; "h2" is still pending.
+    let mut images = HashMap::default();
+    images.insert(
+        hh('1'),
+        DecodedImage {
+            pixels: vec![255u8; 2 * 2 * 4].into(),
+            size: ambre_core::Size::new(Px::new(2), Px::new(2)),
+        },
+    );
+    let mut surface = RecordingSurface::new();
+    let mut font_cx = FontContext::new();
+    let mut tc = TextCache::new();
+    paint_content(
+        &mut surface,
+        &cam(),
+        Scene {
+            grid: crate::ui::grid::GridShown::Shown,
+            viewport: &vp,
+            palette: &LIGHT_PALETTE,
+            images: &images,
+            anim: &HashMap::default(),
+        },
+        BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        None,
+        PresentMode::Editing,
+    );
+
+    // Exactly one real image paint, sized to the element AABB.
+    let draws: Vec<_> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            DrawOp::DrawImage { size, dest } => Some((size.width.get(), size.height.get(), *dest)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(draws.len(), 1, "one resolved image paints pixels");
+    assert_eq!(draws[0], (2, 2, bounds));
+    // The unresolved image falls back to a placeholder path fill.
+    let fills = surface.count(|o| matches!(o, DrawOp::FillPath { .. }));
+    assert_eq!(fills.get(), 1, "the pending image paints a placeholder box");
+    assert!(surface.transforms_balanced());
+}
+
+#[test]
+fn overlay_draws_box_and_handles_for_single_selection() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![elem(
+            "r",
+            DisplayGeom::Rect,
+            Rect::new(0.0, 0.0, 50.0, 50.0),
+        )],
+    };
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[Id::<Element>::from_text("r".into())],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    // 4 corner handles + 1 rotate handle = 5 filled squares (corners-only).
+    let handle_fills = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::FillRect { .. }))
+        .count();
+    assert_eq!(handle_fills, 5);
+}
+
+/// `TOILE-UI-391`: a selected group wears its box and the rotate handle,
+/// and no corner square.
+#[test]
+fn overlay_draws_no_corner_square_for_a_selected_group() {
+    let bounds = Rect::new(0.0, 0.0, 50.0, 50.0);
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![elem("g", DisplayGeom::Group, bounds)],
+    };
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[Id::<Element>::from_text("g".into())],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    let handle_fills = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::FillRect { .. }))
+        .count();
+    assert_eq!(handle_fills, 1, "the rotate knob alone");
+    let box_strokes = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::StrokeRect { .. }))
+        .count();
+    assert_eq!(box_strokes, 1, "the group still wears its box");
+}
+
+/// `TOILE-UI-230`: a multi-selection wears one upright union box and no
+/// resize handle, even when a member is turned. The box is the crisp
+/// upright rect, not four rotated edges, and the knob is the one square.
+#[test]
+fn a_multi_selection_wears_an_upright_union_box_and_no_resize_handle() {
+    let DisplayNode::Element(mut turned) =
+        elem("b", DisplayGeom::Rect, Rect::new(100.0, 0.0, 150.0, 50.0))
+    else {
+        panic!("elem builds an element")
+    };
+    turned.transform = Affine::rotate_about(0.5, Point::new(125.0, 25.0));
+    let vp = board(vec![
+        elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+        DisplayNode::Element(turned),
+    ]);
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[
+                Id::<Element>::from_text("a".into()),
+                Id::<Element>::from_text("b".into()),
+            ],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    let count = |f: fn(&DrawOp) -> bool| surface.ops().iter().filter(|o| f(o)).count();
+    assert_eq!(count(|o| matches!(o, DrawOp::StrokeRect { .. })), 1);
+    assert_eq!(
+        count(|o| matches!(o, DrawOp::StrokeLine { .. })),
+        1,
+        "the stem"
+    );
+    assert_eq!(
+        count(|o| matches!(o, DrawOp::FillRect { .. })),
+        1,
+        "the knob"
+    );
+    let union = surface
+        .ops()
+        .iter()
+        .find_map(|o| match o {
+            DrawOp::StrokeRect { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .expect("the box");
+    let a = world_rect_to_screen(Rect::new(0.0, 0.0, 50.0, 50.0), &cam());
+    assert!(union.x0 <= a.x0 && union.y0 <= a.y0, "the box misses a");
+    assert!(union.width() > a.width() * 2.0, "the box misses b");
+}
+
+/// `TOILE-UI-120`: a group paints nothing of its own. The node the engine
+/// derives for it, painted alone, draws no fill, no border and no title.
+#[test]
+fn a_derived_group_paints_nothing_of_its_own() {
+    use crate::logic::{InitContent, ToileCommand, ToileEvent, ToileState};
+    let mut st = ToileState::new();
+    let mut ids = Vec::new();
+    for x in [0.0, 100.0] {
+        let out = st.handle_command(ToileCommand::CreateElement {
+            kind: ElementKind::Shape(ShapeKind::Rect),
+            at: Point::new(x, 0.0),
+            size: kurbo::Size::new(50.0, 50.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: None,
+        });
+        ids.extend(out.display.iter().filter_map(|e| match e {
+            ToileEvent::ElementCreated { id, .. } => Some(id.clone()),
+            _ => None,
+        }));
+    }
+    st.handle_command(ToileCommand::GroupElements { ids });
+    let group = st
+        .debug_viewport()
+        .nodes
+        .into_iter()
+        .find(|n| matches!(n, DisplayNode::Element(e) if matches!(e.geom, DisplayGeom::Group)))
+        .expect("the group is derived as a node");
+    // The background and the grid are drawn either way; the group adds
+    // nothing to them. A transform pushed and popped around nothing
+    // draws nothing, so the stack ops are left out of the comparison.
+    let drawn = |nodes: Vec<DisplayNode>| -> Vec<DrawOp> {
+        paint_pass(&board(nodes), &cam(), &Pass::default())
+            .ops()
+            .iter()
+            .filter(|o| !matches!(o, DrawOp::PushTransform { .. } | DrawOp::PopTransform))
+            .cloned()
+            .collect()
+    };
+    assert_eq!(
+        drawn(vec![group]),
+        drawn(Vec::new()),
+        "a group painted something"
+    );
+}
+
+/// `TOILE-253`, the glyphs: a named frame's title is shaped and drawn in
+/// the title ink, above the frame's top edge. A frame nobody named draws
+/// its placeholder in the secondary ink instead, so it is never blank.
+#[test]
+fn a_frame_title_is_drawn_above_the_frame_in_its_ink() {
+    let bounds = Rect::new(0.0, 0.0, 300.0, 200.0);
+    let top = world_rect_to_screen(bounds, &cam()).y0;
+    for (title, ink) in [
+        ("Agenda", LIGHT_PALETTE.cell_text),
+        ("  ", LIGHT_PALETTE.header_text),
+    ] {
+        let vp = board(vec![elem("f", DisplayGeom::Frame(title.into()), bounds)]);
+        let painted = runs(&paint_pass(&vp, &cam(), &Pass::default()));
+        assert!(!painted.is_empty(), "{title:?}: no title was shaped");
+        for (color, tf, depth) in painted {
+            assert_eq!(color, Some(ink), "{title:?}");
+            assert_eq!(depth, 0, "{title:?}: a title under the camera transform");
+            assert!(
+                tf.translation().y <= top,
+                "{title:?}: the title covers the frame"
+            );
+        }
+    }
+}
+
+/// `TOILE-UI-083`: presentation mode paints no editing surface. The same
+/// selection that draws a box and five handles above draws neither while
+/// the mode holds.
+#[test]
+fn overlay_paints_no_editing_surface_while_presenting() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![elem(
+            "r",
+            DisplayGeom::Rect,
+            Rect::new(0.0, 0.0, 50.0, 50.0),
+        )],
+    };
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[Id::<Element>::from_text("r".into())],
+            preview: None,
+            find_hits: &[Id::<Element>::from_text("r".into())],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Presenting,
+    );
+    assert!(
+        surface.ops().is_empty(),
+        "a slide took a selection box, a handle or a find outline: {:?}",
+        surface.ops()
+    );
+}
+
+#[test]
+fn overlay_box_follows_gesture_override_bounds() {
+    // The element is committed at (0,0)-(50,50) but a live resize override
+    // stretches it to (0,0)-(90,70); the selection box must track the preview.
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![elem(
+            "r",
+            DisplayGeom::Rect,
+            Rect::new(0.0, 0.0, 50.0, 50.0),
+        )],
+    };
+    let preview_bounds = Rect::new(0.0, 0.0, 90.0, 70.0);
+    let mut gesture = HashMap::default();
+    gesture.insert(
+        Id::<Element>::from_text("r".into()),
+        AnimatedElement {
+            id: Id::<Element>::from_text("r".into()),
+            bounds: preview_bounds,
+            rotation: ambre_core::Radians::ZERO,
+            opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(1.0).unwrap(),
+            fill: None,
+        },
+    );
+    let cam = cam();
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam,
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[Id::<Element>::from_text("r".into())],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &gesture,
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    // The selection box is stroked at the preview bounds, not the committed rect.
+    let expected = world_rect_to_screen(preview_bounds, &cam);
+    let has_box = surface
+        .ops()
+        .iter()
+        .any(|o| matches!(o, DrawOp::StrokeRect { rect, .. } if *rect == expected));
+    assert!(has_box, "selection box must follow the live preview bounds");
+}
+
+/// A selected arrow is traced and gets exactly two handles, one per end, and
+/// no selection box. An arrow has no rectangle to draw (`toile-connectors`).
+#[test]
+fn a_selected_arrow_gets_two_handles_and_no_box() {
+    let mut path = ambre_draw::BezPath::new();
+    path.move_to((0.0, 0.0));
+    path.line_to((100.0, 0.0));
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![DisplayNode::Connector(DisplayConnector {
+            id: Id::<Connector>::from_text("c".into()),
+            path,
+            style: ElementStyle::default(),
+            arrows: crate::message::EndCaps {
+                start: crate::message::Cap::Plain,
+                end: crate::message::Cap::Arrow,
+            },
+            label: String::new(),
+        })],
+    };
+    let mut surface = RecordingSurface::new();
+    let selected = Id::<Connector>::from_text("c".into());
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: Some(&selected),
+        },
+        PresentMode::Editing,
+    );
+    let handles = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::FillRect { .. }))
+        .count();
+    assert_eq!(handles, 2, "one handle per end");
+    assert!(
+        !surface
+            .ops()
+            .iter()
+            .any(|o| matches!(o, DrawOp::StrokeRect { .. })),
+        "an arrow carries no selection box"
+    );
+    assert!(
+        surface
+            .ops()
+            .iter()
+            .any(|o| matches!(o, DrawOp::StrokePath { .. })),
+        "the arrow's own line is traced"
+    );
+}
+
+/// `TOILE-UI-406`: a linked element gets a badge outside its top-right
+/// corner; an unlinked one gets none (`toile-links`).
+#[test]
+fn a_linked_element_gets_a_badge() {
+    let bounds = Rect::new(0.0, 0.0, 50.0, 50.0);
+    let mut linked = elem("l", DisplayGeom::Rect, bounds);
+    if let DisplayNode::Element(e) = &mut linked {
+        e.link = Some(crate::message::LinkTarget::Url("https://x.test/".into()));
+    }
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![linked, elem("p", DisplayGeom::Rect, bounds)],
+    };
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    let badges = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::FillPath { .. }))
+        .count();
+    assert_eq!(badges, 1, "one badge, for the one linked element");
+}
+
+/// An arrow the display no longer holds paints nothing: a stale selection
+/// leaves no handles floating on the board.
+#[test]
+fn a_vanished_arrow_paints_nothing() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: Vec::new(),
+    };
+    let mut surface = RecordingSurface::new();
+    let selected = Id::<Connector>::from_text("gone".into());
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: Some(&selected),
+        },
+        PresentMode::Editing,
+    );
+    assert!(surface.ops().is_empty(), "nothing is painted");
+}
+
+#[test]
+fn overlay_outlines_visible_find_hits() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![
+            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+            elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
+        ],
+    };
+    let mut surface = RecordingSurface::new();
+    let hits = vec![
+        Id::<Element>::from_text("a".into()),
+        Id::<Element>::from_text("b".into()),
+    ];
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: None,
+            find_hits: &hits,
+            find_focus: Some(&Id::<Element>::from_text("b".into())),
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    // No selection => no handles, only the two hit outlines (one per match).
+    let strokes = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::StrokeRect { .. }))
+        .count();
+    assert_eq!(strokes, 2);
+}
+
+/// `TOILE-UI-112`, `TOILE-UI-357`: the current match wears the selection
+/// accent at a heavier width, and every other match a softer tint.
+#[test]
+fn the_current_match_is_outlined_apart_from_the_rest() {
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![
+            elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+            elem("b", DisplayGeom::Rect, Rect::new(60.0, 0.0, 110.0, 50.0)),
+            elem("c", DisplayGeom::Rect, Rect::new(120.0, 0.0, 170.0, 50.0)),
+        ],
+    };
+    let mut surface = RecordingSurface::new();
+    let hits = ["a", "b", "c"].map(|s| Id::<Element>::from_text(s.into()));
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: None,
+            find_hits: &hits,
+            find_focus: Some(&Id::<Element>::from_text("b".into())),
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    let outlines: Vec<(Color, f64)> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            DrawOp::StrokeRect { color, width, .. } => Some((*color, width.get())),
+            _ => None,
+        })
+        .collect();
+    let [a, b, c] = outlines[..] else {
+        panic!("one outline per match: {outlines:?}");
+    };
+    assert_eq!(a, c, "the other matches look alike");
+    assert_eq!(
+        b.0, LIGHT_PALETTE.selection,
+        "the current one in the accent"
+    );
+    assert_ne!(a.0, b.0);
+    assert!(b.1 > a.1, "and heavier");
+}
+
+// Build a node rotated `theta` radians about its AABB center, mirroring the
+// Logic derive so the overlay / text passes see a realistic transform.
+fn rotated_elem(id: &str, geom: DisplayGeom, bounds: Rect, theta: f64) -> DisplayNode {
+    let c = bounds.center();
+    let transform =
+        Affine::translate(c.to_vec2()) * Affine::rotate(theta) * Affine::translate(-c.to_vec2());
+    DisplayNode::Element(DisplayElement {
+        id: Id::<Element>::from_text(id.to_owned()),
+        kind: ElementKind::Sticky,
+        transform,
+        bounds,
+        locked: crate::message::LockState::Unlocked,
+        style: ElementStyle::default(),
+        geom,
+        link: None,
+        group: None,
+    })
+}
+
+#[test]
+fn overlay_rotates_box_and_handles_for_a_rotated_element() {
+    use std::f64::consts::FRAC_PI_4;
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![rotated_elem(
+            "r",
+            DisplayGeom::Rect,
+            Rect::new(0.0, 0.0, 50.0, 50.0),
+            FRAC_PI_4,
+        )],
+    };
+    let cam = cam();
+    let mut surface = RecordingSurface::new();
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam,
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[Id::<Element>::from_text("r".into())],
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    // The box must NOT be a `stroke_rect` (that degrades to an upright AABB on
+    // the WgpuSurface); it is drawn as rotated `stroke_line` edges instead.
+    assert!(
+        !surface
+            .ops()
+            .iter()
+            .any(|o| matches!(o, DrawOp::StrokeRect { .. })),
+        "a rotated box must not use stroke_rect"
+    );
+    // Still 5 handle squares (4 corners + rotate knob), each an axis-aligned
+    // (screen-aligned) square positioned at its rotated center.
+    let b = world_rect_to_screen(Rect::new(0.0, 0.0, 50.0, 50.0), &cam);
+    let expect_se = super::rotate_about(b.center(), ambre_core::Radians::new(FRAC_PI_4))
+        * Point::new(b.x1, b.y1);
+    let half = f64::from(HANDLE_SIZE.get()) / 2.0;
+    let se_square = Rect::new(
+        expect_se.x - half,
+        expect_se.y - half,
+        expect_se.x + half,
+        expect_se.y + half,
+    );
+    let has_rotated_se_handle = surface.ops().iter().any(|o| {
+        matches!(o, DrawOp::FillRect { rect, .. }
+            if (rect.x0 - se_square.x0).abs() < 1e-6 && (rect.y0 - se_square.y0).abs() < 1e-6)
+    });
+    assert!(
+        has_rotated_se_handle,
+        "the SE handle must sit at its rotated position"
+    );
+    let handle_fills = surface
+        .ops()
+        .iter()
+        .filter(|o| matches!(o, DrawOp::FillRect { .. }))
+        .count();
+    assert_eq!(handle_fills, 5);
+}
+
+/// A context holding the shipped Noto Sans face alone, read from the tree.
+/// Every host then shapes the same runs, so a test on the glyphs cannot
+/// pass on a surface that drew no text.
+fn shipped_fonts() -> FontContext {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ambre-app/fonts/NotoSans-Regular.ttf"
+    );
+    let face = std::fs::read(path).expect("the shipped face is in the tree");
+    ambre_canvas::fonts::font_context_from_bytes([
+        ambre_core::Payload::<ambre_core::FontBytes>::new(face),
+    ])
+}
+
+fn board(nodes: Vec<DisplayNode>) -> DisplayViewport {
+    DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        snap: crate::message::GridSnap::Free,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes,
+    }
+}
+
+/// What one content pass needs beyond the board and the camera.
+#[derive(Default)]
+struct Pass {
+    editing: Option<crate::ui::edit::EditTarget>,
+    images: HashMap<ambre_core::Validated<ambre_core::ContentHash>, DecodedImage>,
+    anim: HashMap<Id<Element>, AnimatedElement>,
+    present: PresentMode,
+}
+
+/// One content pass with the shipped face.
+fn paint_pass(vp: &DisplayViewport, cam: &ViewportTransform, pass: &Pass) -> RecordingSurface {
+    let mut surface = RecordingSurface::new();
+    let mut font_cx = shipped_fonts();
+    let mut tc = TextCache::new();
+    paint_content(
+        &mut surface,
+        cam,
+        Scene {
+            grid: crate::ui::grid::GridShown::Shown,
+            viewport: vp,
+            palette: &LIGHT_PALETTE,
+            images: &pass.images,
+            anim: &pass.anim,
+        },
+        BoardWalk {
+            font_cx: &mut font_cx,
+            text_cache: &mut tc,
+        },
+        pass.editing.as_ref(),
+        pass.present,
+    );
+    surface
+}
+
+/// Each glyph run painted, as its colour and its origin transform, with
+/// the depth of the transform stack it was painted under.
+fn runs(surface: &RecordingSurface) -> Vec<(Option<Color>, Affine, usize)> {
+    let mut depth = 0usize;
+    let mut out = Vec::new();
+    for op in surface.ops() {
+        match op {
+            DrawOp::PushTransform { .. } => depth += 1,
+            DrawOp::PopTransform => depth -= 1,
+            DrawOp::Glyphs {
+                color, transform, ..
+            } => out.push((*color, *transform, depth)),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn filled(id: &str, fill: Rgba, bounds: Rect) -> DisplayNode {
+    let DisplayNode::Element(mut e) = elem(id, DisplayGeom::Rect, bounds) else {
+        panic!("elem builds an element")
+    };
+    e.style.fill = Some(fill);
+    e.style.stroke = None;
+    DisplayNode::Element(e)
+}
+
+fn arrow(id: &str, stroke: Rgba, from: (f64, f64), to: (f64, f64)) -> DisplayNode {
+    let mut path = BezPath::new();
+    path.move_to(from);
+    path.line_to(to);
+    DisplayNode::Connector(DisplayConnector {
+        id: Id::<Connector>::from_text(id.into()),
+        path,
+        style: ElementStyle {
+            stroke: Some(stroke),
+            ..ElementStyle::default()
+        },
+        arrows: crate::message::EndCaps {
+            start: crate::message::Cap::Plain,
+            end: crate::message::Cap::Arrow,
+        },
+        label: String::new(),
+    })
+}
+
+fn note(id: &str, body: &str, fill: Rgba, bounds: Rect) -> DisplayNode {
+    let DisplayNode::Element(mut e) = styled_elem(
+        id,
+        ElementKind::Sticky,
+        DisplayGeom::Sticky(body.into()),
+        Some(fill),
+    ) else {
+        panic!("styled_elem builds an element")
+    };
+    e.bounds = bounds;
+    DisplayNode::Element(e)
+}
+
+/// `TOILE-UI-043`: the walk paints the nodes in the order it is handed,
+/// an arrow between the elements around it. Reversed, the paint reverses.
+#[test]
+fn the_walk_paints_in_the_order_it_is_handed() {
+    let (red, blue, green) = (
+        Rgba::from_bits(0xFF00_00FF),
+        Rgba::from_bits(0x0000_FFFF),
+        Rgba::from_bits(0x00FF_00FF),
+    );
+    let a = filled("a", red, Rect::new(0.0, 0.0, 50.0, 50.0));
+    let b = filled("b", green, Rect::new(20.0, 20.0, 70.0, 70.0));
+    let c = arrow("c", blue, (-40.0, 30.0), (120.0, 30.0));
+    let order = |nodes: Vec<DisplayNode>| {
+        let surface = paint_pass(&board(nodes), &cam(), &Pass::default());
+        let at = |want: Rgba| {
+            surface
+                .ops()
+                .iter()
+                .position(|op| match op {
+                    DrawOp::FillPath { color: Some(k) } => {
+                        *k == style_color(want, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE)
+                    }
+                    DrawOp::StrokePath { color: Some(k), .. } => {
+                        *k == style_color(want, ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE)
+                    }
+                    _ => false,
+                })
+                .expect("every node paints")
+        };
+        [at(red), at(blue), at(green)]
+    };
+    let [r, k, g] = order(vec![a.clone(), c.clone(), b.clone()]);
+    assert!(r < k && k < g, "the arrow paints between: {r} {k} {g}");
+    let [r, k, g] = order(vec![b, c, a]);
+    assert!(g < k && k < r, "the order is the one handed: {r} {k} {g}");
+}
+
+/// `TOILE-UI-262`: a note's body is drawn in the ink chosen for its card,
+/// never in the card colour, and it reads on every card. The runs are
+/// shaped with the shipped face, so the loop cannot run empty.
+#[test]
+fn a_note_body_is_drawn_in_an_ink_that_reads_on_its_card() {
+    let bounds = Rect::new(0.0, 0.0, 200.0, 160.0);
+    let cards = [
+        Rgba::from_bits(0xFEF0_8AFF),
+        Rgba::from_bits(0xFFFF_FFFF),
+        Rgba::from_bits(0x0000_00FF),
+        STICKY_INK,
+        Rgba::from_bits(0x1E3A_8AFF),
+        Rgba::from_bits(0x7777_77FF),
+        Rgba::from_bits(0xE539_35FF),
+    ];
+    for card in cards {
+        let vp = board(vec![note("s", "Plan the week", card, bounds)]);
+        let painted = runs(&paint_pass(&vp, &cam(), &Pass::default()));
+        assert!(!painted.is_empty(), "card {card:08x}: no run was shaped");
+        let ink = resolved_text_ink(TextHost::Sticky, None, Some(card)).expect("a note has an ink");
+        assert_ne!(ink, card, "card {card:08x}");
+        assert!(contrast(ink, card) >= 4.0, "card {card:08x}");
+        for (color, _, _) in painted {
+            assert_eq!(
+                color,
+                Some(style_color(
+                    ink,
+                    ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE
+                )),
+                "card {card:08x}"
+            );
+        }
+    }
+}
+
+/// `TOILE-UI-264`: a group paints nothing between its own push and pop;
+/// an embed and a nested document each paint the box that holds their place.
+#[test]
+fn a_group_paints_nothing_and_an_embed_holds_its_place() {
+    let bounds = Rect::new(0.0, 0.0, 80.0, 60.0);
+    let inner = |geom: DisplayGeom| {
+        let surface = paint_pass(
+            &board(vec![elem("x", geom, bounds)]),
+            &cam(),
+            &Pass::default(),
+        );
+        let ops = surface.ops();
+        // The camera push, then the element's own push.
+        let open = ops
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| matches!(o, DrawOp::PushTransform { .. }))
+            .nth(1)
+            .map(|(i, _)| i)
+            .expect("the element pushes its transform");
+        let close = open
+            + ops[open..]
+                .iter()
+                .position(|o| matches!(o, DrawOp::PopTransform))
+                .expect("and pops it");
+        ops[open + 1..close].to_vec()
+    };
+    assert!(
+        inner(DisplayGeom::Group).is_empty(),
+        "a group paints nothing"
+    );
+    let doc = DisplayGeom::DocEmbed {
+        document_id: Id::<ambre_core::id::Document>::mint(),
+        doc_type: ambre_bus::DocType::Trame,
+        focused: crate::message::InputFocus::Board,
+    };
+    for geom in [
+        DisplayGeom::Embed(
+            ambre_core::Validated::<crate::message::WebAddress>::parse("https://example.org").ok(),
+        ),
+        doc,
+    ] {
+        let ops = inner(geom.clone());
+        assert!(
+            matches!(ops[..], [DrawOp::FillPath { .. }, ..]),
+            "{geom:?} paints a box: {ops:?}"
+        );
+    }
+}
+
+/// `TOILE-UI-044`: a body is laid out in board units and painted under the
+/// camera transform, the page's layout. Its runs sit at the same board
+/// point at every zoom, below the padded top of the card. The surface
+/// rasterizes them at their screen size.
+#[test]
+fn a_body_is_laid_out_in_board_units_under_the_camera() {
+    let bounds = Rect::new(-100.0, -80.0, 100.0, 80.0);
+    let vp = board(vec![note(
+        "s",
+        "Plan",
+        Rgba::from_bits(0xFEF0_8AFF),
+        bounds,
+    )]);
+    let origin = |zoom: f64| {
+        let mut cam = cam();
+        cam.zoom = ambre_core::Scale::<ambre_core::Board, ambre_core::View>::positive(zoom);
+        let painted = runs(&paint_pass(&vp, &cam, &Pass::default()));
+        let (_, first, depth) = *painted.first().expect("the body is shaped");
+        assert_eq!(depth, 1, "zoom {zoom}: a run under the camera transform");
+        first.translation()
+    };
+    let one = origin(1.0);
+    assert_eq!(origin(2.0), one, "the layout does not follow the zoom");
+    assert_eq!(one.x, bounds.x0 + crate::ui::walk::TEXT_PAD.get());
+    assert!(one.y > bounds.y0 + crate::ui::walk::TEXT_PAD.get());
+}
+
+/// `TOILE-UI-265`: a rotated note rotates its body and its rules with it.
+/// Each run and each rule carries the element's angle.
+#[test]
+fn a_rotated_note_carries_its_body_and_rules_round() {
+    use std::f64::consts::FRAC_PI_6;
+    let DisplayNode::Element(mut e) = rotated_elem(
+        "s",
+        DisplayGeom::Sticky("Plan the week".into()),
+        Rect::new(0.0, 0.0, 200.0, 160.0),
+        FRAC_PI_6,
+    ) else {
+        panic!("rotated_elem builds an element")
+    };
+    e.style.font.underline = ambre_core::Underline::Underlined;
+    e.style.font.strikethrough = ambre_core::Strikethrough::Struck;
+    let surface = paint_pass(
+        &board(vec![DisplayNode::Element(e)]),
+        &cam(),
+        &Pass::default(),
+    );
+    let painted = runs(&surface);
+    assert!(!painted.is_empty(), "the body is shaped");
+    let ink = painted[0].0;
+    for (_, tf, _) in painted {
+        let c = tf.as_coeffs();
+        assert!(
+            (c[1].atan2(c[0]) - FRAC_PI_6).abs() < 1e-9,
+            "a run turned {c:?}"
+        );
+    }
+    let rules: Vec<f64> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            // The rules are drawn in the body's ink; other lines are chrome.
+            DrawOp::StrokeLine { line, color, .. } if Some(*color) == ink => {
+                Some((line.p1.y - line.p0.y).atan2(line.p1.x - line.p0.x))
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(
+        rules.len() >= 2,
+        "an underline and a strikethrough: {rules:?}"
+    );
+    for angle in rules {
+        assert!((angle - FRAC_PI_6).abs() < 1e-9, "a rule at {angle}");
+    }
+}
+
+/// `TOILE-UI-277` and `TOILE-UI-358`: the overridden element paints at the
+/// override's bounds and rotation; the other one paints where it committed.
+#[test]
+fn an_override_moves_its_own_element_and_no_other() {
+    let (at_a, at_b) = (
+        Rect::new(0.0, 0.0, 40.0, 20.0),
+        Rect::new(100.0, 0.0, 140.0, 20.0),
+    );
+    let tween = AnimatedElement {
+        id: Id::<Element>::from_text("a".into()),
+        bounds: Rect::new(20.0, 30.0, 80.0, 60.0),
+        rotation: ambre_core::Radians::new(0.5),
+        opacity: ambre_core::Bounded::<ambre_core::Opacity>::new(1.0).unwrap(),
+        fill: None,
+    };
+    let mut pass = Pass::default();
+    pass.images.insert(
+        hh('f'),
+        DecodedImage {
+            pixels: vec![255u8; 2 * 2 * 4].into(),
+            size: ambre_core::Size::new(Px::new(2), Px::new(2)),
+        },
+    );
+    pass.anim.insert(tween.id.clone(), tween.clone());
+    let vp = board(vec![
+        elem("a", DisplayGeom::Image(Some(hh('f'))), at_a),
+        elem("b", DisplayGeom::Image(Some(hh('f'))), at_b),
+    ]);
+    let surface = paint_pass(&vp, &cam(), &pass);
+    let dests: Vec<Rect> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            DrawOp::DrawImage { dest, .. } => Some(*dest),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(dests, vec![tween.bounds, at_b]);
+    let pushes: Vec<Affine> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            DrawOp::PushTransform { transform } => Some(*transform),
+            _ => None,
+        })
+        .collect();
+    // The camera, then each element's own transform.
+    assert_eq!(pushes[1..], [anim_transform(&tween), Affine::IDENTITY]);
+}
+
+/// `TOILE-UI-266`: the note under the inline editor paints its card and
+/// no body. Its neighbour keeps its own, and nothing else changes.
+#[test]
+fn the_note_under_the_editor_paints_no_body() {
+    let vp = board(vec![
+        note(
+            "a",
+            "First",
+            Rgba::from_bits(0xFEF0_8AFF),
+            Rect::new(0.0, 0.0, 160.0, 120.0),
+        ),
+        note(
+            "b",
+            "Second note",
+            Rgba::from_bits(0xFEF0_8AFF),
+            Rect::new(200.0, 0.0, 360.0, 120.0),
+        ),
+    ]);
+    let all = paint_pass(&vp, &cam(), &Pass::default());
+    let editing = paint_pass(
+        &vp,
+        &cam(),
+        &Pass {
+            editing: Some(crate::ui::edit::EditTarget::Element(
+                Id::<Element>::from_text("a".into()),
+            )),
+            ..Pass::default()
+        },
+    );
+    // The bodies are laid out in board units, under the camera.
+    let b_left = 200.0;
+    let (before, after) = (runs(&all), runs(&editing));
+    assert!(
+        before.iter().any(|r| r.1.translation().x < b_left),
+        "a has a body"
+    );
+    assert!(!after.is_empty(), "b keeps its body");
+    assert!(
+        after.iter().all(|r| r.1.translation().x >= b_left),
+        "a body under the editor was painted"
+    );
+    let rest = |s: &RecordingSurface| -> Vec<DrawOp> {
+        s.ops()
+            .iter()
+            .filter(|o| !matches!(o, DrawOp::Glyphs { .. }))
+            .cloned()
+            .collect()
+    };
+    assert_eq!(rest(&all), rest(&editing), "the cards are untouched");
+}
+
+/// `TOILE-UI-045` and `TOILE-UI-267`: the content pass opens on the board
+/// background over the whole canvas. The grid lines follow on the board,
+/// and presentation focus paints none.
+#[test]
+fn the_background_comes_first_and_focus_drops_the_grid() {
+    let vp = board(vec![filled(
+        "a",
+        Rgba::from_bits(0xFF00_00FF),
+        Rect::new(0.0, 0.0, 50.0, 50.0),
+    )]);
+    let canvas = Rect::new(0.0, 0.0, 1000.0, 800.0);
+    let dots = |s: &RecordingSurface| {
+        s.count(|o| matches!(o, DrawOp::FillRect { color, .. } if *color == LIGHT_PALETTE.grid_dot))
+    };
+    for present in [PresentMode::Editing, PresentMode::Presenting] {
+        let surface = paint_pass(
+            &vp,
+            &cam(),
+            &Pass {
+                present,
+                ..Pass::default()
+            },
+        );
+        assert_eq!(
+            surface.ops().first(),
+            Some(&DrawOp::FillRect {
+                rect: canvas,
+                color: LIGHT_PALETTE.ground
+            }),
+            "present {present:?}"
+        );
+        if present.is_presenting() {
+            assert_eq!(dots(&surface).get(), 0, "focus paints no grid dot");
+        } else {
+            assert!(dots(&surface).get() > 0, "the board paints its grid");
+        }
+    }
+}
+
+/// `TOILE-UI-268`: several selected elements show their union box and the
+/// rotate knob, and no corner square.
+#[test]
+fn several_selected_elements_show_their_union_box_alone() {
+    let vp = board(vec![
+        elem("a", DisplayGeom::Rect, Rect::new(0.0, 0.0, 50.0, 50.0)),
+        elem("b", DisplayGeom::Rect, Rect::new(100.0, 80.0, 150.0, 120.0)),
+    ]);
+    let mut surface = RecordingSurface::new();
+    let selection = [
+        Id::<Element>::from_text("a".into()),
+        Id::<Element>::from_text("b".into()),
+    ];
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &selection,
+            preview: None,
+            find_hits: &[],
+            find_focus: None,
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    let union = world_rect_to_screen(Rect::new(0.0, 0.0, 150.0, 120.0), &cam());
+    let boxes: Vec<Rect> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            DrawOp::StrokeRect { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(boxes, vec![union], "one box, the union");
+    let squares: Vec<Point> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            DrawOp::FillRect { rect, .. } => Some(rect.center()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(squares, vec![rotate_handle_point(union)], "the knob alone");
+}
+
+/// `TOILE-UI-269`: a match the culled set does not hold is out of view,
+/// and it gets no outline. The match in view gets its own.
+#[test]
+fn a_match_out_of_view_gets_no_outline() {
+    let vp = board(vec![elem(
+        "a",
+        DisplayGeom::Rect,
+        Rect::new(0.0, 0.0, 50.0, 50.0),
+    )]);
+    let mut surface = RecordingSurface::new();
+    let hits = [
+        Id::<Element>::from_text("far".into()),
+        Id::<Element>::from_text("a".into()),
+    ];
+    paint_overlay(
+        &mut surface,
+        &vp,
+        &cam(),
+        &LIGHT_PALETTE,
+        Marks {
+            selection: &[],
+            preview: None,
+            find_hits: &hits,
+            find_focus: Some(&hits[0]),
+            gesture: &HashMap::default(),
+            arrow: None,
+        },
+        PresentMode::Editing,
+    );
+    let outlines: Vec<Rect> = surface
+        .ops()
+        .iter()
+        .filter_map(|o| match o {
+            DrawOp::StrokeRect { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .collect();
+    let a = world_rect_to_screen(Rect::new(0.0, 0.0, 50.0, 50.0), &cam());
+    assert_eq!(outlines.len(), 1, "{outlines:?}");
+    assert!(outlines[0].contains(a.center()), "the outline is a's");
+}
+
+/// `TOILE-UI-270`: each preview paints over an empty overlay, on the
+/// geometry it will commit. The marquee is a screen rectangle; the rest
+/// are world paths under the camera, at a screen-constant width.
+#[test]
+fn every_preview_tracks_the_geometry_it_will_commit() {
+    let mut cam = cam();
+    cam.zoom = ambre_core::Scale::<ambre_core::Board, ambre_core::View>::positive(2.0);
+    let r = Rect::new(10.0, 20.0, 110.0, 70.0);
+    let mut pen = BezPath::new();
+    pen.move_to((0.0, 0.0));
+    pen.curve_to((10.0, 40.0), (60.0, 40.0), (70.0, 0.0));
+    let pts = vec![
+        Point::new(5.0, 5.0),
+        Point::new(45.0, 25.0),
+        Point::new(85.0, 5.0),
+    ];
+    let paint = |p: &Preview| {
+        let mut surface = RecordingSurface::new();
+        paint_overlay(
+            &mut surface,
+            &board(Vec::new()),
+            &cam,
+            &LIGHT_PALETTE,
+            Marks {
+                selection: &[],
+                preview: Some(p),
+                find_hits: &[],
+                find_focus: None,
+                gesture: &HashMap::default(),
+                arrow: None,
+            },
+            PresentMode::Editing,
+        );
+        surface.ops().to_vec()
+    };
+    let world = cam.world_to_screen();
+    let stroked = |ops: &[DrawOp], bounds: Rect, px: f64| match ops {
+        [
+            DrawOp::PushTransform { transform },
+            DrawOp::StrokePath {
+                color,
+                bounds: b,
+                width,
+            },
+            DrawOp::PopTransform,
+        ] => {
+            assert_eq!(*transform, world, "under the camera");
+            assert_eq!(*color, Some(LIGHT_PALETTE.selection));
+            assert_eq!(*b, bounds);
+            assert_eq!(width.get() * cam.zoom.get(), px, "a screen-constant width");
+        }
+        other => panic!("one stroked path: {other:?}"),
+    };
+    let ops = paint(&Preview::Marquee(r));
+    assert_eq!(
+        ops,
+        vec![DrawOp::StrokeRect {
+            rect: world_rect_to_screen(r, &cam),
+            color: LIGHT_PALETTE.selection,
+            width: ambre_core::Px::<ambre_core::Surface>::new(1.0)
+        }]
+    );
+    for kind in [
+        ShapeKind::Rect,
+        ShapeKind::Ellipse,
+        ShapeKind::Triangle,
+        ShapeKind::Line,
+    ] {
+        stroked(&paint(&Preview::Shape { kind, rect: r }), r, 1.5);
+    }
+    let (from, to) = (Point::new(-30.0, 10.0), Point::new(90.0, 60.0));
+    stroked(
+        &paint(&Preview::Connector { from, to }),
+        Rect::from_points(from, to),
+        1.5,
+    );
+    stroked(&paint(&Preview::Pen(pen.clone())), pen.control_box(), 1.5);
+    stroked(
+        &paint(&Preview::Stroke(pts)),
+        Rect::new(5.0, 5.0, 85.0, 25.0),
+        2.0,
+    );
+}
+
+// The generated light palette, which every host test reads.
+const LIGHT_PALETTE: Palette = ambre_canvas::theme::LIGHT;
