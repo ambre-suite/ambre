@@ -1749,10 +1749,9 @@ pub(crate) mod tests {
                     click_canvas(page, (170.0, 54.0)).await;
                     press(page, &[PAGE_DOWN, PAGE_DOWN, PAGE_DOWN]).await;
                     select(page, "trame", true, 0).await;
-                    // The panel names the range, and the number format of
-                    // its cells: the thousands pattern of the workbook reads
-                    // as Number with its thousands grouped (`TRAME-IO-103`),
-                    // as the mockup's list shows `Number`.
+                    // The panel names the range and the number format of
+                    // its cells. The thousands pattern of the workbook reads
+                    // as Number with grouped thousands, as in the mockup.
                     page.browser
                         .wait_for(
                             "the panel of B2:D5",
