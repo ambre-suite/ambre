@@ -648,6 +648,109 @@ pub(crate) fn is_hidden(tree: &LoroTree, id: &TreeID) -> bool {
     }
 }
 
+/// A block that a walk reached from a root through live blocks that carry no
+/// hiding marker. So the block is live and not hidden, and a read of its fields
+/// needs no climb of its parents (`PROSE-140`, audit `W455`).
+///
+/// Only [`live_roots`], [`live_children`] and [`live_flow`] make one. A walk
+/// that only reads holds the proof for its whole length. A write to the tree
+/// can hide or remove the block, so a `Live` is never kept past the read that
+/// made it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct Live(TreeID);
+
+impl Live {
+    /// The id of the block.
+    #[must_use]
+    pub(crate) fn id(self) -> TreeID {
+        self.0
+    }
+}
+
+/// A reference to a block that a read accepts. A bare [`TreeID`] is checked
+/// against the tree. A [`Live`] block was checked by its walk.
+pub trait BlockRef: sealed::Sealed {}
+
+impl BlockRef for TreeID {}
+impl BlockRef for Live {}
+impl<B: BlockRef> BlockRef for &B {}
+
+/// The methods of [`BlockRef`], closed to the crate.
+mod sealed {
+    use loro::TreeID;
+
+    use super::Live;
+
+    /// What a reference proves of its block.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum Proof {
+        /// Nothing: a read checks the block against the tree.
+        Unchecked,
+        /// A walk of live blocks reached it, so it is live and not hidden.
+        Walked,
+    }
+
+    /// The id a reference names, and what it proves of it.
+    pub trait Sealed {
+        /// The id of the block.
+        fn block_id(&self) -> TreeID;
+        /// What the reference proves of the block.
+        fn proof(&self) -> Proof;
+    }
+
+    impl Sealed for TreeID {
+        fn block_id(&self) -> TreeID {
+            *self
+        }
+        fn proof(&self) -> Proof {
+            Proof::Unchecked
+        }
+    }
+
+    impl Sealed for Live {
+        fn block_id(&self) -> TreeID {
+            self.id()
+        }
+        fn proof(&self) -> Proof {
+            Proof::Walked
+        }
+    }
+
+    impl<B: Sealed> Sealed for &B {
+        fn block_id(&self) -> TreeID {
+            (**self).block_id()
+        }
+        fn proof(&self) -> Proof {
+            (**self).proof()
+        }
+    }
+}
+
+/// The id of the block a reference names.
+#[must_use]
+pub(crate) fn block_id(block: &impl BlockRef) -> TreeID {
+    sealed::Sealed::block_id(block)
+}
+
+/// The block `id` as a [`Live`] block, or `None` when it is deleted or
+/// hidden. The check climbs the parents once, and a walk from the block then
+/// reads each block below it in one lookup.
+#[must_use]
+pub(crate) fn live(tree: &LoroTree, id: &TreeID) -> Option<Live> {
+    node_of(tree, id).map(|_| Live(*id))
+}
+
+/// The fields of a block, read as its reference allows. A bare id takes the
+/// full check of [`node_of`], as long as the nesting is deep. A [`Live`]
+/// block takes one lookup: the walk that made it already checked it.
+fn block_fields(tree: &LoroTree, id: &impl BlockRef) -> Option<Fields<NodeKey>> {
+    let block = block_id(id);
+    match sealed::Sealed::proof(id) {
+        sealed::Proof::Unchecked => node_of(tree, &block),
+        sealed::Proof::Walked => tree.get_meta(block).ok().map(Fields::new),
+    }
+}
+
 /// Whether the block itself carries the hiding marker.
 fn carries_hiding(tree: &LoroTree, id: &TreeID) -> bool {
     tree.get_meta(*id)
@@ -687,8 +790,8 @@ pub(crate) fn hiding() -> ambre_crdt::history::Hide {
 /// The type a live block carries, or `None` when the id names no live block or
 /// the discriminant is one this build does not know.
 #[must_use]
-pub fn block_type_of(tree: &LoroTree, id: &TreeID) -> Option<BlockType> {
-    let node = node_of(tree, id)?;
+pub fn block_type_of(tree: &LoroTree, id: &impl BlockRef) -> Option<BlockType> {
+    let node = block_fields(tree, id)?;
     let code = u8::try_from(read_i64(&node, NodeKey::Type)?).ok()?;
     BlockType::from_code(code)
 }
@@ -697,7 +800,7 @@ pub fn block_type_of(tree: &LoroTree, id: &TreeID) -> Option<BlockType> {
 /// ([`StoredLevel`]). `None` for a block that is not a live heading, or whose
 /// level is missing or does not fit a byte.
 #[must_use]
-pub(crate) fn heading_level_of(tree: &LoroTree, id: &TreeID) -> Option<StoredLevel> {
+pub(crate) fn heading_level_of(tree: &LoroTree, id: &impl BlockRef) -> Option<StoredLevel> {
     if block_type_of(tree, id) != Some(BlockType::Heading) {
         return None;
     }
@@ -736,8 +839,8 @@ pub(crate) fn list_style_of(tree: &LoroTree, id: &TreeID) -> Option<ListStyle> {
 /// A live block's attribute map, or `None` when it carries none. Read-only: it
 /// never mints the map it looked for (`PROSE-079`).
 #[must_use]
-pub(crate) fn attrs_read(tree: &LoroTree, id: &TreeID) -> Option<Fields<AttrKey>> {
-    map_read(&node_of(tree, id)?, NodeKey::Attrs).map(Fields::new)
+pub(crate) fn attrs_read(tree: &LoroTree, id: &impl BlockRef) -> Option<Fields<AttrKey>> {
+    map_read(&block_fields(tree, id)?, NodeKey::Attrs).map(Fields::new)
 }
 
 /// A block's attribute map, minted when the node holds none, for the same
@@ -868,8 +971,8 @@ pub(crate) fn regions(tree: &LoroTree, table: &TreeID) -> Vec<Region> {
 /// The style id a block carries, or `None` when it carries none. An absent key
 /// means the block type's own built-in style (`PROSE-096`).
 #[must_use]
-pub fn style_of(tree: &LoroTree, id: &TreeID) -> Option<StyleId> {
-    let node = node_of(tree, id)?;
+pub fn style_of(tree: &LoroTree, id: &impl BlockRef) -> Option<StyleId> {
+    let node = block_fields(tree, id)?;
     read_string(&node, NodeKey::Style).map(StyleId::new)
 }
 
@@ -881,6 +984,23 @@ pub(crate) fn children_of(tree: &LoroTree, parent: Option<TreeID>) -> Vec<TreeID
     // A hidden block reads as gone (`PROSE-119`).
     children.retain(|id| !carries_hiding(tree, id));
     children
+}
+
+/// The live children of a live parent, or of the root when `parent` is
+/// `None`. The children of a live block are live, so a child that carries no
+/// hiding marker is a [`Live`] block.
+#[must_use]
+pub(crate) fn live_children(tree: &LoroTree, parent: Option<Live>) -> Vec<Live> {
+    children_of(tree, parent.map(Live::id))
+        .into_iter()
+        .map(Live)
+        .collect()
+}
+
+/// The roots of [`roots`], each as a [`Live`] block.
+#[must_use]
+pub(crate) fn live_roots(tree: &LoroTree) -> Vec<Live> {
+    roots(tree).into_iter().map(Live).collect()
 }
 
 /// The live root blocks of the body tree.
@@ -1132,8 +1252,8 @@ pub(crate) fn changed_paragraph_style(
 /// The paragraph style a block carries. An absent key is an unset property, and
 /// the default is what the cascade resolves (`PROSE-096`).
 #[must_use]
-pub fn read_paragraph_style(tree: &LoroTree, id: &TreeID) -> ParagraphStyle {
-    let Some(node) = node_of(tree, id) else {
+pub fn read_paragraph_style(tree: &LoroTree, id: &impl BlockRef) -> ParagraphStyle {
+    let Some(node) = block_fields(tree, id) else {
         return ParagraphStyle::default();
     };
     ParagraphStyle {
@@ -1872,12 +1992,19 @@ pub const CARRIER: char = '\u{fffc}';
 /// tree, which is the document flow. The bands are left out.
 #[must_use]
 pub(crate) fn flow(tree: &LoroTree) -> Vec<TreeID> {
+    live_flow(tree).into_iter().map(Live::id).collect()
+}
+
+/// The blocks of [`flow`], each with the proof of the walk that reached it.
+/// The walk keeps a stack of its own, whatever the depth (`PROSE-140`).
+#[must_use]
+pub(crate) fn live_flow(tree: &LoroTree) -> Vec<Live> {
     let mut order = Vec::new();
-    let mut stack = roots(tree);
+    let mut stack = live_roots(tree);
     stack.reverse();
-    while let Some(id) = stack.pop() {
-        order.push(id);
-        let mut children = children_of(tree, Some(id));
+    while let Some(block) = stack.pop() {
+        order.push(block);
+        let mut children = live_children(tree, Some(block));
         children.reverse();
         stack.extend(children);
     }
@@ -1911,10 +2038,11 @@ pub(crate) fn anchors<V: Clone>(
         return Vec::new();
     };
     let mut out = Vec::new();
-    for id in flow(&tree) {
-        if !block_type_of(&tree, &id).is_some_and(BlockType::has_body) {
+    for block in live_flow(&tree) {
+        if !block_type_of(&tree, &block).is_some_and(BlockType::has_body) {
             continue;
         }
+        let id = block.id();
         let mut offset = Pos::<DocChar>::ZERO;
         for span in get_block_text(document, &id).to_delta() {
             let loro::TextDelta::Insert { insert, attributes } = span else {
