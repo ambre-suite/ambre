@@ -5308,3 +5308,6 @@ ambre-chrome | src/show.rs | crate::show | Show(when) | param | Callback<(),bool
 ambre-logic | src/settings.rs | crate::settings | HeldChanges::is_empty() | ret | bool	generic	predicate: whether no change of the view waits
 ambre-logic | src/settings.rs | crate::settings | SettingsSession::holds_every_change() | ret | bool	generic	predicate: whether every change of the view landed in the document
 ambre-logic | src/settings.rs | crate::settings | same_setting() | ret | bool	generic	predicate: whether two changes write one entry of the settings document
+ambre-app | src/home.rs | crate::home | bad_notice(class) | param | &'static str	free-text	the class a notice of the home gives its box for the stylesheet and the tests, as CallIcon(class)
+ambre-app | src/home.rs | crate::home | bad_notice(head) | param | &'static str	free-text	the bold words a notice of the home opens on, which a person reads
+ambre-app | src/home.rs | crate::home | bad_notice(line) | param | String	free-text	the words a notice of the home reads after its head, which a person reads

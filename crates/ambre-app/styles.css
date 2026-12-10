@@ -6663,6 +6663,16 @@ body {
     font-size: var(--font-ui);
 }
 
+/* The bad notice of `research/mockups/launcher.html`: a listing that failed
+   or dropped an entry (`CHROME-584`, `CHROME-585`). */
+.ambre-home-notice-bad {
+    border-left-color: var(--error);
+}
+
+.ambre-home-notice-act {
+    margin-top: var(--space-4);
+}
+
 .ambre-home-notice > svg {
     flex: none;
     width: var(--icon);

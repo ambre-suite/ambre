@@ -1863,9 +1863,52 @@ pub(crate) struct MarkReadRequest {
     pub documents: Option<Vec<Id<Document>>>,
 }
 
+/// `GET /api/documents`. Each entry stays raw until [`Self::read`] reads it
+/// alone, so one entry that does not read fails no other (`SYNC-338`).
 #[derive(Deserialize)]
 pub(crate) struct DocumentListResponse {
-    pub documents: Vec<DocumentEntry>,
+    documents: Vec<Box<serde_json::value::RawValue>>,
+}
+
+/// A listing once each entry was read. It holds the entries that read, and
+/// the document of each entry that did not. That document is `None` when its
+/// id did not read either.
+pub(crate) struct ReadListing {
+    pub read: Vec<DocumentEntry>,
+    pub unreadable: Vec<Option<Id<Document>>>,
+}
+
+/// The id of an entry that does not read whole. Every other field is left
+/// unread.
+#[derive(Deserialize)]
+struct EntryId {
+    #[serde(default, with = "ambre_core::serde_id::text::option")]
+    id: Option<Id<Document>>,
+}
+
+impl DocumentListResponse {
+    /// Reads each entry alone. An entry that does not read is dropped and
+    /// named. Its refusal stands: a wrapped key of a refused layout is never
+    /// read as a key (`ZK-047`).
+    pub(crate) fn read(self) -> ReadListing {
+        let mut listing = ReadListing {
+            read: Vec::with_capacity(self.documents.len()),
+            unreadable: Vec::new(),
+        };
+        for raw in self.documents {
+            match serde_json::from_str::<DocumentEntry>(raw.get()) {
+                Ok(entry) => listing.read.push(entry),
+                Err(error) => {
+                    let id = serde_json::from_str::<EntryId>(raw.get())
+                        .ok()
+                        .and_then(|named| named.id);
+                    crate::log::warning!("Sync: listed document {id:?} dropped: {error}");
+                    listing.unreadable.push(id);
+                }
+            }
+        }
+        listing
+    }
 }
 
 #[derive(Deserialize)]
@@ -2853,21 +2896,54 @@ mod tests {
             }],
         }))
         .expect("a listing");
-        let entry = listed.documents.first().expect("one entry");
+        let listing = listed.read();
+        let entry = listing.read.first().expect("one entry");
         assert_eq!(
             entry.updated_at,
             ambre_core::Instant::<ambre_core::Relayed>::new(1_767_312_245_123)
         );
-        let text: Result<DocumentListResponse, _> = serde_json::from_value(serde_json::json!({
+        let text: DocumentListResponse = serde_json::from_value(serde_json::json!({
             "documents": [{
                 "id": document.to_string(), "doc_type": "prose", "role": "owner",
                 "updated_at": "2026-01-02T00:04:05.123+00:00",
             }],
-        }));
+        }))
+        .expect("a listing");
+        let text = text.read();
         assert!(
-            text.is_err(),
+            text.read.is_empty() && text.unreadable == [Some(document)],
             "a text time is refused, never read as the epoch"
         );
+    }
+
+    /// `SYNC-338`: one entry that does not read drops alone, named by its
+    /// document. A key wrapped before the version byte keeps its refusal,
+    /// so the entry never reads with a key of that layout. An entry whose id
+    /// does not read either is dropped with no name.
+    #[test]
+    fn an_unreadable_listed_entry_is_dropped_and_named_and_the_others_read() {
+        let kept = Id::<Document>::mint();
+        let old = Id::<Document>::mint();
+        let unversioned =
+            ambre_core::Encoded::<ambre_core::WrappedDocKey>::new(vec![7; 104]).to_base64();
+        let listed: DocumentListResponse = serde_json::from_value(serde_json::json!({
+            "documents": [
+                {
+                    "id": old.to_string(), "doc_type": "prose", "role": "owner",
+                    "updated_at": 1_u64, "doc_key_enc": unversioned,
+                },
+                {
+                    "id": kept.to_string(), "doc_type": "trame", "role": "owner",
+                    "updated_at": 2_u64,
+                },
+                { "id": "not an id", "doc_type": "prose" },
+            ],
+        }))
+        .expect("the listing reads, whatever one entry holds");
+        let listing = listed.read();
+        let read: Vec<Id<Document>> = listing.read.iter().map(|entry| entry.id).collect();
+        assert_eq!(read, [kept], "the other entry reads");
+        assert_eq!(listing.unreadable, [Some(old), None]);
     }
 
     /// [`ambre_core::activity::Activity`]: the answers keep the shape the relay writes.

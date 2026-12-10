@@ -436,8 +436,15 @@ pub(crate) enum Effect<'e> {
         url: &'e Opaque<ProviderUrls>,
         state: &'e Credential<OidcState>,
     },
-    /// Replace the landing's document list.
-    ShowDocuments(&'e [DocumentSummary]),
+    /// Replace the landing's document list, and name each entry the Sync
+    /// worker dropped from it (`CHROME-585`).
+    ShowDocuments {
+        documents: &'e [DocumentSummary],
+        unreadable: &'e [Option<Id<Document>>],
+    },
+    /// The listing failed: a home with no list yet shows the failure and
+    /// Retry in place of the placeholder rows (`CHROME-584`).
+    ListFailed(ambre_core::ApiFailure),
     /// Drop one card from the landing's document list.
     DropDocument(Id<Document>),
     /// Leave the document the view is on for the launcher's home.
@@ -486,8 +493,9 @@ pub(crate) enum Effect<'e> {
     /// `CHROME-562`).
     Arrive(crate::keys_gate::Arrival),
     /// A sign-in with no face shown was refused: a provider return did not
-    /// finish (`CHROME-560`).
-    SignInRefused,
+    /// finish (`CHROME-560`), and any other sign-in names its failure
+    /// (`CHROME-586`).
+    SignInRefused(AuthFailure),
     /// Say on the keys gate why the worker refused its passphrase
     /// (`CHROME-131`).
     RefuseKeys(AuthFailure),
@@ -605,7 +613,7 @@ impl Switchboard {
                 effects.extend(face);
                 effects.extend(toast.map(Effect::Notice));
                 if unfaced {
-                    effects.push(Effect::SignInRefused);
+                    effects.push(Effect::SignInRefused(*cause));
                 }
             }
             // Chrome status indicator (`-chrome.md` 2.G): mirror the link
@@ -684,6 +692,13 @@ impl Switchboard {
             }
             // Relayed service failures (for example unknown invitee) surface as a
             // warning toast so the share action gives feedback.
+            // A failed listing is the home's to show, where the list waits
+            // (`CHROME-584`).
+            UiEvent::ApiError {
+                request: ambre_bus::ApiRequest::ListDocuments,
+                failure,
+                ..
+            } => effects.push(Effect::ListFailed(*failure)),
             UiEvent::ApiError { failure, .. } => effects.push(Effect::Notice(Notice::new(
                 ToastKind::Warning,
                 ambre_chrome::commands::failure::api(failure),
@@ -799,7 +814,13 @@ impl Switchboard {
             RestEvent::DocFileSealRefused { weakness } => {
                 effects.push(Effect::RefuseSeal(*weakness));
             }
-            RestEvent::DocumentList { documents } => effects.push(Effect::ShowDocuments(documents)),
+            RestEvent::DocumentList {
+                documents,
+                unreadable,
+            } => effects.push(Effect::ShowDocuments {
+                documents,
+                unreadable,
+            }),
             // A document was renamed or deleted (possibly from the launcher):
             // re-list so the card reflects the new name / disappears. Delete is
             // also removed optimistically by the card; re-listing reconciles.
@@ -2452,6 +2473,41 @@ mod tests {
         }
     }
 
+    /// `CHROME-584`, `CHROME-585`: a failed listing reaches the home, never a
+    /// toast. A listing hands the home each entry it dropped. Any other
+    /// failure stays a toast.
+    #[test]
+    fn a_failed_listing_reaches_the_home_and_a_listing_names_what_it_dropped() {
+        let mut switchboard = Switchboard::new(Page::Document);
+        let failed = UiEvent::ApiError {
+            id: None,
+            request: ambre_bus::ApiRequest::ListDocuments,
+            failure: ambre_core::ApiFailure::NoAnswer,
+        };
+        assert!(matches!(
+            switchboard.service(&failed, on(None), &nobody()).as_slice(),
+            [Effect::ListFailed(ambre_core::ApiFailure::NoAnswer)]
+        ));
+        let other = UiEvent::ApiError {
+            id: None,
+            request: ambre_bus::ApiRequest::Rest,
+            failure: ambre_core::ApiFailure::NoAnswer,
+        };
+        assert!(matches!(
+            switchboard.service(&other, on(None), &nobody()).as_slice(),
+            [Effect::Notice(_)]
+        ));
+        let dropped = Id::<Document>::mint();
+        let ev = rest(RestEvent::DocumentList {
+            documents: Vec::new(),
+            unreadable: vec![Some(dropped), None],
+        });
+        assert!(matches!(
+            switchboard.service(&ev, on(None), &nobody()).as_slice(),
+            [Effect::ShowDocuments { unreadable, .. }] if *unreadable == [Some(dropped), None]
+        ));
+    }
+
     /// The landing reads the lists the switchboard hands it, and a sharing, a rename
     /// or a deletion asks the document list again.
     #[test]
@@ -2460,10 +2516,11 @@ mod tests {
 
         let ev = rest(RestEvent::DocumentList {
             documents: Vec::new(),
+            unreadable: Vec::new(),
         });
         assert!(matches!(
             switchboard.service(&ev, on(None), &nobody()).as_slice(),
-            [Effect::ShowDocuments(documents)] if documents.is_empty()
+            [Effect::ShowDocuments { documents, .. }] if documents.is_empty()
         ));
         let ev = rest(RestEvent::DocumentMembers {
             document_id: Id::<Document>::mint(),
@@ -2805,7 +2862,7 @@ mod tests {
             "one toast with no gate shown"
         );
         // A sign-in on its way in was refused (`CHROME-560`).
-        assert!(matches!(shown.last(), Some(Effect::SignInRefused)));
+        assert!(matches!(shown.last(), Some(Effect::SignInRefused(refused)) if *refused == cause));
     }
 
     /// `CHROME-560` to `CHROME-562`: why the boot opened no session reaches
@@ -2829,11 +2886,20 @@ mod tests {
                 "{arrived:?}"
             );
         }
-        // A refused return did not finish; a refused boot sign-in shows the
-        // panel; a refusal past the boot moves nothing.
-        assert_eq!(Arrival::Returning.refused(), Arrival::Unfinished);
-        assert_eq!(Arrival::Waiting.refused(), Arrival::SignedOut);
-        assert_eq!(Arrival::Ended.refused(), Arrival::Ended);
+        // A refused return did not finish; any other refused sign-in names
+        // its failure (`CHROME-586`); a relay out of reach keeps its face.
+        let cause = AuthFailure::Api(ambre_core::ApiFailure::NoAnswer);
+        assert_eq!(Arrival::Returning.refused(cause), Arrival::Unfinished);
+        for before in [
+            Arrival::Waiting,
+            Arrival::SignedOut,
+            Arrival::Unfinished,
+            Arrival::Ended,
+            Arrival::Failed(AuthFailure::NoDevSignIn),
+        ] {
+            assert_eq!(before.refused(cause), Arrival::Failed(cause), "{before:?}");
+        }
+        assert_eq!(Arrival::Unreachable.refused(cause), Arrival::Unreachable);
     }
 
     /// `CHROME-136`: a refused passphrase raises an error toast in the words

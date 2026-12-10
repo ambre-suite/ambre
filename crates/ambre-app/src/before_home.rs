@@ -451,24 +451,65 @@ enum Leaving {
 
 /// The sign-in face: the notice of the boot, the way in and the guarantee.
 fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> impl IntoView {
-    let notice = match arrived {
-        // A return the tab dropped, or one that carried an error
-        // (`CHROME-560`).
-        Arrival::Unfinished => Some(view! {
-            <div class="ambre-notice ambre-notice-bad ambre-signin-unfinished" role="alert">
-                <Icon icon=icondata::LuCircleAlert />
-                <div><b>{tr!("The sign-in did not finish.", "La connexion n'a pas abouti.")}</b>" "{tr!("Nobody is signed in on this device. Try again.", "Personne n'est connect\u{e9} sur cet appareil. R\u{e9}essayez.")}</div>
-            </div>
-        }.into_any()),
-        // A kept session the relay refused (`CHROME-561`).
-        Arrival::Ended => Some(view! {
-            <div class="ambre-notice ambre-notice-off ambre-signin-ended" role="status">
-                <Icon icon=icondata::LuClock />
-                <div><b>{tr!("Your session on this device ended.", "Votre session sur cet appareil a pris fin.")}</b>" "{tr!("Sign in again to open your documents.", "Reconnectez-vous pour ouvrir vos documents.")}</div>
-            </div>
-        }.into_any()),
-        Arrival::Waiting | Arrival::Returning | Arrival::SignedOut | Arrival::Unreachable => None,
+    // Each failure of a sign-in reads in a notice of
+    // `research/mockups/signin.html`. A return did not finish (`CHROME-560`).
+    // A sign-in failed for its cause, in the same look, and the control below
+    // shows idle again (`CHROME-586`). A session ended (`CHROME-561`).
+    let unfinished = || {
+        tr!(
+            "Nobody is signed in on this device. Try again.",
+            "Personne n'est connect\u{e9} sur cet appareil. R\u{e9}essayez."
+        )
     };
+    let notice = match arrived {
+        Arrival::Unfinished => Some((
+            "ambre-notice ambre-notice-bad ambre-signin-unfinished",
+            "alert",
+            tr!(
+                "The sign-in did not finish.",
+                "La connexion n'a pas abouti."
+            )
+            .to_owned(),
+            unfinished(),
+        )),
+        Arrival::Failed(cause) => {
+            let mut head = ambre_chrome::commands::failure::auth(&cause);
+            head.push('.');
+            Some((
+                "ambre-notice ambre-notice-bad ambre-signin-failed",
+                "alert",
+                head,
+                unfinished(),
+            ))
+        }
+        Arrival::Ended => Some((
+            "ambre-notice ambre-notice-off ambre-signin-ended",
+            "status",
+            tr!(
+                "Your session on this device ended.",
+                "Votre session sur cet appareil a pris fin."
+            )
+            .to_owned(),
+            tr!(
+                "Sign in again to open your documents.",
+                "Reconnectez-vous pour ouvrir vos documents."
+            ),
+        )),
+        Arrival::Waiting | Arrival::Returning | Arrival::SignedOut | Arrival::Unreachable => None,
+    }
+    .map(|(class, role, head, line)| {
+        let icon = if matches!(arrived, Arrival::Ended) {
+            icondata::LuClock
+        } else {
+            icondata::LuCircleAlert
+        };
+        view! {
+            <div class=class role=role>
+                <Icon icon=icon />
+                <div><b>{head}</b>" "{line}</div>
+            </div>
+        }
+    });
     let way_in = match mode {
         // The development field, and the band that says what it is
         // (`ZK-045`, `CHROME-548`).
@@ -930,6 +971,67 @@ pub(crate) mod tests {
         arrival.set(Arrival::SignedOut);
         tick().await;
         assert!(!has(&container, ".ambre-notice"));
+        container.remove();
+    }
+
+    /// `CHROME-586`: a provider sign-in that gets no answer shows the
+    /// provider control idle again, under a notice that names the failure.
+    /// The development panel names its failure the same way.
+    #[wasm_bindgen_test]
+    async fn a_failed_sign_in_names_its_failure_and_shows_the_control_idle() {
+        let owner = Owner::new();
+        owner.set();
+        let (to_logic, rx) = outbox();
+        let arrival = RwSignal::new(Arrival::SignedOut);
+        let mode = RwSignal::new(Some(SignInMode::Oidc));
+        let container = mount_in_container(move || {
+            sign_in_panel(
+                mode,
+                RwSignal::new(None),
+                crate::account::KeysSignals::new(),
+                arrival,
+                to_logic,
+            )
+        });
+        tick().await;
+        let button = |c: &web_sys::Element| c.query_selector(".ambre-signin-btn").unwrap().unwrap();
+        click(&button(&container));
+        tick().await;
+        assert_eq!(rx.try_iter().count(), 1, "one request for the address");
+        assert!(
+            button(&container).has_attribute("disabled"),
+            "the control waits"
+        );
+        assert!(text(&button(&container)).contains("Opening"));
+
+        let cause = ambre_bus::AuthFailure::Api(ambre_core::ApiFailure::NoAnswer);
+        arrival.update(|arrived| *arrived = arrived.refused(cause));
+        tick().await;
+        let alert = container
+            .query_selector(".ambre-signin-failed[role=alert]")
+            .unwrap()
+            .expect("the failure is named");
+        let words = ambre_chrome::commands::failure::auth(&cause);
+        assert!(text(&alert).contains(&words), "{}", text(&alert));
+        assert!(
+            !button(&container).has_attribute("disabled"),
+            "the control is idle"
+        );
+        assert!(text(&button(&container)).contains("Sign in with"));
+        click(&button(&container));
+        tick().await;
+        assert_eq!(rx.try_iter().count(), 1, "the idle control asks again");
+
+        mode.set(Some(SignInMode::Dev));
+        arrival.update(|arrived| *arrived = arrived.refused(cause));
+        tick().await;
+        assert!(
+            container
+                .query_selector(".ambre-signin-failed[role=alert]")
+                .unwrap()
+                .is_some_and(|alert| text(&alert).contains(&words)),
+            "the development panel names the failure"
+        );
         container.remove();
     }
 

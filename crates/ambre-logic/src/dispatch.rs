@@ -2273,7 +2273,10 @@ mod tests {
         let id = ambre_bus::next_request();
         state.handle_logic_event(LogicEvent::Rest {
             id: Some(id),
-            evt: RestEvent::DocumentList { documents: vec![] },
+            evt: RestEvent::DocumentList {
+                documents: vec![],
+                unreadable: vec![],
+            },
         });
         match ui_rx.try_recv() {
             Ok(UiEvent::Rest {
@@ -3171,7 +3174,10 @@ mod tests {
         let (mut state, ui_rx, _sync) = harness();
         state.handle_logic_event(LogicEvent::Rest {
             id: Some(ambre_bus::next_request()),
-            evt: RestEvent::DocumentList { documents: vec![] },
+            evt: RestEvent::DocumentList {
+                documents: vec![],
+                unreadable: vec![],
+            },
         });
         assert!(matches!(ui_rx.try_recv(), Ok(UiEvent::Rest { .. })));
     }

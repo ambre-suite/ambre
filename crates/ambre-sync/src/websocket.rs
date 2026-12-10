@@ -901,8 +901,18 @@ impl SyncState {
                     address,
                 );
             }
-            SyncEvent::DocumentList { id, documents } => {
-                self.reply(id, RestEvent::DocumentList { documents });
+            SyncEvent::DocumentList {
+                id,
+                documents,
+                unreadable,
+            } => {
+                self.reply(
+                    id,
+                    RestEvent::DocumentList {
+                        documents,
+                        unreadable,
+                    },
+                );
             }
             SyncEvent::DocumentCreated {
                 id,
@@ -1403,10 +1413,14 @@ impl SyncState {
                 self.flush_pending_invites(document_id, Some(&failure));
                 self.refuse_creations(document_id);
             }
-            SyncEvent::HttpError { id: _id, failure } => {
+            SyncEvent::HttpError {
+                id: _id,
+                request,
+                failure,
+            } => {
                 self.send_to_logic(LogicEvent::ApiError {
                     id: None,
-                    request: ApiRequest::Rest,
+                    request,
                     failure,
                 });
             }
@@ -3208,6 +3222,33 @@ mod tests {
 
         state.handle_sync_event(SyncEvent::WsOpened);
         assert_eq!(links(&rx), [ambre_core::LinkState::Connected]);
+    }
+
+    /// `SYNC-339`: a failed listing reaches the Logic thread as a failure of
+    /// the listing, and any other failed request as one of the service plane.
+    #[test]
+    fn a_failed_listing_reaches_logic_as_a_failure_of_the_listing() {
+        let (mut state, rx) = with_open_document();
+        use ambre_bus::ApiRequest;
+        for request in [ApiRequest::ListDocuments, ApiRequest::Rest] {
+            state.handle_sync_event(SyncEvent::HttpError {
+                id: ambre_bus::next_request(),
+                request,
+                failure: ambre_core::ApiFailure::NoAnswer,
+            });
+        }
+        let failed: Vec<ApiRequest> = rx
+            .try_iter()
+            .filter_map(|event| match event {
+                LogicEvent::ApiError {
+                    request,
+                    failure: ambre_core::ApiFailure::NoAnswer,
+                    ..
+                } => Some(request),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(failed, [ApiRequest::ListDocuments, ApiRequest::Rest]);
     }
 
     /// `SYNC-070`: a dropped socket reports every open document disconnected.

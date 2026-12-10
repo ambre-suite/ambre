@@ -63,6 +63,8 @@ other six documents of the DOM side.
 | `CHROME-535` | `INV` | The list MUST hold a row for each document it lists, off-screen rows included. | this spec section 2, a long list; `ambre-spec-accessibility.md` | `ambre_app::home::tests::every_listed_document_has_a_row_in_the_page` -- wasm tier, 300 documents give 300 rows, none left out of the page | none | verified |
 | `CHROME-519` | `OBS` | A home with no document MUST show each creatable kind with a line that says what it makes, the open of a file, and what the relay cannot read. | this spec section 2, the first launch; `ambre-spec-zero-knowledge.md`, `ZK-001` | `ambre_app::home::tests::a_home_with_no_document_shows_the_kinds_the_file_and_the_guarantee` -- wasm tier, each creatable kind with its line, the open of a file, and the line on what the server reads | none | verified |
 | `CHROME-520` | `OBS` | Until the first listing of the session arrives, the list MUST show placeholder rows, and the creation controls MUST stay usable. | this spec section 2, loading and offline | `ambre_app::home::tests::until_the_first_listing_placeholders_show_and_creation_works` -- wasm tier, seven placeholder rows and a status line before the listing, a creation control that creates, then the rows | none | verified |
+| `CHROME-584` | `OBS` | Given a first listing of the session that failed, the list MUST show a notice that names the failure, with Retry, in place of the placeholder rows. | this spec section 2, loading and offline; `CHROME-520`; `ambre-spec-sync.md`, `SYNC-339`; `research/mockups/launcher.html`, the bad notice | `ambre_app::home::tests::a_failed_first_listing_shows_its_failure_and_retry_never_placeholders` -- wasm tier, the alert names the failure in its words beside Retry, with no placeholder row, and a list that arrived stays; `ambre_app::switchboard::tests::a_failed_listing_reaches_the_home_and_a_listing_names_what_it_dropped` -- a failed listing reaches the home, never a toast | none | verified |
+| `CHROME-585` | `OBS` | Given a listing that dropped an entry the client could not read, the list MUST show every other document under a notice that names each dropped entry by its document. | this spec section 2, loading and offline; `ambre-spec-sync.md`, `SYNC-338`; `research/mockups/launcher.html`, the bad notice | `ambre_app::home::tests::an_unreadable_entry_is_named_while_the_others_show` -- wasm tier, the three rows show under a notice that names the dropped document and the entry with no id, and a listing that dropped none shows no notice; `ambre_app::switchboard::tests::a_failed_listing_reaches_the_home_and_a_listing_names_what_it_dropped` -- the listing hands the home each dropped entry | none | verified |
 | `CHROME-528` | `OBS` | While the link is down, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `ambre-spec-shell.md`, `CHROME-257`; `ambre-spec-sync.md`, `SYNC-337` | `ambre_app::home::tests::a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits` -- wasm tier, a link of the session reported down shows the state in the header and the notice while the browser reports a network, and a link back up removes both; `ambre_app::switchboard::tests::the_link_of_the_session_reaches_the_home` -- the report reaches the home on each page | none | verified |
 | `CHROME-577` | `OBS` | While the browser reports no network, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `CHROME-528` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, the window's `offline` event shows the state in the header, and its `online` event removes it | none | verified |
 | `CHROME-525` | `OBS` | On a phone, the home MUST lay out a tab bar on the bottom edge: the documents, the shared documents and Murmure. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md` | `ambre_app::home::tests::a_phone_lays_out_a_tab_bar_and_rows_of_two_lines` -- wasm tier, the shell stylesheet in a frame 390 px wide: the bar sits on the bottom edge with its three places, and at 1100 px it is gone and the navigation column shows | none | verified |
@@ -158,6 +160,7 @@ The provider says who the person is; a passphrase opens their keys, or a setup c
 | `CHROME-561` | `FAIL` | Given a kept session the relay refuses at boot, the sign-in panel MUST say that the session on this device ended. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-326` | `ambre_sync::kept::tests::a_refused_or_unreadable_record_is_erased_and_resumes_nothing` -- a refusal answers that the session ended; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session`; `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier | none | verified |
 | `CHROME-562` | `FAIL` | Given a renewal at boot that fails with anything but `401`, the home MUST say that it cannot reach the relay and tries again, and MUST NOT show the provider control. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-331` | `ambre_sync::kept::tests::a_transient_failure_keeps_the_record_and_retries` -- past the last retry the answer is a relay out of reach; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session`; `ambre_app::before_home::tests::an_unreachable_relay_offers_try_now_and_no_provider_control` -- wasm tier, the face says so, shows no provider control, and Try now asks again | none | verified |
 | `CHROME-563` | `POST` | Given a kept session at boot, the home MUST show the neutral placeholder until the renewal answers. | this spec section 2, the screens before the home; `CHROME-045`; `ambre-spec-session.md`, `SRV-323` | `ambre_app::before_home::tests::a_kept_session_shows_the_placeholder_until_the_renewal_answers` -- wasm tier, the placeholder stands with the route answered, until the resume answers; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session` | none | verified |
+| `CHROME-586` | `FAIL` | Given a sign-in from the provider control, the development field or the name of the boot that the relay refuses or does not answer, the sign-in panel MUST name the failure and show its control idle again. | this spec section 2, the screens before the home; `CHROME-560`; `ambre-spec-sync.md`, `SYNC-071`; `research/mockups/signin.html`, the unfinished sign-in | `ambre_app::before_home::tests::a_failed_sign_in_names_its_failure_and_shows_the_control_idle` -- wasm tier, the waiting provider control turns idle under an alert in the words of the failure and asks again on a click, and the development panel names the failure too; `ambre_app::switchboard::tests::the_boot_says_why_it_opened_no_session` -- a refusal from the plain panel, an ended session, a former failure or the boot names its cause, and a relay out of reach keeps its face; `ambre_app::switchboard::tests::a_refused_passphrase_reads_on_the_gate_that_asked` -- the refusal carries its cause to the panel | none | verified |
 | `CHROME-569` | `FAIL` | Given a recovery word outside the list, the recovery form MUST name its place and mark that word in the field. | this spec section 2, the screens before the home; `CHROME-130`; `ambre-spec-zero-knowledge.md`, `ZK-043` | `ambre_crypto::keys::recovery::tests::a_mistyped_recovery_word_is_refused` -- the refusal carries the place of the word; `ambre_commands::failure::tests::an_unknown_recovery_word_reads_by_its_place`; `ambre_app::account::tests::a_refused_recovery_names_and_marks_the_unknown_word` -- wasm tier, the line names the place and not the word, the field keeps the words and marks that one | none | verified |
 | `CHROME-571` | `POST` | A language picked before a session holds MUST join the settings of the user once that session opens them. | this spec section 2, the screens before the home; `ambre-spec-user-settings.md`, `SETTINGS-058`; `SETTINGS-028`; `SETTINGS-064` | `ambre_app::before_home::tests::a_pick_before_the_session_joins_the_settings_and_a_written_hint_does_not` -- wasm tier, the pick writes the boot hint and leaves as one change once signed in; `ambre_logic::settings_flow::tests::a_change_before_the_name_leaves_in_the_first_delta_after` -- the Logic thread holds the change until the settings document opens | none | verified |
 
@@ -206,6 +209,15 @@ The relay is out of reach. The list stays, and what would change the relay waits
 | `CHROME-530` | `FAIL` | Given a link down, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-041` | `ambre_app::home::tests::a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits` -- wasm tier, with the link of the session down, the menu of a row shows both disabled, Open live, and the note | none | verified |
 | `CHROME-578` | `FAIL` | Given a browser that reports no network, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-530` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, after the window's `offline` event the menu of a row shows both disabled, Open live, and the note | none | verified |
 
+### 1.10 Retry a listing that failed
+
+The first listing of the session failed, and the person asks it again.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `CHROME-587` | `POST` | Retry MUST ask the listing again, and the list MUST show the placeholder rows until it answers. | this spec section 2, loading and offline; `CHROME-520`; `CHROME-584` | `ambre_app::home::tests::retry_asks_the_listing_alone_and_waits_on_placeholders` -- wasm tier, one click sends one listing and shows the seven placeholder rows in place of the notice | none | verified |
+| `CHROME-588` | `FRAME` | Retry MUST NOT send any request but the listing, and MUST NOT disable the creation row. | this spec section 2, loading and offline; `CHROME-587` | `ambre_app::home::tests::retry_asks_the_listing_alone_and_waits_on_placeholders` -- wasm tier, the click sends the listing alone, and the creation row creates after it | none | verified |
+
 * **Budget.** one row: a keystroke in the search field, in `ambre-spec-budgets.md` section 1
   (`CHROME-534`). Its arrangement is counted under the converted row (`CHROME-579`). The frame
   the home screen does not draw is a saving, charged to `ambre-spec-frame.md`.
@@ -213,7 +225,7 @@ The relay is out of reach. The list stays, and what would change the relay waits
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 120 `verified`, 1 `human-review`, 7 `unimplemented`. What holds is what a pure
+* **Verification.** 125 `verified`, 1 `human-review`, 7 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -340,6 +352,9 @@ session, so the home says that it cannot reach the relay and shows no provider c
 (`CHROME-562`). Until a kept session renews, the placeholder stands (`CHROME-563`): a provider
 control that shows, then leaves, reads as a fault.
 
+A sign-in from the panel that the relay refuses or does not answer names its failure, and its
+control shows idle again (`CHROME-586`). A control that waits for ever reads as a fault too.
+
 The development route matters for a reason that is not convenience. It signs in on the live
 threads, so the Sync worker keeps the keys it already holds instead of losing them to a page
 reload.
@@ -437,6 +452,12 @@ Ambre on this page first. No illustration and no tour: the page shows the action
 and the creation row works (`CHROME-520`). A user who came to create waits for nothing. While the
 link is down, the header shows the offline state, as an application does (`CHROME-528`). The list
 stays as this device last received it.
+
+**A listing that fails.** A first listing that fails shows its failure and Retry, never the
+placeholder rows for ever (`CHROME-584`). Retry asks it again and waits on the placeholder rows
+(`CHROME-587`). A listing that fails once a list arrived keeps that list. An entry the Sync
+worker cannot read leaves the list, and a notice names its document (`CHROME-585`). The other
+documents show.
 
 The home opens no document, so it reads the link of the session, which the Sync worker reports
 apart from any document (`ambre-spec-sync.md`, `SYNC-337`). It also reads the network the browser
@@ -574,6 +595,7 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
 | a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
 | a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
+| a sign-in the relay refuses or does not answer | the panel names the failure, and its control shows idle (`CHROME-586`) |
 | a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |
 | the recovery link of the unlock face | the recovery form; once it succeeds, the list of the account shows (`CHROME-133`, `CHROME-134`) |
 | a provider account owes its keys, or the relay refuses it for that later | the setup: a passphrase, then the recovery words, shown once (`CHROME-098`, `CHROME-099`) |
@@ -585,6 +607,9 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | the passphrase entry of the avatar menu | the passphrase form; once the change lands, the form closes with a notice, and a refusal reads on the form (`CHROME-145`) |
 | the list is empty | each kind, with the line that says what it makes, the open of a file and the line on encryption (`CHROME-519`) |
 | the listing has not arrived | placeholder rows; the creation row already works (`CHROME-520`) |
+| the first listing failed | a notice names the failure, with Retry (`CHROME-584`) |
+| Retry on a listing that failed | the listing is asked again, under placeholder rows (`CHROME-587`) |
+| the listing dropped an entry it could not read | the other documents, under a notice that names each dropped document (`CHROME-585`) |
 | the list is shown | the documents, most recently written first, under the heading of their band (`CHROME-118`, `CHROME-119`) |
 | a query is typed in the search field | the list keeps the documents whose name contains it, in their order and bands, and the count is announced (`CHROME-120`, `CHROME-123`) |
 | a query answers nothing | a message says that no name contains it, and that the search reads the names alone (`CHROME-124`, `CHROME-521`) |

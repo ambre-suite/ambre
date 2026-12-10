@@ -35,6 +35,20 @@ pub(crate) enum Listing {
     Waiting,
     /// The relay answered once.
     Arrived,
+    /// The listing failed before any arrived: the list shows the failure and
+    /// Retry (`CHROME-584`).
+    Failed(ambre_core::ApiFailure),
+}
+
+impl Listing {
+    /// The listing once a request for it fails with `failure`. A list that
+    /// arrived once stays (`CHROME-584`).
+    pub(crate) const fn failed(self, failure: ambre_core::ApiFailure) -> Self {
+        match self {
+            Self::Arrived => Self::Arrived,
+            Self::Waiting | Self::Failed(_) => Self::Failed(failure),
+        }
+    }
 }
 
 /// What the home keeps for the whole session, beside the list. It holds
@@ -49,6 +63,9 @@ pub(crate) struct HomeState {
     pub(crate) relay: RwSignal<Option<LinkState>>,
     /// The documents whose copy the local store holds (`CHROME-529`).
     pub(crate) copies: RwSignal<HashSet<Id<Document>>>,
+    /// The document of each entry the last listing dropped, `None` when its
+    /// id did not read either (`CHROME-585`).
+    pub(crate) unreadable: RwSignal<Vec<Option<Id<Document>>>>,
 }
 
 impl HomeState {
@@ -58,6 +75,7 @@ impl HomeState {
             owners: RwSignal::new(Owners::default()),
             relay: RwSignal::new(None),
             copies: RwSignal::new(HashSet::new()),
+            unreadable: RwSignal::new(Vec::new()),
         }
     }
 }
@@ -397,6 +415,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 {navigation(rows, wiring.murmure, docs)}
                 <main class="ambre-home-main" aria-label=move || place.get().title()>
                     {crate::account::reclaim_notice(keys)}
+                    {move || wiring.state.unreadable.with(|dropped| unreadable_notice(dropped))}
                     {main_column(rows, wiring, create, open_file)}
                 </main>
             </div>
@@ -724,6 +743,8 @@ enum Column {
     Welcome,
     /// The first listing has not arrived (`CHROME-520`).
     Waiting,
+    /// The first listing failed (`CHROME-584`).
+    Failed(ambre_core::ApiFailure),
     /// The list, or what a query found.
     List,
 }
@@ -746,10 +767,14 @@ fn main_column(
     });
     let column = Memo::new(move |_| {
         if place.get() == Place::Murmure {
-            Column::Spaces
-        } else if listed.get() == Listing::Waiting {
-            Column::Waiting
-        } else if query.with(String::is_empty)
+            return Column::Spaces;
+        }
+        match listed.get() {
+            Listing::Waiting => return Column::Waiting,
+            Listing::Failed(failure) => return Column::Failed(failure),
+            Listing::Arrived => {}
+        }
+        if query.with(String::is_empty)
             && docs.with(|list| !list.iter().any(|d| ListView::Every.keeps(d)))
         {
             Column::Welcome
@@ -783,6 +808,7 @@ fn main_column(
             "Chargement de vos documents..."
         )
         .to_owned(),
+        Column::Failed(_) => String::new(),
         _ if !searching() => String::new(),
         _ if arranged.with(Vec::is_empty) => no_match(&query.get()),
         _ => counted(),
@@ -794,6 +820,7 @@ fn main_column(
                 return view! { <div class="ambre-home-spaces">{spaces(wiring.murmure)}</div> }.into_any();
             }
             Column::Welcome => return welcome(create, open_file, wiring.murmure).into_any(),
+            Column::Failed(failure) => list_failed(failure, listed, rows.to_logic).into_any(),
             Column::Waiting => (0..7)
                 .map(|_| view! { <div class="ambre-home-skel" aria-hidden="true"><i class="t"></i><i></i><i></i><i></i></div> })
                 .collect_view()
@@ -811,7 +838,7 @@ fn main_column(
         view! {
             <div class="ambre-home-mhead">
                 <h1>{title}</h1>
-                {(shown != Column::Waiting).then(|| view! { <span class="ambre-home-mcount">{counted}</span> })}
+                {matches!(shown, Column::List).then(|| view! { <span class="ambre-home-mcount">{counted}</span> })}
             </div>
             <Show when=move || place.get() == Place::Documents && !searching()>
                 {creation_row(create, open_file)}
@@ -834,6 +861,85 @@ fn main_column(
         }
         .into_any()
     }
+}
+
+/// The bad notice of `research/mockups/launcher.html`, the one of a full
+/// storage: a failed or a partial listing reads in it (`CHROME-584`,
+/// `CHROME-585`). `act` follows the words.
+fn bad_notice(class: &'static str, head: &'static str, line: String, act: AnyView) -> AnyView {
+    view! {
+        <div class=class role="alert">
+            <Icon icon=icondata::LuCloudOff />
+            <div><b>{head}</b>" "{line}{act}</div>
+        </div>
+    }
+    .into_any()
+}
+
+/// A first listing that failed: the failure in its words, and Retry, which
+/// asks the listing again (`CHROME-584`, `CHROME-587`).
+fn list_failed(
+    failure: ambre_core::ApiFailure,
+    listed: RwSignal<Listing>,
+    to_logic: StoredValue<ShellOutbox, LocalStorage>,
+) -> AnyView {
+    let retry = move |_| {
+        let sent = to_logic.with_value(|outbox| {
+            outbox.send(LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: RestCommand::ListDocuments,
+            })
+        });
+        // A refused send leaves the failure and Retry in place (`BUS-018`).
+        if sent.accepted() {
+            listed.set(Listing::Waiting);
+        }
+    };
+    let mut line = ambre_chrome::commands::failure::api(&failure);
+    line.push('.');
+    bad_notice(
+        "ambre-home-notice ambre-home-notice-bad ambre-home-list-failed",
+        ambre_chrome::commands::tr!(
+            "Your documents did not load:",
+            "Vos documents ne se sont pas charg\u{e9}s\u{a0}:"
+        ),
+        line,
+        view! {
+            <div class="ambre-home-notice-act">
+                <button class="ambre-home-btn ambre-home-retry" on:click=retry>
+                    {ambre_chrome::commands::tr!("Retry", "R\u{e9}essayer")}
+                </button>
+            </div>
+        }
+        .into_any(),
+    )
+}
+
+/// The entries the last listing dropped, each named by its document
+/// (`CHROME-585`).
+fn unreadable_notice(dropped: &[Option<Id<Document>>]) -> Option<AnyView> {
+    (!dropped.is_empty()).then(|| {
+        let mut names = String::new();
+        for entry in dropped {
+            if !names.is_empty() {
+                names.push_str(", ");
+            }
+            match entry {
+                Some(document_id) => names.push_str(&document_id.to_string()),
+                None => names.push_str(ambre_chrome::commands::tr!("(no id)", "(sans id)")),
+            }
+        }
+        names.push('.');
+        bad_notice(
+            "ambre-home-notice ambre-home-notice-bad ambre-home-unreadable",
+            ambre_chrome::commands::tr!(
+                "Unreadable, left out of the list:",
+                "Illisibles, \u{e9}cart\u{e9}s de la liste\u{a0}:"
+            ),
+            names,
+            ().into_any(),
+        )
+    })
 }
 
 /// The words of a query that answers nothing.
@@ -2679,6 +2785,99 @@ mod tests {
         tick().await;
         assert_eq!(count(&home.root, ".ambre-home-skel"), 0);
         assert_eq!(count(&home.root, ".ambre-home-row"), 3);
+        home.root.remove();
+    }
+
+    /// `CHROME-584`: a first listing that failed shows a notice that names
+    /// the failure and offers Retry, and no placeholder row. A listing that
+    /// fails after one arrived keeps the list.
+    #[wasm_bindgen_test]
+    async fn a_failed_first_listing_shows_its_failure_and_retry_never_placeholders() {
+        let owner = Owner::new();
+        owner.set();
+        let failure = ambre_core::ApiFailure::NoAnswer;
+        let home = mount(Vec::new(), Listing::Waiting.failed(failure));
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-skel"), 0);
+        let alert = one(&home.root, ".ambre-home-list-failed[role=alert]");
+        let shown = alert.text_content().unwrap_or_default();
+        assert!(shown.contains("Your documents did not load"), "{shown}");
+        assert!(
+            shown.contains(&ambre_chrome::commands::failure::api(&failure)),
+            "{shown}"
+        );
+        assert_eq!(count(&alert, ".ambre-home-retry"), 1);
+        assert_eq!(texts(&home.root, ".ambre-home-status"), [""]);
+        assert_eq!(
+            Listing::Arrived.failed(failure),
+            Listing::Arrived,
+            "a list that arrived stays"
+        );
+        home.root.remove();
+    }
+
+    /// `CHROME-587`, `CHROME-588`: Retry asks the listing once, and nothing
+    /// else, then shows the placeholder rows until the listing answers. The
+    /// creation row stays usable throughout.
+    #[wasm_bindgen_test]
+    async fn retry_asks_the_listing_alone_and_waits_on_placeholders() {
+        let owner = Owner::new();
+        owner.set();
+        let home = mount(
+            Vec::new(),
+            Listing::Failed(ambre_core::ApiFailure::NoAnswer),
+        );
+        tick().await;
+        let _ = home.sent();
+        click(&one(&home.root, ".ambre-home-retry"));
+        tick().await;
+        let sent = home.sent();
+        assert!(
+            matches!(
+                sent.as_slice(),
+                [LogicCommand::Rest {
+                    cmd: RestCommand::ListDocuments,
+                    ..
+                }]
+            ),
+            "{} commands",
+            sent.len()
+        );
+        assert_eq!(home.wiring.state.listed.get_untracked(), Listing::Waiting);
+        assert_eq!(count(&home.root, ".ambre-home-skel"), 7);
+        assert_eq!(count(&home.root, ".ambre-home-list-failed"), 0);
+        click(&one(
+            &home.root,
+            ".ambre-home-create .ambre-home-create-btn",
+        ));
+        tick().await;
+        assert_eq!(home.created.get_untracked(), [DocType::creatable()[0]]);
+        home.root.remove();
+    }
+
+    /// `CHROME-585`: a listing that dropped an entry shows every other
+    /// document, under a notice that names each dropped entry by its
+    /// document. A listing that dropped none shows no notice.
+    #[wasm_bindgen_test]
+    async fn an_unreadable_entry_is_named_while_the_others_show() {
+        let owner = Owner::new();
+        owner.set();
+        let home = mount(three(), Listing::Arrived);
+        let dropped = Id::<Document>::mint();
+        home.wiring.state.unreadable.set(vec![Some(dropped), None]);
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-row"), 3);
+        let notice = one(&home.root, ".ambre-home-unreadable");
+        let shown = notice.text_content().unwrap_or_default();
+        assert!(
+            shown.contains("Unreadable, left out of the list:"),
+            "{shown}"
+        );
+        assert!(shown.contains(&dropped.to_string()), "{shown}");
+        assert!(shown.contains("(no id)"), "{shown}");
+        home.wiring.state.unreadable.set(Vec::new());
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-unreadable"), 0);
         home.root.remove();
     }
 

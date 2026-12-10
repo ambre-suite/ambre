@@ -35,7 +35,9 @@ ambre-client-core = { path = "../ambre-client-core" }
 ambre-crypto   = { path = "../ambre-crypto" }
 
 serde    = { workspace = true }
-serde_json = { workspace = true }
+# `raw_value` keeps each entry of a listing apart, so one entry that does not
+# read drops alone (`SYNC-338`).
+serde_json = { workspace = true, features = ["raw_value"] }
 postcard = { workspace = true }
 thiserror = { workspace = true }
 # Session keypair types held in SyncState (derived from the MasterSeed).

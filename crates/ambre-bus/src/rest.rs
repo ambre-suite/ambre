@@ -463,6 +463,10 @@ pub enum RestEvent {
     // -- Document CRUD -----------------------------------------------------------
     DocumentList {
         documents: Vec<DocumentSummary>,
+        /// The document of each listed entry the Sync worker could not read,
+        /// dropped from `documents`; `None` when its id did not read either
+        /// (`ambre-spec-sync.md`, `SYNC-338`).
+        unreadable: Vec<Option<Id<Document>>>,
     },
     /// A document was created. The Logic thread records its `doc_type` (hook)
     /// until the first snapshot so it can build the matching state.

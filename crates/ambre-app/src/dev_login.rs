@@ -99,7 +99,11 @@ pub(crate) enum BootSignIn {
 /// user on the fly, and the session reply reveals the document list.
 #[cfg(feature = "dev-login")]
 pub(crate) fn sign_in_field(to_logic: ShellOutbox) -> AnyView {
-    let value = RwSignal::new("alice".to_owned());
+    // A failed sign-in redraws the field, which keeps the name last sent
+    // (`CHROME-586`).
+    let value = RwSignal::new(
+        stored_user().map_or_else(|| "alice".to_owned(), |name| name.as_str().to_owned()),
+    );
     let go = move || {
         // A name the account rule refuses, a blank one among them,
         // sends nothing: the relay would refuse it (`SRV-234`).
