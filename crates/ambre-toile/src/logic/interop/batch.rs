@@ -8,12 +8,11 @@
 //! board.
 
 use super::ImportDepth;
+use crate::logic::command::{MediaRef, ToileCommand};
+use crate::logic::model::{Anchor, ElementStyle, EndCaps, PathType};
 use ambre_core::Count;
 use ambre_core::index::{Axis, Pos};
 use kurbo::Point;
-
-use crate::logic::command::{MediaRef, ToileCommand};
-use crate::logic::model::{Anchor, ElementStyle, EndCaps, PathType};
 
 /// A reference to something the apply pass mints, used by converters that cannot
 /// name `Id<Element>`s, which are minted only when `CreateElement` is applied. It

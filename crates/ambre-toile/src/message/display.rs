@@ -1,0 +1,218 @@
+//! The data-oriented display structures (`toile-engine`).
+
+use super::{
+    CommentPin, ElementKind, ElementStyle, EndCaps, InputFocus, LinkTarget, LockState,
+    ReactionCounts, Viewport, WebAddress,
+};
+use ambre_core::id::{Connector, Document, Element, Id};
+use ambre_core::{Board, DocType, Px, Rgba, Validated};
+use kurbo::{Affine, BezPath, Point, Rect};
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// Whether a board asks a drag, a resize and a nudge to land on its grid
+/// (`TOILE-UI-025`). Document state: every peer of the board snaps alike.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GridSnap {
+    /// A gesture commits where the pointer ends.
+    #[default]
+    Free,
+    /// A gesture commits on the grid step the board draws.
+    Snapped,
+}
+
+/// One setting of the board the context panel writes (`TOILE-UI-025`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BoardEdit {
+    /// Whether a gesture lands on the grid.
+    Snap(GridSnap),
+    /// What the board lies on.
+    Ground(BoardGround),
+}
+
+/// What a board lies on, as its `board` register holds it (`TOILE-UI-430`).
+/// Document state: every peer sees the same board, in either theme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BoardGround {
+    /// The warm ground of the theme, light or dark.
+    #[default]
+    Theme,
+    /// One colour, drawn as it is in both themes.
+    Tint(Rgba),
+}
+
+/// One frame of "what to paint", already culled and z-ordered. The CRDT visible
+/// set only -- presence rides its own event path (`toile-engine`).
+#[derive(Clone, Debug)]
+pub struct DisplayViewport {
+    /// How many viewport requests the Logic thread had applied when it built
+    /// this frame. The view drops a frame older than the one it last accepted
+    /// (`BUS-017`).
+    pub version: ambre_core::Seq<ambre_bus::ViewportVersion>,
+    pub viewport: Viewport,
+    /// The board's grid unit in world units, as its `board` register holds it.
+    /// The grid step is a power-of-two multiple of it (`TOILE-UI-279`). The
+    /// value rides each frame as written: the view replaces a unit that is
+    /// not finite and positive.
+    pub grid_unit: Px<Board>,
+    /// Whether the board asks its gestures to land on the grid, as its
+    /// `board` register holds it (`TOILE-UI-025`).
+    pub snap: GridSnap,
+    /// What the board lies on, as its `board` register holds it.
+    pub ground: BoardGround,
+    /// Back-to-front sequence mirroring the `layers` walk
+    /// (`toile-z-order`): elements and connectors interleaved by
+    /// z-order, painted in one pass.
+    pub nodes: Vec<DisplayNode>,
+    /// Derived reaction counts (`toile-reactions`), keyed by target,
+    /// for the visible, still-existing targets that carry at least one reaction.
+    /// Derived on read
+    /// (never stored in the CRDT); the derivation skips a deleted target's
+    /// orphan entries.
+    /// The reaction badge pass paints one chip row per entry. A `BTreeMap` (not
+    /// `HashMap`) so iteration order is deterministic -- the derived viewport
+    /// must equal a full rebuild byte-for-byte (convergence tests).
+    pub reactions: BTreeMap<Id<Element>, ReactionCounts>,
+    /// The comment pins to paint (`toile-comments`, `TOILE-026`): one entry per
+    /// thread whose anchor resolves inside this camera. Message bodies never
+    /// ride here: the reader fetches a thread when it opens one (`TOILE-205`). A
+    /// thread whose anchor element is gone carries no pin (`TOILE-025`).
+    /// Ordered by thread id, so the derived viewport equals a full rebuild.
+    pub pins: Vec<CommentPin>,
+}
+
+#[derive(Clone, Debug)]
+pub enum DisplayNode {
+    Element(DisplayElement),
+    Connector(DisplayConnector),
+}
+
+#[derive(Clone, Debug)]
+pub struct DisplayElement {
+    pub id: Id<Element>,
+    pub kind: ElementKind,
+    pub transform: Affine, // world transform incl. rotation
+    pub bounds: Rect,
+    /// Top-level element flag (`toile-elements`), NOT from
+    /// `ElementStyle`.
+    pub locked: LockState,
+    pub style: ElementStyle,
+    pub geom: DisplayGeom,
+    /// The element's link, when it carries one (`toile-links`). The painted
+    /// element carries it so the surface can show the glyph and follow the
+    /// link without asking the board.
+    pub link: Option<LinkTarget>,
+    /// The immediate enclosing group node, if this element is a group member
+    /// (`toile-groups`). `None` for a top-level
+    /// element. Group-selection resolution is a pure-UI concern: walk this edge
+    /// upward through the group chain to the top-most enclosing group. The
+    /// display therefore carries the edge, not a command round-trip. A group
+    /// node itself carries its own parent group here.
+    pub group: Option<Id<Element>>,
+}
+
+#[derive(Clone)]
+pub enum DisplayGeom {
+    Rect,
+    Ellipse,
+    Triangle,
+    Path(BezPath),
+    /// Sticky note: a filled, rounded card (background = `style.fill`) with the
+    /// body string drawn on top in a fixed readable ink. Distinct from `Text`
+    /// (which has no card). Phase 0 carries a plain string; a later slice upgrades
+    /// it to `LoroText` + `Vec<TextRun>` for char-wise convergence
+    /// (`toile-text-editing`).
+    Sticky(String),
+    /// Free text body, no card background. Phase 0 carries a plain string, a
+    /// single LWW field. A later slice upgrades it to `LoroText` +
+    /// `Vec<TextRun>` for char-wise convergence (`toile-text-editing`) and
+    /// Parley-ready runs.
+    Text(String),
+    /// Media blob hash (`toile-media` resolves the pixels). `None` when the
+    /// stored text spells no address: a peer may write any text, and the
+    /// image then paints its placeholder.
+    Image(Option<ambre_core::Validated<ambre_core::ContentHash>>),
+    /// Logic-smoothed polyline (`toile-freehand`).
+    Stroke(Vec<Point>),
+    /// Background + border, and the frame's title (`TOILE-253`). Children are
+    /// separate `DisplayElement`s. The title is carried here because the render
+    /// thread holds no board data: what it paints, it was handed.
+    Frame(String),
+    /// Paints nothing; carried for group-selection resolution
+    /// (`toile-embeds`).
+    Group,
+    /// Web url (sandboxed iframe). `None` when the document holds no address
+    /// that the rule of a [`WebAddress`] accepts: the placeholder paints, and no
+    /// frame loads (`TOILE-267`).
+    Embed(Option<Validated<WebAddress>>),
+    /// Nested Ambre document (`toile-embeds`).
+    DocEmbed {
+        document_id: Id<Document>,
+        doc_type: DocType,
+        focused: InputFocus,
+    },
+}
+
+// A sticky's body, a text box and a frame's title are the author's, and
+// print their length alone.
+impl fmt::Debug for DisplayGeom {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Rect => f.write_str("Rect"),
+            Self::Ellipse => f.write_str("Ellipse"),
+            Self::Triangle => f.write_str("Triangle"),
+            Self::Path(path) => f.debug_tuple("Path").field(path).finish(),
+            Self::Sticky(text) => f
+                .debug_tuple("Sticky")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
+            Self::Text(text) => f
+                .debug_tuple("Text")
+                .field(&ambre_core::RedactedChars::of(text))
+                .finish(),
+            Self::Image(hash) => f.debug_tuple("Image").field(hash).finish(),
+            Self::Stroke(points) => f.debug_tuple("Stroke").field(points).finish(),
+            Self::Frame(title) => f
+                .debug_tuple("Frame")
+                .field(&ambre_core::RedactedChars::of(title))
+                .finish(),
+            Self::Group => f.write_str("Group"),
+            Self::Embed(address) => f.debug_tuple("Embed").field(address).finish(),
+            Self::DocEmbed {
+                document_id,
+                doc_type,
+                focused,
+            } => f
+                .debug_struct("DocEmbed")
+                .field("document_id", document_id)
+                .field("doc_type", doc_type)
+                .field("focused", focused)
+                .finish(),
+        }
+    }
+}
+
+#[derive(Clone)]
+pub struct DisplayConnector {
+    pub id: Id<Connector>,
+    /// Already routed against the current bounds (`toile-connectors`).
+    pub path: BezPath,
+    pub style: ElementStyle,
+    pub arrows: EndCaps,
+    /// The edge caption, empty when the arrow carries none. Read from the
+    /// connector's `label` char-CRDT (`toile-connectors`).
+    pub label: String,
+}
+
+// The caption is the author's: a log carries its length alone.
+impl fmt::Debug for DisplayConnector {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DisplayConnector")
+            .field("id", &self.id)
+            .field("path", &self.path)
+            .field("style", &self.style)
+            .field("arrows", &self.arrows)
+            .field("label", &ambre_core::RedactedChars::of(&self.label))
+            .finish()
+    }
+}

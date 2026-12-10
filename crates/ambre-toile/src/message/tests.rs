@@ -1,5 +1,12 @@
 use super::*;
+
+use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
+use ambre_core::index::Len;
 use ambre_core::{Authored, Instant, Payload};
+use ambre_core::{
+    Bounded, FontSize, Px, Rgba, Slant, StoredBoard, Strikethrough, Underline, Validated,
+};
+use kurbo::{BezPath, Point, Rect, Size};
 
 /// A minted id spells its peer and its counter in fixed-width hex, as the
 /// board stores it. An id written before the counter was typed reads the

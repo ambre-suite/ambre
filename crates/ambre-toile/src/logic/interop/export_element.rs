@@ -1,8 +1,7 @@
 //! The view model of one element on the SVG export path.
 
-use kurbo::{BezPath, Rect};
-
 use crate::logic::model::{ElementKind, ElementStyle};
+use kurbo::{BezPath, Rect};
 
 /// A single element to serialize on the **export** path (high-res SVG). A
 /// round-trippable view model decoupled from the CRDT `DisplayElement`, so the
