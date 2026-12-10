@@ -48,6 +48,7 @@ owner crates/ambre-draw/src/text.rs PROSE-108
 owner crates/ambre-draw/src/text.rs PROSE-110
 owner crates/ambre-draw/src/text.rs PROSE-112
 owner crates/ambre-draw/src/text.rs PROSE-114
+owner crates/ambre-draw/src/text_tests.rs PROSE-114
 owner crates/ambre-logic/src/data.rs TOILE-IO-029
 owner crates/ambre-logic/src/data.rs TOILE-IO-069
 owner crates/ambre-logic/src/dispatch.rs PROSE-023
