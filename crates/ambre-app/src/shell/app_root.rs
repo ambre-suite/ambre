@@ -2586,7 +2586,10 @@ mod tests {
                 .click();
         };
         let brand = ".ambre-brand .ambre-header-menu-button";
-        assert!(query("a.ambre-menu-home").is_none(), "the menu starts closed");
+        assert!(
+            query("a.ambre-menu-home").is_none(),
+            "the menu starts closed"
+        );
         assert!(query(".ambre-doc-name").is_none(), "no document, no name");
 
         // The entries of the mockup, in order, each with its icon.
@@ -2707,7 +2710,10 @@ mod tests {
         click(".ambre-export-menu .ambre-export-row");
         leptos::task::tick().await;
         assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
-        assert!(query("a.ambre-menu-home").is_none(), "a row closes the menu");
+        assert!(
+            query("a.ambre-menu-home").is_none(),
+            "a row closes the menu"
+        );
 
         click(brand);
         leptos::task::tick().await;
@@ -2825,7 +2831,10 @@ mod tests {
             ev.default_prevented()
         };
         let body: web_sys::EventTarget = page.body().expect("a body").into();
-        assert!(query("a.ambre-menu-home").is_none(), "the menu stays closed");
+        assert!(
+            query("a.ambre-menu-home").is_none(),
+            "the menu stays closed"
+        );
 
         // The default of another chord is not read: listeners other tests
         // leave on the document may take it.
@@ -2964,7 +2973,10 @@ mod tests {
         click(".ambre-menu-print");
         leptos::task::tick().await;
         assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
-        assert!(query("a.ambre-menu-home").is_none(), "Print closes the menu");
+        assert!(
+            query("a.ambre-menu-home").is_none(),
+            "Print closes the menu"
+        );
 
         // Rename puts the keys in the name of the document, all of it
         // selected.
@@ -3112,7 +3124,10 @@ mod tests {
             .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
             .expect("the runner address back");
         assert_eq!(path, crate::route::doc_path(DocType::Prose, created));
-        assert!(query("a.ambre-menu-home").is_none(), "a row closes the menu");
+        assert!(
+            query("a.ambre-menu-home").is_none(),
+            "a row closes the menu"
+        );
         container.remove();
     }
 
