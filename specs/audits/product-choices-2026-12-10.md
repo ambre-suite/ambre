@@ -337,6 +337,41 @@ Story: `The owner rules the open product choices of Murmure` Story (`ambre-roadm
 | murmure-thread-pane-look | `MURMURE-806` | `ambre-spec-murmure-threads.md` | thread root heads replies with no reactions or summary | How does the thread pane head, size and lay out its root? | mockup head, 330 px, bare root, count divider (current) / user-dragged width, root with reactions | Keep the head and divider; make the width a token and check line length at 330 px. |
 | murmure-thread-pane-look | `MURMURE-807` | `ambre-spec-murmure-threads.md` | reply-count divider under the root replaces the day divider | How does the thread pane head, size and lay out its root? | mockup head, 330 px, bare root, count divider (current) / user-dragged width, root with reactions | Keep the head and divider; make the width a token and check line length at 330 px. |
 
+### 3.11 The owner's rulings on the V1 questions
+
+The owner ruled every V1 question of sections 3.6 to 3.10. Each question whose recommendation keeps the
+current choice keeps it, and its row states the reason the recommendation gives. The others rule as
+follows; the V1 Story of each scope lands them.
+
+| Question | Ruling |
+| :--- | :--- |
+| shell-header-menu-phone-chords | hide the key caps on a phone, as `CHROME-354` does in the context menu |
+| shell-help-entry | rename the entry About Ambre until help content exists |
+| shell-theme-entry | add Follow the system, the default, beside light and dark |
+| shell-trame-delete-glyphs | one icon per command everywhere, the one the mockup draws most |
+| shell-brand-mark | keep the mockup |
+| shell-context-menu-note | keep the mockup |
+| shell-font-size-field | keep the mockup |
+| shell-panel-section-head | keep the mockup |
+| shell-phone-insert-button | keep the mockup |
+| shell-toile-edit-text-label | keep the mockup |
+| shell-toile-position-layout | keep the mockup |
+| trame-active-column-head-colour | keep the mockup |
+| trame-header-strip-size | fit the strip to the widest visible row number, 40 px at least |
+| trame-status-grouping-fallback | follow `LOCALE-013`: no group under no locale |
+| toile-figma-page-layout | one frame per page |
+| toile-font-default-label | show the face name with a default mark |
+| toile-foreign-shape-text | land the words as the label of the shape |
+| toile-opening-camera | fit the content on open; an empty board opens at 75 percent |
+| toile-presence-label-fallback | the member handle alone |
+| toile-reaction-undo | exclude a reaction from the history, like a comment |
+| toile-shape-label-weight | keep 500, as the mockup draws |
+| prose-flow-sheet-insets | keep the mockup |
+| prose-format-bar-style-label | name the style of the selection |
+| prose-page-margin-outline | show the margins only while the ruler shows |
+| prose-page-paper-ink | black ink on cream paper, as page rendering section 4 rules |
+| prose-panel-length-unit | the unit of the locale |
+
 ## 4. THE QUESTIONS FOR A STUDY
 
 Each row lists the options, the current one first, and what the study reads or measures. A study lands
