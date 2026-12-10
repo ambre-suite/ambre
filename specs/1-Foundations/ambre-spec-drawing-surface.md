@@ -222,7 +222,8 @@ live one. A font face and an image each enter the document's table once.
 
 | File | What it holds |
 |---|---|
-| `crates/ambre-draw/src/lib.rs` | the trait, `ImageSource` and the re-exports |
+| `crates/ambre-draw/src/lib.rs` | the trait and the re-exports |
+| `crates/ambre-draw/src/image.rs` | `ImageSource`, `EncodedImage` and `ImageKey` |
 | `crates/ambre-draw/src/testing.rs` | `RecordingSurface`, behind the `testing` feature |
 | `crates/ambre-draw/src/list.rs` | the recorded draw list and `ListRecorder` |
 | `crates/ambre-canvas/src/render/surface.rs` | `WgpuSurface` and the tessellation |
