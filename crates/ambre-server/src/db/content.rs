@@ -167,7 +167,8 @@ pub struct Trim {
 
 /// Inserts snapshot metadata under `snapshot_id`, the id the relay minted for
 /// its upload link (`SRV-247`), and returns it. `size` is the length of the
-/// blob the storage cap counts (`SRV-383`), or zero when no cap reads it.
+/// blob the storage cap counts (`SRV-383`). It is `None` when no cap read
+/// it, and the measure of a later start under a cap fills it (`SRV-390`).
 ///
 /// # Errors
 ///
@@ -180,7 +181,7 @@ pub async fn create_snapshot(
     author_pubkey: &FixedBytes<ambre_core::PublicKey>,
     s3_key: &ambre_core::ObjectKey,
     covered_seq: ambre_core::Seq<ambre_core::Relay>,
-    size: ambre_core::Count<ambre_core::Octets>,
+    size: Option<ambre_core::Count<ambre_core::Octets>>,
 ) -> Result<Id<Snapshot>, AppError> {
     let did = id_to_uuid(*document_id);
     let inserted = sqlx::query(
@@ -191,7 +192,7 @@ pub async fn create_snapshot(
     .bind(author_pubkey.as_slice())
     .bind(s3_key.as_str())
     .bind(covered_seq.to_i64_saturating())
-    .bind(size.to_i64_saturating())
+    .bind(size.map(|n| n.to_i64_saturating()))
     .execute(pool)
     .await?;
     if inserted.rows_affected() == 0 {

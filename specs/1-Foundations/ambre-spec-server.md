@@ -236,9 +236,11 @@ unless the operator sets it.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `SRV-383` | `POST` | The bytes the cap counts for an account MUST be the sum of the snapshots, the deltas and the media of every document it owns, Murmure documents included. | this spec section 3, the limits of an instance; `ZK-061` | `ambre_server::db::storage::tests::the_cap_counts_every_blob_of_every_document_an_account_owns` -- database tier: a snapshot, a delta and a channel attachment of one owner sum to its count, and a document of another account adds nothing | none | verified |
-| `SRV-384` | `FAIL` | Given a cap, the relay MUST refuse a snapshot, a media upload or a delta that takes the owner of its document past the cap, whoever writes it. | this spec section 3, the limits of an instance; `SRV-383` | `ambre_server::routes::tests::handler_tests::a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor` -- database tier: an editor who owns nothing is refused a snapshot one byte past the cap of the owner, under `STORAGE_FULL`, and one that reaches it passes; `ambre_server::storage_cap::db_tests::a_write_past_the_cap_of_the_owner_is_refused` -- database tier: a request one byte past the cap is refused, and a socket counts the deltas it admits, so a burst is refused once it passes; `ambre_server::storage_cap::tests::a_cap_refuses_the_write_that_passes_it` | none | verified |
+| `SRV-384` | `FAIL` | Given a cap, the relay MUST refuse a snapshot, a media upload or a delta that takes the owner of its document past the cap, whoever writes it. The owner MAY pass the cap by the deltas its other sockets admit within the age of `ambre-spec-budgets.md section 8`. | this spec section 3, the limits of an instance; `SRV-383` | `ambre_server::routes::tests::handler_tests::a_snapshot_past_the_cap_of_the_owner_is_refused_to_an_editor` -- database tier: an editor who owns nothing is refused a snapshot one byte past the cap of the owner, under `STORAGE_FULL`, and one that reaches it passes; `ambre_server::storage_cap::db_tests::a_write_past_the_cap_of_the_owner_is_refused` -- database tier: a request one byte past the cap is refused, and a socket counts the deltas it admits, so a burst is refused once it passes; `ambre_server::storage_cap::tests::a_cap_refuses_the_write_that_passes_it` | none | verified |
 | `SRV-385` | `FRAME` | An unset cap MUST refuse no write and read no count. | this spec section 3, the limits of an instance; `SRV-384` | `ambre_server::storage_cap::db_tests::an_unset_cap_reads_nothing_and_refuses_nothing` -- database tier: a write of any size passes on a closed pool, on a request and on a socket alike; `ambre_server::storage_cap::tests::an_unset_cap_admits_every_write` | none | verified |
 | `SRV-386` | `FAIL` | Given an account past the cap, as a cap lowered on a running instance leaves it, the relay MUST refuse each write that adds to it and MUST keep every blob it holds. | this spec section 3, the limits of an instance; `SRV-384` | `ambre_server::storage_cap::db_tests::a_cap_lowered_below_an_account_refuses_and_deletes_nothing` -- database tier: an owner holding twice the cap is refused a write of one byte, and the count it holds is unchanged after the refusal; `ambre_server::storage_cap::tests::a_cap_refuses_the_write_that_passes_it` | none | verified |
+| `SRV-390` | `POST` | Given a cap, the relay MUST measure at its start each blob whose size no write recorded, from the head of its object, so the count holds every byte an account owns. | this spec section 3, the limits of an instance; `SRV-383` | `ambre_server::storage_cap::db_tests::a_start_under_a_cap_measures_each_blob_no_write_sized` -- database tier: a snapshot recorded with no cap and a delta object from before the sizes are measured, and the count then holds both | none | verified |
+| `SRV-391` | `FRAME` | While the measure of `SRV-390` runs, the relay MUST count a blob not yet measured as zero bytes, in a refusal and in the answer of the limits alike. | this spec section 3, the limits of an instance; `SRV-390` | `ambre_server::storage_cap::db_tests::a_start_under_a_cap_measures_each_blob_no_write_sized` -- database tier: before the measure, the count reads zero and a write up to the cap passes | none | verified |
 
 ### 1.11 An operator sets how long the instance keeps a document
 
@@ -258,7 +260,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 161 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 163 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -410,8 +412,14 @@ until its owner deletes enough (`SRV-386`). Only the owner knows what to keep, s
 chooses a blob to drop.
 
 A request reads the count once. A socket reads it once per the age of `ambre-spec-budgets.md section
-8`, and adds each delta it admits. The relay records a snapshot with the length the store holds, so
-a cap trusts no length a client declares.
+8`, and adds each delta it admits. So several sockets of one owner may pass the cap by the deltas
+each admits within that age (`SRV-384`). The cap bounds a quota, not a secret, and the overshoot is
+bounded.
+
+The relay records a snapshot with the length the store holds, so a cap trusts no length a client
+declares. A snapshot recorded with no cap, and a delta object older than the sizes, carry no size.
+A start under a cap measures each of them from the head of its object (`SRV-390`). Until it ends,
+such a blob counts zero (`SRV-391`).
 
 A write over the cap fails under a code of its own (`SRV-380`). The client knows its role in the
 document. So one code serves both cases: the cap of the user, and the cap of another owner. A

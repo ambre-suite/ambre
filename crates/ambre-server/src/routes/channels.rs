@@ -4845,7 +4845,7 @@ mod tests {
             &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([1; 32]),
             &ambre_core::ObjectKey::from("s"),
             ambre_core::Seq::<ambre_core::Relay>::try_from(covered).expect("a relay number"),
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .expect("snapshot")

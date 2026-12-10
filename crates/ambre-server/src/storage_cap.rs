@@ -108,6 +108,49 @@ pub(crate) async fn admit_write(
     }
 }
 
+/// How many blobs one round of the measure heads.
+const MEASURE_ROUND: ambre_core::Bounded<crate::db::QueryLimit> =
+    ambre_core::Bounded::<crate::db::QueryLimit>::of::<100>();
+
+/// Measures every blob whose size no write recorded, from the head of its
+/// object, at a start under a cap (`SRV-390`). Until it ends, the count reads
+/// such a blob as zero bytes, in a refusal and in the answer of the limits
+/// alike (`SRV-391`). A blob whose object is gone counts zero. A round that
+/// fails stops the measure; the next start runs it again.
+pub(crate) async fn measure_unsized(state: std::sync::Arc<AppState>) {
+    if state.config.storage_cap == StorageCap::Unset {
+        return;
+    }
+    loop {
+        let blobs = match db::unsized_blobs(&state.db, MEASURE_ROUND).await {
+            Ok(blobs) if blobs.is_empty() => return,
+            Ok(blobs) => blobs,
+            Err(e) => {
+                tracing::error!("storage measure: a store read failed: {e}");
+                return;
+            }
+        };
+        for blob in &blobs {
+            let key = match blob {
+                db::Unsized::Snapshot(_, key)
+                | db::Unsized::Batch(key)
+                | db::Unsized::Delta(_, _, key) => key,
+            };
+            let size = match crate::s3::object_size(&state.s3, &state.s3_bucket, key).await {
+                Ok(size) => size.unwrap_or_default(),
+                Err(e) => {
+                    tracing::error!("storage measure: a head failed: {e}");
+                    return;
+                }
+            };
+            if let Err(e) = db::record_size(&state.db, blob, size).await {
+                tracing::error!("storage measure: a size write failed: {e}");
+                return;
+            }
+        }
+    }
+}
+
 /// The stored bytes one socket read for the owner of each document it writes,
 /// and when. The deltas it admits add to the count, so a burst inside
 /// [`STORED_BYTES_TTL`] counts its own bytes.
@@ -343,5 +386,58 @@ mod db_tests {
                 .unwrap(),
             bytes(2000)
         );
+    }
+
+    /// `SRV-390`, `SRV-391`: two blobs carry no size: a snapshot recorded
+    /// with no cap, and a delta object from before the sizes. Both count
+    /// zero, so a write up to the cap passes. The measure of a start under the cap then reads each object,
+    /// and the count holds every byte.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_start_under_a_cap_measures_each_blob_no_write_sized(pool: sqlx::PgPool) {
+        let stub = crate::test_helpers::S3Stub::spawn([]).await;
+        let base = state_capped(pool.clone(), StorageCap::Bytes(bytes(1000))).await;
+        let state = crate::test_helpers::with_s3(
+            &base,
+            crate::test_helpers::offline_s3(Some(&stub.endpoint)),
+        );
+        let owner = create_test_user(&pool, "owner@ambre.app").await;
+        let document = create_test_document(&pool, owner, "prose").await;
+        let snapshot = ambre_core::ObjectKey::new("snapshots/old".to_owned());
+        db::create_snapshot(
+            &pool,
+            &document,
+            Id::<ambre_core::id::Snapshot>::mint(),
+            &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([6u8; 32]),
+            &snapshot,
+            ambre_core::Seq::<ambre_core::Relay>::new(0),
+            None,
+        )
+        .await
+        .unwrap();
+        stub.put_sized(snapshot.as_str().to_owned(), 300);
+        fill(&state, &document, 50).await;
+        sqlx::query("UPDATE updates SET size_bytes = NULL")
+            .execute(&pool)
+            .await
+            .unwrap();
+        stub.put_sized("updates/fill".to_owned(), 50);
+
+        assert_eq!(
+            db::stored_bytes_of_owner(&pool, &document).await.unwrap(),
+            bytes(0)
+        );
+        assert!(admit_write(&state, &document, bytes(1000)).await.is_ok());
+
+        measure_unsized(Arc::clone(&state)).await;
+
+        assert_eq!(
+            db::stored_bytes_of_owner(&pool, &document).await.unwrap(),
+            bytes(350)
+        );
+        assert!(matches!(
+            admit_write(&state, &document, bytes(651)).await,
+            Err(AppError::StorageFull)
+        ));
     }
 }

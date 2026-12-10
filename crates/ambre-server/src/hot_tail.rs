@@ -687,7 +687,7 @@ mod db_tests {
             &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array([5u8; 32]),
             &ambre_core::ObjectKey::from("snap"),
             ambre_core::Seq::<ambre_core::Relay>::new(7),
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .unwrap();

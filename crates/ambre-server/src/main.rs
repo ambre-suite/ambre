@@ -348,6 +348,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         oidc_clients: oidc_clients.clone(),
     });
 
+    // Under a cap, the blobs no write sized are measured once, beside the
+    // requests: the count reads them as zero until then (`SRV-390`, `SRV-391`).
+    tokio::spawn(storage_cap::measure_unsized(Arc::clone(&state)));
+
     // Spawn S3 flusher
     let flush_state = AppState {
         db: state.db.clone(),

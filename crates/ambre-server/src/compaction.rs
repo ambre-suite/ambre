@@ -310,7 +310,7 @@ mod db_tests {
             &ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(*author),
             &key,
             covered,
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .unwrap()

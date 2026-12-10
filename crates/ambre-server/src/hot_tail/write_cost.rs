@@ -241,7 +241,7 @@ async fn one_delta(state: &Arc<AppState>, doc: &mut Doc, draw: &mut Draw, rec: &
             &doc.authors[0],
             &object,
             ambre_core::Seq::<ambre_core::Relay>::new(doc.seq),
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .expect("a snapshot row");

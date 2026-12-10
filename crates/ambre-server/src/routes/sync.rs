@@ -345,14 +345,14 @@ pub async fn create_snapshot(
     // whose upload has not landed counts nothing, so its record waits for it
     // (`SRV-383`). With no cap, the relay reads no length (`SRV-385`).
     let size = match state.config.storage_cap {
-        crate::storage_cap::StorageCap::Unset => ambre_core::Count::<ambre_core::Octets>::new(0),
-        crate::storage_cap::StorageCap::Bytes(_) => {
+        crate::storage_cap::StorageCap::Unset => None,
+        crate::storage_cap::StorageCap::Bytes(_) => Some(
             s3::object_size(&state.s3, &state.s3_bucket, &req.s3_key)
                 .await?
                 .ok_or(AppError::NotFound {
                     resource: crate::error::Resource::Snapshot,
-                })?
-        }
+                })?,
+        ),
     };
     let sid = db::create_snapshot(
         &state.db,

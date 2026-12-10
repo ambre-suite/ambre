@@ -337,7 +337,7 @@ mod tests {
             &FixedBytes::<ambre_core::PublicKey>::from_array(author),
             &ambre_core::ObjectKey::from("s3/key/snap"),
             ambre_core::Seq::<ambre_core::Relay>::new(1500),
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -436,7 +436,7 @@ mod tests {
             &FixedBytes::<ambre_core::PublicKey>::from_array(author),
             &ambre_core::ObjectKey::from("s3/snap"),
             ambre_core::Seq::<ambre_core::Relay>::new(6),
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -521,7 +521,7 @@ mod tests {
             &key(5),
             &ambre_core::ObjectKey::from("s3/snap"),
             relay(3),
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -566,7 +566,7 @@ mod tests {
             &key(5),
             &ambre_core::ObjectKey::from("s3/bare"),
             relay(7),
-            ambre_core::Count::<ambre_core::Octets>::new(0),
+            None,
         )
         .await
         .expect("create snapshot");
@@ -641,7 +641,7 @@ mod tests {
                 &FixedBytes::<ambre_core::PublicKey>::from_array(author),
                 &ambre_core::ObjectKey::new(format!("s3/snap-{covered}")),
                 ambre_core::Seq::<ambre_core::Relay>::try_from(covered).expect("a relay number"),
-                ambre_core::Count::<ambre_core::Octets>::new(0),
+                None,
             )
             .await
             .expect("create snapshot");

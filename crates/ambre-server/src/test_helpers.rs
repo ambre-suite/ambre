@@ -465,6 +465,11 @@ impl S3Stub {
         self.store.lock().unwrap().objects.insert(key, Vec::new());
     }
 
+    /// An object of `len` bytes, put behind the relay's back.
+    pub fn put_sized(&self, key: String, len: usize) {
+        self.store.lock().unwrap().objects.insert(key, vec![0; len]);
+    }
+
     /// Holds every read and every write of `key` for `delay` before answering
     /// it, so requests issued together complete in the order the test picks.
     pub fn delay(&self, key: String, delay: std::time::Duration) {

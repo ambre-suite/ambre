@@ -55,6 +55,120 @@ pub async fn stored_bytes_of_owner(
     Ok(ambre_core::Count::<ambre_core::Octets>::from_i64(bytes))
 }
 
+/// One blob whose size no write recorded, and the object that holds it.
+pub enum Unsized {
+    /// A snapshot recorded while no cap was set.
+    Snapshot(Id<Snapshot>, ambre_core::ObjectKey),
+    /// A batch of deltas moved before the sizes existed: the whole object
+    /// counts once, on the first delta of the batch.
+    Batch(ambre_core::ObjectKey),
+    /// A delta in an object of its own, written before the sizes existed.
+    Delta(
+        Id<Document>,
+        ambre_core::Seq<ambre_core::Relay>,
+        ambre_core::ObjectKey,
+    ),
+}
+
+/// Sizes every inline delta no write sized, then lists at most `limit`
+/// blobs whose size only the head of their object gives (`SRV-390`).
+///
+/// # Errors
+///
+/// [`AppError::Database`] when the register cannot be read or written.
+pub async fn unsized_blobs(
+    pool: &PgPool,
+    limit: ambre_core::Bounded<QueryLimit>,
+) -> Result<Vec<Unsized>, AppError> {
+    sqlx::query(
+        "UPDATE updates SET size_bytes = COALESCE(octet_length(wire), 0) \
+         WHERE size_bytes IS NULL AND (wire IS NOT NULL \
+           OR (s3_key IS NULL AND batch_key IS NULL))",
+    )
+    .execute(pool)
+    .await?;
+    let limit = i64::from(limit.get());
+    let snapshots: Vec<(uuid::Uuid, String)> =
+        sqlx::query_as("SELECT id, s3_key FROM snapshots WHERE size_bytes IS NULL LIMIT $1")
+            .bind(limit)
+            .fetch_all(pool)
+            .await?;
+    let batches: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT batch_key FROM updates \
+         WHERE size_bytes IS NULL AND batch_key IS NOT NULL LIMIT $1",
+    )
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    let deltas: Vec<(uuid::Uuid, i64, String)> = sqlx::query_as(
+        "SELECT document_id, seq, s3_key FROM updates \
+         WHERE size_bytes IS NULL AND batch_key IS NULL AND s3_key IS NOT NULL LIMIT $1",
+    )
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    Ok(snapshots
+        .into_iter()
+        .map(|(id, key)| Unsized::Snapshot(uuid_row_to_id(id), ambre_core::ObjectKey::new(key)))
+        .chain(
+            batches
+                .into_iter()
+                .map(|key| Unsized::Batch(ambre_core::ObjectKey::new(key))),
+        )
+        .map(Ok)
+        .chain(deltas.into_iter().map(|(doc, seq, key)| {
+            Ok(Unsized::Delta(
+                uuid_row_to_id(doc),
+                decode_seq(seq)?,
+                ambre_core::ObjectKey::new(key),
+            ))
+        }))
+        .collect::<Result<_, sqlx::Error>>()?)
+}
+
+/// Records `size` for the blob `blob` (`SRV-390`). A batch records it on its
+/// first delta and zero on the others, so the object counts once.
+///
+/// # Errors
+///
+/// [`AppError::Database`] when the register cannot be written.
+pub async fn record_size(
+    pool: &PgPool,
+    blob: &Unsized,
+    size: ambre_core::Count<ambre_core::Octets>,
+) -> Result<(), AppError> {
+    let size = size.to_i64_saturating();
+    match blob {
+        Unsized::Snapshot(id, _) => {
+            sqlx::query("UPDATE snapshots SET size_bytes = $2 WHERE id = $1")
+                .bind(id_to_uuid(*id))
+                .bind(size)
+                .execute(pool)
+                .await?;
+        }
+        Unsized::Batch(key) => {
+            sqlx::query(
+                "UPDATE updates u SET size_bytes = CASE WHEN u.seq = f.first THEN $2 ELSE 0 END \
+                 FROM (SELECT MIN(seq) AS first FROM updates WHERE batch_key = $1) f \
+                 WHERE u.batch_key = $1 AND u.size_bytes IS NULL",
+            )
+            .bind(key.as_str())
+            .bind(size)
+            .execute(pool)
+            .await?;
+        }
+        Unsized::Delta(doc, seq, _) => {
+            sqlx::query("UPDATE updates SET size_bytes = $3 WHERE document_id = $1 AND seq = $2")
+                .bind(id_to_uuid(*doc))
+                .bind(seq.to_i64_saturating())
+                .bind(size)
+                .execute(pool)
+                .await?;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,7 +198,7 @@ mod tests {
             &author,
             &ambre_core::ObjectKey::new("snapshots/a".to_owned()),
             ambre_core::Seq::<ambre_core::Relay>::new(0),
-            bytes(100),
+            Some(bytes(100)),
         )
         .await
         .unwrap();
