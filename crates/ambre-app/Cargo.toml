@@ -126,5 +126,12 @@ ambre-draw = { path = "../ambre-draw", features = ["testing"] }
 # A conversation fed to a Murmure view, so a cell's copy has text to write.
 ambre-murmure = { path = "../ambre-murmure", features = ["testing"] }
 
+# Holds the arrangement of the "Launcher search" row by a count of
+# instructions under callgrind, through `scripts/instructions.py`
+# (`CHROME-579`).
+[[bench]]
+name = "instructions"
+harness = false
+
 [lints]
 workspace = true

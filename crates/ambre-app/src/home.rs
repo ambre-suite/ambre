@@ -2250,6 +2250,87 @@ mod tests {
         home.root.remove();
     }
 
+    /// The clock of the page, in milliseconds.
+    fn page_ms() -> f64 {
+        web_sys::window().unwrap().performance().unwrap().now()
+    }
+
+    /// Wait for the next frame of the page: the callback the browser runs
+    /// before it paints.
+    async fn next_frame() {
+        let next = js_sys::Promise::new(&mut |resolve, _| {
+            web_sys::window()
+                .unwrap()
+                .request_animation_frame(&resolve)
+                .unwrap();
+        });
+        wasm_bindgen_futures::JsFuture::from(next).await.unwrap();
+    }
+
+    /// `CHROME-580`, and the figure the home search row reads. A list of 2 000
+    /// documents, the list of a member after a year (`ambre-spec-budgets.md`
+    /// section 1). One key typed in the empty field updates the rows and their
+    /// marks before the next frame paints. The test prints the time from the
+    /// input to the layout of that frame. It asserts none: a time on a shared
+    /// runner moves by tens of percent (`ambre-spec-testing.md` section 2).
+    #[wasm_bindgen_test]
+    async fn one_key_over_a_long_list_updates_it_before_the_next_frame() {
+        const LISTED: u64 = 2000;
+        const WORDS: [&str; 8] = [
+            "Budget", "Roadmap", "Payroll", "Meeting", "Release", "Board", "Plan", "Review",
+        ];
+        let owner = Owner::new();
+        owner.set();
+        let kinds = DocType::creatable();
+        let names: Vec<String> = (0..LISTED as usize)
+            .map(|i| {
+                let first = WORDS[i % WORDS.len()];
+                let second = WORDS[i / WORDS.len() % WORDS.len()];
+                format!("{first} {second} {i:04}")
+            })
+            .collect();
+        // The relay lists by its last write, the most recent first: one write
+        // every thirty minutes covers 41 days, so each band holds rows.
+        let docs: Vec<DocItem> = names
+            .iter()
+            .zip(0..LISTED)
+            .map(|(name, i)| {
+                let kind = kinds[i as usize % kinds.len()];
+                doc(Some(name), kind, (i + 1) * 1_800_000, Role::Owner)
+            })
+            .collect();
+        let home = mount(docs, Listing::Arrived);
+        tick().await;
+        next_frame().await;
+        assert_eq!(count(&home.root, ".ambre-home-row"), LISTED as u32);
+        let _ = home.sent();
+        let kept = names
+            .iter()
+            .filter(|n| n.to_lowercase().contains('e'))
+            .count() as u32;
+        assert!(kept > (LISTED / 2) as u32 && kept < LISTED as u32);
+
+        let started = page_ms();
+        home.query("e");
+        next_frame().await;
+        // Reading a size lays the page out, so the figure holds the layout of
+        // the frame and not only the change of the nodes.
+        let _ = home
+            .root
+            .dyn_ref::<web_sys::HtmlElement>()
+            .unwrap()
+            .offset_height();
+        let elapsed = page_ms() - started;
+
+        assert_eq!(count(&home.root, ".ambre-home-row"), kept);
+        assert_eq!(count(&home.root, ".ambre-home-name mark"), kept);
+        assert!(home.sent().is_empty(), "a search sends nothing");
+        console_log!(
+            "home search, one key over {LISTED} documents to the next frame: {elapsed:.1} ms"
+        );
+        home.root.remove();
+    }
+
     /// `CHROME-523`: a query lists from every document, whichever view shows.
     #[wasm_bindgen_test]
     async fn a_query_lists_from_every_document_in_the_shared_view() {

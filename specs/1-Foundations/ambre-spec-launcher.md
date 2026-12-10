@@ -193,7 +193,9 @@ first, in bands of age, and narrows it by a query that never leaves the page.
 | `CHROME-539` | `FRAME` | Naming the owners of the list MUST send at most one request per distinct owner in a session. | this spec section 2, a row; `CHROME-538` | `ambre_app::doc_list::tests::each_owner_is_asked_once_and_named_from_the_members` -- two documents of one owner ask once, and a second listing asks nothing; `ambre_app::home::tests::a_shared_row_names_its_owner_asked_once_per_owner` -- wasm tier, three shared rows of two owners send two member requests, and a new row of a known owner sends none | none | verified |
 | `CHROME-542` | `FRAME` | The mark of a space MUST NOT carry a count. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-110`; `5-Murmure/features/ambre-spec-murmure-unread.md`, `MURMURE-495` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, an answer of seven messages gives one empty dot and no count | none | verified |
 | `CHROME-543` | `FRAME` | Marking the spaces MUST read the activity answer alone, and MUST NOT open or load a document. | this spec section 2, Murmure; `ambre-spec-server.md`, `SRV-109`; `ambre-spec-zero-knowledge.md`, `ZK-015` | `ambre_app::home::tests::a_space_links_to_murmure_and_shows_one_dot_from_the_activity_answer` -- wasm tier, the dot shows from the listing of the channels and the activity answer alone, and the answer asks for nothing | none | verified |
-| `CHROME-534` | `POST` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | this spec section 2, a long list; `CHROME-122` | not built | unbuilt -- lands with the `The home search answers within budget on a long list` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-534` | `POST` | A keystroke in the search field MUST update the list within the budget of `ambre-spec-budgets.md` section 1. | this spec section 2, a long list; `CHROME-122` | human-review -- a home of 2 000 documents opened on the reference phone, one key timed in the browser's performance panel against the row | unheld -- `reference-device` -- the count (`CHROME-579`) holds the arrangement alone, and `CHROME-580` the frame the list updates in. The update of the page runs in a browser, whose time on a CI runner fails no build | human-review |
+| `CHROME-579` | `POST` | The arrangement of one keystroke over 2 000 listed documents, with the match of each name it keeps, MUST stay under the instruction ceiling its budget row sets. | this spec section 2, a long list; `ambre-spec-budgets.md` section 1, the launcher search row; `CHROME-534` | callgrind -- the `home_search` operation of `crates/ambre-app/benches/instructions.rs`, the first key of a query over 2 000 listed documents, under its ceiling in the CI `instructions` job | none | verified |
+| `CHROME-580` | `POST` | A keystroke in the search field MUST update the rows of a list of 2 000 documents, and their marks, before the next frame paints. | this spec section 2, a long list; `CHROME-534` | `ambre_app::home::tests::one_key_over_a_long_list_updates_it_before_the_next_frame` -- wasm tier, the rows and marks the key keeps once the next frame's callback ran | none | verified |
 
 ### 1.9 Rename or delete a row while the link is down
 
@@ -205,16 +207,16 @@ The relay is out of reach. The list stays, and what would change the relay waits
 | `CHROME-578` | `FAIL` | Given a browser that reports no network, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-530` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, after the window's `offline` event the menu of a row shows both disabled, Open live, and the note | none | verified |
 
 * **Budget.** one row: a keystroke in the search field, in `ambre-spec-budgets.md` section 1
-  (`CHROME-534`). The frame the home screen does not draw is a saving, charged to
+  (`CHROME-534`). Its arrangement is counted under the converted row (`CHROME-579`). The frame the home screen does not draw is a saving, charged to
   `ambre-spec-frame.md`.
 * **Boundary.** the routing metadata the list shows is plaintext by design, and the name beside it
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 114 `verified`, 12 `unimplemented`. What holds is what a pure function or one
-  mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
-  keeps the named command off the page. A composed name is held by its type, which converts to no
-  `String` (`CHROME-080`).
+* **Verification.** 116 `verified`, 1 `human-review`, 11 `unimplemented`. What holds is what a pure
+  function or one mounted control carries, and what a scan of the source refuses. Creation is held
+  by the gate that keeps the named command off the page. A composed name is held by its type, which
+  converts to no `String` (`CHROME-080`).
 ---
 
 ## 2. MODEL
@@ -461,7 +463,9 @@ takes two lines: the name, then the rest (`CHROME-527`). The row menu is a sheet
 **A long list.** A member may list 2 000 documents after a year. The list keeps every row in the
 page (`CHROME-535`), so the find of the browser and a screen reader read all of it. Each band skips
 the layout of its rows off screen, through `content-visibility`. A keystroke in the search field
-holds the budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`).
+holds the budget of `ambre-spec-budgets.md` section 1 (`CHROME-534`). A count of instructions holds
+the arrangement (`CHROME-579`), the update lands before the next frame paints (`CHROME-580`), and
+the phone alone times the page.
 
 **The order, the bands and the search.** The list arranges the rows the Sync thread listed, and
 nothing else. Each row already carries its decrypted name and the relay's time of its last write.

@@ -485,6 +485,17 @@ CEILINGS = [
         row="Answer deadline of the PDF family, the pictures an export admits (35 s / 3)",
         ceiling=35_000 * PER_MS // 3,
     ),
+    # The first key of a query over 2 000 listed documents: the arrangement
+    # and the match each kept name marks. The update of the page runs in the
+    # browser and falls outside the count (`CHROME-579`, `CHROME-534`).
+    Ceiling(
+        crate="ambre-app",
+        bench="instructions",
+        operation="home_search",
+        symbol="ambre_budget_home_search",
+        row="Launcher search, one keystroke over 2 000 listed documents, its arrangement (< 16 ms)",
+        ceiling=16 * PER_MS,
+    ),
 ]
 
 
