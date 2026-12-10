@@ -123,6 +123,39 @@ fn the_privacy_of_each_site_is_read_as_written() {
     );
 }
 
+// A `pub(super)` below a module of the crate root reaches one directory, as a
+// private item of an emptied `mod.rs` did, so it reads private. Under the
+// crate root it reaches the crate, and stays restricted (`ARCH-038`,
+// `ARCH-134`).
+#[test]
+fn a_sibling_visibility_below_the_root_is_private() {
+    let ws = Workspace::new("sibling");
+    ws.file(
+        "crates/ambre-demo/src/lib.rs",
+        r#"
+pub mod logic {
+    pub mod state {
+        pub struct Owner { pub(super) count: u32, pub(crate) wide: u32 }
+        impl Owner { pub(super) fn get(&self, at: u8) { let _ = at; } }
+    }
+}
+pub mod top { pub(super) fn reach(n: u16) { let _ = n; } }
+"#,
+    );
+    let records = ws.compile("ambre_demo", "ambre-demo", &[], Build::Shipped);
+    let privacy = |k: &str| site(&records, k)[0].clone();
+    let state = |item: &str, kind: &str, ty: &str| {
+        format!("ambre-demo | src/lib.rs | crate::logic::state | {item} | {kind} | {ty}")
+    };
+    assert_eq!(privacy(&state("Owner.count", "field", "u32")), "private");
+    assert_eq!(privacy(&state("Owner.wide", "field", "u32")), "restricted");
+    assert_eq!(privacy(&state("Owner::get(at)", "param", "u8")), "private");
+    assert_eq!(
+        privacy("ambre-demo | src/lib.rs | crate::top | reach(n) | param | u16"),
+        "restricted"
+    );
+}
+
 // A field of a type that derives a serde trait crosses a wire. A field of a
 // type of `ambre-bus` crosses a thread. Neither is private (`ARCH-038`).
 #[test]

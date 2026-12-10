@@ -307,6 +307,32 @@ pub fn written_vis(tcx: TyCtxt<'_>, span: Span) -> Written {
     }
 }
 
+/// The visibility of the declaration of `def`, read as who reaches it
+/// (`ARCH-038`). Take a `pub(super)` in a module whose parent is not the
+/// crate root. It reaches that parent and its files. A private item of the
+/// parent reached as much, before the module layout emptied every `mod.rs`
+/// (`ARCH-134`). So it reads private. Under the crate root it reaches
+/// the whole crate, and stays restricted.
+pub fn reached_vis(tcx: TyCtxt<'_>, span: Span, def: LocalDefId) -> Written {
+    let written = written_vis(tcx, span);
+    if written != Written::Restricted {
+        return written;
+    }
+    let text = tcx
+        .sess
+        .source_map()
+        .span_to_snippet(span)
+        .unwrap_or_default();
+    if normalise(&text) != "pub(super)" {
+        return written;
+    }
+    let module = tcx.parent_module_from_def_id(def).to_local_def_id();
+    match tcx.opt_local_parent(module) {
+        Some(parent) if parent != rustc_hir::def_id::CRATE_DEF_ID => Written::Private,
+        _ => written,
+    }
+}
+
 /// Who wrote a span: the source, or a macro, by name, and whether a crate of
 /// the workspace defines that macro.
 pub enum Origin {

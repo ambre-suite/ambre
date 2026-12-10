@@ -158,6 +158,9 @@ jobs:
       # The boundaries neither rustc nor cargo reads: a stylesheet, a page, a
       # string, and the code rules still to move to the driver.
       - run: just crate-boundaries
+      # Each `lib.rs` and `mod.rs` a table of contents, and a line budget per
+      # production file (`ARCH-134`).
+      - run: just module-layout
       # No format converter in either instance: the converter module holds
       # them, fetched on the first conversion (`ARCH-078`).
       - run: just converter-boundary

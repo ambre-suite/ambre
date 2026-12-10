@@ -242,6 +242,24 @@
   body can still unwrap a newtype early. `ARCH-073` states what `ambre-primitives unwrap` refuses,
   and how `specs/1-Foundations/ambre-unwrap.tsv` excuses a key. The driver reads each body with its
   types, so no site is ambiguous. CI runs the report with `--strict`, through `just primitives`.
+* **The module layout is an index a reader descends** (`ARCH-134`). A person or a model opens
+  `lib.rs`, picks a branch and reads only the file it needs. So:
+  * A `lib.rs` or a `mod.rs` holds `mod`, `use`, `extern crate`, attributes and comments. It holds
+    no other item: no `struct`, `enum`, `trait`, `impl`, `fn`, `const`, `static`, `type`, macro or
+    inline `mod { }`. The owner type of a module moves to a file of its own, such as `state.rs`.
+  * Each `mod` it declares carries one `///` line that says what the module is for. The `//!` of
+    the module itself carries the detail, and never repeats that line.
+  * A production file holds at most 800 lines outside its test modules. A unit that must be read
+    whole states why on a line `// layout-exception: <reason>`.
+  * Tests live in a sibling file: `#[cfg(test)] #[path = "x_tests.rs"] mod tests;`. The module path
+    stays `x::tests`, so the contract rows that cite a test keep their path.
+  * A field or a method a sibling file reads is `pub(super)`, never `pub(crate)`. Below a module of
+    the crate root, `pub(super)` reaches one directory. The primitive gate reads it as private, as
+    the private item of the old `mod.rs` was (`ARCH-038`).
+  * A move changes the keys of the allowlists, never their lines: run `just primitives-rekey`,
+    then settle by hand each key it reports as ambiguous.
+  * Split along responsibilities, so a usual change touches one or two files. Never a file per
+    `fn`, and never a split that makes one algorithm a walk across files.
 * **Minimal allocations.** Borrow before you clone. Never allocate on a hot path.
 * **No `unsafe` in our code.** A third-party crate with C or C++ bindings is allowed, but native
   Rust is preferred. The workspace lint table forbids `unsafe_code`, and every crate inherits it.

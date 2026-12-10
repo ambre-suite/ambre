@@ -32,6 +32,9 @@
 //!       counts the facts of the launcher's wiring over every unit;
 //!   * `check --unwrap-strict` also runs the strict unwrap report on the same
 //!     records, and prints both verdicts. It fails when either fails;
+//!   * `--rekey` rewrites the key of a line whose item moved to another file
+//!     or module, in the three allowlists. One stale line and one unlisted
+//!     site must pair on the rest of the key (`rekey.rs`);
 //!   * `--prune` removes the lines that name no site, and the exception lines
 //!     that name no newtype, and nothing else;
 //!   * `unwrap` reports each workspace newtype unwrapped before a workspace
@@ -48,11 +51,13 @@ mod features;
 mod files;
 mod newtypes;
 mod records;
+mod rekey;
 mod run;
 mod units;
 mod unwraps;
 mod views;
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -69,6 +74,7 @@ const ALLOWLIST: &str = "specs/1-Foundations/ambre-primitives.tsv";
 enum Mode {
     Check(Report),
     Prune,
+    Rekey,
     Unwrap(Strictness),
 }
 
@@ -113,7 +119,7 @@ impl Verdict {
     }
 }
 
-const USAGE: &str = "usage: ambre-primitives [check [--unwrap-strict] | --prune | unwrap \
+const USAGE: &str = "usage: ambre-primitives [check [--unwrap-strict] | --prune | --rekey | unwrap \
                      [--strict]] [--records <dir>]";
 
 /// The mode and the records directory the arguments name.
@@ -133,6 +139,7 @@ fn arguments(args: &[String]) -> Result<(Mode, Option<PathBuf>), String> {
         [] | ["check"] => Mode::Check(Report::Primitives),
         ["check", "--unwrap-strict"] => Mode::Check(Report::WithStrictUnwrap),
         ["--prune"] => Mode::Prune,
+        ["--rekey"] => Mode::Rekey,
         ["unwrap"] => Mode::Unwrap(Strictness::Report),
         ["unwrap", "--strict"] => Mode::Unwrap(Strictness::Strict),
         _ => return Err(format!("unknown arguments {args:?}")),
@@ -172,6 +179,7 @@ fn main() -> ExitCode {
     let verdict = match mode {
         Mode::Unwrap(strictness) => unwraps(&records, &root, strictness),
         Mode::Prune => prune(&records, &root),
+        Mode::Rekey => rekey(&records, &root),
         Mode::Check(report) => {
             let primitives = gate(&records, &root, compiled.as_ref());
             match report {
@@ -276,6 +284,39 @@ fn prune(records: &Records, root: &Path) -> Verdict {
     }
     println!("primitives: removed {stale} lines that named no site");
     Verdict::Pass
+}
+
+/// Rekeys the lines of the three allowlists whose item moved (`rekey.rs`).
+fn rekey(records: &Records, root: &Path) -> Verdict {
+    let sites: BTreeSet<String> = records.keys().iter().map(ToString::to_string).collect();
+    let newtypes: BTreeSet<String> = records.newtypes.keys().cloned().collect();
+    let unwraps: BTreeSet<String> = records.unwraps.iter().map(|(key, _)| key.clone()).collect();
+    let files = [
+        (ALLOWLIST, sites, rekey::Shape::Site),
+        (newtypes::NEWTYPES, newtypes, rekey::Shape::Newtype),
+        (UNWRAP_ALLOWLIST, unwraps, rekey::Shape::Unwrap),
+    ];
+    let mut verdict = Verdict::Pass;
+    for (file, found, shape) in files {
+        let path = root.join(file);
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            eprintln!("primitives: cannot read {file}");
+            verdict = Verdict::Fail;
+            continue;
+        };
+        let out = rekey::rekeyed(&text, &found, shape);
+        for id in &out.ambiguous {
+            eprintln!(
+                "primitives: {file}: several keys share the moved item, edit by hand\n  {id}"
+            );
+        }
+        if let Err(e) = std::fs::write(&path, &out.text) {
+            eprintln!("primitives: cannot write {file}: {e}");
+            verdict = Verdict::Fail;
+        }
+        println!("primitives: {file}: rekeyed {} lines", out.moved);
+    }
+    verdict
 }
 
 /// The primitive gate on one set of records. `compiled` carries the features

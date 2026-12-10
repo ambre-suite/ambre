@@ -191,7 +191,7 @@ impl Gate {
             return Privacy::TraitImpl;
         }
         match item.vis_span().map_or(place::Written::Private, |span| {
-            place::written_vis(tcx, span)
+            place::reached_vis(tcx, span, item.owner_id.def_id)
         }) {
             place::Written::Private => Privacy::Private,
             place::Written::Restricted => Privacy::Restricted,
@@ -342,7 +342,7 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
         if self.test || Self::foreign_item(tcx, def) {
             return;
         }
-        let vis = place::written_vis(tcx, item.vis_span);
+        let vis = place::reached_vis(tcx, item.vis_span, def);
         match item.kind {
             hir::ItemKind::Struct(..) => {
                 self.adt_sites(tcx, def, vis);
@@ -401,7 +401,7 @@ impl<'tcx> LateLintPass<'tcx> for Gate {
         if let hir::TraitItemKind::Fn(..) = item.kind {
             let trait_def = tcx.local_parent(def);
             let vis = match tcx.hir_node_by_def_id(trait_def) {
-                hir::Node::Item(t) => place::written_vis(tcx, t.vis_span),
+                hir::Node::Item(t) => place::reached_vis(tcx, t.vis_span, trait_def),
                 _ => place::Written::Private,
             };
             self.fn_sites_as(tcx, def, privacy(vis), None);
@@ -612,7 +612,7 @@ impl Gate {
         component: &str,
         item: &hir::Item<'_>,
     ) {
-        let vis = place::written_vis(tcx, item.vis_span);
+        let vis = place::reached_vis(tcx, item.vis_span, def);
         self.fn_sites_as(tcx, def, privacy(vis), Some(component));
     }
 }

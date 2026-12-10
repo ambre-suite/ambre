@@ -196,7 +196,7 @@ impl Gate {
                 let hir::Node::Field(hir_field) = tcx.hir_node_by_def_id(local) else {
                     continue;
                 };
-                let field_vis = Privacy::of(place::written_vis(tcx, hir_field.vis_span));
+                let field_vis = Privacy::of(place::reached_vis(tcx, hir_field.vis_span, local));
                 let privacy = [field_vis, base, holder]
                     .into_iter()
                     .find(|p| *p != Privacy::Private)
