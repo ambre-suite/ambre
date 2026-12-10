@@ -49,3 +49,9 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
     };
     Some(icon)
 }
+
+/// The glyph a command of the sheet declares, resolved to its asset.
+#[must_use]
+pub fn icon_of(command: &ambre_chrome::commands::Command) -> Option<icondata::Icon> {
+    command.icon.and_then(resolve)
+}

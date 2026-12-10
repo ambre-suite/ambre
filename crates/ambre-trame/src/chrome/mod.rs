@@ -28,19 +28,33 @@
 //   - `color`       : shared hex/theme colour helpers (module-private).
 // ============================================================================
 
+/// The themed colour defaults of the formatting controls.
 mod color;
+/// The chrome half of the command surface: ids, keymap, dispatch, event mirror.
 mod commands;
+/// The find and replace panel.
 mod find_replace;
+/// The formula bar: the name box, the `fx` mark and the editable input.
 mod formula_bar;
+/// What each command of the sheet means, for the shell (`ARCH-018`).
 mod handler;
+/// The icon asset of each icon handle a command declares.
 mod icons;
+/// The sections of the context panel of the sheet.
 mod panel;
+/// The borders, colour and filter popovers.
 mod popovers;
+/// The format bar over a range.
 mod range_bar;
+/// What the chrome learns from the events, and what its panels ask of the view.
 mod relay;
+/// The sheet-tab strip.
 mod sheet_tabs;
+/// The multi-column sort dialog.
 mod sort_dialog;
+/// The status bar under the grid.
 mod status;
+/// The reactive style state the toolbars read.
 mod style;
 
 pub use commands::{
@@ -52,15 +66,10 @@ pub use commands::{
     ZOOM_TO_SELECTION, bind_keys, command_to_app, context_entries, context_entries_for,
     init_command_states, mirror_event, new_doc_label, notify_event, status_label,
 };
-/// The glyph a command of the sheet declares, resolved to its asset.
-#[must_use]
-pub fn icon_of(command: &ambre_chrome::commands::Command) -> Option<icondata::Icon> {
-    command.icon.and_then(icons::resolve)
-}
-
 pub use find_replace::{FindMode, FindPosition, FindReplace, FindReplaceState, ReplaceRequest};
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
+pub use icons::icon_of;
 pub use panel::{TramePanelSignals, trame_panel};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
 pub use range_bar::RangeBar;

@@ -118,9 +118,9 @@ rectangle is a *cell rect* (`CellRect`): a block of cells, both corners included
 
 **Code:**
 
-* `crates/ambre-trame/src/ui/grid/mod.rs` -- `Selection`, `SelKind`, the rectangles and the
+* `crates/ambre-trame/src/ui/grid/selection.rs` -- `Selection`, `SelKind`, the rectangles and the
   deduplicated cell set;
-* `ui/grid/state.rs` -- `select`, `select_extend`, `select_disjoint`, `move_cursor`, `move_to`, the
+* `ui/grid/cursor.rs` -- `select`, `select_extend`, `select_disjoint`, `move_cursor`, `move_to`, the
   merge snap, the content scans;
 * `ui/view/input.rs` -- the key map, the pointer paths, the axis drag;
 * `ui/renderer/overlay.rs` -- the range fill, the active border, the band tint.

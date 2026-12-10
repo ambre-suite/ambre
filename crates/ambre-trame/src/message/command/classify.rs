@@ -1,0 +1,158 @@
+//! How the bus classes a command: whether it mutates the document, the
+//! traffic class it travels in, and the converter family it loads.
+
+use crate::message::*;
+
+impl ambre_bus::Mutation for TrameCommand {
+    fn is_mutating(&self) -> bool {
+        TrameCommand::is_mutating(self)
+    }
+
+    /// The viewport fetch and the selection aggregates are lossy: the grid
+    /// re-offers the first (`BUS-024`) and clears the band of the second
+    /// (`TRAME-UI-136`). Every other command carries intent. The match is
+    /// exhaustive, so a new command does not build until it is classed.
+    fn traffic(&self) -> ambre_bus::Traffic {
+        match self {
+            Self::ScrollViewport { .. } | Self::RequestSelectionStats => ambre_bus::Traffic::Lossy,
+            Self::SetActiveCell { .. }
+            | Self::SetCellText { .. }
+            | Self::BeginCellEdit { .. }
+            | Self::CommitCellEdit { .. }
+            | Self::EndCellEdit { .. }
+            | Self::SetCellsBatch { .. }
+            | Self::CommitEdit
+            | Self::SetCellStyle { .. }
+            | Self::InsertRow { .. }
+            | Self::DeleteRow { .. }
+            | Self::InsertColumn { .. }
+            | Self::DeleteColumn { .. }
+            | Self::MoveRow { .. }
+            | Self::MoveColumn { .. }
+            | Self::MergeCells { .. }
+            | Self::UnmergeCells { .. }
+            | Self::ResizeCol { .. }
+            | Self::ResizeRow { .. }
+            | Self::InsertRowAbove
+            | Self::InsertRowBelow
+            | Self::InsertColLeft
+            | Self::InsertColRight
+            | Self::DeleteSelectedRows
+            | Self::DeleteSelectedCols
+            | Self::MergeSelection
+            | Self::UnmergeActive
+            | Self::SortSelectionAsc
+            | Self::SortSelectionDesc
+            | Self::SortSheetAsc
+            | Self::SortSheetDesc
+            | Self::SortSelectionMulti { .. }
+            | Self::RequestActiveColumnValues
+            | Self::RequestSortRange
+            | Self::RequestColumnContent { .. }
+            | Self::CopyRange
+            | Self::ApplyFilterToActiveColumn { .. }
+            | Self::ClearActiveFilter
+            | Self::PasteRange { .. }
+            | Self::PasteText { .. }
+            | Self::PasteClipboardAtActive { .. }
+            | Self::FillRange { .. }
+            | Self::FindNext { .. }
+            | Self::ReplaceAll { .. }
+            | Self::ReplaceOne { .. }
+            | Self::Undo
+            | Self::Redo
+            | Self::DefineName { .. }
+            | Self::DeleteName { .. }
+            | Self::ActivateSheet { .. }
+            | Self::CreateSheet { .. }
+            | Self::RenameSheet { .. }
+            | Self::SetDocumentLocale { .. }
+            | Self::SetPageSetup { .. }
+            | Self::Freeze(_)
+            | Self::SetReaderLocale { .. }
+            | Self::MoveSheet { .. }
+            | Self::SortRange { .. }
+            | Self::DeleteSheet { .. }
+            | Self::ApplyFilter { .. }
+            | Self::ClearFilter { .. }
+            | Self::Interop(_)
+            | Self::SaveFilterView { .. }
+            | Self::ActivateFilterView { .. }
+            | Self::SortRangeMulti { .. }
+            | Self::AddCondFormat { .. }
+            | Self::UpdateCondFormat { .. }
+            | Self::RemoveCondFormat { .. }
+            | Self::AddValidation { .. }
+            | Self::RemoveValidation { .. }
+            | Self::SetProtection { .. }
+            | Self::RemoveProtection { .. } => ambre_bus::Traffic::Lossless,
+        }
+    }
+}
+
+impl TrameCommand {
+    /// The family of the converter module the command reads or writes a
+    /// file through, if any. The Logic thread loads the module on the first
+    /// such command (`ambre-spec-architecture.md section 2`, the converter
+    /// modules).
+    pub fn converter_family(&self) -> Option<ambre_core::ConverterFamily> {
+        use ambre_bus::interop::InteropRequest::{Export, Import};
+        match self {
+            Self::Interop(Import(TrameImport::Csv(_)) | Export(TrameExport::Csv { .. })) => {
+                Some(ambre_core::ConverterFamily::Tables)
+            }
+            Self::Interop(
+                Import(TrameImport::Xlsx(_) | TrameImport::Ods(_))
+                | Export(TrameExport::Xlsx | TrameExport::Ods),
+            ) => Some(ambre_core::ConverterFamily::Office),
+            Self::Interop(Export(TrameExport::Pdf(_))) => Some(ambre_core::ConverterFamily::Pdf),
+            _ => None,
+        }
+    }
+
+    /// Whether a running PDF export may keep running across this command
+    /// (`TRAME-IO-076`). A scroll and a selection change no page. Any other
+    /// command may change the cells, the sheet shown or how a value reads, so
+    /// the export lands whole before it.
+    #[must_use]
+    pub fn lets_print_run(&self) -> bool {
+        matches!(
+            self,
+            Self::ScrollViewport { .. } | Self::SetActiveCell { .. }
+        )
+    }
+
+    /// Whether this command can change the sheet's shared CRDT state (`architecture`).
+    ///
+    /// Only the commands documented above as local-only or read-only are listed here;
+    /// everything else is treated as mutating. That is the safe direction for a UX gate. A
+    /// new variant left unclassified is withheld from a viewer rather than wrongly offered,
+    /// and the server rejects the write regardless.
+    pub fn is_mutating(&self) -> bool {
+        !matches!(
+            self,
+            // Local view state: selection and scrolling are never persisted
+            // (`trame-selection`), and switching sheet or personal filter view
+            // only rebuilds derived caches.
+            Self::ScrollViewport { .. }
+                | Self::SetActiveCell { .. }
+                | Self::ActivateSheet { .. }
+                | Self::SaveFilterView { .. }
+                | Self::ActivateFilterView { .. }
+                // The reader's half lives on the device (`LOCALE-017`).
+                | Self::SetReaderLocale { .. }
+                // Read-only queries: they reply with data, emit no CRDT delta.
+                | Self::RequestActiveColumnValues
+                | Self::RequestSelectionStats
+                | Self::RequestSortRange
+                | Self::RequestColumnContent { .. }
+                | Self::CopyRange
+                | Self::FindNext { .. }
+        ) && match self {
+            // An import writes and an export reads (`INTEROP-005`,
+            // `INTEROP-006`).
+            Self::Interop(command) => command.is_mutating(),
+            _ => true,
+        }
+    }
+}

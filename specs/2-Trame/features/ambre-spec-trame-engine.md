@@ -124,7 +124,7 @@ thread leaves as a return value (`TRAME-FEAT-001`).
 | the session counters | the uid and sheet-id counters, and the undo history | never: a minted id lives in the document, the counter only has to be unique in this session |
 | the sync cursor | the last version vector exported to Sync | advanced once the delta it produced has left |
 
-**Code:** `crates/ambre-trame/src/logic/mod.rs` -- the state; `logic/commands.rs` -- the dispatch;
+**Code:** `crates/ambre-trame/src/logic/state.rs` -- the state; `logic/commands.rs` -- the dispatch;
 `logic/cells.rs` -- the write path; `logic/sync.rs` -- the export cursor.
 
 ### B. The sheet index

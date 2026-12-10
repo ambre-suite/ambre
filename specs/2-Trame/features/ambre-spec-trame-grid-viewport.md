@@ -140,12 +140,12 @@ active filter hides, so the axis closes over it (`features/ambre-spec-trame-shar
 
 **Code:**
 
-* `crates/ambre-trame/src/ui/grid/state.rs` -- the window, the version, the eviction, the answer;
+* `crates/ambre-trame/src/ui/grid/viewport.rs` -- the window, the version, the eviction, the answer;
 * `ui/grid/geometry.rs` -- pixel to index and back, for hit-testing;
 * `render/layout.rs` -- the same walk, for drawing;
 * `ui/view/input.rs` -- the wheel, the finger, the edge scroll and the scroll accumulator, over the
   shared model of `1-Foundations/ambre-spec-kinetic-scroll.md`;
-* `ui/view/frame.rs` -- the one-slot queue and the per-frame flush;
+* `ui/view/queue.rs` and `ui/view/frame.rs` -- the one-slot queue and the per-frame flush;
 * `logic/commands.rs` -- the window is recomputed and answered whole.
 
 ---

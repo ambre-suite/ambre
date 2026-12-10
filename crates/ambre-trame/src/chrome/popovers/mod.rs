@@ -25,8 +25,11 @@ use super::style::StyleState;
 // popover mount it unchanged.
 pub use ambre_chrome::ColorPopover;
 
-// Popover components split by concern; re-globbed so `popovers::*` paths hold.
+// Popover components split by concern. They are re-globbed, so the
+// `popovers::*` paths hold.
+/// The shared autofilter popover and its state.
 mod filter;
+/// The formatting popovers: borders, font, number format, alignment, colour.
 mod style;
 
 pub use filter::*;

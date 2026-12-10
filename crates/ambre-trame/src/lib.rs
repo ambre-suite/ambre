@@ -16,31 +16,30 @@
 //! The UI half is consumed by `ambre-app` and the logic half by `ambre-logic`;
 //! both link into the single WASM binary.
 
-/// Canonical spreadsheet column-label conversions (`col_to_alpha` /
-/// `alpha_to_col`), shared by the formula engine, logic, and UI/chrome.
+/// The column-label conversions, shared by the formula engine, the logic and the UI.
 pub mod columns;
+/// The grid sizes the Logic thread and the UI share.
+mod dimensions;
+/// The formula stack: parser, compiler, dependency graph, VM and built-in functions.
 pub mod formula;
-/// The hash tables of the crate, under a key drawn once per process
-/// (`TRAME-292`).
+/// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
 pub mod hash;
+/// The per-document model the Logic thread drives, and its command handlers.
 pub mod logic;
+/// The typed messages between the UI and the Logic thread, and their value types.
 pub mod message;
+/// The stable identity of rows, columns and cells, and the line order of a sheet.
 pub mod model;
-/// Shared, `DrawSurface`-generic grid rendering primitives (`GridLayout`,
-/// `draw_cells_on`, `draw_grid_lines_on`, `draw_col_headers_on`, ...). Composed
-/// by `ui::renderer` for the screen and by the future PDF path for export.
+/// The grid drawing on any `DrawSurface`, shared by the screen and the PDF export.
 pub mod render;
+/// The UI-thread half: grid state, renderer, view and command registry.
 pub mod ui;
 
-/// Trame-specific chrome (format toolbar, selection toolbar, command wiring),
-/// built on the `ambre-chrome` toolkit. Wasm-only (leptos CSR + DOM): the
-/// launcher mounts it; host logic tests never compile it.
+/// The chrome of Trame on the `ambre-chrome` toolkit, built for the browser alone.
 #[cfg(target_arch = "wasm32")]
 pub mod chrome;
 
-/// Test double for the Sync thread (`MockSyncHandle`), used by controller tests
-/// to capture emitted `SyncCommand`s and relay CRDT deltas between peers. Built
-/// only for the crate's own test runs.
+/// The test double of the Sync thread, which relays CRDT deltas between peers.
 #[cfg(test)]
 pub mod test_support;
 
@@ -52,35 +51,12 @@ pub use crate::message::{
     VAlign, ValidationKind, ValidationOnInvalid,
 };
 pub use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
-use ambre_core::index::{Len, Pos};
-use ambre_core::{Doc, Px};
+pub use dimensions::{
+    COL_WIDTH, LAST_COL, LAST_ROW, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT,
+    ROW_HEIGHT, TOTAL_COLS, TOTAL_ROWS,
+};
 pub use logic::docfile::{export_ambre_plaintext, import_ambre_plaintext};
 pub use logic::{
     CaseMatch, FindOptions, MatchExtent, PrintPace, SearchScope, SheetScope, TrameOutcome,
     TrameState,
 };
-
-/// The width of a column never resized, before the zoom. The Logic thread fills
-/// the viewport slice with it, and the UI lays out the columns past the slice.
-pub const COL_WIDTH: Px<Doc> = Px::<Doc>::new(92.0);
-/// The height of a row never resized, before the zoom.
-pub const ROW_HEIGHT: Px<Doc> = Px::<Doc>::new(26.0);
-/// The narrowest a resize leaves a column. The UI preview and the stored width
-/// clamp to the same value.
-pub const MIN_COL_WIDTH: Px<Doc> = Px::<Doc>::new(24.0);
-/// The shortest a resize leaves a row.
-pub const MIN_ROW_HEIGHT: Px<Doc> = Px::<Doc>::new(12.0);
-/// The widest a column gets, from a local resize or from a peer. The bound
-/// keeps the sum of every width finite.
-pub const MAX_COL_WIDTH: Px<Doc> = Px::<Doc>::new(4096.0);
-/// The tallest a row gets, from a local resize or from a peer.
-pub const MAX_ROW_HEIGHT: Px<Doc> = Px::<Doc>::new(2048.0);
-
-/// Total number of rows in a Trame grid (0-based indices `0..TOTAL_ROWS`).
-pub const TOTAL_ROWS: Len<Row> = Len::<Row>::new(100_000);
-/// Total number of columns in a Trame grid (0-based indices `0..TOTAL_COLS`).
-pub const TOTAL_COLS: Len<Col> = Len::<Col>::new(1_000);
-/// The last row of a Trame grid.
-pub const LAST_ROW: Pos<Row> = Pos::<Row>::new(TOTAL_ROWS.get() - 1);
-/// The last column of a Trame grid.
-pub const LAST_COL: Pos<Col> = Pos::<Col>::new(TOTAL_COLS.get() - 1);
