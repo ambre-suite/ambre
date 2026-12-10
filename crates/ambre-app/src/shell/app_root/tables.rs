@@ -1,0 +1,92 @@
+//! Each document kind names its own command table, palette icon, file menu
+//! and creation bar. The shell reads them through these lookups.
+
+use super::*;
+
+/// The table the command palette searches: the booted application's whole
+/// declaration, never a menu's subset (`CHROME-008`). No application
+/// borrows another's table.
+pub(crate) fn palette_table(kind: DocType) -> &'static [ambre_chrome::commands::Command] {
+    match kind {
+        DocType::Toile => ambre_toile::ui::commands::COMMANDS,
+        DocType::Prose => ambre_prose::commands::COMMANDS,
+        DocType::Trame => trame_chrome::COMMANDS,
+        DocType::Murmure => ambre_murmure::ui::commands::COMMANDS,
+        // No page shows the settings document, so no table serves it.
+        DocType::Settings => &[],
+    }
+}
+
+/// The glyph resolver of the table `palette_table` gives (`CHROME-281`).
+/// Murmure lists channels and resolves no command glyph.
+pub(crate) fn palette_icon(
+    kind: DocType,
+) -> fn(&ambre_chrome::commands::Command) -> Option<icondata::Icon> {
+    match kind {
+        DocType::Toile => toile_chrome::icon_of,
+        DocType::Prose => ambre_prose::chrome::icon_of,
+        DocType::Trame => trame_chrome::icon_of,
+        DocType::Murmure | DocType::Settings => |_| None,
+    }
+}
+
+/// The file entries of the Ambre menu of a page of `kind`, after the shared
+/// chrome mockup (`CHROME-296`). A Murmure page keeps the menu of its own
+/// mockup, so it declares none.
+pub(crate) fn file_menu(kind: DocType) -> Option<&'static ambre_chrome::commands::FileMenu> {
+    match kind {
+        DocType::Toile => Some(&toile_chrome::FILE_MENU),
+        DocType::Prose => Some(&ambre_prose::commands::FILE_MENU),
+        DocType::Trame => Some(&trame_chrome::FILE_MENU),
+        DocType::Murmure | DocType::Settings => None,
+    }
+}
+
+/// The creation bar of a page of `kind`: the one shared bar, over the table of
+/// that application (`CHROME-152`, `CHROME-153`). The board arms its tools
+/// through it. Prose writes text as its one mode, so the bar marks it current;
+/// Trame has no mode, and marks none (`CHROME-287`). A page with no creation
+/// command lays out none.
+pub(crate) fn creation_bar(
+    kind: DocType,
+    tool: RwSignal<ambre_toile::ui::Tool>,
+    on_command: Callback<StaticKey<Commands>>,
+    cover: RwSignal<ambre_client_core::cover::Cover>,
+) -> AnyView {
+    let (resolve, mode): (
+        fn(&ambre_chrome::commands::Command) -> Option<icondata::Icon>,
+        _,
+    ) = match kind {
+        DocType::Toile => {
+            return view! { <toile_chrome::ToolPalette active=tool cover=cover on_command=on_command /> }
+                .into_any();
+        }
+        DocType::Prose => (
+            ambre_prose::chrome::icon_of,
+            Some(ambre_prose::chrome::creation_mode()),
+        ),
+        DocType::Trame => (trame_chrome::icon_of, None),
+        DocType::Murmure | DocType::Settings => return ().into_any(),
+    };
+    view! {
+        <ambre_chrome::CreationBar
+            table=palette_table(kind)
+            resolve=resolve
+            on_command=on_command
+            cover=cover
+            armed=mode.map(|id| Signal::stored(Some(id)))
+        />
+    }
+    .into_any()
+}
+
+/// The palette command of `kind`, which the search field of the header runs
+/// (`CHROME-239`). Each application declares its own under the one palette
+/// chord, so the shell finds it by that chord and names no id of it
+/// (`ARCH-018`).
+pub(crate) fn palette_command(kind: DocType) -> Option<&'static ambre_chrome::commands::Command> {
+    palette_table(kind).iter().find(|c| {
+        c.keybindings
+            .contains(&ambre_chrome::commands::shared::PALETTE_CHORD)
+    })
+}

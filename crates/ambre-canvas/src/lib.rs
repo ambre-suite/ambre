@@ -8,74 +8,53 @@
 // wgpu surface, the quad/glyph pipeline, the GPU bootstrap + rAF primitives,
 // and the per-frame value types. The frame DRIVER (FrameHost) and the closed
 // AppView registry live in the launcher (ambre-app), downstream of the apps.
-//
-//   render/       -- QuadRenderer, GlyphAtlas, WgpuSurface (wgpu + swash).
-//   text_cache    -- Parley layout cache (parley-dependent).
-//   view          -- per-frame value types (FrameStats/RepaintPlan/InputEvent).
-//   host          -- GPU bootstrap + rAF primitives (wasm); the frame DRIVER
-//                    (FrameHost) + the AppView registry live in ambre-app.
 // ============================================================================
 
-// -- Rendering pipeline (wgpu + parley + swash) ------------------------------
-pub mod render;
-pub mod text_cache;
-
-// -- The pixel spaces of a parley layout and of a glyph raster ---------------
-pub mod space;
-
-// -- Shared inline text-editor core (parley PlainEditor + font-free intent
-//    queue), wrapped by Toile's element editor and Trame's cell editor --------
-pub mod editor;
-
-// -- Per-frame view value types (GPU-agnostic) -------------------------------
-pub mod view;
-
-// -- The display density, read once, and the two sizes of the buffer --------
+/// The selection anchor: a canvas-to-DOM signal for floating chrome.
+pub mod anchor;
+/// The busy level: a canvas-to-DOM signal for a view that refuses input.
+pub mod busy;
+/// The display density, read once, and the two sizes of the buffer.
 pub mod density;
-
-// -- Process-global fatal latch (canvas terminal screen on unrecoverable error)
+/// The inline text-editor core that Toile's and Trame's editors wrap.
+pub mod editor;
+/// The process-global fatal latch.
 pub mod fatal;
-
-// -- The decisions one animation frame takes, on every target ---------------
+/// The lazy font loading: a script's face fetched on a missing codepoint.
+pub mod fonts;
+/// The decisions one animation frame takes, on every target.
 pub mod frame;
-
-// -- UI Thread host plumbing (GPU bootstrap + rAF primitives, wasm32-only) ----
+/// The UI thread host plumbing: GPU bootstrap and rAF primitives.
 #[cfg(target_arch = "wasm32")]
 pub mod host;
-
-// -- Transparent <textarea> keyboard/IME pipe (pure web_sys DOM glue; compiles
-//    on every target so app crates can name the handle in host-side tests) ----
-pub mod text_input;
-
-// -- Selection anchor: canvas->DOM signal for floating chrome UI ------------
-pub mod anchor;
-
-// -- One-shot UI intents: canvas->DOM "open a floating surface now" pulses ----
+/// The one-shot UI intents: canvas-to-DOM pulses that open a surface now.
 pub mod intent;
-
-// -- Busy level: canvas->DOM signal for a view that refuses input -----------
-pub mod busy;
-
-// -- Perf snapshot: canvas->DOM signal for the performance HUD --------------
+/// The perf snapshot: a canvas-to-DOM signal for the performance HUD.
 pub mod perf;
-
-// -- Design tokens (generated from tokens.ron): Palette + Theme + ThemeControl
-pub mod theme;
-// The committed output of `just tokens-write`, re-exported by `theme`.
-mod theme_gen;
-// The generator of `theme_gen.rs` and `theme.css`, for `just tokens-write`.
-#[cfg(feature = "tokens")]
-pub mod tokens;
-
-// The generator of `render/shader_ir.rs`, for `just shaders-write`.
+/// The rendering pipeline: QuadRenderer, GlyphAtlas, WgpuSurface.
+pub mod render;
+/// The generator of `render/shader_ir.rs`, for `just shaders-write`.
 #[cfg(feature = "shaders")]
 pub mod shaders;
-
-// -- The received videos of a call, which a paint copies into textures -------
+/// The pixel spaces of a parley layout and of a glyph raster.
+pub mod space;
+/// The cache of parley layouts.
+pub mod text_cache;
+/// The transparent `<textarea>` keyboard and IME pipe.
+// Pure web_sys DOM glue; it compiles on every target so app crates can name
+// the handle in host-side tests.
+pub mod text_input;
+/// The design tokens: Palette, Theme and ThemeControl.
+pub mod theme;
+/// The committed output of `just tokens-write`, re-exported by `theme`.
+mod theme_gen;
+/// The generator of `theme_gen.rs` and `theme.css`, for `just tokens-write`.
+#[cfg(feature = "tokens")]
+pub mod tokens;
+/// The received videos of a call, which a paint copies into textures.
 pub mod video;
-
-// -- Lazy font loading (CJK/Arabic/Devanagari fetched on missing codepoint) --
-pub mod fonts;
+/// The per-frame view value types, GPU-agnostic.
+pub mod view;
 
 // -- Convenience re-exports --------------------------------------------------
 pub use ambre_draw::wheel::{WHEEL_LINE, WheelAmount, WheelDelta, WheelDeltaMode};

@@ -11,61 +11,67 @@
 // The toolkit never reaches across the canvas/DOM boundary: it invokes
 // `StaticKey<Commands>`s and reflects state via Leptos signals (ambre-spec-ui.md). It
 // depends on no app crate (dependency inversion, symmetric to `AppView`).
-//
-// Module map. What is missing is `ambre-spec-chrome.md`'s own gap list, and the
-// schedule for it is ambre-roadmap.md; neither belongs here.
-//   - shortcut     -- keybinding presentation (the <Kbd> component)
-//   - app_shell    -- CSS-grid shell: header, command bar, status bar, canvas
-//   - avatar       -- a user's initials on their identity colour
-//   - command      -- command-state store + keybinding manager
-//   - composed     -- a name composed for display, which converts to no `String`
-//   - dialog       -- native <dialog> modal (rAF-suspending)
-//   - context_menu -- canvas right-click DOM menu (flip, keyboard nav)
-//   - context_panel -- the one frame of the context panel: sections, rail, dock
-//   - controls     -- the control primitives of the visual system, none generic
-//   - creation     -- the creation bar, one bar of what a page can add
-//   - gallery      -- the test page of every primitive in each state (feature `gallery`)
-//   - kit          -- the typed widgets a panel section is written from
-//   - menu         -- the key map every menu shares, and two-state ARIA values
-//   - handler      -- what an application hands the shell for its commands
-//   - palette      -- the command palette: every declared command, filtered
-//   - passphrase   -- the passphrase prompt of a sealed `.ambre` file
-//   - toast/status/format/font/color/debounce -- the shared controls
 // ============================================================================
 
 // Re-export the registry so app/chrome code has a single `ambre_chrome`-rooted
 // path to command types when convenient.
 pub use ambre_commands as commands;
 
+/// The CSS-grid shell: header, command bar, status bar, canvas.
 mod app_shell;
+/// A user's initials on their identity colour.
 mod avatar;
+/// The colour control: a toolbar button that opens a popover of swatches.
 mod color;
+/// The command-state store and the keybinding manager.
 mod command;
+/// A name composed for display, which converts to no `String`.
 mod composed;
+/// The canvas right-click menu, drawn in the DOM.
 mod context_menu;
+/// The one frame of the context panel: sections, rail, dock.
 mod context_panel;
+/// The control primitives of the visual system, none generic.
 mod controls;
 /// Each floating surface measures what it covers of the canvas (`CHROME-171`).
 pub mod cover;
+/// The creation bar, one bar of what a page can add.
 mod creation;
+/// A debouncer that coalesces a burst of edits into one action.
 mod debounce;
+/// The native `<dialog>` modal, which suspends the frame loop.
 mod dialog;
+/// The font-family picker.
 mod font;
+/// The text-format controls Trame cells and Toile elements share.
 mod format;
+/// The test page of every primitive in each state.
 #[cfg(feature = "gallery")]
 mod gallery;
+/// What an application hands the shell for its commands.
 mod handler;
+/// The pieces of the shared header.
 mod header;
+/// The scan of the shell stylesheet for a control a hover alone reveals.
 #[cfg(test)]
 mod hover_scan;
+/// The typed widgets a panel section is written from.
 mod kit;
+/// The interface language of the page.
 mod language;
+/// The key map every menu shares, and two-state ARIA values.
 mod menu;
+/// The command palette: every declared command, filtered.
 mod palette;
+/// The passphrase prompt of a sealed `.ambre` file.
 mod passphrase;
+/// The keybinding presentation: the `<Kbd>` component.
 mod shortcut;
+/// The building blocks of the status bar.
 mod status;
+/// The tooltip of an icon.
 mod tip;
+/// Toasts: transient notifications in an ARIA live region.
 mod toast;
 
 pub use ambre_commands::CallVerb;

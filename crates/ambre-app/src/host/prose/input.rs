@@ -1,0 +1,253 @@
+//! The input of the Prose view. A key, a press or typed text is translated
+//! into a `ProseInput` and fed to the state. The clipboard and a drop take
+//! the same path.
+
+use super::*;
+
+impl ProseView {
+    pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
+        // A press in the page gives the keyboard focus to the pipe, so the
+        // next keystroke reaches the document (`ambre-spec-text-input.md`,
+        // section 3). The canvas cannot take it, and the pipe takes no click.
+        if matches!(ev, InputEvent::PointerDown { .. }) {
+            self.text_input.focus();
+        }
+        // An edit waits in the outbox, so the page refuses input until it
+        // drains (`BUS-016`). Consuming the event is what makes the refusal
+        // visible, as on the board and the grid.
+        if self.outbox.is_busy() {
+            return Consumed::Yes;
+        }
+        if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
+            self.pointer = Some(*at);
+        }
+        match ev {
+            // A wheel held with `Ctrl`, a trackpad pinch included, zooms about
+            // the pointer (`ZOOM-003`, `ZOOM-004`, `PROSE-UI-128`).
+            InputEvent::Wheel { delta, mods } if mods.contains(ModifierKeys::PRIMARY) => {
+                let page = self.state.viewport.height.css_length();
+                let line = ambre_core::Vector::new(ambre_draw::WHEEL_LINE, ambre_draw::WHEEL_LINE);
+                let dy = delta.to_px(line, ambre_core::Vector::new(page, page)).dy;
+                let asked = self.state.wheel_zoom(dy);
+                let at = self.pointer.unwrap_or_else(|| {
+                    let (width, height) = self.size;
+                    Point::new(width / 2.0, height / 2.0)
+                });
+                if self.state.zoom_about(asked, at) == ambre_prose::view::zoom::ZoomChange::Moved {
+                    self.state.hovered = None;
+                    self.publish_hover();
+                    self.publish_toolbar();
+                    self.dirty = true;
+                }
+                Consumed::Yes
+            }
+            InputEvent::Wheel { delta, .. } => {
+                // A new scroll stops the motion a flick left, and a glide
+                // may leave its own (`PROSE-UI-218`, `KINETIC-002`).
+                let now = web_sys::window()
+                    .and_then(|w| w.performance())
+                    .map_or(self.now, |p| Instant::<PageLoad>::new(p.now()));
+                self.state.wheel(*delta, now);
+                // The text moved from under the pointer, and the bar with it
+                // (`PROSE-UI-055`).
+                self.state.hovered = None;
+                self.publish_hover();
+                self.publish_toolbar();
+                self.dirty = true;
+                Consumed::Yes
+            }
+            _ => {
+                // A primary press on an underlined word opens its spelling
+                // popover and asks for its corrections (`PROSE-UI-248`).
+                if let InputEvent::PointerDown {
+                    at,
+                    button: ambre_canvas::PointerButton::Primary,
+                    ..
+                } = ev
+                {
+                    if let Some(command) = self.state.press_spelling(*at) {
+                        send_edit(&mut self.outbox, self.document_id, command);
+                    }
+                    self.publish_hover();
+                }
+                if let InputEvent::PointerMove { at } = ev {
+                    if self.state.hover(*at) {
+                        self.publish_hover();
+                    }
+                    let over_link = ambre_prose::chrome::LinkHover::from_bool(
+                        self.state.link_at(*at).is_some(),
+                    );
+                    if self.annotations.over_link.get_untracked() != over_link {
+                        self.annotations.over_link.set(over_link);
+                    }
+                }
+                let Some(input) = self.translate(ev) else {
+                    return Consumed::No;
+                };
+                let start = super::super::probe::now();
+                let (outbox, document_id) = (&mut self.outbox, self.document_id);
+                let mut sent = false;
+                let mut send = |command| {
+                    sent = true;
+                    send_edit(outbox, document_id, command)
+                };
+                let consumed = self.state.handle_input(&input, &mut send);
+                // A key or typed text starts the three keystroke measures.
+                if consumed.is_yes()
+                    && matches!(input, ProseInput::Key { .. } | ProseInput::Text(_))
+                {
+                    let dispatch = if sent { Dispatch::Sent } else { Dispatch::Kept };
+                    let echoed = self.probe.handled(
+                        start,
+                        super::super::probe::now(),
+                        &self.state.draft,
+                        dispatch,
+                    );
+                    self.timeline.record(echoed);
+                }
+                // The shell's one open-URL path takes the target
+                // (`PROSE-UI-071`).
+                if let Some(url) = self.state.followed.take() {
+                    self.annotations.followed.set(Some(url));
+                }
+                // The shell opens the page menu where a menu key placed it
+                // (`PROSE-UI-237`).
+                if let Some(at) = self.state.menu_at.take() {
+                    self.annotations.menu.set(Some(at));
+                }
+                self.busy_pub
+                    .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+                self.publish_toolbar();
+                self.dirty |= consumed.is_yes();
+                consumed
+            }
+        }
+    }
+
+    /// The input a canvas event stands for, or `None` for one the view leaves
+    /// to the host.
+    fn translate(&self, ev: &InputEvent) -> Option<ProseInput> {
+        Some(match ev {
+            InputEvent::Key { key, mods } if !mods.contains(ModifierKeys::ALT) => ProseInput::Key {
+                key: ProseKey::from_key(*key, *mods)?,
+                mods: *mods,
+            },
+            InputEvent::Text { text } => ProseInput::Text(text.clone()),
+            InputEvent::CompositionUpdate { text } => ProseInput::Compose(text.clone()),
+            InputEvent::CompositionEnd { text } => ProseInput::ComposeEnd(text.clone()),
+            InputEvent::PointerDown {
+                at,
+                button: ambre_canvas::PointerButton::Primary,
+                mods,
+            } => ProseInput::Press {
+                at: *at,
+                // The host folds `Cmd` into `primary`; a press reads no Alt.
+                mods: mods.without(ModifierKeys::ALT),
+                now: self.now,
+            },
+            InputEvent::PointerMove { at } => ProseInput::Drag { at: *at },
+            InputEvent::PointerUp {
+                button: ambre_canvas::PointerButton::Primary,
+                ..
+            } => ProseInput::Release,
+            _ => return None,
+        })
+    }
+
+    /// One input the host builds itself rather than translates.
+    fn feed(&mut self, input: &ProseInput) -> Consumed {
+        if self.fatal || self.outbox.is_busy() {
+            return Consumed::No;
+        }
+        let (outbox, document_id) = (&mut self.outbox, self.document_id);
+        let mut send = |command| send_edit(outbox, document_id, command);
+        let consumed = self.state.handle_input(input, &mut send);
+        self.busy_pub
+            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+        self.publish_toolbar();
+        // A key or a tap that moves the caret into a suggestion raises its
+        // popover (`PROSE-UI-272`).
+        self.publish_hover();
+        self.dirty |= consumed.is_yes();
+        consumed
+    }
+
+    /// A copy or a cut: the Logic thread builds the payload of the whole
+    /// selection, and a frame later [`poll_clipboard`](Self::poll_clipboard)
+    /// hands it over (`PROSE-UI-040`, `PROSE-UI-041`). With nothing selected
+    /// the browser keeps its default.
+    pub fn clipboard_write(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome {
+        if self.state.selection().is_none() {
+            return ambre_bus::CopyOutcome::Nothing;
+        }
+        if self.feed(&ProseInput::Copy(write)).is_yes() {
+            ambre_bus::CopyOutcome::Deferred
+        } else {
+            ambre_bus::CopyOutcome::Nothing
+        }
+    }
+
+    pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
+        self.state.poll_clipboard()
+    }
+
+    /// A paste of what the host read, or of the payload kept from the last
+    /// copy while the clipboard is still that copy (`PROSE-UI-043`).
+    pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, source: PasteSource) {
+        let input = self.state.paste_input(blob, source);
+        let start = super::super::probe::now();
+        if self.feed(&input).is_yes() {
+            let echoed = self.probe.handled(
+                start,
+                super::super::probe::now(),
+                &self.state.draft,
+                Dispatch::Sent,
+            );
+            self.timeline.record(echoed);
+        }
+    }
+
+    /// A finger on the canvas: a pan scrolls the column and a flick keeps it
+    /// moving (`PROSE-UI-217`). A tap presses where it landed.
+    pub fn touch(
+        &mut self,
+        phase: super::super::TouchPhase,
+        at: Point<Px<View>>,
+        now: Instant<PageLoad>,
+    ) -> Consumed {
+        if self.fatal {
+            return Consumed::No;
+        }
+        match phase {
+            super::super::TouchPhase::Down => self.state.touch_start(at, now),
+            super::super::TouchPhase::Move => {
+                if self.state.touch_move(at, now) {
+                    self.state.hovered = None;
+                    self.publish_hover();
+                    self.publish_toolbar();
+                    self.dirty = true;
+                }
+            }
+            super::super::TouchPhase::Cancel => self.state.touch_cancel(),
+            super::super::TouchPhase::Up => {
+                // The finger is the view's, so the click a tap replays
+                // answers nothing of its own.
+                if let Some(at) = self.state.touch_end(now) {
+                    let _ = self.feed(&ProseInput::Press {
+                        at,
+                        mods: ModifierKeys::NONE,
+                        now,
+                    });
+                    let _ = self.feed(&ProseInput::Release);
+                }
+            }
+        }
+        Consumed::Yes
+    }
+
+    /// Text dropped on the canvas: one insertion at the drop point
+    /// (`PROSE-UI-204`).
+    pub fn drop_text(&mut self, at: Point<Px<View>>, text: String) -> Consumed {
+        self.feed(&ProseInput::Drop { at, text })
+    }
+}

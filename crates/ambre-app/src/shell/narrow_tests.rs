@@ -1,4 +1,4 @@
-// ambre-app/src/shell/narrow.rs
+// ambre-app/src/shell/narrow_tests.rs
 // Browser-tier tests of the shell stylesheet at a set width. A width query
 // reads the viewport of the frame it runs in. So each test mounts into an
 // iframe of the width it reads.
