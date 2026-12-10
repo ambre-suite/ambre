@@ -48,7 +48,7 @@ impl fmt::Display for BlockId {
 /// newtype exists only to keep it apart from the other strings of a command.
 /// A user may have typed the name, so `Debug` prints its length alone.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct StyleId(pub(super) Redacted<String>);
+pub struct StyleId(Redacted<String>);
 
 impl StyleId {
     /// Wraps a raw value. The constructor checks nothing.

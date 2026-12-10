@@ -442,7 +442,8 @@ impl SyncState {
                 return;
             }
         }
-        if let Err(SendError(ev)) = self.logic_tx.send(event) {
+        if let Err(refused) = self.logic_tx.send(event) {
+            let ev = refused.into_inner();
             crate::log::warning!(
                 "Sync: Logic receiver dropped, discarding {:?}",
                 std::mem::discriminant(&*ev),

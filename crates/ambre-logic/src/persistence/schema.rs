@@ -3,11 +3,6 @@
 
 use super::*;
 
-/// The name of a database the store opens: the production one, or the one a
-/// test opens apart.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct DbName<'a>(pub(super) &'a str);
-
 /// The database every session opens.
 pub(super) const DB_NAME: DbName<'static> = DbName("ambre-persistence");
 

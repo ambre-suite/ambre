@@ -39,7 +39,13 @@ mod answer;
 mod schema;
 
 use answer::answer;
-use schema::{DB_NAME, DB_VERSION, DbName, IdbShape, IdbStore, pinned_keys, session_of};
+use schema::{DB_NAME, DB_VERSION, IdbShape, IdbStore, pinned_keys, session_of};
+
+/// The name of a database the store opens: the production one, or the one a
+/// test opens apart. It lives beside the one call that opens it, so its
+/// field stays private to this module and to the schema below it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct DbName<'a>(&'a str);
 
 /// The key of one row, as IndexedDB holds it: text. Each constructor names
 /// what the row belongs to, so a user's key never stands for a document's.

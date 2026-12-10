@@ -77,29 +77,6 @@ pub fn seal_object(
     Ok(object_bytes(key_id, signing_key, &sealed))
 }
 
-/// Lays out a sealed object: `layout || key id || author key || signature ||
-/// commitment tag || nonce || ciphertext`.
-pub(super) fn object_bytes(
-    key_id: FixedBytes<KeyId>,
-    signing_key: &SigningKey,
-    sealed: &Sealed,
-) -> SealedBlob {
-    let mut out = Vec::with_capacity(
-        OBJECT_HEADER
-            .plus(sealed.ciphertext.len())
-            .saturating_len()
-            .to_usize(),
-    );
-    out.push(ObjectLayout::CURRENT.byte());
-    out.extend_from_slice(key_id.as_array());
-    out.extend_from_slice(signing_key.verifying_key().as_bytes());
-    out.extend_from_slice(sealed.signature.as_slice());
-    out.extend_from_slice(sealed.commitment_tag.as_slice());
-    out.extend_from_slice(sealed.nonce.as_slice());
-    out.extend_from_slice(sealed.ciphertext.as_bytes());
-    SealedBlob(out)
-}
-
 /// Splits what [`object_bytes`] laid out, refusing a key other than
 /// `doc_key` before any cryptography (`SYNC-125`).
 fn object_parts(

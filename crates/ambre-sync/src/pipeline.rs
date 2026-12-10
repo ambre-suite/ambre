@@ -29,6 +29,7 @@ use thiserror::Error;
 mod frame;
 /// The standalone objects, a document name or a media blob, and the key links of a rotation.
 mod object;
+use frame::object_bytes;
 #[cfg(test)]
 pub use frame::snapshot_blob;
 pub use frame::{
@@ -37,10 +38,10 @@ pub use frame::{
 };
 #[cfg(test)]
 use object::OBJECT_HEADER;
+use object::object_aad;
 pub use object::{
     media_aad, name_aad, object_author, object_key, open_link, open_object, seal_link, seal_object,
 };
-use object::{object_aad, object_bytes};
 
 /// Payloads at or below this size skip compression: zstd framing would add more
 /// bytes than it saves, and the CPU is wasted.

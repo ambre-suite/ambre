@@ -1103,57 +1103,34 @@ mod redis_integration_tests {
         let redis = connect_redis().await;
         let lock_key = DocKey::<FlushLock>::of(&Id::<Document>::mint());
         let _ = redis.del([lock_key.as_str()]).await;
+        let (tok_a, tok_b) = (LockToken::fresh(), LockToken::fresh());
 
         // First caller acquires; a concurrent instance cannot while it is held.
         assert!(
-            try_acquire_flush_lock(
-                &redis,
-                &lock_key,
-                &LockToken("tokA".to_owned()),
-                TimeSpan::<Sec>::new(60)
-            )
-            .await
-            .unwrap()
+            try_acquire_flush_lock(&redis, &lock_key, &tok_a, TimeSpan::<Sec>::new(60))
+                .await
+                .unwrap()
         );
         assert!(
-            !try_acquire_flush_lock(
-                &redis,
-                &lock_key,
-                &LockToken("tokB".to_owned()),
-                TimeSpan::<Sec>::new(60)
-            )
-            .await
-            .unwrap()
+            !try_acquire_flush_lock(&redis, &lock_key, &tok_b, TimeSpan::<Sec>::new(60))
+                .await
+                .unwrap()
         );
 
         // A non-owner (wrong token) must not be able to release it.
-        release_flush_lock(&redis, &lock_key, &LockToken("tokB".to_owned()))
-            .await
-            .unwrap();
+        release_flush_lock(&redis, &lock_key, &tok_b).await.unwrap();
         assert!(
-            !try_acquire_flush_lock(
-                &redis,
-                &lock_key,
-                &LockToken("tokB".to_owned()),
-                TimeSpan::<Sec>::new(60)
-            )
-            .await
-            .unwrap()
+            !try_acquire_flush_lock(&redis, &lock_key, &tok_b, TimeSpan::<Sec>::new(60))
+                .await
+                .unwrap()
         );
 
         // The real owner releases; the lock is now free again.
-        release_flush_lock(&redis, &lock_key, &LockToken("tokA".to_owned()))
-            .await
-            .unwrap();
+        release_flush_lock(&redis, &lock_key, &tok_a).await.unwrap();
         assert!(
-            try_acquire_flush_lock(
-                &redis,
-                &lock_key,
-                &LockToken("tokB".to_owned()),
-                TimeSpan::<Sec>::new(60)
-            )
-            .await
-            .unwrap()
+            try_acquire_flush_lock(&redis, &lock_key, &tok_b, TimeSpan::<Sec>::new(60))
+                .await
+                .unwrap()
         );
 
         let _ = redis.del([lock_key.as_str()]).await;

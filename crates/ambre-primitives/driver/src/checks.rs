@@ -34,6 +34,10 @@ const CORE: &str = "ambre_core";
 /// The file of the Secret module, from the workspace root.
 const SECRET_MODULE: &str = "crates/ambre-core/src/secret.rs";
 
+/// The unit tests of the Secret module, a child module in a sibling file
+/// (`ARCH-134`), which reach its wipe as the module does.
+const SECRET_TESTS: &str = "crates/ambre-core/src/secret_tests.rs";
+
 /// The crate whose code reads the value of a secret.
 const CRYPTO: &str = "crates/ambre-crypto/";
 
@@ -333,7 +337,7 @@ impl Gate {
         let files = shown_paths(&self.unit.cwd, &at.path);
         let all = |allowed: &dyn Fn(&str) -> bool| files.iter().all(|f| allowed(f));
         let in_crypto = |f: &str| f.starts_with(CRYPTO);
-        let in_secret = |f: &str| f == SECRET_MODULE;
+        let in_secret = |f: &str| f == SECRET_MODULE || f == SECRET_TESTS;
         let in_server = |f: &str| f.starts_with(RELAY_SECRETS) || f.starts_with(SFU_SECRETS);
         if reader && !all(&|f| in_crypto(f) || in_secret(f) || in_server(f)) {
             self.refuse(

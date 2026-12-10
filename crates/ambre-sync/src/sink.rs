@@ -20,7 +20,7 @@ pub struct LogicSink(std::rc::Rc<dyn Fn(LogicEvent)>);
 /// existing call sites are unchanged. The failed event is boxed so the `Err`
 /// variant stays small, the `LogicEvent` payload being large. `send` is in
 /// practice infallible, so this never allocates on the hot path.
-pub struct SendError(pub(super) Box<LogicEvent>);
+pub struct SendError(Box<LogicEvent>);
 
 impl SendError {
     /// Wraps a raw value. The constructor checks nothing.

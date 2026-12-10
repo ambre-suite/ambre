@@ -18,7 +18,12 @@ impl Gate {
             && let Res::Def(DefKind::Fn, def) = typeck.qpath_res(qpath, expr.hir_id)
             && tcx.crate_name(def.krate).as_str() == "ambre_logic"
             && tcx.item_name(def).as_str() == "run"
-            && tcx.opt_parent(def).is_some_and(|p| p.is_crate_root())
+            && tcx.opt_parent(def).is_some_and(|p| {
+                // The crate root re-exports `run` from its `entry` module.
+                p.is_crate_root()
+                    || (tcx.item_name(p).as_str() == "entry"
+                        && tcx.opt_parent(p).is_some_and(|r| r.is_crate_root()))
+            })
         {
             // A start in a test counts too: one engine per session.
             self.fact(tcx, "logic-start", "-", expr.span);

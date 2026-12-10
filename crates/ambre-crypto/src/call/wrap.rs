@@ -4,7 +4,7 @@
 use super::*;
 
 /// The X25519 key a participant draws for one call, to receive the wraps of the others.
-pub struct CallExchangeKey(pub(super) StaticSecret);
+pub struct CallExchangeKey(StaticSecret);
 
 impl std::fmt::Debug for CallExchangeKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -24,6 +24,12 @@ impl CallExchangeKey {
     #[must_use]
     pub fn public(&self) -> FixedBytes<ExchangePublicKey> {
         FixedBytes::from_array(ExchangePoint::from(&self.0).to_bytes())
+    }
+
+    /// The secret half, for a test that builds a wrap by hand.
+    #[cfg(test)]
+    pub(super) fn secret(&self) -> &StaticSecret {
+        &self.0
     }
 }
 

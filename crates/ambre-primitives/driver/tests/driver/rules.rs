@@ -300,7 +300,7 @@ fn a_drawing_primitive_that_takes_screen_state_under_an_alias_is_refused() {
     assert_refused(
         &refused(&draw),
         &[
-            "crates/ambre-draw/src/surface.rs:6: `fill_view` takes `rect: ViewState`",
+            "crates/ambre-draw/src/surface.rs:6: `fill_view` takes `rect: surface::ViewState`",
             "crates/ambre-draw/src/surface.rs:7: `scaled` takes `density: f64`",
         ],
     );
@@ -322,7 +322,8 @@ fn a_walk_that_reaches_screen_state_through_a_listed_re_export_is_refused() {
         "crates/ambre-trame/src/lib.rs",
         "pub mod render;\n\
          pub mod ui { pub struct Camera; pub struct GridUiState; }\n\
-         pub const TOTAL_ROWS: u32 = 1;\n",
+         pub mod dimensions { pub const TOTAL_ROWS: u32 = 1; }\n\
+         pub use dimensions::TOTAL_ROWS;\n",
     );
     ws.file(
         "crates/ambre-trame/src/render/mod.rs",

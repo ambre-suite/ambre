@@ -252,7 +252,7 @@ pub async fn get_pending_deltas_map(
 /// The value a lock holder writes into its lock key. A release compares it, so a
 /// holder drops only the lock it took.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LockToken(pub(super) String);
+pub struct LockToken(String);
 
 impl LockToken {
     /// A token no other holder shares: a random UUID.

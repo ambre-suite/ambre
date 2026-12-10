@@ -1,7 +1,7 @@
 use super::*;
 use ambre_core::id::{Comment, Footnote, Id, Reply, User};
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Authored, Instant, Redacted, Validated};
+use ambre_core::{Authored, Instant, Validated};
 
 /// A refused heading level, ordinal style or line-height multiple echoes
 /// the value, with the message and the `Debug` name it always had.
@@ -42,7 +42,7 @@ fn a_code_language_prints_its_length_alone_and_is_never_empty() {
 /// and none of the text a user may have typed.
 #[test]
 fn a_style_name_and_a_mark_value_print_their_length_alone() {
-    let style = StyleId(Redacted::new("My notes".to_owned()));
+    let style = StyleId::new("My notes".to_owned());
     assert_eq!(format!("{style:?}"), "StyleId(8 chars)");
     let link = mark::MarkRoot::Link.key();
     let value = mark::validate_value(&link, Some("https://a.example")).unwrap();

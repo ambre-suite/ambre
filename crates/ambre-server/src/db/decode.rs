@@ -164,7 +164,7 @@ pub(super) fn uuid_row_to_id<T: From<ambre_core::Uuid>>(u: uuid::Uuid) -> T {
 /// `#[sqlx(try_from = "PgId")]`, so the row holds the core identifier itself.
 #[derive(sqlx::Type)]
 #[sqlx(transparent)]
-pub(crate) struct PgId(pub(super) uuid::Uuid);
+pub(crate) struct PgId(uuid::Uuid);
 
 /// A stored identifier column that may be `NULL`, read with
 /// `#[sqlx(try_from = "PgOptId")]`.
