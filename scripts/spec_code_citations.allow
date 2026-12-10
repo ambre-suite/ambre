@@ -40,7 +40,8 @@ owner crates/ambre-app/src/shell/app_root.rs TOILE-114
 owner crates/ambre-app/src/shell/app_root.rs TOILE-FEAT-026
 owner crates/ambre-app/src/shell/app_root.rs TOILE-UI-023
 owner crates/ambre-bus/src/logic.rs PROSE-115
-owner crates/ambre-canvas/src/editor.rs TOILE-UI-187
+owner crates/ambre-canvas/src/editor/kinds.rs TOILE-UI-187
+owner crates/ambre-canvas/src/editor/paint.rs TOILE-UI-187
 owner crates/ambre-canvas/src/fonts.rs PROSE-110
 owner crates/ambre-canvas/src/view.rs TOILE-UI-256
 owner crates/ambre-chrome/src/app_shell.rs TOILE-088
