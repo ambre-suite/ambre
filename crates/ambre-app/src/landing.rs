@@ -243,37 +243,6 @@ pub(crate) fn open_document(
     }
 }
 
-/// The signed-out sign-in panel. Renders a dev-login field when the server
-/// reports `dev_mode`, an OIDC button otherwise, and a neutral placeholder
-/// until `/api/auth/config` has answered.
-/// The sign-out control (`CHROME-107`). It asks the live threads to end the
-/// session, once: the page boots home afresh when the Sync worker confirms,
-/// so nothing here clears anything.
-pub(crate) fn sign_out_control(to_logic: crate::outbox::ShellOutbox) -> impl IntoView {
-    let leaving = RwSignal::new(false);
-    view! {
-        <button
-            class="ambre-sign-out"
-            disabled=move || leaving.get()
-            on:click=move |_| {
-                if leaving.get_untracked() {
-                    return;
-                }
-                // A refused sign-out leaves the button live (`BUS-018`).
-                let sent = to_logic.send(LogicCommand::Rest {
-                    id: ambre_bus::next_request(),
-                    cmd: RestCommand::Logout,
-                });
-                if sent.accepted() {
-                    leaving.set(true);
-                }
-            }
-        >
-            {move || if leaving.get() { ambre_chrome::commands::tr!("Signing out...", "D\u{e9}connexion...") } else { ambre_chrome::commands::tr!("Sign out", "Se d\u{e9}connecter") }}
-        </button>
-    }
-}
-
 // -- Tests (wasm tier) -------------------------------------------------------
 // The crate is `#![cfg(target_arch = "wasm32")]`, so the launcher chrome is only
 // reachable on the wasm target. These mount the sign-in faces into a real
@@ -307,10 +276,6 @@ mod tests {
         // next test and read disposed signals.
         StoredValue::new_local(mount_to(target, f));
         container
-    }
-
-    fn click(el: &web_sys::Element) {
-        el.dyn_ref::<web_sys::HtmlElement>().unwrap().click();
     }
 
     /// Yield to the event loop so leptos flushes the reactive DOM update a click
@@ -391,46 +356,6 @@ mod tests {
         assert!(
             meaning.contains("shared with the address now reach that account, not yours"),
             "the notice does not say where a share goes: {meaning}"
-        );
-        container.remove();
-    }
-
-    /// The sign-out control asks the live threads to end the session, once,
-    /// and leaves the page where it is until the worker confirms
-    /// (`CHROME-107`).
-    #[wasm_bindgen_test]
-    async fn the_sign_out_control_ends_the_session_once() {
-        let owner = Owner::new();
-        owner.set();
-        let (tx, rx) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
-            ambre_bus::conduit::ChannelSlots,
-        >::of::<8>());
-        let before = web_sys::window().unwrap().location().href().unwrap();
-
-        let container =
-            mount_in_container(move || sign_out_control(crate::outbox::ShellOutbox::new(tx)));
-        let button = container
-            .query_selector(".ambre-sign-out")
-            .unwrap()
-            .unwrap();
-        click(&button);
-        tick().await;
-        click(&button);
-        tick().await;
-
-        let sent: Vec<LogicCommand> = rx.try_iter().collect();
-        assert_eq!(sent.len(), 1, "one sign-out, however many clicks");
-        assert!(matches!(
-            &sent[0],
-            LogicCommand::Rest {
-                cmd: RestCommand::Logout,
-                ..
-            }
-        ));
-        assert!(button.has_attribute("disabled"));
-        assert_eq!(
-            web_sys::window().unwrap().location().href().unwrap(),
-            before
         );
         container.remove();
     }
