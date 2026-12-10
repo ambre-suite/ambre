@@ -114,7 +114,7 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
 | `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-487` | `FAIL` | Given an open that failed on a document this device never listed, on an instance that applies a retention, the notice MUST name the retention among the causes. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-529` | `FAIL` | Given a link down, a row whose document this device holds no copy of MUST say it needs the network, and a press on it MUST open nothing. | this spec section 2, loading and offline; `ambre-spec-residency.md` | `ambre_app::home::tests::with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothing` -- wasm tier, the row reads Needs the network in its text and its accessible name, a press keeps the address, and a held row keeps its last write; `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- wasm tier, the home reads a copy from its landing until it leaves; `ambre_logic::store_ledger::tests::a_copy_is_a_document_with_bytes_in_the_store` | none | verified |
+| `CHROME-529` | `FAIL` | Given a link down, a row whose document this device holds no copy of MUST say it needs the network, a press on it MUST open nothing, and its menu MUST show Open and Open in a new tab unavailable. | this spec section 2, loading and offline; `ambre-spec-residency.md` | `ambre_app::home::tests::with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothing` -- wasm tier, the row reads Needs the network in its text and its accessible name, a press keeps the address, its menu shows both opens disabled, and a held row keeps its last write; `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- wasm tier, the home reads a copy from its landing until it leaves; `ambre_logic::store_ledger::tests::a_copy_is_a_document_with_bytes_in_the_store` | none | verified |
 
 ### 1.4 Create a document
 
@@ -438,10 +438,11 @@ The home opens no document, so it reads the link of the session, which the Sync 
 apart from any document (`ambre-spec-sync.md`, `SYNC-337`). It also reads the network the browser
 reports, which drops before the socket notices (`CHROME-577`, `CHROME-578`).
 
-A row whose document this device holds no copy of says it needs the network, and opens nothing
-(`CHROME-529`). The Main thread runs the ledger of the local store, so the home reads the copies
-there and asks no worker. A rename and a delete wait for the network (`CHROME-530`). A new document
-still opens: the Logic thread mints it, and the relay learns of it at the first send.
+A row whose document this device holds no copy of says it needs the network, and opens nothing,
+from its name or its menu (`CHROME-529`). The Main thread runs the ledger of the local store, so
+the home reads the copies there and asks no worker. A rename and a delete wait for the network
+(`CHROME-530`). A new document still opens: the Logic thread mints it, and the relay learns of it at
+the first send.
 
 **The limits.** On an instance with a cap, the foot of the navigation shows the space used and the
 cap (`CHROME-531`). Once the cap is reached, the line turns to the danger colour and names the way

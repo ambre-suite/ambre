@@ -1225,7 +1225,8 @@ fn sharing_view(doc: &DocItem, owner: Option<String>, shared: Shown) -> impl Int
 /// The menu of a row: Open, Open in a new tab, Rename and Delete, as the role
 /// allows (`CHROME-518`). While the home is offline, Rename and Delete show
 /// unavailable and say that they wait for the network (`CHROME-530`,
-/// `CHROME-578`). A phone lays it out as a sheet.
+/// `CHROME-578`). Open and Open in a new tab show unavailable too on a row
+/// that needs the network (`CHROME-529`). A phone lays it out as a sheet.
 fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
     let id = doc.document_id;
     let kind = doc.doc_type;
@@ -1237,6 +1238,7 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
     });
     let close = move || rows.menu_for.set(None);
     let offline = untrack(|| rows.link()) == Network::Down;
+    let away = untrack(|| rows.reach(id)) == Reach::NeedsNetwork;
     let navigate = use_navigate();
     let name = ComposedName::or_placeholder(doc.name.as_ref());
     let head_id = format!("ambre-home-menu-{id}");
@@ -1252,7 +1254,13 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
                 RowAction::Rename => (icondata::LuPencil, ambre_chrome::commands::tr!("Rename", "Renommer"), "ambre-home-rename"),
                 RowAction::Delete => (icondata::LuTrash2, ambre_chrome::commands::tr!("Delete...", "Supprimer..."), "ambre-home-delete"),
             };
-            let waits = offline && matches!(action, RowAction::Rename | RowAction::Delete);
+            // A rename and a delete wait for the network (`CHROME-530`), and
+            // an open of a document this device holds no copy of would fail
+            // (`CHROME-529`).
+            let waits = match action {
+                RowAction::Rename | RowAction::Delete => offline,
+                RowAction::Open | RowAction::OpenInNewTab => away,
+            };
             let run = move |_| {
                 close();
                 match action {
@@ -2629,8 +2637,9 @@ mod tests {
 
     /// `CHROME-529`. Given a link down, a row whose document this device
     /// holds no copy of says that it needs the network. Its text and its
-    /// accessible name say it, and a press on its name opens nothing. A row
-    /// this device holds keeps its last write. Once the link is back, no row needs
+    /// accessible name say it, and a press on its name opens nothing. Its
+    /// menu holds both opens unavailable. A row this device holds keeps its
+    /// last write. Once the link is back, no row needs
     /// the network.
     #[wasm_bindgen_test]
     async fn with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothing() {
@@ -2677,6 +2686,21 @@ mod tests {
             location.pathname().unwrap(),
             before,
             "the press opened the document"
+        );
+
+        // Its menu holds both opens unavailable, under the note of the
+        // network.
+        click(&one(&away, ".ambre-home-more"));
+        tick().await;
+        for entry in [".ambre-home-open", ".ambre-home-open-tab"] {
+            assert!(
+                one(&home.root, &format!(".ambre-home-rowmenu {entry}")).has_attribute("disabled"),
+                "{entry} stays live"
+            );
+        }
+        assert_eq!(
+            texts(&home.root, ".ambre-home-menu-note"),
+            ["Offline: a rename and a delete wait for the network."]
         );
 
         home.wiring.state.relay.set(Some(LinkState::Connected));
