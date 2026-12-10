@@ -1,0 +1,356 @@
+//! The writer and its walk of the blocks: paragraphs, lists and tables.
+
+use ambre_core::{Payload, Rgb};
+use ambre_docx::model::{
+    Block, BreakKind, Inline, ListKind, Paragraph, ParagraphRole, Revision, RowRole, Table,
+    VerticalMerge, WordDocument, WordId,
+};
+use ambre_opc::PartBytes;
+
+use crate::write::inlines::TextState;
+use crate::write::parts::HEADINGS;
+use crate::write::styles::{ParagraphStyle, Styles};
+use crate::xml::XmlWriter;
+
+/// The walk of one part: its blocks into XML, its automatic styles beside.
+pub(super) struct Writer<'a> {
+    pub(super) document: &'a WordDocument,
+    pub(super) out: String,
+    /// The changed regions, written into `text:tracked-changes`.
+    pub(super) regions: String,
+    pub(super) styles: Styles,
+    /// The insertion whose region is open: its Word id and its region name.
+    pub(super) insertion: Option<(WordId<ambre_docx::model::RevisionMarker>, String)>,
+    pub(super) next_region: usize,
+    /// The notes written so far, for their citations.
+    pub(super) next_note: (usize, usize),
+    pub(super) pictures: Vec<(String, &'static str, Payload<PartBytes>)>,
+    /// Each list written, with the Word list it holds and its `xml:id`.
+    lists: Vec<(WordId<ambre_docx::model::ListInstance>, String)>,
+}
+
+impl<'a> Writer<'a> {
+    pub(super) fn new(
+        document: &'a WordDocument,
+        paragraph_prefix: &'static str,
+        text_prefix: &'static str,
+    ) -> Self {
+        Self {
+            document,
+            out: String::new(),
+            regions: String::new(),
+            styles: Styles {
+                paragraph_prefix,
+                text_prefix,
+                paragraphs: Vec::new(),
+                texts: Vec::new(),
+                lists: Vec::new(),
+                tables: Vec::new(),
+            },
+            insertion: None,
+            next_region: 0,
+            next_note: (0, 0),
+            pictures: Vec::new(),
+            lists: Vec::new(),
+        }
+    }
+
+    pub(super) fn emit(&mut self, xml: XmlWriter) {
+        self.out.push_str(&xml.into_string());
+    }
+
+    pub(super) fn blocks(&mut self, blocks: &[Block]) {
+        let mut at = 0;
+        while let Some(block) = blocks.get(at) {
+            match block {
+                Block::Paragraph(paragraph) if paragraph.list.is_some() => {
+                    let end = blocks
+                        .get(at..)
+                        .unwrap_or_default()
+                        .iter()
+                        .position(|b| match b {
+                            Block::Paragraph(p) => {
+                                p.list.map(|l| l.list) != paragraph.list.map(|l| l.list)
+                            }
+                            Block::Table(_) => true,
+                        })
+                        .map_or(blocks.len(), |n| at + n);
+                    self.list(blocks.get(at..end).unwrap_or_default());
+                    at = end;
+                    continue;
+                }
+                Block::Paragraph(paragraph) => self.paragraph(paragraph),
+                Block::Table(table) => self.table(table),
+            }
+            at += 1;
+        }
+    }
+
+    /// One run of paragraphs of one list, nested by their levels.
+    fn list(&mut self, items: &[Block]) {
+        let paragraphs: Vec<&Paragraph> = items
+            .iter()
+            .filter_map(|b| match b {
+                Block::Paragraph(p) => Some(p),
+                Block::Table(_) => None,
+            })
+            .collect();
+        let Some(first) = paragraphs.first().and_then(|p| p.list) else {
+            return;
+        };
+        let mut levels: Vec<Option<ListKind>> = vec![None; 9];
+        for membership in paragraphs.iter().filter_map(|p| p.list) {
+            if let Some(slot) = levels.get_mut(usize::from(membership.level.get())) {
+                slot.get_or_insert(membership.kind);
+            }
+        }
+        // Each list carries an id, so a later list of the same Word list
+        // continues it by name, whatever came between.
+        self.styles.lists.push(levels);
+        let style = format!("L{}", self.styles.lists.len());
+        let xml_id = format!("list{}", self.styles.lists.len());
+        let continued = self
+            .lists
+            .iter()
+            .rev()
+            .find(|(list, _)| *list == first.list)
+            .map(|(_, name)| name.clone());
+        self.lists.push((first.list, xml_id.clone()));
+        let mut depth = 0_usize;
+        for paragraph in paragraphs {
+            let target = paragraph.list.map_or(1, |l| usize::from(l.level.get()) + 1);
+            let mut xml = XmlWriter::fragment();
+            if depth == 0 {
+                let mut attrs = vec![
+                    ("text:style-name", style.as_str()),
+                    ("xml:id", xml_id.as_str()),
+                ];
+                if let Some(name) = &continued {
+                    attrs.push(("text:continue-list", name));
+                }
+                xml.open("text:list", &attrs);
+                xml.open("text:list-item", &[]);
+                depth = 1;
+            } else if target <= depth {
+                while depth > target {
+                    xml.close("text:list-item");
+                    xml.close("text:list");
+                    depth -= 1;
+                }
+                xml.close("text:list-item");
+                xml.open("text:list-item", &[]);
+            }
+            while depth < target {
+                xml.open("text:list", &[]);
+                xml.open("text:list-item", &[]);
+                depth += 1;
+            }
+            self.emit(xml);
+            self.paragraph(paragraph);
+        }
+        let mut xml = XmlWriter::fragment();
+        while depth > 0 {
+            xml.close("text:list-item");
+            xml.close("text:list");
+            depth -= 1;
+        }
+        self.emit(xml);
+    }
+
+    /// One paragraph. A page or a column break inside it splits it, and the
+    /// paragraph after the break starts on the new page.
+    pub(super) fn paragraph(&mut self, paragraph: &Paragraph) {
+        let parent = match paragraph.role {
+            ParagraphRole::Body => "Standard",
+            ParagraphRole::Heading(depth) => HEADINGS
+                .get(usize::from(depth.get()).saturating_sub(1))
+                .copied()
+                .unwrap_or("Heading"),
+            ParagraphRole::Title => "Title",
+            ParagraphRole::Quote => "Quotations",
+            ParagraphRole::Code => "Preformatted_20_Text",
+        };
+        let mut pieces: Vec<(Option<BreakKind>, &[Inline])> = Vec::new();
+        let mut before = None;
+        let mut start = 0;
+        for (at, inline) in paragraph.inlines.iter().enumerate() {
+            if let Inline::Break(kind @ (BreakKind::Page | BreakKind::Column)) = inline {
+                pieces.push((before, paragraph.inlines.get(start..at).unwrap_or_default()));
+                before = Some(*kind);
+                start = at + 1;
+            }
+        }
+        pieces.push((before, paragraph.inlines.get(start..).unwrap_or_default()));
+        // A break that opens the paragraph moves onto it, with no empty
+        // paragraph before it.
+        if pieces.len() > 1 && pieces.first().is_some_and(|(_, p)| p.is_empty()) {
+            pieces.remove(0);
+        }
+        for (before, inlines) in pieces {
+            let style = self.styles.paragraph(ParagraphStyle {
+                parent,
+                align: paragraph.align,
+                before,
+            });
+            let mut xml = XmlWriter::fragment();
+            match paragraph.role {
+                ParagraphRole::Heading(depth) => {
+                    let level = depth.get().to_string();
+                    xml.open(
+                        "text:h",
+                        &[("text:style-name", &style), ("text:outline-level", &level)],
+                    );
+                }
+                _ => xml.open("text:p", &[("text:style-name", &style)]),
+            }
+            self.emit(xml);
+            let mut text = TextState { space: true };
+            self.inlines(inlines, &mut text);
+            let mut xml = XmlWriter::fragment();
+            xml.close(if matches!(paragraph.role, ParagraphRole::Heading(_)) {
+                "text:h"
+            } else {
+                "text:p"
+            });
+            self.emit(xml);
+        }
+    }
+
+    fn table(&mut self, table: &Table) {
+        self.close_insertion();
+        let mut fills: Vec<Rgb> = Vec::new();
+        for fill in table
+            .rows
+            .iter()
+            .flat_map(|r| &r.cells)
+            .filter_map(|c| c.fill)
+        {
+            if !fills.contains(&fill) {
+                fills.push(fill);
+            }
+        }
+        self.styles
+            .tables
+            .push((table.columns.clone(), fills.clone()));
+        let name = format!("Table{}", self.styles.tables.len());
+        let mut xml = XmlWriter::fragment();
+        xml.open("table:table", &[("table:name", &name)]);
+        if table.columns.is_empty() {
+            let count = table
+                .rows
+                .iter()
+                .map(|row| {
+                    row.cells
+                        .iter()
+                        .map(|c| usize::from(c.span.get()))
+                        .sum::<usize>()
+                })
+                .max()
+                .unwrap_or(1)
+                .max(1)
+                .to_string();
+            xml.empty(
+                "table:table-column",
+                &[("table:number-columns-repeated", &count)],
+            );
+        }
+        for column in 0..table.columns.len() {
+            let style = format!("{name}.C{}", column + 1);
+            xml.empty("table:table-column", &[("table:style-name", &style)]);
+        }
+        self.emit(xml);
+        // The header rows lead the table, as ODF requires. A header row
+        // below a body row is written as a body row.
+        let headers = table
+            .rows
+            .iter()
+            .take_while(|row| row.role == RowRole::Header)
+            .count();
+        for (at, row) in table.rows.iter().enumerate() {
+            if at == 0 && headers > 0 {
+                let mut xml = XmlWriter::fragment();
+                xml.open("table:table-header-rows", &[]);
+                self.emit(xml);
+            }
+            let mut xml = XmlWriter::fragment();
+            xml.open("table:table-row", &[]);
+            self.emit(xml);
+            let mut column = 0_usize;
+            for cell in &row.cells {
+                let span = usize::from(cell.span.get());
+                let fill = cell
+                    .fill
+                    .and_then(|f| fills.iter().position(|held| *held == f));
+                let mut xml = XmlWriter::fragment();
+                if cell.merge == VerticalMerge::Continue {
+                    for _ in 0..span {
+                        xml.empty("table:covered-table-cell", &[]);
+                    }
+                    self.emit(xml);
+                    column += span;
+                    continue;
+                }
+                let span_text = span.to_string();
+                let rows = 1 + merged_below(table, at, column);
+                let rows_text = rows.to_string();
+                let fill_name = fill.map(|f| format!("{name}.F{}", f + 1));
+                let mut attrs: Vec<(&str, &str)> = vec![("office:value-type", "string")];
+                if let Some(fill_name) = &fill_name {
+                    attrs.push(("table:style-name", fill_name));
+                }
+                if span > 1 {
+                    attrs.push(("table:number-columns-spanned", &span_text));
+                }
+                if rows > 1 {
+                    attrs.push(("table:number-rows-spanned", &rows_text));
+                }
+                xml.open("table:table-cell", &attrs);
+                self.emit(xml);
+                self.blocks(&cell.blocks);
+                self.close_insertion();
+                let mut xml = XmlWriter::fragment();
+                xml.close("table:table-cell");
+                for _ in 1..span {
+                    xml.empty("table:covered-table-cell", &[]);
+                }
+                self.emit(xml);
+                column += span;
+            }
+            let mut xml = XmlWriter::fragment();
+            xml.close("table:table-row");
+            if at + 1 == headers {
+                xml.close("table:table-header-rows");
+            }
+            self.emit(xml);
+        }
+        let mut xml = XmlWriter::fragment();
+        xml.close("table:table");
+        self.emit(xml);
+    }
+}
+
+/// How many rows below `row` continue the merge the cell at grid column
+/// `column` opens.
+fn merged_below(table: &Table, row: usize, column: usize) -> usize {
+    let mut count = 0;
+    for below in table.rows.iter().skip(row + 1) {
+        let mut at = 0_usize;
+        let continues = below.cells.iter().any(|cell| {
+            let here = at;
+            at += usize::from(cell.span.get());
+            here == column && cell.merge == VerticalMerge::Continue
+        });
+        if !continues {
+            break;
+        }
+        count += 1;
+    }
+    count
+}
+
+pub(super) fn same_deletion(inline: &Inline, revision: Option<&Revision>) -> bool {
+    match inline {
+        Inline::Run(run) => run.revision.as_ref() == revision,
+        _ => false,
+    }
+}
