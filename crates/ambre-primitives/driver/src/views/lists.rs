@@ -112,11 +112,11 @@ pub(super) const BARE_PAYLOAD_ACCEPTED: &[(&str, &str)] = &[
 /// (`UI-THREAD-059`).
 pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
     (
-        "crates/ambre-trame/src/ui/view/mod.rs:TrameView.menu_scope",
+        "crates/ambre-trame/src/ui/view/state.rs:TrameView.menu_scope",
         "the host build holds no signal; the scope is written here and into the signal in one call",
     ),
     (
-        "crates/ambre-trame/src/ui/view/mod.rs:FormulaBar.action",
+        "crates/ambre-trame/src/ui/view/formula_bar.rs:FormulaBar.action",
         "the host build holds no signal; the frame copies the signal into it and clears the signal once served",
     ),
     (
@@ -128,7 +128,7 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
         "the selection's common style, which the inspector shows; the restyle signal carries an edit",
     ),
     (
-        "crates/ambre-toile/src/ui/view.rs:ToileView.present",
+        "crates/ambre-toile/src/ui/view/state.rs:ToileView.present",
         "the host build holds no signal; one PresentModeChanged event writes it here and into the signal",
     ),
     (
@@ -136,7 +136,7 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
         "the camera the frame draws at; the frame reads a chip pick from the zoom signal and publishes the camera back",
     ),
     (
-        "crates/ambre-toile/src/ui/view.rs:ToileView.zoom_published",
+        "crates/ambre-toile/src/ui/view/state.rs:ToileView.zoom_published",
         "the zoom the frame last published, which tells a chip pick in the signal from the frame's own write",
     ),
     (
@@ -144,7 +144,7 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
         "the zoom a slide glide ends on, not the zoom the board shows",
     ),
     (
-        "crates/ambre-trame/src/ui/grid/mod.rs:TrameUiState.zoom",
+        "crates/ambre-trame/src/ui/grid/state.rs:TrameUiState.zoom",
         "the host build holds no signal; the frame reads a chip pick from the signal and publishes its clamp back",
     ),
     (
@@ -174,7 +174,7 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-prose",
-        "crate::view",
+        "crate::view::highlight",
         "the highlight types the block paints carry",
     ),
     (
@@ -225,8 +225,13 @@ pub(super) const WALK_REACH: &[(&str, &str, &str)] = &[
     ),
     (
         "ambre-toile",
-        "crate::message",
+        "crate::message::display",
         "the culled display list the Logic thread sends, in board units",
+    ),
+    (
+        "ambre-toile",
+        "crate::message::style",
+        "the style register of an element the display list carries, in board units",
     ),
     (
         "ambre-toile",
