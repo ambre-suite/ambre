@@ -1,5 +1,5 @@
-//! The slides of a deck: each slide with its layout and master flattened onto
-//! it, its effects, its notes, its background and its tree of items.
+//! The slides of a deck. Each one takes its layout and its master flattened
+//! onto it, with its effects, its notes, its background and its tree of items.
 
 use ambre_core::Rgba;
 

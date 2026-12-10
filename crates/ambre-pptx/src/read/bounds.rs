@@ -1,5 +1,5 @@
 //! The bounds of a read: the items, the picture bytes and the text bytes a
-//! deck may hold, and the weight each item charges against them.
+//! deck may hold. Each item charges its weight against them.
 
 use ambre_core::{Count, NarrowCount, Octets};
 
