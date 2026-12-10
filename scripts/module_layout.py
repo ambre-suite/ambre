@@ -28,8 +28,43 @@ ROOT = Path(__file__).resolve().parent.parent
 # The lines a production file may hold outside its test modules.
 BUDGET = 800
 
-# The crates whose breaches fail the run. Each conversion adds its crate.
-HELD: set[str] = set()
+# The crates whose breaches fail the run: every crate of the workspace, each
+# named as `crate_of` reads it. So the driver of the primitive gate, under
+# `crates/ambre-primitives/driver/src`, reads as `driver`.
+HELD: set[str] = {
+    "ambre-app",
+    "ambre-belt",
+    "ambre-bus",
+    "ambre-call",
+    "ambre-canvas",
+    "ambre-chrome",
+    "ambre-client-core",
+    "ambre-commands",
+    "ambre-convert",
+    "ambre-core",
+    "ambre-crdt",
+    "ambre-crypto",
+    "ambre-docx",
+    "ambre-draw",
+    "ambre-logic",
+    "ambre-metrics",
+    "ambre-murmure",
+    "ambre-odt",
+    "ambre-opc",
+    "ambre-pdf",
+    "ambre-pptx",
+    "ambre-primitives",
+    "ambre-prose",
+    "ambre-prose-form",
+    "ambre-protocol",
+    "ambre-server",
+    "ambre-sfu",
+    "ambre-sync",
+    "ambre-toile",
+    "ambre-trame",
+    "ambre-xlsx",
+    "driver",
+}
 
 EXCEPTION = re.compile(r"^\s*//\s*layout-exception:\s*\S")
 TEST_ATTR = re.compile(r"^\s*#\[cfg\(test\)\]\s*$")
