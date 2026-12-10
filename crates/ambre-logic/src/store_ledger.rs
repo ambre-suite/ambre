@@ -302,6 +302,16 @@ impl StoreLedger {
         self.residency.bytes()
     }
 
+    /// The documents whose copy holds bytes in the store: a snapshot, or
+    /// deltas. A document only shown, with nothing written, holds no copy
+    /// (`CHROME-529`).
+    pub fn copies(&self) -> impl Iterator<Item = Id<Document>> + '_ {
+        self.costs
+            .iter()
+            .filter(|(_, cost)| !cost.total().is_zero())
+            .map(|(id, _)| *id)
+    }
+
     /// The row the store keeps for `id`, if it holds it.
     #[must_use]
     pub fn meta(&self, id: Id<Document>) -> Option<Meta> {
@@ -346,6 +356,21 @@ mod tests {
         .iter()
         .flat_map(|write| ledger.observe(id, write).evict)
         .collect()
+    }
+
+    /// `CHROME-529`: a copy is a document with bytes in the store. A shown
+    /// document with nothing written holds none, and an erased copy leaves.
+    #[test]
+    fn a_copy_is_a_document_with_bytes_in_the_store() {
+        let mut ledger = StoreLedger::default();
+        ledger.observe(doc(1), &SealedWrite::Shown);
+        settled(&mut ledger, doc(2), 10);
+        ledger.restore(doc(3), ledger.meta(doc(2)).expect("a row"));
+        let held: std::collections::HashSet<Id<Document>> = ledger.copies().collect();
+        assert_eq!(held, [doc(2), doc(3)].into_iter().collect());
+
+        ledger.observe(doc(2), &SealedWrite::Erase);
+        assert_eq!(ledger.copies().collect::<Vec<_>>(), [doc(3)]);
     }
 
     /// `RESID-002`: past its budget, the store names the copies to delete

@@ -465,6 +465,9 @@ pub(crate) enum Effect<'e> {
     Classify(TofuPrompt),
     /// Replace the header status.
     Status(ChromeStatus),
+    /// Show the link of the session on the home, which opens no document
+    /// (`CHROME-528`).
+    RelayLink(ambre_core::LinkState),
     /// Show the collaborators of `document_id` in the header (`CHROME-264`).
     ShowPeers {
         document_id: Id<Document>,
@@ -617,6 +620,9 @@ impl Switchboard {
                     ..shown.status
                 }));
             }
+            // The home reads the link of the session, since it opens no
+            // document (`CHROME-528`, `SYNC-337`).
+            UiEvent::RelayLink { connected } => effects.push(Effect::RelayLink(*connected)),
             // The collaborators of the document on screen (`CHROME-264`). A
             // newcomer is named from the member list, so the list is read
             // again whenever a collaborator shows.
@@ -2060,6 +2066,24 @@ mod tests {
             matches!(effects.as_slice(), [Effect::AddressReclaimed]),
             "the reclaim did not reach the launcher alone"
         );
+    }
+
+    /// `CHROME-528`: the link of the session reaches the home as the worker
+    /// reported it, on a document page and a Murmure page alike. It changes
+    /// no header status: the routed document's own link does that.
+    #[test]
+    fn the_link_of_the_session_reaches_the_home() {
+        for page in [Page::Document, Page::Murmure] {
+            let mut switchboard = Switchboard::new(page);
+            for link in [LinkState::Disconnected, LinkState::Connected] {
+                let reported = UiEvent::RelayLink { connected: link };
+                let effects = switchboard.service(&reported, on(None), &nobody());
+                assert!(
+                    matches!(effects.as_slice(), [Effect::RelayLink(shown)] if *shown == link),
+                    "the link did not reach the home alone"
+                );
+            }
+        }
     }
 
     /// A Murmure page asks its channels once signed in, after the document

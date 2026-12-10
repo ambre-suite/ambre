@@ -615,6 +615,18 @@ impl SyncState {
                 connected: ambre_core::LinkState::Disconnected,
             });
         }
+        self.report_relay_link(ambre_core::LinkState::Disconnected);
+    }
+
+    /// Reports the link of the socket apart from any document, once per
+    /// change (`SYNC-337`). The home opens no document, so the link of a
+    /// document cannot tell it whether the relay answers.
+    fn report_relay_link(&mut self, link: ambre_core::LinkState) {
+        if self.relay_link == Some(link) {
+            return;
+        }
+        self.relay_link = Some(link);
+        self.send_to_logic(LogicEvent::RelayLink { connected: link });
     }
 
     /// Hands a close with `code`, or an error with none, to the lifecycle,
@@ -663,6 +675,9 @@ impl SyncState {
         match event {
             SyncEvent::WsMessage(msg) => self.handle_ws_message(msg),
             SyncEvent::WsOpened => {
+                // The relay answered the upgrade. A refused authentication
+                // closes the socket next, and the close reports the link down.
+                self.report_relay_link(ambre_core::LinkState::Connected);
                 self.authenticate_socket();
                 self.resubscribe_all();
                 self.flush_held_outbox();
@@ -3147,7 +3162,10 @@ mod tests {
         state.hold_inbound();
         assert!(matches!(
             rx.try_iter().collect::<Vec<_>>().as_slice(),
-            [LogicEvent::ConnectionStatus { document_id, connected: ambre_core::LinkState::Disconnected }]
+            [
+                LogicEvent::ConnectionStatus { document_id, connected: ambre_core::LinkState::Disconnected },
+                LogicEvent::RelayLink { connected: ambre_core::LinkState::Disconnected },
+            ]
                 if *document_id == id
         ));
         state.setup_owed = true;
@@ -3164,6 +3182,32 @@ mod tests {
         wanted.hold_inbound();
         wanted.release_inbound();
         assert_eq!(wanted.socket_opens.get(), 1);
+    }
+
+    /// `SYNC-337`: the socket reports its link apart from any document, once
+    /// per change. A session with no document open reports it all the same.
+    #[test]
+    fn the_socket_reports_its_link_apart_from_any_document() {
+        let links = |rx: &ambre_bus::conduit::Receiver<LogicEvent>| {
+            rx.try_iter()
+                .filter_map(|event| match event {
+                    LogicEvent::RelayLink { connected } => Some(connected),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let (mut state, rx) = with_open_document();
+        state.documents.clear();
+        state.handle_sync_event(SyncEvent::WsOpened);
+        state.handle_sync_event(SyncEvent::WsOpened);
+        assert_eq!(links(&rx), [ambre_core::LinkState::Connected]);
+
+        state.handle_sync_event(closed(Bounded::<CloseCode>::new(1006)));
+        state.handle_sync_event(closed(None));
+        assert_eq!(links(&rx), [ambre_core::LinkState::Disconnected]);
+
+        state.handle_sync_event(SyncEvent::WsOpened);
+        assert_eq!(links(&rx), [ambre_core::LinkState::Connected]);
     }
 
     /// `SYNC-070`: a dropped socket reports every open document disconnected.

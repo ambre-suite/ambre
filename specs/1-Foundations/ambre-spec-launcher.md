@@ -63,7 +63,7 @@ other six documents of the DOM side.
 | `CHROME-535` | `INV` | The list MUST hold a row for each document it lists, off-screen rows included. | this spec section 2, a long list; `ambre-spec-accessibility.md` | `ambre_app::home::tests::every_listed_document_has_a_row_in_the_page` -- wasm tier, 300 documents give 300 rows, none left out of the page | none | verified |
 | `CHROME-519` | `OBS` | A home with no document MUST show each creatable kind with a line that says what it makes, the open of a file, and what the relay cannot read. | this spec section 2, the first launch; `ambre-spec-zero-knowledge.md`, `ZK-001` | `ambre_app::home::tests::a_home_with_no_document_shows_the_kinds_the_file_and_the_guarantee` -- wasm tier, each creatable kind with its line, the open of a file, and the line on what the server reads | none | verified |
 | `CHROME-520` | `OBS` | Until the first listing of the session arrives, the list MUST show placeholder rows, and the creation controls MUST stay usable. | this spec section 2, loading and offline | `ambre_app::home::tests::until_the_first_listing_placeholders_show_and_creation_works` -- wasm tier, seven placeholder rows and a status line before the listing, a creation control that creates, then the rows | none | verified |
-| `CHROME-528` | `OBS` | While the link is down, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `ambre-spec-shell.md`, `CHROME-257` | not built | unbuilt -- lands with the `The home reads the relay link and the local copies` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-528` | `OBS` | While the link is down, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `ambre-spec-shell.md`, `CHROME-257`; `ambre-spec-sync.md`, `SYNC-337` | `ambre_app::home::tests::a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits` -- wasm tier, a link of the session reported down shows the state in the header and the notice while the browser reports a network, and a link back up removes both; `ambre_app::switchboard::tests::the_link_of_the_session_reaches_the_home` -- the report reaches the home on each page | none | verified |
 | `CHROME-577` | `OBS` | While the browser reports no network, the header of the home MUST show the offline state. | this spec section 2, loading and offline; `CHROME-528` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, the window's `offline` event shows the state in the header, and its `online` event removes it | none | verified |
 | `CHROME-525` | `OBS` | On a phone, the home MUST lay out a tab bar on the bottom edge: the documents, the shared documents and Murmure. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md` | `ambre_app::home::tests::a_phone_lays_out_a_tab_bar_and_rows_of_two_lines` -- wasm tier, the shell stylesheet in a frame 390 px wide: the bar sits on the bottom edge with its three places, and at 1100 px it is gone and the navigation column shows | none | verified |
 | `CHROME-526` | `OBS` | On a phone, a creation button over the tab bar MUST open a sheet of the creatable kinds and of the open of a file. | this spec section 2, the phone; `ambre-spec-adaptive-layout.md`, `CHROME-032` | `ambre_app::home::tests::the_creation_button_opens_a_sheet_of_the_kinds_and_the_file` -- wasm tier, the button opens a sheet of each creatable kind and of the open of a file, and a pick creates and closes it; `ambre_app::home::tests::a_phone_lays_out_a_tab_bar_and_rows_of_two_lines` -- the button shows on a phone alone | none | verified |
@@ -114,7 +114,7 @@ The route changed. Either the booted engine can draw what was asked for, or the 
 | `CHROME-127` | `FAIL` | Given an open that failed on a key no member signed, the notice MUST name a security fault, as an error, never as the warning of a failed open. | this spec section 2; `CHROME-104`; `ambre-spec-membership.md`, `SYNC-212` | `ambre_app::switchboard::tests::a_key_no_member_signed_is_shown_as_a_security_fault` -- the failed open raises an error that names a security fault, and a key not received keeps the plain warning | none | verified |
 | `CHROME-486` | `FAIL` | Given an open that failed on a document this device listed with an expiry time now past, the notice MUST name the expiry and its date, never the warning of a failed open. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-379`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-487` | `FAIL` | Given an open that failed on a document this device never listed, on an instance that applies a retention, the notice MUST name the retention among the causes. | this spec section 2, an open that fails; `ambre-spec-server.md`, `SRV-381`; `CHROME-104` | not built | unbuilt -- lands with the `A client shows the limits of its instance` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-529` | `FAIL` | Given a link down, a row whose document this device holds no copy of MUST say it needs the network, and a press on it MUST open nothing. | this spec section 2, loading and offline; `ambre-spec-residency.md` | not built | unbuilt -- lands with the `The home reads the relay link and the local copies` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-529` | `FAIL` | Given a link down, a row whose document this device holds no copy of MUST say it needs the network, and a press on it MUST open nothing. | this spec section 2, loading and offline; `ambre-spec-residency.md` | `ambre_app::home::tests::with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothing` -- wasm tier, the row reads Needs the network in its text and its accessible name, a press keeps the address, and a held row keeps its last write; `ambre_app::local_store::tests::a_copy_lands_sealed_and_one_that_does_not_open_leaves` -- wasm tier, the home reads a copy from its landing until it leaves; `ambre_logic::store_ledger::tests::a_copy_is_a_document_with_bytes_in_the_store` | none | verified |
 
 ### 1.4 Create a document
 
@@ -201,7 +201,7 @@ The relay is out of reach. The list stays, and what would change the relay waits
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-530` | `FAIL` | Given a link down, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-041` | not built | unbuilt -- lands with the `The home reads the relay link and the local copies` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-530` | `FAIL` | Given a link down, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-041` | `ambre_app::home::tests::a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits` -- wasm tier, with the link of the session down, the menu of a row shows both disabled, Open live, and the note | none | verified |
 | `CHROME-578` | `FAIL` | Given a browser that reports no network, the menu of a row MUST show Rename and Delete unavailable, and say that they wait for the network. | this spec section 2, loading and offline; `CHROME-530` | `ambre_app::home::tests::offline_the_header_says_so_and_a_rename_or_a_delete_waits` -- wasm tier, after the window's `offline` event the menu of a row shows both disabled, Open live, and the note | none | verified |
 
 * **Budget.** one row: a keystroke in the search field, in `ambre-spec-budgets.md` section 1
@@ -211,7 +211,7 @@ The relay is out of reach. The list stays, and what would change the relay waits
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 114 `verified`, 12 `unimplemented`. What holds is what a pure function or one
+* **Verification.** 117 `verified`, 9 `unimplemented`. What holds is what a pure function or one
   mounted control carries, and what a scan of the source refuses. Creation is held by the gate that
   keeps the named command off the page. A composed name is held by its type, which converts to no
   `String` (`CHROME-080`).
@@ -434,14 +434,14 @@ and the creation row works (`CHROME-520`). A user who came to create waits for n
 link is down, the header shows the offline state, as an application does (`CHROME-528`). The list
 stays as this device last received it.
 
-The Sync worker reports the link for each open document, and the home opens none. So today the home
-reads the network the browser reports. While the browser reports none, the header shows the offline
-state, and the menu of a row holds Rename and Delete (`CHROME-577`, `CHROME-578`). A relay out of
-reach behind a working network shows nothing yet.
+The home opens no document, so it reads the link of the session, which the Sync worker reports
+apart from any document (`ambre-spec-sync.md`, `SYNC-337`). It also reads the network the browser
+reports, which drops before the socket notices (`CHROME-577`, `CHROME-578`).
 
 A row whose document this device holds no copy of says it needs the network, and opens nothing
-(`CHROME-529`). A rename and a delete wait for the network (`CHROME-530`). A new document still
-opens: the Logic thread mints it, and the relay learns of it at the first send.
+(`CHROME-529`). The Main thread runs the ledger of the local store, so the home reads the copies
+there and asks no worker. A rename and a delete wait for the network (`CHROME-530`). A new document
+still opens: the Logic thread mints it, and the relay learns of it at the first send.
 
 **The limits.** On an instance with a cap, the foot of the navigation shows the space used and the
 cap (`CHROME-531`). Once the cap is reached, the line turns to the danger colour and names the way

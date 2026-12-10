@@ -1633,6 +1633,38 @@ fn a_logic_thread_that_cannot_wait_emits_a_fatal_event() {
     );
 }
 
+/// `SYNC-337`: the link of the session reaches the view as Sync reported
+/// it, with no document open.
+#[cfg(test)]
+#[test]
+fn the_link_of_the_session_reaches_the_view() {
+    let (to_ui, ui) = test_link();
+    let (to_sync, _sync) = test_link();
+    let (to_persist, _persist) = test_link();
+    let mut state = LogicState::new(to_ui, to_sync, to_persist);
+    for connected in [
+        ambre_core::LinkState::Disconnected,
+        ambre_core::LinkState::Connected,
+    ] {
+        state.handle_logic_event(LogicEvent::RelayLink { connected });
+    }
+    let told: Vec<_> = ui.try_iter().collect();
+    assert!(
+        matches!(
+            told.as_slice(),
+            [
+                UiEvent::RelayLink {
+                    connected: ambre_core::LinkState::Disconnected
+                },
+                UiEvent::RelayLink {
+                    connected: ambre_core::LinkState::Connected
+                },
+            ]
+        ),
+        "{told:?}"
+    );
+}
+
 #[cfg(test)]
 mod pass_tests {
     use super::*;

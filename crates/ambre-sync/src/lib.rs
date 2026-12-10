@@ -1783,6 +1783,9 @@ pub struct SyncState {
     _onclose: Option<Closure<dyn FnMut(JsValue)>>,
     _onerror: Option<Closure<dyn FnMut(JsValue)>>,
     _onopen: Option<Closure<dyn FnMut(JsValue)>>,
+    /// The link of the socket the worker last reported, `None` before the
+    /// first report (`SYNC-337`).
+    relay_link: Option<ambre_core::LinkState>,
     /// Closure kept alive for the pending reconnect `setTimeout`, if any.
     _reconnect_timer: Option<Closure<dyn FnMut()>>,
     /// The socket's reconnect state: the backoff and its deadline. A relay
@@ -1979,6 +1982,7 @@ impl SyncState {
             _onclose: None,
             _onerror: None,
             _onopen: None,
+            relay_link: None,
             _reconnect_timer: None,
             lifecycle: lifecycle::Lifecycle::default(),
             clock: lifecycle::system_clock(),

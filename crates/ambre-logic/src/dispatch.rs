@@ -721,6 +721,12 @@ impl LogicState {
                 });
             }
 
+            // The home opens no document, so it reads the session's own link
+            // (`SYNC-337`, `CHROME-528`).
+            LogicEvent::RelayLink { connected } => {
+                self.send_to_ui(UiEvent::RelayLink { connected });
+            }
+
             // Counted by Sync from the summaries alone, for a document this
             // thread no longer holds (`RESID-005`).
             LogicEvent::Activity {

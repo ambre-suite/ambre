@@ -15,12 +15,13 @@ use ambre_bus::{DocType, MemberInfo, RestCommand, Role};
 use ambre_chrome::{ComposedName, Openness, Show, Toasts};
 use ambre_core::Flag as _;
 use ambre_core::id::{Document, Id, Space, User};
-use ambre_core::{Instant, Relayed, Sec, UnixMs, Validated};
+use ambre_core::{Instant, LinkState, Relayed, Sec, UnixMs, Validated};
 use ambre_logic::app::LogicCommand;
 use ambre_murmure::chrome::MurmureRelay;
 use leptos::prelude::*;
 use leptos_icons::Icon;
 use leptos_router::hooks::use_navigate;
+use std::collections::HashSet;
 use wasm_bindgen::JsCast;
 
 use crate::doc_list::{self, DocItem, ListView, Owners, Recency, RowAction};
@@ -36,12 +37,18 @@ pub(crate) enum Listing {
     Arrived,
 }
 
-/// What the home keeps for the whole session, beside the list: whether the
-/// listing arrived, and the names of the owners already asked.
+/// What the home keeps for the whole session, beside the list. It holds
+/// whether the listing arrived and the names of the owners already asked. It
+/// also holds the link of the session and the copies this device holds.
 #[derive(Clone, Copy)]
 pub(crate) struct HomeState {
     pub(crate) listed: RwSignal<Listing>,
     pub(crate) owners: RwSignal<Owners>,
+    /// The link of the session to the relay, `None` until the Sync worker
+    /// reports one (`CHROME-528`).
+    pub(crate) relay: RwSignal<Option<LinkState>>,
+    /// The documents whose copy the local store holds (`CHROME-529`).
+    pub(crate) copies: RwSignal<HashSet<Id<Document>>>,
 }
 
 impl HomeState {
@@ -49,6 +56,8 @@ impl HomeState {
         Self {
             listed: RwSignal::new(Listing::Waiting),
             owners: RwSignal::new(Owners::default()),
+            relay: RwSignal::new(None),
+            copies: RwSignal::new(HashSet::new()),
         }
     }
 }
@@ -122,6 +131,10 @@ struct Rows {
     query: RwSignal<String>,
     place: RwSignal<Place>,
     network: RwSignal<Network>,
+    /// The link of the session to the relay (`CHROME-528`).
+    relay: RwSignal<Option<LinkState>>,
+    /// The documents whose copy this device holds (`CHROME-529`).
+    copies: RwSignal<HashSet<Id<Document>>>,
     owners: RwSignal<Owners>,
     /// The row whose menu is open.
     menu_for: RwSignal<Option<Id<Document>>>,
@@ -131,6 +144,22 @@ struct Rows {
     booted: DocType,
     toasts: Toasts,
     to_logic: StoredValue<ShellOutbox, LocalStorage>,
+}
+
+impl Rows {
+    /// Whether the home shows the offline state: the browser reports no
+    /// network (`CHROME-577`), or the link of the session is down
+    /// (`CHROME-528`). Before the first report of the link, the browser
+    /// alone decides, so a boot shows no offline state it would take back.
+    fn offline(self) -> bool {
+        self.network.get() == Network::Down || self.relay.get() == Some(LinkState::Disconnected)
+    }
+
+    /// Whether the row of `id` needs the network: the home is offline, and
+    /// this device holds no copy of its document (`CHROME-529`).
+    fn away(self, id: Id<Document>) -> bool {
+        self.offline() && !self.copies.with(|held| held.contains(&id))
+    }
 }
 
 /// What the overlay hands the home.
@@ -171,6 +200,8 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         query,
         place,
         network,
+        relay: wiring.state.relay,
+        copies: wiring.state.copies,
         owners: wiring.state.owners,
         menu_for: RwSignal::new(None),
         renaming: RwSignal::new(None),
@@ -305,7 +336,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 </label>
                 <Show when=move || searching.get() == Openness::Closed>
                 <div class="ambre-home-end">
-                    <Show when=move || network.get() == Network::Down>
+                    <Show when=move || rows.offline()>
                         <span
                             class="ambre-sync ambre-home-offline"
                             title=ambre_chrome::commands::tr!(
@@ -750,15 +781,15 @@ fn main_column(
             <Show when=move || place.get() == Place::Documents && !searching()>
                 {creation_row(create, open_file)}
             </Show>
-            <Show when=move || rows.network.get() == Network::Down>
+            <Show when=move || rows.offline()>
                 <div class="ambre-home-notice ambre-home-notice-off" role="status">
                     <Icon icon=icondata::LuCloudOff />
                     <div>
                         <b>{ambre_chrome::commands::tr!("Offline.", "Hors ligne.")}</b>
                         " "
                         {ambre_chrome::commands::tr!(
-                            "The list is the one this device last received. A new document opens now and reaches the relay with the link.",
-                            "La liste est la derni\u{e8}re que cet appareil a re\u{e7}ue. Un nouveau document s'ouvre tout de suite et rejoint le relais avec le lien."
+                            "The list is the one this device last received. A document this device holds opens; the others need the network. A new document opens now and reaches the relay with the link.",
+                            "La liste est la derni\u{e8}re que cet appareil a re\u{e7}ue. Un document que cet appareil d\u{e9}tient s'ouvre ; les autres demandent le r\u{e9}seau. Un nouveau document s'ouvre tout de suite et rejoint le relais avec le lien."
                         )}
                     </div>
                 </div>
@@ -994,7 +1025,13 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
     let label = {
         let doc = doc.clone();
         move || {
-            let details = row_details(&doc, owner_name().as_deref(), shared);
+            let mut details = row_details(&doc, owner_name().as_deref(), shared);
+            if rows.away(id) {
+                details.push_str(ambre_chrome::commands::tr!(
+                    ", needs the network",
+                    ", demande le r\u{e9}seau"
+                ));
+            }
             ComposedName::or_placeholder(doc.name.as_ref()).accessible_name(&details)
         }
     };
@@ -1005,8 +1042,13 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
         // (`CHROME-514`).
         let modified =
             ev.button() != 0 || ev.ctrl_key() || ev.meta_key() || ev.shift_key() || ev.alt_key();
-        if !modified {
+        // A row this device holds no copy of opens nothing while the link
+        // is down (`CHROME-529`): the open would only fail.
+        let away = untrack(|| rows.away(id));
+        if !modified || away {
             ev.prevent_default();
+        }
+        if !modified && !away {
             crate::landing::open_document(&navigate, kind, id, rows.booted);
         }
     };
@@ -1059,6 +1101,7 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
         <li
             class="ambre-home-row"
             class:ambre-home-hl=menu_open
+            class:ambre-home-away=move || rows.away(id)
             on:contextmenu=move |ev| {
                 ev.prevent_default();
                 open.run(());
@@ -1096,7 +1139,17 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
             <span class="ambre-home-line2">
                 <span class="ambre-home-kindlabel">{kind.generic_label()}</span>
                 <span class="ambre-home-meta ambre-home-sharing">{sharing}</span>
-                <span class="ambre-home-meta ambre-home-edited">{rel_time(doc.updated_at)}</span>
+                <span class="ambre-home-meta ambre-home-edited" class:ambre-home-net=move || rows.away(id)>
+                    {move || if rows.away(id) {
+                        view! {
+                            <Icon icon=icondata::LuCloudOff />
+                            {ambre_chrome::commands::tr!("Needs the network", "Demande le r\u{e9}seau")}
+                        }
+                        .into_any()
+                    } else {
+                        rel_time(doc.updated_at).into_any()
+                    }}
+                </span>
             </span>
             <button
                 class="ambre-home-more"
@@ -1151,9 +1204,9 @@ fn sharing_view(doc: &DocItem, owner: Option<String>, shared: Shown) -> impl Int
 }
 
 /// The menu of a row: Open, Open in a new tab, Rename and Delete, as the role
-/// allows (`CHROME-518`). While the browser reports no network, Rename and
-/// Delete show unavailable and say that they wait for it (`CHROME-578`). A
-/// phone lays it out as a sheet.
+/// allows (`CHROME-518`). While the home is offline, Rename and Delete show
+/// unavailable and say that they wait for the network (`CHROME-530`,
+/// `CHROME-578`). A phone lays it out as a sheet.
 fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
     let id = doc.document_id;
     let kind = doc.doc_type;
@@ -1164,7 +1217,7 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
         }
     });
     let close = move || rows.menu_for.set(None);
-    let offline = rows.network.get_untracked() == Network::Down;
+    let offline = untrack(|| rows.offline());
     let navigate = use_navigate();
     let name = ComposedName::or_placeholder(doc.name.as_ref());
     let head_id = format!("ambre-home-menu-{id}");
@@ -1203,17 +1256,20 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
             }
         })
         .collect_view();
-    let note = match (offline, doc.role) {
-        (true, _) => Some(ambre_chrome::commands::tr!(
+    // The mockup draws the note of the network above the note of the role.
+    let network_note = offline.then(|| {
+        ambre_chrome::commands::tr!(
             "Offline: a rename and a delete wait for the network.",
             "Hors ligne : un renommage et une suppression attendent le r\u{e9}seau."
-        )),
-        (false, Role::Owner) => None,
-        (false, Role::Editor) => Some(ambre_chrome::commands::tr!(
+        )
+    });
+    let role_note = match doc.role {
+        Role::Owner => None,
+        Role::Editor => Some(ambre_chrome::commands::tr!(
             "Only the owner of a document deletes it.",
             "Seul le propri\u{e9}taire d'un document le supprime."
         )),
-        (false, Role::Viewer | Role::Admin | Role::Member) => Some(ambre_chrome::commands::tr!(
+        Role::Viewer | Role::Admin | Role::Member => Some(ambre_chrome::commands::tr!(
             "You can view this document: only its owner deletes it, and an editor renames it.",
             "Vous pouvez lire ce document : seul son propri\u{e9}taire le supprime, et un \u{e9}diteur le renomme."
         )),
@@ -1236,7 +1292,7 @@ fn row_menu(rows: Rows, doc: DocItem) -> impl IntoView {
                 <b id=head_id>{name.into_view()}</b>
             </div>
             {entries}
-            {note.map(|note| view! { <p class="ambre-home-menu-note">{note}</p> })}
+            {[network_note, role_note].into_iter().flatten().map(|note| view! { <p class="ambre-home-menu-note">{note}</p> }).collect_view()}
         </div>
     }
 }
@@ -2506,6 +2562,107 @@ mod tests {
             .unwrap();
         tick().await;
         assert_eq!(count(&home.root, ".ambre-home-top .ambre-home-offline"), 0);
+        home.root.remove();
+    }
+
+    /// `CHROME-528`, `CHROME-530`. While the link of the session is down,
+    /// the header and the notice show the offline state, though the browser
+    /// reports a network. The menu of a row then shows Rename and Delete
+    /// unavailable, and says that they wait for the network. Before the first
+    /// report, and once the link is back, the home shows none of it.
+    #[wasm_bindgen_test]
+    async fn a_link_down_shows_the_offline_state_and_a_rename_or_a_delete_waits() {
+        let owner = Owner::new();
+        owner.set();
+        let home = mount(three(), Listing::Arrived);
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-top .ambre-home-offline"), 0);
+        home.wiring.state.relay.set(Some(LinkState::Connected));
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-top .ambre-home-offline"), 0);
+
+        home.wiring.state.relay.set(Some(LinkState::Disconnected));
+        tick().await;
+        assert_eq!(
+            texts(&home.root, ".ambre-home-top .ambre-home-offline"),
+            ["Offline"]
+        );
+        assert_eq!(count(&home.root, ".ambre-home-notice-off"), 1);
+        click(&one(&home.row("Payroll"), ".ambre-home-more"));
+        tick().await;
+        for entry in [".ambre-home-rename", ".ambre-home-delete"] {
+            assert!(
+                one(&home.root, &format!(".ambre-home-rowmenu {entry}")).has_attribute("disabled")
+            );
+        }
+        assert!(!one(&home.root, ".ambre-home-rowmenu .ambre-home-open").has_attribute("disabled"));
+        assert_eq!(
+            texts(&home.root, ".ambre-home-menu-note"),
+            ["Offline: a rename and a delete wait for the network."]
+        );
+
+        home.wiring.state.relay.set(Some(LinkState::Connected));
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-top .ambre-home-offline"), 0);
+        assert_eq!(count(&home.root, ".ambre-home-notice-off"), 0);
+        home.root.remove();
+    }
+
+    /// `CHROME-529`. Given a link down, a row whose document this device
+    /// holds no copy of says that it needs the network. Its text and its
+    /// accessible name say it, and a press on its name opens nothing. A row
+    /// this device holds keeps its last write. Once the link is back, no row needs
+    /// the network.
+    #[wasm_bindgen_test]
+    async fn with_the_link_down_a_row_with_no_copy_needs_the_network_and_opens_nothing() {
+        let owner = Owner::new();
+        owner.set();
+        let docs = three();
+        let held = docs
+            .iter()
+            .find(|d| d.name.as_ref().is_some_and(|n| n.as_str() == "Payroll"))
+            .unwrap()
+            .document_id;
+        let home = mount(docs, Listing::Arrived);
+        home.wiring.state.copies.set([held].into_iter().collect());
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-away"), 0, "the link is up");
+
+        home.wiring.state.relay.set(Some(LinkState::Disconnected));
+        tick().await;
+        let away = home.row("Old budget");
+        assert!(away.class_list().contains("ambre-home-away"));
+        assert_eq!(texts(&away, ".ambre-home-edited"), ["Needs the network"]);
+        let name = one(&away, ".ambre-home-name");
+        assert!(
+            name.get_attribute("aria-label")
+                .unwrap_or_default()
+                .ends_with(", needs the network"),
+            "{:?}",
+            name.get_attribute("aria-label")
+        );
+        let kept = home.row("Payroll");
+        assert!(!kept.class_list().contains("ambre-home-away"));
+        assert_ne!(texts(&kept, ".ambre-home-edited"), ["Needs the network"]);
+
+        let location = web_sys::window().unwrap().location();
+        let before = location.pathname().unwrap();
+        let press = web_sys::PointerEventInit::new();
+        press.set_bubbles(true);
+        press.set_cancelable(true);
+        let event = web_sys::PointerEvent::new_with_event_init_dict("click", &press).unwrap();
+        let followed = name.dispatch_event(&event).unwrap();
+        tick().await;
+        assert!(!followed, "the browser followed the link");
+        assert_eq!(
+            location.pathname().unwrap(),
+            before,
+            "the press opened the document"
+        );
+
+        home.wiring.state.relay.set(Some(LinkState::Connected));
+        tick().await;
+        assert_eq!(count(&home.root, ".ambre-home-away"), 0);
         home.root.remove();
     }
 

@@ -254,6 +254,7 @@ fn event_variant(evt: &LogicEvent) -> &'static str {
         LogicEvent::DocumentReread { .. } => "DocumentReread",
         LogicEvent::DocumentReady { .. } => "DocumentReady",
         LogicEvent::ConnectionStatus { .. } => "ConnectionStatus",
+        LogicEvent::RelayLink { .. } => "RelayLink",
         LogicEvent::Activity { .. } => "Activity",
         LogicEvent::CallCue { .. } => "CallCue",
         LogicEvent::Released { .. } => "Released",
@@ -673,6 +674,9 @@ fn every_envelope_variant_roundtrips_through_postcard() {
         LogicEvent::ConnectionStatus {
             document_id: doc,
             connected: ambre_core::LinkState::Disconnected,
+        },
+        LogicEvent::RelayLink {
+            connected: ambre_core::LinkState::Connected,
         },
         LogicEvent::Activity {
             document_id: doc,

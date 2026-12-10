@@ -222,6 +222,10 @@ pub enum LogicEvent {
         connected: ambre_core::LinkState,
     },
 
+    /// The link of the session's socket to the relay, apart from any
+    /// document (`SYNC-337`). It changes when the socket opens or closes.
+    RelayLink { connected: ambre_core::LinkState },
+
     /// The activity counted for a document not held in memory, read from the
     /// summaries alone (`RESID-005`, `RESID-014`).
     Activity {

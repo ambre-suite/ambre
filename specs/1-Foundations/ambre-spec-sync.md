@@ -52,6 +52,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 | `SYNC-134` | `POST` | A key setup still owed MUST reach the rest of the client as a setup to complete, never as a generic error. | this spec section 2; `ambre-spec-session.md`, `SRV-027` | `ambre_sync::websocket::tests::a_socket_refused_for_a_setup_owed_reaches_logic_as_a_setup` -- the refused socket; `ambre_sync::setup_tests::a_request_refused_for_a_setup_owed_reaches_logic_as_a_setup` -- the sink turns a setup refusal into the setup, under either error variant; `ambre_sync::http::tests::only_a_setup_refusal_reads_as_one` -- only a 403 with the setup code reads as one; `ambre_sync::http::tests::an_account_without_master_material_owes_its_setup` -- the test an unlock branches on; `ambre_sync::auth::tests::an_unlock_opens_stored_keys_and_creates_none` -- an unlock of an account that owes its keys ends as a setup owed; `ambre_sync::sharing::tests::a_refused_leave_keeps_the_relay_refusal` -- a refused leave reaches Logic with its code, a setup owed as the setup; `ambre_logic::dispatch::tests::a_setup_owed_reaches_the_ui_as_a_setup` -- the logic thread relays it | none | verified |
 | `SYNC-137` | `POST` | A wire message of a newer version MUST reach the rest of the client once as an update to install, and the socket MUST NOT reopen in that session. | this spec section 2; `ambre-spec-broadcast.md`, `SRV-166` | `ambre_protocol::tests::only_a_newer_wire_version_calls_for_an_update` -- an older version and an empty frame do not; `ambre_sync::websocket::tests::a_newer_wire_version_reaches_logic_as_an_update_and_closes_for_good` -- once, with no error, and no close, timer or renewal reopens; `ambre_logic::dispatch::tests::a_newer_relay_reaches_the_ui_as_an_update` -- the logic thread relays it | none | verified |
 | `SYNC-070` | `POST` | A socket error MUST tear the connection down and schedule a reconnect, exactly as a close does. | audit `M10`; this spec section 2 | `ambre_sync::lifecycle::tests::an_error_backs_off_as_a_close_does` -- an error reads as a close with no code, and arms the same wait; `ambre_sync::websocket::tests::a_dropped_socket_reports_every_document_disconnected` -- a close reports every open document disconnected | none | verified |
+| `SYNC-337` | `POST` | The worker MUST report the link of its socket apart from any document: up once the socket opens, down once it closes. | this spec section 2; `ambre-spec-launcher.md`, `CHROME-528` | `ambre_sync::websocket::tests::the_socket_reports_its_link_apart_from_any_document` -- with no document open, an open reports the link up once, a close reports it down once, and a reopen up again; `ambre_logic::the_link_of_the_session_reaches_the_view` -- the Logic thread hands each report to the view | none | verified |
 | `SYNC-064` | `POST` | The reconnect delay MUST grow while no wire message arrives. | this spec section 2 | `ambre_sync::lifecycle::tests::the_wait_grows_while_no_frame_arrives` -- each close doubles the wait up to its cap; `ambre_sync::websocket::tests::a_dropped_socket_reopens_on_the_clock_and_a_frame_resets_the_wait` -- the worker reopens only once its clock reaches the wait | none | verified |
 | `SYNC-098` | `POST` | The reconnect delay MUST reset on an inbound wire message, and never on a bare open. | this spec section 2 | `ambre_sync::lifecycle::tests::the_wait_resets_on_a_frame_alone` -- a reopen with no frame keeps the wait growing, and a frame resets it; `ambre_sync::websocket::tests::a_dropped_socket_reopens_on_the_clock_and_a_frame_resets_the_wait` -- the same through the worker, after an open with no frame | none | verified |
 | `SYNC-059` | `FRAME` | The worker MUST stop reading the socket while the path back to the rest of the client is full. | this spec section 2; `ambre-spec-message-bus.md`, `BUS-026` | `ambre_bus::conduit::tests::a_backlog_holds_its_source_at_the_high_mark_and_releases_it_at_the_low` -- the Main side asks once at each mark, never in between; `ambre_sync::websocket::tests::a_held_inbound_reopens_only_on_release_and_catches_up` -- no close, timer or renewal reopens a held socket, and the release pulls from the last sequence then sends the edit kept; `ambre_sync::websocket::tests::while_held_only_an_edit_is_kept_for_the_reopen` -- while held, a frame other than an edit is not kept; `ambre_sync::websocket::tests::the_inbound_hold_reports_the_documents_and_the_release_reopens_when_wanted` -- the hold reports every document disconnected, and the release reopens only when a document waits and no setup is owed | none | verified |
@@ -161,7 +162,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SYNC`, s
 * **Boundary.** this worker **is** the client side of the boundary `ambre-spec-zero-knowledge.md`
   draws. `SYNC-002` and `SYNC-095` keep the keys in. `SYNC-060` and `SYNC-061` keep the tokens in,
   and `SYNC-067` seals the one document field that is content rather than routing.
-* **Verification.** 90 `verified`, 1 `unimplemented`. The crate graph holds the keys and the CRDT
+* **Verification.** 91 `verified`, 1 `unimplemented`. The crate graph holds the keys and the CRDT
   apart. Unit tests hold the token redaction and wipe, the refused channel send and the name bound
   to its document. A gate refuses browser storage in the worker. Each gap left is a browser property
   the wasm tier cannot boot, `ambre-spec-testing.md section 9`.
@@ -238,8 +239,8 @@ first frame and never in the address (`SRV-031`, `SYNC-061`).
 | the relay refuses the upgrade for a key setup still owed | neither renew nor reopen until a session with keys is stored, and tell the client a setup is owed (`SYNC-133`, `SYNC-134`) |
 | a frame of a newer wire version | close for good, and tell the client an update is owed (`SYNC-137`) |
 | the Main side asks for a hold | close, and keep each edit sealed meanwhile; reopen on the release alone (`SYNC-059`) |
-| any other close, or a socket error | back off and reopen (`SYNC-064`) |
-| the socket opens | resubscribe every document, and pull what was missed (`SYNC-033`) |
+| any other close, or a socket error | report the link down, back off and reopen (`SYNC-337`, `SYNC-064`) |
+| the socket opens | report the link up, resubscribe every document, and pull what was missed (`SYNC-337`, `SYNC-033`) |
 | the relay refuses a resubscription for want of access | close the document, and report the user removed from it: the notice went while the socket was down (`SYNC-160`) |
 | the relay refuses a held document as not found | drop it, and report it gone: a fold erased it (`SYNC-167`) |
 | the relay stops a replay | ask again from the document's cursor after a growing delay, and report it once past the budget (`SYNC-153`, `SYNC-154`) |
@@ -250,6 +251,10 @@ first frame and never in the address (`SRV-031`, `SYNC-061`).
 **Why a bare open is not proof.** A refused upgrade still completes, then closes immediately. A
 delay reset on the open alone would reset on every refusal. The reconnection would then become a
 tight loop against a relay that rate-limits it.
+
+The link of the session still reads up at the open, because the relay answered. A refused upgrade
+closes at once, and the close reads it down (`SYNC-337`). The home opens no document, so it reads
+this link rather than the link of a document.
 
 **The hold.** A browser socket cannot pause its reads. So past a high mark of events waiting for
 the logic thread, the Main side asks for a hold. This worker then closes the socket. The relay keeps

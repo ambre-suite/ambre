@@ -71,6 +71,7 @@ impl PersistLink {
         vault: Vault,
         boot_doc: Option<(DocType, Id<Document>)>,
         writes: Receiver<(Id<Document>, PersistWrite)>,
+        copies: leptos::prelude::RwSignal<std::collections::HashSet<Id<Document>>>,
     ) -> Self {
         let link = Self {
             store: Rc::new(RefCell::new(None)),
@@ -120,7 +121,7 @@ impl PersistLink {
                 read_kept(&store, user, &kept_read, &logs_tx).await;
             }
             keeper.store_opened(store.clone());
-            let local = LocalStore::open(store, full_tx, vault, boot_doc).await;
+            let local = LocalStore::open(store, full_tx, vault, boot_doc, copies).await;
             // The page's document comes back from its copy once a session
             // holds the key, whichever of the two came first.
             if let Session::Seen(user) = session_seen.get() {
