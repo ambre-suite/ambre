@@ -1,4 +1,11 @@
+use std::io::{Cursor, Write};
+
+use ambre_core::{Count, Octets, Payload};
+
 use super::*;
+use crate::archive::COMPOUND_FILE;
+use crate::package::CONTENT_TYPES;
+use crate::writer::relative_target;
 
 fn name(text: &str) -> PartName {
     PartName::new(text).expect("a valid name")
