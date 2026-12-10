@@ -262,9 +262,9 @@ is that deletion with both endpoints at the boundary. A merge and a cross-paragr
 one code path and one convergence case (`PROSE-039`). Splitting is its inverse (`PROSE-038`,
 `PROSE-042`), and it leaves the caret on the new paragraph (`PROSE-UI-141`).
 
-**Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands, and
-`crates/ambre-prose/src/ui.rs` the draft and the one send path. `crates/ambre-prose/src/input.rs`
-turns a key or typed text into a command.
+**Code:** `crates/ambre-prose/src/logic/text.rs` holds the four commands,
+`crates/ambre-prose/src/view/draft.rs` the draft, and `crates/ambre-prose/src/ui.rs` the one send
+path. `crates/ambre-prose/src/input.rs` turns a key or typed text into a command.
 
 ---
 

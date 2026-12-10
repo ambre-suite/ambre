@@ -243,7 +243,7 @@ the Logic thread reports about it. The bar never remembers a mark across a selec
 
 **Code:** `crates/ambre-prose/src/view/toolbar.rs` for the state and the commands a control sends,
 `crates/ambre-prose/src/logic/marks.rs` for the fold. `crates/ambre-prose/src/logic/selection.rs`
-holds the writes over a selection, and `ProseFormatBar` in `crates/ambre-prose/src/chrome/mod.rs`
+holds the writes over a selection, and `ProseFormatBar` in `crates/ambre-prose/src/chrome/format_bar.rs`
 the element. The bar shows bold, italic, underline, the link, the paragraph style list and the
 comment, as the chrome mockup draws them (`PROSE-UI-262`, `PROSE-UI-290`). Strike-through, inline
 code and the colours live in the panel.

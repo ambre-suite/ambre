@@ -1,0 +1,156 @@
+//! A press on the canvas: a caret, a word, a paragraph or an extension, by
+//! how many presses landed in place (`features/ambre-spec-prose-selection.md
+//! section 2`).
+
+use crate::events::{BlockInit, ProseCommand};
+use crate::message::DocChar;
+use crate::ui::{BlockWait, ProseUiState, SendResult};
+use crate::view::caret::SelectUnit;
+use ambre_commands::SelectionMode;
+use ambre_core::index::Pos;
+use ambre_core::{FracMs, Instant, PageLoad, Point, Px, TimeSpan, View};
+use ambre_draw::Consumed;
+
+/// Two presses closer than this in time, and in place, count as one gesture.
+pub const MULTI_PRESS_WINDOW: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(500.0);
+
+/// How far a second press may land from the first and still be in place.
+const MULTI_PRESS: Px<View> = Px::<View>::new(4.0);
+
+/// The last press, to count a second and a third one in place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Press {
+    at: Point<Px<View>>,
+    pressed_at: Instant<PageLoad>,
+    clicks: Clicks,
+}
+
+/// Where a press stands in a run of presses in one place. A fourth press
+/// starts the run again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Clicks {
+    /// A press alone: it places the caret.
+    Single,
+    /// The second press: it selects a word.
+    Double,
+    /// The third press: it selects a paragraph.
+    Triple,
+}
+
+impl Clicks {
+    /// The press after this one in the same run.
+    fn next(self) -> Self {
+        match self {
+            Self::Single => Self::Double,
+            Self::Double => Self::Triple,
+            Self::Triple => Self::Single,
+        }
+    }
+}
+
+impl ProseUiState {
+    /// A press on the canvas: a caret, a word, a paragraph or an extension,
+    /// by how many presses landed in place and by Shift.
+    ///
+    /// It shapes nothing and scrolls nothing: what it resolved is on screen
+    /// already (`PROSE-UI-157`). A layout with no page resolves nowhere and
+    /// the caret stays (`PROSE-UI-156`).
+    pub(super) fn press(
+        &mut self,
+        at: Point<Px<View>>,
+        mode: SelectionMode,
+        now: Instant<PageLoad>,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) -> Consumed {
+        let layout = &self.shaped.layout;
+        if layout.page_count.is_zero() {
+            return Consumed::No;
+        }
+        if self.shaped.block_count().is_zero() {
+            // Nothing to hit: the block comes through the command path, and
+            // the caret goes to it once a layout carries it (`PROSE-UI-072`).
+            let command = ProseCommand::InsertBlock {
+                parent_id: None,
+                after_id: None,
+                init: BlockInit::Paragraph,
+                style_id: None,
+            };
+            if send(command).accepted() {
+                self.awaiting_block = BlockWait::Awaiting;
+            }
+            return Consumed::Yes;
+        }
+        // A press on a handle of the selected picture starts its resize, and
+        // moves no caret (`PROSE-UI-244`).
+        if self.press_handle(at).is_yes() {
+            return Consumed::Yes;
+        }
+        // A press on a picture that failed for good asks for it again, and
+        // moves no caret (`PROSE-UI-145`). One on any other picture selects
+        // it, and places the caret as before (`PROSE-UI-241`).
+        let picture = self.picture_at(at);
+        if let Some((block_id, crate::view::picture_handles::PictureFailed::Failed)) = picture {
+            send(ProseCommand::RetryImageLoad { block_id });
+            return Consumed::Yes;
+        }
+        self.picture_selected = picture.map(|(block, _)| block);
+        let Some(spot) = self.place_at(at) else {
+            return Consumed::No;
+        };
+        let clicks = match self.last_press {
+            Some(last)
+                if now - last.pressed_at <= MULTI_PRESS_WINDOW
+                    && (at.x - last.at.x).abs() <= MULTI_PRESS
+                    && (at.y - last.at.y).abs() <= MULTI_PRESS =>
+            {
+                last.clicks.next()
+            }
+            _ => Clicks::Single,
+        };
+        self.last_press = Some(Press {
+            at,
+            pressed_at: now,
+            clicks,
+        });
+        // A caret in a header or a footer shows on the page it was placed
+        // on, since every page draws the band (`PROSE-UI-033`).
+        if self.is_band(spot.0) {
+            self.band_page = self.page_under(at);
+        }
+        let anchor = self
+            .cursor
+            .as_ref()
+            .map_or(spot, |c| c.anchor.unwrap_or((c.block_id, c.offset)));
+        match clicks {
+            Clicks::Single if mode == SelectionMode::Extend && self.joins(anchor, spot) => {
+                self.start_drag(anchor);
+                self.update_drag(at);
+            }
+            Clicks::Single => {
+                // A plain press collapses the selection (`PROSE-UI-154`).
+                self.set_caret(spot);
+                self.start_drag(spot);
+            }
+            Clicks::Double => self.select_around(spot, SelectUnit::Word),
+            Clicks::Triple => self.select_around(spot, SelectUnit::Paragraph),
+        }
+        Consumed::Yes
+    }
+
+    /// A layout was taken: a caret a press asked a block for goes to the
+    /// first one now (`PROSE-UI-072`).
+    pub(crate) fn settle_awaited_block(&mut self) {
+        if self.awaiting_block == BlockWait::Idle {
+            return;
+        }
+        let first = self
+            .shaped
+            .window_blocks()
+            .find(|(_, block)| self.shaped.blocks.contains_key(&block.block_id))
+            .map(|(_, block)| crate::events::block_id(block.block_id));
+        if let Some(block) = first {
+            self.awaiting_block = BlockWait::Idle;
+            self.set_caret((block, Pos::<DocChar>::ZERO));
+        }
+    }
+}

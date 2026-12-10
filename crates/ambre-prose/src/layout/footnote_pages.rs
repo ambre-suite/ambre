@@ -4,18 +4,17 @@
 //! Driven through the engine: a note is written by its command, and the
 //! layout read back is the one the view is handed.
 
-use crate::message::DocChar;
-use ambre_core::id::{Footnote, Id};
-use ambre_core::index::Pos;
-use ambre_core::{Doc, Px};
-use loro::TreeID;
-
 use crate::events::{BlockId, BlockInit, ProseCommand, tree_id};
 use crate::layout::measure::BlockLine;
 use crate::layout::pass::PageLayout;
 use crate::layout::reflow::shipped_paginator;
 use crate::logic::ProseState;
+use crate::message::DocChar;
 use crate::note;
+use ambre_core::id::{Footnote, Id};
+use ambre_core::index::Pos;
+use ambre_core::{Doc, Px};
+use loro::TreeID;
 
 /// A paragraph long enough to cross a page.
 fn long_text() -> String {

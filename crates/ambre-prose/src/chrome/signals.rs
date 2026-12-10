@@ -1,0 +1,234 @@
+//! The signals the view publishes and the chrome reads, the link hover
+//! flag, and the history the undo and redo controls show.
+
+use crate::ui::ProseUiState;
+use crate::view::annotate::{
+    AnnotationIntent, HoveredSuggestion, LostReply, PanelThread, SpellingPopover,
+};
+use crate::view::ruler::{RulerRelease, RulerShown, RulerState};
+use crate::view::slash::SlashMenuState;
+use crate::view::toolbar::ToolbarState;
+use ambre_core::id::{Comment, Id};
+use ambre_core::index::Pos;
+use ambre_core::{Commands, StaticKey};
+use ambre_core::{Css, Point, Px, View};
+use leptos::prelude::*;
+use std::collections::HashMap;
+
+ambre_core::define_flag! {
+    /// Whether the pointer rests on a link's text, which picks the canvas
+    /// cursor (`PROSE-UI-153`).
+    pub enum LinkHover {
+        /// The pointer is off every link: the text cursor shows.
+        Elsewhere,
+        /// The pointer rests on a link: the link cursor shows.
+        OverLink,
+    }
+}
+
+/// The signals the chrome and the shell share with the view.
+///
+/// The view publishes its positions in pixels of the view, from the canvas's
+/// corner. The host publishes where that corner sits on the page, and the
+/// chrome moves each position onto the page by it.
+#[derive(Clone, Copy)]
+pub struct ProseSignals {
+    /// The canvas's top-left corner on the page.
+    pub canvas_origin: RwSignal<Point<Px<Css>>>,
+    /// The threads the panel lists, each at its anchor's height.
+    pub threads: RwSignal<Vec<PanelThread>>,
+    /// The reply being typed in each thread's field, by thread. It outlives
+    /// the card, so a thread that moves keeps it (`PROSE-UI-231`).
+    pub drafts: RwSignal<HashMap<Id<Comment>, String>>,
+    /// The suggestion the popover sits on: the one under the pointer, else
+    /// the one at the caret (`PROSE-UI-148`, `PROSE-UI-272`).
+    pub hovered: RwSignal<Option<HoveredSuggestion>>,
+    /// The suggestion at the caret, which the context panel and the palette
+    /// accept or reject (`PROSE-UI-273`).
+    pub at_caret: RwSignal<Option<HoveredSuggestion>>,
+    /// The spelling popover a press on a misspelled word opened
+    /// (`PROSE-UI-248`).
+    pub spelling: RwSignal<Option<SpellingPopover>>,
+    /// What the chrome asked for, until the view drains it.
+    pub intent: RwSignal<Option<AnnotationIntent>>,
+    /// The pointer rests on a link: the canvas shows the link cursor
+    /// (`PROSE-UI-153`).
+    pub over_link: RwSignal<LinkHover>,
+    /// A link target to open, until the shell takes it (`PROSE-UI-071`).
+    pub followed: RwSignal<Option<ambre_core::LinkUrl>>,
+    /// Where a menu key opens the page menu, on the canvas, until the menu
+    /// closes (`PROSE-UI-237`). `None` for a right-click, whose own event
+    /// names its point.
+    pub menu: RwSignal<Option<Point<Px<View>>>>,
+    /// The format bar, its anchor in CSS pixels (`PROSE-UI-053`).
+    pub toolbar: RwSignal<ToolbarState>,
+    /// A formatting command a control or a chord invoked, until the view
+    /// drains it. Both write the same id here (`PROSE-UI-056`).
+    pub format: RwSignal<Option<StaticKey<Commands>>>,
+    /// The slash menu, its anchor in CSS pixels (`PROSE-UI-090`).
+    pub slash: RwSignal<SlashMenuState>,
+    /// The menu item picked with the pointer, until the view drains it.
+    pub slash_pick: RwSignal<Option<Pos<crate::view::slash::SlashChoice>>>,
+    /// The ruler (`PROSE-UI-064`).
+    pub ruler: RwSignal<RulerState>,
+    /// Whether this user shows the ruler, which the status bar toggles and
+    /// the account keeps (`PROSE-UI-284`, `PROSE-UI-307`). Hidden until the
+    /// host reads the choice.
+    pub ruler_shown: RwSignal<RulerShown>,
+    /// Whether this user sees the gap between two sheets, which the status
+    /// bar toggles; view state alone (`PROSE-UI-297`).
+    pub page_breaks: RwSignal<crate::view::column::PageBreaks>,
+    /// A released ruler handle, until the view drains it (`PROSE-UI-063`).
+    pub ruler_release: RwSignal<Option<RulerRelease>>,
+    /// Whether the local history holds a step to undo, and one to redo, as
+    /// the Logic thread last reported it. The chrome counts nothing
+    /// (`UNDO-006`).
+    pub history: RwSignal<History>,
+    /// The page format the layout was measured on, which the context panel
+    /// shows (`PROSE-UI-253`). `None` before the first layout.
+    pub page: RwSignal<Option<crate::doc::PageFormat>>,
+    /// A page format a control of the context panel asked for, until the
+    /// view drains it into one command (`PROSE-UI-252`).
+    pub page_write: RwSignal<Option<crate::doc::PageFormat>>,
+    /// Whether this session suggests, as the Logic thread last reported it.
+    /// The control of the panel and the status chip read it
+    /// (`PROSE-UI-275`).
+    pub mode: RwSignal<crate::events::EditMode>,
+    /// A text, paragraph or default font write a control of the context
+    /// panel asked for, until the view drains it into one command
+    /// (`PROSE-UI-098`).
+    pub text_write: RwSignal<Option<crate::view::panel::TextWrite>>,
+    /// The selection the view holds, which a pick copies into its write
+    /// (`PROSE-UI-281`). `None` with no text selected.
+    pub selection: RwSignal<Option<crate::view::panel::PickedSelection>>,
+    /// The two default fonts the layout was measured with, which the
+    /// default styles section shows (`PROSE-UI-261`).
+    pub fonts: RwSignal<Option<crate::doc::DocFonts>>,
+    /// The field of the format bar a link or a comment press opened.
+    pub prompt: RwSignal<Option<crate::view::toolbar::BarPrompt>>,
+    /// The words of the selected text, which the subtitle of the context
+    /// panel shows (`CHROME-241`). `None` with no selection.
+    pub selection_words: RwSignal<Option<ambre_core::Count<crate::events::Words>>>,
+}
+
+/// What the local history holds, as the Logic thread last reported it. A
+/// fresh document holds neither step.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct History {
+    pub undo: ambre_core::Availability,
+    pub redo: ambre_core::Availability,
+}
+
+impl Default for ProseSignals {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ProseSignals {
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            canvas_origin: RwSignal::new(Point::default()),
+            threads: RwSignal::new(Vec::new()),
+            drafts: RwSignal::new(HashMap::new()),
+            hovered: RwSignal::new(None),
+            at_caret: RwSignal::new(None),
+            spelling: RwSignal::new(None),
+            intent: RwSignal::new(None),
+            over_link: RwSignal::new(LinkHover::Elsewhere),
+            followed: RwSignal::new(None),
+            menu: RwSignal::new(None),
+            toolbar: RwSignal::new(ToolbarState::default()),
+            format: RwSignal::new(None),
+            slash: RwSignal::new(SlashMenuState::default()),
+            slash_pick: RwSignal::new(None),
+            ruler: RwSignal::new(RulerState::default()),
+            ruler_shown: RwSignal::new(RulerShown::default()),
+            page_breaks: RwSignal::new(crate::view::column::PageBreaks::Shown),
+            ruler_release: RwSignal::new(None),
+            history: RwSignal::new(History::default()),
+            page: RwSignal::new(None),
+            page_write: RwSignal::new(None),
+            mode: RwSignal::new(crate::events::EditMode::Editing),
+            text_write: RwSignal::new(None),
+            selection: RwSignal::new(None),
+            fonts: RwSignal::new(None),
+            prompt: RwSignal::new(None),
+            selection_words: RwSignal::new(None),
+        }
+    }
+
+    /// Hand the view a write of `value` over the selection shown now. The
+    /// write keeps that selection while it waits for the outbox
+    /// (`PROSE-UI-281`).
+    pub fn pick_text_write(&self, value: crate::view::panel::TextValue) {
+        let selection = self.selection.get_untracked();
+        self.text_write
+            .set(Some(crate::view::panel::TextWrite { value, selection }));
+    }
+
+    /// The command of the text write the context panel asked for, taken
+    /// out of its signal, over the selection captured at its pick. `None`
+    /// when no write waits, or when the pick held no selection the write
+    /// needs.
+    pub fn take_text_write(&self, view: &ProseUiState) -> Option<crate::message::ProseCommand> {
+        let write = self.text_write.get_untracked()?;
+        self.text_write.set(None);
+        view.text_write(write)
+    }
+
+    /// Open the field of the format bar a command id names: the link or
+    /// the comment. Answers the field opened, or `None` for any other id,
+    /// which the view formats.
+    pub fn open_prompt(&self, id: StaticKey<Commands>) -> Option<crate::view::toolbar::BarPrompt> {
+        let prompt = crate::view::toolbar::BarPrompt::of(id)?;
+        self.prompt.set(Some(prompt));
+        Some(prompt)
+    }
+
+    /// The command of the page format the context panel asked for, taken
+    /// out of its signal. One command carries the whole format, so one undo
+    /// takes it back (`PROSE-UI-252`). `None` when no write waits.
+    pub fn take_page_write(&self) -> Option<crate::message::ProseCommand> {
+        let format = self.page_write.get_untracked()?;
+        self.page_write.set(None);
+        Some(crate::message::ProseCommand::SetPageFormat { format })
+    }
+
+    /// Take in the history's availability from a Prose
+    /// [`UndoState`](crate::events::ProseEvent::UndoState). Every other event
+    /// leaves it as it was (`UNDO-006`).
+    pub fn mirror_event<
+        S: ambre_bus::Embed<crate::events::ProseEvent>,
+        P: ambre_bus::ChannelPlane,
+    >(
+        &self,
+        ev: &ambre_bus::UiEvent<S, P>,
+    ) {
+        if let Some(crate::events::ProseEvent::UndoState { undo, redo }) = ev.viewport_event() {
+            self.history.set(History {
+                undo: *undo,
+                redo: *redo,
+            });
+        }
+    }
+
+    /// Drop each reply draft whose thread left the panel, and answer the
+    /// way each that held text was lost, so its notice is owed
+    /// (`PROSE-UI-232`).
+    pub fn drop_lost_drafts(&self, view: &ProseUiState) -> Vec<LostReply> {
+        let lost = self
+            .drafts
+            .with_untracked(|drafts| view.lost_drafts(drafts));
+        if lost.is_empty() {
+            return Vec::new();
+        }
+        self.drafts.update(|drafts| {
+            for (id, _) in &lost {
+                drafts.remove(id);
+            }
+        });
+        lost.into_iter().filter_map(|(_, notice)| notice).collect()
+    }
+}

@@ -1296,7 +1296,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 
 ### W453 -- high -- A cross-reference mark is copied once per character it covers, label included
 
-- **Where:** `crates/ambre-prose/src/doc.rs:1895-1936` (`anchors`, the clone at `:1923-1931`);
+- **Where:** `crates/ambre-prose/src/doc/anchors.rs:45-86` (`anchors`, the clone at `:73-81`);
   `crates/ambre-prose/src/xref.rs:60-77` (`decode`), `:96-98`, `:118-135` (`resolve_all`);
   `crates/ambre-prose/src/logic/xrefs.rs:79-84`; `crates/ambre-prose/src/logic/derived.rs:150`;
   `crates/ambre-prose/src/ui.rs:1041-1052` (the view asks for a count 500 ms after a change).
@@ -1350,7 +1350,7 @@ own (`PROSE-140`). W455 holds the CPU cost that the same deep chain still has.
 
 ### W455 -- low -- Each read of a block walks its whole chain of parents
 
-- **Where:** `crates/ambre-prose/src/doc.rs:628-633` (`node_of`), `:638-649` (`is_hidden`).
+- **Where:** `crates/ambre-prose/src/doc/tree.rs:28-33` (`node_of`), `:38-49` (`is_hidden`).
 - **Rule:** `PROSE-140` bounds the call stack alone.
 - **Path:** Mallory writes D blocks, each the child of the block before. Each `node_of` climbs
   to the root, and the layout calls it several times per block. A full layout costs D squared

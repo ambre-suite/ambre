@@ -7,7 +7,6 @@
 //! the view writes its draft and its caret, and nothing else.
 
 use crate::message::DocChar;
-use ambre_bus::PasteSource;
 use ambre_commands::{ClipboardWrite, FunctionKey, Key, KeyChar, ModifierKeys, SelectionMode};
 use ambre_core::Flags;
 use ambre_core::StepDirection;
@@ -15,18 +14,20 @@ use ambre_core::index::{Delta, Pos, Span};
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
-use crate::events::{BlockInit, CursorPosition, ProseCommand, TextEdit};
-use crate::layout::run::Affinity;
-use crate::ui::{BlockWait, ProseUiState, SendResult, SyncHold};
-use crate::view::caret::{Direction, SelectUnit, Spot};
+use crate::events::{ProseCommand, TextEdit};
+use crate::ui::{ProseUiState, SendResult, SyncHold};
+use crate::view::caret::{Direction, Spot};
 use crate::view::zoom::ZoomStep;
-use ambre_core::{FracMs, Instant, PageLoad, TimeSpan};
+use ambre_core::{Instant, PageLoad};
 
-/// Two presses closer than this in time, and in place, count as one gesture.
-pub const MULTI_PRESS_WINDOW: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(500.0);
-
-/// How far a second press may land from the first and still be in place.
-const MULTI_PRESS: Px<View> = Px::<View>::new(4.0);
+/// The copy, the paste and the drop of text, through the clipboard of the host.
+mod clipboard;
+/// The keys and the text the slash menu watches, and the pick that ends it.
+mod menu;
+/// A press on the canvas, counted in a run of presses in one place.
+mod press;
+pub use press::MULTI_PRESS_WINDOW;
+pub(crate) use press::Press;
 
 /// How many inputs the view holds while it waits on a structural command. A
 /// wait lasts one round trip, so the bound is never reached by a hand. Text
@@ -238,37 +239,6 @@ impl Sent {
             | ProseCommand::Paste { .. } => Self::Barrier,
             _ => return None,
         })
-    }
-}
-
-/// The last press, to count a second and a third one in place.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Press {
-    at: Point<Px<View>>,
-    pressed_at: Instant<PageLoad>,
-    clicks: Clicks,
-}
-
-/// Where a press stands in a run of presses in one place. A fourth press
-/// starts the run again.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Clicks {
-    /// A press alone: it places the caret.
-    Single,
-    /// The second press: it selects a word.
-    Double,
-    /// The third press: it selects a paragraph.
-    Triple,
-}
-
-impl Clicks {
-    /// The press after this one in the same run.
-    fn next(self) -> Self {
-        match self {
-            Self::Single => Self::Double,
-            Self::Double => Self::Triple,
-            Self::Triple => Self::Single,
-        }
     }
 }
 
@@ -511,268 +481,6 @@ impl ProseUiState {
         }
     }
 
-    /// The payload of the last copy, once, for the host to mirror to the
-    /// system clipboard (`PROSE-UI-041`).
-    pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
-        self.pending_clip.take()
-    }
-
-    /// The paste that what the host read stands for. The payload kept from
-    /// the last copy serves while the host found this tab's token on the
-    /// clipboard; otherwise what the host read serves (`PROSE-UI-043`). The
-    /// choice is the one every view makes (`UI-THREAD-053`).
-    #[must_use]
-    pub fn paste_input(&self, read: ambre_bus::ClipboardBlob, from: PasteSource) -> ProseInput {
-        let source = ambre_bus::ClipboardBlob::source(self.last_clip.as_ref(), &read, from);
-        if source.form == ambre_core::PasteForm::Plain {
-            // The menu path reads every half, so the view drops them itself.
-            return ProseInput::Paste {
-                text: source.text.clone(),
-                html: None,
-                rich: None,
-            };
-        }
-        ProseInput::Paste {
-            text: source.text.clone(),
-            html: source.html.clone(),
-            rich: source.ambre.clone(),
-        }
-    }
-
-    /// Ask the Logic thread for the payload of the whole selection. A cut
-    /// deletes it once the copy is sent, and not when the copy was refused
-    /// (`PROSE-UI-044`, `PROSE-UI-110`).
-    fn copy(
-        &mut self,
-        write: ClipboardWrite,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Consumed {
-        let Some((anchor, focus)) = self.selection() else {
-            return Consumed::No;
-        };
-        if !send(ProseCommand::CopyRange { anchor, focus }).accepted() {
-            return Consumed::Yes;
-        }
-        if write == ClipboardWrite::Cut {
-            self.take_selection(send);
-        }
-        Consumed::Yes
-    }
-
-    /// Paste over the selection, or at the caret. The content leaves as a
-    /// command, and the view keeps no model of it (`PROSE-UI-013`).
-    ///
-    /// A paste over a selection leaves as one command that names the
-    /// selection. One undo then takes back the paste and the text it
-    /// replaced (`CHROME-184`). Only a paste of one plain line at a caret
-    /// takes the typing path.
-    fn paste(
-        &mut self,
-        text: &str,
-        html: Option<&str>,
-        rich: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Consumed {
-        let selection = self.selection();
-        if selection.is_none() && rich.is_none() && html.is_none() && !text.contains('\n') {
-            return self.type_into_menu(text, send);
-        }
-        let Some(cursor) = self.cursor else {
-            return Consumed::No;
-        };
-        let (at, over) = match selection {
-            Some((start, end)) => (start, Some(end)),
-            None => ((cursor.block_id, cursor.offset), None),
-        };
-        let sent = send(ProseCommand::Paste {
-            at,
-            over,
-            text: text.replace("\r\n", "\n"),
-            html: html.map(str::to_owned),
-            payload: rich.cloned(),
-        });
-        // The selection collapses to its start once the paste that replaces
-        // it reached the channel, as a deletion of it would.
-        if over.is_some() && sent.accepted() {
-            self.set_caret(at);
-            self.reveal_caret();
-        }
-        Consumed::Yes
-    }
-
-    /// Text dropped at a point: the caret goes there, collapsed, and the text
-    /// takes the paste path (`PROSE-UI-204`). One line is one insertion,
-    /// drawn from the draft; several lines are one paste. A drop off the
-    /// text changes nothing.
-    fn drop_text(
-        &mut self,
-        at: Point<Px<View>>,
-        text: &str,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Consumed {
-        let Some((block_id, offset)) = self.place_at(at) else {
-            return Consumed::No;
-        };
-        self.slash = None;
-        self.end_drag();
-        self.cursor = Some(CursorPosition {
-            block_id,
-            offset,
-            anchor: None,
-        });
-        self.caret_affinity = Affinity::Downstream;
-        self.x_goal = None;
-        let text = text.replace("\r\n", "\n");
-        if text.contains('\n') {
-            return self.paste(&text, None, None, send);
-        }
-        // The drop placed the caret, so it is the view's whether or not the
-        // insertion landed.
-        let _ = self.type_text(&text, send);
-        Consumed::Yes
-    }
-
-    /// Type a run of text, and open, narrow or close the slash menu with it.
-    ///
-    /// The text always takes the ordinary path (`PROSE-UI-059`): the menu
-    /// only watches it, and opening one writes nothing else (`PROSE-UI-092`).
-    fn type_into_menu(
-        &mut self,
-        text: &str,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Consumed {
-        let text: String = text.chars().filter(|c| !c.is_control()).collect();
-        if self.slash.is_some() && text.chars().any(char::is_whitespace) {
-            self.slash = None;
-        }
-        let at = self.cursor.map(|c| (c.block_id, c.offset));
-        let opens = self.slash.is_none()
-            && self.selection().is_none()
-            && text
-                .strip_prefix('/')
-                .is_some_and(|rest| !rest.chars().any(char::is_whitespace))
-            && at.is_some_and(|spot| self.opens_menu(spot));
-        let consumed = self.type_text(&text, send);
-        let typed = self.cursor.map(|c| (c.block_id, c.offset)) != at;
-        if !typed {
-            return consumed;
-        }
-        if opens && let Some(origin) = at {
-            self.slash = Some(crate::view::slash::SlashMenu {
-                origin,
-                query: text.chars().skip(1).collect(),
-                selected: Pos::<crate::view::slash::SlashChoice>::ZERO,
-            });
-        } else if let Some(menu) = &mut self.slash {
-            menu.query.push_str(&text);
-            menu.selected = Pos::<crate::view::slash::SlashChoice>::ZERO;
-        }
-        consumed
-    }
-
-    /// A key while the slash menu is open. `None` leaves the key to the
-    /// editor, once the menu has closed if the key closes it.
-    /// Ask the host for the page menu, at the caret (`PROSE-UI-237`). The
-    /// key moves no caret and sends no command.
-    fn open_menu_from_keys(&mut self) {
-        self.slash = None;
-        self.menu_at = Some(self.keyboard_menu_anchor());
-    }
-
-    /// Where a menu key opens the page menu, on the canvas
-    /// (`PROSE-UI-238`). Over a selection, it is beside the selection, as
-    /// the mockup places it (`CHROME-357`). Otherwise it is the lower-left
-    /// corner of the caret the last paint drew, so the menu reads under the
-    /// caret. With no caret on the screen, it is the centre of the canvas.
-    /// The point is held inside the canvas.
-    pub(crate) fn keyboard_menu_anchor(&self) -> Point<Px<View>> {
-        let (width, height) = (self.viewport.width.get(), self.viewport.height.get());
-        if let Some(side) = self.selection_side() {
-            return Point::new(
-                Px::<View>::new(side.x.get().clamp(0.0, width.max(0.0))),
-                Px::<View>::new(side.y.get().clamp(0.0, height.max(0.0))),
-            );
-        }
-        self.caret_drawn.map_or(
-            Point::new(Px::<View>::new(width / 2.0), Px::<View>::new(height / 2.0)),
-            // A canvas pixel is an `f32` on the page.
-            |bar| {
-                Point::new(
-                    Px::<View>::new((bar.x0 as f32).clamp(0.0, width.max(0.0))),
-                    Px::<View>::new((bar.y1 as f32).clamp(0.0, height.max(0.0))),
-                )
-            },
-        )
-    }
-
-    fn menu_key(
-        &mut self,
-        key: ProseKey,
-        mods: Flags<ModifierKeys>,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Option<Consumed> {
-        let menu = self.slash.as_mut()?;
-        match key {
-            ProseKey::Up | ProseKey::Down
-                if !mods.contains(ModifierKeys::SHIFT) && !mods.contains(ModifierKeys::PRIMARY) =>
-            {
-                self.step_menu(if key == ProseKey::Down {
-                    StepDirection::Forward
-                } else {
-                    StepDirection::Backward
-                });
-                Some(Consumed::Yes)
-            }
-            ProseKey::Enter if !crate::view::slash::filter(&menu.query).is_empty() => {
-                let selected = menu.selected;
-                Some(self.pick(selected, send))
-            }
-            ProseKey::Escape => {
-                self.slash = None;
-                Some(Consumed::Yes)
-            }
-            // The Backspace over the slash closes the menu; one over the
-            // query narrows it less. Both delete like any Backspace.
-            ProseKey::Backspace
-                if !mods.contains(ModifierKeys::PRIMARY) && menu.query.pop().is_some() =>
-            {
-                menu.selected = Pos::<crate::view::slash::SlashChoice>::ZERO;
-                None
-            }
-            _ => {
-                self.slash = None;
-                None
-            }
-        }
-    }
-
-    /// Confirm an item. The slash and the query leave the origin block, then
-    /// the item's one command is sent (`PROSE-UI-060`, `PROSE-UI-093`). The
-    /// menu closes (`PROSE-UI-175`).
-    fn pick(
-        &mut self,
-        index: Pos<crate::view::slash::SlashChoice>,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Consumed {
-        let Some(menu) = self.slash.take() else {
-            return Consumed::No;
-        };
-        let Some(item) = crate::view::slash::filter(&menu.query).get(index).copied() else {
-            self.slash = Some(menu);
-            return Consumed::Yes;
-        };
-        let erase = ProseCommand::DeleteText {
-            block_id: menu.origin.0,
-            range: menu.span(),
-        };
-        if !send(erase).accepted() {
-            return Consumed::Yes;
-        }
-        self.set_caret(menu.origin);
-        send(item.command.resolve(menu.origin.0));
-        Consumed::Yes
-    }
-
     /// Type a run of text at the caret (`PROSE-UI-136`, `PROSE-UI-176`).
     ///
     /// The selection goes first. The draft then takes the text only when the
@@ -996,110 +704,5 @@ impl ProseUiState {
             });
         }
         Consumed::Yes
-    }
-
-    /// A press on the canvas: a caret, a word, a paragraph or an extension,
-    /// by how many presses landed in place and by Shift.
-    ///
-    /// It shapes nothing and scrolls nothing: what it resolved is on screen
-    /// already (`PROSE-UI-157`). A layout with no page resolves nowhere and
-    /// the caret stays (`PROSE-UI-156`).
-    fn press(
-        &mut self,
-        at: Point<Px<View>>,
-        mode: SelectionMode,
-        now: Instant<PageLoad>,
-        send: &mut dyn FnMut(ProseCommand) -> SendResult,
-    ) -> Consumed {
-        let layout = &self.shaped.layout;
-        if layout.page_count.is_zero() {
-            return Consumed::No;
-        }
-        if self.shaped.block_count().is_zero() {
-            // Nothing to hit: the block comes through the command path, and
-            // the caret goes to it once a layout carries it (`PROSE-UI-072`).
-            let command = ProseCommand::InsertBlock {
-                parent_id: None,
-                after_id: None,
-                init: BlockInit::Paragraph,
-                style_id: None,
-            };
-            if send(command).accepted() {
-                self.awaiting_block = BlockWait::Awaiting;
-            }
-            return Consumed::Yes;
-        }
-        // A press on a handle of the selected picture starts its resize, and
-        // moves no caret (`PROSE-UI-244`).
-        if self.press_handle(at).is_yes() {
-            return Consumed::Yes;
-        }
-        // A press on a picture that failed for good asks for it again, and
-        // moves no caret (`PROSE-UI-145`). One on any other picture selects
-        // it, and places the caret as before (`PROSE-UI-241`).
-        let picture = self.picture_at(at);
-        if let Some((block_id, crate::view::picture_handles::PictureFailed::Failed)) = picture {
-            send(ProseCommand::RetryImageLoad { block_id });
-            return Consumed::Yes;
-        }
-        self.picture_selected = picture.map(|(block, _)| block);
-        let Some(spot) = self.place_at(at) else {
-            return Consumed::No;
-        };
-        let clicks = match self.last_press {
-            Some(last)
-                if now - last.pressed_at <= MULTI_PRESS_WINDOW
-                    && (at.x - last.at.x).abs() <= MULTI_PRESS
-                    && (at.y - last.at.y).abs() <= MULTI_PRESS =>
-            {
-                last.clicks.next()
-            }
-            _ => Clicks::Single,
-        };
-        self.last_press = Some(Press {
-            at,
-            pressed_at: now,
-            clicks,
-        });
-        // A caret in a header or a footer shows on the page it was placed
-        // on, since every page draws the band (`PROSE-UI-033`).
-        if self.is_band(spot.0) {
-            self.band_page = self.page_under(at);
-        }
-        let anchor = self
-            .cursor
-            .as_ref()
-            .map_or(spot, |c| c.anchor.unwrap_or((c.block_id, c.offset)));
-        match clicks {
-            Clicks::Single if mode == SelectionMode::Extend && self.joins(anchor, spot) => {
-                self.start_drag(anchor);
-                self.update_drag(at);
-            }
-            Clicks::Single => {
-                // A plain press collapses the selection (`PROSE-UI-154`).
-                self.set_caret(spot);
-                self.start_drag(spot);
-            }
-            Clicks::Double => self.select_around(spot, SelectUnit::Word),
-            Clicks::Triple => self.select_around(spot, SelectUnit::Paragraph),
-        }
-        Consumed::Yes
-    }
-
-    /// A layout was taken: a caret a press asked a block for goes to the
-    /// first one now (`PROSE-UI-072`).
-    pub(crate) fn settle_awaited_block(&mut self) {
-        if self.awaiting_block == BlockWait::Idle {
-            return;
-        }
-        let first = self
-            .shaped
-            .window_blocks()
-            .find(|(_, block)| self.shaped.blocks.contains_key(&block.block_id))
-            .map(|(_, block)| crate::events::block_id(block.block_id));
-        if let Some(block) = first {
-            self.awaiting_block = BlockWait::Idle;
-            self.set_caret((block, Pos::<DocChar>::ZERO));
-        }
     }
 }

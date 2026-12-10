@@ -800,7 +800,7 @@ fn every_stored_value_has_a_reading() {
         unread.is_empty(),
         "no reader of this build resolves these stored values, so the freeze \
          holds nothing of what they mean. Write their reading in \
-         `schema_reading.rs`, or name them in `UNREAD`:\n{}",
+         `schema_reading_tests.rs`, or name them in `UNREAD`:\n{}",
         unread.join("\n")
     );
 }

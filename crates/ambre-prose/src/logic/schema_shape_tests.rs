@@ -17,7 +17,7 @@
 //!
 //! **What it cannot hold.** A value whose meaning moves under an unchanged key
 //! and an unchanged type leaves the shape identical (`SCHEMA-017`). That half
-//! is the reading belt's, in `schema_reading.rs`, over this same scenario.
+//! is the reading belt's, in `schema_reading_tests.rs`, over this same scenario.
 
 use crate::message::DocChar;
 use crate::message::MarkKey;
@@ -49,7 +49,20 @@ const STEPS: &str = include_str!("../../schema/migrations.txt");
 
 /// The source the key declarations are read from, so the coverage assertion
 /// cannot drift from the module it guards.
-pub(super) const DOC_SOURCE: &str = include_str!("../doc.rs");
+pub(super) const DOC_SOURCE: &str = concat!(
+    include_str!("../doc/mod.rs"),
+    include_str!("../doc/anchors.rs"),
+    include_str!("../doc/bands.rs"),
+    include_str!("../doc/containers.rs"),
+    include_str!("../doc/error.rs"),
+    include_str!("../doc/keys.rs"),
+    include_str!("../doc/page.rs"),
+    include_str!("../doc/styles.rs"),
+    include_str!("../doc/table.rs"),
+    include_str!("../doc/tree.rs"),
+    include_str!("../doc/values.rs"),
+    include_str!("../doc/tests.rs"),
+);
 
 /// The segment a tree node, a body container or a user-named register collapses
 /// to. Their names carry a `TreeID` or a peer id, so a shape that kept them

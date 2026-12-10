@@ -1,0 +1,448 @@
+//! The command entry points: a typed command in, an outcome out, and the
+//! match that routes each command to its handler
+//! (`features/ambre-spec-prose-engine.md`).
+
+use super::state::ProseState;
+use super::{bands, catchup, conversion, suggestions};
+use crate::events::{ProseCommand, ProseEvent, ProseOutcome, ProseRefusal, tree_id};
+use crate::mark;
+use crate::message::ProseImport;
+use ambre_bus::interop::InteropRequest;
+use ambre_core::{HistoryStep, StepDirection};
+
+impl ProseState {
+    // -- command dispatch --------------------------------------------------
+
+    /// The one entry point a mutation reaches the document through
+    /// (`PROSE-FEAT-005`).
+    ///
+    /// Every arm answers with a value; none of them sends (`PROSE-024`). A
+    /// command that wrote nothing exports no delta (`PROSE-047`), because the
+    /// export reads the version vector and finds it unchanged.
+    pub fn handle_command(&mut self, command: ProseCommand) -> ProseOutcome {
+        // The handlers refuse by reason alone. The command that drew the
+        // refusal is known here and nowhere deeper, so the name is written in
+        // on the way out (`PROSE-105`).
+        let refused = command.name();
+        self.catchup.predicting = catchup::Prediction::drawn_by(&command);
+        let mut outcome = self.dispatch(command).named(refused);
+        self.catchup.predicting = catchup::Prediction::None;
+        self.report_history(&mut outcome);
+        outcome
+    }
+
+    /// Tell the chrome what the history holds, after a command that wrote
+    /// (`UNDO-006`). A command that wrote nothing exports no delta, and so
+    /// sends no refresh (`UNDO-009`).
+    pub(super) fn report_history(&self, outcome: &mut ProseOutcome) {
+        if outcome.update.is_some() {
+            outcome.display.push(ProseEvent::UndoState {
+                undo: self.history.can_undo(),
+                redo: self.history.can_redo(),
+            });
+        }
+    }
+
+    /// [`handle_command`](Self::handle_command) for a command the view sent
+    /// (`features/ambre-spec-prose-text-editing.md section 3`).
+    ///
+    /// The view's positions lag behind the changes it had not seen when it
+    /// sent the command, so the command is caught up with them first. What
+    /// the document did differently from what the view drew is told back.
+    pub fn handle_view_command(&mut self, command: ProseCommand) -> ProseOutcome {
+        let refused = command.name();
+        let command = match self.catch_up(command) {
+            Ok(command) => command,
+            Err(outcome) => return outcome,
+        };
+        let mut outcome = self.dispatch(command).named(refused);
+        self.settle(&mut outcome);
+        self.report_history(&mut outcome);
+        outcome
+    }
+
+    /// Dispatch `command`, after the running conversion landed when the
+    /// command writes the document (`PROSE-IO-100`). A command that writes
+    /// nothing is served between two slices (`PROSE-IO-101`).
+    fn dispatch(&mut self, command: ProseCommand) -> ProseOutcome {
+        let landed = if command.is_mutating() {
+            self.land_conversion()
+        } else {
+            None
+        };
+        let outcome = self.dispatch_command(command);
+        self.carry_landed(landed, outcome)
+    }
+
+    fn dispatch_command(&mut self, command: ProseCommand) -> ProseOutcome {
+        if self.edit_mode == crate::events::EditMode::Suggesting {
+            if !suggestions::passes_while_suggesting(&command) {
+                return ProseOutcome::refused(ProseRefusal::NotWhileSuggesting);
+            }
+            match command {
+                ProseCommand::InsertText {
+                    block_id,
+                    pos,
+                    text,
+                } => return self.suggest_insert(&tree_id(block_id), pos, &text),
+                ProseCommand::DeleteText { block_id, range } => {
+                    let block = tree_id(block_id);
+                    return self.suggest_delete((block, range.start), (block, range.end));
+                }
+                ProseCommand::DeleteRange { anchor, focus } => {
+                    return self.suggest_delete(
+                        (tree_id(anchor.0), anchor.1),
+                        (tree_id(focus.0), focus.1),
+                    );
+                }
+                _ => {}
+            }
+        }
+        match command {
+            // Answered by `catch_up` before dispatch.
+            ProseCommand::Noop | ProseCommand::Sync { .. } => ProseOutcome::nothing(),
+            ProseCommand::ShowPages { first, last } => self.show_pages(first, last),
+            ProseCommand::ShowBlock { block_id } => self.show_block(&tree_id(block_id)),
+            ProseCommand::InsertText {
+                block_id,
+                pos,
+                text,
+            } => self.insert_text(&tree_id(block_id), pos, &text),
+            ProseCommand::DeleteText { block_id, range } => {
+                self.delete_text(&tree_id(block_id), range)
+            }
+            ProseCommand::DeleteRange { anchor, focus } => {
+                self.delete_range((tree_id(anchor.0), anchor.1), (tree_id(focus.0), focus.1))
+            }
+            ProseCommand::SplitBlock { block_id, pos } => self.split_block(&tree_id(block_id), pos),
+            ProseCommand::ApplyMark {
+                block_id,
+                range,
+                key,
+                value,
+            } => self.apply_mark(
+                &tree_id(block_id),
+                range,
+                &key,
+                value.as_ref().map(mark::MarkValue::as_str),
+            ),
+            ProseCommand::RemoveMark {
+                block_id,
+                range,
+                key,
+            } => self.remove_mark(&tree_id(block_id), range, &key),
+            ProseCommand::ClearInlineMarks { block_id, range } => {
+                self.clear_inline_marks(&tree_id(block_id), range)
+            }
+            ProseCommand::InsertBlock {
+                parent_id,
+                after_id,
+                init,
+                style_id,
+            } => self.insert_block(
+                parent_id.map(tree_id),
+                after_id.map(tree_id),
+                &init,
+                style_id.as_ref(),
+            ),
+            ProseCommand::DeleteBlock { block_id } => self.delete_block(&tree_id(block_id)),
+            ProseCommand::MoveBlock {
+                block_id,
+                new_parent,
+                after_id,
+            } => self.move_block(
+                &tree_id(block_id),
+                new_parent.map(tree_id),
+                after_id.map(tree_id),
+            ),
+            ProseCommand::SetBlockStyle { block_id, style_id } => {
+                self.set_block_style(&tree_id(block_id), &style_id)
+            }
+            ProseCommand::SetHeadingLevel { block_id, level } => {
+                self.set_heading_level(&tree_id(block_id), level)
+            }
+            ProseCommand::SetListStyle { block_id, style } => {
+                self.set_list_style(&tree_id(block_id), style)
+            }
+            ProseCommand::IndentList { block_id } => self.indent_list(&tree_id(block_id)),
+            ProseCommand::UnindentList { block_id } => self.unindent_list(&tree_id(block_id)),
+            ProseCommand::SetCodeLang { block_id, lang } => {
+                self.set_code_lang(&tree_id(block_id), lang.as_ref())
+            }
+            ProseCommand::SetParagraphStyle { block_id, style } => {
+                self.set_paragraph_style(&tree_id(block_id), &style)
+            }
+            ProseCommand::InsertTable {
+                parent_id,
+                after_id,
+                rows,
+                cols,
+            } => self.insert_table(parent_id.map(tree_id), after_id.map(tree_id), rows, cols),
+            ProseCommand::InsertTableRow {
+                table_id,
+                after_row,
+            } => self.insert_table_row(&tree_id(table_id), after_row.map(tree_id)),
+            ProseCommand::DeleteTableRow { row_id } => self.delete_table_row(&tree_id(row_id)),
+            ProseCommand::InsertTableCol {
+                table_id,
+                at_col,
+                width,
+            } => self.insert_table_col(&tree_id(table_id), at_col, width),
+            ProseCommand::DeleteTableCol {
+                table_id,
+                col_index,
+            } => self.delete_table_col(&tree_id(table_id), col_index),
+            ProseCommand::ResizeTableCol {
+                table_id,
+                col_index,
+                width,
+            } => self.resize_table_col(&tree_id(table_id), col_index, width),
+            ProseCommand::MergeTableCells {
+                table_id,
+                start,
+                end,
+            } => self.merge_table_cells(&tree_id(table_id), start, end),
+            ProseCommand::UnmergeTableCell { cell_id } => {
+                self.unmerge_table_cell(&tree_id(cell_id))
+            }
+            ProseCommand::SetCellStyle {
+                cell_id,
+                bg,
+                valign,
+                border,
+                padding,
+            } => self.set_cell_style(&tree_id(cell_id), bg, valign, border, padding),
+            ProseCommand::StepTableCell { cell_id, direction } => {
+                self.step_table_cell(&tree_id(cell_id), direction)
+            }
+            ProseCommand::InsertToc {
+                parent_id,
+                after_id,
+                max_level,
+                numbered,
+            } => self.insert_toc(
+                parent_id.map(tree_id),
+                after_id.map(tree_id),
+                max_level,
+                numbered,
+            ),
+            ProseCommand::UpdateTocConfig {
+                block_id,
+                max_level,
+                numbered,
+            } => self.update_toc_config(&tree_id(block_id), max_level, numbered),
+            ProseCommand::InsertImage {
+                parent_id,
+                after_id,
+                content_hash,
+                alt,
+                size,
+            } => self.insert_image(
+                parent_id.map(tree_id),
+                after_id.map(tree_id),
+                &content_hash,
+                &alt,
+                size,
+            ),
+            ProseCommand::InsertImageFile {
+                parent_id,
+                after_id,
+                data,
+                alt,
+            } => self.insert_image_file(parent_id.map(tree_id), after_id.map(tree_id), &data, alt),
+            ProseCommand::ResizeImage {
+                block_id,
+                size,
+                lock_aspect,
+            } => self.resize_image(&tree_id(block_id), size, lock_aspect),
+            ProseCommand::SetImageAlign { block_id, align } => {
+                self.set_image_align(&tree_id(block_id), align)
+            }
+            ProseCommand::SetImageAlt { block_id, alt } => {
+                self.set_image_alt(&tree_id(block_id), &alt)
+            }
+            ProseCommand::SetImageCaption { block_id, caption } => {
+                self.set_image_caption(&tree_id(block_id), &caption)
+            }
+            ProseCommand::RetryImageLoad { block_id } => self.retry_image_load(&tree_id(block_id)),
+            ProseCommand::CountWords => self.count_words(),
+            ProseCommand::ReadMarks { anchor, focus } => self.read_marks(anchor, focus),
+            ProseCommand::CopyRange { anchor, focus } => self.copy_range(anchor, focus),
+            ProseCommand::Paste {
+                at,
+                over,
+                text,
+                html,
+                payload,
+            } => {
+                // The HTML half waits on the markup module, which the Logic
+                // dispatcher loads first (`handle_conversion`). A caller that
+                // reaches this arm with no blocks read pastes the text.
+                let _ = html;
+                let read = self
+                    .converted
+                    .take()
+                    .and_then(conversion::ConvertedInput::html)
+                    .unwrap_or_default();
+                let at = (tree_id(at.0), at.1);
+                match over {
+                    Some(end) => {
+                        self.paste_over(at, (tree_id(end.0), end.1), &text, read, payload.as_ref())
+                    }
+                    None => self.paste(at, &text, read, payload.as_ref()),
+                }
+            }
+            ProseCommand::FormatSelection {
+                anchor,
+                focus,
+                key,
+                action,
+            } => self.format_selection(anchor, focus, &key, action),
+            ProseCommand::SetHeaderEnabled { shown } => {
+                self.set_side_enabled(bands::Side::Header, shown)
+            }
+            ProseCommand::SetFooterEnabled { shown } => {
+                self.set_side_enabled(bands::Side::Footer, shown)
+            }
+            ProseCommand::SetDifferentFirstPage { first_page } => {
+                self.set_different_first_page(first_page)
+            }
+            ProseCommand::InsertHeaderField { field, target, pos } => {
+                self.insert_field(bands::Side::Header, field, target, pos)
+            }
+            ProseCommand::InsertFooterField { field, target, pos } => {
+                self.insert_field(bands::Side::Footer, field, target, pos)
+            }
+            ProseCommand::SetBandAlign { block_id, align } => {
+                self.set_band_align(&tree_id(block_id), align)
+            }
+            ProseCommand::StampModified { now } => self.stamp_modified(now),
+            ProseCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
+            ProseCommand::SetPageFormat { format } => self.set_page_format(format),
+            ProseCommand::ClearSelectionMarks { anchor, focus } => {
+                self.clear_selection_marks(anchor, focus)
+            }
+            ProseCommand::MarkSelection {
+                anchor,
+                focus,
+                key,
+                value,
+            } => self.mark_selection(anchor, focus, &key, value.as_ref()),
+            ProseCommand::SetSelectionParagraph {
+                anchor,
+                focus,
+                style,
+            } => self.set_selection_paragraph(anchor, focus, &style),
+            ProseCommand::SetSelectionKind {
+                anchor,
+                focus,
+                kind,
+            } => self.set_selection_kind(anchor, focus, kind),
+            ProseCommand::IndentSelection {
+                anchor,
+                focus,
+                step,
+            } => self.indent_selection(anchor, focus, step),
+            ProseCommand::SetDefaultFont { font } => self.set_default_font(font),
+            ProseCommand::SeedNewDocument => self.seed_new_document(),
+            ProseCommand::FindStart { query } => self.find_start(query),
+            ProseCommand::FindNext => self.find_step(StepDirection::Forward),
+            ProseCommand::FindPrev => self.find_step(StepDirection::Backward),
+            ProseCommand::FindClose => self.find_close(),
+            ProseCommand::ReplaceOne { replacement } => self.replace_one(&replacement),
+            ProseCommand::ReplaceAll { replacement } => self.replace_all(&replacement),
+            ProseCommand::SuggestSpelling { block_id, range } => {
+                self.suggest_spelling(block_id, range)
+            }
+            ProseCommand::CorrectSpelling {
+                block_id,
+                range,
+                replacement,
+            } => self.correct_spelling(block_id, range, &replacement),
+            ProseCommand::IgnoreSpelling { block_id, range } => {
+                self.ignore_spelling(block_id, range)
+            }
+            ProseCommand::InsertFootnote {
+                block_id,
+                pos,
+                note_text,
+            } => self.insert_footnote(&tree_id(block_id), pos, &note_text),
+            ProseCommand::EditFootnote {
+                footnote_id,
+                new_text,
+            } => self.edit_footnote(&footnote_id, &new_text),
+            ProseCommand::DeleteFootnote { footnote_id } => self.delete_footnote(&footnote_id),
+            ProseCommand::AddComment {
+                block_id,
+                range,
+                text,
+                now,
+            } => self.add_comment(&tree_id(block_id), range, &text, now),
+            ProseCommand::ReplyToComment {
+                comment_id,
+                text,
+                now,
+            } => self.reply_to_comment(&comment_id, &text, now),
+            ProseCommand::ResolveComment { comment_id } => {
+                self.set_thread_state(&comment_id, ambre_core::ThreadState::Resolved)
+            }
+            ProseCommand::ReopenComment { comment_id } => {
+                self.set_thread_state(&comment_id, ambre_core::ThreadState::Open)
+            }
+            ProseCommand::DeleteComment { comment_id } => self.delete_comment(&comment_id),
+            ProseCommand::DeleteReply {
+                comment_id,
+                reply_id,
+            } => self.delete_reply(&comment_id, &reply_id),
+            ProseCommand::EditCommentReply {
+                comment_id,
+                reply_id,
+                new_text,
+            } => self.edit_reply(&comment_id, &reply_id, &new_text),
+            ProseCommand::InsertCrossRef {
+                block_id,
+                pos,
+                target_block_id,
+                kind,
+            } => self.insert_cross_ref(&tree_id(block_id), pos, &tree_id(target_block_id), &kind),
+            ProseCommand::FollowCrossRef { block_id, pos } => {
+                self.follow_cross_ref(&tree_id(block_id), pos)
+            }
+            ProseCommand::EnableTrackChanges { mode } => self.enable_track_changes(mode),
+            ProseCommand::AcceptSuggestion { suggestion_id } => {
+                self.resolve_suggestion(&suggestion_id, suggestions::Verdict::Accept)
+            }
+            ProseCommand::RejectSuggestion { suggestion_id } => {
+                self.resolve_suggestion(&suggestion_id, suggestions::Verdict::Reject)
+            }
+            ProseCommand::AcceptAllSuggestions => self.resolve_all(suggestions::Verdict::Accept),
+            ProseCommand::RejectAllSuggestions => self.resolve_all(suggestions::Verdict::Reject),
+            ProseCommand::UpdateCursor { pos } => self.update_cursor(&pos),
+            ProseCommand::Undo => self.apply_history(HistoryStep::Undo),
+            ProseCommand::Redo => self.apply_history(HistoryStep::Redo),
+            // The native header needs the identity the registry holds. So the
+            // Logic dispatcher serves that export before the document is
+            // reached (`PROSE-IO-028`). A text format is the document's own.
+            ProseCommand::Interop(InteropRequest::Export(format)) => self.export_document(format),
+            // The reader runs in the module of its family, which the Logic
+            // dispatcher loads first (`handle_conversion`). A caller that
+            // reaches this arm with nothing read is answered by name.
+            ProseCommand::Interop(InteropRequest::Import(ProseImport { format, now, .. })) => {
+                let read = self
+                    .converted
+                    .take()
+                    .and_then(conversion::ConvertedInput::document)
+                    .unwrap_or_else(|| {
+                        tracing::warn!(
+                            "Prose: the {} converter is not loaded",
+                            conversion::family_of(format)
+                        );
+                        Err(crate::message::InteropError::Stopped(
+                            ambre_core::StopCause::ConverterUnavailable,
+                        ))
+                    });
+                self.import_document(format, read, now)
+            }
+        }
+    }
+}

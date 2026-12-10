@@ -238,7 +238,7 @@ press sends a block insertion and the caret lands at its start once the layout f
 converge by the format's own rule, `PROSE-094`.
 
 **Code:** `crates/ambre-prose/src/view/caret.rs` moves the caret and resolves a point, and
-`crates/ambre-prose/src/input.rs` counts the presses.
+`crates/ambre-prose/src/input/press.rs` counts the presses.
 
 ---
 
