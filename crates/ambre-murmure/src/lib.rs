@@ -27,6 +27,7 @@
 pub mod logic;
 /// The commands and events the two threads exchange, as pure data.
 pub mod message;
+/// The views, painters and host-side models, on the UI thread.
 pub mod ui;
 
 /// The page elements of Murmure, built on the `ambre-chrome` toolkit; wasm-only.
