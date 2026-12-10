@@ -139,7 +139,7 @@ device also keeps the last choice it showed, and the page boots from that word (
    of an account that holds it shown, with no ruler hidden after it showed.
 
 **Code:** `crates/ambre-prose/src/view/ruler.rs`, the element `ProseRuler` in
-`crates/ambre-prose/src/chrome/mod.rs`, and the host's `take_ruler` and `publish_ruler`. The
+`crates/ambre-prose/src/chrome/ruler.rs`, and the host's `take_ruler` and `publish_ruler`. The
 binding to the account is `bind_ruler` in `crates/ambre-app/src/shell/prose_status.rs`.
 
 ---

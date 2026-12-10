@@ -1,0 +1,135 @@
+//! The clipboard inputs: a copy, a cut, a paste and a drop of text, and the
+//! payload the host mirrors to the system clipboard
+//! (`features/ambre-spec-prose-clipboard.md`).
+
+use super::ProseInput;
+use crate::events::{CursorPosition, ProseCommand};
+use crate::layout::run::Affinity;
+use crate::ui::{ProseUiState, SendResult};
+use ambre_bus::PasteSource;
+use ambre_commands::ClipboardWrite;
+use ambre_core::{Point, Px, View};
+use ambre_draw::Consumed;
+
+impl ProseUiState {
+    /// The payload of the last copy, once, for the host to mirror to the
+    /// system clipboard (`PROSE-UI-041`).
+    pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
+        self.pending_clip.take()
+    }
+
+    /// The paste that what the host read stands for. The payload kept from
+    /// the last copy serves while the host found this tab's token on the
+    /// clipboard; otherwise what the host read serves (`PROSE-UI-043`). The
+    /// choice is the one every view makes (`UI-THREAD-053`).
+    #[must_use]
+    pub fn paste_input(&self, read: ambre_bus::ClipboardBlob, from: PasteSource) -> ProseInput {
+        let source = ambre_bus::ClipboardBlob::source(self.last_clip.as_ref(), &read, from);
+        if source.form == ambre_core::PasteForm::Plain {
+            // The menu path reads every half, so the view drops them itself.
+            return ProseInput::Paste {
+                text: source.text.clone(),
+                html: None,
+                rich: None,
+            };
+        }
+        ProseInput::Paste {
+            text: source.text.clone(),
+            html: source.html.clone(),
+            rich: source.ambre.clone(),
+        }
+    }
+
+    /// Ask the Logic thread for the payload of the whole selection. A cut
+    /// deletes it once the copy is sent, and not when the copy was refused
+    /// (`PROSE-UI-044`, `PROSE-UI-110`).
+    pub(super) fn copy(
+        &mut self,
+        write: ClipboardWrite,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) -> Consumed {
+        let Some((anchor, focus)) = self.selection() else {
+            return Consumed::No;
+        };
+        if !send(ProseCommand::CopyRange { anchor, focus }).accepted() {
+            return Consumed::Yes;
+        }
+        if write == ClipboardWrite::Cut {
+            self.take_selection(send);
+        }
+        Consumed::Yes
+    }
+
+    /// Paste over the selection, or at the caret. The content leaves as a
+    /// command, and the view keeps no model of it (`PROSE-UI-013`).
+    ///
+    /// A paste over a selection leaves as one command that names the
+    /// selection. One undo then takes back the paste and the text it
+    /// replaced (`CHROME-184`). Only a paste of one plain line at a caret
+    /// takes the typing path.
+    pub(super) fn paste(
+        &mut self,
+        text: &str,
+        html: Option<&str>,
+        rich: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) -> Consumed {
+        let selection = self.selection();
+        if selection.is_none() && rich.is_none() && html.is_none() && !text.contains('\n') {
+            return self.type_into_menu(text, send);
+        }
+        let Some(cursor) = self.cursor else {
+            return Consumed::No;
+        };
+        let (at, over) = match selection {
+            Some((start, end)) => (start, Some(end)),
+            None => ((cursor.block_id, cursor.offset), None),
+        };
+        let sent = send(ProseCommand::Paste {
+            at,
+            over,
+            text: text.replace("\r\n", "\n"),
+            html: html.map(str::to_owned),
+            payload: rich.cloned(),
+        });
+        // The selection collapses to its start once the paste that replaces
+        // it reached the channel, as a deletion of it would.
+        if over.is_some() && sent.accepted() {
+            self.set_caret(at);
+            self.reveal_caret();
+        }
+        Consumed::Yes
+    }
+
+    /// Text dropped at a point: the caret goes there, collapsed, and the text
+    /// takes the paste path (`PROSE-UI-204`). One line is one insertion,
+    /// drawn from the draft; several lines are one paste. A drop off the
+    /// text changes nothing.
+    pub(super) fn drop_text(
+        &mut self,
+        at: Point<Px<View>>,
+        text: &str,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) -> Consumed {
+        let Some((block_id, offset)) = self.place_at(at) else {
+            return Consumed::No;
+        };
+        self.slash = None;
+        self.end_drag();
+        self.cursor = Some(CursorPosition {
+            block_id,
+            offset,
+            anchor: None,
+        });
+        self.caret_affinity = Affinity::Downstream;
+        self.x_goal = None;
+        let text = text.replace("\r\n", "\n");
+        if text.contains('\n') {
+            return self.paste(&text, None, None, send);
+        }
+        // The drop placed the caret, so it is the view's whether or not the
+        // insertion landed.
+        let _ = self.type_text(&text, send);
+        Consumed::Yes
+    }
+}

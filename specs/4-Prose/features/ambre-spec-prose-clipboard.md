@@ -18,7 +18,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-013` | `INV` | A paste MUST be routed through the Logic thread as a command: the view MUST NOT insert clipboard content into a model of its own. | this spec section 3 | `ambre_prose::input_tests::a_paste_leaves_as_a_command` | none | verified |
-| `PROSE-UI-105` | `INV` | The view MUST NOT serialize document content: the payload MUST be built where the document lives. | this spec section 5 | structural -- the payload type is private to `crates/ambre-prose/src/logic/clipboard/mod.rs`, and the view sends the selection's two ends; `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
+| `PROSE-UI-105` | `INV` | The view MUST NOT serialize document content: the payload MUST be built where the document lives. | this spec section 5 | structural -- the payload type is private to `crates/ambre-prose/src/logic/clipboard/`, and the view sends the selection's two ends; `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
 | `PROSE-UI-041` | `INV` | The view MUST NOT touch the system clipboard: reading and writing it MUST be the host's, inside the window the user's gesture opens. | this spec section 3; `ambre-spec-clipboard.md` | structural -- `web-sys` is a wasm-only dependency of `crates/ambre-prose` given to the reply field, and no Prose source names the clipboard API, which the host in `crates/ambre-app/src/host/mod.rs` alone reads and writes | none | verified |
 | `PROSE-UI-106` | `INV` | No format other than the plain-text mirror, the HTML half and this application's own bytes MUST be read from or written to the system clipboard. | this spec section 5 | structural -- `ambre_bus::ClipboardBlob` holds the plain text, the HTML and this application's bytes and nothing else, and the host adds only the token that names its copy | none | verified |
 | `PROSE-UI-107` | `IO` | Content copied in Ambre and pasted back into Ambre MUST return with the marks and the block structure it was copied with. | this spec section 3 | `ambre_prose::logic::clipboard::tests::a_rich_paste_keeps_types_and_marks`; `::a_typed_kind_keeps_its_payload_bytes` -- the ordinal style and the code language encode as the bare code and text they replaced | none | verified |
@@ -221,7 +221,7 @@ The key waits for no held input, because the browser's own menu event follows it
 
 **Code:** `crates/ambre-prose/src/logic/clipboard/` (the payload, the HTML halves, the copy and
 the paste),
-`crates/ambre-prose/src/input.rs` (the copy, cut and paste inputs), and
+`crates/ambre-prose/src/input/clipboard.rs` (the copy, cut and paste inputs), and
 `crates/ambre-app/src/host/prose.rs` (the host entries).
 
 ---
