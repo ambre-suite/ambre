@@ -381,7 +381,7 @@ pub(crate) fn plain_line(words: String) -> leptos::prelude::AnyView {
 pub(crate) enum NoticeKind {
     /// Documents inside the warning window (`CHROME-533`).
     Soon,
-    /// The cap of the user is reached (`CHROME-582`).
+    /// The cap of the user is reached (`CHROME-585`).
     Full,
 }
 

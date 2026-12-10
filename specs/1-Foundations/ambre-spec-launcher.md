@@ -71,8 +71,8 @@ other six documents of the DOM side.
 | `CHROME-531` | `OBS` | On an instance that applies a cap, the foot of the navigation MUST show the space used and the cap, in the danger colour once the cap is reached. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377`; `ambre-spec-shell.md`, `CHROME-484` | `ambre_app::home::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, under a cap the foot of the navigation reads the space used and the cap, and turns to the danger colour once the cap is reached; `ambre_app::limits::tests::the_space_reads_used_cap_and_left` | none | verified |
 | `CHROME-532` | `OBS` | On an instance that applies a retention, the foot of the navigation MUST state how long the instance keeps a document. | this spec section 2, the limits; `ambre-spec-server.md`, `SRV-377` | `ambre_app::home::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, under a retention the foot states the days the instance keeps a document; `ambre_app::limits::tests::the_rule_names_the_days_of_the_retention` | none | verified |
 | `CHROME-533` | `OBS` | Given a document inside the warning window, one line above the list MUST name each such document with its days left. | this spec section 2, the limits; `ambre-spec-budgets.md` section 8; `CHROME-488` | `ambre_app::home::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, one line above the list names the document inside the warning window with its days left, and no other | none | verified |
-| `CHROME-581` | `OBS` | On an instance that applies a cap, the foot of the navigation MUST draw the space used as a meter. | this spec section 2, the limits; `CHROME-531` | `ambre_app::home::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, the foot holds a meter whose value is the space used and whose maximum is the cap | none | verified |
-| `CHROME-582` | `OBS` | Once the cap of the user is reached, one line above the list MUST say that a change stays on this device. | this spec section 2, the limits; `ambre-spec-shell.md`, `CHROME-482` | `ambre_app::home::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, once the stored bytes reach the cap one line above the list says that a change stays on this device | none | verified |
+| `CHROME-584` | `OBS` | On an instance that applies a cap, the foot of the navigation MUST draw the space used as a meter. | this spec section 2, the limits; `CHROME-531` | `ambre_app::home::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, the foot holds a meter whose value is the space used and whose maximum is the cap | none | verified |
+| `CHROME-585` | `OBS` | Once the cap of the user is reached, one line above the list MUST say that a change stays on this device. | this spec section 2, the limits; `ambre-spec-shell.md`, `CHROME-482` | `ambre_app::home::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, once the stored bytes reach the cap one line above the list says that a change stays on this device | none | verified |
 | `CHROME-545` | `OBS` | Before a session holds, the home MUST show one panel under the Ambre mark, and no header. | this spec section 2, the screens before the home; `CHROME-507` | `ambre_app::landing::tests::before_a_session_the_home_shows_one_panel_and_no_header` -- wasm tier, the home signed out holds one card under the mark and no header, and the header shows once signed in | none | verified |
 | `CHROME-546` | `OBS` | The provider sign-in panel MUST say that a first sign-in creates the account. | this spec section 2, the screens before the home; `ambre-spec-session.md`, `SRV-319` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads the line on the account creation | none | verified |
 | `CHROME-547` | `OBS` | The sign-in panel MUST say that the relay reads no document and never receives the passphrase. | this spec section 2, the screens before the home; `ambre-spec-zero-knowledge.md`, `ZK-001`, `ZK-012` | `ambre_app::before_home::tests::the_provider_panel_says_a_first_sign_in_creates_the_account` -- wasm tier, the provider panel reads that the server can read no document and never receives the passphrase | none | verified |
@@ -449,9 +449,9 @@ the home reads the copies there and asks no worker. A rename and a delete wait f
 the first send.
 
 **The limits.** On an instance with a cap, the foot of the navigation shows the space used and the
-cap (`CHROME-531`). A meter draws their ratio (`CHROME-581`). Once the cap is reached, the line
+cap (`CHROME-531`). A meter draws their ratio (`CHROME-584`). Once the cap is reached, the line
 turns to the danger colour and names the way out: delete a document you own. One line above the list
-then says that a change stays on this device (`CHROME-582`).
+then says that a change stays on this device (`CHROME-585`).
 
 The home is where a user frees space, and the avatar menu keeps the same line (`CHROME-484`). On an
 instance with a retention, the foot states how long the instance keeps a document (`CHROME-532`).
@@ -460,7 +460,7 @@ and no other.
 
 One line above the list names each document inside the warning window, with its days left
 (`CHROME-533`). The row of an old document may sit below the fold, and the line catches it. On an
-instance with no limit, the home shows none of it (`ambre-spec-shell.md`, `CHROME-583`).
+instance with no limit, the home shows none of it (`ambre-spec-shell.md`, `CHROME-586`).
 
 **The phone.** A phone has no room for the navigation column, and the thumb reaches the bottom edge
 first. A tab bar on that edge holds the documents, the shared documents and Murmure (`CHROME-525`). A

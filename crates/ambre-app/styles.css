@@ -6868,8 +6868,8 @@ body {
     color: var(--text-dim);
 }
 
-/* The limits of the instance (`CHROME-531` to `CHROME-533`, `CHROME-581`,
-   `CHROME-582`): a notice inside the warning window takes the accent, and
+/* The limits of the instance (`CHROME-531` to `CHROME-533`, `CHROME-584`,
+   `CHROME-585`): a notice inside the warning window takes the accent, and
    one past the cap the danger colour. */
 .ambre-home-notice-soon {
     border-left-color: var(--accent);

@@ -173,7 +173,7 @@ pub struct HeldSend {
 
 impl HeldSend {
     /// The messages the storage cap refused, as one draft of the channel
-    /// (`MURMURE-865`). Their bodies follow in segment order, one line
+    /// (`MURMURE-868`). Their bodies follow in segment order, one line
     /// apart. Each mention and style stays on its words, and every file
     /// comes along.
     pub fn joined(messages: &[MessageView]) -> Self {
@@ -193,7 +193,7 @@ impl HeldSend {
         held
     }
 
-    /// This draft, then `next` on the line after (`MURMURE-865`).
+    /// This draft, then `next` on the line after (`MURMURE-868`).
     #[must_use]
     pub fn then(mut self, next: &Self) -> Self {
         let draft = &next.draft;
@@ -797,7 +797,7 @@ pub enum MurmureEvent {
     /// The relay refused, on the storage cap of the owner of `document`,
     /// messages this client sent. `retracted` leave the list, and `held`
     /// returns to the composer of the channel, unsent (`MURMURE-862`,
-    /// `MURMURE-865`).
+    /// `MURMURE-868`).
     SendCapped {
         document: Id<Document>,
         retracted: Vec<Id<Message>>,

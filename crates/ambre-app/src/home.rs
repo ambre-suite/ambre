@@ -652,9 +652,9 @@ enum FootPlace {
 
 /// The lines of the limits, the same in the foot of the navigation and in
 /// the foot of a phone list. A cap shows the space used, its meter and the
-/// space left (`CHROME-531`, `CHROME-581`). A retention shows its rule
+/// space left (`CHROME-531`, `CHROME-584`). A retention shows its rule
 /// (`CHROME-532`). Each limit shows its own lines alone, and an instance
-/// with none shows nothing (`CHROME-583`).
+/// with none shows nothing (`CHROME-586`).
 fn limit_lines(limits: ambre_bus::InstanceLimits, place: FootPlace) -> Option<AnyView> {
     if limits.cap.is_none() && limits.retention.is_none() {
         return None;
@@ -700,7 +700,7 @@ fn limit_lines(limits: ambre_bus::InstanceLimits, place: FootPlace) -> Option<An
 /// The notices of the limits above the list. One names each document inside
 /// the warning window with its days left (`CHROME-533`). Another says, once
 /// the cap of the user is reached, that a change stays on this device
-/// (`CHROME-582`).
+/// (`CHROME-585`).
 fn limit_notices(rows: Rows) -> impl IntoView {
     move || {
         let now = Instant::<UnixMs>::new(js_sys::Date::now() as u64);
@@ -1332,7 +1332,7 @@ fn list_row(rows: Rows, doc: DocItem, shared: Shown) -> impl IntoView {
 
 /// The expiry of a row: the date the relay deletes its document, and inside
 /// the warning window the days left in the accent colour (`CHROME-488`).
-/// No retention, no chip (`CHROME-583`).
+/// No retention, no chip (`CHROME-586`).
 fn expiry_chip(rows: Rows, expires_at: Option<Instant<Relayed>>) -> impl IntoView {
     move || {
         let retention = rows.limits.with(|l| l.retention)?;
@@ -2798,8 +2798,8 @@ mod tests {
         home.root.remove();
     }
 
-    /// `CHROME-583`, then `CHROME-531`, `CHROME-581`, `CHROME-532`,
-    /// `CHROME-484`, `CHROME-488`, `CHROME-533` and `CHROME-582`. With no
+    /// `CHROME-586`, then `CHROME-531`, `CHROME-584`, `CHROME-532`,
+    /// `CHROME-484`, `CHROME-488`, `CHROME-533` and `CHROME-585`. With no
     /// limit the home shows no space, no expiry and no notice.
     ///
     /// Under a cap and a retention, the foot gives the space, its meter and

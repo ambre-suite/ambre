@@ -142,7 +142,7 @@ pub struct Runtime<D> {
     /// Removed with the channel.
     owed_replays: HashMap<Id<Channel>, Vec<crate::Replay>>,
     /// The edits and deletes the storage cap refused, written again at the
-    /// channel's next send (`MURMURE-865`). Removed with the channel.
+    /// channel's next send (`MURMURE-868`). Removed with the channel.
     capped_replays: HashMap<Id<Channel>, Vec<crate::Replay>>,
     /// Who watches each open channel and who types in it, with this client's
     /// own samples (the Murmure typing and presence spec). Taken on the

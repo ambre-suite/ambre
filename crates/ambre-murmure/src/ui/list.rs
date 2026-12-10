@@ -149,7 +149,7 @@ impl Band {
 
 impl MessageList {
     /// Drop the messages `gone`, which the storage cap sent back to their
-    /// author unsent (`MURMURE-865`).
+    /// author unsent (`MURMURE-868`).
     pub fn retract(&mut self, gone: &[Id<Message>]) {
         for segment in &mut self.segments {
             segment.messages.retain(|m| !gone.contains(&m.id));
@@ -1888,7 +1888,7 @@ pub(crate) mod tests {
 
     /// Messages the storage cap sent back leave the list of their channel,
     /// and the draft that holds them keeps each mention on its words
-    /// (`MURMURE-865`).
+    /// (`MURMURE-868`).
     #[test]
     fn messages_the_cap_sent_back_leave_the_list_as_one_draft() {
         let channel = Id::<Channel>::mint();

@@ -754,7 +754,7 @@ fn gone_card(
 /// The space of the user in the avatar menu, between the address and
 /// Settings, as a line that runs nothing (`CHROME-484`). It gives the space
 /// used and the cap, then the space left or the way out. No cap, no line
-/// (`CHROME-583`).
+/// (`CHROME-586`).
 fn space_line(limits: ambre_bus::InstanceLimits) -> Option<AnyView> {
     let space = limits.cap?;
     let class = if space.is_full() {

@@ -446,7 +446,7 @@ impl<D> Runtime<D> {
     /// cap of its owner (`SRV-384`). The messages they created leave the
     /// list. They come back to the composer of the channel as one held
     /// draft, with their files. The Sync worker drops what it held of the
-    /// segment (`MURMURE-865`). Their edits and deletes of older messages
+    /// segment (`MURMURE-868`). Their edits and deletes of older messages
     /// are written again at the next send. Answers whether the channel took
     /// them back: a document that is no active segment stays held in the
     /// Sync worker (`SYNC-338`).
@@ -490,7 +490,7 @@ impl<D> Runtime<D> {
     }
 
     /// Write again, stamped `now`, the edits and deletes the storage cap
-    /// refused, ahead of the send that follows them (`MURMURE-865`).
+    /// refused, ahead of the send that follows them (`MURMURE-868`).
     pub(crate) fn replay_capped(&mut self, channel_id: Id<Channel>, now: Instant<Authored>) {
         let owed = self.capped_replays.remove(&channel_id).unwrap_or_default();
         self.replay(channel_id, owed, now);

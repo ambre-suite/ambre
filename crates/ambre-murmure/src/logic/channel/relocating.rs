@@ -33,7 +33,7 @@ pub struct Relocated {
     pub replay: Vec<Replay>,
 }
 
-/// What a retraction on the storage cap produced (`MURMURE-865`).
+/// What a retraction on the storage cap produced (`MURMURE-868`).
 #[derive(Debug)]
 pub struct Retracted {
     /// The active segment, now as the relay holds it.
@@ -153,7 +153,7 @@ impl ChannelState {
     /// writes on from there, so the next send carries what follows. Each
     /// message they created comes back to its author, in segment order. Each
     /// edit or delete of an older message comes back as a [`Replay`]
-    /// (`MURMURE-865`).
+    /// (`MURMURE-868`).
     ///
     /// # Errors
     /// - [`MurmureError::NoSession`]: the PeerID of the active segment has

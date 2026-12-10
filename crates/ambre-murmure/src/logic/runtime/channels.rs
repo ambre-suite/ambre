@@ -1416,7 +1416,7 @@ impl<D> Runtime<D> {
             return self.emit(UiEvent::Channel { channel_id, event });
         }
         // What the cap refused besides new messages leaves ahead of the next
-        // one (`MURMURE-865`).
+        // one (`MURMURE-868`).
         if let MurmureCommand::SendMessage { now, .. } = &command {
             self.replay_capped(channel_id, *now);
         }
