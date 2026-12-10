@@ -9,7 +9,7 @@
 //
 // Fixture code (I4) behind the non-default `fixtures` feature, since
 // `ambre-logic` ships to wasm; `DocState::import_snapshot` and
-// `DocState::export_snapshot` stay ungated production code in `lib.rs`.
+// `DocState::export_snapshot` stay ungated production code in `doc_state.rs`.
 //
 // Not `#[cfg(test)]`: such a module is reachable only from its own crate's test
 // harness, whereas `just fixtures` invokes the driver from a binary.
