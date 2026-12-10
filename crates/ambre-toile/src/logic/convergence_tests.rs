@@ -7630,23 +7630,31 @@ fn filled_rect(st: &mut ToileState, x: f64, fill: Rgba) -> Id<Element> {
     }))
 }
 
-/// `TOILE-FEAT-034`: the result carries the first source's style, whatever
-/// order the board holds them in.
+/// `TOILE-FEAT-034`: a union, an intersection and an exclusion carry the
+/// style of the top source in paint order. A subtraction carries the style of
+/// its subject, the first source.
 #[test]
-fn a_combined_path_wears_the_first_sources_style() {
-    let mut st = ToileState::new();
-    let red = filled_rect(&mut st, 0.0, Rgba::from_bits(0xFF00_00FF));
-    let blue = filled_rect(&mut st, 5.0, Rgba::from_bits(0x0000_FFFF));
-    let out = st.handle_command(ToileCommand::BooleanOp {
-        op: BoolOp::Union,
-        ids: vec![blue.clone(), red],
-        sources: Sources::Consume,
-    });
-    let result = created_id(&out);
-    assert_eq!(
-        st.style_of(&result).fill,
-        Some(Rgba::from_bits(0x0000_FFFF))
-    );
+fn a_combined_path_wears_the_top_sources_style_and_a_cut_its_subjects() {
+    let combine = |op: BoolOp| {
+        let mut st = ToileState::new();
+        let red = filled_rect(&mut st, 0.0, Rgba::from_bits(0xFF00_00FF));
+        let blue = filled_rect(&mut st, 5.0, Rgba::from_bits(0x0000_FFFF));
+        // The bottom shape is selected first, so the selection order and the
+        // paint order disagree on which source comes first.
+        let out = st.handle_command(ToileCommand::BooleanOp {
+            op,
+            ids: vec![red, blue],
+            sources: Sources::Consume,
+        });
+        let result = created_id(&out);
+        st.style_of(&result).fill
+    };
+    let blue = Some(Rgba::from_bits(0x0000_FFFF));
+    let red = Some(Rgba::from_bits(0xFF00_00FF));
+    assert_eq!(combine(BoolOp::Union), blue, "the top source");
+    assert_eq!(combine(BoolOp::Intersect), blue, "the top source");
+    assert_eq!(combine(BoolOp::Exclude), blue, "the top source");
+    assert_eq!(combine(BoolOp::Subtract), red, "the subject");
 }
 
 /// `TOILE-FEAT-035`: a locked element and a non-shape among the ids are

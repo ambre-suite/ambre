@@ -3,7 +3,7 @@
 //!
 //! The two agree on most of the grammar. Both read A1 references,
 //! `Sheet!A1` and `'My Sheet'!A1`, and whole lines `A:C` and `2:5`. Both read
-//! strings, numbers, booleans, function calls and the operators. They differ in seven places, and the
+//! strings, numbers, booleans, function calls and the operators. They differ in six places, and the
 //! translation holds each one:
 //!
 //! | Excel | Trame | Translation |
@@ -11,7 +11,6 @@
 //! | no leading `=` | a leading `=` | added on import, removed on export |
 //! | `$A$1`, an anchored reference | no anchor | dropped on import, reported |
 //! | `_xlfn.IFS(`, a function newer than 2007 | `IFS(` | prefix removed on import, added on export |
-//! | `#VALUE!` | `#TYPE!` | renamed both ways |
 //! | `#NULL!`, `#NAME?`, `#SPILL!`, `#CALC!`, `#GETTING_DATA` | none | the formula stays Excel's |
 //! | `{1,2}`, `Table[Col]`, `[1]Sheet!A1`, `Sheet1:Sheet3!A1`, `A1 B1`, `(A1,B1)`, `10%`, `A1#`, `@A1` | none | the formula stays Excel's |
 //! | a shared formula, stored once for a block | one formula per cell | expanded on import, each copy shifted |
@@ -375,7 +374,7 @@ const SHARED_ERRORS: &[(&str, &str)] = &[
     ("#DIV/0!", "#DIV/0!"),
     ("#NUM!", "#NUM!"),
     ("#N/A", "#N/A"),
-    ("#VALUE!", "#TYPE!"),
+    ("#VALUE!", "#VALUE!"),
 ];
 
 /// The kind of one token of a formula.
@@ -508,7 +507,7 @@ fn error_len(text: &str) -> Option<usize> {
     crate::model::ErrorValue::ALL
         .iter()
         .map(|e| e.code())
-        .chain(["#TYPE!", "#CIRCULAR!"])
+        .chain(["#CIRCULAR!"])
         .find(|code| {
             text.get(..code.len())
                 .is_some_and(|head| head.eq_ignore_ascii_case(code))
@@ -965,7 +964,7 @@ mod tests {
         );
         assert_eq!(
             ambre("IF(ISERROR(A1),#VALUE!,1)").as_deref(),
-            Some("=IF(ISERROR(A1),#TYPE!,1)")
+            Some("=IF(ISERROR(A1),#VALUE!,1)")
         );
         assert_eq!(
             ambre("Sheet2!A1+'My Sheet'!B2").as_deref(),
@@ -1016,7 +1015,7 @@ mod tests {
             "_xlfn.IFS(A1>0,_xlfn.XOR(TRUE,FALSE),1)+SUM(A1:A2)"
         );
         assert_eq!(
-            Formula::from_ambre("=1/0+#TYPE!").map(|f| f.excel().to_owned()),
+            Formula::from_ambre("=1/0+#VALUE!").map(|f| f.excel().to_owned()),
             Ok("1/0+#VALUE!".to_owned())
         );
         assert_eq!(
@@ -1046,7 +1045,7 @@ mod tests {
             (0u32..1000).prop_map(|n| n.to_string()),
             "[a-z ]{0,6}".prop_map(|s| format!("\"{s}\"")),
             Just("#REF!".to_owned()),
-            Just("#TYPE!".to_owned()),
+            Just("#VALUE!".to_owned()),
             Just("TRUE".to_owned()),
             Just("A:C".to_owned()),
             Just("2:5".to_owned()),

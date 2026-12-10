@@ -640,7 +640,7 @@ impl fmt::Display for FormulaError {
             FormulaError::ParseError(msg) => write!(f, "#PARSE!({msg})"),
             FormulaError::BrokenRef => write!(f, "#REF!"),
             FormulaError::DivisionByZero => write!(f, "#DIV/0!"),
-            FormulaError::TypeError => write!(f, "#TYPE!"),
+            FormulaError::TypeError => write!(f, "#VALUE!"),
             FormulaError::NumError => write!(f, "#NUM!"),
             FormulaError::NaError => write!(f, "#N/A"),
             FormulaError::NameError => write!(f, "#NAME?"),

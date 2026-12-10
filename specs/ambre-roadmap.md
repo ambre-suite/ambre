@@ -174,15 +174,11 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The owner rules the product choices of Trame a release fixes | MVP | the rows of Trame that `specs/audits/product-choices-2026-12-10.md` files as needing a ruling of the owner under MVP state no reason, and no evidence settles them: taste, brand, or one value among equal ones. Each fixes a default a document stores, a chord or a persisted format, so the first release fixes it for good. Done when the owner rules each question that section 3 of the audit files under this story, and each row it names cites the dated ruling or changes with it |
-| `[ ]` A study settles the product choices of Trame a release fixes | MVP | the rows of Trame that `specs/audits/product-choices-2026-12-10.md` files as needing a study under MVP state no reason, and a survey of other suites, a usability test or a spike can settle them. Each fixes a default a document stores, a chord or a persisted format, so the first release fixes it for good. Done when a study in `research/` answers each question that section 4 of the audit files under this story, and each row it names cites the study or changes with it |
 
 ### Toile
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The owner rules the product choices of Toile a release fixes | MVP | the rows of Toile that `specs/audits/product-choices-2026-12-10.md` files as needing a ruling of the owner under MVP state no reason, and no evidence settles them: taste, brand, or one value among equal ones. Each fixes a default a document stores, a chord or a persisted format, so the first release fixes it for good. Done when the owner rules each question that section 3 of the audit files under this story, and each row it names cites the dated ruling or changes with it |
-| `[ ]` A study settles the product choices of Toile a release fixes | MVP | the rows of Toile that `specs/audits/product-choices-2026-12-10.md` files as needing a study under MVP state no reason, and a survey of other suites, a usability test or a spike can settle them. Each fixes a default a document stores, a chord or a persisted format, so the first release fixes it for good. Done when a study in `research/` answers each question that section 4 of the audit files under this story, and each row it names cites the study or changes with it |
 
 ### Prose
 

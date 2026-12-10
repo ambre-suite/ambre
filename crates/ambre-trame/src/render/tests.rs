@@ -911,6 +911,39 @@ fn a_cell_with_no_size_draws_at_eleven_points() {
     );
 }
 
+/// `TRAME-UI-197`: a row never resized takes the line of the shipped body
+/// font at the 11 point default, and 3 px above and below it. The line is
+/// read from the font file itself, so a new default font moves the row.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn the_default_row_is_the_line_of_the_default_font_and_its_padding() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../ambre-app/fonts/NotoSans-Regular.ttf"
+    );
+    let font = std::fs::read(path).expect("the shipped body font reads");
+    let be16 = |at: usize| u16::from_be_bytes([font[at], font[at + 1]]);
+    let table = |tag: &[u8; 4]| {
+        (0..usize::from(be16(4)))
+            .map(|i| 12 + 16 * i)
+            .find(|rec| &font[*rec..*rec + 4] == tag)
+            .map(|rec| {
+                u32::from_be_bytes([font[rec + 8], font[rec + 9], font[rec + 10], font[rec + 11]])
+                    as usize
+            })
+            .expect("the table exists")
+    };
+    let (head, hhea) = (table(b"head"), table(b"hhea"));
+    let em = f32::from(be16(head + 18));
+    let ascent = f32::from(be16(hhea + 4) as i16);
+    let descent = f32::from(be16(hhea + 6) as i16);
+    let gap = f32::from(be16(hhea + 8) as i16);
+    let line = BODY_SIZE.get() * (ascent - descent + gap) / em;
+    assert!((crate::BODY_LINE.get() - line).abs() < 0.01, "{line}");
+    assert_eq!(crate::ROW_HEIGHT.get(), (line + 6.0).round());
+    assert_eq!(crate::ROW_HEIGHT.get(), 26.0, "the row of the mockup");
+}
+
 /// A cell's words, drawn by the screen's own cell walk and written through
 /// the converter module, read back as characters (`PDF-005`).
 ///

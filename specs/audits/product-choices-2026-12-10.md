@@ -69,13 +69,13 @@ The rows that need a study or a ruling form 235 questions, under 20 stories:
 | Story | Questions | Rows |
 | :--- | ---: | ---: |
 | `The owner rules the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP) | 3 | 4 |
-| `The owner rules the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP) | 4 | 7 |
-| `The owner rules the product choices of Toile a release fixes` Story (`ambre-roadmap.md` MVP) | 3 | 3 |
+| `The owner rules the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 4 | 7 |
+| `The owner rules the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 3 | 3 |
 | `The owner rules the product choices of Prose a release fixes` Story (`ambre-roadmap.md` MVP) | 4 | 4 |
 | `The owner rules the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP) | 1 | 1 |
 | `A study settles the product choices of the shell a release fixes` Story (`ambre-roadmap.md` MVP) | 4 | 5 |
-| `A study settles the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP) | 3 | 3 |
-| `A study settles the product choices of Toile a release fixes` Story (`ambre-roadmap.md` MVP) | 5 | 6 |
+| `A study settles the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 3 | 3 |
+| `A study settles the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP) | 5 | 6 |
 | `A study settles the product choices of Prose a release fixes` Story (`ambre-roadmap.md` MVP) | 5 | 6 |
 | `A study settles the product choices of Murmure a release fixes` Story (`ambre-roadmap.md` MVP) | 2 | 2 |
 | `The owner rules the open product choices of the shell` Story (`ambre-roadmap.md` V1) | 38 | 61 |
@@ -107,27 +107,27 @@ Story: `The owner rules the product choices of the shell a release fixes` Story 
 
 ### 3.2 Trame, MVP
 
-Story: `The owner rules the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `The owner rules the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | Recommendation |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| trame-default-font-size | `TRAME-327` | `ambre-spec-trame-cell-styles.md` | cell with no stored font size draws at 11 pt | Excel defaults to 11 pt, Sheets and Calc to 10 pt; which? | 11 pt (current) / 10 pt | Keep 11 pt: matches Excel, the format Trame round trips most, and the Prose body size if equal. |
-| trame-default-line-size | `TRAME-UI-196` | `ambre-spec-trame-resize.md` | default column width 92 px | Excel uses 64 px, Sheets 100 px; which default width? | 92 px (current) / 64 px as Excel / 100 px as Sheets | Keep 92 px if imports write their own widths; it fits a ten-digit number at 11 pt. |
-| trame-default-line-size | `TRAME-UI-197` | `ambre-spec-trame-resize.md` | default row height 26 px | Excel uses 20 px, Sheets 21 px; which default height? | 26 px (current) / 20 px as Excel / 21 px as Sheets | Prefer a height derived from the 11 pt default font plus padding, so the two defaults cannot drift. |
-| trame-error-codes | `TRAME-313` | `ambre-spec-trame-formula-engine.md` | text past the text bound reads #TYPE! | Use the Excel code #VALUE! instead of #TYPE!? | #TYPE! (current) / #VALUE! as Excel, Sheets and Calc | Prefer #VALUE!: users and imported files already know it, and the export needs no mapping. |
-| trame-error-codes | `TRAME-281` | `ambre-spec-trame-formula-engine.md` | circular reference shows #CIRCULAR! | Which error code names a cycle, given Excel has none? | #CIRCULAR! (current) / #REF! as Sheets / #VALUE! | Keep #CIRCULAR!: it names the cause; map it to an Excel error on export and report the loss. |
-| trame-error-codes | `TRAME-258` | `ambre-spec-trame-function-library.md` | MID with a non-numeric count reads #TYPE! | Use the Excel code #VALUE! instead of #TYPE!? | #TYPE! (current) / #VALUE! as Excel, Sheets and Calc | Prefer #VALUE!: users and imported files already know it, and the export needs no mapping. |
-| trame-page-default-format | `TRAME-IO-084` | `ambre-spec-trame-pdf-export.md` | default page A4 portrait, 12.7 mm margins | A4 everywhere, or paper by locale; which default margins? | A4, 12.7 mm (current) / paper from the document locale (Letter for US and CA) / Excel normal margins | Pick paper from the document locale, A4 otherwise; keep 12.7 mm, the narrow-normal margin of Sheets. |
+| trame-default-font-size | `TRAME-327` | `ambre-spec-trame-cell-styles.md` | cell with no stored font size draws at 11 pt | Excel defaults to 11 pt, Sheets and Calc to 10 pt; which? | 11 pt (current) / 10 pt | **Ruled 2026-12-10:** 11 pt, as Excel. The reason is in `ambre-spec-trame-cell-styles.md` section 3, the default font size. |
+| trame-default-line-size | `TRAME-UI-196` | `ambre-spec-trame-resize.md` | default column width 92 px | Excel uses 64 px, Sheets 100 px; which default width? | 92 px (current) / 64 px as Excel / 100 px as Sheets | **Ruled 2026-12-10:** 92 px. The reason is in `ambre-spec-trame-resize.md` section 3, the default width. |
+| trame-default-line-size | `TRAME-UI-197` | `ambre-spec-trame-resize.md` | default row height 26 px | Excel uses 20 px, Sheets 21 px; which default height? | 26 px (current) / 20 px as Excel / 21 px as Sheets | **Ruled 2026-12-10:** the line of the default font plus 3 px on each side, 26 px at 11 pt. The reason is in `ambre-spec-trame-resize.md` section 3, the default height. |
+| trame-error-codes | `TRAME-313` | `ambre-spec-trame-formula-engine.md` | text past the text bound reads #TYPE! | Use the Excel code #VALUE! instead of #TYPE!? | #TYPE! (current) / #VALUE! as Excel, Sheets and Calc | **Ruled 2026-12-10:** `#VALUE!`. The reason is in `ambre-spec-trame-formula-engine.md` section 4, the error codes. |
+| trame-error-codes | `TRAME-281` | `ambre-spec-trame-formula-engine.md` | circular reference shows #CIRCULAR! | Which error code names a cycle, given Excel has none? | #CIRCULAR! (current) / #REF! as Sheets / #VALUE! | **Ruled 2026-12-10:** `#CIRCULAR!`, written `#VALUE!` on export with the loss reported. The reason is in `ambre-spec-trame-formula-engine.md` section 4, the error codes. |
+| trame-error-codes | `TRAME-258` | `ambre-spec-trame-function-library.md` | MID with a non-numeric count reads #TYPE! | Use the Excel code #VALUE! instead of #TYPE!? | #TYPE! (current) / #VALUE! as Excel, Sheets and Calc | **Ruled 2026-12-10:** `#VALUE!`. The reason is in `ambre-spec-trame-formula-engine.md` section 4, the error codes. |
+| trame-page-default-format | `TRAME-IO-084` | `ambre-spec-trame-pdf-export.md` | default page A4 portrait, 12.7 mm margins | A4 everywhere, or paper by locale; which default margins? | A4, 12.7 mm (current) / paper from the document locale (Letter for US and CA) / Excel normal margins | **Ruled 2026-12-10:** the paper of the document locale, Letter or A4, and 12.7 mm margins. The reason is in `ambre-spec-trame-pdf-export.md` section 3, the default page. |
 
 ### 3.3 Toile, MVP
 
-Story: `The owner rules the product choices of Toile a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `The owner rules the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | Recommendation |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| toile-board-grid | `TOILE-UI-440` | `ambre-spec-toile-viewport.md` | new board grid unit of 20 px | Which grid unit a new board stores | 20 px (current) / 22 px / 16 px | Keep 20 px: a round unit makes positions read as round numbers in the panel. |
-| toile-rect-corner-default | `TOILE-UI-439` | `ambre-spec-toile-styles.md` | new rectangle born with 10 px corner radius; note and ellipse square | Which corner radius a new rectangle stores | 10 px (current) / 0 px square like PowerPoint / 4 px | Keep 10 px if the brand wants soft cards; 0 px matches PowerPoint round trip. |
-| toile-shape-label-size | `TOILE-312` | `ambre-spec-toile-elements.md` | shape label automatic size 14 px at zoom 1 | What size should a new shape's label start at? | 14 px automatic (current) / 18 px, as PowerPoint 18 pt / fit to box | Keep 14 px: matches note body scale; owner should record the reason in the spec. |
+| toile-board-grid | `TOILE-UI-440` | `ambre-spec-toile-viewport.md` | new board grid unit of 20 px | Which grid unit a new board stores | 20 px (current) / 22 px / 16 px | **Ruled 2026-12-10:** 20 px. The reason is in `ambre-spec-toile-viewport.md` section 2, the grid unit of a new board. |
+| toile-rect-corner-default | `TOILE-UI-439` | `ambre-spec-toile-styles.md` | new rectangle born with 10 px corner radius; note and ellipse square | Which corner radius a new rectangle stores | 10 px (current) / 0 px square like PowerPoint / 4 px | **Ruled 2026-12-10:** 10 px. The reason is in `ambre-spec-toile-styles.md` section 3, corners at birth. |
+| toile-shape-label-size | `TOILE-312` | `ambre-spec-toile-elements.md` | shape label automatic size 14 px at zoom 1 | What size should a new shape's label start at? | 14 px automatic (current) / 18 px, as PowerPoint 18 pt / fit to box | **Ruled 2026-12-10:** 14 px. The reason is in `ambre-spec-toile-elements.md` section 3, a shape's label. |
 
 ### 3.4 Prose, MVP
 
@@ -391,26 +391,26 @@ Story: `A study settles the product choices of the shell a release fixes` Story 
 
 ### 4.2 Trame, MVP
 
-Story: `A study settles the product choices of Trame a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `A study settles the product choices of Trame a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | What the study reads |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| trame-arrow-in-edit | `TRAME-UI-159` | `ambre-spec-trame-cell-editing.md` | arrow keys in an open editor move the caret, never the cell | Should an arrow commit and move after a typed entry, as Excel Enter mode does? | caret only (current) / Excel Enter and Edit modes: arrow commits after typing, moves caret after F2 | Survey Excel, Sheets and Calc arrow behaviour after typing versus after F2; test with spreadsheet users. |
-| trame-cell-newline-chord | `TRAME-UI-157` | `ambre-spec-trame-cell-editing.md` | Alt+Enter alone inserts a newline in a cell | Alt+Enter only, or also the Ctrl+Enter of Calc and the Mac chord? | Alt+Enter only (current) / Alt+Enter and Cmd+Option+Enter on Mac / Alt+Enter and Shift+Enter | Survey Excel Windows and Mac, Google Sheets and LibreOffice Calc bindings for a line break in a cell. |
-| trame-power-associativity | `TRAME-037` | `ambre-spec-trame-formula-engine.md` | power operator groups to the right | Excel and Calc group ^ to the left; 2^3^2 differs across a round trip. | right grouping (current) / left grouping as Excel and Calc | Survey Excel, Sheets and Calc on 2^3^2; weigh the value change across an xlsx round trip. |
+| trame-arrow-in-edit | `TRAME-UI-159` | `ambre-spec-trame-cell-editing.md` | arrow keys in an open editor move the caret, never the cell | Should an arrow commit and move after a typed entry, as Excel Enter mode does? | caret only (current) / Excel Enter and Edit modes: arrow commits after typing, moves caret after F2 | **Settled 2026-12-10** by `research/ambre-trame-choices-study.md` section 4: Excel's Enter and Edit modes (`TRAME-UI-214`). |
+| trame-cell-newline-chord | `TRAME-UI-157` | `ambre-spec-trame-cell-editing.md` | Alt+Enter alone inserts a newline in a cell | Alt+Enter only, or also the Ctrl+Enter of Calc and the Mac chord? | Alt+Enter only (current) / Alt+Enter and Cmd+Option+Enter on Mac / Alt+Enter and Shift+Enter | **Settled 2026-12-10** by `research/ambre-trame-choices-study.md` section 3: `Alt+Enter` alone, Excel's chord on every system. |
+| trame-power-associativity | `TRAME-037` | `ambre-spec-trame-formula-engine.md` | power operator groups to the right | Excel and Calc group ^ to the left; 2^3^2 differs across a round trip. | right grouping (current) / left grouping as Excel and Calc | **Settled 2026-12-10** by `research/ambre-trame-choices-study.md` section 2: left grouping, as Excel, Calc and OpenFormula. |
 
 ### 4.3 Toile, MVP
 
-Story: `A study settles the product choices of Toile a release fixes` Story (`ambre-roadmap.md` MVP).
+Story: `A study settles the product choices of Toile a release fixes` (`ambre-roadmap-journal.md`, shipped under MVP).
 
 | Question | Row | Document | Choice | Open question | Options | What the study reads |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| toile-arrow-nudge | `TOILE-UI-426` | `ambre-spec-toile-viewport.md` | snapping board: arrow moves to next grid line, Shift+arrow one unit | Which arrow nudge steps apply on a snapping board; Shift usually means a larger step | arrow to grid, Shift one unit (current) / arrow one unit, Shift ten (unsnapped rule) | Read PowerPoint, Keynote, Figma, Miro nudge keys under snap; keep Shift consistent across states. |
-| toile-boolean-result-style | `TOILE-FEAT-034` | `ambre-spec-toile-vector-paths.md` | boolean result takes the first source style, sources consumed | Which source style the combined path keeps: the first, the top-most, or the bottom-most | first source (current) / top-most source / bottom-most source | Read Illustrator Pathfinder, Figma, PowerPoint Merge Shapes, Inkscape: which source style each keeps. |
-| toile-escape-scope | `TOILE-UI-239` | `ambre-spec-toile-selection.md` | Escape leaves the group scope and clears selection in one press | Should Escape step out one level keeping a selection, as Figma does, or clear all | clear all at once (current) / select the parent group, one level per press | Read Figma, PowerPoint, Keynote Escape in groups; test nested-group tasks. |
-| toile-snap-scope | `TOILE-UI-427` | `ambre-spec-toile-viewport.md` | snap is a board register shared by every peer | Is snapping a property of the board for everyone, or a preference of each user | board register plus a per-user off switch (current) / per-user preference only | Read Miro, FigJam, PowerPoint, Slides on where snap lives; ask teams whether they share it. |
-| toile-snap-scope | `TOILE-UI-434` | `ambre-spec-toile-viewport.md` | status bar snap toggle turns the board snap off per user | Is snapping a property of the board for everyone, or a preference of each user | board register plus a per-user off switch (current) / per-user preference only | Read Miro, FigJam, PowerPoint, Slides on where snap lives; ask teams whether they share it. |
-| toile-touch-pan | `TOILE-UI-378` | `ambre-spec-toile-viewport.md` | one finger on the empty board pans with select or hand | Should one finger on empty board pan or draw a marquee on touch | pans (current) / marquee, two fingers pan | Read Miro, FigJam, Freeform and Keynote touch gestures; test selection tasks on a tablet. |
+| toile-arrow-nudge | `TOILE-UI-426` | `ambre-spec-toile-viewport.md` | snapping board: arrow moves to next grid line, Shift+arrow one unit | Which arrow nudge steps apply on a snapping board; Shift usually means a larger step | arrow to grid, Shift one unit (current) / arrow one unit, Shift ten (unsnapped rule) | **Ruled 2026-12-10** after `research/ambre-toile-choices-study.md` section 1: an arrow to the next grid line, `Shift` ten lines, `Ctrl` one unit. |
+| toile-boolean-result-style | `TOILE-FEAT-034` | `ambre-spec-toile-vector-paths.md` | boolean result takes the first source style, sources consumed | Which source style the combined path keeps: the first, the top-most, or the bottom-most | first source (current) / top-most source / bottom-most source | **Ruled 2026-12-10** after `research/ambre-toile-choices-study.md` section 2: the top source's style, the subject's for a subtraction. |
+| toile-escape-scope | `TOILE-UI-239` | `ambre-spec-toile-selection.md` | Escape leaves the group scope and clears selection in one press | Should Escape step out one level keeping a selection, as Figma does, or clear all | clear all at once (current) / select the parent group, one level per press | **Settled 2026-12-10** by `research/ambre-toile-choices-study.md` section 3: keep one press, as Figma. |
+| toile-snap-scope | `TOILE-UI-427` | `ambre-spec-toile-viewport.md` | snap is a board register shared by every peer | Is snapping a property of the board for everyone, or a preference of each user | board register plus a per-user off switch (current) / per-user preference only | **Settled 2026-12-10** by `research/ambre-toile-choices-study.md` section 4: keep the board register, as PowerPoint. |
+| toile-snap-scope | `TOILE-UI-434` | `ambre-spec-toile-viewport.md` | status bar snap toggle turns the board snap off per user | Is snapping a property of the board for everyone, or a preference of each user | board register plus a per-user off switch (current) / per-user preference only | **Settled 2026-12-10** by `research/ambre-toile-choices-study.md` section 4: keep the user switch, as the Miro grid view. |
+| toile-touch-pan | `TOILE-UI-378` | `ambre-spec-toile-viewport.md` | one finger on the empty board pans with select or hand | Should one finger on empty board pan or draw a marquee on touch | pans (current) / marquee, two fingers pan | **Settled 2026-12-10** by `research/ambre-toile-choices-study.md` section 5: keep the pan, as FigJam and Miro. |
 
 ### 4.4 Prose, MVP
 

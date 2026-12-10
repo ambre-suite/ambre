@@ -32,7 +32,7 @@ format, and an override that must not become an edit.
 |---|---|---|---|---|---|---|
 | `TRAME-IO-022` | `POST` | An export MUST take its page format from the sheet's persisted setup, unless the gesture carries a one-off override. | this spec section 2; section 3 | `ambre_trame::logic::print::tests::an_export_prints_on_the_setup_a_peer_stored` -- Alice stores A3 landscape, Bob reopens her snapshot and his file reads A3 landscape from its `MediaBox`, its twelve columns on one page, and a second sheet reads the default | none | verified |
 | `TRAME-IO-031` | `FRAME` | An export MUST NOT change the document, the stored page setup of a one-off override included. | this spec section 2; section 5 | `ambre_trame::logic::print::tests::an_override_prints_once_and_writes_nothing` -- the override prints landscape, no slice answers a delta, the version vector and the stored setup stay, and the next export prints portrait | none | verified |
-| `TRAME-IO-084` | `POST` | A sheet that stores no page setup MUST print on A4 in portrait, inside a margin of 12.7 mm on each edge. A field that is absent, or that holds a value no build writes, MUST read as the default of that field. | this spec section 3; `ambre-spec-trame-schema.md section 7` | `ambre_trame::logic::print::tests::a_sheet_with_no_stored_setup_prints_on_a4_portrait` -- the read and the `MediaBox` of each page; `::margins_that_leave_no_printable_area_are_refused_and_read_as_default` -- an unknown paper word reads as A4 | none | verified |
+| `TRAME-IO-084` | `POST` | A sheet that stores no page setup MUST print in portrait, inside a margin of 12.7 mm on each edge, on Letter under a document locale whose region prints on Letter and on A4 otherwise. A field that is absent, or that holds a value no build writes, MUST read as the default of that field. | this spec section 3, the default page; `ambre-spec-trame-schema.md section 7`; `1-Foundations/ambre-spec-locale.md` | `ambre_trame::logic::print::tests::a_sheet_with_no_stored_setup_prints_on_a4_portrait` -- no locale: the read and the `MediaBox` of each page; `::a_sheet_with_no_stored_paper_prints_on_the_paper_of_its_locale` -- `en-US` prints on Letter, `fr-FR` on A4, a stored paper wins; `ambre_client_core::locale::tests::a_letter_region_prints_on_letter_and_any_other_on_a4`; `::margins_that_leave_no_printable_area_are_refused_and_read_as_default` -- an unknown paper word reads as the default | none | verified |
 | `TRAME-IO-087` | `POST` | A change to a page setup MUST be one undo item. | this spec section 3; `TRAME-017` | `ambre_trame::logic::print::tests::a_page_setup_change_is_one_undo_item` -- paper and margins in one change, undone and redone together | none | verified |
 | `TRAME-IO-099` | `POST` | The options dialog of the PDF export MUST offer the cells, the scale, the repeated first row, the paper, the orientation and the margins of the file. | this spec section 4; `CHROME-303` | `ambre_trame::ui::commands::tests::the_pdf_options_offer_each_field_and_send_them` -- the six questions in order, the first choices send the export the row wrote before it asked, and each other choice reaches the request | none | verified |
 | `TRAME-IO-100` | `POST` | A field of the page format that an export does not override MUST print as the sheet stores it. | this spec section 3; `TRAME-IO-022` | `ambre_trame::logic::print::tests::an_override_of_one_field_keeps_the_stored_others` -- the sheet stores A3, an export overrides the orientation alone, and the file reads A3 landscape from its `MediaBox` | none | verified |
@@ -120,6 +120,16 @@ pub struct PageSetupPatch {           // each `Some` replaces its field
     pub margins:     Option<PageMargins>,
 }
 ```
+
+**The default page.** A sheet that stores no paper prints on the paper of its document locale. A
+region the `paperSize` data of CLDR (Unicode Common Locale Data Repository) names `US-Letter` takes
+Letter: the United States, Canada, Mexico and eleven more. Any other region, a tag with no region
+and no locale take A4, the ISO 216 paper. A user then prints on the paper the office printer holds.
+The owner ruled the paper on 2026-12-10.
+
+The default margins are 12.7 mm, half an inch, between the narrow quarter inch and the wide inch of
+the palette. The owner ruled them on 2026-12-10. The default is read and never stored. Every peer
+reads one locale register, so every peer prints one paper.
 
 Each field is valid alone, but two fields from two writers can blend into margins wider than the
 paper. A read then keeps the paper and the orientation and takes the default margins, so every peer
