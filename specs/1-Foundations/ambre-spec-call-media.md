@@ -1084,7 +1084,7 @@ starve a probe of padding that the SFU sends.
 | File | Holds |
 |---|---|
 | `crates/ambre-core/src/call.rs` | the track, the sender index, the generation, the counter, the key identifier, the two pseudonyms of the SFU and the size of a sealed audio chunk |
-| `crates/ambre-crypto/src/call.rs` | the chunk format, the sender key, the receiver, the signed join and the wrap |
+| `crates/ambre-crypto/src/call.rs` | the chunk format and the sender key; its modules under `call/` hold the receiver, the handoff, the signed join and the wrap |
 | `crates/ambre-sync/src/call.rs` | the keys of one participant: the admission, the wraps and the switch |
 | `crates/ambre-sync/src/call_client.rs` | the client of a call: each frame of the two sockets, and the steps it answers |
 | `crates/ambre-sync/src/call_link.rs` | the transport of a call in the Sync worker: the two sockets, the log, the switch timer and the port |
