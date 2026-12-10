@@ -257,8 +257,9 @@ Whatever it sends, it learns no more than the set of `ZK-007`, and it forges no 
 * **Accepted, for a push notification only:** the level of each member per channel, and who a
   message names. Web Push requires a visible notification for every push, so the relay must choose
   who to wake (`ZK-016`).
-* **Not accepted, and stated as a defect:** a media blob's address, which is a hash of its
-  plaintext, and its media type (`ambre-spec-media.md`, `SYNC-050`, `SYNC-053`).
+* **Not accepted:** an address of a media blob that the relay can compute from a file it holds.
+  The address is keyed by the document key and binds its document. An upload names only that
+  address and the size (`ambre-spec-media.md`, `SYNC-050`, `SYNC-288`, `SYNC-053`).
 * **Accepted, and not a leak:** a key identifier. It is a hash of a random 256-bit key. It tells the
   relay when a document rotated, which it already knows, and nothing of the key (`SYNC-115`).
 * **Accepted:** the log head an update carries (`SYNC-206`), and the entry it names (`SYNC-218`).
@@ -587,7 +588,7 @@ The boundary has no control of its own. What a user meets is what it costs them.
 | The plaintext delta crosses the worker boundary | sealing on the Logic thread, so that no plaintext ever crosses a `postMessage` | it means compiling cryptography into the Main instance, which puts the keys in the same memory as the renderer and the page. A structured clone stays in the user's own process, so the hop costs a copy and buys key isolation |
 | The metadata pattern is an accepted leak, written down | claiming the relay learns nothing at all | it would make the pillar unfalsifiable: a relay that routes must know who writes where and when. `ZK-007` exists to bound that set rather than to refuse it |
 | The membership graph is an accepted leak | hiding membership from the relay, through a fan-out by the sender or anonymous credentials | the relay then has no subscription check and no targeted push, and each message costs one send per member. A document suite gains too little for that cost, so the graph is written down instead |
-| The media address is a defect, not a second accepted leak | widening the whitelist of `ZK-007` to cover the address | the address is a hash of plaintext, so it answers "does this document contain this file" for any file the relay already holds. That is a capability, not metadata, and accepting it would put a capability inside a list that bounds metadata |
+| The media address is keyed by the document key, not a second accepted leak | a hash of the plaintext as the address, with the whitelist of `ZK-007` widened to cover it | that address answers "does this document contain this file" for any file the relay already holds. That is a capability, not metadata, and accepting it would put a capability inside a list that bounds metadata |
 | The escrow is opt-in and organization-scoped | a platform-wide key escrow for account recovery | a recovery path an owner can use without the member's consent is a second key holder, so it may exist only where an organization already claims that authority, and never for a personal account |
 | The strength floor is a compact estimator in the Sync worker | the `zxcvbn` crate, with its dictionaries | on 2026-11-14, `zxcvbn` 3.1.1 alone, built for `wasm32-unknown-unknown` at `opt-level = "z"` with LTO, weighed 2 381 053 raw bytes and 871 859 gzip bytes. The ceiling of the whole Sync worker is 1 310 000 raw bytes (`ambre-spec-budgets.md section 5`) The compact model refuses what a word-list attack finds, and costs a few kilobytes |
 | The estimator ships in the first download | a word list fetched on demand, as a converter module is | an account setup happens once per account. A fetch path, a module and its failure would buy a finer estimate of a rule whose errors already fall on the side of a refusal |
