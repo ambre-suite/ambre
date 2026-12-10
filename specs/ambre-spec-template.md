@@ -324,6 +324,13 @@ What makes a row a rule at all, and where it lives.
   dropped, and the others MUST be told" is the same defect with four words in it. `contracts.py`
   reports those rows rather than refusing them: a convergence rule states what both peers reach,
   from both ends, and it is one rule.
+* **A product choice row states its reason or its source.** A product choice picks one of several
+  behaviours a product could ship. It fixes a default, an order, what shows, a chord, a label, a
+  UX threshold or a dimension. Its `Sources` cite a study, a budget row, a format, an accessibility
+  rule, an owner ruling or a section that gives the reason. A mockup says where a choice comes from,
+  never why it holds. `ARCH-134` holds the rule, by a reviewer.
+
+  A default that a new document stores stays in that document, so a release fixes it for good.
 * **A rule for code that does not exist yet is a row**, with `Status: unimplemented`, never prose held
   back. A numbered falsifiable statement is cheaper to read, to review and to revise than the
   paragraph it replaces. It is the only form in which an unbuilt design can be checked against

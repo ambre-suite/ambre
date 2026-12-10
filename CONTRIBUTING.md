@@ -137,6 +137,7 @@ constrains, and the table below lists them.
 | `ARCH-067` | A module-level `type` alias whose target holds an instance of a generic family of `ambre-core` in a tuple, a container or a closure MUST stay only where that target, written out at one of its uses, fails `clippy::type_complexity`. Its doc comment MUST say so in one line. | `ambre-spec-architecture.md` |
 | `ARCH-076` | A field, parameter, return, constant, static or alias that a macro of a foreign crate writes from a type the source hands it MUST obey `ARCH-033`, `ARCH-039` and `ARCH-040` as one the source writes does. | `ambre-spec-architecture.md` |
 | `ARCH-077` | A build of the workspace outside the compiles of the lint MUST read no file outside a test that those compiles do not read. | `ambre-spec-architecture.md` |
+| `ARCH-134` | A row of a feature document or of `ambre-spec-shell.md` that fixes a product choice MUST cite a source that states why it picks that behaviour. | `ambre-spec-architecture.md` |
 | `CANVAS-005` | A frame MUST fit the 16.6 ms budget at 60 FPS on the reference device. | `ambre-spec-frame.md` |
 | `CANVAS-096` | A present that fails MUST leave the canvas owing a present. | `ambre-spec-frame.md` |
 | `INTEROP-025` | An input fixture MUST NOT be a real document: a file a person wrote for their own use, attached to a bug report or found on the web. | `ambre-spec-interop.md` |
