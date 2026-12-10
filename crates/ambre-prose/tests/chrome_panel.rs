@@ -770,6 +770,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         .text_content()
         .unwrap();
     assert_eq!(unit, "in");
+    leptos::task::tick().await;
     let left: web_sys::HtmlInputElement = root
         .query_selector("input[aria-label=\"Left indent\"]")
         .unwrap()
