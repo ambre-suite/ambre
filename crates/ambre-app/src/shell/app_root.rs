@@ -766,7 +766,7 @@ pub(crate) fn HeaderTitle(
                 }
                 .into_any(),
                 None => view! {
-                        <a role="menuitem" class="ambre-menu-item ambre-home" href="/" on:click=move |ev| go_home.run(ev)>
+                        <a role="menuitem" class="ambre-menu-item ambre-menu-home" href="/" on:click=move |ev| go_home.run(ev)>
                             <Icon icon=icondata::LuLayoutGrid />
                             <span>{ambre_chrome::commands::tr!("All documents", "Tous les documents")}</span>
                         </a>
@@ -2586,7 +2586,7 @@ mod tests {
                 .click();
         };
         let brand = ".ambre-brand .ambre-header-menu-button";
-        assert!(query("a.ambre-home").is_none(), "the menu starts closed");
+        assert!(query("a.ambre-menu-home").is_none(), "the menu starts closed");
         assert!(query(".ambre-doc-name").is_none(), "no document, no name");
 
         // The entries of the mockup, in order, each with its icon.
@@ -2611,7 +2611,7 @@ mod tests {
         assert_eq!(
             kinds,
             [
-                "ambre-home",
+                "ambre-menu-home",
                 "ambre-menu-new",
                 "ambre-menu-import",
                 "ambre-menu-export",
@@ -2673,7 +2673,7 @@ mod tests {
         );
         click(".ambre-menu-export");
         leptos::task::tick().await;
-        assert!(query("a.ambre-home").is_some(), "the menu stays open");
+        assert!(query("a.ambre-menu-home").is_some(), "the menu stays open");
         let rows = container
             .query_selector_all(".ambre-export-menu .ambre-export-row")
             .expect("the rows");
@@ -2707,7 +2707,7 @@ mod tests {
         click(".ambre-export-menu .ambre-export-row");
         leptos::task::tick().await;
         assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
-        assert!(query("a.ambre-home").is_none(), "a row closes the menu");
+        assert!(query("a.ambre-menu-home").is_none(), "a row closes the menu");
 
         click(brand);
         leptos::task::tick().await;
@@ -2722,7 +2722,7 @@ mod tests {
 
         click(brand);
         leptos::task::tick().await;
-        let home = query("a.ambre-home").expect("the way home");
+        let home = query("a.ambre-menu-home").expect("the way home");
         assert_eq!(home.get_attribute("href").as_deref(), Some("/"));
 
         current_doc.set(Some(document_id));
@@ -2825,7 +2825,7 @@ mod tests {
             ev.default_prevented()
         };
         let body: web_sys::EventTarget = page.body().expect("a body").into();
-        assert!(query("a.ambre-home").is_none(), "the menu stays closed");
+        assert!(query("a.ambre-menu-home").is_none(), "the menu stays closed");
 
         // The default of another chord is not read: listeners other tests
         // leave on the document may take it.
@@ -2964,7 +2964,7 @@ mod tests {
         click(".ambre-menu-print");
         leptos::task::tick().await;
         assert_eq!(ran.get_untracked(), Some(ambre_prose::commands::EXPORT_PDF));
-        assert!(query("a.ambre-home").is_none(), "Print closes the menu");
+        assert!(query("a.ambre-menu-home").is_none(), "Print closes the menu");
 
         // Rename puts the keys in the name of the document, all of it
         // selected.
@@ -3022,7 +3022,7 @@ mod tests {
         );
         click(".ambre-menu-new");
         leptos::task::tick().await;
-        assert!(query("a.ambre-home").is_some(), "the menu stays open");
+        assert!(query("a.ambre-menu-home").is_some(), "the menu stays open");
         let rows = container
             .query_selector_all(".ambre-new-menu .ambre-new-row")
             .expect("the rows");
@@ -3112,7 +3112,7 @@ mod tests {
             .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&runner))
             .expect("the runner address back");
         assert_eq!(path, crate::route::doc_path(DocType::Prose, created));
-        assert!(query("a.ambre-home").is_none(), "a row closes the menu");
+        assert!(query("a.ambre-menu-home").is_none(), "a row closes the menu");
         container.remove();
     }
 
@@ -3835,7 +3835,7 @@ mod tests {
         let on_edge = style.get_property_value("position").expect("a position") == "fixed"
             && (rect.bottom() - 400.0).abs() < 1.0
             && (rect.width() - f64::from(width)).abs() < 1.0;
-        let home = shown(".ambre-home");
+        let home = shown(".ambre-menu-home");
         frame.remove();
         (search, label, on_edge, home)
     }
