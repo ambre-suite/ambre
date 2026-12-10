@@ -457,7 +457,7 @@ holds a duration row of `ambre-spec-budgets.md section 7`.
 
 | Lane | Runs on | Jobs |
 | :--- | :--- | :--- |
-| **fast** | every event; a push of a branch other than `main` runs it alone | `lint`, `test-native`, `test-wasm`, `test-db`, `deny`, `size` |
+| **fast** | every event; a push of a branch other than `main` runs it alone | `lint`, `test-native`, `test-sim`, `test-wasm`, `test-db`, `deny`, `size` |
 | **full** | a push of `main`, a pull request, the nightly schedule, a manual dispatch | the fast lane, then `fuzz`, `instructions`, `test-db-cluster`, `test-browser`, `reproducible` |
 | **nightly** | the nightly schedule, a manual dispatch | the full lane, then `coverage` and `mutants` |
 
@@ -486,7 +486,8 @@ merge when the change touches what they hold.
 | Job | Runs |
 | :--- | :--- |
 | `lint` | `cargo fmt --check`, `cargo clippy --all-targets -D warnings` on host with every feature on, the five corpus scripts, the driver of the primitive gate and the gate itself. It alone installs `rustc-dev` and `llvm-tools` |
-| `test-native` | the host tier, plus `ambre-server` on the native target, then `just fixtures-check`: the corpus regenerated against its committed bytes and manifests |
+| `test-native` | the host tier, plus `ambre-server` on the native target, then `just fixtures-check`: the corpus regenerated against its committed bytes and manifests. The call simulation of `ambre-sfu` is left to `test-sim` |
+| `test-sim` | the call simulation of `ambre-sfu`, the guard of `CALL-053` included, on a runner of its own. It spends CPU alone, and it took 311 s of `test-native` on 2026-12-10, the longest job of the fast lane |
 | `test-db` | postgres and redis as services, garage started by `just garage-up`, with `--features db`, then `just write-cost` alone on the same services: the WAL bytes per delta of a short run under the ceiling of `ambre-spec-budgets.md section 3` |
 | `test-db-cluster` | the db tier again, postgres as a service and a Redis cluster of three primaries started by `just cluster-up` in place of the one server (`SRV-252` to `SRV-255`) |
 | `test-wasm` | `just lint-wasm`, clippy under `-D warnings` on the wasm target, then `just test-wasm`: `cargo test` on the wasm target under `wasm-bindgen-test-runner`, in headless Chrome |
