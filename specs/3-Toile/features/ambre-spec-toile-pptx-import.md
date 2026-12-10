@@ -163,7 +163,7 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 * `crates/ambre-convert/src/engine/mod.rs` -- the `ReadPptx` and `ReadOdp` conversions of the Office
   module;
 * `crates/ambre-toile/src/logic/interop/deck_import.rs` -- the map onto the board;
-* `crates/ambre-toile/src/logic/state/import.rs` -- the frame units of the apply.
+* `crates/ambre-toile/src/logic/state/import_apply.rs` -- the frame units of the apply.
 
 ---
 

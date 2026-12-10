@@ -233,8 +233,8 @@ routes every document-tagged event whose id is a live child there instead (`TOIL
 
 * `crates/ambre-toile/src/ui/embed.rs` -- the projection, the pointer transform, the focus
   arbitration and the session debounce;
-* `crates/ambre-toile/src/ui/view.rs` -- the capture arm that hands an event to the child, and the
-  per-frame lifecycle;
+* `crates/ambre-toile/src/ui/view/frame.rs` -- the capture arm that hands an event to the child;
+* `ui/view/embeds.rs` -- the per-frame lifecycle;
 * `crates/ambre-app/src/host/frame.rs` -- the child views, their paint and the input remap;
 * `crates/ambre-app/src/lib.rs` -- the child factory and the event fan-out;
 * `crates/ambre-logic/src/dispatch.rs` -- the flat registry a child is an ordinary entry of.

@@ -162,7 +162,8 @@ abandoned creation tool stops placing elements on the next click (`TOILE-UI-009`
 
 **Code:**
 
-* `crates/ambre-toile/src/ui/tool.rs` -- the machine, the drafts, the handles and the previews;
+* `crates/ambre-toile/src/ui/tool.rs` -- the machine, the drafts and the previews;
+* `ui/tool/select.rs` and `ui/tool/geometry.rs` -- the handles;
 * `ui/palette.rs` -- the command ids, the chords, the cursors and the typing guard;
 * `ui/view.rs` -- the pointer and key handlers, the space-drag and the tool signal.
 

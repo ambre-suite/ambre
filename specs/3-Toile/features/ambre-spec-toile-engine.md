@@ -173,9 +173,9 @@ thread leaves as a return value (`TOILE-089`).
 | the sync cursor | the last version vector exported to Sync | advanced by a successful export, by an import minus our own counter, and by nothing else (`TOILE-090`, `TOILE-236`) |
 | the pending imports | the imports waiting for a media hash before they touch the board (`features/ambre-spec-toile-media.md`) | never: it dies with the session |
 
-**Code:** `crates/ambre-toile/src/logic/state/mod.rs` -- the state and the dispatch;
-`state/caches.rs` -- the derived caches; `state/derive.rs` -- the read-only derivation;
-`logic/index.rs` -- the R-tree.
+**Code:** `crates/ambre-toile/src/logic/state/engine.rs` -- the state;
+`state/dispatch.rs` -- the dispatch; `state/caches.rs` -- the derived caches;
+`state/derive.rs` -- the read-only derivation; `logic/index.rs` -- the R-tree.
 
 ### B. The spatial index
 
