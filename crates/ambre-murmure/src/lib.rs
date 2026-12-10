@@ -27,8 +27,7 @@ pub mod logic;
 pub mod message;
 pub mod ui;
 
-/// Murmure-specific chrome, built on the `ambre-chrome` toolkit. Wasm-only
-/// (leptos CSR + DOM).
+/// The page elements of Murmure, built on the `ambre-chrome` toolkit; wasm-only.
 #[cfg(target_arch = "wasm32")]
 pub mod chrome;
 
