@@ -231,7 +231,11 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         // clears it on first poll. `connected` starts false until the first
         // `ConnectionStatus` lands.
         let chrome_status = RwSignal::new(ChromeStatus {
-            hydrating: boot_doc.is_some(),
+            hydrating: if boot_doc.is_some() {
+                Hydration::Hydrating
+            } else {
+                Hydration::Idle
+            },
             connected: ambre_core::LinkState::Disconnected,
         });
         *chrome_status_slot.borrow_mut() = Some(chrome_status);

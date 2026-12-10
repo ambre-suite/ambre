@@ -40,7 +40,7 @@ pub(super) const NUMBER_NAMES: &[&str] = &["width"];
 /// The structs holding the shell's signals: the launcher's wiring and each
 /// application's relay (`UI-THREAD-059`, `UI-THREAD-060`).
 pub(super) const SIGNAL_HOLDERS: &[(&str, &str)] = &[
-    ("crates/ambre-app/src/lib.rs", "Wiring"),
+    ("crates/ambre-app/src/wiring.rs", "Wiring"),
     ("crates/ambre-trame/src/chrome/relay.rs", "TrameRelay"),
     ("crates/ambre-toile/src/chrome/relay.rs", "ToileRelay"),
 ];
@@ -79,19 +79,19 @@ pub(super) const TYPE_WRAPPERS: &[&str] = &[
 /// its own would name nothing.
 pub(super) const BARE_PAYLOAD_ACCEPTED: &[(&str, &str)] = &[
     (
-        "crates/ambre-app/src/lib.rs:Wiring.username",
+        "crates/ambre-app/src/wiring.rs:Wiring.username",
         "free text: the display name the server reports",
     ),
     (
-        "crates/ambre-app/src/lib.rs:Wiring.formula_ref",
+        "crates/ambre-app/src/wiring.rs:Wiring.formula_ref",
         "free text: the reference label the formula bar shows",
     ),
     (
-        "crates/ambre-app/src/lib.rs:Wiring.formula_text",
+        "crates/ambre-app/src/wiring.rs:Wiring.formula_text",
         "free text: the cell's raw text, as typed",
     ),
     (
-        "crates/ambre-app/src/lib.rs:Wiring.filter_values",
+        "crates/ambre-app/src/wiring.rs:Wiring.filter_values",
         "free text: the column's distinct display values",
     ),
     (
@@ -99,7 +99,7 @@ pub(super) const BARE_PAYLOAD_ACCEPTED: &[(&str, &str)] = &[
         "free text: the column's distinct display values",
     ),
     (
-        "crates/ambre-app/src/lib.rs:Wiring.presenter_notes",
+        "crates/ambre-app/src/wiring.rs:Wiring.presenter_notes",
         "free text: the speaker notes of the slide",
     ),
     (

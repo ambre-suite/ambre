@@ -33,9 +33,9 @@ use ambre_core::{
 };
 use ambre_logic::app::{LogicCommand, UiEvent};
 
-use crate::ChromeStatus;
 use crate::keys_gate::KeysFace;
 use crate::tofu::{self, TofuPrompt};
+use crate::{ChromeStatus, Hydration};
 
 /// How many events may wait for one view target before the oldest are dropped.
 ///
@@ -627,7 +627,7 @@ impl Switchboard {
             // walk admits (`CHROME-363`).
             UiEvent::DocumentReady { document_id, .. } if shown.current == Some(*document_id) => {
                 effects.push(Effect::Status(ChromeStatus {
-                    hydrating: false,
+                    hydrating: Hydration::Idle,
                     ..shown.status
                 }));
                 effects.push(Effect::Send(list_documents()));

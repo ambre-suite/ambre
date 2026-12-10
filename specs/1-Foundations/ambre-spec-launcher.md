@@ -321,7 +321,7 @@ search, as one pure function.
 
 `crates/ambre-app/src/keys_gate.rs` holds the unlock and the setup faces.
 `crates/ambre-app/src/route.rs` holds the path mapping and the reload predicate.
-`crates/ambre-app/src/lib.rs` holds the switchboard closure that fills the list.
+`crates/ambre-app/src/launcher.rs` holds the switchboard closure that fills the list.
 `crates/ambre-app/src/route_binding.rs` pauses the loop behind the overlay, and
 `crates/ambre-app/src/tab_title.rs` keeps the tab title in step. `crates/ambre-core/src/doc_type.rs`
 holds the kinds, their monograms, their generic labels and the creatable list. The style is

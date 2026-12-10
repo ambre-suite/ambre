@@ -44,7 +44,7 @@ pub(crate) const ANCHORS: &[(&str, &str)] = &[
     ("crates/ambre-trame/src/render/walk.rs", "CANVAS-074"),
     ("crates/ambre-toile/src/ui/walk.rs", "CANVAS-074"),
     (
-        "crates/ambre-app/src/lib.rs",
+        "crates/ambre-app/src/wiring.rs",
         "UI-THREAD-059, UI-THREAD-060",
     ),
     (

@@ -5,7 +5,7 @@
 // phone shows the dot alone.
 // ============================================================================
 
-use super::super::ChromeStatus;
+use super::super::{ChromeStatus, Hydration};
 use leptos::prelude::*;
 
 /// When the header shows the sync state.
@@ -27,7 +27,7 @@ pub(super) fn SyncBadge(status: Signal<ChromeStatus>, shown: SyncShown) -> impl 
             let now = status.get();
             match shown {
                 SyncShown::Always => true,
-                SyncShown::OnTrouble => now.hydrating || !now.connected.is_connected(),
+                SyncShown::OnTrouble => now.hydrating == Hydration::Hydrating || !now.connected.is_connected(),
             }
         }>
             <span class="ambre-sync">

@@ -1078,7 +1078,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         // freshly opened document hydrates (snapshot fetch + decrypt), dismissed
         // on `UiEvent::DocumentReady`. Reuses the boot loader's spinner visual.
         // Never shown on the landing route -- `hydrating` is cleared there.
-        <Show when=move || chrome_status.get().hydrating>
+        <Show when=move || chrome_status.get().hydrating == Hydration::Hydrating>
             <div class="ambre-doc-loading">
                 <div class="spinner"></div>
                 <p>{ambre_chrome::commands::tr!("Loading...", "Chargement...")}</p>

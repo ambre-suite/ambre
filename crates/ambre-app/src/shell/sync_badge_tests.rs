@@ -23,7 +23,7 @@ fn text(root: &web_sys::Element, selector: &str) -> String {
 #[wasm_bindgen_test]
 async fn the_badge_follows_the_link_after_a_tick() {
     let status = RwSignal::new(ChromeStatus {
-        hydrating: false,
+        hydrating: Hydration::Idle,
         connected: ambre_core::LinkState::Connected,
     });
     let container = document().create_element("div").unwrap();
@@ -36,7 +36,7 @@ async fn the_badge_follows_the_link_after_a_tick() {
     assert_eq!(text(&container, ".label"), "Synced");
 
     status.set(ChromeStatus {
-        hydrating: false,
+        hydrating: Hydration::Idle,
         connected: ambre_core::LinkState::Disconnected,
     });
     leptos::task::tick().await;
@@ -51,7 +51,7 @@ async fn the_badge_follows_the_link_after_a_tick() {
 #[wasm_bindgen_test]
 async fn a_murmure_badge_shows_offline_and_syncing_alone() {
     let status = RwSignal::new(ChromeStatus {
-        hydrating: false,
+        hydrating: Hydration::Idle,
         connected: ambre_core::LinkState::Connected,
     });
     let container = document().create_element("div").unwrap();
@@ -67,19 +67,19 @@ async fn a_murmure_badge_shows_offline_and_syncing_alone() {
         "a synced page shows no badge"
     );
     status.set(ChromeStatus {
-        hydrating: false,
+        hydrating: Hydration::Idle,
         connected: ambre_core::LinkState::Disconnected,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Offline");
     status.set(ChromeStatus {
-        hydrating: true,
+        hydrating: Hydration::Hydrating,
         connected: ambre_core::LinkState::Connected,
     });
     leptos::task::tick().await;
     assert_eq!(text(&container, ".label"), "Syncing");
     status.set(ChromeStatus {
-        hydrating: false,
+        hydrating: Hydration::Idle,
         connected: ambre_core::LinkState::Connected,
     });
     leptos::task::tick().await;

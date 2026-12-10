@@ -173,7 +173,7 @@ key that this session never showed (`CHROME-140`).
 `crates/ambre-sync/src/sharing/invite.rs` holds both phases and the comparison before the wrap, and
 `crates/ambre-sync/src/members.rs` dispatches them. `crates/ambre-bus/src/rest.rs` carries the two
 commands and the answer. `crates/ambre-app/src/tofu.rs` classifies the state, orders the pin before
-the dispatch, builds the second phase and renders the prompt. `crates/ambre-app/src/lib.rs` reads
+the dispatch, builds the second phase and renders the prompt. `crates/ambre-app/src/launcher.rs` reads
 and writes the pin.
 `crates/ambre-logic/src/persistence.rs` holds the store and its upgrade.
 

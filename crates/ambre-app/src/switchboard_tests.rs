@@ -19,9 +19,9 @@ use super::{
 
 /// The bound as the backlog's length reads it.
 const VIEW_BACKLOG_LIMIT: usize = super::VIEW_BACKLOG_LIMIT.get() as usize;
-use crate::ChromeStatus;
 use crate::keys_gate::KeysFace;
 use crate::tofu::{KeyContact, Next, Purpose, TofuPrompt};
+use crate::{ChromeStatus, Hydration};
 use ambre_bus::AuthFailure;
 use ambre_bus::conduit;
 use ambre_bus::sync_warning::SyncWarningCode;
@@ -442,20 +442,25 @@ fn a_view_gone_after_a_loss_asks_for_nothing() {
 fn a_failed_open_ends_the_loading_screen() {
     let active = Id::<Document>::mint();
     let loading = ChromeStatus {
-        hydrating: true,
+        hydrating: Hydration::Hydrating,
         connected: LinkState::Connected,
     };
 
     let mut left = loading;
     assert_eq!(left.open_failed(Some(active), Id::<Document>::mint()), None);
-    assert!(
+    assert_eq!(
         left.hydrating,
+        Hydration::Hydrating,
         "another document's failure lowered the screen"
     );
 
     let mut failed = loading;
     assert!(failed.open_failed(Some(active), active).is_some());
-    assert!(!failed.hydrating, "the loading screen stayed up");
+    assert_eq!(
+        failed.hydrating,
+        Hydration::Idle,
+        "the loading screen stayed up"
+    );
 }
 
 /// A roster with one member, who may be waiting for an invitation.
@@ -516,7 +521,7 @@ fn on(current: Option<Id<Document>>) -> Shown {
         keys: None,
         account_form: AccountForm::Hidden,
         status: ChromeStatus {
-            hydrating: true,
+            hydrating: Hydration::Hydrating,
             connected: LinkState::Connected,
         },
     }
@@ -1006,7 +1011,7 @@ fn the_header_follows_the_routed_document_alone() {
     assert_eq!(
         status(switchboard.service(&ev, on(Some(routed)), &nobody())),
         Some(ChromeStatus {
-            hydrating: true,
+            hydrating: Hydration::Hydrating,
             connected: LinkState::Disconnected,
         })
     );
@@ -1014,7 +1019,7 @@ fn the_header_follows_the_routed_document_alone() {
     assert_eq!(
         status(switchboard.service(&ev, on(Some(routed)), &nobody())),
         Some(ChromeStatus {
-            hydrating: false,
+            hydrating: Hydration::Idle,
             connected: LinkState::Connected,
         })
     );
@@ -1033,7 +1038,7 @@ fn the_header_follows_the_routed_document_alone() {
     assert!(effects.first().is_some_and(|e| matches!(
         e,
         Effect::Status(ChromeStatus {
-            hydrating: false,
+            hydrating: Hydration::Idle,
             ..
         })
     )));
@@ -1092,7 +1097,7 @@ fn a_murmure_header_follows_the_link_of_any_opened_document() {
                     _ => None,
                 }),
             Some(Some(ChromeStatus {
-                hydrating: false,
+                hydrating: Hydration::Idle,
                 connected,
             }))
         );

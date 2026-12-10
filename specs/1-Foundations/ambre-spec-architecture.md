@@ -620,9 +620,9 @@ a `Length`: a length is geometric, as `Px<S>` measures it.
 and `Seq<DeltaAuthor>` is the clock of a delta. A `LamportStamp` is no sequence number, since many
 peers issue stamps and two may share one.
 
-**Code.** `crates/ambre-app/src/lib.rs` for the boot and the frame loop, and `crates/ambre-app/src/host/`
+**Code.** `crates/ambre-app/src/launcher.rs` for the boot and the frame loop, and `crates/ambre-app/src/host/`
 for the frame driver and the view registry. Each concern the frame loop drives has its own module
-beside `lib.rs`: `chrome_mirror.rs`, `murmure_mirror.rs`, `route_binding.rs`, `tab_title.rs`,
+beside `launcher.rs`: `chrome_mirror.rs`, `murmure_mirror.rs`, `route_binding.rs`, `tab_title.rs`,
 `persist.rs` and `anchor.rs`. Then `crates/ambre-logic/src/entry.rs` and `state.rs` for the Logic
 runtime, `crates/ambre-sync/src/worker.rs` for the worker entry, `.cargo/config.toml` and
 `Trunk.toml` for
