@@ -328,6 +328,11 @@ pub fn ContextPanel(
     /// panel as its sheet.
     #[prop(optional_no_strip)]
     sheet: Option<RwSignal<PhoneSheet>>,
+    /// A line that heads the sheet of a phone over its sections, such as
+    /// the date the relay deletes the document (`CHROME-481`). A wider
+    /// window never shows it.
+    #[prop(optional, into)]
+    lead: Signal<Option<String>>,
 ) -> impl IntoView {
     let PanelPrefs { side, width, fold } = prefs;
     // The sections a person folded. A key outlives the section it names, so a
@@ -535,6 +540,7 @@ pub fn ContextPanel(
                         }
                     })}
                 </header>
+                {move || lead.get().map(|line| view! { <p class="ambre-ctx-lead">{line}</p> })}
                 <div class="ambre-ctx-sections">
                     <For
                         each=move || sections.get()

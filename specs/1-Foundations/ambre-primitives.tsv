@@ -88,6 +88,7 @@ ambre-app | src/limits.rs | crate::limits | rule_sentence() | ret | String	free-
 ambre-app | src/limits.rs | crate::limits | rule_tail() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
 ambre-app | src/limits.rs | crate::limits | size() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
 ambre-app | src/limits.rs | crate::limits | used_line() | ret | String	free-text	a display label: the words of the limits of the instance a person reads
+ambre-app | src/limits.rs | crate::limits | Expiry::sheet_lead() | ret | String	free-text	a display label: the line that heads the document sheet of a phone
 ambre-app | src/lib.rs | crate | ChromeStatus.hydrating | field | bool	generic	a fact that selects no mode: whether the first sync is still landing; the link itself is LinkState, and no caller writes it as a literal
 ambre-app | src/lib.rs | crate | ChromeStatus::dot_class() | ret | &'static str	generic	the codec of a struct that is no newtype: the CSS class of the status dot, derived from both fields, which the stylesheet matches
 ambre-app | src/lib.rs | crate | ChromeStatus::label() | ret | &'static str	free-text	label
@@ -3904,6 +3905,7 @@ ambre-sync | src/converter.rs | crate::converter | NAME_DIGITS | const | usize	l
 ambre-sync | src/converter.rs | crate::converter | fetch(path) | param | &str	foreign-api	the relative address gloo_net::http::Request::get takes
 ambre-sync | src/converter.rs | crate::converter | module_path() | ret | String	foreign-api	the relative address handed to gloo_net::http::Request::get
 ambre-murmure | src/message/mod.rs | crate::message | CallView::has_ended() | ret | bool	generic	predicate result
+ambre-murmure | src/message/mod.rs | crate::message | HeldSend::push(text) | param | &str	free-text	message body
 ambre-sfu | src/congestion/delay.rs | crate::congestion::delay | RateVariance.0 | field | f64	newtype-inner	the variance of a rate in square bit/s, the one field of its newtype
 ambre-sfu | src/rewrite.rs | crate::rewrite | <PictureId as Field>::NAME | const | &'static str	free-text	the name a value of the field prints through Debug, for a log line
 ambre-sfu | src/rewrite.rs | crate::rewrite | <PictureId as Field>::Repr | assoc | u16	newtype-inner	the number a VP8 picture id holds, at the 16 bits the Vp8Descriptor of str0m reads
@@ -5138,6 +5140,7 @@ ambre-chrome | src/kit.rs | crate::kit | length_core(on_write) | param | Callbac
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(subtitle) | param | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtitle | field | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | SHOW_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the frame reads
+ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(lead) | param | Signal<Option<String>>	free-text	the line a person reads at the head of a phone sheet, none without one
 ambre-chrome | src/header.rs | crate::header | HeaderMenu(label) | param | String	free-text	the accessible name of the button of a header menu
 ambre-chrome | src/header.rs | crate::header | PrimaryButton(label) | param | &'static str	free-text	the words a person reads on the primary button of the header
 ambre-chrome | src/status.rs | crate::status | Build::shows_diagnostics() | ret | bool	generic	predicate result
@@ -5198,6 +5201,7 @@ ambre-chrome | src/cover.rs | crate::cover | shown() | ret | bool	generic	predic
 ambre-client-core | src/cover.rs | crate::cover | PageBox::overlaps() | ret | bool	generic	predicate result: whether two boxes share an area, selects no mode
 ambre-app | src/call.rs | crate::call | leave_channel(space) | param | &str	foreign-api	the space id a page script passes to the wasm export as a JavaScript string; the export parses it into Id<Space> at once
 ambre-murmure | src/logic/runtime/removals.rs | crate::logic::runtime::removals | Runtime<D>::revoke_in_channel() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-murmure | src/logic/runtime/segments.rs | crate::logic::runtime::segments | Runtime<D>::deltas_capped() | ret | bool	generic	predicate result: whether the channel took the refused deltas back
 ambre-prose | src/chrome/panel.rs | crate::chrome::panel | label_of() | ret | String	free-text	the name of a control of the text section a person reads
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::is_swept() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::sweep_arrival() | ret | bool	generic	state flag/predicate
@@ -5226,6 +5230,7 @@ ambre-murmure | src/logic/schema.rs | crate::logic::schema | fresh_receipts_v2()
 ambre-sync | src/sharing.rs | crate::sharing | fresh_needed() | ret | bool	generic	predicate answer: whether no receipt a root holds counts under the pinned link key, selects no mode
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
 ambre-app | src/shell/app_root.rs | crate::shell::app_root | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
+ambre-app | src/shell/app_root.rs | crate::shell::app_root | sheet_lead() | ret | Signal<Option<String>>	free-text	a display label: the line that heads the document sheet of a phone, none with no retention
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit() | ret | Result<String,InitialsRefused>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SpaceColour::of_word(word) | param | &str	newtype-inner	the stored word of a fieldless enum, parsed back into the colour by its own associated function

@@ -950,6 +950,19 @@ impl LogicState {
                 document_id,
                 deltas,
             } => self.route(|m| m.deltas_locked(document_id, &deltas)),
+            // A channel that takes nothing back leaves the hold to the Sync
+            // worker, which the user learns of as any other (`SYNC-338`).
+            LogicEvent::DeltasCapped {
+                document_id,
+                deltas,
+            } => {
+                if !self.route(|m| m.deltas_capped(document_id, &deltas)) {
+                    self.send_to_ui(UiEvent::SyncWarning {
+                        document_id,
+                        code: ambre_bus::sync_warning::SyncWarningCode::StorageFull,
+                    });
+                }
+            }
             LogicEvent::ChannelJoined { channel_id } => {
                 self.route(|m| m.channel_joined(channel_id))
             }

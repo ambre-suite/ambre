@@ -572,6 +572,14 @@ pub enum Sent {
 }
 
 impl Sent {
+    /// The draft a new message or reply leaves, `None` for an edit.
+    pub fn message_to(&self) -> Option<DraftOf> {
+        match self {
+            Self::Message { to, .. } => Some(*to),
+            _ => None,
+        }
+    }
+
     /// The command to the Logic thread, stamped `now` by the view.
     pub fn command(self, now: Instant<Authored>) -> LogicCommand {
         match self {
@@ -747,9 +755,33 @@ pub struct Composer {
     /// Each file chip of the last paint that a press takes off the draft, as
     /// its rectangle and its place in the draft's files.
     file_chips: Vec<(Rect, Pos<UploadFile>)>,
+    /// The draft the storage cap sent back, with the room its banner takes
+    /// over the frame. Its frame reads in the danger colour until it leaves
+    /// again (`MURMURE-863`).
+    held: Option<(DraftOf, Px<View>)>,
 }
 
 impl Composer {
+    /// Frame the draft `of` as one the storage cap sent back, under a room
+    /// of `room` for its banner, or none.
+    pub fn hold(&mut self, held: Option<(DraftOf, Px<View>)>) {
+        self.held = held;
+    }
+
+    /// The room over the frame of `shown` the banner of the cap takes.
+    fn held_room(&self, shown: DraftOf) -> Px<View> {
+        match self.held {
+            Some((of, room)) if of == shown => room,
+            _ => Px::<View>::ZERO,
+        }
+    }
+
+    /// The height of the band at the last paint less the room of the
+    /// banner: where that banner ends, from the foot of the region.
+    pub fn frame_band(&self) -> Px<View> {
+        self.band - self.held.map_or(Px::<View>::ZERO, |(_, room)| room)
+    }
+
     /// The files each draft carries, and those still uploading.
     pub fn uploads(&self) -> &Uploads {
         &self.uploads
@@ -1797,6 +1829,7 @@ impl Composer {
         if self.has_files(shown) {
             self.band += FILES_HEIGHT;
         }
+        self.band += self.held_room(shown);
         sent
     }
 
@@ -1826,6 +1859,8 @@ impl Composer {
             rect(Px::<View>::ZERO, strip, width, height),
             palette.content_bg,
         );
+        // The banner of the cap lies over the room it leaves (`MURMURE-863`).
+        let strip = strip + self.held_room(shown);
         let margins = self.margins;
         let mut top = match shown {
             DraftOf::Channel(_) => {
@@ -1890,12 +1925,16 @@ impl Composer {
         );
         let path = rounded(frame, surface_px(FRAME_RADIUS));
         surface.fill_path(&path, &Brush::Solid(palette.content_bg));
-        let edge = if self.focused() {
-            palette.selection
+        // A draft the cap sent back reads unsent: a line of the danger
+        // colour, twice as thick (`MURMURE-863`).
+        let (edge, line) = if self.held.is_some_and(|(of, _)| of == shown) {
+            (palette.cell_error, 2.0)
+        } else if self.focused() {
+            (palette.selection, 1.0)
         } else {
-            palette.header_border
+            (palette.header_border, 1.0)
         };
-        surface.stroke_path(&path, &Brush::Solid(edge), &ambre_draw::Stroke::new(1.0));
+        surface.stroke_path(&path, &Brush::Solid(edge), &ambre_draw::Stroke::new(line));
         let inner = RowBounds {
             top: top + TEXT_TOP,
             bottom: height - margins.under - BAR_UNDER - BAR_HEIGHT - BAR_ABOVE,

@@ -1415,6 +1415,11 @@ impl<D> Runtime<D> {
         if let Some(event) = self.held_send(channel_id, &command) {
             return self.emit(UiEvent::Channel { channel_id, event });
         }
+        // What the cap refused besides new messages leaves ahead of the next
+        // one (`MURMURE-865`).
+        if let MurmureCommand::SendMessage { now, .. } = &command {
+            self.replay_capped(channel_id, *now);
+        }
         // A confirmed erasure may reach a channel the removal opened and
         // closed again: it runs the removal, which opens it (`MURMURE-738`).
         if let MurmureCommand::EraseUnproven { threads } = &command {

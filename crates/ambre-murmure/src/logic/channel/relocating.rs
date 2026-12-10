@@ -33,6 +33,19 @@ pub struct Relocated {
     pub replay: Vec<Replay>,
 }
 
+/// What a retraction on the storage cap produced (`MURMURE-865`).
+#[derive(Debug)]
+pub struct Retracted {
+    /// The active segment, now as the relay holds it.
+    pub segment: Id<Segment>,
+    /// The messages the refused deltas created, in segment order. They left
+    /// the segment, and return to their author unsent.
+    pub taken: Vec<MessageView>,
+    /// One per older message the refused deltas edited or deleted, in
+    /// segment order, to write again at the next send.
+    pub replay: Vec<Replay>,
+}
+
 /// An edit or a delete the lock refused, to write again as an amendment.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Replay {
@@ -84,24 +97,10 @@ impl ChannelState {
         if self.active.session.is_none() {
             return Err(MurmureError::NoSession(self.active.id));
         }
-        let mut from = VersionVector::new();
-        for payload in refused {
-            let (start, _) = delta::range(&delta::read(payload)?);
-            for (&peer, &counter) in start.iter() {
-                if from.get(&peer).is_none_or(|c| *c > counter) {
-                    from.insert(peer, counter);
-                }
-            }
-        }
         let doc = self
             .doc(document_id)
             .ok_or(MurmureError::NotHeld(document_id))?;
-        let mut kept = doc.oplog_vv();
-        for (&peer, &counter) in from.iter() {
-            if kept.get(&peer).is_some_and(|c| *c > counter) {
-                kept.insert(peer, counter);
-            }
-        }
+        let kept = kept_before(doc, refused)?;
         let rewound = doc.fork_at(&doc.vv_to_frontiers(&kept))?;
         let channel = self.channel_id;
         let locked = Id::<Segment>::from_document(document_id);
@@ -144,6 +143,64 @@ impl ChannelState {
         })
     }
 
+    /// The relay refused `refused` on the storage cap of the owner of the
+    /// segment `document_id` (`SRV-384`). Each is a JSON update this client
+    /// sent, in the order they left.
+    ///
+    /// Only the active segment retracts: `None` for any other document,
+    /// which the Sync worker keeps holding (`SYNC-338`). The segment drops
+    /// every operation of this client from the first one refused. Its session
+    /// writes on from there, so the next send carries what follows. Each
+    /// message they created comes back to its author, in segment order. Each
+    /// edit or delete of an older message comes back as a [`Replay`]
+    /// (`MURMURE-865`).
+    ///
+    /// # Errors
+    /// - [`MurmureError::NoSession`]: the PeerID of the active segment has
+    ///   not landed. Nothing changed.
+    /// - [`MurmureError::Refused`]: a refused delta reads as no JSON update.
+    ///   Nothing changed.
+    /// - [`MurmureError::Crdt`]: Loro refused the fork.
+    pub fn retract_capped(
+        &mut self,
+        document_id: Id<Document>,
+        refused: &[ambre_core::Payload<ambre_core::DeltaBytes>],
+    ) -> Result<Option<Retracted>, MurmureError> {
+        if document_id != self.active.id {
+            return Ok(None);
+        }
+        let peer = match &self.active.session {
+            Some(session) => session.peer(),
+            None => return Err(MurmureError::NoSession(document_id)),
+        };
+        let doc = &self.active.doc;
+        let kept = kept_before(doc, refused)?;
+        let rewound = doc.fork_at(&doc.vv_to_frontiers(&kept))?;
+        rewound.set_peer_id(peer.get())?;
+        let channel = self.channel_id;
+        let segment = self.active_id();
+        let stays: HashMap<Id<Message>, MessageView> = read_messages(&rewound, channel)
+            .into_iter()
+            .map(|m| (m.id, m))
+            .collect();
+        let (taken, changed): (Vec<MessageView>, Vec<MessageView>) = read_messages(doc, channel)
+            .into_iter()
+            .partition(|m| !stays.contains_key(&m.id));
+        let replay = changed
+            .into_iter()
+            .filter_map(|now| replay_of(segment, stays.get(&now.id)?, now))
+            .collect();
+        if let Some(session) = self.active.session.as_mut() {
+            session.rewind(&kept);
+        }
+        self.active.doc = rewound;
+        Ok(Some(Retracted {
+            segment,
+            taken,
+            replay,
+        }))
+    }
+
     /// Hold `rewound` in place of the segment `document_id`, at the version
     /// `kept`. A closing segment writes on under its own PeerID, from the
     /// first counter the relay refused.
@@ -167,6 +224,30 @@ impl ChannelState {
         }
         Ok(())
     }
+}
+
+/// The version of `doc` before the first operation of `refused`: every
+/// operation of the peers that wrote them stops at its first refused counter.
+fn kept_before(
+    doc: &LoroDoc,
+    refused: &[ambre_core::Payload<ambre_core::DeltaBytes>],
+) -> Result<VersionVector, MurmureError> {
+    let mut from = VersionVector::new();
+    for payload in refused {
+        let (start, _) = delta::range(&delta::read(payload)?);
+        for (&peer, &counter) in start.iter() {
+            if from.get(&peer).is_none_or(|c| *c > counter) {
+                from.insert(peer, counter);
+            }
+        }
+    }
+    let mut kept = doc.oplog_vv();
+    for (&peer, &counter) in from.iter() {
+        if kept.get(&peer).is_some_and(|c| *c > counter) {
+            kept.insert(peer, counter);
+        }
+    }
+    Ok(kept)
 }
 
 /// The change the refused deltas made to a message the relay holds, `None`

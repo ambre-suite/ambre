@@ -1736,16 +1736,42 @@ impl SyncState {
         };
         doc_state.local_clock = clock.before();
         let first = doc_state.capped.is_none();
+        // A channel takes its messages back, and drops this hold once it has
+        // (`SYNC-340`): the deltas go to the Logic thread, unsealed.
+        let channel = (doc_state.doc_type == DocType::Murmure).then(|| {
+            bodies
+                .iter()
+                .filter_map(|body| pipeline::split_update_body(body.clone()).ok())
+                .map(|body| body.delta)
+                .collect::<Vec<_>>()
+        });
         let held = doc_state.capped.get_or_insert_with(Vec::new);
         // A body the cap held before comes after the ones the relay saw.
         let earlier = std::mem::replace(held, bodies);
         held.extend(earlier);
         crate::log::warning!("[Sync] delta refused on the storage cap doc={document_id}");
-        if first {
+        if let Some(deltas) = channel {
+            self.send_to_logic(LogicEvent::DeltasCapped {
+                document_id,
+                deltas,
+            });
+        } else if first {
             self.send_to_logic(LogicEvent::SyncWarning {
                 document_id,
                 code: SyncWarningCode::StorageFull,
             });
+        }
+    }
+
+    /// The channel of `document_id` took back what the storage cap held of
+    /// it, so the hold ends with nothing sent (`SYNC-340`). What its
+    /// session writes next carries the same operations.
+    pub(crate) fn drop_capped(&mut self, document_id: Id<Document>) {
+        let Some(doc_state) = self.documents.get_mut(&document_id) else {
+            return;
+        };
+        for body in doc_state.capped.take().into_iter().flatten() {
+            body.wipe();
         }
     }
 
@@ -6090,6 +6116,57 @@ mod tests {
                 (2, key.id(), b"b".to_vec()),
                 (3, key.id(), b"c".to_vec())
             ]
+        );
+    }
+
+    /// A channel document hands what the cap refused to the Logic thread,
+    /// with no warning. The hold ends once the channel took it back, so
+    /// room under the cap sends nothing again (`SYNC-340`).
+    #[test]
+    fn a_channel_takes_back_what_the_cap_refused_and_the_hold_ends() {
+        let (mut state, rx, doc, _key, sk, _snap) = setup();
+        state.signing_key = Some(sk);
+        state.documents.get_mut(&doc).expect("open").doc_type = DocType::Murmure;
+        let (ws_tx, ws_rx) = ambre_bus::conduit::unbounded();
+        state.set_mock_ws(ws_tx);
+        state.handle_send_update(doc, b"a".to_vec());
+        state.handle_send_update(doc, b"b".to_vec());
+        let sent = signatures(&drain_ws(&ws_rx));
+        let _ = drain(&rx);
+
+        state.handle_ws_message(WsServerMsg::DeltaRefused {
+            document_id: doc,
+            signature: sent[0],
+            code: ambre_core::RefusalCode::StorageFull,
+        });
+        let told = drain(&rx);
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::DeltasCapped { document_id, deltas }]
+                    if *document_id == doc && deltas.len() == 2
+            ),
+            "the refusal was told as {told:?}"
+        );
+
+        state.handle_command(SyncCommand::DropCapped { document_id: doc });
+        state.handle_sync_event(SyncEvent::DocumentList {
+            id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+            documents: Vec::new(),
+            limits: ambre_bus::InstanceLimits {
+                cap: Some(ambre_bus::StorageUse {
+                    cap: ambre_core::Count::<ambre_core::Octets>::new(1000),
+                    stored: ambre_core::Count::<ambre_core::Octets>::new(10),
+                }),
+                retention: None,
+            },
+        });
+        assert!(drain_ws(&ws_rx).is_empty(), "a dropped hold left again");
+        state.handle_send_update(doc, b"c".to_vec());
+        assert_eq!(
+            signatures(&drain_ws(&ws_rx)).len(),
+            1,
+            "the next edit leaves"
         );
     }
 

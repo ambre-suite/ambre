@@ -2289,6 +2289,7 @@ impl SyncState {
                 document_id,
                 applied_seq,
             } => self.handle_release_document(document_id, applied_seq),
+            SyncCommand::DropCapped { document_id } => self.drop_capped(document_id),
             SyncCommand::SendUpdate {
                 document_id,
                 payload,

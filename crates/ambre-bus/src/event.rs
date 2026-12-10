@@ -427,6 +427,17 @@ pub enum LogicEvent {
         document_id: Id<Document>,
         deltas: Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
     },
+    /// The relay refused the Loro updates of the channel document
+    /// `document_id` on the storage cap of its owner. They are the ones this
+    /// client sent from the first one refused, in the order they left. The
+    /// Sync worker holds them (`SYNC-338`) until the Logic thread takes them
+    /// back with
+    /// [`SyncCommand::DropCapped`](crate::SyncCommand::DropCapped)
+    /// (the Murmure composer spec).
+    DeltasCapped {
+        document_id: Id<Document>,
+        deltas: Vec<ambre_core::Payload<ambre_core::DeltaBytes>>,
+    },
     /// A public channel of the space has a new key, sealed under the current
     /// space key, answering
     /// [`SyncCommand::RotateSpace`](crate::SyncCommand::RotateSpace). The

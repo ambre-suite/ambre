@@ -171,6 +171,57 @@ pub struct HeldSend {
     pub reply: Option<HeldReply>,
 }
 
+impl HeldSend {
+    /// The messages the storage cap refused, as one draft of the channel
+    /// (`MURMURE-865`). Their bodies follow in segment order, one line
+    /// apart. Each mention and style stays on its words, and every file
+    /// comes along.
+    pub fn joined(messages: &[MessageView]) -> Self {
+        let mut held = Self {
+            draft: MessageDraft {
+                text: String::new(),
+                mentions: Vec::new(),
+                styles: Vec::new(),
+            },
+            attachments: Vec::new(),
+            reply: None,
+        };
+        for message in messages {
+            held.push(&message.text, &message.mentions, &message.styles);
+            held.attachments.extend(message.attachments.iter().cloned());
+        }
+        held
+    }
+
+    /// This draft, then `next` on the line after (`MURMURE-865`).
+    #[must_use]
+    pub fn then(mut self, next: &Self) -> Self {
+        let draft = &next.draft;
+        self.push(&draft.text, &draft.mentions, &draft.styles);
+        self.attachments.extend(next.attachments.iter().cloned());
+        self
+    }
+
+    /// Append one body, a line apart from what the draft holds.
+    fn push(&mut self, text: &str, mentions: &[Mention], styles: &[StyleMark]) {
+        let draft = &mut self.draft;
+        if !draft.text.is_empty() {
+            draft.text.push('\n');
+        }
+        let at = Len::<Char>::of(draft.text.chars().count());
+        let moved = |range: Span<Char>| Span::new(range.start + at, range.end + at);
+        draft.text.push_str(text);
+        draft.mentions.extend(mentions.iter().map(|m| Mention {
+            range: moved(m.range),
+            ..m.clone()
+        }));
+        draft.styles.extend(styles.iter().map(|m| StyleMark {
+            range: moved(m.range),
+            ..m.clone()
+        }));
+    }
+}
+
 /// Where a reply goes besides its thread (`MURMURE-109`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ReplyEcho {
@@ -741,6 +792,15 @@ pub enum MurmureEvent {
     /// confirmed (`MURMURE-231`).
     ConfirmChannelMention {
         members: Count<ambre_core::Members>,
+        held: HeldSend,
+    },
+    /// The relay refused, on the storage cap of the owner of `document`,
+    /// messages this client sent. `retracted` leave the list, and `held`
+    /// returns to the composer of the channel, unsent (`MURMURE-862`,
+    /// `MURMURE-865`).
+    SendCapped {
+        document: Id<Document>,
+        retracted: Vec<Id<Message>>,
         held: HeldSend,
     },
     /// A member reported the snapshot of `segment` as false, and the relay

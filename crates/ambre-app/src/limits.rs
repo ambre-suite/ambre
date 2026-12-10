@@ -167,11 +167,8 @@ impl Expiry {
     pub(crate) fn tooltip(self, retention: Option<TimeSpan<Sec>>) -> String {
         match self {
             Self::Kept(_) => retention.map(rule_sentence).unwrap_or_default(),
-            Self::Soon { on, .. } => [
-                ambre_chrome::commands::tr!("Deleted on ", "Supprim\u{e9} le "),
-                &on.long(),
-                ambre_chrome::commands::tr!(": ", "\u{a0}: "),
-                &retention.map(rule_clause).unwrap_or_default(),
+            Self::Soon { .. } => [
+                &retention.map(|r| self.sheet_lead(r)).unwrap_or_default(),
                 ambre_chrome::commands::tr!(
                     " Export it to keep a copy.",
                     " Exportez-le pour en garder une copie."
@@ -179,6 +176,32 @@ impl Expiry {
             ]
             .concat(),
         }
+    }
+}
+
+impl Expiry {
+    /// The line that heads the document sheet of a phone (`CHROME-481`):
+    /// `Kept until 8 Jan 2027: this instance deletes a document 30 days
+    /// after its creation.`, or `Deleted on` and the date inside the
+    /// warning window.
+    pub(crate) fn sheet_lead(self, retention: TimeSpan<Sec>) -> String {
+        let (lead, on) = match self {
+            Self::Kept(on) => (
+                ambre_chrome::commands::tr!("Kept until ", "Conserv\u{e9} jusqu'au "),
+                on,
+            ),
+            Self::Soon { on, .. } => (
+                ambre_chrome::commands::tr!("Deleted on ", "Supprim\u{e9} le "),
+                on,
+            ),
+        };
+        [
+            lead,
+            &on.long(),
+            ambre_chrome::commands::tr!(": ", "\u{a0}: "),
+            &rule_clause(retention),
+        ]
+        .concat()
     }
 }
 
@@ -459,6 +482,23 @@ mod tests {
     }
 
     /// The civil date of a few instants, the leap day included.
+    /// The document sheet of a phone states the date and the rule
+    /// (`CHROME-481`).
+    #[test]
+    fn the_sheet_lead_names_the_date_and_the_rule() {
+        let month = TimeSpan::<Sec>::new(30 * 24 * 3600);
+        // 8 Jan 2027 at noon, far from now and three days ahead of it.
+        let on = at(1_799_409_600_000);
+        assert_eq!(
+            expiry(on, Instant::<UnixMs>::new(1_797_000_000_000)).sheet_lead(month),
+            "Kept until 8\u{a0}Jan\u{a0}2027: this instance deletes a document 30 days after its creation."
+        );
+        assert_eq!(
+            expiry(on, Instant::<UnixMs>::new(1_799_150_400_000)).sheet_lead(month),
+            "Deleted on 8\u{a0}Jan\u{a0}2027: this instance deletes a document 30 days after its creation."
+        );
+    }
+
     #[test]
     fn a_date_reads_the_utc_day_of_an_instant() {
         assert_eq!(Date::of(at(0)).long(), "1\u{a0}Jan\u{a0}1970");

@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**5938 rows: 5539 shipped, of which 20 loose. 399 unbuilt.**
+**5939 rows: 5544 shipped, of which 20 loose. 395 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2231 | 629 | 1032 | 933 | 694 | 5519 |
+| `verified` | 2233 | 629 | 1032 | 933 | 697 | 5524 |
 | `failing` | 2 |  |  | 1 |  | 3 |
 | `human-review` | 17 |  |  |  |  | 17 |
-| `unimplemented` | 147 | 42 | 20 | 20 | 170 | 399 |
+| `unimplemented` | 145 | 42 | 20 | 20 | 168 | 395 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -76,8 +76,8 @@
 | `ambre-spec-sequencer.md` | 94 | 94 | 94 |  |  |
 | `ambre-spec-server.md` | 171 | 164 | 163 | 1 | 7 |
 | `ambre-spec-session.md` | 54 | 54 | 54 |  |  |
-| `ambre-spec-shell.md` | 317 | 313 | 311 | 2 | 4 |
-| `ambre-spec-sync.md` | 96 | 93 | 93 |  | 3 |
+| `ambre-spec-shell.md` | 317 | 314 | 312 | 2 | 3 |
+| `ambre-spec-sync.md` | 96 | 94 | 94 |  | 2 |
 | `ambre-spec-text-editor.md` | 20 | 18 | 18 |  | 2 |
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
@@ -175,7 +175,7 @@
 | `ambre-spec-murmure-attachments.md` | 23 | 22 | 22 |  | 1 |
 | `ambre-spec-murmure-calls.md` | 134 | 127 | 127 |  | 7 |
 | `ambre-spec-murmure-channels.md` | 58 | 43 | 43 |  | 15 |
-| `ambre-spec-murmure-composer.md` | 61 | 59 | 59 |  | 2 |
+| `ambre-spec-murmure-composer.md` | 62 | 62 | 62 |  |  |
 | `ambre-spec-murmure-emoji.md` | 14 | 5 | 5 |  | 9 |
 | `ambre-spec-murmure-engine.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-murmure-keyboard.md` | 21 | 21 | 21 |  |  |
@@ -235,7 +235,7 @@
 | `ambre-spec-murmure-bots.md` | MURMURE-387..398 |
 | `ambre-spec-murmure-calls.md` | MURMURE-407..413,591..599,601..625,629..634,641..659,667..670,684..710,726..728,730..731,745..746,796..799,808..817,829..837,843,845..846,849..852 |
 | `ambre-spec-murmure-channels.md` | MURMURE-046..061,243..246,251..252,257,262,264,323..335,461..465,467..469,473..475,491,498,500..501,579,589,600,682,729 |
-| `ambre-spec-murmure-composer.md` | MURMURE-193..204,210..212,214..217,259,430..434,523..526,530..531,534..535,544,561..564,570..576,787..793,795,800..802,853..854,856,862..863 |
+| `ambre-spec-murmure-composer.md` | MURMURE-193..204,210..212,214..217,259,430..434,523..526,530..531,534..535,544,561..564,570..576,787..793,795,800..802,853..854,856,862..863,865 |
 | `ambre-spec-murmure-emoji.md` | MURMURE-137..141,374..381,569 |
 | `ambre-spec-murmure-engine.md` | MURMURE-021..030,476,502..503,514,638..640,674..675,838 |
 | `ambre-spec-murmure-forums.md` | MURMURE-355..364,416 |

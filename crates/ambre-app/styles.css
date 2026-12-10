@@ -2756,6 +2756,69 @@ body {
     color: var(--text);
 }
 
+/* A send the storage cap refused (MURMURE-863). Send reads Retry, on the
+   danger colour; the word shows only then. */
+.murmure-retry {
+    display: none;
+}
+
+.murmure-composer-bar[data-held] .ambre-icon-button.murmure-composer-send {
+    width: auto;
+    gap: var(--space-3);
+    padding: 0 var(--space-5);
+    background: var(--error);
+    color: var(--on-identity);
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.murmure-composer-bar[data-held] .murmure-retry {
+    display: inline;
+}
+
+/* Its banner, over the frame of the composer, in the room the canvas leaves
+   there: the host sets its foot, so it hides no message. It names whose
+   storage is full in the danger colour on its soft ground. */
+.murmure-capline {
+    position: absolute;
+    left: var(--composer-side);
+    right: var(--composer-side);
+    margin-bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
+    border-radius: var(--space-5);
+    background: color-mix(in srgb, var(--error) 12%, var(--surface));
+    color: var(--error);
+    font-size: var(--font-ui);
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+.murmure-capline svg {
+    flex: none;
+    width: var(--space-8);
+    height: var(--space-8);
+}
+
+.murmure-capline-words {
+    flex: 1;
+    min-width: 0;
+}
+
+.murmure-capline-act {
+    flex: none;
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid currentColor;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
 /* A phone keeps the way back, the name, the join as the phone and its
    count, and the members (MURMURE-785). The narrow layout is the base, so
    the wider widths show the rest. A channel shows no way back beside the
@@ -4751,6 +4814,16 @@ body {
     display: none;
 }
 
+/* The line that heads a phone sheet (`CHROME-481`), which a phone alone
+   shows: muted, over the sections. */
+.ambre-ctx-lead {
+    display: none;
+    margin: 0;
+    padding: var(--space-5) var(--space-6) 0 var(--space-7);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
 /* On a phone the panel is a sheet from the bottom edge, whatever its side
    (`CHROME-167`): it floats over the content and takes the full width. */
 @media (max-width: 599px) {
@@ -4793,6 +4866,12 @@ body {
        button (`CHROME-460`). */
     .ambre-ctx-panel[data-sheet] .ambre-ctx-sheet-close {
         display: inline-grid;
+    }
+
+    /* The date the relay deletes the document heads the document sheet,
+       which a selection sheet leaves out (`CHROME-481`). */
+    .ambre-ctx-panel:not([data-sheet="selection"]) .ambre-ctx-lead {
+        display: block;
     }
 }
 

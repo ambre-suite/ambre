@@ -148,6 +148,14 @@ impl Band {
 }
 
 impl MessageList {
+    /// Drop the messages `gone`, which the storage cap sent back to their
+    /// author unsent (`MURMURE-865`).
+    pub fn retract(&mut self, gone: &[Id<Message>]) {
+        for segment in &mut self.segments {
+            segment.messages.retain(|m| !gone.contains(&m.id));
+        }
+    }
+
     /// Take the new or changed messages of `segment`, as
     /// [`MurmureEvent::Messages`] carries them.
     ///
@@ -1083,6 +1091,12 @@ impl Conversations {
                     .absorb(segment, messages);
                 true
             }
+            MurmureEvent::SendCapped { retracted, .. } => {
+                if let Some(list) = self.channels.get_mut(&channel_id) {
+                    list.retract(&retracted);
+                }
+                true
+            }
             MurmureEvent::ThreadMessages {
                 root,
                 thread,
@@ -1870,6 +1884,43 @@ pub(crate) mod tests {
             list.keys().as_slice(),
             [RowKey::Band(older), RowKey::Message(later.id)]
         );
+    }
+
+    /// Messages the storage cap sent back leave the list of their channel,
+    /// and the draft that holds them keeps each mention on its words
+    /// (`MURMURE-865`).
+    #[test]
+    fn messages_the_cap_sent_back_leave_the_list_as_one_draft() {
+        let channel = Id::<Channel>::mint();
+        let author = Id::<User>::mint();
+        let kept = message(author, Instant::<Authored>::new(0), "kept");
+        let one = message(author, Instant::<Authored>::new(1), "one");
+        let mut two = message(author, Instant::<Authored>::new(2), "hi Bob");
+        two.mentions = vec![crate::message::Mention {
+            target: crate::message::MentionTarget::User(author),
+            range: ambre_core::index::Span::<ambre_core::Char>::from_usize_range(3..6),
+        }];
+        let mut talks = Conversations::default();
+        let ev = |event| UiEvent::Channel {
+            channel_id: channel,
+            event,
+        };
+        talks.absorb(ev(MurmureEvent::Messages {
+            segment: Id::<id::Segment>::mint(),
+            messages: vec![kept, one.clone(), two.clone()],
+        }));
+        let held = crate::message::HeldSend::joined(&[one.clone(), two.clone()]);
+        assert_eq!(held.draft.text, "one\nhi Bob");
+        assert_eq!(
+            held.draft.mentions[0].range,
+            ambre_core::index::Span::<ambre_core::Char>::from_usize_range(7..10)
+        );
+        assert!(talks.absorb(ev(MurmureEvent::SendCapped {
+            document: Id::<Document>::mint(),
+            retracted: vec![one.id, two.id],
+            held,
+        })));
+        assert_eq!(texts(talks.channel(channel).expect("a list")), ["kept"]);
     }
 
     /// The band the Logic thread names lands in the list of its channel.

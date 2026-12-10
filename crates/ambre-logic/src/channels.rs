@@ -3981,6 +3981,145 @@ mod tests {
         assert!(channel.messages(old).expect("old").is_empty());
     }
 
+    /// The deltas of one channel's active segment that left for the Sync
+    /// worker, in order.
+    fn sent_to(
+        sync: &Receiver<SyncCommand>,
+        segment: Id<Segment>,
+    ) -> Vec<ambre_core::Payload<ambre_core::DeltaBytes>> {
+        drain(sync)
+            .into_iter()
+            .filter_map(|c| match c {
+                SyncCommand::SendUpdate {
+                    document_id,
+                    payload,
+                    ..
+                } if document_id == segment.document_id() => Some(payload),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Messages the relay refused on the storage cap leave the list. They come
+    /// back to the composer as one held draft, and the Sync worker drops its
+    /// hold. Retry is an ordinary send, which carries them again (the Murmure
+    /// composer spec).
+    #[test]
+    fn messages_the_cap_refused_come_back_as_one_draft_and_retry_sends_it() {
+        let (mut state, ui, sync) = harness();
+        let (channel_id, active) = small_channel(&mut state, 100);
+        command(&mut state, channel_id, send("one", Vec::new()));
+        command(&mut state, channel_id, send("two", Vec::new()));
+        let refused = sent_to(&sync, active);
+        assert_eq!(refused.len(), 2);
+        let ids: Vec<Id<Message>> = state.rt().channels()[&channel_id]
+            .messages(active)
+            .expect("active")
+            .iter()
+            .map(|m| m.id)
+            .collect();
+        drain(&ui);
+
+        state.handle_logic_event(LogicEvent::DeltasCapped {
+            document_id: active.document_id(),
+            deltas: refused,
+        });
+        assert!(drain(&sync).iter().any(|c| matches!(
+            c,
+            SyncCommand::DropCapped { document_id } if *document_id == active.document_id()
+        )));
+        let back = channel_events(&ui);
+        assert!(
+            matches!(
+                back.as_slice(),
+                [(_, MurmureEvent::SendCapped { document, retracted, held })]
+                    if *document == active.document_id()
+                        && *retracted == ids
+                        && held.draft.text == "one\ntwo"
+                        && held.reply.is_none()
+            ),
+            "the view was told {back:?}"
+        );
+        assert!(
+            state.rt().channels()[&channel_id]
+                .messages(active)
+                .expect("active")
+                .is_empty(),
+            "the segment reads as the relay holds it"
+        );
+
+        command(&mut state, channel_id, send("one\ntwo", Vec::new()));
+        let retried = sent_to(&sync, active);
+        assert_eq!(retried.len(), 1, "the retry leaves as one delta");
+        let texts: Vec<String> = state.rt().channels()[&channel_id]
+            .messages(active)
+            .expect("active")
+            .into_iter()
+            .map(|m| m.text)
+            .collect();
+        assert_eq!(texts, ["one\ntwo"]);
+    }
+
+    /// An edit the cap refused is written again ahead of the next send.
+    /// Another document stays held in the Sync worker, and the user learns
+    /// of it as of any hold (the Murmure composer spec).
+    #[test]
+    fn an_edit_the_cap_refused_leaves_with_the_next_send_and_other_documents_stay_held() {
+        let (mut state, ui, sync) = harness();
+        let (channel_id, active) = small_channel(&mut state, 100);
+        command(&mut state, channel_id, send("one", Vec::new()));
+        drain(&sync);
+        let message = state.rt().channels()[&channel_id]
+            .messages(active)
+            .expect("active")[0]
+            .id;
+        command(
+            &mut state,
+            channel_id,
+            edit_to(active, message, "uno", at(1)),
+        );
+        let refused = sent_to(&sync, active);
+        assert_eq!(refused.len(), 1);
+        state.handle_logic_event(LogicEvent::DeltasCapped {
+            document_id: active.document_id(),
+            deltas: refused,
+        });
+        let read = |state: &LogicState| {
+            state.rt().channels()[&channel_id]
+                .messages(active)
+                .expect("active")[0]
+                .text
+                .clone()
+        };
+        assert_eq!(read(&state), "one", "the edit left the segment");
+        drain(&sync);
+        drain(&ui);
+
+        command(&mut state, channel_id, send("two", Vec::new()));
+        assert_eq!(
+            sent_to(&sync, active).len(),
+            2,
+            "the edit, then the message"
+        );
+        assert_eq!(read(&state), "uno");
+
+        let elsewhere = Id::<Document>::mint();
+        state.handle_logic_event(LogicEvent::DeltasCapped {
+            document_id: elsewhere,
+            deltas: Vec::new(),
+        });
+        assert!(
+            !drain(&sync)
+                .iter()
+                .any(|c| matches!(c, SyncCommand::DropCapped { .. }))
+        );
+        assert!(std::iter::from_fn(|| ui.try_recv().ok()).any(|e| matches!(
+            e,
+            UiEvent::SyncWarning { document_id, code: ambre_bus::sync_warning::SyncWarningCode::StorageFull }
+                if document_id == elsewhere
+        )));
+    }
+
     /// A closed channel whose closing segment the relay locked, with the id
     /// of its one message.
     fn locked_channel(

@@ -326,6 +326,7 @@ pub(crate) fn MurmureShell(
                 // A filled call of a phone lays its round controls in place of the composer.
                 <super::call_bar::PhoneCallControls pane=pane phase=call_phase relay=relay />
                 <super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Channel />
+                <super::composer_bar::CapLine relay=relay />
                 <SpaceReady
                     relay=relay
                     send=send
@@ -636,19 +637,48 @@ fn expiry_chip(
 ) -> impl IntoView {
     let limits = use_context::<super::LimitsContext>();
     move || {
-        let retention = limits.and_then(|l| l.limits.with(|l| l.retention))?;
-        let id = current_doc.get()?;
-        let at = docs.with(|list| {
-            list.iter()
-                .find(|d| d.document_id == id)
-                .and_then(|d| d.expires_at)
-        })?;
+        let (at, retention) = listed_expiry(limits, docs, current_doc)?;
         Some(crate::limits::chip_view(
             at,
             retention,
             crate::limits::ChipPlace::Header,
         ))
     }
+}
+
+/// When the relay deletes the open document, as this device listed it, and
+/// the retention of the instance. `None` with no retention.
+fn listed_expiry(
+    limits: Option<super::LimitsContext>,
+    docs: RwSignal<Vec<crate::landing::DocItem>>,
+    current_doc: RwSignal<Option<Id<Document>>>,
+) -> Option<(
+    ambre_core::Instant<ambre_core::Relayed>,
+    ambre_core::TimeSpan<ambre_core::Sec>,
+)> {
+    let retention = limits?.limits.with(|l| l.retention)?;
+    let id = current_doc.get()?;
+    let at = docs.with(|list| {
+        list.iter()
+            .find(|d| d.document_id == id)
+            .and_then(|d| d.expires_at)
+    })?;
+    Some((at, retention))
+}
+
+/// The line that heads the document sheet of a phone: the date the relay
+/// deletes the open document and the rule (`CHROME-481`).
+pub(super) fn sheet_lead() -> Signal<Option<String>> {
+    let limits = use_context::<super::LimitsContext>();
+    let Some(wiring) = use_context::<crate::Wiring>() else {
+        return Signal::default();
+    };
+    let (docs, current_doc) = (wiring.docs, wiring.current_doc);
+    Signal::derive(move || {
+        let (at, retention) = listed_expiry(limits, docs, current_doc)?;
+        let now = ambre_core::Instant::<ambre_core::UnixMs>::new(js_sys::Date::now() as u64);
+        Some(crate::limits::expiry(at, now).sheet_lead(retention))
+    })
 }
 
 /// The card of a document the relay no longer holds, in place of the
@@ -1835,6 +1865,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             sections=panel_content.sections
                             cover=shell_cover
                             sheet=Some(phone_sheet)
+                            lead=sheet_lead()
                         />
                     </Show>
                 })}

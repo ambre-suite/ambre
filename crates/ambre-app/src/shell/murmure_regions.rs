@@ -4053,6 +4053,65 @@ async fn the_search_control_opens_the_box_and_closes_it() {
     assert_eq!(frame.sent.get_untracked().len(), before, "nothing is sent");
 }
 
+/// A send the storage cap refused lays its banner over the composer of the
+/// channel, where the view leaves it room. It names whose storage is full,
+/// with Free space for the user's own. Send reads Retry until a send leaves
+/// the channel (`MURMURE-863`).
+#[wasm_bindgen_test]
+async fn a_send_the_cap_refused_lays_its_banner_and_send_reads_retry() {
+    let acme = Acme::new();
+    let frame = acme_with_a_topic(&acme, 1025).await;
+    let channel = frame
+        .pane
+        .get_untracked()
+        .shown_channel()
+        .expect("a channel");
+    frame
+        .absorb(UiEvent::Channel {
+            channel_id: channel,
+            event: ambre_murmure::message::MurmureEvent::SendCapped {
+                document: Id::<ambre_core::id::Document>::mint(),
+                retracted: Vec::new(),
+                held: ambre_murmure::message::HeldSend::joined(&[]),
+            },
+        })
+        .await;
+    frame
+        .relay
+        .cap_band
+        .set(ambre_core::Px::<ambre_core::View>::new(90.0));
+    leptos::task::tick().await;
+    let line = frame.query(".murmure-capline").expect("the banner");
+    assert_eq!(line.get_attribute("role").as_deref(), Some("alert"));
+    assert_eq!(
+        frame.texts(".murmure-capline-words"),
+        ["Not sent: your storage is full. Delete a document you own to free space."]
+    );
+    assert_eq!(frame.texts(".murmure-capline-act"), ["Free space"]);
+    let rect = |selector: &str| frame.query(selector).unwrap().get_bounding_client_rect();
+    let room = rect(".ambre-content").bottom() - rect(".murmure-capline").bottom();
+    assert!(
+        (room - 96.0).abs() < 0.5,
+        "the banner ends over the frame, {room}"
+    );
+    let send = frame.query(".murmure-composer-send").expect("send");
+    assert_eq!(
+        send.get_attribute("aria-label").as_deref(),
+        Some("Send again")
+    );
+    assert_eq!(
+        frame.texts(".murmure-composer-send .murmure-retry"),
+        ["Retry"]
+    );
+    assert!(rect(".murmure-retry").width() > 0.0, "Retry shows");
+
+    frame.relay.cap_sent(channel);
+    leptos::task::tick().await;
+    assert!(frame.query(".murmure-capline").is_none());
+    assert_eq!(send.get_attribute("aria-label").as_deref(), Some("Send"));
+    assert_eq!(rect(".murmure-retry").width(), 0.0, "Retry hides");
+}
+
 /// The controls of the channel's composer (`MURMURE-788`, `MURMURE-789`, `MURMURE-790`,
 /// `MURMURE-791`, `MURMURE-795`). Attach, emoji and mention come first, then send at the right
 /// end. Each is a named button that takes the focus. Attach opens the file picker, emoji the emoji picker
