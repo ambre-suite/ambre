@@ -174,6 +174,7 @@ mod tests {
     use crate::events::{Page, ProseCommand};
     use crate::logic::ProseState;
     use crate::ui::ProseUiState;
+    use crate::view::cache::RunKey;
     use crate::view::tests::{follow, laid_out};
 
     /// A view `width` wide on a document of `paragraphs` paragraphs of
@@ -239,16 +240,7 @@ mod tests {
         };
         assert!(lines(&phone) > lines(&paged) * 2);
         let mut ui = phone;
-        let palette = crate::view::paint::PagePalette {
-            sheet: Color::from_rgba8(255, 253, 249, 255),
-            sheet_border: Color::from_rgba8(200, 200, 200, 255),
-            shadow: Color::from_rgba8(0, 0, 0, 40),
-            text: Color::from_rgba8(20, 20, 20, 255),
-            accent: Color::from_rgba8(0, 90, 200, 255),
-            warning: Color::from_rgba8(230, 160, 0, 255),
-            success: Color::from_rgba8(0, 160, 60, 255),
-            error: Color::from_rgba8(200, 30, 30, 255),
-        };
+        let palette = palette();
         let mut surface = RecordingSurface::new();
         ui.paint(&mut surface, &palette);
         let margin = crate::view::paint::margin_ink(&palette);
@@ -263,6 +255,84 @@ mod tests {
             built.into_iter().count(),
             "one fill a slice"
         );
+    }
+
+    /// The colours a test paints with.
+    fn palette() -> crate::view::paint::PagePalette {
+        crate::view::paint::PagePalette {
+            sheet: Color::from_rgba8(255, 253, 249, 255),
+            sheet_border: Color::from_rgba8(200, 200, 200, 255),
+            shadow: Color::from_rgba8(0, 0, 0, 40),
+            text: Color::from_rgba8(20, 20, 20, 255),
+            accent: Color::from_rgba8(0, 90, 200, 255),
+            warning: Color::from_rgba8(230, 160, 0, 255),
+            success: Color::from_rgba8(0, 160, 60, 255),
+            error: Color::from_rgba8(200, 30, 30, 255),
+        }
+    }
+
+    /// `PROSE-UI-362`: a flow shows a footnote under the block that calls
+    /// it, below a separator, and the next block under the note. The note
+    /// draws its number and its text, and a press on it lands in its text.
+    #[test]
+    fn a_flow_shows_each_footnote_after_the_block_that_calls_it() {
+        let (mut state, _) = laid_out(3, 60);
+        let calling = state.root_blocks()[1];
+        let _ = state.handle_command(ProseCommand::InsertFootnote {
+            block_id: calling,
+            pos: Pos::<crate::message::DocChar>::new(4),
+            note_text: "A note read on a phone.".to_owned(),
+        });
+        let mut ui = ProseUiState::default();
+        ui.resize(Px::<View>::new(370.0), Px::<View>::new(700.0));
+        ui.apply_event(&state.layout_event().expect("a first layout"));
+        follow(&mut ui, &mut state);
+        let layout = std::sync::Arc::clone(&ui.shaped.layout);
+        assert!(layout.flow.is_some(), "a phone reads the flow");
+        let index = layout
+            .blocks
+            .iter()
+            .position(|block| block.block_id == crate::events::tree_id(calling))
+            .expect("the calling block");
+        let block = &layout.blocks[index];
+        let note = block.notes.first().expect("the flow carries the note");
+        // From the top of the column, where the slices touch.
+        let column = |page: Pos<Page>, y: Px<Doc>| ui.column.page_top_y(page) + y;
+        let text = ui.shaped.blocks[&block.block_id].data().height();
+        let text_bottom = column(block.page_start, block.y_in_page) + text;
+        let slot = ui
+            .note_slots(note.page)
+            .into_iter()
+            .find(|slot| slot.footnote_id == note.footnote_id)
+            .expect("the slice shows the note");
+        let separator = crate::layout::place::NOTE_SEPARATOR;
+        let note_top = column(note.page, slot.top);
+        assert!(
+            (note_top - (text_bottom + separator)).abs() < Px::<Doc>::new(0.01),
+            "{note_top:?} against {text_bottom:?}"
+        );
+        let next = &layout.blocks[index + 1];
+        assert!(column(next.page_start, next.y_in_page) >= note_top + note.height);
+        let surface = {
+            let mut surface = RecordingSurface::new();
+            ui.paint(&mut surface, &palette());
+            surface
+        };
+        let number = &ui.shaped.notes[&note.footnote_id];
+        assert!(ui.runs.holds(RunKey::Note(note.footnote_id), number));
+        let body = &ui.shaped.blocks[&note.block_id];
+        assert!(ui.runs.holds(RunKey::Block(note.block_id), body));
+        let rule = palette().sheet_border;
+        let rules =
+            surface.count(|op| matches!(op, DrawOp::StrokeLine { color, .. } if *color == rule));
+        assert_eq!(rules.get(), 1, "one separator above the note");
+        // A press in the middle of the note lands in its text.
+        let y = (note_top + note.height / 2.0 - ui.viewport.scroll_y) * ui.viewport.scale();
+        let x = ui.column.left(&ui.viewport).get() + 60.0;
+        let hit = ui
+            .hit_test(Point::new(Px::<View>::new(x), Px::<View>::new(y.get())))
+            .expect("a hit");
+        assert_eq!(hit.0, crate::events::block_id(note.block_id));
     }
 
     /// Whether a draw op lays `colour`.
