@@ -415,13 +415,13 @@ fn place_one(
         emit_whole(block, cursor, placed);
         return;
     }
-    // It does not fit. A block a whole page holds moves rather than splits
-    // (`PROSE-075`), and so does one that may not be cut at all. Its notes
-    // move with it.
+    // It does not fit. A block that asks to keep its lines together moves
+    // rather than splits, and so does one that may not be cut at all. Its
+    // notes move with it. Any other block breaks here, as Word, Writer and
+    // Google Docs break a paragraph (`PROSE-075`).
     let whole = block.height + Cursor::new(Px::<Doc>::ZERO).foot_cost(block.notes.iter());
-    let whole_page_holds_it = whole <= cursor.body_height;
     let together = block.keep_together == KeepTogether::Together;
-    if (whole_page_holds_it || together || !block.splittable()) && !cursor.at_page_top() {
+    if (together || !block.splittable()) && !cursor.at_page_top() {
         cursor.open_new_page();
         // On a fresh page it is placed whether or not it fits: the page it
         // would move to is no larger (`PROSE-017`).
@@ -874,14 +874,15 @@ mod tests {
     }
 
     #[test]
-    fn a_block_a_whole_page_holds_moves_rather_than_splits() {
-        // Eight lines on a page with six left: the block moves whole
-        // (`PROSE-075`).
+    fn a_paragraph_that_asks_nothing_breaks_at_the_foot_of_a_page() {
+        // Eight lines on a page with six left: the block starts on the first
+        // page and breaks, as Word does, rather than move whole
+        // (`PROSE-075`). Each side keeps two lines at least (`PROSE-072`).
         let placement = place(&[text(1, 4), text(2, 8)], Px::<Doc>::new(BODY));
         let second = &placement.blocks[1];
-        assert!(!second.is_split());
-        assert_eq!(second.page_start, Pos::<crate::events::Page>::new(1));
-        assert_eq!(second.y_in_page, Px::<Doc>::new(0.0));
+        assert!(second.is_split());
+        assert_eq!(second.page_start, Pos::<crate::events::Page>::new(0));
+        nothing_overflows(&placement, BODY);
     }
 
     #[test]

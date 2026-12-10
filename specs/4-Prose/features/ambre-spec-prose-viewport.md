@@ -51,7 +51,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-128` | `POST` | A zoom about a point MUST leave the document point that was under it there, as far as the clamp of `PROSE-UI-025` and the centring of `PROSE-UI-026` let it. | this spec section 2 | `ambre_prose::view::zoom::tests::a_zoom_about_a_point_keeps_the_point_under_it` -- on each axis the clamp leaves free, whatever factor is asked; `ambre_app::host::prose::tests::a_ctrl_wheel_zooms_the_page_about_the_pointer` -- wasm tier, a wheel held with `Ctrl` keeps the point within half a pixel | none | verified |
 | `PROSE-UI-129` | `FRAME` | A zoom MUST NOT move the caret, MUST NOT change the selection and MUST NOT write to the document: the factor, the column's left edge and the scroll offset are all it moves. | this spec section 2 | `ambre_prose::input_tests::a_zoom_key_steps_the_zoom_and_moves_nothing_else` -- the caret, the selection and the commands sent, across four zoom keys | none | verified |
 | `PROSE-UI-250` | `POST` | A preset picked on the zoom chip MUST zoom the page to it. A zoom key MUST move the zoom to the next preset above or below it, or back to a hundred per cent. | this spec section 3; `1-Foundations/ambre-spec-chrome.md` | `ambre_prose::view::zoom::tests::a_step_moves_one_preset_and_stops_at_the_ends` -- each step and both ends of the ladder; `ambre_prose::input_tests::a_zoom_key_steps_the_zoom_and_moves_nothing_else` -- a key steps the zoom and moves nothing else; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- wasm tier, a preset picked zooms the page, and a key moves the chip | none | verified |
-| `PROSE-UI-298` | `POST` | Fit to window, a row of the zoom menu, MUST zoom the page so its width fills the canvas less 16 pixels of ground on each side, inside the zoom range. | this spec section 3; `CHROME-271`; `mockup-comparison-2026-12-02.md section 1` | `ambre_prose::view::zoom::tests::fit_to_window_fills_the_width_less_the_ground` -- the factor, the floor on a narrow canvas, and nothing before a layout; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- wasm tier, the row under the ladder with its chord `Ctrl+Alt+0` (`CHROME-387`), its press, and the view draining it as view state | none | verified |
+| `PROSE-UI-298` | `POST` | Fit to window, a row of the zoom menu, MUST zoom the page so its width fills the canvas less 16 pixels of ground on each side, inside the zoom range. | this spec section 3; `CHROME-271`; `mockup-comparison-2026-12-02.md section 1`; this spec section 2, the values the owner ruled | `ambre_prose::view::zoom::tests::fit_to_window_fills_the_width_less_the_ground` -- the factor, the floor on a narrow canvas, and nothing before a layout; `ambre_app::host::prose::tests::the_zoom_chip_closes_the_band_and_zooms_the_page` -- wasm tier, the row under the ladder with its chord `Ctrl+Alt+0` (`CHROME-387`), its press, and the view draining it as view state | none | verified |
 | `PROSE-UI-299` | `FRAME` | The first layout on a canvas narrower than the page less that ground MUST NOT zoom the page: the canvas reads a flow at the zoom in force (`PROSE-UI-354`). A later layout MUST NOT zoom it either. | this spec section 3; `features/ambre-spec-prose-page-rendering.md section 3` | `ambre_prose::view::flow::tests::a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size` -- a phone canvas keeps 100 % and reads a flow | none | verified |
 
 ### 1.4 Resize the canvas
@@ -213,6 +213,13 @@ Deleting the last twenty pages leaves an offset past the end of a column that no
 **Code:** `crates/ambre-prose/src/view/column.rs` holds the column and the viewport;
 `view/mod.rs` the scroll, the resize and the layout that rebuilds the column. `view/zoom.rs` holds
 the ladder, the clamp and the step.
+
+**The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
+it names cites the reason the table gives.
+
+| Row | Value | Reason |
+| :--- | :--- | :--- |
+| `PROSE-UI-298` | Fit to window leaves 16 px of ground on each side | a page edge needs ground to read as paper, and the same value drives the switch to a flow |
 
 ---
 

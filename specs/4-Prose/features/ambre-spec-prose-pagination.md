@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-011` | `INV` | Every in-range page index MUST resolve to a list, empty if the page holds nothing: a reader MUST NOT hit a missing entry. | this spec section 2 | `ambre_prose::layout::place::properties::no_block_claims_a_page_out_of_range`; `ambre_prose::layout::place::tests::every_page_index_a_layout_reports_is_one_it_has` -- it asks a page that carries nothing and requires an empty answer | none | verified |
 | `PROSE-066` | `INV` | What a page carries MUST include the continuation of a block broken onto it, not the blocks that start there alone. | this spec section 2 | `ambre_prose::layout::place::tests::a_block_taller_than_a_page_splits_and_its_continuation_starts_at_the_top` -- the page the continuation lands on lists it | none | verified |
 | `PROSE-067` | `INV` | A layout MUST carry the first page on which it differs from the layout it replaces. | this spec section 2 | `ambre_prose::layout::reflow::tests::the_layout_names_the_first_page_it_changed`; `ambre_prose::layout::reflow::tests::a_reflow_of_an_untouched_document_moves_nothing` -- the second requires no page at all | none | verified |
-| `PROSE-016` | `INV` | A header or footer MUST NOT consume more than a quarter of the content height. | this spec section 2 | `ambre_prose::logic::bands::tests::a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it`; `ambre_prose::layout::geometry::tests::a_band_taller_than_a_quarter_is_clipped_and_never_grows_the_page` | none | verified |
+| `PROSE-016` | `INV` | A header or footer MUST NOT consume more than a quarter of the content height. | this spec section 2, the values the owner ruled | `ambre_prose::logic::bands::tests::a_band_taller_than_a_quarter_of_the_page_is_clipped_to_it`; `ambre_prose::layout::geometry::tests::a_band_taller_than_a_quarter_is_clipped_and_never_grows_the_page` | none | verified |
 | `PROSE-017` | `INV` | A fresh page MUST accept at least one line: the layout MUST NOT produce a degenerate empty page. | this spec section 2 | proptest -- `ambre_prose::layout::place::properties::every_block_reaches_a_page`; `ambre_prose::layout::place::tests::a_body_of_zero_places_every_block_and_terminates` | none | verified |
 | `PROSE-068` | `INV` | A footnote ordinal MUST be assigned from the position of its reference in the document flow. | this spec section 2 | `ambre_prose::layout::footnote_pages::every_note_is_numbered_from_its_call_before_any_block_is_placed` | none | verified |
 | `PROSE-099` | `INV` | A footnote ordinal MUST NOT change when placement moves the note to another page. | this spec section 2 | `ambre_prose::layout::footnote_pages::a_note_moved_to_another_page_keeps_its_ordinal` | none | verified |
@@ -36,7 +36,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-036` | `INV` | A block's shaped layout MUST be kept past measurement and handed to the view as that one run while the block is held: a held block no edit touched MUST NOT be shaped again or copied. | this spec section 2; `features/ambre-spec-prose-page-rendering.md section 2` | `ambre_prose::view::tests::a_block_not_edited_hands_the_view_the_run_it_was_measured_into` | none | verified |
 | `PROSE-136` | `INV` | The Logic thread MUST hold the shaped run of a block only while the block shows on a page within four pages of those the view last asked for: a run further away MUST be dropped. | this spec section 2; `ambre-spec-budgets.md section 6` | `ambre_prose::layout::reflow::held::a_long_document_holds_the_runs_of_the_pages_shown_alone` -- it stands at the start, the middle and the end | none | verified |
 | `PROSE-012` | `OBS` | A manual page break MUST never be relaxed: it opens a page whatever else the placement is weighing. | this spec section 2 | `ambre_prose::layout::place::tests::a_break_is_honoured_even_where_the_page_had_room_to_spare`; `ambre_prose::layout::pass::tests::a_manual_break_puts_what_follows_it_on_the_next_page` | none | verified |
-| `PROSE-069` | `OBS` | Margin collapse MUST never be skipped: it sits above every heuristic in the constraint order. | this spec section 2 | `ambre_prose::layout::place::tests::a_leading_margin_collapses_against_the_trailing_one_before_it`; `ambre_prose::layout::place::tests::a_leading_margin_is_dropped_at_a_page_top` | none | verified |
+| `PROSE-069` | `OBS` | Margin collapse MUST never be skipped: it sits above every heuristic in the constraint order. | this spec section 2; `research/ambre-prose-v1-choices-study.md` section 8 | `ambre_prose::layout::place::tests::a_leading_margin_collapses_against_the_trailing_one_before_it`; `ambre_prose::layout::place::tests::a_leading_margin_is_dropped_at_a_page_top` | none | verified |
 | `PROSE-013` | `OBS` | A heading MUST NOT be split across pages: it is pushed whole to the next page. | this spec section 2 | `ambre_prose::layout::place::tests::a_heading_is_never_cut_however_tall_it_is`; proptest -- `ambre_prose::layout::place::properties::a_heading_or_an_image_is_never_split` | none | verified |
 | `PROSE-014` | `OBS` | An image MUST NOT be split across pages. | this spec section 2 | `ambre_prose::layout::place::tests::an_image_is_never_cut_and_moves_to_a_page_of_its_own`; proptest -- `ambre_prose::layout::place::properties::a_heading_or_an_image_is_never_split` | none | verified |
 | `PROSE-015` | `OBS` | A footnote MUST appear on the same page as the line that references it, through any later relocation of that line. | this spec section 2 | `ambre_prose::layout::footnote_pages::a_note_sits_on_the_page_of_the_line_that_calls_it` | none | verified |
@@ -45,8 +45,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-071` | `OBS` | A block MUST be broken only at a boundary its own type defines -- a text block between two lines, a table between two rows -- and never inside one. | this spec section 2 | proptest -- `ambre_prose::layout::place::properties::a_split_cuts_at_rising_line_indices`; `ambre_prose::layout::pass::tests::a_table_is_one_block_and_each_of_its_rows_is_a_break` | none | verified |
 | `PROSE-072` | `OBS` | A block broken across pages MUST leave at least two of its lines on the page it breaks from, unless the whole block is three lines or fewer. | this spec section 2 | proptest -- `ambre_prose::layout::place::properties::a_cut_leaves_two_lines_on_each_side`; `ambre_prose::layout::place::tests::a_three_line_block_that_overflows_gives_up_the_two_line_rule` -- it requires the relaxation, so a rule held as an absolute fails it | none | verified |
 | `PROSE-073` | `OBS` | A block broken across pages MUST carry at least two of its lines onto the page it continues on, unless honouring that would leave fewer than two behind. | this spec section 2 | proptest -- `ambre_prose::layout::place::properties::a_cut_leaves_two_lines_on_each_side`; `ambre_prose::layout::place::tests::a_split_never_leaves_fewer_than_two_lines_on_either_side` | none | verified |
-| `PROSE-074` | `OBS` | A heading, or a block that asks to stay with its successor, MUST NOT be placed where fewer than two lines of what follows it fit under it, unless moving it would waste over a quarter of the page. | this spec section 2 | `ambre_prose::layout::place::tests::a_heading_moves_rather_than_standing_alone_at_a_page_bottom`; `ambre_prose::layout::place::tests::a_heading_with_room_under_it_stays_where_it_is` | none | verified |
-| `PROSE-075` | `OBS` | A block MUST NOT be broken across pages unless no page of its own holds it whole. | this spec section 2 | `ambre_prose::layout::place::tests::a_block_a_whole_page_holds_moves_rather_than_splits`; `ambre_prose::layout::place::tests::a_block_kept_together_and_taller_than_a_page_splits_all_the_same` | none | verified |
+| `PROSE-074` | `OBS` | A heading, or a block that asks to stay with its successor, MUST NOT be placed where fewer than two lines of what follows it fit under it, unless moving it would waste over a quarter of the page. | this spec section 2, the values the owner ruled | `ambre_prose::layout::place::tests::a_heading_moves_rather_than_standing_alone_at_a_page_bottom`; `ambre_prose::layout::place::tests::a_heading_with_room_under_it_stays_where_it_is` | none | verified |
+| `PROSE-075` | `OBS` | A block that asks to keep its lines together MUST NOT be broken across pages unless no page of its own holds it whole. Any other block MUST break where the page ends, under `PROSE-072` and `PROSE-073`. | this spec section 2; `research/ambre-prose-v1-choices-study.md` section 6 | `ambre_prose::layout::place::tests::a_paragraph_that_asks_nothing_breaks_at_the_foot_of_a_page`; `ambre_prose::layout::place::tests::a_block_kept_together_moves_whole_where_a_page_can_hold_it`; `ambre_prose::layout::place::tests::a_block_kept_together_and_taller_than_a_page_splits_all_the_same` | none | verified |
 | `PROSE-107` | `INV` | Pagination MUST measure on the faces the application ships and on those alone: a face the device happens to carry MUST NOT enter a measurement. | this spec section 2; `ambre-spec-render-assets.md`, `CANVAS-017` | structural -- `ambre_prose::layout::belts::only_the_font_module_asks_a_context_what_it_holds` reads every source of the module and fails on a collection lookup outside `ambre_prose::layout::fonts::resolve`, over a context `PROSE-114` seals | none | verified |
 | `PROSE-108` | `INV` | A family label MUST resolve to one shipped face by the label alone: the resolution MUST NOT read the faces a context holds. | this spec section 2; `ambre-spec-render-assets.md`, `CANVAS-017` | type-level -- `ambre_prose::layout::fonts::resolve` takes a label and no context, so no device can reach it; `ambre_prose::layout::fonts::tests::resolution_reads_the_label_and_nothing_else` | none | verified |
 | `PROSE-110` | `OBS` | A layout MUST name every script the document uses that had no face when it was measured. | this spec section 2 | `ambre_prose::layout::reflow::convergence::a_latin_document_names_no_missing_script`; `ambre_prose::layout::reflow::convergence::a_script_with_no_face_is_named_in_the_layout` | none | verified |
@@ -293,7 +293,8 @@ emitted. For each block, in order:
    that still does not fit on a fresh page is placed anyway;
 6. **it does not fit.** The unbreakable constraints are tested in the order of the table below,
    each one relaxed only against a geometric impossibility. What survives decides whether the
-   block moves whole or splits;
+   block moves whole or splits. A block that asks for nothing splits, as Word, Writer and Google
+   Docs split a paragraph (`PROSE-075`);
 7. **it splits.** A text block splits at a line, never inside one, keeping at least two lines on
    each side of the break. A table splits at a row, never inside a cell, and an image and a heading
    do not split at all (`PROSE-013`, `PROSE-014`). A fresh page that cannot hold two lines of the
@@ -321,7 +322,7 @@ relaxed. The two absolutes are `PROSE-012`.
 | 2 | a footnote on the page of its reference | never today: the footnote pushes the content down |
 | 3 | two lines minimum at a page bottom | when the block is three lines or fewer and overflows |
 | 4 | two lines minimum at a page top | when honouring it would break priority 3 |
-| 5 | a block kept whole | when the block is taller than a whole page |
+| 5 | a block that asks to keep its lines together | when the block is taller than a whole page |
 | 6 | a heading, or a block kept with its successor | when moving the predecessor would waste over a quarter of the page |
 | 7 | margin collapse | never |
 
@@ -397,6 +398,14 @@ first read (`PROSE-027`), so its own readers always find it.
 in the view. `ambre_prose::view::hit` places the footnote band from the foot of the body
 upward, and each band on its page. `ambre_prose::band` resolves each field of a band from the page
 that draws it.
+
+**The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
+it names cites the reason the table gives.
+
+| Row | Value | Reason |
+| :--- | :--- | :--- |
+| `PROSE-016` | a band clips at a quarter of the content height | the cap guards against a degenerate page, and a clipped band shows the author what to fix |
+| `PROSE-074` | a kept block yields when it wastes over a quarter of the page | the quarter bounds the gap that a long kept block leaves at the foot of a page |
 
 ---
 

@@ -753,6 +753,30 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         .text_content()
         .unwrap();
     assert_eq!(unit, "cm");
+    // Under a locale that measures in US units, they read in inches
+    // (`PROSE-UI-293`): half an inch for 36 points.
+    signals.toolbar.update(|bar| {
+        let mut marks = ambre_prose::message::ActiveMarks::default();
+        marks.values.measure = ambre_client_core::MeasureSystem::UsCustomary;
+        marks.values.indent_left =
+            ambre_commands::Reading::Uniform(ambre_core::PrintLength::<ambre_core::Pt>::new(36.0));
+        bar.active = Some(marks);
+    });
+    leptos::task::tick().await;
+    let unit = root
+        .query_selector("[aria-label=\"Left indent\"] ~ .ambre-stepper-unit")
+        .unwrap()
+        .expect("the indent shows its unit")
+        .text_content()
+        .unwrap();
+    assert_eq!(unit, "in");
+    let left: web_sys::HtmlInputElement = root
+        .query_selector("input[aria-label=\"Left indent\"]")
+        .unwrap()
+        .expect("the left indent field")
+        .dyn_into()
+        .unwrap();
+    assert_eq!(left.value(), "0.5");
     // The actions: the link, the comment and clearing, each a text action
     // that leads with its icon, its chord in the tooltip alone.
     let actions = root

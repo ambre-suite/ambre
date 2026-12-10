@@ -477,6 +477,9 @@ pub struct ProseUiState {
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles (`PROSE-UI-297`).
     pub page_breaks: crate::view::column::PageBreaks,
+    /// Whether this user shows the ruler. The sheets outline their margins
+    /// while it shows, and only then (`PROSE-UI-288`).
+    pub ruler_shown: ambre_client_core::RulerShown,
     /// The flow last asked of the Logic thread, `Some(None)` for the pages,
     /// so a frame does not ask twice for the same (`PROSE-UI-354`).
     pub(crate) asked_flow: Option<Option<ambre_core::Px<ambre_core::Doc>>>,

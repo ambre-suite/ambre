@@ -207,11 +207,18 @@ impl ProseState {
                 at += len;
             }
         }
+        let mut marks = fold.finish();
+        marks.values.measure = ambre_client_core::DocumentLocale::from_register(
+            doc::read_locale(&self.doc, &self.roots)
+                .as_ref()
+                .map(ambre_core::Validated::as_str),
+        )
+        .measure_system();
         let mut outcome = ProseOutcome::nothing();
         outcome.display.push(ProseEvent::SelectionMarks {
             anchor,
             focus,
-            marks: fold.finish(),
+            marks,
         });
         outcome
     }
@@ -442,6 +449,7 @@ impl ValueFold {
                 Fold::Unseen => empty.kind,
                 other => other.reading(None),
             },
+            measure: empty.measure,
         }
     }
 }
@@ -726,6 +734,38 @@ pub(crate) mod tests {
             .expect("the marks are read");
         assert_eq!(marks.superscript, crate::events::TriState::On);
         assert_eq!(marks.subscript, crate::events::TriState::Off);
+    }
+
+    /// `PROSE-UI-293`: a selection reads the measure system of the document
+    /// locale: inches under `en-US`, the metric system under `fr-FR` or no
+    /// locale.
+    #[test]
+    fn a_selection_reads_the_measure_system_of_the_document_locale() {
+        use ambre_client_core::{DocumentLocale, MeasureSystem};
+        let (mut state, block) = document_with_text("x2");
+        let anchor = (block, Pos::<DocChar>::new(0));
+        let focus = (block, Pos::<DocChar>::new(2));
+        let measure = |state: &mut ProseState| {
+            state
+                .handle_command(ProseCommand::ReadMarks { anchor, focus })
+                .display
+                .into_iter()
+                .find_map(|e| match e {
+                    ProseEvent::SelectionMarks { marks, .. } => Some(marks.values.measure),
+                    _ => None,
+                })
+                .expect("the marks are read")
+        };
+        assert_eq!(measure(&mut state), MeasureSystem::Metric);
+        for (tag, system) in [
+            ("en-US", MeasureSystem::UsCustomary),
+            ("fr-FR", MeasureSystem::Metric),
+        ] {
+            state.handle_command(ProseCommand::SetDocumentLocale {
+                locale: DocumentLocale::parse(tag).expect("a tag"),
+            });
+            assert_eq!(measure(&mut state), system, "{tag}");
+        }
     }
 
     fn carries_mark(state: &ProseState, block: &crate::events::BlockId, key: &str) -> bool {
