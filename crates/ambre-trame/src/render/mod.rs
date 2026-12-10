@@ -24,87 +24,49 @@
 
 use ambre_bus::{CellPos, Col, MergeSpan, Row};
 use ambre_canvas::{Palette, TextCache};
-use ambre_core::FontSize;
-use ambre_core::{Doc, Px, View};
+use ambre_core::{Px, View};
 use ambre_draw::{
     Affine, Alignment, Brush, Color, DrawSurface, FontContext, Layout, ParleyBrush, Point,
     PositionedLayoutItem, Rect,
 };
 
-/// Cell text left padding (also the caret's x origin inside a cell).
-pub const CELL_PAD_X: Px<Doc> = Px::<Doc>::new(4.0);
-/// Body font size of a cell that carries none, in points.
-pub const BODY_FONT: FontSize = FontSize::from_whole_points(9);
-/// Body font size in px, shared by the cell renderer and the edit overlay. It
-/// is [`BODY_FONT`] laid out.
-pub const BODY_SIZE: Px<Doc> = Px::<Doc>::new(12.0);
-
-/// The px size parley lays a cell's text out in, before the zoom. The bus
-/// carries points, so an explicit size goes through [`FontSize::to_px`] as in
-/// every other view.
-#[must_use]
-pub fn cell_font_size(size: Option<FontSize>) -> Px<Doc> {
-    size.map_or(BODY_SIZE, FontSize::to_px)
-}
-/// Header label font size (column letters + row numbers), before the zoom.
-pub const HEADER_SIZE: Px<Doc> = Px::<Doc>::new(11.0);
-
-// -----------------------------------------------------------------------------
-// Renderer split across submodules by concern (all re-exported below, so call
-// sites keep naming `render::draw_cells_on`, `render::GridLayout`, ...):
-//   - layout  : `GridLayout` geometry (cell/merge rects, hidden-row collapse);
-//   - content : `CellContent` + colour/alignment/border helpers;
-//   - text     : text drawing + column labels;
-//   - cells    : the cell-body pass;
-//   - grid     : grid lines;
-//   - merges   : merged-cell overlays;
-//   - headers  : row/column header bands;
-//   - walk     : the sheet's document walk, composing the passes above in
-//                sheet coordinates (`CANVAS-074`).
-// -----------------------------------------------------------------------------
+// The renderer is split across submodules by concern. All are re-exported
+// below, so call sites keep naming `render::draw_cells_on`,
+// `render::GridLayout`, and so on.
+/// The cell-body pass.
 mod cells;
+/// The content of a cell, and its colour, alignment and border helpers.
 mod content;
+/// The actions of the formula bar.
+mod formula_bar;
+/// The grid lines.
 mod grid;
+/// The row and column header bands.
 mod headers;
+/// The `GridLayout` geometry: cell and merge rects, hidden-row collapse.
 mod layout;
+/// The merged-cell overlays.
 mod merges;
+/// The text sizes and the padding of a cell and a header.
+mod sizes;
+/// The text drawing and the column labels.
 mod text;
+/// The sheet walk, which composes the passes in sheet coordinates (`CANVAS-074`).
 mod walk;
 
 pub use cells::draw_cells_on;
 pub use content::{CellContent, Decoration, Strikethrough, Underline, draw_cell_borders_on};
+pub use formula_bar::{CommitDirection, FormulaAction};
 pub use grid::draw_grid_lines_on;
 pub use headers::{CornerHover, draw_col_headers_on, draw_row_headers_on};
 pub use layout::GridLayout;
 pub use merges::draw_merges_on;
+pub use sizes::{BODY_FONT, BODY_SIZE, CELL_PAD_X, HEADER_SIZE, cell_font_size};
 pub use text::{col_label, draw_layout_runs, draw_layout_runs_decorated, row_label};
 pub use walk::{
     Gridlines, SheetAxes, SheetCell, SheetCells, SheetView, SheetWalk, TextPass, TextPen,
 };
 
-// -----------------------------------------------------------------------------
-// Formula bar action types (shared between the UI thread and the Leptos chrome)
-// -----------------------------------------------------------------------------
-
-/// Direction the active cell moves after a formula bar commit via Enter or Tab.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum CommitDirection {
-    Down,
-    Right,
-    Stay,
-}
-
-/// Action emitted by the HTML formula bar input. It commits the edit with
-/// the cursor-navigation direction, fills the whole selection with the
-/// value (Ctrl/Cmd+Enter), or cancels it without writing.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub enum FormulaAction {
-    Commit(CommitDirection),
-    /// Ctrl/Cmd+Enter: write the value to every cell of the current selection,
-    /// keeping the selection and active cell put.
-    CommitFill,
-    Cancel,
-}
-
+/// The unit tests of the shared grid rendering.
 #[cfg(test)]
 mod tests;
