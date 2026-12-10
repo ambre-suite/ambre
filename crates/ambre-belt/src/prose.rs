@@ -151,7 +151,7 @@ mod tests {
         let page = Page::new_document("prose").await;
         write(&page, "Hello from the belt").await;
         wait_counted(&page, "16 characters").await;
-        page.command("Export to PDF (.pdf)").await;
+        page.export_with_options("Export to PDF (.pdf)").await;
         let (name, bytes) = page.download().await;
         assert!(name.ends_with(".pdf"), "{name}");
         assert!(bytes.starts_with(b"%PDF-"), "a PDF header");

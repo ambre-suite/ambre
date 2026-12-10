@@ -395,6 +395,21 @@ impl Page {
             .await;
     }
 
+    /// Runs the export row `label`, whose ellipsis asks the options of the
+    /// file first (`CHROME-303`), and takes the dialog's `Export` with the
+    /// choices it offers.
+    pub async fn export_with_options(&self, label: &str) {
+        self.command(label).await;
+        self.browser
+            .wait_for(
+                "the Export of the options dialog",
+                "const b = document.querySelector('dialog.ambre-options[open] .ambre-options-export'); \
+                 if (!b) return false; b.click(); return true;",
+                STEP,
+            )
+            .await;
+    }
+
     /// Opens the palette with its chord, types `label` into the query, and
     /// waits for the row that reads `label`. The row is left unclicked.
     pub async fn palette_row(&self, label: &str) {
