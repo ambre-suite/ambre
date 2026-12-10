@@ -701,5 +701,5 @@ The rows of `specs/ambre-roadmap.md` named by section 9.1 carry these correction
 | A call joins and wraps under X-Wing | `R-01` |
 | The setup form offers a generated passphrase | `R-07`: moved to the MVP |
 | A machine inbox seals under X-Wing | `R-06`: a new post-V1 row |
-
-The author-chain checkpoint of `R-03` and the rotation of account keys of `R-07` have no story yet.
+| Each author chains its deltas under a hybrid signature | `R-03`: a new MVP row |
+| An account rotates its keys | `R-07`: a new V1 row |
