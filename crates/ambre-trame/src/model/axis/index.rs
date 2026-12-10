@@ -45,7 +45,7 @@ impl SheetIndex {
     }
 
     /// Take the list diffs of each axis, derived with no read of the lists,
-    /// and answer what they changed ([`AxisView::plan_diffs`]). An axis with no
+    /// and answer what they changed (`AxisView::plan_diffs`). An axis with no
     /// diff is kept. `None` when only a read can tell. The index is then
     /// left as it was. A plan both axes accepted may still fail to commit,
     /// and leave the index half edited: the caller reads the lists again.

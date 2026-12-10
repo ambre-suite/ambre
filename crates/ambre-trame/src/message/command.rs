@@ -244,8 +244,8 @@ pub enum TrameCommand {
     /// synchronised CRDT mutation, hence undoable; two peers resizing the same
     /// column converge by LWW, like any cell write.
     ///
-    /// [`DataReset`]: super::TrameEvent::DataReset [`ViewportData`]:
-    /// super::TrameEvent::ViewportData
+    /// [`DataReset`]: super::TrameEvent::DataReset
+    /// [`ViewportData`]: super::TrameEvent::ViewportData
     ResizeCol {
         version: ambre_core::Seq<ambre_bus::ViewportVersion>,
         sheet_id: Id<Sheet>,
@@ -281,12 +281,13 @@ pub enum TrameCommand {
     DeleteSelectedRows,
     /// Delete every column spanned by the current selection (descending order).
     DeleteSelectedCols,
-    /// Merge the current selection rectangle (equivalent to [`MergeCells`] over
+    /// Merge the current selection rectangle (equivalent to
+    /// [`MergeCells`](TrameCommand::MergeCells) over
     /// `selection.bounds()`). Rejected with [`TrameEvent::MergeRejected`] on a
     /// single-cell selection or a non-empty covered cell.
     MergeSelection,
     /// Unmerge the merge containing the active cell (equivalent to
-    /// [`UnmergeCells`] at the active cell). A no-op outside a merge.
+    /// [`UnmergeCells`](TrameCommand::UnmergeCells) at the active cell). A no-op outside a merge.
     UnmergeActive,
     /// Sort the current selection rectangle ascending on its first column
     /// (equivalent to [`SortRange`] over `selection.bounds()` with `sort_col = 0`,

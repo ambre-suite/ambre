@@ -5,7 +5,7 @@
 //! every cell/range reference is relative and shifts.
 //!
 //! The shift is a parse -> rewrite -> render round-trip over the stored formula
-//! text. [`parse_formula`] yields the AST, and [`shift_expr`] offsets every
+//! text. [`parse_formula`] yields the AST, and `shift_expr` offsets every
 //! [`CellRef`]/[`RangeDep`]. A reference driven off the grid resolves to
 //! `#REF!`, and [`render`] serialises back to canonical formula text. The text
 //! shifted here is the *display* form the UI cached; the Logic thread

@@ -1,7 +1,7 @@
 //! Stack VM for evaluating formula bytecode.
 //!
-//! The VM executes a [`CellBytecode`] sequence on a value stack. It detects
-//! dynamic cycles through an `eval_stack`: a cycle through a range or a
+//! The VM executes a [`CellBytecode`](super::types::CellBytecode) sequence on a value stack. It
+//! detects dynamic cycles through an `eval_stack`: a cycle through a range or a
 //! cross-sheet reference is invisible in the static cell_dag. It memoizes
 //! results in `resolved` to avoid redundant work within one recomputation pass.
 //!
@@ -96,7 +96,7 @@ pub struct EvalContext<'a> {
     pub current_row: Option<Pos<Row>>,
     /// Column of the cell currently being evaluated, for `COLUMN()`.
     pub current_col: Option<Pos<Col>>,
-    /// Range cells this pass may still read ([`MAX_PASS_RANGE_CELLS`]). A range
+    /// Range cells this pass may still read (`MAX_PASS_RANGE_CELLS`). A range
     /// that would overdraw it reads as `#REF!`, like one over `MAX_RANGE_CELLS`.
     pub range_cells_left: Count<Cells>,
     /// Whether the evaluation in progress met the evaluation stack, through
@@ -158,8 +158,8 @@ impl<'a> EvalContext<'a> {
     ///
     /// A range edge sits outside the cell graph, so the pass order does not
     /// see it. A cell may then read a chain of cells no pass evaluated yet.
-    /// Past [`SETTLE_DEPTH`] cells in progress, the cells this one reads are
-    /// settled first by [`Self::settle`], which walks with a stack of its own.
+    /// Past `SETTLE_DEPTH` cells in progress, the cells this one reads are
+    /// settled first by `Self::settle`, which walks with a stack of its own.
     /// The call stack then holds at most that many evaluations, whatever the
     /// length of the chain (`TRAME-314`).
     pub fn eval_cell(&mut self, cell: CellId) -> CellValue {

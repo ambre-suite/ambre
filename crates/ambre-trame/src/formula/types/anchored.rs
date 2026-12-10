@@ -48,7 +48,7 @@ impl<L: Line> AxisId<Pos<L>> {
 }
 
 /// Engine-side cell identity: a sheet plus a row and column [`AxisId`]. This is
-/// the compiled, uid-anchored counterpart of the positional AST [`CellRef`].
+/// the compiled, uid-anchored counterpart of the positional AST [`CellRef`](super::CellRef).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CellId {
     pub sheet: Pos<EngineSheet>,
@@ -110,7 +110,7 @@ pub enum RangeEndpoint<P> {
 }
 
 /// Engine-side range identity: the uid-anchored counterpart of the positional
-/// AST [`RangeDep`]. Endpoints resolve to grid positions through the current
+/// AST [`RangeDep`](super::RangeDep). Endpoints resolve to grid positions through the current
 /// [`SheetIndex`] at evaluation time, so the spanned cells follow the data.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct RangeId {

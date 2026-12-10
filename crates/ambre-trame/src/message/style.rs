@@ -295,7 +295,8 @@ pub struct Borders {
 
 /// The resolved manual formatting of a single cell, the value the toolbar
 /// reflects (`trame-cell-styles`). Bold/italic are tracked by their dedicated
-/// toggle commands and reported separately ([`TrameEvent::StyleApplied`]); the
+/// toggle commands and reported separately
+/// ([`TrameEvent::StyleApplied`](super::TrameEvent::StyleApplied)); the
 /// underline run lives here with the rest of the patchable attributes.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct CellStyle {
@@ -355,7 +356,8 @@ mod capped_whole_points {
 }
 
 /// A sparse formatting delta emitted by a toolbar control over the current
-/// selection ([`TrameCommand::SetCellStyle`], `trame-cell-styles`). Every `None`
+/// selection ([`TrameCommand::SetCellStyle`](super::TrameCommand::SetCellStyle),
+/// `trame-cell-styles`). Every `None`
 /// field leaves the existing cell value intact; a `Some` overwrites it. The
 /// nested `Option<Option<_>>` colour/font/size fields distinguish "leave alone"
 /// (`None`) from "clear" (`Some(None)`) and "set" (`Some(Some(v))`).

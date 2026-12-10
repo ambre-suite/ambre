@@ -312,7 +312,7 @@ impl SheetLine for Col {
 /// (`SCHEMA-004`).
 ///
 /// Raising it is not a decision about this constant. It is a layout change to a
-/// persisted record, and that obliges a [`MIGRATIONS`] row which carries an
+/// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
 pub const SCHEMA_VERSION: Version<Schema> = Version::new(7);
 

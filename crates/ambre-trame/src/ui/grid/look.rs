@@ -49,7 +49,8 @@ pub const FILL_HANDLE_SIZE: Px<Surface> = Px::<Surface>::new(7.0);
 
 /// Side of the square Excel-style autofilter button drawn at the right edge of
 /// each current-region header cell, in device pixels at 100% zoom
-/// (`trame-shared-filter`). Scaled by the grid zoom in [`filter_button_rect`].
+/// (`trame-shared-filter`). Scaled by the grid zoom in
+/// [`filter_button_rect`](super::TrameUiState::filter_button_rect).
 pub const FILTER_BUTTON_SIZE: Px<Surface> = Px::<Surface>::new(13.0);
 
 /// The grid surface's pixel under view coordinate `v`. The surface's top-left

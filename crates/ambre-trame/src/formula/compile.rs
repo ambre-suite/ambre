@@ -2,8 +2,8 @@
 //!
 //! Transforms an [`Expr`] AST into a flat postfix sequence of [`Op`]
 //! instructions suitable for stack-VM execution. Extracts cell and range
-//! dependencies in the same pass so the [`DependencyGraph`] can be updated
-//! without a second traversal.
+//! dependencies in the same pass so the [`DependencyGraph`](super::dag::DependencyGraph) can be
+//! updated without a second traversal.
 //!
 //! Compilation is also where the positional AST references (`A1`, `A1:B10`) are
 //! resolved. They resolve against the current per-sheet [`SheetIndex`], into

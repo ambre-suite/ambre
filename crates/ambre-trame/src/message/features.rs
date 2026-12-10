@@ -17,7 +17,8 @@ use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Len;
 use ambre_core::{Bounded, Bounds, Count, Instant, Refusal, Rgb, SheetDateTime};
 
-/// How [`TrameCommand::FillRange`] fills `dest \ src` (`trame-autofill`).
+/// How [`TrameCommand::FillRange`](super::TrameCommand::FillRange) fills `dest \ src`
+/// (`trame-autofill`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FillMode {
     /// The Logic thread picks `Series` when a fill line's source values form an
@@ -32,7 +33,8 @@ pub enum FillMode {
     Series,
 }
 
-/// One key of a multi-column sort ([`TrameCommand::SortRangeMulti`],
+/// One key of a multi-column sort
+/// ([`TrameCommand::SortRangeMulti`](super::TrameCommand::SortRangeMulti),
 /// `trame-sort`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SortKey {

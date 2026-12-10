@@ -3,11 +3,12 @@
 
 use crate::TrameEvent;
 
-/// Outcome of processing a [`TrameCommand`]: display events for the UI Thread,
+/// Outcome of processing a [`TrameCommand`](crate::TrameCommand): display events for the UI Thread,
 /// plus optional CRDT and ephemeral payloads to forward to the Sync thread.
 ///
 /// The Logic dispatcher sends `display` to the UI, `update` / `ephemeral` to
-/// Sync as [`SyncCommand::SendUpdate`] / [`SyncCommand::SendEphemeral`].  This
+/// Sync as [`SyncCommand::SendUpdate`](ambre_bus::SyncCommand::SendUpdate) /
+/// [`SyncCommand::SendEphemeral`](ambre_bus::SyncCommand::SendEphemeral). This
 /// is the *lossless* path required by the architecture: no app content is
 /// silently dropped.
 pub struct TrameOutcome {

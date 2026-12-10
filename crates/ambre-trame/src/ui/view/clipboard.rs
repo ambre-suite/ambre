@@ -35,15 +35,17 @@ impl TrameView {
     }
 
     /// Resolve a copy/cut synchronously inside the native clipboard event
-    /// (`trame-clipboard`). An open in-cell text selection wins and returns its
-    /// text directly ([`CopyOutcome::Text`]). Otherwise the grid copy is
-    /// authoritative: the whole selection is built Logic-side, with no viewport
-    /// limit. So we only emit [`TrameCommand::CopyRange`], arm the marching-ants
-    /// anchor and the cut-pending flag synchronously, and return
-    /// [`CopyOutcome::Deferred`]. The payload arrives one frame later via
-    /// `TrameEvent::Clipboard` and is mirrored to the OS clipboard by
-    /// [`poll_clipboard`](Self::poll_clipboard). [`CopyOutcome::Nothing`] means
-    /// "let the browser default proceed".
+    /// (`trame-clipboard`). An open in-cell text selection wins and returns
+    /// its text directly ([`CopyOutcome::Text`](ambre_bus::CopyOutcome::Text)).
+    /// Otherwise the grid copy is authoritative: the whole selection is built
+    /// Logic-side, with no viewport limit. So we only emit
+    /// [`TrameCommand::CopyRange`], arm the marching-ants anchor and the
+    /// cut-pending flag synchronously, and return
+    /// [`CopyOutcome::Deferred`](ambre_bus::CopyOutcome::Deferred). The payload
+    /// arrives one frame later via `TrameEvent::Clipboard` and is mirrored to
+    /// the OS clipboard by [`poll_clipboard`](Self::poll_clipboard).
+    /// [`CopyOutcome::Nothing`](ambre_bus::CopyOutcome::Nothing) means "let the
+    /// browser default proceed".
     pub fn clipboard_write(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome {
         use ambre_bus::CopyOutcome;
         // In-cell text selection takes precedence over the grid range.

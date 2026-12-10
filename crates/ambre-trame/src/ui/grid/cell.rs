@@ -37,7 +37,8 @@ pub struct CellData {
     /// arrive with empty text and are simply rendered blank.
     pub merge_span: Option<MergeSpan>,
     /// The cell's row is hidden by the active shared filter (`trame-shared-filter`):
-    /// the row axis collapses over it. Drives [`TrameUiState::hidden_rows`].
+    /// the row axis collapses over it. Drives
+    /// [`TrameUiState::hidden_rows`](super::TrameUiState::hidden_rows).
     pub is_filtered: crate::message::RowFilter,
 }
 

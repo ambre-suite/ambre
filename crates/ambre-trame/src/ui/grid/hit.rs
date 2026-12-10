@@ -38,8 +38,8 @@ pub struct MenuScope {
 }
 
 /// A resolved pointer hit inside a header strip (`trame-headers`). The body
-/// zones select a whole column/row; the border zones (a +/- [`RESIZE_BAND`] band
-/// around a boundary) arm a resize. The insert zones host the inline "+"; the
+/// zones select a whole column/row; the border zones (a +/- [`RESIZE_BAND`](super::RESIZE_BAND)
+/// band around a boundary) arm a resize. The insert zones host the inline "+"; the
 /// top-left corner selects the whole sheet.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum HeaderHit {
