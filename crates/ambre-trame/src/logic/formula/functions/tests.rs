@@ -1,9 +1,9 @@
-// ambre-trame/src/formula/functions/tests.rs
+// ambre-trame/src/logic/formula/functions/tests.rs
 // Unit tests for the builtin set (descendant module of `functions`).
 
 use super::super::types::RangeValue;
 use super::*;
-use crate::formula::test_index::function;
+use crate::logic::formula::test_index::function;
 use ambre_core::index::{Len, Pos};
 
 #[test]
@@ -847,8 +847,9 @@ fn dispatched_names() -> std::collections::BTreeSet<String> {
 
 /// The names the catalogue of `ambre-spec-trame-function-library.md` section 3 lists.
 fn catalogued_names() -> std::collections::BTreeSet<String> {
-    let spec =
-        include_str!("../../../../../specs/2-Trame/features/ambre-spec-trame-function-library.md");
+    let spec = include_str!(
+        "../../../../../../specs/2-Trame/features/ambre-spec-trame-function-library.md"
+    );
     let table = spec
         .split_once("**The catalogue**")
         .and_then(|(_, rest)| rest.split_once("**How a call behaves:**"))

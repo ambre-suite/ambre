@@ -7,8 +7,8 @@
 //! reference follow the data through inserts, deletes and sorts
 //! (`trame-formula-engine`).
 
-use crate::formula::EngineSheet;
 use crate::logic::document::{Line, SheetIndex, Uid};
+use crate::logic::formula::EngineSheet;
 use ambre_bus::{Col, Row};
 use ambre_core::index::Pos;
 

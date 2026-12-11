@@ -2,11 +2,11 @@
 //! qualifier, a stored line reference, an error literal and a defined name.
 
 use super::grammar::identifier;
-use crate::formula::types::{
+use crate::logic::document::{Element, ElementId, Uid};
+use crate::logic::formula::types::{
     AxisSpan, CellRef, Expr, FormulaError, RangeDep, SheetQualifier, StoredAxis, StoredCell,
     alpha_to_col,
 };
-use crate::logic::document::{Element, ElementId, Uid};
 use crate::message::{DefinedName, SheetName};
 use ambre_bus::Row;
 use ambre_core::Validated;

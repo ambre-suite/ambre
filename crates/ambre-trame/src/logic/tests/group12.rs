@@ -4,8 +4,8 @@
 // native file paths. Helpers via `use super::*`.
 
 use super::*;
-use crate::formula::types::CellValue;
 use crate::logic::document::schema::{SheetContainer, SheetRoot};
+use crate::logic::formula::types::CellValue;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use loro::LoroValue;

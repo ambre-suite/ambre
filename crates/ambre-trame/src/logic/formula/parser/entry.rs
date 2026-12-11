@@ -2,7 +2,7 @@
 //! reads a formula.
 
 use super::grammar::expr;
-use crate::formula::types::{Expr, ParseError};
+use crate::logic::formula::types::{Expr, ParseError};
 use ambre_core::Count;
 use ambre_core::index::Len;
 use nom::Parser;

@@ -23,7 +23,7 @@
     clippy::panic,
     reason = "a fixture generator aborts on a corpus it cannot build"
 )]
-use crate::formula::text::CellText;
+use crate::logic::formula::text::CellText;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use std::collections::BTreeMap;

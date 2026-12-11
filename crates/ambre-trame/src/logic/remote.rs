@@ -22,13 +22,13 @@ use super::line_cells::{self, KeyChange, LineSink};
 use super::repaint::{Repaint, whole_sheet};
 use super::sheets::is_formula;
 use super::*;
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::engine::Removal;
-use crate::formula::text::{CellText, StoredForm};
 use crate::logic::document::{
     CellKey, HiddenEdit, HidingKey, Kept, LayoutChange, LineRead, ListAxis, SlotEdit, axis_list,
     parse_register, slot_edits,
 };
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::engine::Removal;
+use crate::logic::formula::text::{CellText, StoredForm};
 
 /// The cells a remote batch moved, removed or added.
 mod batch;
@@ -755,7 +755,7 @@ impl TrameState {
         if let Some(index) = indices.remove(&ACTIVE_SHEET) {
             self.index = index;
         }
-        if carried == crate::formula::engine::Carry::CycleMet {
+        if carried == crate::logic::formula::engine::Carry::CycleMet {
             self.reseed_engine();
             return Repaint::Whole;
         }

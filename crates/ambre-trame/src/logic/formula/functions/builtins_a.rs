@@ -1,9 +1,9 @@
-// ambre-trame/src/formula/functions/builtins_a.rs
+// ambre-trame/src/logic/formula/functions/builtins_a.rs
 // Spreadsheet builtin implementations dispatched by `call_builtin`. Cross-refs
 // resolve through the module glob mesh.
 
 use super::*;
-use crate::formula::types::Arg;
+use crate::logic::formula::types::Arg;
 use ambre_core::Char;
 use ambre_core::index::{Len, Pos};
 
@@ -507,7 +507,7 @@ pub(crate) fn is_truthy(value: &CellValue) -> bool {
 /// cell by cell. A result past the text bound is `#VALUE!`, refused before the
 /// piece that passes it is copied (`TRAME-313`).
 pub(crate) fn concat_fn(args: &[CellValue]) -> CellValue {
-    let mut result = crate::formula::text::BoundedText::new();
+    let mut result = crate::logic::formula::text::BoundedText::new();
     for arg in args {
         if let Err(e) = push_display(arg, &mut result) {
             return CellValue::Error(e.into());

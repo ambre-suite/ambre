@@ -31,7 +31,7 @@ use proptest::prelude::*;
 
 use super::structural::StructuralPath;
 use super::{SheetContainer, SheetRoot, TrameState};
-use crate::formula::CellId;
+use crate::logic::formula::CellId;
 use crate::message::{ClipboardCell, ClipboardPayload, HeaderRow, SelectionKind, SortOrder};
 use crate::{CellPos, CellRect, Col, Row, TrameCommand};
 

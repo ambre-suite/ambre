@@ -1,6 +1,6 @@
 //! nom-based formula parser (Excel-compatible syntax).
 //!
-//! Produces an [`Expr`](crate::formula::types::Expr) AST from a raw formula string (without the
+//! Produces an [`Expr`](crate::logic::formula::types::Expr) AST from a raw formula string (without the
 //! leading `=`). Uses nom 8.0 with the `Parser::parse` trait method.
 
 /// The entry point of the parser and the size bounds it enforces.

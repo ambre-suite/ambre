@@ -3,9 +3,9 @@
 //! `Uid`s without a live `LoroDoc`. Rows use peer 1, columns peer 2; the counter
 //! is the grid position, so `row_id(p)`/`col_id(p)` are stable and distinct.
 
-use crate::formula::EngineSheet;
 use crate::hash::HashMap;
 use crate::logic::document::{SheetIndex, Uid};
+use crate::logic::formula::EngineSheet;
 use ambre_core::index::Pos;
 
 /// A `SheetIndex` with `rows` materialized rows and `cols` materialized columns.
@@ -34,8 +34,8 @@ pub fn indices_with(rows: usize, cols: usize) -> HashMap<Pos<EngineSheet>, Sheet
 }
 
 /// `text` as the CRDT would store it.
-pub fn stored(text: &str) -> crate::formula::text::CellText<super::text::StoredForm> {
-    crate::formula::text::CellText::<super::text::StoredForm>::new(text.to_owned())
+pub fn stored(text: &str) -> crate::logic::formula::text::CellText<super::text::StoredForm> {
+    crate::logic::formula::text::CellText::<super::text::StoredForm>::new(text.to_owned())
 }
 
 /// The function name `text`, which must be an identifier.

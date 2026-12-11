@@ -1,4 +1,4 @@
-// ambre-trame/src/formula/prop_tests.rs
+// ambre-trame/src/logic/formula/prop_tests.rs
 // ============================================================================
 // Property tests for the formula stack (parser/render, compile, VM, engine,
 // functions). The crate's convergence proptest (`logic/convergence_tests.rs`)
@@ -25,8 +25,8 @@
 //    AVERAGE = SUM/COUNT / MIN<=x<=MAX / COUNT invariants.
 // ============================================================================
 
-use crate::formula::ACTIVE_SHEET;
 use crate::hash::HashMap;
+use crate::logic::formula::ACTIVE_SHEET;
 use ambre_core::index::{Len, Pos};
 
 use proptest::prelude::*;

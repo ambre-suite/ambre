@@ -460,7 +460,7 @@ fn filter_values_list_each_case_once_and_together() {
 #[test]
 fn a_condition_compares_text_whatever_its_case() {
     use super::super::condition_pass;
-    use crate::formula::types::CellValue;
+    use crate::logic::formula::types::CellValue;
     let txt = CellValue::Text("Hello".to_owned());
     assert!(condition_pass(FilterOp::Eq, &txt, "HELLO"));
     assert!(!condition_pass(FilterOp::Ne, &txt, "hello"));
@@ -483,7 +483,7 @@ fn a_condition_compares_text_whatever_its_case() {
 #[test]
 fn condition_pass_covers_every_operator() {
     use super::super::condition_pass;
-    use crate::formula::types::CellValue;
+    use crate::logic::formula::types::CellValue;
     let num = CellValue::Number(10.0);
     let txt = CellValue::Text("hello".to_owned());
     let empty = CellValue::Empty;
@@ -518,7 +518,7 @@ fn condition_pass_covers_every_operator() {
 #[test]
 fn a_filter_operand_that_spells_no_finite_number_compares_as_text() {
     use super::super::condition_pass;
-    use crate::formula::types::CellValue;
+    use crate::logic::formula::types::CellValue;
     let num = CellValue::Number(10.0);
     assert!(!condition_pass(FilterOp::Gte, &num, "NaN"));
     assert!(condition_pass(FilterOp::Lte, &num, "NaN"));
@@ -529,7 +529,7 @@ fn a_filter_operand_that_spells_no_finite_number_compares_as_text() {
 #[test]
 fn filter_pass_values() {
     use super::super::filter_pass;
-    use crate::formula::types::CellValue;
+    use crate::logic::formula::types::CellValue;
     let kind = FilterKind::Values(vec!["keep".to_owned()]);
     assert!(filter_pass(&kind, &CellValue::Text("keep".to_owned())));
     assert!(!filter_pass(&kind, &CellValue::Text("drop".to_owned())));

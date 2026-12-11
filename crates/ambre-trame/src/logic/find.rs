@@ -9,9 +9,9 @@
 // super::*`.
 
 use super::*;
-use crate::formula::text::CellText;
-use crate::formula::text::fold_char;
-use crate::formula::types::CellId;
+use crate::logic::formula::text::CellText;
+use crate::logic::formula::text::fold_char;
+use crate::logic::formula::types::CellId;
 use ambre_bus::app::find::{FindText, Match};
 use ambre_core::Redacted;
 use ambre_core::id::{Id, Sheet};

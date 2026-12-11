@@ -38,12 +38,12 @@ use super::schema_shape::{
     ANY, canonical_root, declared_keys, declared_sheet_prefixes, keys_are_schema_words, section_of,
     workbook_of_every_key,
 };
-use crate::formula::types::NameTarget;
 use crate::logic::TrameState;
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{
     FilterKey, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer, SheetRoot,
 };
+use crate::logic::formula::types::NameTarget;
 use crate::{CellPos, Col};
 use ambre_core::Flag as _;
 

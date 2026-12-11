@@ -2,8 +2,8 @@ use super::super::test_index::{index_with, indices_with, stored};
 use super::super::types::SingleSheetCtx;
 use super::*;
 use crate::Row;
-use crate::formula::ACTIVE_SHEET;
 use crate::logic::document::Uid;
+use crate::logic::formula::ACTIVE_SHEET;
 use ambre_core::index::Pos;
 
 /// Bound cell at grid `(row, col)` on sheet 0.

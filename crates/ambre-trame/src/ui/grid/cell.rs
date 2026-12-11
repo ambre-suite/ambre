@@ -1,8 +1,8 @@
 //! The cell data the view caches from the Logic thread, and the in-cell
 //! editor.
 
-use crate::formula::text::CellText;
-use crate::formula::text::DisplayForm;
+use crate::logic::formula::text::CellText;
+use crate::logic::formula::text::DisplayForm;
 use crate::render::BODY_SIZE;
 use crate::{CellPos, EditSession, MergeSpan};
 use ambre_canvas::{TextEditor, TextEditorStyle};

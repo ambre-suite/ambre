@@ -393,7 +393,7 @@ impl TrameState {
         match style.format {
             CellFormat::Text => text,
             CellFormat::General => forms.localize(&text, Grouping::Ungrouped),
-            _ => match crate::formula::types::finite_number(&text) {
+            _ => match crate::logic::formula::types::finite_number(&text) {
                 Some(v) => format_number(v, style, forms),
                 None => text,
             },

@@ -11,7 +11,7 @@
 //! shifted here is the *display* form the UI cached; the Logic thread
 //! re-canonicalises it on write, so cross-sheet qualifiers survive.
 
-use crate::formula::text::CellText;
+use crate::logic::formula::text::CellText;
 use ambre_bus::{Col, Row};
 use ambre_core::index::Delta;
 

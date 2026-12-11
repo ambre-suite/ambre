@@ -1,10 +1,10 @@
-// ambre-trame/src/formula/functions/builtins_b.rs
+// ambre-trame/src/logic/formula/functions/builtins_b.rs
 // Spreadsheet builtin implementations dispatched by `call_builtin`. Cross-refs
 // resolve through the module glob mesh.
 
 use super::*;
-use crate::formula::text::{TEXT_MAX_CHARS, TextTooLong};
-use crate::formula::types::{Arg, Value};
+use crate::logic::formula::text::{TEXT_MAX_CHARS, TextTooLong};
+use crate::logic::formula::types::{Arg, Value};
 use ambre_core::index::{Axis, Len, MapsTo, MeasuresAs, Pos};
 
 /// PROPER(text) -- capitalize the first letter of each word, lowercase the rest.
@@ -454,7 +454,7 @@ pub(crate) fn values_equal_ci(a: &CellValue, b: &CellValue) -> bool {
     match (a.as_number(), b.as_number()) {
         (Ok(x), Ok(y)) => nearly_equal(x, y),
         _ => {
-            crate::formula::text::fold_cmp(&a.to_display(), &b.to_display())
+            crate::logic::formula::text::fold_cmp(&a.to_display(), &b.to_display())
                 == std::cmp::Ordering::Equal
         }
     }
@@ -481,7 +481,7 @@ pub(crate) fn keys_ascending<'a>(keys: impl Iterator<Item = &'a CellValue>) -> b
 pub(crate) fn compare_cells(a: &CellValue, b: &CellValue) -> Option<std::cmp::Ordering> {
     match (a.as_number(), b.as_number()) {
         (Ok(x), Ok(y)) => x.partial_cmp(&y),
-        _ => Some(crate::formula::text::fold_cmp(
+        _ => Some(crate::logic::formula::text::fold_cmp(
             &a.to_display(),
             &b.to_display(),
         )),
@@ -545,7 +545,7 @@ pub(crate) fn date_part(args: &[CellValue], pick: fn(DateParts) -> i64) -> CellV
 /// [`TextTooLong`] once the text would pass its bound (`TRAME-313`).
 pub(crate) fn push_display(
     value: &CellValue,
-    out: &mut crate::formula::text::BoundedText,
+    out: &mut crate::logic::formula::text::BoundedText,
 ) -> Result<(), TextTooLong> {
     match value {
         CellValue::Range(r) => r.values.iter().try_for_each(|v| out.push(&v.to_display())),

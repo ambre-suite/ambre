@@ -22,12 +22,12 @@ use ambre_core::{Bounded, Doc, Px};
 
 use loro::{ExportMode, LoroDoc, LoroValue};
 
-use crate::formula::parser::{parse_formula, resolve_refs};
-use crate::formula::text::{DisplayForm, SourceForm, StoredForm};
-use crate::formula::types::CellValue;
-use crate::formula::types::Expr;
-use crate::formula::{AxisId, CellId, EngineSheet, NameTarget, render};
 use crate::logic::document::{Line, SheetIndex, Uid, parse_cell_key};
+use crate::logic::formula::parser::{parse_formula, resolve_refs};
+use crate::logic::formula::text::{DisplayForm, SourceForm, StoredForm};
+use crate::logic::formula::types::CellValue;
+use crate::logic::formula::types::Expr;
+use crate::logic::formula::{AxisId, CellId, EngineSheet, NameTarget, render};
 use crate::message::{
     BorderPreset, CellBorder, CellFormat, CellStyle, CellValueKind, ClipboardCell,
     ClipboardPayload, Decimals, FilterKind, FilterOp, Merge, RowFilter, SheetName, SheetNameKey,
@@ -60,6 +60,8 @@ mod find;
 /// Trame's half of the fixture loader surface (`ambre-spec-fixtures.md`).
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
+/// The formula stack: parser, compiler, dependency graph, VM and built-in functions.
+pub mod formula;
 /// The resolution context the formula engine reads.
 mod formula_ctx;
 /// The frozen pane a sheet stores.

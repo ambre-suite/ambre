@@ -24,7 +24,7 @@ where
 pub(super) fn number(input: &str) -> nom::IResult<&str, f64> {
     map_opt(
         recognize((opt(char('-')), digit1, opt((char('.'), digit1)))),
-        crate::formula::types::finite_number,
+        crate::logic::formula::types::finite_number,
     )
     .parse(input)
 }

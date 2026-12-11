@@ -1,7 +1,7 @@
 //! The value types and the fold helper several built-ins share: the rounding
 //! direction, the rank end, and the parsed SUMIF/COUNTIF criterion.
 
-use crate::formula::types::{CellValue, finite_number};
+use crate::logic::formula::types::{CellValue, finite_number};
 
 /// Which way a rounding function moves a value it does not keep.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,7 +97,8 @@ impl Criterion {
                 Err(_) => *negated == Polarity::NotMatch && *ord == std::cmp::Ordering::Equal,
             },
             Criterion::Text(ord, operand, negated) => {
-                let hit = crate::formula::text::fold_cmp(&value.to_display(), operand) == *ord;
+                let hit =
+                    crate::logic::formula::text::fold_cmp(&value.to_display(), operand) == *ord;
                 match negated {
                     Polarity::Match => hit,
                     Polarity::NotMatch => !hit,

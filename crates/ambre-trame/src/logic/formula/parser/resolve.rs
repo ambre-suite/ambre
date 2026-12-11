@@ -2,7 +2,7 @@
 //! resolves a sheet name to its index and expands a defined name, so the
 //! compiler meets concrete references alone.
 
-use crate::formula::types::{
+use crate::logic::formula::types::{
     CellValue, EngineSheet, Expr, FormulaCtx, FormulaError, NameTarget, ParseError, SheetQualifier,
 };
 use ambre_core::index::Pos;

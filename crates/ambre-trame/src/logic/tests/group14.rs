@@ -778,8 +778,8 @@ mod races {
 #[cfg(not(target_arch = "wasm32"))]
 mod four_peers {
     use super::*;
-    use crate::formula::parser::parse_formula;
-    use crate::formula::types::{Expr, StoredAxis};
+    use crate::logic::formula::parser::parse_formula;
+    use crate::logic::formula::types::{Expr, StoredAxis};
     use proptest::prelude::*;
 
     /// The row element a single stored reference `=A{n}` binds to, if any.

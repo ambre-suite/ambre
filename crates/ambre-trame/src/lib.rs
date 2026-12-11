@@ -16,8 +16,6 @@
 //! The UI half is consumed by `ambre-app` and the logic half by `ambre-logic`;
 //! both link into the single WASM binary.
 
-/// The formula stack: parser, compiler, dependency graph, VM and built-in functions.
-pub mod formula;
 /// The hash tables of the crate, under a key drawn once per process (`TRAME-292`).
 pub mod hash;
 /// The per-document model the Logic thread drives, and its command handlers.

@@ -3,7 +3,7 @@
 
 use super::literals::{number, parse_bool, string_literal, ws};
 use super::references::{cell_or_range, error_literal, name_ref, sheet_qualified, whole_rows};
-use crate::formula::types::{BinOpKind, CellValue, Expr, FunctionName, UnaryOpKind};
+use crate::logic::formula::types::{BinOpKind, CellValue, Expr, FunctionName, UnaryOpKind};
 use ambre_core::Validated;
 use nom::Parser;
 use nom::branch::alt;

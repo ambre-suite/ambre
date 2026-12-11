@@ -9,7 +9,7 @@ fn debug_forms_print_the_length_of_document_text_alone() {
         format!("{:?}", CellValue::Text(secret())),
         format!(
             "{:?}",
-            Op::PushStr(crate::formula::text::LiteralText::new(secret()))
+            Op::PushStr(crate::logic::formula::text::LiteralText::new(secret()))
         ),
         format!("{:?}", Expr::Literal(CellValue::Text(secret()))),
         format!("{:?}", ParseError::TrailingInput(secret())),
@@ -132,8 +132,8 @@ fn a_parse_error_reads_its_message() {
 
 // -- Engine uid range resolution -----------------------------------------
 
-use crate::formula::test_index::index_with;
 use crate::logic::document::Uid;
+use crate::logic::formula::test_index::index_with;
 
 fn row_uid(p: u32) -> Uid {
     Uid {

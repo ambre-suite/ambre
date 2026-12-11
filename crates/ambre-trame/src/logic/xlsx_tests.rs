@@ -210,7 +210,7 @@ proptest! {
         };
         let runs = |t: &ambre_core::Validated<ambre_xlsx::formula::AmbreFormula>| {
             let ast = parse_formula(t.as_str().strip_prefix('=')?).ok()?;
-            super::xlsx::calls_builtins(&ast).then(|| crate::formula::text::CellText::new(t.as_str().to_owned()))
+            super::xlsx::calls_builtins(&ast).then(|| crate::logic::formula::text::CellText::new(t.as_str().to_owned()))
         };
         match classify(&content, &runs) {
             Some(ImportedCellKind::Formula(source)) => {

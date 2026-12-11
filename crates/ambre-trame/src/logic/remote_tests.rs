@@ -37,7 +37,7 @@ use super::structural::StructuralPath;
 use super::structural_tests::{
     COLS, Engine, ROWS, at, engine, same_values, seeded, stored, text, write,
 };
-use crate::formula::{AxisId, CellId};
+use crate::logic::formula::{AxisId, CellId};
 use crate::message::{HeaderRow, SortOrder};
 use crate::{CellPos, CellRect, Col, Row, TrameCommand};
 

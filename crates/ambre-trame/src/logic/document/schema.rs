@@ -27,8 +27,8 @@ use ambre_core::schema::{
     migration_peer, verdict,
 };
 
-use crate::formula::identity::{AxisEdit, LineEdit};
 use crate::logic::document::{AxisOrder, Uid};
+use crate::logic::formula::identity::{AxisEdit, LineEdit};
 use ambre_core::crdt::CrdtName as _;
 
 /// Stable id of the implicit default sheet created by [`TrameState::new`].

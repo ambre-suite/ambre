@@ -1,9 +1,9 @@
-// ambre-trame/src/formula/functions/builtins_c.rs
+// ambre-trame/src/logic/formula/functions/builtins_c.rs
 // Spreadsheet builtin implementations dispatched by `call_builtin`. Cross-refs
 // resolve through the module glob mesh.
 
 use super::*;
-use crate::formula::types::Arg;
+use crate::logic::formula::types::Arg;
 use ambre_core::index::{Axis, Len, Pos};
 
 /// STDEV / VAR over the sample (denominator `n - 1`).
@@ -547,7 +547,7 @@ pub(crate) fn search_fn(args: &[CellValue]) -> CellValue {
         value
             .to_display()
             .chars()
-            .map(crate::formula::text::fold_char_simple)
+            .map(crate::logic::formula::text::fold_char_simple)
             .collect()
     };
     let lowered = vec![
@@ -603,7 +603,7 @@ pub(crate) fn textjoin(args: &[CellValue]) -> CellValue {
     let ignore_empty = is_truthy(arg(args, Pos::<Arg>::new(1)));
     // Built piece by piece under the text bound: a delimiter repeated over a
     // whole range allocates nothing past it (`TRAME-313`).
-    let mut joined = crate::formula::text::BoundedText::new();
+    let mut joined = crate::logic::formula::text::BoundedText::new();
     let mut first = true;
     for part in flatten_all(rest_from(args, Pos::<Arg>::new(2)))
         .iter()

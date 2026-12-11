@@ -1,10 +1,10 @@
-// ambre-trame/src/formula/parser/tests.rs
+// ambre-trame/src/logic/formula/parser/tests.rs
 // Parser unit tests (descendant module: sees the private combinators).
 
 use super::*;
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::types::{BinOpKind, Expr};
-use crate::formula::{CellRef, CellValue, FormulaError, ParseError, SheetQualifier};
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::types::{BinOpKind, Expr};
+use crate::logic::formula::{CellRef, CellValue, FormulaError, ParseError, SheetQualifier};
 use crate::{Col, Row};
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
@@ -550,11 +550,11 @@ fn the_worst_admitted_formula_fits_a_small_stack() {
         })
         .spawn(move || {
             let mut indices = crate::hash::HashMap::default();
-            indices.insert(S0, crate::formula::test_index::index_with(4, 4));
+            indices.insert(S0, crate::logic::formula::test_index::index_with(4, 4));
             for formula in &worst {
                 let ast = parse_formula(formula).expect("admitted");
-                let _ = crate::formula::compile::compile(&ast, &indices);
-                let _ = crate::formula::render::render(&ast);
+                let _ = crate::logic::formula::compile::compile(&ast, &indices);
+                let _ = crate::logic::formula::render::render(&ast);
             }
         })
         .expect("thread spawns");

@@ -8,7 +8,7 @@
 use super::find::Replacement;
 use super::locale::TypedKind;
 use super::*;
-use crate::formula::text::CellText;
+use crate::logic::formula::text::CellText;
 use crate::message::{FrozenView, TrameExport, TrameImport};
 use ambre_bus::interop::{Direction, InteropAnswer, InteropError, InteropRequest};
 use ambre_core::Flag as _;
@@ -478,7 +478,7 @@ impl TrameState {
             let (mut display, _) = self.carry_imported(
                 written,
                 super::remote::Readers::Always,
-                crate::formula::engine::Removal::Park,
+                crate::logic::formula::engine::Removal::Park,
             );
             display.push(TrameEvent::DataReset);
             TrameOutcome {

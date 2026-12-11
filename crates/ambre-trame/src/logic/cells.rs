@@ -5,16 +5,16 @@
 // Submodule of `logic`, so it reaches the private fields/helpers of the parent
 // module through the `use super::*` glob.
 
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::text::CellText;
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::text::CellText;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Len;
 use std::cell::OnceCell;
 
 use super::*;
-use crate::formula::SheetQualifier;
-use crate::formula::identity;
 use crate::logic::document::{Axes, CellRank, ElementId, LineRead};
+use crate::logic::formula::SheetQualifier;
+use crate::logic::formula::identity;
 
 impl TrameState {
     /// Display text for a cell. The formula evaluation result if it's a formula
@@ -339,7 +339,7 @@ impl TrameState {
         if let Some(index) = indices.remove(&ACTIVE_SHEET) {
             self.index = index;
         }
-        if carried == crate::formula::engine::Carry::CycleMet {
+        if carried == crate::logic::formula::engine::Carry::CycleMet {
             self.reseed_engine();
         }
     }

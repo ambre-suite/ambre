@@ -6,9 +6,9 @@
 
 use super::sheets::is_formula;
 use super::*;
-use crate::formula::ACTIVE_SHEET;
-use crate::formula::text::CellText;
-use crate::formula::types::SheetQualifier;
+use crate::logic::formula::ACTIVE_SHEET;
+use crate::logic::formula::text::CellText;
+use crate::logic::formula::types::SheetQualifier;
 use ambre_core::Validated;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;

@@ -5,7 +5,7 @@
 //! every function (`TRAME-244`).
 
 use super::*;
-use crate::formula::types::{CellValue, FormulaError, FunctionName};
+use crate::logic::formula::types::{CellValue, FormulaError, FunctionName};
 use ambre_bus::{Col, Row};
 use ambre_core::Validated;
 use ambre_core::index::Pos;

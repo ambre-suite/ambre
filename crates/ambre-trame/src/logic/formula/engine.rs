@@ -8,8 +8,8 @@
 //! [`CellId`]; the host passes the current per-sheet indices on every call so
 //! references resolve against live positions.
 
-use crate::formula::text::CellText;
 use crate::hash::{HashMap, HashSet};
+use crate::logic::formula::text::CellText;
 use std::cell::RefCell;
 
 use petgraph::visit::Topo;

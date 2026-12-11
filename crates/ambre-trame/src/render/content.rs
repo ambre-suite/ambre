@@ -56,7 +56,9 @@ impl<'a> CellContent<'a> {
             underline: Underline::Plain,
             strikethrough: Strikethrough::Plain,
             h_align: crate::message::HAlign::Auto,
-            numeric: CellValueKind::from_bool(crate::formula::types::finite_number(text).is_some()),
+            numeric: CellValueKind::from_bool(
+                crate::logic::formula::types::finite_number(text).is_some(),
+            ),
             v_align: crate::message::VAlign::Bottom,
             fg: None,
             bg: None,
